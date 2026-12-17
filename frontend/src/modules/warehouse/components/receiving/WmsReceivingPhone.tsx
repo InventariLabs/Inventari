@@ -727,7 +727,7 @@ export default function WmsReceivingPhone({
         </div>
       </div>
 
-      <SheetBody className="space-y-4 bg-surface p-4">
+      <SheetBody className="space-y-4 bg-surface p-5">
         {error && (
           <p
             role="alert"

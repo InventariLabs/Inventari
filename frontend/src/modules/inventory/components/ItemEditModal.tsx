@@ -403,7 +403,7 @@ export default function ItemEditModal({
         />
 
         <div className="flex-1 overflow-y-auto">
-          <form id="edit-item-form" onSubmit={submit} className="p-6 space-y-8">
+          <form id="edit-item-form" onSubmit={submit} className="p-5 space-y-8">
             <ReadOnlyNotice module="items" />
 
             <SubmitError errors={errors} conflict={conflict} />

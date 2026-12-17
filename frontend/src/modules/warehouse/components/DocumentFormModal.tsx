@@ -705,7 +705,7 @@ export default function DocumentFormModal({
 
           <form
             onSubmit={handleSubmit}
-            className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-4 sm:p-5"
+            className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-5"
           >
             <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
               <div className="mb-4 space-y-1">

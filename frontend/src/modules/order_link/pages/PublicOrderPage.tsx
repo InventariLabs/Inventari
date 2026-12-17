@@ -33,6 +33,28 @@ export default function PublicOrderPage() {
   const page = usePublicPage(token);
   const refusal = useRefusalText();
 
+  // The page is branded by the seller, not by the app's default palette: a
+  // customer opening the link sees the seller's own primary colours like
+  // everyone signed in to the app does. A public page has no theme toggle of
+  // its own, so the profile's light palette is the one a customer sees.
+  useEffect(() => {
+    const theme = page.data?.seller.theme;
+    if (!theme || Object.keys(theme).length === 0) return;
+    const root = document.documentElement;
+    const previous = Object.entries(theme).map(
+      ([name]) => [name, root.style.getPropertyValue(name)] as const,
+    );
+    Object.entries(theme).forEach(([name, value]) => {
+      root.style.setProperty(name, value);
+    });
+    return () => {
+      previous.forEach(([name, value]) => {
+        if (value === "") root.style.removeProperty(name);
+        else root.style.setProperty(name, value);
+      });
+    };
+  }, [page.data?.seller.theme]);
+
   if (!token) return <UnknownLink />;
   if (page.isPending) return <LoadingSpinner fullScreen />;
   if (!page.data) {

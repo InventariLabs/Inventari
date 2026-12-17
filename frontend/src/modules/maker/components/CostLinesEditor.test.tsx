@@ -98,6 +98,24 @@ describe("CostLinesEditor", () => {
     expect(wrapper.className).toContain("min-w-0");
   });
 
+  it("gives the draft row's fields and buttons one height", () => {
+    renderEditor();
+    fireEvent.click(screen.getByTestId("maker-cost-line-add"));
+
+    const kind = screen.getByTestId("maker-cost-line-kind");
+    const label = screen.getByTestId("maker-cost-line-label");
+    const amount = screen.getByTestId("maker-cost-line-amount");
+    for (const field of [kind, label, amount]) {
+      expect(field).toHaveClass("h-11", "md:h-10");
+      expect(field).not.toHaveClass("h-8");
+    }
+    for (const name of ["Save", "Cancel"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).not.toHaveClass("md:h-8");
+    }
+  });
+
   it("keeps a refusal inside the amount's own row, clear of the description", async () => {
     addMutate.mockRejectedValueOnce(
       new AxiosError(

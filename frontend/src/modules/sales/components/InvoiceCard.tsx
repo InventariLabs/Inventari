@@ -261,7 +261,7 @@ function NumberSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <Input
             label={t("invoice.number")}
             description={t("invoice.numberHint")}

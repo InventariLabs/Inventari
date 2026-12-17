@@ -212,7 +212,7 @@ function StartBody({
 
       {data.todo.length > 0 ? (
         <Card className="p-0">
-          <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4">
+          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4">
             <h2 className="text-base font-semibold">
               {t("start.todo")}{" "}
               <span className="text-on-muted">{data.todo.length}</span>

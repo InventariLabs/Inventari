@@ -41,7 +41,7 @@ export function LineItemValueFieldsDesktop({
         value={line.unit_price ?? ""}
         onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
-        className="h-10 px-2 text-right"
+        className="px-2 text-right"
         wrapperClassName="hidden xl:block xl:space-y-0"
         labelClassName="xl:sr-only"
       />
@@ -56,7 +56,7 @@ export function LineItemValueFieldsDesktop({
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
-          className="h-10 px-2 text-right"
+          className="px-2 text-right"
           wrapperClassName="hidden xl:block xl:space-y-0"
           labelClassName="xl:sr-only"
         />
@@ -106,7 +106,7 @@ export function LineItemValueFieldsMobile({
       )}
       {lineValue && (
         <div className="space-y-1.5">
-          <span className="text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block">
+          <span className="text-xs font-medium uppercase text-on-secondary tracking-wide block">
             {labels.lineValue}
           </span>
           <div className="h-11 md:h-10 flex items-center px-2 text-sm font-mono text-on">

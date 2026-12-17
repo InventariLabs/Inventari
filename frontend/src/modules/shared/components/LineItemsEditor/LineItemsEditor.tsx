@@ -252,7 +252,7 @@ export function LineItemsEditor({
         ref={scanHeaderRef}
         className="flex scroll-mt-16 items-center justify-between"
       >
-        <p className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+        <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
           {labels.lines} *
         </p>
         <div className="flex items-center gap-2">

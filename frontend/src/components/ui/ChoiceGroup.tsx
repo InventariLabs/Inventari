@@ -114,7 +114,7 @@ export function ChoiceGroup({
         {label}
         {required && <RequiredStar />}
       </p>
-      {hint && <p className="text-xs text-on-muted ml-1">{hint}</p>}
+      {hint && <p className="text-xs text-on-muted">{hint}</p>}
       <div
         ref={groupRef}
         role="radiogroup"

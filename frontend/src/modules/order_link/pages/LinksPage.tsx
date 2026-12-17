@@ -199,7 +199,7 @@ function LinksTable({ rows }: { rows: LinkRow[] }) {
             <Th>{t("tab.lastOpened")}</Th>
             <Th>{t("tab.lastUsed")}</Th>
             <Th>{t("links.columns.waiting")}</Th>
-            <Th>{t("links.columns.actions")}</Th>
+            <Th className="text-right">{t("links.columns.actions")}</Th>
           </tr>
         </thead>
         <tbody>

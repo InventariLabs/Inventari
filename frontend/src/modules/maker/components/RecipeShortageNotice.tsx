@@ -460,7 +460,7 @@ function AddIngredientStockSheet({
           ))}
         </div>
       </SheetBody>
-      <SheetFooter className="p-4 flex justify-end gap-2">
+      <SheetFooter className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
           {t("common:actions.cancel")}
         </Button>

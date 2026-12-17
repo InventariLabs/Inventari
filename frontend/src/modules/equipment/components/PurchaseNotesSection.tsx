@@ -81,7 +81,7 @@ export function PurchaseNotesSection({
               <p
                 id="purchase-price-currency-hint"
                 data-field-note
-                className="text-xs text-on-warning ml-1"
+                className="text-xs text-on-warning"
               >
                 {t("form.fields.purchasePriceCurrencyHint", {
                   stored: formerPriceCurrency,

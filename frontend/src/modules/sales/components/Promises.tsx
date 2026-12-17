@@ -280,7 +280,7 @@ function PromiseForm({
         save();
       }}
     >
-      <SheetBody className="flex flex-col gap-4 p-4">
+      <SheetBody className="flex flex-col gap-4 p-5">
         {choice ? (
           <>
             <NativeSelect

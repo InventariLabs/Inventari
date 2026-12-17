@@ -95,6 +95,7 @@
     "sheetAlt": "Podgląd arkusza etykiet",
     "labelContent": "Zawartość etykiety",
     "descriptionTooNarrow": "Ten rozmiar nie ma miejsca na opis. Potrzebuje etykiety o szerokości co najmniej {{min}} mm.",
+    "tapeWidthNote": "Szerokość wynika z najdłuższego kodu.",
     "content": {
       "description": "Opis",
       "descriptionAndCode": "Opis i kod krótki",

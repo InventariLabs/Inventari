@@ -6,7 +6,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { renderRouted, screen, waitFor } from "@/test/utils";
+import { renderRouted, screen, waitFor, within } from "@/test/utils";
 import type { Partner } from "@/types";
 import type { components } from "@/types/api-generated";
 
@@ -194,6 +194,41 @@ describe("the order links screen", () => {
     expect(body).not.toBeNull();
     expect(body).toHaveClass("p-5");
   });
+
+  it("aligns the actions heading over the row's action button", async () => {
+    server.use(
+      http.get("*/order-link/links", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              partner_id: "partner-1",
+              partner_name: "Corner Cafe",
+              state: "active",
+              issued_at: "2026-11-20T10:00:00Z",
+              last_opened_at: null,
+              last_used_at: null,
+              waiting: 1,
+            },
+          ]),
+        ),
+      ),
+    );
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const heading = await screen.findByRole("columnheader", {
+      name: "Actions",
+    });
+    expect(heading).toHaveClass("text-right");
+    const open = within(heading.closest("table") as HTMLElement).getByRole(
+      "link",
+      { name: /Corner Cafe/ },
+    );
+    expect(open.closest("td")).toHaveClass("text-right");
+  });
 });
 
 describe("the order link settings", () => {
@@ -217,6 +252,9 @@ describe("the order link settings", () => {
       await screen.findByText(/will not open such a link/),
     ).toBeInTheDocument();
     expect(screen.getByText(/company's clock: Europe\/Warsaw/)).toBeVisible();
+    const cards = document.querySelector('[class*="xl:grid-cols-2"]');
+    expect(cards).not.toBeNull();
+    expect(cards).not.toHaveClass("items-start");
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();

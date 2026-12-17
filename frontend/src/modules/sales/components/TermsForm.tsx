@@ -97,7 +97,7 @@ export function TermsForm({
           submit();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <NativeSelect
             label={t("prices.list")}
             value={draft.listId}
