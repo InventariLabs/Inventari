@@ -226,40 +226,45 @@ export default function UnitConversionsPage() {
               {/* One set of column widths for every category: each group
                   sized by its own contents put the same column in five
                   places down the page. The name takes what is left; on a
-                  phone the narrow fixed columns keep the value on screen. */}
-              <table className="w-full min-w-[34rem] table-fixed text-sm [overflow-wrap:anywhere]">
+                  phone the unit and badges columns fold into the name cell,
+                  so the value field, its unit select and the row's actions
+                  share the screen without a sideways scroll. */}
+              <table className="w-full table-fixed text-sm [overflow-wrap:anywhere]">
                 <colgroup>
                   <col />
-                  <col className="w-28 sm:w-[20%]" />
-                  <col className="w-28 sm:w-[20%]" />
-                  <col className="w-24 sm:w-[15%]" />
-                  {canWrite && <col className="w-28" />}
+                  <col className="hidden w-12 sm:table-column sm:w-[20%]" />
+                  <col className="w-36 sm:w-44" />
+                  <col className="hidden w-24 sm:table-column sm:w-[15%]" />
+                  {canWrite && <col className="w-[6.75rem] sm:w-28" />}
                 </colgroup>
                 <thead>
                   <tr className="bg-surface-raised text-left text-xs font-medium text-on-secondary">
-                    <th className="px-3 py-2">
+                    <th className="px-1.5 py-2 sm:px-3">
                       {t("unit_conversions.col_ingredient")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="hidden px-1.5 py-2 sm:table-cell sm:px-3">
                       {t("unit_conversions.col_unit")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="px-1.5 py-2 sm:px-3">
                       {t("unit_conversions.col_metric")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="hidden px-1.5 py-2 sm:table-cell sm:px-3">
                       {t("unit_conversions.col_source")}
                     </th>
-                    {canWrite && <th className="px-3 py-2" />}
+                    {canWrite && <th className="px-1.5 py-2 sm:px-3" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {grouped[cat]!.map((row) => {
                     const isEditing = editingId === row.id;
                     return (
-                      <tr key={row.id} className="hover:bg-surface-inset/50">
+                      <tr
+                        key={row.id}
+                        className="align-top hover:bg-surface-inset/50"
+                      >
                         {isEditing ? (
                           <>
-                            <td className="px-3 py-1.5">
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <Input
                                 aria-label={t("form.ingredient_name")}
                                 value={editDraft?.ingredient_name || ""}
@@ -275,14 +280,17 @@ export default function UnitConversionsPage() {
                                 }
                                 className="text-xs"
                               />
+                              <span className="mt-1 block text-xs text-on-secondary sm:hidden">
+                                {unitLabel(t, row.source_unit)}
+                              </span>
                             </td>
-                            <td className="px-3 py-1.5 text-on-secondary">
+                            <td className="hidden px-1.5 py-1.5 text-on-secondary sm:table-cell sm:px-3">
                               {unitLabel(t, row.source_unit)}
                             </td>
-                            <td className="px-3 py-1.5">
-                              <div className="flex flex-wrap items-center gap-1">
+                            <td className="px-1.5 py-1.5 sm:px-3">
+                              <div className="flex flex-nowrap items-center gap-1">
                                 <Input
-                                  wrapperClassName="w-20"
+                                  wrapperClassName="w-[4.125rem] sm:w-20"
                                   type="number"
                                   aria-label={t("unit_conversions.col_metric")}
                                   value={editDraft?.metric_quantity || ""}
@@ -296,10 +304,11 @@ export default function UnitConversionsPage() {
                                         : d,
                                     )
                                   }
-                                  className="text-xs"
+                                  className="px-2 text-xs sm:px-3"
                                 />
                                 <NativeSelect
-                                  className="text-xs"
+                                  wrapperClassName="w-[3.625rem] sm:w-16"
+                                  className="pl-2 pr-8 text-xs"
                                   aria-label={t("unit_conversions.col_metric")}
                                   value={editDraft?.metric_unit || "g"}
                                   onChange={(e) =>
@@ -318,8 +327,8 @@ export default function UnitConversionsPage() {
                                 </NativeSelect>
                               </div>
                             </td>
-                            <td className="px-3 py-1.5" />
-                            <td className="px-3 py-1.5">
+                            <td className="hidden px-1.5 py-1.5 sm:table-cell sm:px-3" />
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <div className="flex gap-1">
                                 <Button
                                   type="button"
@@ -348,19 +357,22 @@ export default function UnitConversionsPage() {
                           </>
                         ) : (
                           <>
-                            <td className="px-3 py-1.5">
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <span className="font-medium text-on">
                                 {row.ingredient_name}
                               </span>
+                              <span className="mt-0.5 block text-xs text-on-secondary sm:hidden">
+                                {unitLabel(t, row.source_unit)}
+                              </span>
                             </td>
-                            <td className="px-3 py-1.5 text-on-secondary">
+                            <td className="hidden px-1.5 py-1.5 text-on-secondary sm:table-cell sm:px-3">
                               {unitLabel(t, row.source_unit)}
                             </td>
-                            <td className="px-3 py-1.5 tabular-nums text-on-secondary">
+                            <td className="px-1.5 py-1.5 tabular-nums text-on-secondary sm:px-3">
                               {formatQuantityValue(row.metric_quantity)}{" "}
                               {row.metric_unit}
                             </td>
-                            <td className="px-3 py-1.5">
+                            <td className="hidden px-1.5 py-1.5 sm:table-cell sm:px-3">
                               <Badge
                                 variant={
                                   row.is_system ? "secondary" : "default"
@@ -372,7 +384,7 @@ export default function UnitConversionsPage() {
                               </Badge>
                             </td>
                             {canWrite && (
-                              <td className="px-3 py-1.5">
+                              <td className="px-1.5 py-1.5 sm:px-3">
                                 <div className="flex gap-1">
                                   <Button
                                     type="button"

@@ -102,7 +102,7 @@ export function ProductionTable({
               return (
                 <tr
                   key={order.id}
-                  className="border-b border-border last:border-0 hover:bg-surface-muted"
+                  className="border-b border-border last:border-0 hover:bg-surface-muted align-top"
                 >
                   <td className="px-4 py-2.5 font-medium text-on">
                     <span className="block truncate max-w-[260px]">
