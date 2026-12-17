@@ -103,6 +103,13 @@ function CandidateCard({
   const precision = useUomPrecision(line.uom_id);
   const step = line.uom_id ? precision.step : 1;
   const quantity = Number(line.quantity) || 0;
+  // The batch and date the line takes, as the stock search listed them.
+  const batch = [
+    line.batch_number,
+    line.expiry_date && formatDate(line.expiry_date),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const by = (direction: 1 | -1) =>
     Number(
       Math.max(0, quantity + direction * step).toFixed(precision.decimalPlaces),
@@ -126,16 +133,7 @@ function CandidateCard({
             })}
           </p>
         )}
-        {(line.batch_number || line.expiry_date) && (
-          <p className="text-sm text-on-secondary">
-            {[
-              line.batch_number,
-              line.expiry_date && formatDate(line.expiry_date),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-        )}
+        {batch && <p className="text-sm text-on-secondary">{batch}</p>}
       </div>
       <div className="flex items-center justify-center gap-3">
         <Button

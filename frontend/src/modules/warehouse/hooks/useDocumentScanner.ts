@@ -85,23 +85,11 @@ function lineFromItem(item: Item): ReceiptDraftLine {
   };
 }
 
-/**
- * The batch and expiry a scanned line carries. A line that picks a stock
- * record carries that record's lot and date; a receipt lands new goods, so
- * the record the product stands on says nothing about the delivery.
- */
-function batchAndExpiryFor(
-  record: ScannedRecord,
-  stockLocationId: string | null | undefined,
-): Pick<ReceiptDraftLine, "batch_number" | "expiry_date"> {
-  if (stockLocationId === undefined) {
-    return { batch_number: "", expiry_date: "" };
-  }
-  return {
-    batch_number: record.lot ?? "",
-    expiry_date: record.expiry_date ?? "",
-  };
-}
+/** The batch and expiry of the record a scanned line names. */
+const batchOf = (record: ScannedRecord) => ({
+  batch_number: record.lot ?? "",
+  expiry_date: record.expiry_date ?? "",
+});
 
 /**
  * The record a scan lands on. A line that takes goods off a shelf names one
@@ -117,7 +105,13 @@ function recordForLine(
   shelvesBelowSource: ReadonlySet<string> | undefined,
 ) {
   const items = summary?.items ?? [];
-  if (stockLocationId === undefined) return { record: items[0], places: "" };
+  // A receipt lands new goods: the record names the product, and its batch
+  // and date say nothing about the delivery.
+  if (stockLocationId === undefined)
+    return {
+      record: { ...items[0], lot: "", expiry_date: "" },
+      places: "",
+    };
   const stocked = items
     .filter((r) => r.quantity > 0)
     .sort(byRemovalOrder(summary?.removal_strategy));
@@ -248,7 +242,7 @@ export function useDocumentScanner({
             image_url: template?.image_url ?? undefined,
             quantity: 1,
             uom_id: template?.uom_id,
-            ...batchAndExpiryFor(record, stockLocationId),
+            ...batchOf(record),
             notes: "",
             unit_price: "",
             tax_rate: "",
