@@ -45,8 +45,8 @@ const order = {
   id: ORDER_ID,
   version: 3,
   invoice_records: [],
-  money: { paid: "0.00" },
-} as unknown as Order;
+  money: { paid: "0.00" } as Partial<Order["money"]> as Order["money"],
+} as Partial<Order> as Order;
 const line = {
   id: LINE_ID,
   name: "Raspberry syrup",
