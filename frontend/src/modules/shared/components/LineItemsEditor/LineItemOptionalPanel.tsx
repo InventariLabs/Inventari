@@ -88,7 +88,7 @@ export function LineItemOptionalPanel({
             </>
           ) : (
             <>
-              <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+              <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
                 {labels.expiryDate}
               </span>
               <Button
@@ -101,7 +101,7 @@ export function LineItemOptionalPanel({
                 {labels.showExpiryField}
               </Button>
               {labels.expiryFieldHiddenHint && (
-                <p className="ml-1 text-xs text-on-secondary">
+                <p className="text-xs text-on-secondary">
                   {labels.expiryFieldHiddenHint}
                 </p>
               )}

@@ -19,7 +19,7 @@ export function PartnersOffNotice({ label }: PartnersOffNoticeProps) {
   const { t } = useTranslation("sales");
   return (
     <div className="space-y-1.5">
-      <p className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+      <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
         {label}
       </p>
       <div

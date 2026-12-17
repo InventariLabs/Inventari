@@ -111,7 +111,7 @@ export default function StockTakeCreateModal({
     >
       <SheetHeader title={t("modal.title")} onClose={onClose} />
 
-      <div className="overflow-y-auto p-4 flex-1">
+      <div className="overflow-y-auto p-5 flex-1">
         <form
           id="stock-take-create-form"
           onSubmit={handleSubmit}

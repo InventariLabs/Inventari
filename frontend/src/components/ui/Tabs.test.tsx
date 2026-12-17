@@ -81,6 +81,15 @@ describe("TabsList", () => {
     expect(screen.getByRole("tablist").className).not.toContain("h-10");
   });
 
+  it("is no taller than its 44px tabs beside a phone's other controls", () => {
+    render(bar());
+
+    const classes = screen.getByRole("tablist").className.split(/\s+/);
+    expect(classes).toContain("py-0");
+    expect(classes).toContain("md:py-1.5");
+    expect(classes).not.toContain("p-1.5");
+  });
+
   it("keeps the ring that marks the active tab", () => {
     render(bar());
 

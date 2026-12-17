@@ -62,7 +62,7 @@ export function MessageSheet({
           title={t("message.title")}
           onClose={discard.requestClose}
         />
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-muted">{t("message.hint")}</p>
           {text ? (
             <Textarea

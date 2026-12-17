@@ -636,6 +636,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   background: #52525b;
 }
 
+/* A dialog's scroll layer sits between a fixed header and footer. A classic
+   scrollbar takes its width out of the body only, leaving the fields 6-15px
+   left of the footer's buttons. The overlay scrollbar draws over the body's
+   right padding and keeps the content edge flush with both. */
+[role="dialog"] [class*="overflow-y-auto"],
+[role="dialog"] [class*="overflow-auto"] {
+  overflow-y: overlay;
+}
+@supports not (overflow-y: overlay) {
+  [role="dialog"] [class*="overflow-y-auto"],
+  [role="dialog"] [class*="overflow-auto"] {
+    scrollbar-width: none;
+  }
+}
+
 /* Reduced motion: respect OS-level accessibility preference */
 @media (prefers-reduced-motion: reduce) {
   *,

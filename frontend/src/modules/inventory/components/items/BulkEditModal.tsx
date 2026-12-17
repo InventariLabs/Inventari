@@ -242,7 +242,7 @@ export default function BulkEditModal({
       aria-label={t("bulkEdit.title", { count: itemIds.length })}
     >
       {/* Header */}
-      <div className="p-6 border-b flex items-center justify-between">
+      <div className="p-5 border-b flex items-center justify-between">
         <div>
           <h3 className="text-xl font-semibold text-on">
             {t("bulkEdit.title", { count: itemIds.length })}
@@ -261,7 +261,7 @@ export default function BulkEditModal({
 
       <form
         onSubmit={handleSubmit}
-        className="p-6 overflow-y-auto space-y-6 custom-scrollbar"
+        className="p-5 overflow-y-auto space-y-6 custom-scrollbar"
       >
         {/* Storage Field */}
         <div className="space-y-2">

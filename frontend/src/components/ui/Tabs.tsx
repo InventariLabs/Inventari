@@ -99,7 +99,10 @@ const TabsList = React.forwardRef<
       //
       // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
       // padding is the 40px it always was.
-      "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 p-1.5 text-on-secondary",
+      // On a phone the strip is the height of its 44px tabs, matching the
+      // buttons beside it; the vertical inset returns from `md:` where the
+      // tabs are compact.
+      "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
       // `safe center` is `center` until the row overflows and `start` after —
       // a plain `justify-center` in a scroll container puts the first tab at
       // negative scroll offset, where no gesture can reach it.

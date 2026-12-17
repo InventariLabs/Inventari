@@ -468,7 +468,7 @@ export function DateInput({
         <p
           id={errorId}
           role="alert"
-          className="text-xs text-red-600 font-medium ml-1"
+          className="text-xs text-red-600 font-medium"
         >
           {error}
         </p>

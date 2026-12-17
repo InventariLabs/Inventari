@@ -257,7 +257,7 @@ export default function ReplenishSuggestionsModal({
       <div className="w-12 h-1.5 bg-surface-inset rounded-full mx-auto my-3 sm:hidden shrink-0" />
 
       {/* Header */}
-      <div className="px-6 py-5 border-b flex items-center justify-between">
+      <div className="px-5 py-5 border-b flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
             <Sparkles size={20} />
@@ -283,7 +283,7 @@ export default function ReplenishSuggestionsModal({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-2">
+      <div className="flex-1 overflow-y-auto p-5 space-y-2">
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-3">
             <Loader2 className="animate-spin text-indigo-600" size={32} />

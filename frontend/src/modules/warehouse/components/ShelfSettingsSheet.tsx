@@ -701,7 +701,7 @@ function ShelfSettingsForm({
   return (
     <>
       <SheetBody>
-        <div className="space-y-6 px-4 py-5 sm:px-6">
+        <div className="space-y-6 px-5 py-5">
           <MixingSection
             sequence={sequence}
             onSequenceChange={(value) => {
@@ -848,7 +848,7 @@ function MixingSection({
           </>
         ) : (
           <div>
-            <p className="text-xs font-medium uppercase text-on-muted tracking-wide ml-1">
+            <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
               {t("putaway.locations.panel.mixing")}
             </p>
             <p className="mt-1 text-sm text-on">
@@ -893,7 +893,7 @@ function LimitsEditor({
     <>
       <section className="space-y-3">
         <div>
-          <p className="text-xs font-medium uppercase text-on-muted tracking-wide ml-1">
+          <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
             {t("putaway.locations.panel.limits")}
           </p>
           <p className="mt-1 text-sm text-on-secondary">

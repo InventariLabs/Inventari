@@ -196,6 +196,31 @@ describe("ListControlBar", () => {
   });
 
   describe("viewToggle beside scrolling tabs", () => {
+    it("leaves no empty scroll track beside the toggle", () => {
+      const { container } = render(
+        <ListControlBar viewToggle={{ mode: "grid", onChange: vi.fn() }} />,
+      );
+
+      // An empty ScrollRow still took the row's gap, putting the toggle at
+      // x20 while everything else starts at x12.
+      expect(container.querySelector(".overflow-x-auto")).toBeNull();
+      const toggle = screen
+        .getByLabelText("Grid view")
+        .closest(".bg-surface-inset") as HTMLElement;
+      expect(toggle.parentElement?.firstElementChild).toBe(toggle);
+    });
+
+    it("leaves no empty chip track when only a count shows", () => {
+      const { container } = render(
+        <ListControlBar
+          search={{ value: "", onChange: vi.fn() }}
+          resultCount={12}
+        />,
+      );
+
+      expect(container.querySelector(".overflow-x-auto")).toBeNull();
+      expect(screen.getByText("12 results").className).toContain("sm:ml-auto");
+    });
     it("stays out of the tab strip's scroller, so a phone never clips it", () => {
       render(
         <ListControlBar
