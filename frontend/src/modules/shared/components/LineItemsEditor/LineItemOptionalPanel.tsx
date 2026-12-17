@@ -41,7 +41,7 @@ export function LineItemOptionalPanel({
           value={line.sku ?? ""}
           onChange={(event) => onUpdate({ sku: event.target.value })}
           placeholder="-"
-          className="h-10 px-2 font-mono"
+          className="px-2 font-mono"
         />
         <Input
           id={batchFieldId}
@@ -50,7 +50,7 @@ export function LineItemOptionalPanel({
           value={line.batch_number ?? ""}
           onChange={(event) => onUpdate({ batch_number: event.target.value })}
           placeholder="-"
-          className="h-10 px-2"
+          className="px-2"
         />
         <Input
           id={`line-item-${index}-serial`}
@@ -59,7 +59,7 @@ export function LineItemOptionalPanel({
           value={line.serial_number ?? ""}
           onChange={(event) => onUpdate({ serial_number: event.target.value })}
           placeholder="-"
-          className="h-10 px-2"
+          className="px-2"
         />
 
         {/* The expiry column is a field like the ones beside it: label on the
@@ -88,7 +88,7 @@ export function LineItemOptionalPanel({
             </>
           ) : (
             <>
-              <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+              <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
                 {labels.expiryDate}
               </span>
               <Button
@@ -101,7 +101,7 @@ export function LineItemOptionalPanel({
                 {labels.showExpiryField}
               </Button>
               {labels.expiryFieldHiddenHint && (
-                <p className="ml-1 text-xs text-on-secondary">
+                <p className="text-xs text-on-secondary">
                   {labels.expiryFieldHiddenHint}
                 </p>
               )}

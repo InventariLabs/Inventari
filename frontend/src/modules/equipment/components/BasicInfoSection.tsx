@@ -14,7 +14,7 @@ import type { EquipmentFormData } from "../pages/AddEquipmentPage";
 const noop = () => {};
 
 const fieldLabel =
-  "block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1";
+  "block text-xs font-medium uppercase tracking-wide text-on-secondary";
 
 interface BasicInfoSectionProps {
   form: EquipmentFormData;
@@ -89,10 +89,7 @@ export function BasicInfoSection({
             aria-invalid={Boolean(fieldErrors.name)}
           />
           {fieldErrors.name && (
-            <p
-              role="alert"
-              className="text-xs text-red-600 dark:text-red-400 ml-1"
-            >
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
               {fieldErrors.name}
             </p>
           )}
@@ -213,7 +210,7 @@ export function BasicInfoSection({
               value={form.label_code}
               onChange={(code) => onSet("label_code", code)}
             />
-            <p className="text-xs text-on-muted ml-1">
+            <p className="text-xs text-on-muted">
               {t(
                 "form.hints.labelCode",
                 "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset.",

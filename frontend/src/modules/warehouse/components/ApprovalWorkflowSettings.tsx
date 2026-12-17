@@ -121,14 +121,14 @@ export function ApprovalWorkflowSettings({
               ) : undefined
             }
           />
-          <p className="text-xs text-on-secondary ml-1">
+          <p className="text-xs text-on-secondary">
             {t("profile.approvalThresholdHint")}
           </p>
         </div>
       </div>
 
       <div className="space-y-4">
-        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide ml-1">
+        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide">
           {t("profile.approvalRequiredForTypes")}
         </p>
         <div className="flex flex-wrap gap-2">

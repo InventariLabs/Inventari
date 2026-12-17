@@ -216,7 +216,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
       aria-label={title}
     >
       {/* Header */}
-      <div className="p-8 border-b flex items-center justify-between bg-surface/50">
+      <div className="p-5 border-b flex items-center justify-between bg-surface/50">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-primary-600 text-white rounded-2xl">
             <FileSpreadsheet size={24} />
@@ -238,7 +238,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
         {step === "upload" && (
           <ImportUploadStep
             onFileSelect={handleFileUpload}

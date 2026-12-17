@@ -52,6 +52,7 @@ export function OrderLinesEditor({
   standing?: boolean;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const [focusKey, setFocusKey] = useState<number | null>(null);
 
   useEffect(() => {
@@ -88,10 +89,12 @@ export function OrderLinesEditor({
         {lines.map((line, index) => (
           <li
             key={line.key}
-            className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-3"
+            className="field-row grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-3 rounded-lg border border-border p-3 md:grid-cols-[auto_minmax(0,2fr)_9rem_6rem_6rem_auto] md:gap-x-3 md:gap-y-0"
           >
-            <span className="w-6 pb-2 text-sm text-on-muted">{index + 1}</span>
-            <div className="min-w-0 flex-[2_1_240px]">
+            <span className="col-start-1 row-start-1 mt-[1.375rem] flex h-11 w-6 shrink-0 items-start text-sm text-on-muted md:col-start-1 md:row-start-1 md:h-10">
+              {index + 1}
+            </span>
+            <div className="col-start-2 row-start-1 min-w-0 md:col-start-2 md:row-start-1">
               {line.kind === "product" ? (
                 <ProductField
                   line={line}
@@ -122,69 +125,84 @@ export function OrderLinesEditor({
                 />
               )}
             </div>
-            {line.kind === "service" ? (
-              <div className="w-28">
+            <div
+              className={`field-row col-span-full row-start-2 grid gap-2 md:contents ${
+                standing ? "grid-cols-2" : "grid-cols-3"
+              }`}
+            >
+              <div className="min-w-0 md:col-start-3 md:row-start-1">
+                {line.kind === "service" ? (
+                  <Input
+                    label={t("lines.netPrice")}
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) =>
+                      update(line.key, { unitPrice: event.target.value })
+                    }
+                  />
+                ) : !standing &&
+                  line.product &&
+                  !priceInCurrency(line.product, currency) ? (
+                  <Input
+                    label={t("lines.netPrice")}
+                    description={
+                      line.pricePending
+                        ? t("lines.priceOptional")
+                        : t("lines.needsPrice")
+                    }
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) =>
+                      update(line.key, { unitPrice: event.target.value })
+                    }
+                  />
+                ) : line.product &&
+                  priceInCurrency(line.product, currency) &&
+                  line.product.price !== null ? (
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
+                      {t("lines.netPrice")}
+                    </span>
+                    <span className="flex h-11 items-center text-sm tabular-nums text-on md:h-10">
+                      {money(line.product.price, currency)}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+              <div className="min-w-0 md:col-start-4 md:row-start-1">
                 <Input
-                  label={t("lines.netPrice")}
+                  id={quantityFieldId(line.key)}
+                  label={t("lines.quantity")}
                   inputMode="decimal"
-                  value={line.unitPrice}
+                  value={line.quantity}
                   onChange={(event) =>
-                    update(line.key, { unitPrice: event.target.value })
+                    update(line.key, { quantity: event.target.value })
                   }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && index === lines.length - 1) {
+                      event.preventDefault();
+                      addLine(line.kind);
+                    }
+                  }}
                 />
               </div>
-            ) : null}
-            {!standing &&
-            line.kind === "product" &&
-            line.product &&
-            !priceInCurrency(line.product, currency) ? (
-              <div className="w-36">
-                <Input
-                  label={t("lines.netPrice")}
-                  description={
-                    line.pricePending
-                      ? t("lines.priceOptional")
-                      : t("lines.needsPrice")
-                  }
-                  inputMode="decimal"
-                  value={line.unitPrice}
-                  onChange={(event) =>
-                    update(line.key, { unitPrice: event.target.value })
-                  }
-                />
-              </div>
-            ) : null}
-            <div className="w-24">
-              <Input
-                id={quantityFieldId(line.key)}
-                label={t("lines.quantity")}
-                inputMode="decimal"
-                value={line.quantity}
-                onChange={(event) =>
-                  update(line.key, { quantity: event.target.value })
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && index === lines.length - 1) {
-                    event.preventDefault();
-                    addLine(line.kind);
-                  }
-                }}
-              />
+              {standing ? null : (
+                <div className="min-w-0 md:col-start-5 md:row-start-1">
+                  <Input
+                    label={t("lines.discount")}
+                    inputMode="decimal"
+                    value={line.discount}
+                    onChange={(event) =>
+                      update(line.key, { discount: event.target.value })
+                    }
+                  />
+                </div>
+              )}
             </div>
-            {standing ? null : (
-              <div className="w-24">
-                <Input
-                  label={t("lines.discount")}
-                  inputMode="decimal"
-                  value={line.discount}
-                  onChange={(event) =>
-                    update(line.key, { discount: event.target.value })
-                  }
-                />
-              </div>
-            )}
             <Button
               variant="ghostDanger"
+              size="icon"
+              className="col-start-3 row-start-1 mt-[1.375rem] self-start md:col-start-6 md:row-start-1"
               aria-label={t("lines.removeNamed", {
                 name: line.product ? line.product.name : line.name,
               })}
@@ -194,13 +212,15 @@ export function OrderLinesEditor({
               <Trash2 className="h-4 w-4" />
             </Button>
             {supply && line.kind === "product" && line.product ? (
-              <LineSupply
-                line={line}
-                dispatchLocationId={supply.dispatchLocationId}
-                partnerId={partnerId}
-                wantedOn={supply.wantedOn}
-                onChange={(patch) => update(line.key, patch)}
-              />
+              <div className="col-span-full">
+                <LineSupply
+                  line={line}
+                  dispatchLocationId={supply.dispatchLocationId}
+                  partnerId={partnerId}
+                  wantedOn={supply.wantedOn}
+                  onChange={(patch) => update(line.key, patch)}
+                />
+              </div>
             ) : null}
             {line.written !== undefined ? <FromMessage line={line} /> : null}
           </li>
@@ -224,7 +244,7 @@ export function OrderLinesEditor({
 function FromMessage({ line }: { line: LineDraft }) {
   const { t } = useTranslation("sales");
   return (
-    <p className="m-0 flex w-full flex-wrap items-center gap-2 text-sm text-on-muted">
+    <p className="col-span-full m-0 flex w-full flex-wrap items-center gap-2 text-sm text-on-muted">
       <span className="min-w-0 break-words">
         {t("lines.written", { written: line.written })}
       </span>

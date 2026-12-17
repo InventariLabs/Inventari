@@ -58,7 +58,7 @@ function AllergenChoice({
   const id = useId();
   return (
     <fieldset className="space-y-1">
-      <legend className="text-xs font-medium uppercase text-on-secondary tracking-wide ml-1">
+      <legend className="text-xs font-medium uppercase text-on-secondary tracking-wide">
         {legend}
       </legend>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1">
@@ -284,12 +284,12 @@ function FromRecipe({ facts }: { facts: LabelFacts }) {
   return (
     <>
       <div className="space-y-1">
-        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide ml-1">
+        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide">
           {t("labelling.card.fromRecipe")}
         </p>
         <Link
           to={`/maker/recipes/${facts.recipe_id}`}
-          className="ml-1 text-sm font-medium underline"
+          className="text-sm font-medium underline"
           data-testid="maker-label-recipe"
         >
           {facts.recipe_name}

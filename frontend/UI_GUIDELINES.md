@@ -251,7 +251,7 @@ custom field (`DynamicFieldsCard`, any other) matches it rather than writing its
 | Inline gaps        | `gap-1.5` (xs), `gap-2` (sm), `gap-3` (md)                                                                                |
 | Section gaps       | `gap-4` (lg), `gap-6` (xl)                                                                                                |
 | Card padding       | `p-6`                                                                                                                     |
-| Modal padding      | `p-5` header, `px-4 pt-3 sm:px-5` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none) |
+| Modal padding      | `p-5` header, `px-5 pt-3` footer (`SheetHeader`/`SheetFooter`); `p-5` body, by the caller (`SheetBody` sets none)          |
 | Page container     | `p-3 lg:p-4 2xl:p-6 3xl:p-8`                                                                                              |
 | Form section space | `space-y-4` or `space-y-5`                                                                                                |
 | Form field space   | `space-y-1.5` (label-to-input)                                                                                            |
@@ -701,7 +701,7 @@ Controls that do the same job must **look** like they do the same job. Every for
 | Text            | `text-sm`                                                                                         |
 | Label → control | `space-y-1.5` (6px), owned by the control's own wrapper                                           |
 | Label display   | `block` — an inline label inherits the wrapper's line-height                                      |
-| Error message   | `text-xs text-red-600 font-medium ml-1`, below the control (`Select` shows it inside its trigger) |
+| Error message   | `text-xs text-red-600 font-medium`, below the control (`Select` shows it inside its trigger)     |
 
 - **Pass `label` to the control; never hand-roll a `<label>` beside it** — the wrapper owns the
   gap, and only the prop puts the name in the accessibility tree. `lint:ui` (`label-without-field`)

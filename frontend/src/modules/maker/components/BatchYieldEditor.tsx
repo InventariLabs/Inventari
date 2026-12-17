@@ -101,12 +101,11 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
             inputMode="decimal"
             value={yieldDraft}
             onChange={(e) => setYieldDraft(e.target.value)}
-            className="h-8 text-sm"
             aria-label={t("composition.batchYieldLabel")}
             data-testid="maker-yield-input"
           />
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             onClick={askOrSaveYield}
             disabled={updateRecipe.isPending}
@@ -116,7 +115,7 @@ export function BatchYieldEditor({ recipe }: BatchYieldEditorProps) {
             <Check size={16} className="text-accent-600" />
           </Button>
           <Button
-            size="sm"
+            size="icon"
             variant="ghost"
             onClick={() => setYieldDraft(null)}
             aria-label={t("common:actions.cancel")}

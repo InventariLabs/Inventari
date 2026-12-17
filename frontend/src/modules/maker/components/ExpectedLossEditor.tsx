@@ -108,12 +108,11 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
           suffix="%"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          className="h-8 text-sm"
           aria-label={t("processingLoss.label")}
           data-testid="maker-expected-loss-input"
         />
         <Button
-          size="sm"
+          size="icon"
           variant="ghost"
           onClick={submit}
           disabled={update.isPending}
@@ -123,7 +122,7 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
           <Check size={16} className="text-accent-600" />
         </Button>
         <Button
-          size="sm"
+          size="icon"
           variant="ghost"
           onClick={() => setDraft(null)}
           aria-label={t("common:actions.cancel")}

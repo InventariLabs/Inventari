@@ -233,6 +233,7 @@
     "send": "Send by e-mail",
     "goodsArrived": "Goods have arrived for lines that waited.",
     "reserveNow": "Reserve what is there now",
+    "sentBackBlocks": "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
     "validUntil": "valid until {{date}}",
     "endedBy": {
       "seller": "Ended by the seller on {{date}}",
@@ -366,6 +367,7 @@
     "heading": "Orders from a sheet",
     "hint": "Each customer's order becomes one order that waits for you to confirm. Rows with the same customer and customer's order number go into one order.",
     "file": "Sheet file",
+    "chooseFile": "Choose a sheet…",
     "columns": "Which column is which (rows in the file: {{rows}})",
     "none": "— none —",
     "fields": {
@@ -609,8 +611,10 @@
     "every": "Every",
     "unit": "Unit",
     "units": {
-      "days": "days",
-      "weeks": "weeks"
+      "days_one": "day",
+      "days_other": "days",
+      "weeks_one": "week",
+      "weeks_other": "weeks"
     },
     "nextDate": "Next order on",
     "endDate": "Ends on (optional)",
