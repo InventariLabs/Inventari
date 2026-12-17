@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 
@@ -23,6 +23,7 @@ import {
 } from "@/module-sdk";
 
 import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
+import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import { useOrderedSaves } from "../hooks/useOrderedSaves";
 import {
   useAddLine,
@@ -31,6 +32,7 @@ import {
   useSupply,
 } from "../hooks/useSales";
 import { formatQty, useMoney } from "../lib/money";
+import { LinkNoEmailHint } from "./LinkNoEmailHint";
 import { OrderHistory } from "./OrderHistory";
 import { RefuseSheet } from "./RefuseSheet";
 import { UrgentBadge } from "./Urgent";
@@ -61,6 +63,16 @@ export function IncomingOrder({ order }: { order: Order }) {
   const { after } = saves;
   const confirmOrder = confirm.mutate;
   const confirming = confirm.isPending;
+  const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
+  const confirmWith = useCallback(
+    (version: number) => {
+      const vars = { id: order.id, version };
+      confirmOrder(vars, {
+        onError: (error) => handleRefusal(error, () => confirmOrder(vars)),
+      });
+    },
+    [confirmOrder, handleRefusal, order.id],
+  );
 
   useEffect(() => {
     setHeader({
@@ -78,16 +90,14 @@ export function IncomingOrder({ order }: { order: Order }) {
           <Button
             variant="primary"
             isLoading={confirming}
-            onClick={() =>
-              after((version) => confirmOrder({ id: order.id, version }))
-            }
+            onClick={() => after(confirmWith)}
           >
             {t("incoming.confirm")}
           </Button>
         </div>
       ) : undefined,
     });
-  }, [setHeader, t, order, canWrite, after, confirmOrder, confirming]);
+  }, [setHeader, t, order, canWrite, after, confirmWith, confirming]);
 
   return (
     <>
@@ -96,11 +106,16 @@ export function IncomingOrder({ order }: { order: Order }) {
         <Badge variant="outline">{t("incoming.viaLink")}</Badge>
         {order.urgent ? <UrgentBadge /> : null}
       </Card>
+      <LinkNoEmailHint order={order} />
       <Card className="p-4">
         <h2 className="m-0 mb-1 text-base font-semibold">
           {t("incoming.nextTitle")}
         </h2>
-        <p className="m-0 text-sm text-on-secondary">{t("incoming.next")}</p>
+        <p className="m-0 text-sm text-on-secondary">
+          {order.origin === "link" && !order.partner_email
+            ? t("incoming.nextNoEmail")
+            : t("incoming.next")}
+        </p>
         <Progress received={order.created_at} />
       </Card>
       <Details order={order} canWrite={canWrite} saves={saves} />
@@ -109,6 +124,7 @@ export function IncomingOrder({ order }: { order: Order }) {
       {refusing ? (
         <RefuseSheet order={order} onClose={() => setRefusing(false)} />
       ) : null}
+      {refusalSheet}
     </>
   );
 }

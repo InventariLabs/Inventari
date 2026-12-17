@@ -46,6 +46,22 @@ afterEach(() => {
 });
 
 describe("the price lists panel", () => {
+  it("asks for a product before claiming none matches", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(onePage([LIST])),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.click(await screen.findByRole("combobox", { name: "Product" }));
+    expect(
+      await screen.findByText("Type a name, SKU or barcode"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No such product")).not.toBeInTheDocument();
+  });
+
   it("shows the list the save answered with, even while the read lags", async () => {
     // The read that follows the save still answers with the page from before
     // it; the screen must not depend on that read to show the result.

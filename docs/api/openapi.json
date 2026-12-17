@@ -78522,6 +78522,28 @@
             ],
             "title": "Partner Name"
           },
+          "partner_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Email"
+          },
+          "partner_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partner Phone"
+          },
           "promised_date": {
             "anyOf": [
               {
@@ -80613,6 +80635,10 @@
             "type": "string",
             "title": "Customer Name"
           },
+          "can_email": {
+            "type": "boolean",
+            "title": "Can Email"
+          },
           "delivery_address": {
             "anyOf": [
               {
@@ -80700,6 +80726,7 @@
         "type": "object",
         "required": [
           "customer_name",
+          "can_email",
           "delivery_address",
           "currency",
           "products",

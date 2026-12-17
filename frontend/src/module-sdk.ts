@@ -134,8 +134,10 @@ export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
 export { useActiveProfile } from "@/hooks/useActiveProfile";
 export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
-// A form holding typed work asks before a tab or the palette leaves it.
+// A form holding typed work asks before a tab, the palette or a screen's own
+// link leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+export { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 // A sheet or dialog with typed work in it asks before Escape, a tap beside it
 // or its close button throws that away; the dialog renders the question.
 export { useDiscardGuard } from "@/hooks/useDiscardGuard";

@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
+import { useSettingsStore } from "@/store/settingsStore";
 import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 import { onePage } from "@/test/mocks/page";
 
@@ -79,6 +80,32 @@ describe("BarcodeLabelSheet — shelf labels", () => {
       qr: true,
     });
     expect(queued).not.toHaveProperty("details");
+  });
+
+  it("keeps its wide default size when a QR label size is remembered", async () => {
+    let previewed: Record<string, unknown> | null = null;
+    useSettingsStore.setState({
+      defaultLabelWidth: 20,
+      defaultLabelHeight: 18,
+      labelSizeWithDescription: { width: 20, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    server.use(
+      http.post("/api/v1/printing/location-labels/png", async ({ request }) => {
+        previewed = (await request.json()) as Record<string, unknown>;
+        return new HttpResponse(new Uint8Array([0x89, 0x50]), {
+          headers: { "Content-Type": "image/png" },
+        });
+      }),
+    );
+
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+
+    await waitFor(() =>
+      expect(previewed).toMatchObject({ width_mm: 50, height_mm: 24 }),
+    );
   });
 });
 

@@ -95,8 +95,7 @@ async def _resendable(db: AsyncSession, link: OrderLink, partner: PartnerDTO) ->
     )
     return (
         successor is not None
-        and _mails.usable_address(partner.email)
-        and await core_api.email.can_send_async(db, link.organization_id)
+        and await _mails.mailable(db, link.organization_id, partner.email) is not None
     )
 
 
@@ -224,6 +223,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
     earliest = earliest_for(settings, now)
     return PageContent(
         customer_name=found.partner.name,
+        can_email=await _mails.mailable(db, org_id, found.partner.email) is not None,
         delivery_address=offer.delivery_address,
         currency=offer.currency,
         products=await _products(

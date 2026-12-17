@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -44,6 +44,7 @@ const order: Order = {
 
 const content: Content = {
   customer_name: "Corner Cafe",
+  can_email: true,
   delivery_address: null,
   currency: "PLN",
   products: [
@@ -689,24 +690,26 @@ describe("the customer's order page", () => {
     await waitFor(() => expect(reads).toBeGreaterThan(readsAfterSend));
     const card = screen.getByRole("status");
     expect(card).not.toHaveTextContent("Waiting for confirmation");
-    expect(within(card).getByText("Confirmed")).toBeInTheDocument();
+    expect(
+      within(card).getByText("Order ZK/1 is confirmed."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "The order is already confirmed, so it cannot be withdrawn",
     );
   });
 
   it.each([
-    ["waiting", "Waiting for confirmation."],
-    ["confirmed", "Confirmed"],
-    ["partly_shipped", "Partly sent out"],
-    ["shipped", "Sent out"],
-    ["closed", "Closed"],
-    ["refused", "Refused"],
-    ["withdrawn", "This order has been withdrawn."],
-    ["cancelled", "Cancelled"],
+    ["waiting", "We have your order ZK/1", true],
+    ["confirmed", "Order ZK/1 is confirmed.", true],
+    ["partly_shipped", "Order ZK/1 is partly sent out.", true],
+    ["shipped", "Order ZK/1 has been sent out.", true],
+    ["closed", "Order ZK/1 is closed.", true],
+    ["refused", "Order ZK/1 was refused.", false],
+    ["withdrawn", "Order ZK/1 has been withdrawn.", false],
+    ["cancelled", "Order ZK/1 was cancelled.", false],
   ] as const)(
-    "says in the just-sent card that the order is %s",
-    async (state, status) => {
+    "says in the just-sent card's heading and icon that the order is %s",
+    async (state, title, accepted) => {
       server.use(
         http.get(`${ROOT}/page`, () =>
           HttpResponse.json(live({ orders: [{ ...order, state }] })),
@@ -736,11 +739,144 @@ describe("the customer's order page", () => {
       );
 
       const card = await screen.findByRole("status");
-      expect(card).toHaveTextContent("We have your order ZK/1");
-      expect(card).toHaveTextContent(status);
-      if (state !== "waiting") {
+      expect(
+        within(card).getByRole("heading", { name: title }),
+      ).toBeInTheDocument();
+      expect(
+        card.querySelector(
+          accepted ? ".lucide-circle-check" : ".lucide-circle-x",
+        ),
+      ).not.toBeNull();
+      expect(
+        card.querySelector(
+          accepted ? ".lucide-circle-x" : ".lucide-circle-check",
+        ),
+      ).toBeNull();
+      if (state === "waiting") {
+        expect(card).toHaveTextContent("Waiting for confirmation.");
+      } else {
+        expect(card).not.toHaveTextContent("We have your order");
         expect(card).not.toHaveTextContent("Waiting for confirmation");
       }
+    },
+  );
+
+  it("returns the sent view and the new form to their top heading", async () => {
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    let orders: Order[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live({ orders }))),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: true },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+
+    const sentHeading = await screen.findByRole("heading", {
+      name: "We have your order ZK/1",
+    });
+    expect(sentHeading).toHaveFocus();
+    expect(sentHeading).toHaveAttribute("tabindex", "-1");
+    expect(scroll).toHaveBeenCalled();
+
+    scroll.mockClear();
+    await user.click(
+      screen.getByRole("button", { name: "Send another order" }),
+    );
+
+    const formHeading = await screen.findByRole("heading", { name: "Offer" });
+    expect(formHeading).toHaveFocus();
+    expect(formHeading).toHaveAttribute("tabindex", "-1");
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockRestore();
+  });
+
+  it("promises confirmation by e-mail only when a mail can be sent", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ can_email: false })),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(
+        /the seller will confirm the quantities and the day by phone or another way, and the confirmation also shows on this page/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/by e-mail/)).not.toBeInTheDocument();
+    expect(await quantity()).toBeInTheDocument();
+  });
+
+  it("shows the e-mail promise when a mail can be sent", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ can_email: true })),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(
+        /we will confirm quantities and the day by e-mail and on this page/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, "comes by e-mail", "phone or another way"],
+    [false, "phone or another way", "by e-mail"],
+  ] as const)(
+    "says the waiting order's confirmation comes by e-mail only when mailed is %s",
+    async (mailed, shown, hidden) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [order] })),
+        ),
+        http.post(`${ROOT}/basket`, () =>
+          HttpResponse.json({
+            currency: "PLN",
+            lines: [],
+            total_net: "13.05",
+            total_tax: "0.00",
+            total_gross: "13.05",
+          }),
+        ),
+        http.post(`${ROOT}/orders`, () =>
+          HttpResponse.json(
+            { order_id: "o-1", number: "ZK/1", receipt_mailed: mailed },
+            { status: 201 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.type(await quantity(), "1");
+      await user.click(
+        await screen.findByRole("button", { name: "Send order" }),
+      );
+
+      const card = await screen.findByRole("status");
+      expect(card).toHaveTextContent(shown);
+      expect(card).not.toHaveTextContent(hidden);
     },
   );
 

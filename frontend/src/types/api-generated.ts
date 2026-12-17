@@ -23406,6 +23406,10 @@ export interface components {
             partner_id: string | null;
             /** Partner Name */
             partner_name: string | null;
+            /** Partner Email */
+            partner_email?: string | null;
+            /** Partner Phone */
+            partner_phone?: string | null;
             /** Promised Date */
             promised_date: string | null;
             /** Customer Reference */
@@ -24105,6 +24109,8 @@ export interface components {
         PageContent: {
             /** Customer Name */
             customer_name: string;
+            /** Can Email */
+            can_email: boolean;
             /** Delivery Address */
             delivery_address: string | null;
             /** Currency */

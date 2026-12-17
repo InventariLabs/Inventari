@@ -147,7 +147,11 @@ export function RefuseSheet({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             />
-            <p className="m-0 mt-1 text-sm text-on-muted">{t("refuse.hint")}</p>
+            <p className="m-0 mt-1 text-sm text-on-muted">
+              {order.origin === "link" && !order.partner_email
+                ? t("refuse.hintNoEmail")
+                : t("refuse.hint")}
+            </p>
           </div>
           <p className="m-0 text-sm text-on-secondary">{t("refuse.effect")}</p>
         </SheetBody>

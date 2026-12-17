@@ -31,6 +31,21 @@ says what the release does rather than what changed since them.
   queue; and a waiting order from a link can no longer be moved to another
   customer, keeping its note, reference and withdrawal with the customer who
   sent it.
+- Order link page: a withdrawn order now says so in the headline and icon of
+  the just-sent card instead of showing a green tick and a received headline;
+  after sending and after sending another order the page returns to the top of
+  the new view and puts focus on its heading; and the page promises an e-mail
+  confirmation only when the customer can actually be e-mailed, in all six
+  languages. When a link order's customer has no e-mail, the seller's order
+  screen says so and suggests letting them know by phone or text message, with
+  the phone number when there is one.
+- Sales: confirming an order in an organization with several places no longer
+  stops at a toast saying to choose a dispatch location; the refusal opens the
+  choice, saves it as the dispatch setting and confirms the order. A refused
+  confirmation naming a missing customer tax ID links to the customer where
+  the number is filled in. The new-order and price-list product pickers ask
+  for a name, SKU or barcode before saying no such product, and the dialog
+  that issues an order link has padding around its field and text.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
@@ -937,6 +952,12 @@ says what the release does rather than what changed since them.
   label with a description. Switching content moves between the two tape
   presets, and a size typed too narrow for a description says so while one
   is selected.
+- The label preview remembers the size a label was last printed or
+  downloaded at, separately for labels with a description and labels with
+  only the code, and opens at that size next time in the same browser.
+  "Send to printer" outside the preview uses the remembered size for what
+  it prints, while barcode and shelf labels with bars keep their wide
+  default.
 - An Order link module, needing the sales module, gives each customer a
   private page to order from without an account: their own prices, what is in
   stock in words or exact quantities, "Same as last time", the day they want

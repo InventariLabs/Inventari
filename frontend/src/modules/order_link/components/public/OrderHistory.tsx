@@ -14,7 +14,7 @@ import type { PageOrder } from "../../api/publicOrder";
 import { useRefusalText, useWithdrawOrder } from "../../hooks/usePublicOrder";
 import { formatDay, formatMoney, formatStamp } from "../../lib/format";
 
-export const STATES = {
+const STATES = {
   waiting: "orders.states.waiting",
   confirmed: "orders.states.confirmed",
   partly_shipped: "orders.states.partly_shipped",

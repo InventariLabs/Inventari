@@ -227,6 +227,8 @@ class PageLastOrder(BaseModel):
 
 class PageContent(BaseModel):
     customer_name: str
+    #: Whether a confirmation can reach the customer by mail.
+    can_email: bool
     delivery_address: str | None
     currency: str | None
     products: list[PageProduct]

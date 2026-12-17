@@ -12,7 +12,7 @@ import {
   useExportLabelPng,
 } from "@/modules/shared/hooks/useLabels";
 import { toast } from "sonner";
-import { useSettingsStore } from "@/store/settingsStore";
+import { labelSizeFor, useSettingsStore } from "@/store/settingsStore";
 import { useConfirmDialog } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LabelCard } from "@/modules/inventory/components/labels/LabelCard";
@@ -78,7 +78,10 @@ export default function LabelPoolPage() {
     publicUrl,
     defaultLabelWidth,
     defaultLabelHeight,
+    labelSizeWithDescription,
+    labelSizeWithoutDescription,
     defaultLabelPrefix,
+    rememberLabelSize,
   } = useSettingsStore();
 
   // The rows, not only their ids: an assigned label is one Delete Selected
@@ -117,15 +120,26 @@ export default function LabelPoolPage() {
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);
-  const [printSettings, setPrintSettings] = useState<PrintSettings>({
-    width: defaultLabelWidth,
-    height: defaultLabelHeight,
-    publicUrl,
-    customDescription: "",
-    qrOnly: false,
-    copiesPerLabel: 1,
-    // A shelf is read by caption, not by short code.
-    showCode: false,
+  const [printSettings, setPrintSettings] = useState<PrintSettings>(() => {
+    const size = labelSizeFor(
+      {
+        defaultLabelWidth,
+        defaultLabelHeight,
+        labelSizeWithDescription,
+        labelSizeWithoutDescription,
+      },
+      true,
+    );
+    return {
+      width: size.width,
+      height: size.height,
+      publicUrl,
+      customDescription: "",
+      qrOnly: false,
+      copiesPerLabel: 1,
+      // A shelf is read by caption, not by short code.
+      showCode: false,
+    };
   });
   const [genData, setGenData] = useState({
     count: 1,
@@ -137,12 +151,23 @@ export default function LabelPoolPage() {
   });
 
   useEffect(() => {
-    setPrintSettings((prev) => ({
-      ...prev,
-      width: defaultLabelWidth,
-      height: defaultLabelHeight,
-      publicUrl,
-    }));
+    setPrintSettings((prev) => {
+      const size = labelSizeFor(
+        {
+          defaultLabelWidth,
+          defaultLabelHeight,
+          labelSizeWithDescription,
+          labelSizeWithoutDescription,
+        },
+        !prev.qrOnly,
+      );
+      return {
+        ...prev,
+        width: size.width,
+        height: size.height,
+        publicUrl,
+      };
+    });
     if (!showGenForm) {
       // Closing the form drops the batch's purpose along with its prefix —
       // the next batch starts from the installation default rather than
@@ -156,6 +181,8 @@ export default function LabelPoolPage() {
   }, [
     defaultLabelWidth,
     defaultLabelHeight,
+    labelSizeWithDescription,
+    labelSizeWithoutDescription,
     publicUrl,
     defaultLabelPrefix,
     showGenForm,
@@ -291,6 +318,11 @@ export default function LabelPoolPage() {
             : `${previewLabels[0].short_code}.png`
           : `labels_batch_${totalCount}pcs.png`;
       downloadBlob(blob, filename);
+      rememberLabelSize(
+        !printSettings.qrOnly,
+        printSettings.width,
+        printSettings.height,
+      );
       setShowPreview(false);
     } catch (error) {
       toast.error(downloadFailure(error, t("errorDownloading"), t));

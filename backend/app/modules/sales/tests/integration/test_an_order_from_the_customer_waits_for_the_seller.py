@@ -57,6 +57,8 @@ class TestAnOrderFromTheCustomerWaitsForTheSeller:
         order = read(client, headers, str(order_id))
         assert order['status'] == 'AWAITING'
         assert order['origin'] == 'link'
+        assert order['partner_email'] == 'cafe@example.com'
+        assert order['partner_phone'] is None
         assert order['valid_until'] is None
         assert order['documents'] == []
         assert order['lines'][0]['list_price'] == '11.500000'

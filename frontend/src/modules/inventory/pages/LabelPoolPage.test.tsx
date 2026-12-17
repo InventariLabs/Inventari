@@ -12,6 +12,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LabelPoolPage from "./LabelPoolPage";
 import { useAuthStore } from "@/store/authStore";
+import { useSettingsStore } from "@/store/settingsStore";
+import enLabels from "@/i18n/locales/en/labels.json";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -432,6 +434,120 @@ describe("LabelPoolPage", () => {
       fireEvent.click(download);
 
       await waitFor(() => expect(exported).toEqual(["1", "1", "1"]));
+    });
+
+    it("remembers the downloaded sizes per content and opens at them after a reload", async () => {
+      useSettingsStore.setState({
+        defaultLabelWidth: 50,
+        defaultLabelHeight: 24,
+        labelSizeWithDescription: null,
+        labelSizeWithoutDescription: null,
+      });
+      window.URL.createObjectURL = vi.fn(() => "blob:sheet");
+      window.URL.revokeObjectURL = vi.fn();
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
+        () => {},
+      );
+      const requests: URLSearchParams[] = [];
+      server.use(
+        http.get("/api/v1/labels/pool", () =>
+          HttpResponse.json({
+            items: [
+              {
+                id: "1",
+                short_code: "STM-0001",
+                label_type: "GENERIC",
+                is_assigned: false,
+                printed_at: null,
+                is_item_deleted: false,
+                description: "Minced beef",
+                created_at: new Date().toISOString(),
+              },
+            ],
+            total: 1,
+            limit: 50,
+            offset: 0,
+            has_more: false,
+          }),
+        ),
+        http.get("/api/v1/labels/pool/export/png", ({ request }) => {
+          requests.push(new URL(request.url).searchParams);
+          return new HttpResponse(new Blob(["png"]), {
+            headers: { "Content-Type": "image/png" },
+          });
+        }),
+      );
+
+      const { unmount } = renderPage();
+      await screen.findByText(/STM-0001/i);
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /Print Preview/i }))[0],
+      );
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: `${enLabels.previewModal.preset.tape} 50×18`,
+        }),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Download 1 label/i }),
+      );
+      await waitFor(() =>
+        expect(useSettingsStore.getState().labelSizeWithDescription).toEqual({
+          width: 50,
+          height: 18,
+        }),
+      );
+
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /Print Preview/i }))[0],
+      );
+      fireEvent.click(
+        await screen.findByRole("radio", {
+          name: enLabels.previewModal.content.qrOnly,
+        }),
+      );
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Download 1 label/i }),
+      );
+      await waitFor(() =>
+        expect(useSettingsStore.getState().labelSizeWithoutDescription).toEqual(
+          { width: 20, height: 18 },
+        ),
+      );
+      expect(useSettingsStore.getState().labelSizeWithDescription).toEqual({
+        width: 50,
+        height: 18,
+      });
+      expect(requests.at(-1)?.get("width")).toBe("20");
+      expect(requests.at(-1)?.get("height")).toBe("18");
+
+      const persisted = localStorage.getItem("inventari-settings");
+      expect(persisted).not.toBeNull();
+      unmount();
+      useSettingsStore.setState({
+        labelSizeWithDescription: null,
+        labelSizeWithoutDescription: null,
+        defaultLabelWidth: 50,
+        defaultLabelHeight: 24,
+      });
+      localStorage.setItem("inventari-settings", persisted as string);
+      await useSettingsStore.persist.rehydrate();
+
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+      fireEvent.click(
+        (await screen.findAllByRole("button", { name: /Print Preview/i }))[0],
+      );
+      expect(await screen.findByLabelText("Width (mm)")).toHaveValue(50);
+      expect(screen.getByLabelText("Height (mm)")).toHaveValue(18);
+
+      fireEvent.click(
+        screen.getByRole("radio", {
+          name: enLabels.previewModal.content.qrOnly,
+        }),
+      );
+      expect(screen.getByLabelText("Width (mm)")).toHaveValue(20);
+      expect(screen.getByLabelText("Height (mm)")).toHaveValue(18);
     });
   });
 

@@ -1,10 +1,30 @@
+import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, CircleX } from "lucide-react";
 
-import { Button, Card } from "@/module-public-sdk";
+import { Button, Card, cn } from "@/module-public-sdk";
 
 import type { PageOrder } from "../../api/publicOrder";
-import { OrderLines, STATES, Withdraw } from "./OrderHistory";
+import { OrderLines, Withdraw } from "./OrderHistory";
+
+const TITLES: Record<PageOrder["state"], string> = {
+  waiting: "sent.title",
+  confirmed: "sent.confirmedTitle",
+  partly_shipped: "sent.partlyShippedTitle",
+  shipped: "sent.shippedTitle",
+  closed: "sent.closedTitle",
+  refused: "sent.refusedTitle",
+  withdrawn: "sent.withdrawn",
+  cancelled: "sent.cancelledTitle",
+};
+
+const ACCEPTED: ReadonlySet<PageOrder["state"]> = new Set([
+  "waiting",
+  "confirmed",
+  "partly_shipped",
+  "shipped",
+  "closed",
+]);
 
 /** What a customer reads right after sending, following the order's state. */
 export function SentView({
@@ -13,37 +33,57 @@ export function SentView({
   order,
   mailed,
   onAnother,
+  headingRef,
 }: {
   token: string;
   seller: string;
   order: PageOrder;
   mailed: boolean;
   onAnother: () => void;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation("order_link");
+  const accepted = ACCEPTED.has(order.state);
+  const Icon = accepted ? CircleCheck : CircleX;
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
       <Card
         role="status"
-        className="flex gap-3 bg-primary-50 dark:bg-primary-900/30 p-4 text-sm"
+        className={cn(
+          "flex gap-3 p-4 text-sm",
+          accepted
+            ? "bg-primary-50 dark:bg-primary-900/30"
+            : "bg-surface-raised",
+        )}
       >
-        <CircleCheck
+        <Icon
           size={28}
           aria-hidden
-          className="shrink-0 text-primary-700"
+          className={cn(
+            "shrink-0",
+            accepted
+              ? "text-primary-700"
+              : order.state === "refused"
+                ? "text-on-danger"
+                : "text-on-secondary",
+          )}
         />
         <div className="flex min-w-0 flex-col gap-2">
-          <h2 className="m-0 text-base font-semibold text-on">
-            {t("sent.title", { number: order.number })}
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="m-0 text-base font-semibold text-on"
+          >
+            {t(TITLES[order.state], { number: order.number })}
           </h2>
-          <p className="m-0 text-on">
-            {order.state === "waiting"
-              ? t("sent.waiting", { seller })
-              : order.state === "withdrawn"
-                ? t("sent.withdrawn")
-                : t(STATES[order.state])}
-          </p>
+          {order.state === "waiting" ? (
+            <p className="m-0 text-on">
+              {mailed
+                ? t("sent.waiting", { seller })
+                : t("sent.waitingNoEmail", { seller })}
+            </p>
+          ) : null}
           {order.state === "waiting" ? (
             <p className="m-0 text-xs text-on-secondary">
               {t("sent.nothingReserved")}

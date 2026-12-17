@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { LabelPool } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetFooter } from "@/components/ui/Sheet";
+import { useSettingsStore } from "@/store/settingsStore";
 import { useLabelSheetPreview } from "@/modules/inventory/hooks/useLabelSheetPreview";
 import { LabelSettingsSidebar } from "./LabelSettingsSidebar";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
@@ -52,6 +53,7 @@ export function LabelPreviewModal({
   onDownload,
 }: LabelPreviewModalProps) {
   const { t } = useTranslation(["labels", "common"]);
+  const rememberLabelSize = useSettingsStore((s) => s.rememberLabelSize);
   const [sheetPx, setSheetPx] = useState<{ w: number; h: number } | null>(null);
   // The action's name is the size of the operation. One pool row opens this
   // window and downloads one file named after that label's code; a checked
@@ -253,7 +255,14 @@ export function LabelPreviewModal({
             height: printSettings.height,
           }}
           className="w-full sm:w-auto"
-          onSent={onClose}
+          onSent={() => {
+            rememberLabelSize(
+              !printSettings.qrOnly,
+              printSettings.width,
+              printSettings.height,
+            );
+            onClose();
+          }}
         />
         <Button onClick={onDownload} className="w-full sm:w-auto">
           <Download size={20} />

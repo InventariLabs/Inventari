@@ -174,6 +174,7 @@
     "chooseProduct": "Choose a product",
     "searchProduct": "Name, SKU or barcode",
     "noProduct": "No such product",
+    "typeToSearch": "Type a name, SKU or barcode",
     "serviceName": "Service or fee",
     "netPrice": "Net price",
     "quantity": "Quantity",
@@ -256,7 +257,9 @@
     "termsDays_other": "{{count}} days",
     "return": "Record a return",
     "returned": "returned {{returned}}",
-    "shortDated": "{{quantity}} in stock expire too soon for this customer"
+    "shortDated": "{{quantity}} in stock expire too soon for this customer",
+    "linkNoEmail": "This customer has no e-mail address. Let them know by phone or text message.",
+    "linkNoEmailPhone": "This customer has no e-mail address. Let them know by phone or text message: {{phone}}."
   },
   "documents": {
     "reserved": "Reserved",
@@ -338,7 +341,8 @@
     "title": "Where orders ship from",
     "hint": "The location the WZ takes goods from when an order is confirmed.",
     "dispatch": "Dispatch location",
-    "default": "The default location"
+    "default": "The default location",
+    "choose": "Choose a location"
   },
   "partner": {
     "monthSales": "Sales this month",
@@ -669,7 +673,8 @@
     "deliveryTax": "VAT rate %",
     "deliveryTaxHint": "Leave empty to use the usual rate.",
     "lines_one": "{{count}} line",
-    "lines_other": "{{count}} lines"
+    "lines_other": "{{count}} lines",
+    "nextNoEmail": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ; what you change, they see beside what they asked for."
   },
   "history": {
     "title": "History",
@@ -702,6 +707,10 @@
     "reason": "Reason for the customer",
     "hint": "The customer reads this on their page and in the e-mail. An order cannot be refused without a reason.",
     "effect": "Refusing closes the order without a shipment and removes nothing from the stock, because nothing was reserved. The history keeps who refused.",
-    "submit": "Refuse and tell the customer"
+    "submit": "Refuse and tell the customer",
+    "hintNoEmail": "The customer reads this on their page. An order cannot be refused without a reason."
+  },
+  "errors": {
+    "openCustomer": "Open the customer"
   }
 }
