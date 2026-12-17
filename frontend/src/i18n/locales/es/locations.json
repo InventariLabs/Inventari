@@ -217,7 +217,7 @@
   "edit": {
     "nameLabel": "Nombre",
     "qrCodeLabel": "Código QR",
-    "qrCodePlaceholder": "ej. LOC-001, GLN-1234567890123, ALMACEN-A-1",
+    "qrCodePlaceholder": "ej. LOC-001",
     "downloadQrLabel": "Descargar",
     "showDescriptionOnLabel": "Mostrar descripción en etiqueta",
     "qrDownloadError": "Error al descargar el código QR",

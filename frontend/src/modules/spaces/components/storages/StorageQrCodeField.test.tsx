@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { withLanguage } from "@/test/mocks/i18n";
 import { StorageQrCodeField } from "./StorageQrCodeField";
 
 function renderField(shortCode = "") {
@@ -35,5 +36,20 @@ describe("StorageQrCodeField", () => {
       "shrink-0",
       "whitespace-nowrap",
     );
+  });
+
+  it("shows an example placeholder that fits beside the pinned button on a phone", async () => {
+    // At 390 px the input next to the generate button leaves about 117 px of
+    // text room; the 14 px monospace face needs about 8.4 px per character,
+    // so the placeholder stays within twelve characters in every language.
+    for (const language of ["en", "pl", "de", "fr", "es", "pt"] as const) {
+      await withLanguage(language, () => {
+        renderField();
+        expect(
+          screen.getByRole("textbox").getAttribute("placeholder")!.length,
+        ).toBeLessThanOrEqual(12);
+        cleanup();
+      });
+    }
   });
 });
