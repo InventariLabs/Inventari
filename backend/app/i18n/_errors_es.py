@@ -671,6 +671,8 @@ ERRORS_ES: ErrorMessages = {
     'sales_message_not_understood': 'La conexión de IA no pudo leer un pedido de aquí: inténtelo de nuevo o escriba el pedido',
     'sales_message_no_lines': 'No se encontraron artículos pedidos en este mensaje',
     'sales_nothing_to_reserve': 'No hay nada en el estante que reservar ahora',
+    'sales_issue_sent_back': 'El albarán devuelto por la aprobación aún puede sacar estas mercancías — confírmelo o cancélelo primero',
+    'sales_issue_waiting_approval': 'El albarán espera aprobación — su mercancía está reservada en él',
     'sales_payment_amount_zero': 'Un pago no es cero',
     'sales_no_dispatch_location': 'Elija desde dónde se despacha la mercancía',
     'sales_stock_line_needs_product': 'Una línea de stock nombra un producto',

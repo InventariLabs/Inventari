@@ -237,6 +237,7 @@
     "send": "Wyślij e-mailem",
     "goodsArrived": "Towar jest na półce dla pozycji, które czekały.",
     "reserveNow": "Zarezerwuj to, co jest teraz",
+    "sentBackBlocks": "WZ tego zamówienia wróciło z zatwierdzania. Zatwierdź go lub anuluj, zanim ponownie zarezerwujesz towar.",
     "validUntil": "ważna do {{date}}",
     "endedBy": {
       "seller": "Zakończone przez sprzedawcę, {{date}}",

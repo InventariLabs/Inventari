@@ -38,6 +38,13 @@ says what the release does rather than what changed since them.
   the number is filled in. The new-order and price-list product pickers ask
   for a name, SKU or barcode before saying no such product, and the dialog
   that issues an order link has padding around its field and text.
+- Sales: a goods issue sent back from approval and confirmed again is read back
+  by its order, so its goods show as reserved rather than waiting to be reserved
+  a second time. While the issue is back in draft or waits for approval the
+  order shows what it holds, reserving waits for it with a notice, goods promised
+  from a run or delivery stay promised and are reserved once the issue is
+  decided, and a line cannot be lowered or removed past an issue that can still
+  ship.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,

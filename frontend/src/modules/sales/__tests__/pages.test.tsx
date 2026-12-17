@@ -370,6 +370,44 @@ describe("an order", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a sent-back WZ blocks reserving instead of offering reserve now", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              goods_available: "30.000",
+            },
+          ],
+          documents: [
+            {
+              ...order.documents[0],
+              status: "DRAFT",
+              state: "sent_back",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(
+      await screen.findByText(
+        "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reserve what is there now" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("prints the order's money and delivery dates in the reader's date format", async () => {
     const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
     const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");

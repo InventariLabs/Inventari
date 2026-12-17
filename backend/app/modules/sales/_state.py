@@ -53,12 +53,13 @@ def shipping_state(order: SalesOrder, today: date) -> str:
     return 'confirmed'
 
 
-def reserve_state(line: SalesOrderLine) -> str | None:
+def reserve_state(line: SalesOrderLine, reserved: Decimal | None = None) -> str | None:
     """``full``, ``partial`` or ``none`` for a stock line; ``None`` for a fee."""
 
     if not line.is_stock:
         return None
-    held = line.quantity_reserved + line.quantity_delivered
+    quantity_reserved = line.quantity_reserved if reserved is None else reserved
+    held = quantity_reserved + line.quantity_delivered
     if held >= line.quantity:
         return 'full'
     return 'partial' if held > ZERO else 'none'

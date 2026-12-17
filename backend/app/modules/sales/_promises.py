@@ -8,6 +8,7 @@ are installed and enabled for the organization.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_UP, Decimal
 from importlib.util import find_spec
@@ -53,6 +54,19 @@ logger = get_logger(__name__)
 ZERO = Decimal('0')
 #: Which neighbour each kind of source belongs to.
 SOURCE_MODULES = {'run': 'maker', 'purchase': 'purchase_orders'}
+
+
+@dataclass(frozen=True)
+class FillOutcome:
+    """What putting a promise's goods on a WZ did.
+
+    ``waiting_for_draft`` is the order's own WZ back in draft: it keeps the
+    promise untouched so the draft's decision can try it again.
+    """
+
+    held: Decimal = ZERO
+    refused: bool = False
+    waiting_for_draft: bool = False
 
 
 async def is_on(db: AsyncSession, org_id: UUID, module: str) -> bool:
@@ -453,25 +467,26 @@ async def _fill(
     org_id: UUID,
     claim: Claim,
     source: IncomingSupplyDTO,
-) -> Decimal | None:
-    """Put the promised quantity on a WZ; ``None`` when the warehouse refuses it.
+) -> FillOutcome:
+    """Put the promised quantity on a WZ.
 
     The goods are taken from the dispatch place, then from where the source put
-    them. Only stock no WZ holds is taken.
+    them. Only stock no WZ holds is taken. An order whose own WZ is back in
+    draft waits: the promise stays as it is for the draft's decision to retry.
     """
 
     order, line, promise = claim
     user_id = promise.created_by or order.created_by
     if user_id is None:
-        return None
-    before = line.quantity_reserved
+        return FillOutcome(refused=True)
+    held = ZERO
     places = [await dispatch_location(db, org_id, order), source.location_id]
     for place in dict.fromkeys(places):
-        rest = promise.quantity - (line.quantity_reserved - before)
+        rest = promise.quantity - held
         if place is None or rest <= ZERO:
             continue
         try:
-            await reserve(
+            outcome = await reserve(
                 db,
                 org_id,
                 order,
@@ -487,8 +502,11 @@ async def _fill(
                 order.number,
                 exc_info=True,
             )
-            return None
-    return line.quantity_reserved - before
+            return FillOutcome(refused=True)
+        if outcome.waiting_for_draft:
+            return FillOutcome(waiting_for_draft=True)
+        held += outcome.held.get(line.id, ZERO)
+    return FillOutcome(held=held)
 
 
 def _lose(promise: SalesPromise, change: str) -> None:
@@ -572,14 +590,25 @@ async def reread_source(
                 key=lambda key: key[0],
             ),
         )
+    waiting: set[UUID] = set()
+    credited: dict[UUID, Decimal] = {}
     for claim, source in due:
         order, line, promise = claim
-        got = await _fill(db, org_id, claim, source)
-        promise.arrived_seen = source.arrived
-        if got is None:
+        outcome = await _fill(db, org_id, claim, source)
+        if outcome.waiting_for_draft:
+            # The order's own WZ is back in draft; read the source again when
+            # the draft is confirmed or cancelled, keeping what has arrived.
+            waiting.add(promise.id)
             continue
+        promise.arrived_seen = source.arrived
+        if outcome.refused:
+            continue
+        if outcome.held > ZERO:
+            credited[source.source_id] = (
+                credited.get(source.source_id, ZERO) + outcome.held
+            )
         changed[order.id] = order
-        rest = min(promise.quantity - got, unreserved(line))
+        rest = min(promise.quantity - outcome.held, unreserved(line))
         if rest <= ZERO:
             promise.status, promise.change, promise.missing = 'filled', None, None
             continue
@@ -587,21 +616,49 @@ async def reread_source(
         # An open source still owes the rest; only a finished one has lost it.
         if source.state == 'done':
             _lose(promise, 'short')
-    _cut_to_size(claims, sources, changed)
+    _cut_to_size(claims, sources, changed, waiting, credited)
     for order in changed.values():
         touch(order)
         await db.flush()
         await journal_order(db, org_id, None, 'promise', order)
 
 
+async def reread_order_promises(db: AsyncSession, org_id: UUID, order_id: UUID) -> None:
+    """Read again the sources of the promises an order still waits on.
+
+    Called once a goods issue that held them back is confirmed, completed or
+    cancelled, so goods that arrived meanwhile get their WZ now.
+    """
+
+    order = await load_order(db, org_id, order_id)
+    groups: list[tuple[str, UUID]] = []
+    for promise in order.promises:
+        if promise.status != 'open':
+            continue
+        key = (promise.source_type, promise.source_group_id)
+        if key not in groups:
+            groups.append(key)
+    for source_type, group_id in groups:
+        await reread_source(db, org_id, source_type, group_id)
+
+
 def _cut_to_size(
     claims: list[Claim],
     sources: dict[UUID, IncomingSupplyDTO],
     changed: dict[UUID, SalesOrder],
+    waiting: set[UUID],
+    credited: dict[UUID, Decimal],
 ) -> None:
-    """A source that now brings less than was promised keeps the first promises whole."""
+    """A source that now brings less than was promised keeps the first promises whole.
+
+    A promise waiting for the order's own goods issue back in draft keeps the goods
+    that arrived for it while the issue is sent back: those are still its to hold
+    once the draft is confirmed or cancelled, so only the rest is cut to what the
+    source still brings.
+    """
 
     left: dict[UUID, Decimal] = {}
+    arrived_free: dict[UUID, Decimal] = {}
     for order, _, promise in claims:
         source = sources.get(promise.source_id)
         if promise.status != 'open' or source is None or source.state != 'open':
@@ -609,8 +666,18 @@ def _cut_to_size(
         # A run's promises are met from all it makes, portions included.
         size = source.planned if promise.source_type == 'run' else source.expected
         room = left.setdefault(source.source_id, size)
-        cut = max(promise.quantity - room, ZERO)
-        left[source.source_id] = room - (promise.quantity - cut)
+        arrived = ZERO
+        if promise.id in waiting:
+            free = arrived_free.setdefault(
+                source.source_id,
+                max(source.arrived - credited.get(source.source_id, ZERO), ZERO),
+            )
+            unseen = max(source.arrived - promise.arrived_seen, ZERO)
+            arrived = min(promise.quantity, free, unseen)
+            arrived_free[source.source_id] = free - arrived
+        need = max(promise.quantity - arrived, ZERO)
+        cut = max(need - room, ZERO)
+        left[source.source_id] = room - (need - cut)
         if cut <= ZERO:
             continue
         changed[order.id] = order
