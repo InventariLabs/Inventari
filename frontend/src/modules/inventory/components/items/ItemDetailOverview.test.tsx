@@ -299,14 +299,19 @@ describe("ItemDetailOverview — the price of one product", () => {
     expect(screen.getByText("PR/2026/0001")).toBeInTheDocument();
   });
 
-  it("shows a record's batch even without the production field", () => {
+  it("calls a record's price purchase price when it carries a batch but no production run", () => {
     renderOverview({
-      item: item({ purchase_price: "12.50", lot_name: "2026-12-17-1" }),
+      item: item({
+        purchase_price: "12.50",
+        lot_name: "2026-12-17-1",
+        production_order_number: null,
+      }),
       storages: [shelf],
     });
 
     expect(screen.getByText("2026-12-17-1")).toBeInTheDocument();
-    expect(screen.getByText("Production cost")).toBeInTheDocument();
+    expect(screen.getByText(/purchase price/i)).toBeInTheDocument();
+    expect(screen.queryByText("Production cost")).not.toBeInTheDocument();
   });
 
   it("has no price row for a product with no price set", () => {

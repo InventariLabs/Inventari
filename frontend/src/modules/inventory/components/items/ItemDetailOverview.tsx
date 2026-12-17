@@ -267,17 +267,13 @@ function WeightField({ item, counted }: { item: Item; counted: boolean }) {
 /**
  * The record's cost, read per the unit people quote it in. A record a
  * production run made carries the run's cost, not a price anybody paid for
- * it; older responses without the production field fall back to the batch
- * the record holds, which a made record always has.
+ * it, and the batch number only sets it apart from a received record.
  */
 function PurchasePriceField({ item }: { item: Item }) {
   const { t } = useTranslation("items");
   const orgCurrency = useOrganizationCurrency();
   if (item.purchase_price == null) return null;
-  const made =
-    item.production_order_number != null
-      ? Boolean(item.production_order_number)
-      : Boolean(item.lot_name);
+  const made = Boolean(item.production_order_number);
   return (
     <Field
       label={made ? t("detail.productionCost") : t("fields.purchase_price")}
