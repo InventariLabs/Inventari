@@ -1,0 +1,366 @@
+/**
+ * The rules of the screen layout check: what a browser reads off a screen that
+ * is drawn, and how a finding is compared with what is frozen.
+ *
+ * Three faults are read from the element boxes:
+ *
+ *   row     — two controls of one visual row differ in top or height by more
+ *             than 2 px;
+ *   wrapped — the label of a button or a badge takes a second line;
+ *   clipped — a control or a table cell is cut at the edge of its container.
+ *
+ * Every rule prefers silence to a doubtful report. A control without a box of
+ * its own (a text button, a bare icon) has no edge the eye can compare. Two
+ * cards side by side are not one row. A column that scrolls sideways on
+ * purpose clips nothing.
+ */
+
+/** Set on an element once named, so it keeps one name in every language. */
+export const NAME_ATTRIBUTE = "data-layout-name";
+
+/**
+ * Name every element the check may report. Call it while the screen shows
+ * translation keys (`cimode`): the name is then the same in every language.
+ * Self-contained: it runs in the page.
+ */
+export function nameElements(attribute) {
+  const stable = (text) =>
+    text
+      .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, ":id")
+      .replace(/\d+/g, "#")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 60);
+  const textOf = (el) => {
+    if (!el) return "";
+    const copy = el.cloneNode(true);
+    copy
+      .querySelectorAll("input, select, textarea")
+      .forEach((child) => child.remove());
+    return copy.textContent?.trim() ?? "";
+  };
+  const byIds = (el) =>
+    (el.getAttribute("aria-labelledby") ?? "")
+      .split(" ")
+      .map((id) => textOf(document.getElementById(id)))
+      .join(" ")
+      .trim();
+  const selector =
+    'input, select, textarea, button, a, td, th, [role], [data-slot="badge"], span';
+  for (const el of document.querySelectorAll(selector)) {
+    const tag = el.tagName.toLowerCase();
+    if (tag === "td" || tag === "th") {
+      // By its column, never by what the record in it happens to say.
+      el.setAttribute(attribute, `${tag} column ${el.cellIndex + 1}`);
+      continue;
+    }
+    // React's generated ids say nothing and change with the tree.
+    const id = /^[a-z][\w-]*$/i.test(el.id) ? el.id : "";
+    const own =
+      el.getAttribute("data-testid") ||
+      el.getAttribute("name") ||
+      id ||
+      textOf(el.labels?.[0]) ||
+      el.getAttribute("aria-label") ||
+      byIds(el) ||
+      (tag === "input" || tag === "textarea" || tag === "select"
+        ? el.getAttribute("placeholder")
+        : textOf(el)) ||
+      "unnamed";
+    const role = el.getAttribute("role");
+    el.setAttribute(attribute, `${role || tag} "${stable(own)}"`);
+  }
+}
+
+/**
+ * The faults of the screen as drawn: of the topmost open dialog, or of the
+ * whole page. Self-contained: it runs in the page.
+ *
+ * Returns `[{ kind, elements, detail }]`.
+ */
+export function measureLayout(attribute) {
+  const TOLERANCE = 2;
+  const viewportWidth = document.documentElement.clientWidth;
+
+  const shown = (el) => {
+    const box = el.getBoundingClientRect();
+    return (
+      box.width >= 4 &&
+      box.height >= 4 &&
+      !el.closest('[aria-hidden="true"], [inert], [data-sonner-toaster]') &&
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    );
+  };
+  const nameOf = (el) => el.getAttribute(attribute) ?? el.tagName.toLowerCase();
+  const px = (value) => Math.round(value * 10) / 10;
+
+  const painted = (color) =>
+    color !== "transparent" && !/(,|\/)\s*0(\.0+)?\)$/.test(color);
+  /** A border on every side, or a shadow: the element frames what it holds. */
+  const framed = (el) => {
+    const style = getComputedStyle(el);
+    return (
+      style.boxShadow !== "none" ||
+      ["Top", "Right", "Bottom", "Left"].every(
+        (side) =>
+          parseFloat(style[`border${side}Width`]) > 0 &&
+          painted(style[`border${side}Color`]),
+      )
+    );
+  };
+  /** A box the eye can see, so its edges can be compared. */
+  const boxed = (el) =>
+    framed(el) || painted(getComputedStyle(el).backgroundColor);
+
+  const dialog = [
+    ...document.querySelectorAll('[role="dialog"], [role="alertdialog"]'),
+  ]
+    .filter(shown)
+    .pop();
+  const root = dialog ?? document.body;
+  const all = (selector) => [...root.querySelectorAll(selector)].filter(shown);
+
+  const CONTROLS = [
+    `input${["hidden", "checkbox", "radio", "range", "color", "file"]
+      .map((type) => `:not([type="${type}"])`)
+      .join("")}`,
+    "select",
+    "textarea",
+    "button",
+    "a[href]",
+    '[role="combobox"]',
+    '[role="button"]',
+    '[role="tablist"]',
+  ].join(", ");
+  const found = all(CONTROLS).filter(
+    (el) =>
+      !["switch", "checkbox"].includes(el.getAttribute("role")) &&
+      // A link is a control here only when it is drawn as one.
+      (el.tagName !== "A" ||
+        (boxed(el) && el.getBoundingClientRect().height <= 64)),
+  );
+  // A tab list, or a combobox wrapping its own input, is one control.
+  const controls = found.filter(
+    (el) => !found.some((other) => other !== el && other.contains(el)),
+  );
+
+  const faults = [];
+  const report = (kind, elements, detail) =>
+    faults.push({ kind, elements: elements.map(nameOf), detail });
+
+  // ── One row ──────────────────────────────────────────────────────────────
+  const rect = new Map(controls.map((el) => [el, el.getBoundingClientRect()]));
+  const overlap = (a, b) =>
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+  const comparable = controls.filter((el) => {
+    const box = rect.get(el);
+    const overlaid = ["absolute", "fixed"].includes(
+      getComputedStyle(el).position,
+    );
+    const textarea = el.tagName === "TEXTAREA";
+    return (
+      boxed(el) &&
+      !overlaid &&
+      // Taller than a control: a tile or a card that happens to be pressable.
+      (textarea || box.height <= 64) &&
+      // A button laid over a field stands inside its box.
+      !controls.some((other) => {
+        const around = rect.get(other);
+        return (
+          other !== el &&
+          box.left >= around.left - 1 &&
+          box.right <= around.right + 1 &&
+          box.top >= around.top - 1 &&
+          box.bottom <= around.bottom + 1
+        );
+      })
+    );
+  });
+
+  /**
+   * The two children of the closest common ancestor that hold `a` and `b`,
+   * when those two stand side by side as items of one row. Not a column (tall,
+   * or holding controls above one another) and not across a card's frame.
+   */
+  const sharedRow = (a, b) => {
+    let common = a.parentElement;
+    while (common && !common.contains(b)) common = common.parentElement;
+    if (!common) return false;
+    const branches = [a, b].map((el) => {
+      let branch = el;
+      while (branch.parentElement !== common) branch = branch.parentElement;
+      return branch;
+    });
+    const [left, right] = branches.map((el) => el.getBoundingClientRect());
+    if (!(left.right <= right.left + 1 || right.right <= left.left + 1))
+      return false;
+    return [a, b].every((el, i) => {
+      const branch = branches[i];
+      if (branch.getBoundingClientRect().height > 200) return false;
+      for (let up = el; up !== branch; up = up.parentElement) {
+        if (framed(up.parentElement)) return false;
+      }
+      return !controls.some(
+        (other) =>
+          other !== el &&
+          branch.contains(other) &&
+          overlap(rect.get(other), rect.get(el)) <= 0,
+      );
+    });
+  };
+
+  // One odd control among many is one fault, not one for each of the others.
+  const reported = new Set();
+  for (const [i, a] of comparable.entries()) {
+    for (const b of comparable.slice(i + 1)) {
+      if (reported.has(a) || reported.has(b)) continue;
+      const one = rect.get(a);
+      const two = rect.get(b);
+      const apart = one.right <= two.left + 1 || two.right <= one.left + 1;
+      if (!apart || overlap(one, two) <= 4) continue;
+      const tops = Math.abs(one.top - two.top);
+      // A text area is as tall as what it takes; only its top is compared.
+      const heights = [a, b].some((el) => el.tagName === "TEXTAREA")
+        ? 0
+        : Math.abs(one.height - two.height);
+      if (tops <= TOLERANCE && heights <= TOLERANCE) continue;
+      if (!sharedRow(a, b)) continue;
+      reported.add(a).add(b);
+      report(
+        "row",
+        one.left <= two.left ? [a, b] : [b, a],
+        `tops differ by ${px(tops)} px, heights ${px(one.height)} and ${px(two.height)} px`,
+      );
+    }
+  }
+
+  // ── A label on a second line ─────────────────────────────────────────────
+  /** How many lines the text nodes of `parent` take. */
+  const lines = (nodes) => {
+    const range = document.createRange();
+    const rects = nodes.flatMap((node) => {
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter((r) => r.width > 1);
+    });
+    const tops = [];
+    for (const r of rects.sort((a, b) => a.top - b.top)) {
+      const last = tops.at(-1);
+      if (last === undefined || r.top - last > r.height / 2) tops.push(r.top);
+    }
+    return tops.length;
+  };
+  const labels = all(
+    'button, [role="button"], [role="tab"], a[href], [data-slot="badge"], span[class*="rounded-full"]',
+  ).filter((el) => {
+    if (["combobox", "switch"].includes(el.getAttribute("role"))) return false;
+    // Taller than a button gets with two lines: a tile or a card.
+    if (el.getBoundingClientRect().height > 72) return false;
+    return el.matches('[role="tab"], [data-slot="badge"]') || boxed(el);
+  });
+  for (const el of labels) {
+    const holders = new Map();
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      const parent = node.parentElement;
+      if (!node.textContent.trim() || !shown(parent)) continue;
+      holders.set(parent, [...(holders.get(parent) ?? []), node]);
+    }
+    // More than one element of text is a choice with its description, not a
+    // label.
+    if (holders.size !== 1) continue;
+    const count = lines([...holders.values()][0]);
+    if (count > 1) report("wrapped", [el], `its label takes ${count} lines`);
+  }
+
+  // ── Cut at an edge ───────────────────────────────────────────────────────
+  /**
+   * Scrolling sideways on purpose: the element says so. A column that only
+   * scrolls up and down cuts what sticks out of its side.
+   */
+  const scrollsSideways = (el, style) =>
+    ["auto", "scroll"].includes(style.overflowX) &&
+    /overflow-(x-)?(auto|scroll)/.test(el.getAttribute("class") ?? "");
+  const cutBy = (el) => {
+    const box = el.getBoundingClientRect();
+    let sideways = true;
+    let downwards = true;
+    for (let up = el.parentElement; up; up = up.parentElement) {
+      const style = getComputedStyle(up);
+      const edge = up.getBoundingClientRect();
+      const page = up === document.body || up === document.documentElement;
+      if (sideways && !page && style.overflowX !== "visible") {
+        const past = Math.max(box.right - edge.right, edge.left - box.left);
+        // Wholly outside is put away (a closed panel), not cut.
+        const partly = box.left < edge.right && box.right > edge.left;
+        if (scrollsSideways(up, style)) sideways = false;
+        else if (past > 1 && partly && edge.width >= 8)
+          return `${px(past)} px past the side of its container`;
+      }
+      if (downwards && !page && style.overflowY !== "visible") {
+        const past = Math.max(box.bottom - edge.bottom, edge.top - box.top);
+        const partly = box.top < edge.bottom && box.bottom > edge.top;
+        if (["auto", "scroll"].includes(style.overflowY)) downwards = false;
+        else if (past > 1 && partly && edge.height >= 8)
+          return `${px(past)} px past the top or bottom of its container`;
+      }
+    }
+    const past = Math.max(box.right - viewportWidth, -box.left);
+    if (sideways && past > 1 && box.left < viewportWidth && box.right > 0)
+      return `${px(past)} px past the edge of the screen`;
+    return null;
+  };
+  const cells = all("td, th");
+  for (const el of [...controls, ...cells]) {
+    // A tab list scrolls its own tabs.
+    if (el.getAttribute("role") === "tablist") continue;
+    let detail = cutBy(el);
+    const style = getComputedStyle(el);
+    if (
+      !detail &&
+      el.matches('button, [role="button"], a, td, th') &&
+      el.clientWidth > 0 &&
+      el.scrollWidth - el.clientWidth > 1 &&
+      style.overflowX !== "auto" &&
+      style.textOverflow !== "ellipsis" &&
+      !el.querySelector('[class*="truncate"], [class*="line-clamp"]') &&
+      // A dot or a count pinned to a corner sticks out on purpose.
+      ![...el.querySelectorAll("*")].some(
+        (child) => getComputedStyle(child).position === "absolute",
+      )
+    ) {
+      detail = `its content is ${el.scrollWidth - el.clientWidth} px wider than it is`;
+    }
+    if (detail) report("clipped", [el], detail);
+  }
+
+  return faults;
+}
+
+/** The key a fault is frozen and excepted by: the same in every language. */
+export function faultKey(screen, width, { kind, elements }) {
+  return `${screen} @${width}: ${kind}: ${elements.join(" | ")}`;
+}
+
+/**
+ * Sort what was found against the frozen keys and the register of exceptions.
+ *
+ * `found` maps a key to what it measured. An exception is a `match` (a part of
+ * the key) with its `reason`: a layout that is meant to differ.
+ */
+export function judgeFaults(found, baseline, exceptions) {
+  const given = (entry) => entry.match?.trim() && entry.reason?.trim();
+  const valid = exceptions.filter(given);
+  const excepted = (key) => valid.some((entry) => key.includes(entry.match));
+  const frozen = new Set(baseline);
+  return {
+    fresh: [...found.keys()].filter(
+      (key) => !frozen.has(key) && !excepted(key),
+    ),
+    kept: [...found.keys()].filter((key) => frozen.has(key) && !excepted(key)),
+    paid: baseline.filter((key) => !found.has(key)),
+    idle: valid.filter(
+      (entry) => ![...found.keys()].some((key) => key.includes(entry.match)),
+    ),
+    unreasoned: exceptions.filter((entry) => !given(entry)),
+  };
+}

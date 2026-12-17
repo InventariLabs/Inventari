@@ -53,7 +53,11 @@ function Badge({ className, variant, ...props }: BadgeProps) {
   // validateDOMNesting, and hydration meets a different tree than the
   // server rendered. `inline-flex` keeps the appearance.
   return (
-    <span className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span
+      data-slot="badge"
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
 
