@@ -513,6 +513,15 @@ describe("a purpose the server's default model serves", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("shares its label, description and select rows with the purpose beside it", () => {
+    renderPurpose(textPurpose({ usable: false }));
+
+    const select = screen.getByRole("combobox");
+    const field = select.closest("div.grid") as HTMLElement;
+    expect(field).toHaveClass("grid-rows-subgrid", "row-span-3");
+    expect(field).toHaveClass("gap-y-1.5");
+  });
+
   it("names the server default in the empty option while a connection is bound", () => {
     renderPurpose(
       textPurpose({

@@ -130,7 +130,7 @@ export function PurposeBindingSelect({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="grid grid-rows-subgrid row-span-3 gap-y-1.5 space-y-0">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase tracking-wide">
         {t(purpose.label_key, { defaultValue: purpose.key })}
         {/* Which module asked for this. The purposes read as one flat list,
@@ -158,77 +158,79 @@ export function PurposeBindingSelect({
       <p className="text-xs text-on-muted">
         {t(purpose.description_key, { defaultValue: "" })}
       </p>
-      <NativeSelect
-        aria-label={t(purpose.label_key, { defaultValue: purpose.key })}
-        value={purpose.bound_connection_id ?? ""}
-        onChange={(e) => handleChange(e.target.value)}
-        disabled={setBinding.isPending || !available || !canWriteBinding}
-      >
-        <option value="">
-          {purpose.server_default
-            ? t("config.serverDefaultOption")
-            : t("config.noBinding")}
-        </option>
-        {options.map((connection) => (
-          <option key={connection.id} value={connection.id}>
-            {optionLabel(connection, makeTDynamic(t))}
-          </option>
-        ))}
-      </NativeSelect>
-      {available && !canWriteBinding && (
-        <p className="text-xs text-on-muted">
-          {t("common:access.readOnlyHint")}
-        </p>
-      )}
-      {!available && (
-        <p className="text-xs text-on-muted">
-          {t("config.purposeUnavailableHint", {
-            module: moduleLabels({
-              name: purpose.owner_module,
-              display_name: purpose.owner_module,
-              description: "",
-            }).name,
-          })}
-        </p>
-      )}
-      {available && failed.length > 0 && (
-        // Silently dropping it would leave a connection on the Connections
-        // screen that this screen refuses to admit exists.
-        <p className="text-xs text-on-warning">
-          {t("config.connectionFailedCapability", {
-            names: failed.map((c) => c.name).join(", "),
-            capability: t(`config.capability.${purpose.capability}`),
-          })}
-        </p>
-      )}
-      {available && servedByServerDefault && (
-        <p className="text-xs text-on-muted">
-          {canPick
-            ? t("config.serverDefaultHint")
-            : t("config.serverDefaultOnly")}
-        </p>
-      )}
-      {available && offerSetUp && (
-        // Saying there is nothing to pick is only half an answer, so the
-        // message carries the way to the screen that creates one rather than
-        // leaving the reader to find it.
-        <p
-          className={cn(
-            "text-xs",
-            servedByServerDefault ? "text-on-muted" : "text-on-warning",
-          )}
+      <div className="space-y-1.5">
+        <NativeSelect
+          aria-label={t(purpose.label_key, { defaultValue: purpose.key })}
+          value={purpose.bound_connection_id ?? ""}
+          onChange={(e) => handleChange(e.target.value)}
+          disabled={setBinding.isPending || !available || !canWriteBinding}
         >
-          {t("config.noEligibleConnections", {
-            capability: t(`config.capability.${purpose.capability}`),
-          })}{" "}
-          <Link
-            to="/settings/ai"
-            className="inline-flex min-h-6 items-center font-semibold underline underline-offset-2 hover:no-underline"
+          <option value="">
+            {purpose.server_default
+              ? t("config.serverDefaultOption")
+              : t("config.noBinding")}
+          </option>
+          {options.map((connection) => (
+            <option key={connection.id} value={connection.id}>
+              {optionLabel(connection, makeTDynamic(t))}
+            </option>
+          ))}
+        </NativeSelect>
+        {available && !canWriteBinding && (
+          <p className="text-xs text-on-muted">
+            {t("common:access.readOnlyHint")}
+          </p>
+        )}
+        {!available && (
+          <p className="text-xs text-on-muted">
+            {t("config.purposeUnavailableHint", {
+              module: moduleLabels({
+                name: purpose.owner_module,
+                display_name: purpose.owner_module,
+                description: "",
+              }).name,
+            })}
+          </p>
+        )}
+        {available && failed.length > 0 && (
+          // Silently dropping it would leave a connection on the Connections
+          // screen that this screen refuses to admit exists.
+          <p className="text-xs text-on-warning">
+            {t("config.connectionFailedCapability", {
+              names: failed.map((c) => c.name).join(", "),
+              capability: t(`config.capability.${purpose.capability}`),
+            })}
+          </p>
+        )}
+        {available && servedByServerDefault && (
+          <p className="text-xs text-on-muted">
+            {canPick
+              ? t("config.serverDefaultHint")
+              : t("config.serverDefaultOnly")}
+          </p>
+        )}
+        {available && offerSetUp && (
+          // Saying there is nothing to pick is only half an answer, so the
+          // message carries the way to the screen that creates one rather than
+          // leaving the reader to find it.
+          <p
+            className={cn(
+              "text-xs",
+              servedByServerDefault ? "text-on-muted" : "text-on-warning",
+            )}
           >
-            {t("config.noEligibleConnectionsCta")}
-          </Link>
-        </p>
-      )}
+            {t("config.noEligibleConnections", {
+              capability: t(`config.capability.${purpose.capability}`),
+            })}{" "}
+            <Link
+              to="/settings/ai"
+              className="inline-flex min-h-6 items-center font-semibold underline underline-offset-2 hover:no-underline"
+            >
+              {t("config.noEligibleConnectionsCta")}
+            </Link>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

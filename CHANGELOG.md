@@ -22,6 +22,14 @@ says what the release does rather than what changed since them.
   its invoice records, so no one-cent balance remains; a line sent through the
   API in a unit other than the product's own unit is refused instead of holding
   the wrong quantity.
+- Forms and toolbars keep their controls level and the same height: on a phone
+  a recipe's number fields no longer shrink below the selects beside them, and
+  on a desktop the action buttons in those edit rows match their fields; the
+  two AI purpose pickers share a row; the ingredient unit label lines up with
+  its neighbours; the ingredient dictionary toolbar buttons match its search
+  field; a production run's cost sits level with the rest of its row even
+  under a gap note; and a unit conversion's edit row fits a phone with its
+  value, unit select and actions in view.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

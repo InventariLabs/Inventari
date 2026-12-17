@@ -96,6 +96,19 @@ describe("ProductionTable — the row opens through a link", () => {
   });
 });
 
+describe("ProductionTable — the price cell", () => {
+  it("keeps the cost level with the rest of the row", () => {
+    render(
+      <MemoryRouter>
+        <ProductionTable orders={[order]} isDuplicating={false} />
+      </MemoryRouter>,
+    );
+
+    const costCell = screen.getAllByRole("cell")[3];
+    expect(costCell.className).not.toContain("align-top");
+  });
+});
+
 describe("ProductionTable — the result column", () => {
   it("says what the result is under the table, not in a hover title", () => {
     render(

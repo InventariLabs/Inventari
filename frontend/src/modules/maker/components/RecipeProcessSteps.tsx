@@ -264,18 +264,18 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
                   }
                   testId={`maker-steps-wait-${idx}`}
                 />
+                {/* ui-pattern: destructive-as-neutral — the list being edited
+                    is a draft in local state; nothing leaves the recipe until
+                    the whole set is saved */}
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setDraft(draft.filter((_, i) => i !== idx))}
+                  aria-label={t("common:actions.delete")}
+                >
+                  <Trash2 size={14} className="text-red-500" />
+                </Button>
               </div>
-              {/* ui-pattern: destructive-as-neutral — the list being edited
-                  is a draft in local state; nothing leaves the recipe until
-                  the whole set is saved */}
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setDraft(draft.filter((_, i) => i !== idx))}
-                aria-label={t("common:actions.delete")}
-              >
-                <Trash2 size={14} className="text-red-500" />
-              </Button>
             </div>
           ))}
           <div className="flex flex-wrap items-end gap-2 pt-1">
@@ -316,11 +316,10 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               />
             </div>
             <Button
-              size="sm"
               variant="outline"
               onClick={addStep}
               disabled={newStep.trim() === ""}
-              leftIcon={<Plus size={14} />}
+              leftIcon={<Plus size={16} />}
               className="shrink-0"
             >
               {t("detail.processStepsAdd")}
