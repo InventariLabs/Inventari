@@ -47,6 +47,9 @@ export interface PrintOptions {
   bars?: boolean;
   /** With `bars`: a QR beside them as well. */
   qr?: boolean;
+  /** Bars labels at 18 mm high on 24 mm tape, with the width taken from the
+   *  widest label's code. */
+  autoWidth?: boolean;
   /** The label's size in mm. The printer has none of its own: its agent
    *  fits this label to it. */
   width?: number;
@@ -63,6 +66,7 @@ function optionsBody(options: PrintOptions | undefined) {
     ...(options?.details !== undefined && { details: options.details }),
     ...(options?.composition && { composition: true }),
     ...(options?.bars && { bars: true, qr: options.qr ?? false }),
+    ...(options?.autoWidth && { auto_width: true }),
     width_mm: options?.width ?? 50,
     height_mm: options?.height ?? 24,
   };

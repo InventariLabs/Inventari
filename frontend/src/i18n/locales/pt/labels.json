@@ -87,6 +87,7 @@
     "sheetAlt": "Visualização da folha de etiquetas",
     "labelContent": "Conteúdo da etiqueta",
     "descriptionTooNarrow": "Este tamanho não tem espaço para uma descrição. Precisa de uma etiqueta com pelo menos {{min}} mm de largura.",
+    "tapeWidthNote": "A largura acompanha o código mais longo.",
     "content": {
       "description": "Descrição",
       "descriptionAndCode": "Descrição e código curto",
