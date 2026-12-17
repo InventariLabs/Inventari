@@ -139,10 +139,10 @@ export function Offer({
           )}
         >
           <span>{t("public.columns.product")}</span>
-          <span className="text-right">{t("public.columns.netPrice")}</span>
+          <span className="text-right">{t("public.columns.grossPrice")}</span>
           <span>{t("public.columns.availability")}</span>
           <span>{t("public.columns.quantity")}</span>
-          <span className="text-right">{t("public.columns.netValue")}</span>
+          <span className="text-right">{t("public.columns.grossValue")}</span>
         </div>
       ) : null}
       {found.length === 0 ? (
@@ -219,19 +219,30 @@ function Product({
           </span>
         ) : null}
       </div>
-      <div className="col-start-1 flex min-w-0 flex-col tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
-        <span className="text-on">
-          {unit
-            ? t("public.pricePerUnit", {
-                price: money(product.net_price),
-                unit,
-              })
-            : money(product.net_price)}
+      <div className="col-start-1 flex min-w-0 flex-col gap-0.5 tabular-nums lg:col-start-2 lg:row-start-1 lg:text-right">
+        <span className="flex flex-wrap items-baseline gap-x-2 lg:justify-end">
+          <span className="text-on">
+            {unit
+              ? t("public.pricePerUnit", {
+                  price: money(product.gross_price),
+                  unit,
+                })
+              : money(product.gross_price)}
+          </span>
+          <span className="text-xs text-on-muted">
+            {t("public.netPrice", {
+              price: money(product.net_price),
+            })}
+          </span>
         </span>
         {product.breaks.map((step) => (
           <span key={step.min_quantity} className="text-xs text-on-muted">
             {t("public.fromPrice", {
               quantity: amount(step.min_quantity),
+              price: money(step.gross_price),
+            })}
+            {" · "}
+            {t("public.netPrice", {
               price: money(step.net_price),
             })}
           </span>
@@ -266,12 +277,12 @@ function Product({
           {t("public.lineSum", {
             quantity: amount(line.quantity),
             price: money(line.unit_price),
-            net: money(line.net),
+            gross: money(line.gross),
           })}
         </span>
       ) : null}
       <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
-        {line ? money(line.net) : "—"}
+        {line ? money(line.gross) : "—"}
       </span>
     </li>
   );

@@ -18,7 +18,7 @@
     "asLastTime": "Como da última vez",
     "asLastTimeHint": "preenche os artigos de {{number}} aos preços de hoje",
     "offer": "Oferta",
-    "offerHint": "Os seus preços sem impostos",
+    "offerHint": "Preços com IVA; ao lado, o preço líquido",
     "searchOffer": "Procurar produto",
     "noMatch": "Nenhum produto corresponde.",
     "noProducts": "Ainda não há nada para encomendar. Contacte o vendedor.",
@@ -30,7 +30,8 @@
     "inStock": "há",
     "onOrder": "por encomenda",
     "short": "Nem tudo de uma vez. Confirmaremos o dia.",
-    "lineSum": "{{quantity}} × {{price}} = {{net}}",
+    "lineSum": "{{quantity}} × {{price}} sem impostos · {{gross}} com IVA",
+    "netPrice": "sem impostos {{price}}",
     "quantityOf": "Quantidade: {{name}}",
     "badQuantity": "Introduza um número",
     "belowMinimum": "Abaixo do mínimo",
@@ -61,10 +62,10 @@
     "headerDelivery": "entrega: {{address}}",
     "columns": {
       "product": "Produto",
-      "netPrice": "Preço líquido",
+      "grossPrice": "Preço com impostos",
       "availability": "Disponibilidade",
       "quantity": "Quantidade",
-      "netValue": "Valor líquido"
+      "grossValue": "Valor com impostos"
     }
   },
   "sent": {

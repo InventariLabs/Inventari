@@ -24104,6 +24104,8 @@ export interface components {
             min_quantity: string;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
         };
         /** PageContent */
         PageContent: {
@@ -24240,6 +24242,8 @@ export interface components {
             unit: string | null;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
             /** Min Quantity */
             min_quantity: string | null;
             /** Breaks */

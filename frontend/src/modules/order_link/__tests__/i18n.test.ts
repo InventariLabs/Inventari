@@ -70,3 +70,18 @@ describe("the order link's e-mail promise", () => {
     },
   );
 });
+
+describe("the order link's price labels", () => {
+  it.each(CATALOGUES)(
+    "%s says prices include tax and names gross and net beside each price",
+    (_language, catalog) => {
+      expect(catalog.public.offerHint).toMatch(
+        /tax|vat|steuer|mwst|ttc|impuesto|iva/i,
+      );
+      expect(catalog.public.netPrice).toContain("{{price}}");
+      expect(catalog.public.columns.grossPrice).toBeTruthy();
+      expect(catalog.public.columns.grossValue).toBeTruthy();
+      expect(catalog.public.lineSum).toContain("{{gross}}");
+    },
+  );
+});

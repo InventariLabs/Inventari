@@ -569,6 +569,7 @@ class TestPublicAnswersListTheirFields:
             'category_code',
             'unit',
             'net_price',
+            'gross_price',
             'min_quantity',
             'breaks',
             'in_stock',

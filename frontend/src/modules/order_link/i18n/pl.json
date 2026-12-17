@@ -18,7 +18,7 @@
     "asLastTime": "Jak ostatnio",
     "asLastTimeHint": "wpisze pozycje z {{number}} po dzisiejszych cenach",
     "offer": "Oferta",
-    "offerHint": "Twoje ceny netto",
+    "offerHint": "Ceny zawierają VAT; obok cena netto",
     "searchOffer": "Szukaj produktu",
     "noMatch": "Żaden produkt nie pasuje.",
     "noProducts": "Nie ma jeszcze czego zamówić. Skontaktuj się ze sprzedawcą.",
@@ -30,7 +30,8 @@
     "inStock": "jest",
     "onOrder": "na zamówienie",
     "short": "Nie wszystko od razu. Potwierdzimy dzień.",
-    "lineSum": "{{quantity}} × {{price}} = {{net}}",
+    "lineSum": "{{quantity}} × {{price}} netto · {{gross}} brutto",
+    "netPrice": "netto {{price}}",
     "quantityOf": "Ilość: {{name}}",
     "badQuantity": "Wpisz liczbę",
     "belowMinimum": "Poniżej minimum",
@@ -62,10 +63,10 @@
     "headerDelivery": "dostawa: {{address}}",
     "columns": {
       "product": "Produkt",
-      "netPrice": "Cena netto",
+      "grossPrice": "Cena brutto",
       "availability": "Dostępność",
       "quantity": "Ilość",
-      "netValue": "Wartość netto"
+      "grossValue": "Wartość brutto"
     }
   },
   "sent": {
