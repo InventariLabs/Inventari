@@ -84,6 +84,8 @@ interface LineItemsEditorProps {
   scan?: LineItemsScanState;
   totals?: LineItemsTotals;
   totalsCurrency?: string | null;
+  /** The money the price fields are written in: a price keeps its places (12.50, not 12.5). */
+  priceCurrency?: string | null;
   quickAddPanel?: ReactNode;
   dateLang?: string;
   formatLineValue?: (line: LineItem) => string;
@@ -183,6 +185,7 @@ export function LineItemsEditor({
   scan,
   totals,
   totalsCurrency,
+  priceCurrency,
   quickAddPanel,
   dateLang = "en",
   formatLineValue,
@@ -426,6 +429,7 @@ export function LineItemsEditor({
                 optionalPanelTestId={testIds?.optionalPanel?.(index)}
                 error={lineErrors?.[line.key]}
                 allowOpenRemainder={allowOpenRemainder}
+                currency={priceCurrency}
                 extra={renderLineExtra?.(line)}
               />
             ))}

@@ -14,6 +14,8 @@ interface LineItemValueFieldsProps {
   unitPriceFieldId: string;
   taxRateFieldId: string;
   lineValue: string;
+  /** The money the price is in, for the places it is written with. */
+  currency?: string | null;
   /** The line's refusals; the price field shows its own. */
   error?: LineItemErrors;
   onUpdate: (updates: Partial<LineItem>) => void;
@@ -26,6 +28,7 @@ export function LineItemValueFieldsDesktop({
   unitPriceFieldId,
   taxRateFieldId,
   lineValue,
+  currency,
   error,
   onUpdate,
 }: LineItemValueFieldsProps) {
@@ -34,6 +37,7 @@ export function LineItemValueFieldsDesktop({
       <UnitPriceInput
         id={unitPriceFieldId}
         uomId={line.uom_id}
+        currency={currency}
         label={labels.unitPrice}
         // A text field, like the sheet's counts: a number field drops the
         // decimal comma a reader in five of the six languages types.
@@ -75,6 +79,7 @@ export function LineItemValueFieldsMobile({
   unitPriceFieldId,
   taxRateFieldId,
   lineValue,
+  currency,
   error,
   onUpdate,
 }: LineItemValueFieldsProps) {
@@ -83,6 +88,7 @@ export function LineItemValueFieldsMobile({
       <UnitPriceInput
         id={`${unitPriceFieldId}-mobile`}
         uomId={line.uom_id}
+        currency={currency}
         label={labels.unitPrice}
         type="text"
         value={line.unit_price ?? ""}
