@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney, formatUnitCost } from "@/utils/formatters";
+import { useUnitPrice } from "@/hooks/useMoney";
+import { formatMoney } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import {
@@ -102,6 +103,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
   // way there is only shown to an account that will find it.
   const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
+  const unitPrice = useUnitPrice();
   const { t, i18n } = useTranslation("maker");
   // The estimate is asked for THIS formula at a full batch, so the tab
   // divides by the yield exactly once. Fetching one unit of the product's
@@ -288,7 +290,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               ? // A sale price is a rate for what one unit of output sells
                 // for, so a product kept in grams keeps the places below a
                 // grosz: 0.001 a gram is a price, not 0.00.
-                formatUnitCost(recipe.reference_price, currency, i18n.language)
+                unitPrice(recipe.reference_price)
               : "—"}
           </p>
           <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
@@ -307,8 +309,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
               )}
               {/* The result is a margin or saving per unit, a rate like the
                   cost it subtracts: 0.0093 a gram is not 0.01. */}
-              {resultTerm.label}:{" "}
-              {formatUnitCost(result, currency, i18n.language)}
+              {resultTerm.label}: {unitPrice(result)}
             </p>
           )}
           {result !== null && (
