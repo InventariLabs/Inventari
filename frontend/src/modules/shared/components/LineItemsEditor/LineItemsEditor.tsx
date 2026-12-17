@@ -373,26 +373,26 @@ export function LineItemsEditor({
               data-testid={testIds?.desktopHeader}
               className={`hidden border-b border-border bg-surface-raised/55 xl:grid xl:items-center xl:gap-3 xl:px-4 xl:py-2 ${gridClass}`}
             >
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.item}
               </p>
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.quantity}
               </p>
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.unitColumn}
               </p>
               {features.valueFields && (
                 <>
-                  <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                  <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                     {labels.unitPrice}
                   </p>
                   {features.taxField && (
-                    <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                    <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                       {labels.taxRate}
                     </p>
                   )}
-                  <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                  <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                     {labels.lineValue}
                   </p>
                 </>
@@ -400,7 +400,7 @@ export function LineItemsEditor({
               {/* The remove column is an icon-only trash button; the full
                   "Remove line" label overflows the 40px cell and reads as a
                   merge of neighbouring headers. Keep it for screen readers. */}
-              <p className="sr-only text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="sr-only text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.removeLine}
               </p>
               {features.optionalFields && <div />}
