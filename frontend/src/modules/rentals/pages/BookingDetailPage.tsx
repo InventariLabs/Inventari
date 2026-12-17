@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Printer, RotateCcw } from "lucide-react";
 
 import {
+  BreakableEmail,
   Button,
   Card,
   Checkbox,
@@ -810,8 +811,8 @@ function BookingFacts({ booking }: { booking: Booking }) {
         <Fact label={t("detail.who")}>
           <span className="block">{booking.borrower_name}</span>
           {booking.borrower_email ? (
-            <span className="block text-xs text-on-muted">
-              {booking.borrower_email}
+            <span className="block text-xs text-on-muted break-words [overflow-wrap:anywhere]">
+              <BreakableEmail email={booking.borrower_email} />
             </span>
           ) : null}
         </Fact>

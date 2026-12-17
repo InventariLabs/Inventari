@@ -11,6 +11,7 @@ import {
 import { countryLabel } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
+import { BreakableEmail } from "@/module-sdk";
 import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
 import type { Partner, PartnerType } from "@/types";
 
@@ -144,7 +145,9 @@ export function PartnerDetailRows({ partner }: { partner: Partner }) {
             href={`mailto:${email}`}
             className={cn(ICON_PAIR_CLASS, LINK_CLASS)}
           >
-            <IconPair icon={Mail}>{email}</IconPair>
+            <IconPair icon={Mail}>
+              <BreakableEmail email={email} />
+            </IconPair>
           </a>
         </DetailRow>
       )}

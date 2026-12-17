@@ -3,7 +3,7 @@ import { Building2, Power, PowerOff, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { Table, Th } from "@/module-sdk";
+import { BreakableEmail, Table, Th } from "@/module-sdk";
 import { TableOrCards } from "@/module-sdk";
 import { formatDate } from "@/utils/formatters";
 import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
@@ -170,13 +170,19 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
               </td>
               <td className="px-4 py-2.5 text-xs text-on-secondary">
                 <div className="flex flex-col">
-                  {[partner.contact_person, partner.email, partner.phone]
-                    .filter(Boolean)
-                    .map((value) => (
-                      <span key={value} className="break-words">
-                        {value}
-                      </span>
-                    ))}
+                  {partner.contact_person && (
+                    <span className="break-words">
+                      {partner.contact_person}
+                    </span>
+                  )}
+                  {partner.email && (
+                    <span className="break-words">
+                      <BreakableEmail email={partner.email} />
+                    </span>
+                  )}
+                  {partner.phone && (
+                    <span className="break-words">{partner.phone}</span>
+                  )}
                 </div>
               </td>
               <td className="px-4 py-2.5 text-right tabular-nums">
@@ -233,7 +239,9 @@ function PartnerCards({ partners, canWrite, onOpen, ...actions }: Props) {
             <div className="flex gap-3 text-xs text-on-secondary mt-0.5 flex-wrap">
               {partner.tax_id && <span>{partner.tax_id}</span>}
               {partner.email && (
-                <span className="min-w-0 break-words">{partner.email}</span>
+                <span className="min-w-0 break-words">
+                  <BreakableEmail email={partner.email} />
+                </span>
               )}
               {partner.phone && <span>{partner.phone}</span>}
               {partner.contact_person && <span>{partner.contact_person}</span>}

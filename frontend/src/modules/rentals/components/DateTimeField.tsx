@@ -29,12 +29,14 @@ export function DateTimeField({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <span className={FIELD_LABEL_CLASS}>{label}</span>
       {/* The date takes the larger share: a numeric day is longer than the
-          four digits and colon of a time, and the track floors keep both
-          readable in the narrowest sheet that holds two of these rows. */}
-      <div className="grid grid-cols-[minmax(8.5rem,3fr)_minmax(5.5rem,2fr)] items-start gap-2">
+          four digits and colon of a time. Both tracks can shrink to zero:
+          fixed floors summed to more than the column beside a sibling
+          DateTimeField, and the native time control then poked 3px past the
+          sheet's edge instead of staying on the date's right edge. */}
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-2">
         <DateInput
           wrapperClassName="min-w-0"
           value={date}
