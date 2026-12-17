@@ -8,7 +8,7 @@ interface PartnerTaxIdWarningProps {
   partnerName?: string | null;
   /** The role the screen knows the partner by; unknown falls back to partner. */
   role?: PartnerRole | null;
-  /** The document is finished: "you can still confirm it" no longer applies. */
+  /** The document is finished: the text does not offer to confirm it. */
   done?: boolean;
 }
 

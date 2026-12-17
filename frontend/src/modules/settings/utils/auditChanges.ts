@@ -486,6 +486,17 @@ const MAINTENANCE_TYPE_KEYS: Record<string, string> = {
   OTHER: "equipment:maintenance.type_other",
 };
 
+const DISCREPANCY_CODE_KEYS: Record<string, string> = {
+  DAMAGE: "stock_takes:reasons.discrepancy.codes.DAMAGE",
+  EXPIRED: "stock_takes:reasons.discrepancy.codes.EXPIRED",
+  LOSS: "stock_takes:reasons.discrepancy.codes.LOSS",
+  WRONG_LOCATION: "stock_takes:reasons.discrepancy.codes.WRONG_LOCATION",
+  WRONG_UNIT: "stock_takes:reasons.discrepancy.codes.WRONG_UNIT",
+  MISCOUNT: "stock_takes:reasons.discrepancy.codes.MISCOUNT",
+  SYSTEM_ERROR: "stock_takes:reasons.discrepancy.codes.SYSTEM_ERROR",
+  OTHER: "stock_takes:reasons.discrepancy.codes.OTHER",
+};
+
 const DISPUTE_TYPE_KEYS: Record<string, string> = {
   MISSING: "equipment:attestation.disputeType.MISSING",
   DAMAGED: "equipment:attestation.disputeType.DAMAGED",
@@ -565,8 +576,7 @@ const VALUE_RESOLVERS: Record<
   // Why a counted quantity differs: the words the counting screen offers. A
   // code it has no word for (an order line's shortage) falls through to the
   // journal's own values.
-  discrepancy_code: (t, code) =>
-    t(`stock_takes:reasons.discrepancy.codes.${code}`, { defaultValue: "" }),
+  discrepancy_code: (t, code) => mappedWord(t, DISCREPANCY_CODE_KEYS, code),
   // What kind of maintenance was done: the words the maintenance form offers.
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
