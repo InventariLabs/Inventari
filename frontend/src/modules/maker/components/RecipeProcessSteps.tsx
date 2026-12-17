@@ -319,7 +319,7 @@ export function RecipeProcessSteps({ recipe }: RecipeProcessStepsProps) {
               variant="outline"
               onClick={addStep}
               disabled={newStep.trim() === ""}
-              leftIcon={<Plus size={14} />}
+              leftIcon={<Plus size={16} />}
               className="shrink-0"
             >
               {t("detail.processStepsAdd")}
