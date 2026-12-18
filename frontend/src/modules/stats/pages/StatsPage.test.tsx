@@ -268,6 +268,7 @@ describe("StatsPage", () => {
       expect(track.className).toContain("overflow-x-auto");
       expect(track).not.toContainElement(settings);
       expect(track.parentElement).toContainElement(settings);
+      expect(settings).toHaveClass("sm:py-2", "sm:border-b-2");
     });
   });
 

@@ -11,6 +11,15 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { LANGUAGES, communityCoverage } from "@/i18n/languages";
 
 describe("LanguageSelector", () => {
+  it("shares the header trigger height of the theme picker", () => {
+    render(<LanguageSelector />);
+    expect(screen.getByRole("button", { name: /Language/ })).toHaveClass(
+      "min-h-11",
+      "md:min-h-0",
+      "md:h-8",
+    );
+  });
+
   it("lists Português (Brasil) plain, like every other language", async () => {
     render(<LanguageSelector />);
 

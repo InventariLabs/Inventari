@@ -47,6 +47,14 @@ function aggregates(over: Partial<ItemAggregates> = {}): ItemAggregates {
  * API withholds the figure, the footer says why instead.
  */
 describe("ItemsTotalsFooter — the value it holds is the value the ledger holds", () => {
+  it("stands clear of the list so its border is not doubled", () => {
+    const { container } = renderWithProviders(
+      <ItemsTotalsFooter aggregates={aggregates()} />,
+    );
+
+    expect(container.firstElementChild).toHaveClass("mt-4");
+  });
+
   it("renders the figure the API sends", () => {
     renderWithProviders(<ItemsTotalsFooter aggregates={aggregates()} />);
 

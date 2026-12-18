@@ -157,6 +157,10 @@ describe("RecipeDetailActions", () => {
     expect(frame).toHaveClass("ring-1");
     expect(frame).not.toHaveClass("border");
     expect(frame).not.toHaveClass("py-0.5");
+    // The frame is the pair's one outline; borders on both buttons inside
+    // would read as a double frame.
+    expect(within(frame).getAllByRole("button")[0]).toHaveClass("border-0");
+    expect(within(frame).getAllByRole("button")[1]).toHaveClass("border-0");
   });
 
   it("keeps the ⋯ overflow available on every screen size", () => {

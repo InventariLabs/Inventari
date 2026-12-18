@@ -745,6 +745,17 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(name.closest("div.min-w-0")).not.toHaveClass("max-w-xs");
   });
 
+  it("centres the product name in the row it shares with its brand", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { brand: "Acme" } as Partial<Item>)]}
+      />,
+    );
+
+    expect(screen.getByTestId("item-name")).toHaveClass("self-center");
+  });
+
   it("reads as a link before anyone hovers it", () => {
     renderWithStorage();
 

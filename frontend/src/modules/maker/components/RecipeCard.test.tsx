@@ -248,6 +248,19 @@ describe("RecipeCard stock label", () => {
   });
 });
 
+describe("RecipeCard — the last-production line", () => {
+  it("right-aligns the date under the unit cost above it", () => {
+    renderCard({
+      ...baseRecipe,
+      stock_qty: null,
+      last_produced_at: new Date().toISOString().slice(0, 10),
+    });
+
+    const line = screen.getByText(/Last produced/);
+    expect(line).toHaveClass("col-start-2", "text-right");
+  });
+});
+
 describe("RecipeCard thumbnail", () => {
   it("shows the output product's picture when the product has one", () => {
     renderCard({

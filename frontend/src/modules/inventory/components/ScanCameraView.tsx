@@ -40,6 +40,15 @@ interface ScanCameraViewProps {
   onDismissLookupFailure?: () => void;
 }
 
+/** The card's surface follows the state on screen, so its rounded corners
+ * never show a dark rim against the page behind it. */
+function cameraSurface(
+  isCameraActive: boolean,
+  scannerError: string | null,
+): string {
+  return isCameraActive && !scannerError ? "bg-black" : "bg-surface";
+}
+
 export interface LookupFailure {
   code: string;
   message: string;
@@ -258,6 +267,7 @@ export default function ScanCameraView({
 }: ScanCameraViewProps) {
   const { t: tScan } = useTranslation(["scan", "common", "items"]);
   const hasTorch = useTorchAvailable();
+  const surface = cameraSurface(isCameraActive, scannerError);
   // A hardware scanner's code takes the camera's path, from any state.
   useScannerInput((code) => onManualCode?.(code), {
     enabled: Boolean(onManualCode),
@@ -268,10 +278,18 @@ export default function ScanCameraView({
     // maps the decode region onto the picture assuming it is scaled, not
     // cropped, so forcing it to cover the screen sent the decoder a slice
     // that differs from what the frame shows.
-    <div className="flex-1 relative overflow-hidden bg-black [&_#qr-reader>div]:!border-0 [&_#qr-reader>div]:!bg-transparent [&_canvas]:!bg-transparent">
+    <div
+      className={cn(
+        "flex-1 relative overflow-hidden [&_#qr-reader>div]:!border-0 [&_#qr-reader>div]:!bg-transparent [&_canvas]:!bg-transparent",
+        surface,
+      )}
+    >
       <div
         id="qr-reader"
-        className="absolute inset-0 w-full h-full bg-black z-0 shadow-inner flex flex-col justify-center overflow-hidden"
+        className={cn(
+          "absolute inset-0 w-full h-full z-0 shadow-inner flex flex-col justify-center overflow-hidden",
+          surface,
+        )}
       ></div>
 
       {/* The aim frame: the video is centred in #qr-reader and so is the

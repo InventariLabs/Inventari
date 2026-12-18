@@ -113,7 +113,7 @@ export function RecipeCard({
           </div>
         )}
         {recipe.last_produced_at && (
-          <div className="text-on-muted text-xs">
+          <div className="col-start-2 text-right text-on-muted text-xs">
             {t("catalog.lastProduced")}: {formatDate(recipe.last_produced_at)}
           </div>
         )}
