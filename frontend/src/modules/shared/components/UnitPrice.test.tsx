@@ -107,6 +107,15 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
     expect(onChange).toHaveBeenLastCalledWith("4.25");
   });
 
+  it("reads a gram price per kilogram when only the unit symbol is known", () => {
+    const { onChange } = renderInput({ uomId: null, uomSymbol: "g" });
+
+    expect(priceField()).toHaveValue(78.9);
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+    fireEvent.change(priceField(), { target: { value: "78.91" } });
+    expect(onChange).toHaveBeenLastCalledWith("0.07891");
+  });
+
   it("leaves a price with no unit as it is", () => {
     renderInput({ value: "0.0789", uomId: null });
 
@@ -228,6 +237,19 @@ describe("UnitPriceText — a stored rate read per the unit people quote", () =>
     );
 
     expect(container).toHaveTextContent("PLN 4.50 / l");
+  });
+
+  it("reads a gram price per kilogram from its symbol when the id is missing", () => {
+    const { container } = render(
+      <UnitPriceText
+        amount="0.0789"
+        currency="PLN"
+        uomId={null}
+        uomSymbol="g"
+      />,
+    );
+
+    expect(container).toHaveTextContent("PLN 78.90 / kg");
   });
 
   it("says no price without a unit after the dash", () => {

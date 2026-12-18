@@ -16,7 +16,8 @@ says what the release does rather than what changed since them.
 
 - Warehouse screens: on a phone the Issue and Move action bar no longer covers
   search results or a picked product's Add and Cancel buttons; a price suffix
-  such as “zł / kg” no longer overlaps the figure typed into the field; a
+  such as “zł / kg” no longer overlaps the figure typed into the field and an
+  order line that names only its unit still reads its price per kilogram; a
   purchase order form previews the gross a blank VAT field will be saved at;
   a stock take line's own note appears beside its reason in the report and in
   the adjustment document; closing an edited draft says only the unsaved
