@@ -72,7 +72,7 @@ export function PurchaseOrderTable({
                     type="button"
                     variant="ghost"
                     onClick={() => onView(po)}
-                    className="py-2 min-h-11 md:min-h-10 font-medium text-on"
+                    className="px-0 py-2 min-h-11 md:min-h-10 font-medium text-on"
                   >
                     {po.number}
                   </Button>
