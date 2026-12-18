@@ -68,6 +68,10 @@ class PartnerSettlementCreate(BaseModel):
     location_id: UUID
     lines: list[PartnerSettlementLine] = Field(min_length=1)
     notes: str | None = Field(default=None, max_length=2000)
+    #: The rate for the customer's currency, when one is typed on the settlement.
+    exchange_rate: Decimal | None = Field(
+        default=None, gt=0, max_digits=18, decimal_places=8
+    )
 
 
 class PartnerSoldLine(BaseModel):
@@ -261,7 +265,9 @@ async def settle_with_partner_async(
     booker = await settlement_booker(db, org_id)
     if booker is None:
         return await post(dispatch)
-    return await booker(db, org_id, user_id, dispatch, post)
+    return await booker(
+        db, org_id, user_id, dispatch, post, exchange_rate=data.exchange_rate
+    )
 
 
 async def sold_at_partner_async(

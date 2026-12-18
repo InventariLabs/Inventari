@@ -91,6 +91,37 @@ def _body(
     }
 
 
+def _price_in_dollars(
+    client: TestClient,
+    headers: dict[str, str],
+    customer: Partner,
+    product: ProductTemplate,
+    price: str = '14.00',
+) -> None:
+    price_list = client.post(
+        f'{API}/price-lists',
+        headers=headers,
+        json={'name': 'Dollars', 'currency': 'USD'},
+    )
+    assert price_list.status_code == 201, price_list.text
+    row = client.post(
+        f'{API}/price-lists/{price_list.json()["id"]}/rows',
+        headers=headers,
+        json={
+            'product_template_id': str(product.id),
+            'price': price,
+            'min_quantity': '1',
+        },
+    )
+    assert row.status_code == 201, row.text
+    terms = client.put(
+        f'{API}/partners/{customer.id}/terms',
+        headers=headers,
+        json={'price_list_id': price_list.json()['id']},
+    )
+    assert terms.status_code == 200, terms.text
+
+
 class TestSettlingWithAPartnerWritesAnOrder:
     def test_what_sold_is_an_order_shipped_from_their_place_at_their_price(
         self,
@@ -217,6 +248,63 @@ class TestSettlingWithAPartnerWritesAnOrder:
             f'{DOCUMENTS}/{settled.json()["id"]}', headers=headers
         ).json()
         assert document['currency'] == 'USD'
+
+    def test_settling_takes_a_typed_rate_when_none_was_used_for_the_currency(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        cafe_shelf: StorageLocation,
+    ) -> None:
+        _price_in_dollars(client, headers, customer, syrup)
+        url = f'{API}/partners/{customer.id}/held'
+        preview = client.get(
+            url, headers=headers, params={'left': f'{syrup.id}:6'}
+        ).json()
+        assert (preview['currency'], preview['exchange_rate']) == ('USD', None)
+
+        settled = client.post(
+            _SETTLE,
+            headers=headers,
+            json={
+                **_body(customer, cafe_shelf, syrup, left_quantity='6'),
+                'exchange_rate': '4.25',
+            },
+        )
+        assert settled.status_code == 201, settled.text
+        [listed] = _orders(client, headers)
+        order = client.get(f'{API}/orders/{listed["id"]}', headers=headers).json()
+        assert (order['currency'], order['exchange_rate']) == ('USD', '4.25000000')
+        assert order['lines'][0]['unit_price'] == '14.00'
+        document = client.get(
+            f'{DOCUMENTS}/{settled.json()["id"]}', headers=headers
+        ).json()
+        assert document['currency'] == 'USD'
+        after = client.get(url, headers=headers).json()
+        assert after['exchange_rate'] == '4.25000000'
+
+    def test_settling_without_a_rate_in_a_foreign_currency_writes_nothing(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        db_session: Session,
+        customer: Partner,
+        syrup: ProductTemplate,
+        cafe_shelf: StorageLocation,
+    ) -> None:
+        _price_in_dollars(client, headers, customer, syrup)
+
+        refused = client.post(
+            _SETTLE,
+            headers=headers,
+            json=_body(customer, cafe_shelf, syrup, left_quantity='6'),
+        )
+
+        assert refused.status_code == 400, refused.text
+        assert 'USD' in refused.json()['detail']['message']
+        assert _orders(client, headers) == []
+        assert _at(db_session, cafe_shelf) == Decimal('10')
 
     def test_the_partner_tab_reads_what_is_there_and_what_sold(
         self,

@@ -12,11 +12,13 @@ import {
   Table,
   Th,
   buttonVariants,
+  decimalForInput,
   formatDateInZone,
   formatQuantityLocale,
   formatQuantityLocalized,
   useCanWrite,
   useDebounce,
+  useOrganizationCurrency,
 } from "@/module-sdk";
 
 import type { Held, HeldLine } from "../api/sales";
@@ -29,6 +31,14 @@ type Typed = Record<string, string>;
 function figure(value: string | undefined): string | null {
   const text = (value ?? "").trim().replace(",", ".");
   return /^\d{1,9}(\.\d{1,6})?$/.test(text) ? text : null;
+}
+
+/** A typed exchange rate as the server reads it: positive, up to eight decimals. */
+function rateFigure(value: string | undefined): string | null {
+  const text = (value ?? "").trim().replace(",", ".");
+  if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
+  if (text.replace(".", "").length > 18) return null;
+  return Number(text) > 0 ? text : null;
 }
 
 const pairs = (typed: Typed) =>
@@ -45,6 +55,7 @@ export function GoodsAtPartner({ partnerId }: { partnerId: string }) {
   const [placeId, setPlaceId] = useState<string>();
   const [left, setLeft] = useState<Typed>({});
   const [prices, setPrices] = useState<Typed>({});
+  const [rate, setRate] = useState<string | undefined>(undefined);
   const typed = useMemo(
     () => ({ left: pairs(left), price: pairs(prices) }),
     [left, prices],
@@ -68,6 +79,7 @@ export function GoodsAtPartner({ partnerId }: { partnerId: string }) {
           }
           left={left}
           prices={prices}
+          rate={rate}
           onPlace={(id) => {
             setPlaceId(id);
             setLeft({});
@@ -79,9 +91,11 @@ export function GoodsAtPartner({ partnerId }: { partnerId: string }) {
           onPrice={(product, value) =>
             setPrices((old) => ({ ...old, [product]: value }))
           }
+          onRate={setRate}
           onSettled={() => {
             setLeft({});
             setPrices({});
+            setRate(undefined);
           }}
         />
       )}
@@ -95,9 +109,11 @@ function HeldCard({
   upToDate,
   left,
   prices,
+  rate,
   onPlace,
   onLeft,
   onPrice,
+  onRate,
   onSettled,
 }: {
   partnerId: string;
@@ -106,13 +122,16 @@ function HeldCard({
   upToDate: boolean;
   left: Typed;
   prices: Typed;
+  rate: string | undefined;
   onPlace: (id: string) => void;
   onLeft: (product: string, value: string) => void;
   onPrice: (product: string, value: string) => void;
+  onRate: (value: string) => void;
   onSettled: () => void;
 }) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  const organizationCurrency = useOrganizationCurrency();
   // Settling and bringing goods both go through the warehouse's doors.
   const canWrite = useCanWrite("warehouse");
   const settle = useSettle();
@@ -122,9 +141,17 @@ function HeldCard({
   const place = data.places.find((item) => item.id === data.location_id);
   const onRecord = (line: HeldLine) =>
     formatQuantityLocalized(t, line.on_record, line.unit);
+  const foreign = Boolean(
+    data.currency && data.currency !== organizationCurrency,
+  );
+  const shownRate =
+    rate ??
+    (data.exchange_rate == null ? "" : decimalForInput(data.exchange_rate, 8));
+  const typedRate = foreign ? rateFigure(shownRate) : null;
 
   const submit = () => {
     if (!data.location_id) return;
+    if (foreign && typedRate === null) return;
     press.current ??= crypto.randomUUID();
     settle.mutate(
       {
@@ -132,6 +159,7 @@ function HeldCard({
         data: {
           partner_id: partnerId,
           location_id: data.location_id,
+          ...(typedRate ? { exchange_rate: typedRate } : {}),
           lines: sold.map((line) => ({
             product_template_id: line.product_template_id,
             left_quantity: figure(left[line.product_template_id]),
@@ -270,18 +298,32 @@ function HeldCard({
                 </span>
               </p>
               <p className="m-0 text-xs text-on-muted">{t("held.explain")}</p>
-              <Button
-                className="self-end"
-                disabled={
-                  !upToDate ||
-                  sold.length === 0 ||
-                  sold.some((line) => line.unit_price === null)
-                }
-                isLoading={settle.isPending}
-                onClick={submit}
-              >
-                {t("held.settle")}
-              </Button>
+              <div className="flex flex-wrap items-end justify-end gap-3">
+                {foreign ? (
+                  <Input
+                    label={t("incoming.rate", {
+                      currency: data.currency ?? "",
+                    })}
+                    inputMode="decimal"
+                    wrapperClassName="w-40"
+                    value={shownRate}
+                    onChange={(event) => onRate(event.target.value)}
+                  />
+                ) : null}
+                <Button
+                  className="self-end"
+                  disabled={
+                    !upToDate ||
+                    sold.length === 0 ||
+                    sold.some((line) => line.unit_price === null) ||
+                    (foreign && typedRate === null)
+                  }
+                  isLoading={settle.isPending}
+                  onClick={submit}
+                >
+                  {t("held.settle")}
+                </Button>
+              </div>
             </div>
           ) : null}
         </>

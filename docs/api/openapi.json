@@ -66681,6 +66681,17 @@
             ],
             "title": "Currency"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/HeldLine"
@@ -86048,6 +86059,21 @@
               }
             ],
             "title": "Notes"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
           }
         },
         "type": "object",
@@ -109038,6 +109064,17 @@
           "standing_as_offer": {
             "type": "boolean",
             "title": "Standing As Offer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "version": {
             "type": "integer",

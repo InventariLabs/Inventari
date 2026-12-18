@@ -8,6 +8,7 @@ import {
   buttonVariants,
   formatQuantityLocale,
   useCanWrite,
+  useOrganizationCurrency,
   type SlotDataMap,
 } from "@/module-sdk";
 
@@ -25,10 +26,12 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
   const money = useMoney();
   const { partner } = data;
   const canWrite = useCanWrite("sales");
+  const organizationCurrency = useOrganizationCurrency();
   const sales = usePartnerSales(partner.id);
   const terms = useTerms(partner.id);
   const [editing, setEditing] = useState(false);
   const termsDays = terms.data?.payment_terms_days;
+  const currency = terms.data?.currency ?? organizationCurrency;
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,11 +42,11 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
             <Card className="flex flex-wrap items-center gap-4 p-4">
               <Figure
                 label={t("partner.monthSales")}
-                value={money(summary.month_sales, null)}
+                value={money(summary.month_sales, organizationCurrency)}
               />
               <Figure
                 label={t("partner.owed")}
-                value={money(summary.owed_now, null)}
+                value={money(summary.owed_now, organizationCurrency)}
               />
               {canWrite ? (
                 <span className="ml-auto flex flex-wrap gap-2">
@@ -132,7 +135,11 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
           </p>
         ) : null}
       </Card>
-      <StandingOrders partnerId={partner.id} canWrite={canWrite} />
+      <StandingOrders
+        partnerId={partner.id}
+        canWrite={canWrite}
+        currency={currency}
+      />
       {editing ? (
         <TermsForm
           partnerId={partner.id}

@@ -437,8 +437,10 @@ class WarehouseAPI:
         from yours — calls ``booker(db, org_id, user_id, dispatch, post)``:
         *dispatch* is the ``DocumentCreate`` the warehouse would post, and
         ``await post(dispatch, your_module)`` posts it, with your lines'
-        prices and ``meta_data`` if you replace them. Answer the document
-        ``post`` gave; the caller commits both.
+        prices and ``meta_data`` if you replace them. When the person typed an
+        exchange rate for the customer's currency, ``exchange_rate=`` carries
+        it; otherwise the booker takes the last rate used for that currency.
+        Answer the document ``post`` gave; the caller commits both.
         """
 
         register_partner_settlement_booker(module, booker)

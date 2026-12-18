@@ -88,7 +88,9 @@ says what the release does rather than what changed since them.
   otherwise, in all six languages.
 - Sales: a standing order and goods at a partner's place price in the
   customer's price list currency, taking the last exchange rate for that
-  currency; a standing order with no rate yet records a problem instead of
+  currency; the settlement card takes that rate itself when none was used yet,
+  the standing-order form names the currency its prices and typed net prices
+  are in, and a standing order with no rate yet records a problem instead of
   writing the order in the organization's currency.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens

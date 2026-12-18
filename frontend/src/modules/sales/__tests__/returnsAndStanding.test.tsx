@@ -18,8 +18,10 @@ import {
 import { useFormGuardStore } from "@/store/formGuardStore";
 import { withLanguage } from "@/test/mocks/i18n";
 import { formatDate } from "@/utils/formatters";
+import type { SlotDataMap } from "@/module-sdk";
 
 import { StandingOrders } from "../components/StandingOrders";
+import { PartnerSales } from "../components/PartnerSales";
 import { TermsForm } from "../components/TermsForm";
 import OrderDetailPage from "../pages/OrderDetailPage";
 
@@ -430,5 +432,92 @@ describe("a customer's standing orders", () => {
       expect(useFormGuardStore.getState().dirtyForm).toBe("The terms form"),
     );
     useFormGuardStore.getState().setDirtyForm(null);
+  });
+
+  it("picks standing-order products and names the net price in the customer's list currency", async () => {
+    let askedCurrency: string | null = null;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json({
+          places: [],
+          location_id: null,
+          lines: [],
+          total_net: "0.00",
+        }),
+      ),
+      http.get("/api/v1/sales/partners/:id/sales", () =>
+        HttpResponse.json({
+          month_sales: "240.00",
+          owed_now: "240.00",
+          last_order_id: null,
+          orders: [],
+        }),
+      ),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json({
+          partner_id: PARTNER_ID,
+          price_list_id: "66666666-6666-4666-8666-666666666666",
+          payment_terms_days: 14,
+          delivery_address: null,
+          min_shelf_life_percent: null,
+          standing_as_offer: false,
+          version: 1,
+          currency: "EUR",
+        }),
+      ),
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({ items: [] }),
+      ),
+      http.get("/api/v1/sales/products/search", ({ request }) => {
+        askedCurrency = new URL(request.url).searchParams.get("currency");
+        return HttpResponse.json({
+          items: [
+            {
+              id: PRODUCT_ID,
+              name: "Raspberry syrup",
+              sku: "SYR-1",
+              barcode: null,
+              uom_id: null,
+              price: "14.000000",
+              price_source: "list_row",
+              tax_rate: "23",
+            },
+          ],
+          total: 1,
+          offset: 0,
+          limit: 10,
+        });
+      }),
+    );
+    const user = renderPage(
+      <PartnerSales
+        data={{ partner: { id: PARTNER_ID } } as SlotDataMap["partner_tab"]}
+      />,
+    );
+
+    await screen.findByText("14 days");
+    const monthSales = screen.getByText("Sales this month");
+    await waitFor(() =>
+      expect(monthSales.parentElement).toHaveTextContent(/240\.00/),
+    );
+    expect(monthSales.parentElement).toHaveTextContent("PLN");
+    await user.click(
+      await screen.findByRole("button", { name: "New standing order" }),
+    );
+    const sheet = within(screen.getByRole("dialog"));
+    await user.click(sheet.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      sheet.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    const option = await sheet.findByRole("button", {
+      name: /Raspberry syrup/,
+    });
+    expect(askedCurrency).toBe("EUR");
+    expect(option).toHaveTextContent(/14[.,]00/);
+
+    await user.click(sheet.getByRole("button", { name: "Add a service" }));
+    const price = sheet.getByLabelText("Net price");
+    expect(price.parentElement).toHaveTextContent("EUR");
   });
 });

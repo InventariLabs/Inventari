@@ -135,6 +135,7 @@ export function OrderLinesEditor({
                   <Input
                     label={t("lines.netPrice")}
                     inputMode="decimal"
+                    suffix={currency}
                     value={line.unitPrice}
                     onChange={(event) =>
                       update(line.key, { unitPrice: event.target.value })
@@ -151,6 +152,7 @@ export function OrderLinesEditor({
                         : t("lines.needsPrice")
                     }
                     inputMode="decimal"
+                    suffix={currency}
                     value={line.unitPrice}
                     onChange={(event) =>
                       update(line.key, { unitPrice: event.target.value })

@@ -12,7 +12,7 @@ came through, so it may announce its own events; the posting runs as before.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from decimal import Decimal
 from typing import Protocol
 from uuid import UUID
 
@@ -40,10 +40,24 @@ class PostDispatch(Protocol):
     ) -> Document: ...
 
 
-#: ``(db, org_id, user_id, dispatch, post) -> the posted dispatch``.
-SettlementBooker = Callable[
-    [AsyncSession, UUID, UUID, DocumentCreate, PostDispatch], Awaitable[Document]
-]
+class SettlementBooker(Protocol):
+    """Book a settlement around *dispatch* and return the posted document.
+
+    *exchange_rate* is the rate given for the customer's currency, when one was
+    typed; without it the booker takes the last rate used for that currency.
+    """
+
+    async def __call__(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        user_id: UUID,
+        dispatch: DocumentCreate,
+        post: PostDispatch,
+        *,
+        exchange_rate: Decimal | None = None,
+    ) -> Document: ...
+
 
 _BOOKERS: dict[str, SettlementBooker] = {}
 
@@ -77,6 +91,8 @@ def _as_module(module: str, booker: SettlementBooker) -> SettlementBooker:
         user_id: UUID,
         dispatch: DocumentCreate,
         post: PostDispatch,
+        *,
+        exchange_rate: Decimal | None = None,
     ) -> Document:
         with acting_for(module) as as_caller:
 
@@ -89,6 +105,13 @@ def _as_module(module: str, booker: SettlementBooker) -> SettlementBooker:
                 with as_caller():
                     return await post(document, module, currency=currency)
 
-            return await booker(db, org_id, user_id, dispatch, post_as_caller)
+            return await booker(
+                db,
+                org_id,
+                user_id,
+                dispatch,
+                post_as_caller,
+                exchange_rate=exchange_rate,
+            )
 
     return book

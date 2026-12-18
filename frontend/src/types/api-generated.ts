@@ -19220,6 +19220,8 @@ export interface components {
             price_list_name?: string | null;
             /** Currency */
             currency?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
             /** Lines */
             lines: components["schemas"]["HeldLine"][];
             /** Total Net */
@@ -26286,6 +26288,8 @@ export interface components {
             lines: components["schemas"]["PartnerSettlementLine"][];
             /** Notes */
             notes?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
         };
         /**
          * PartnerSettlementLine
@@ -34471,6 +34475,8 @@ export interface components {
             min_shelf_life_percent: number | null;
             /** Standing As Offer */
             standing_as_offer: boolean;
+            /** Currency */
+            currency?: string | null;
             /** Version */
             version: number;
         };
