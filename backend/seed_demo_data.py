@@ -3185,6 +3185,28 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
             doc.number = f'{series}/{next_seq:03d}'
             changed += doc.number != was[doc.id]
             next_seq += 1
+    # A document executed before a later step renumbered it already wrote its
+    # old number into the record's history, which links to the document by id:
+    # the row and the document it opens have to name the same number.
+    moved = {doc.id: doc.number for doc in docs if doc.number != was[doc.id]}
+    if moved:
+        from app.models.item_history import ItemHistory
+
+        rows = (
+            db.query(ItemHistory)
+            .filter(
+                ItemHistory.organization_id == org_id,
+                ItemHistory.source_document_id.in_(list(moved)),
+            )
+            .all()
+        )
+        for row in rows:
+            if row.source_document_id is None or not row.changes:
+                continue
+            changes = dict(row.changes)
+            if 'document_number' in changes:
+                changes['document_number'] = moved[row.source_document_id]
+                row.changes = changes
     db.flush()
     return changed
 
@@ -4440,6 +4462,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
     from datetime import timedelta
 
     from app.models.uom import Uom
+    from app.modules.sales._state import line_totals
     from app.modules.sales.models import (
         SalesBasePrice,
         SalesCustomerTerms,
@@ -4448,6 +4471,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
         SalesPayment,
         SalesPriceList,
     )
+    from app.modules.sales.schemas import Asked, AskedOrderLine
 
     if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
         return 0
@@ -4678,7 +4702,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
             state='invoiced',
             invoice_number=f'FV/{year}/118',
         )
-    order(
+    waiting = order(
         '003',
         customers[1],
         'AWAITING',
@@ -4686,6 +4710,24 @@ def _create_sales_demo(db, org_id, created_by) -> int:
         origin='link',
         promised=today + timedelta(days=3),
     )
+    waiting.asked = Asked(
+        wanted_date=waiting.promised_date,
+        customer_reference=waiting.customer_reference,
+        note=waiting.note,
+        total_gross=line_totals(waiting.lines)[2],
+        lines=[
+            AskedOrderLine(
+                line_id=line.id,
+                product_template_id=line.product_template_id,
+                name=line.name,
+                quantity=line.quantity,
+                unit=units.get(line.product_template_id),
+                price_from_quantity=None,
+            )
+            for line in waiting.lines
+            if line.product_template_id is not None
+        ],
+    ).model_dump(mode='json')
     order(
         '004',
         customers[2],

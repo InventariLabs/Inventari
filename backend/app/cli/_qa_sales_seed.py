@@ -22,6 +22,7 @@ from app.models.product_template import ProductTemplate
 from app.models.user import User
 from app.modules.order_link._links import token_hash
 from app.modules.order_link.models import OrderLink, OrderLinkOrder
+from app.modules.sales._customer import _asked_of
 from app.modules.sales.models import SalesOrder, SalesOrderLine
 
 
@@ -96,6 +97,8 @@ async def seed_order_and_link(
         )
         db.add(order)
         await db.flush()
+        asked = await _asked_of(db, org.id, order)
+        order.asked = asked.model_dump(mode='json')
         created['sales_order'] = 1
 
     link = (

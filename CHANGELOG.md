@@ -12,6 +12,13 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- Sample data: a freshly seeded organization's shipped orders now have the
+  dispatch documents behind them, so the sales report and a product's history
+  show what went out; the demo has a second order link; and seeded order tax
+  follows the organization's country instead of always 23%.
+
 ### Fixed
 
 - Sales reservations: changing a confirmed line's price or discount keeps the
