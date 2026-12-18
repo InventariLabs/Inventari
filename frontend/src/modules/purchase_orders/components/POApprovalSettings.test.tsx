@@ -371,5 +371,56 @@ describe("POApprovalSettings", () => {
         screen.queryByText(/you can use this, not reconfigure it/i),
       ).not.toBeInTheDocument();
     });
+
+    it.each([
+      [
+        "a viewer with no workflow and approval required",
+        ["purchase_orders:read"],
+        true,
+        { approval_threshold: null, approval_required: true },
+        /No approval workflow exists for purchase orders, so confirming a purchase order that needs approval is refused/,
+      ],
+      [
+        "a member with a threshold and no workflow",
+        ["purchase_orders:read", "purchase_orders:write"],
+        true,
+        { approval_threshold: 1000, approval_required: false },
+        /No approval workflow exists for purchase orders, so confirming a purchase order that needs approval is refused/,
+      ],
+      [
+        "a viewer with the Approvals module off",
+        ["purchase_orders:read"],
+        false,
+        { approval_threshold: 1000, approval_required: false },
+        /The Approvals module is off, so a purchase order that needs approval has nowhere to wait/,
+      ],
+      [
+        "a member with the Approvals module off",
+        ["purchase_orders:read", "purchase_orders:write"],
+        false,
+        { approval_threshold: null, approval_required: true },
+        /The Approvals module is off, so a purchase order that needs approval has nowhere to wait/,
+      ],
+    ])(
+      "states the missing enforcement to %s without an instruction or button",
+      async (_who, grants, approvalsOn, settings, fact) => {
+        signInWith(grants);
+        isModuleEnabled.mockReturnValue(approvalsOn);
+        withWorkflows([]);
+        arrange(vi.fn(), settings);
+
+        render(<POApprovalSettings />);
+
+        expect(await screen.findByText(fact)).toBeInTheDocument();
+        expect(
+          screen.queryByText(
+            /Create the workflow|clear the approval threshold|Enable it|turn the requirement off/i,
+          ),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: /Create workflow|Open apps/i }),
+        ).not.toBeInTheDocument();
+      },
+    );
   });
 });

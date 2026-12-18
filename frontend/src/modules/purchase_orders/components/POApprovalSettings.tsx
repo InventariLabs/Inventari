@@ -146,6 +146,7 @@ export function POApprovalSettings() {
               <POApprovalWorkflowWarning
                 requireAll={settings?.approval_required ?? false}
                 thresholdSet={settings?.approval_threshold != null}
+                canManage={canManage}
               />
 
               <label className="flex items-center gap-2 text-sm">

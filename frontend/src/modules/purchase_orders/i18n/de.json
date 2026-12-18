@@ -196,8 +196,10 @@
     "workflowMissing": {
       "title": "Genehmigung ist erforderlich, wird aber von nichts durchgesetzt",
       "description": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung abgelehnt. Legen Sie einen Workflow an oder deaktivieren Sie die Anforderung.",
+      "descriptionReadOnly": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung einer genehmigungspflichtigen Bestellung abgelehnt.",
       "action": "Workflow anlegen",
       "moduleDescription": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung hat also keinen Warteplatz. Aktivieren Sie das Modul oder deaktivieren Sie die Anforderung.",
+      "moduleDescriptionReadOnly": "Das Modul Genehmigungen ist deaktiviert, eine genehmigungspflichtige Bestellung hat also keinen Warteplatz.",
       "descriptionThreshold": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung oberhalb der Schwelle abgelehnt. Legen Sie einen Workflow an oder leeren Sie die Genehmigungsschwelle.",
       "moduleDescriptionThreshold": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung oberhalb der Schwelle hat also keinen Warteplatz. Aktivieren Sie das Modul oder leeren Sie die Genehmigungsschwelle.",
       "moduleAction": "Apps öffnen"

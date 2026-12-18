@@ -196,8 +196,10 @@
     "workflowMissing": {
       "title": "L'approbation est exigée, mais rien ne l'applique",
       "description": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation sera refusée. Créez le flux ou désactivez cette exigence.",
+      "descriptionReadOnly": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation d'un bon de commande nécessitant une approbation sera refusée.",
       "action": "Créer un flux",
       "moduleDescription": "Le module Approbations est désactivé, un bon de commande n'a donc nulle part où attendre. Activez le module ou désactivez cette exigence.",
+      "moduleDescriptionReadOnly": "Le module Approbations est désactivé, un bon de commande nécessitant une approbation n'a donc nulle part où attendre.",
       "descriptionThreshold": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation au-dessus du seuil sera refusée. Créez le flux ou videz le seuil d'approbation.",
       "moduleDescriptionThreshold": "Le module Approbations est désactivé, un bon de commande au-dessus du seuil n'a donc nulle part où attendre. Activez le module ou videz le seuil d'approbation.",
       "moduleAction": "Ouvrir les applications"
