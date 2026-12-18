@@ -34,7 +34,12 @@ from app.core.public_api import core_api
 
 from ._journal import journal_order
 from ._orders import MODULE, load_order, touch
-from ._reserve import dispatch_location, dispatch_place, reserve
+from ._reserve import (
+    dispatch_location,
+    dispatch_place,
+    line_document_quantities,
+    reserve,
+)
 from ._shelf_life import expires_from
 from .models import SalesOrder, SalesOrderLine, SalesPromise
 from .schemas import PromiseInput, SupplyOut, SupplySourceOut
@@ -180,8 +185,10 @@ def unreserved(line: SalesOrderLine) -> Decimal:
     return max(line.quantity - line.quantity_delivered - line.quantity_reserved, ZERO)
 
 
-def unpromised(order: SalesOrder, line: SalesOrderLine) -> Decimal:
-    """What the line waits for that no source was asked for."""
+async def unpromised(
+    db: AsyncSession, org_id: UUID, order: SalesOrder, line: SalesOrderLine
+) -> Decimal:
+    """What the line waits for that no source or sent-back draft answers."""
 
     awaited = sum(
         (
@@ -191,7 +198,15 @@ def unpromised(order: SalesOrder, line: SalesOrderLine) -> Decimal:
         ),
         ZERO,
     )
-    return max(unreserved(line) - awaited, ZERO)
+    reserved, sent_back = await line_document_quantities(db, org_id, order)
+    unreserved_now = max(
+        line.quantity
+        - line.quantity_delivered
+        - reserved.get(line.id, ZERO)
+        - sent_back.get(line.id, ZERO),
+        ZERO,
+    )
+    return max(unreserved_now - awaited, ZERO)
 
 
 async def add_promise(
@@ -212,7 +227,7 @@ async def add_promise(
 
     if order.status != 'CONFIRMED':
         raise ServiceRejectionError('sales_promise_needs_confirmed')
-    wanted = unpromised(order, line)
+    wanted = await unpromised(db, org_id, order, line)
     quantity = min(data.quantity, wanted) if clamp else data.quantity
     if clamp and quantity <= ZERO:
         return
@@ -329,7 +344,7 @@ async def order_from_supplier(
 
     if order.status != 'CONFIRMED':
         raise ServiceRejectionError('sales_promise_needs_confirmed')
-    quantity = unpromised(order, line)
+    quantity = await unpromised(db, org_id, order, line)
     template_id = line.product_template_id
     if not line.is_stock or template_id is None or quantity <= ZERO:
         raise ServiceRejectionError('sales_nothing_short', line=line.name)
