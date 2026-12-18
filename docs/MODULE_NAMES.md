@@ -280,8 +280,9 @@ Rules:
   them. The two modules are told apart by their names, *Production* and *Recipes*, and by the
   workspace-mode screen that describes each, not by a second noun for the same thing.
 - Polish `maker` UI uses **receptura** and **partia**, consistently; **receptura** stays in
-  opposition to **przepis** (`recipes`). German, French and Spanish keep one term per module
-  (Formel, formule, fórmula), because there the kitchen module's word is a different one.
+  opposition to **przepis** (`recipes`). German, French, Spanish and Portuguese keep one term
+  per module (Formel, formule, fórmula, fórmula), because there the kitchen module's word is
+  a different one.
 - Rescue adjectives like "culinary" in `maker` copy ("Based on a culinary recipe") are a
   smell of this collision; where a screen shows both, it names the source module instead.
 - Technical names stay: the `/maker/recipes` route, `recipe_service.py`, `RecipeCard`,

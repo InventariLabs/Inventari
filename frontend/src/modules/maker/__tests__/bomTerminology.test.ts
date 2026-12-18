@@ -17,8 +17,8 @@ import pt from "@/modules/maker/i18n/pt.json";
  * - en: **BOM** (expanded in launcher.description as "bills of materials
  *   (BOM)"). "Formula" and "production recipe" are banned — they collided
  *   with the recipes module and forced rescue adjectives like "culinary".
- * - pl: receptura, de: Formel, fr: formule, es: fórmula — each internally
- *   consistent, none borrowing the recipes module's word.
+ * - pl: receptura, de: Formel, fr: formule, es: fórmula, pt: fórmula — each
+ *   internally consistent, none borrowing the recipes module's word.
  *
  * Sole exception everywhere: `detail.sourceRecipe`, which points back at the
  * culinary recipe the BOM was created from — that reference keeps the kitchen
@@ -185,6 +185,7 @@ describe("maker terminology", () => {
     ["de", /rezept/i],
     ["fr", /recett/i],
     ["es", /recet/i],
+    ["pt", /receit/i],
   ] as const)(
     "%s never borrows the culinary word for the production input",
     (lang, culinaryWord) => {
@@ -192,6 +193,34 @@ describe("maker terminology", () => {
       expect(offenders).toEqual([]);
     },
   );
+
+  it("pt calls the production input fórmula, never a list", () => {
+    expect(pt.navigation.catalog).toBe("Fórmulas");
+    expect(pt.catalog.title).toBe("Fórmulas");
+    expect(pt.catalog.newRecipe).toBe("Nova fórmula");
+    expect(pt.catalog.empty.cta).toBe("Nova fórmula");
+    expect(pt.newRecipe.title).toBe("Nova fórmula");
+
+    // The remaining lists in the module's copy are a shopping list, an
+    // ingredient list, the shortage list, the step list or the product picker.
+    const legitimate = [
+      /\blista de compras\b/gi,
+      /\blista de faltas\b/gi,
+      /\blista de ingredientes\b/gi,
+      /\bescolha na lista\b/gi,
+      /\bem uma lista\b/gi,
+      /\bnem lista\b/gi,
+      /\badicionada à lista\b/gi,
+      /\bvoltar à lista\b/gi,
+      /\ba lista (?:usa|os coloca)\b/gi,
+    ];
+    const offenders = makerCopy("pt").filter(([, value]) => {
+      let rest = value;
+      for (const phrase of legitimate) rest = rest.replace(phrase, "");
+      return /\blistas?\b/i.test(rest);
+    });
+    expect(offenders).toEqual([]);
+  });
 
   it.each(Object.entries(CATALOGS))(
     "%s keeps the recipes-module back-reference free of rescue adjectives",
