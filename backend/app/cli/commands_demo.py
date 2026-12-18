@@ -18,8 +18,11 @@ from __future__ import annotations
 import asyncio
 import os
 import shutil
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 import typer
@@ -180,6 +183,37 @@ def _seed_everything(items: int, admin_email: str, admin_password: str) -> dict:
     return {**report, **showcase}
 
 
+@asynccontextmanager
+async def _own_async_session() -> AsyncIterator[Any]:
+    """A session on the CLI's async engine, disposed and unbound afterwards.
+
+    A CLI process never enters the API lifespan that binds the application's
+    async engine, so the command binds one for its work. Once the work ends,
+    the engine is disposed and the handles are cleared: a process that invoked
+    a command keeps no session factory bound to a closed loop.
+    """
+    from app import database
+
+    # The async engine is built inside the API's lifespan, which a CLI never
+    # enters — bind it to this loop before asking for a session. The factory
+    # starts life as None, so read it into a name the type checker can narrow
+    # rather than calling the module attribute.
+    database.init_async_engine()
+    engine = database.async_engine
+    session_factory = database.AsyncSessionLocal
+    try:
+        if session_factory is None:
+            raise RuntimeError('async session factory was not initialised')
+        async with session_factory() as db:
+            yield db
+    finally:
+        if engine is not None:
+            await engine.dispose()
+            if database.async_engine is engine:
+                database.async_engine = None
+                database.AsyncSessionLocal = None
+
+
 async def _complete_onboarding(admin_email: str) -> None:
     """Answer the setup wizard, because a visitor must not be asked to.
 
@@ -190,18 +224,7 @@ async def _complete_onboarding(admin_email: str) -> None:
     the next rebuild. The seeded rows are food, equipment, documents and
     purchase orders, so the profile that matches them is the warehouse one.
     """
-    from app import database
-
-    # The async engine is built inside the API's lifespan, which a CLI never
-    # enters — bind it to this loop before asking for a session. The factory
-    # starts life as None, so read it into a name the type checker can narrow
-    # rather than calling the module attribute.
-    database.init_async_engine()
-    session_factory = database.AsyncSessionLocal
-    if session_factory is None:
-        raise RuntimeError('async session factory was not initialised')
-
-    async with session_factory() as db:
+    async with _own_async_session() as db:
         await apply_demo_onboarding(db, admin_email)
 
 
@@ -596,13 +619,7 @@ def sandboxes_to_seed(state, *, target: int, cap: int) -> int:
 
 async def _on_async_db(work):
     """Run ``work(db)`` and commit, on the async engine a CLI process lacks."""
-    from app import database
-
-    database.init_async_engine()
-    session_factory = database.AsyncSessionLocal
-    if session_factory is None:
-        raise RuntimeError('async session factory was not initialised')
-    async with session_factory() as db:
+    async with _own_async_session() as db:
         result = await work(db)
         await db.commit()
         return result
