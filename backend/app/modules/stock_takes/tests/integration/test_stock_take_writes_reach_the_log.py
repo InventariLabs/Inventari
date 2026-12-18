@@ -118,6 +118,45 @@ class TestStockTakeWritesReachTheLog:
         assert snapshot['counted_quantity'] == '3'
         assert snapshot['old_counted_quantity'] in (None, 'None')
 
+    def test_saving_only_a_reason_says_what_changed(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+        test_item: Item,
+    ) -> None:
+        stock_take = _open_count(
+            client, auth_headers, test_storage_location, f'JRNL why {uuid4().hex[:6]}'
+        )
+        item_id = _first_item_id(client, auth_headers, stock_take['id'])
+        url = f'/api/v1/stock-takes/{stock_take["id"]}/items/{item_id}/count'
+        for body in (
+            {'counted_quantity': 3},
+            {
+                'counted_quantity': 3,
+                'discrepancy_reason_code': 'DAMAGE',
+                'discrepancy_reason': 'Two crates fell',
+            },
+        ):
+            saved = client.patch(url, headers=auth_headers, json=body)
+            assert saved.status_code == status.HTTP_200_OK, saved.text
+
+        db_session.expire_all()
+        entries = _entries(db_session, _org_of(test_storage_location), stock_take['id'])
+        counts = [
+            entry.snapshot or {}
+            for entry in entries
+            if entry.action == 'UPDATE'
+            and (entry.snapshot or {}).get('counted_quantity')
+        ]
+        assert len(counts) == 2
+        first, second = counts
+        assert 'discrepancy_code' not in first
+        assert 'old_counted_quantity' not in second, 'the number did not move'
+        assert second['discrepancy_code'] == 'DAMAGE'
+        assert second['discrepancy_reason'] == 'Two crates fell'
+
     def test_bulk_counting_reaches_the_log(
         self,
         client: TestClient,

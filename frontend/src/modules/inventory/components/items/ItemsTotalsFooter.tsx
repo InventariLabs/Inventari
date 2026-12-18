@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { ItemAggregates } from "@/types";
 
@@ -61,6 +62,14 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
       <span className="text-sm text-on-secondary tabular-nums">
         {t("totals.positions", { count: aggregates.count })}
       </span>
+      {(aggregates.counted_units ?? []).map((unit) => (
+        <span
+          key={unit.uom_symbol}
+          className="text-sm text-on-secondary tabular-nums"
+        >
+          {formatQuantityLocalized(t, unit.quantity, unit.uom_symbol)}
+        </span>
+      ))}
       {aggregates.total_weight > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.weight", {

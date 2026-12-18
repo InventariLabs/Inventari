@@ -37,7 +37,7 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   // drew do, and the loss is worth stating where the document is read.
   if (isScrap && document.total_net != null) {
     return (
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden p-0">
         <div className="px-4 sm:px-6 py-4">
           <div className="flex items-center justify-between text-sm font-semibold">
             <span className="text-on">{t("value.scrapCost")}</span>
@@ -53,7 +53,7 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   if (!showValue) return null;
   if (!document.total_gross && !document.total_net) {
     return unpriced ? (
-      <Card className="px-4 sm:px-6 py-4 text-sm text-on-secondary">
+      <Card className="overflow-hidden p-0 px-4 sm:px-6 py-4 text-sm text-on-secondary">
         {t("value.unpricedLines")}
       </Card>
     ) : null;
@@ -69,7 +69,7 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   );
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden p-0">
       <div className="px-4 sm:px-6 py-3 border-b border-border">
         <h2 className="font-medium text-on text-sm">
           {t(plannedValues ? "value.totalsTitlePlanned" : "value.totalsTitle")}

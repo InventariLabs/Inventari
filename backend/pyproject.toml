@@ -778,6 +778,10 @@ ignore_names = [
     "get_settings_schema",
     # Pydantic reads this class attribute itself.
     "model_config",
+    # ItemTotals field filled by _counted_units and serialized through asdict
+    # into the totals response that the products list footer reads; nothing
+    # in app/ reads it by attribute.
+    "counted_units",
     # Set on a response DTO after validation, because the document stores
     # relations and the schema plain strings (warehouse/document_query_service.py,
     # warehouse/_router_putaway.py). Only the serializer reads them; the schemas

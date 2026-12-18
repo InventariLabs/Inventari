@@ -168,6 +168,7 @@ describe("auditChanges value dictionaries", () => {
     equipment: plEquipment,
     warehouse: plWarehouse,
     partners: plPartners,
+    stock_takes: plStockTakes,
   }) as never;
 
   it("reads a built-in level the way the roles screen reads it", () => {
@@ -217,6 +218,26 @@ describe("auditChanges value dictionaries", () => {
 
     expect(changes).toEqual([
       { path: "equipment_status", from: "Dostępny", to: "Wycofany" },
+    ]);
+  });
+
+  it("reads the reason of a counted difference in the counting screen's words", () => {
+    const changes = auditChanges(
+      {
+        before: { discrepancy_code: null },
+        after: { discrepancy_code: "DAMAGE" },
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      {
+        path: "discrepancy_code",
+        from: "—",
+        to: plStockTakes.reasons.discrepancy.codes.DAMAGE,
+      },
     ]);
   });
 

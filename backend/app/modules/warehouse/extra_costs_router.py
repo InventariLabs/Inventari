@@ -66,6 +66,8 @@ async def _view(db: AsyncSession, doc: Document) -> ExtraCostsView:
                 line_id=line.id,
                 product_name=line.name,
                 quantity=quantity,
+                uom_id=line.uom_id,
+                uom_symbol=line.uom.symbol if line.uom else None,
                 unit_price=line.unit_price,
                 surcharge=surcharge,
                 unit_cost_after=unit_after,

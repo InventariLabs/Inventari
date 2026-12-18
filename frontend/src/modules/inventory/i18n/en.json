@@ -189,7 +189,8 @@
     "seeForLocation": "Stock levels for this location",
     "rows_one": "stock line",
     "rows_other": "stock lines",
-    "atPartner": "at {{partner}}"
+    "atPartner": "at {{partner}}",
+    "expires": "Expires {{date}}"
   },
   "lots": {
     "title": "Batches",

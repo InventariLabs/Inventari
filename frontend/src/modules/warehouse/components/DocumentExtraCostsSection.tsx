@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useMoney } from "@/hooks/useMoney";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { useOrganizationCurrency } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { currencySymbol, typedDecimal } from "@/utils/formatters";
@@ -69,7 +70,7 @@ export function DocumentExtraCostsSection({
   };
 
   return (
-    <Card className="p-4 sm:p-5 space-y-4">
+    <Card className="p-4 sm:p-6 space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-on">
           {t("warehouse:extraCosts.title")}
@@ -204,9 +205,16 @@ export function DocumentExtraCostsSection({
                     {line.product_name ?? "—"}
                   </td>
                   <td className="py-2 px-3 text-right tabular-nums text-on-secondary">
-                    {line.unit_price != null
-                      ? money(Number(line.unit_price), data.currency)
-                      : "—"}
+                    {line.unit_price != null ? (
+                      <UnitPriceText
+                        amount={line.unit_price}
+                        currency={data.currency}
+                        uomId={line.uom_id}
+                        uomSymbol={line.uom_symbol}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </td>
                   <td className="py-2 px-3 text-right tabular-nums text-on-secondary">
                     {Number(line.surcharge) > 0
@@ -214,9 +222,16 @@ export function DocumentExtraCostsSection({
                       : "—"}
                   </td>
                   <td className="py-2 pl-3 text-right tabular-nums font-medium text-on">
-                    {line.unit_cost_after != null
-                      ? money(Number(line.unit_cost_after), data.currency)
-                      : "—"}
+                    {line.unit_cost_after != null ? (
+                      <UnitPriceText
+                        amount={line.unit_cost_after}
+                        currency={data.currency}
+                        uomId={line.uom_id}
+                        uomSymbol={line.uom_symbol}
+                      />
+                    ) : (
+                      "—"
+                    )}
                   </td>
                 </tr>
               ))}

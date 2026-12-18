@@ -54,7 +54,7 @@ export function DocumentDetailLinesCard({
     showValue && document.lines.some((l) => l.unit_price != null);
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden p-0">
       <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-border">
         {/* First level of content under the page title (UI_GUIDELINES §2.11). */}
         <h2 className="font-medium text-on text-sm">

@@ -75,6 +75,21 @@ says what the release does rather than what changed since them.
   phone product cards give the location the row's width, the scanner card's
   corners match its surface, and the header, statistics, products, production
   cards and audit log controls line up with their neighbours.
+- Warehouse screens: on the stock take count sheet the steppers of rows with
+  a difference line up with the others, and the issue stepper's box is as
+  tall as its buttons on a phone. The stock take CSV writes units in the
+  reader's word, quantities as plain numbers, names the count's location
+  apart from the shelf and carries the note given with a reason; the audit log
+  says what a save changed instead of repeating the same quantity. The
+  missing-tax-ID warning no longer offers to confirm a completed document, the
+  delivery cost table of a draft receipt names its unit, prices keep their
+  places and tax rates drop the padding zeros in the line editor, pick lines
+  write dates like the rest of the document, the products list footer counts
+  pieces and packs next to the weight, and stock lines with no batch show
+  their expiry date. Several rows, cards and dialogs (receiving, the warehouse
+  start, the purchase order dialog, document cards, the correction and return
+  dialogs, the supplier and customer pickers) are aligned to one edge, and an
+  empty stock take list no longer shows two filled "new" buttons.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

@@ -715,6 +715,13 @@ class ItemListResponse(PaginatedResponse[Item]):
     has_more: bool = False
 
 
+class UnitQuantity(BaseModel):
+    """A quantity of stock in one unit: 12 packs, 40 pieces."""
+
+    uom_symbol: str
+    quantity: Decimal
+
+
 class ItemAggregates(BaseModel):
     """Totals over the whole filtered set, for the list footer.
 
@@ -743,6 +750,9 @@ class ItemAggregates(BaseModel):
     product_count: int
     total_weight: float
     total_volume: float
+    #: The stock counted in whole units (pieces, packs), per unit: what the
+    #: weight and the volume do not carry.
+    counted_units: list[UnitQuantity] = []
     total_value: float | None
     #: The part of ``total_value`` that belongs to no record on a shelf: what
     #: production runs under way took off the shelves and have not put back.

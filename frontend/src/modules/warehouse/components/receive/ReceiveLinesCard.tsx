@@ -77,6 +77,8 @@ export function ReceiveLinesCard({
 
   return (
     <Card className="overflow-hidden p-0">
+      {/* The buttons take the search field's height, so the row reads as one
+          line of controls rather than a field with two smaller buttons. */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <h2 className="text-base font-semibold text-on">
           {t("receive.linesTitle")}
@@ -90,7 +92,6 @@ export function ReceiveLinesCard({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           leftIcon={<ClipboardPaste size={16} />}
           disabled={!canWrite}
           onClick={onOpenImport}
@@ -100,7 +101,6 @@ export function ReceiveLinesCard({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           aria-pressed={showPrices}
           onClick={onTogglePrices}
         >

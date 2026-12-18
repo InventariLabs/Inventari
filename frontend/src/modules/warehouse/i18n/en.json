@@ -2344,16 +2344,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "{{name}} has no tax ID. You can still confirm and complete documents for this partner; add it on the partner when you are ready.",
+    "doneMessage": "{{name}} has no tax ID. Add it on the partner when you are ready.",
     "messageNoName": "This partner has no tax ID. You can still confirm and complete the document; add it on the partner when you are ready.",
+    "doneMessageNoName": "This partner has no tax ID. Add it on the partner when you are ready.",
     "openPartner": "Open the partner",
     "supplier": {
       "message": "Supplier {{name}} has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "doneMessage": "Supplier {{name}} has no tax ID. Add it on the supplier when you are ready.",
       "messageNoName": "This supplier has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "doneMessageNoName": "This supplier has no tax ID. Add it on the supplier when you are ready.",
       "open": "Open the supplier"
     },
     "customer": {
       "message": "Customer {{name}} has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "doneMessage": "Customer {{name}} has no tax ID. Add it on the customer when you are ready.",
       "messageNoName": "This customer has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "doneMessageNoName": "This customer has no tax ID. Add it on the customer when you are ready.",
       "open": "Open the customer"
     }
   },

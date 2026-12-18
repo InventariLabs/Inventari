@@ -507,7 +507,7 @@ export default function DocumentsTodoPage() {
     ) : null;
     if (!approvals && !warehouse) return undefined;
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         {approvals}
         {warehouse}
       </div>

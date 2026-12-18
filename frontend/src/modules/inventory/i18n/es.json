@@ -189,7 +189,8 @@
     "seeForLocation": "Niveles de stock de esta ubicación",
     "rows_one": "línea de stock",
     "rows_other": "líneas de stock",
-    "atPartner": "en {{partner}}"
+    "atPartner": "en {{partner}}",
+    "expires": "Caduca el {{date}}"
   },
   "lots": {
     "title": "Lotes",

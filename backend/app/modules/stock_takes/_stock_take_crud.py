@@ -496,6 +496,30 @@ async def refuse_references_of_another_organization(
         raise ServiceRejectionError('stock_lot_not_found')
 
 
+#: Snapshot key -> the row's column, for what a count explains besides the number.
+_REMARK_COLUMNS = {
+    'discrepancy_code': 'discrepancy_reason_code',
+    'discrepancy_reason': 'discrepancy_reason',
+    'notes': 'notes',
+}
+
+
+def _remarks_of(stock_take_item: StockTakeItem) -> dict[str, str | None]:
+    """The reason, its note and the row's notes, as the journal writes them."""
+    remarks: dict[str, str | None] = {}
+    for key, column in _REMARK_COLUMNS.items():
+        value = getattr(stock_take_item, column)
+        remarks[key] = None if value is None else str(value)
+    return remarks
+
+
+def _changed_remarks(
+    before: dict[str, str | None], after: dict[str, str | None]
+) -> dict[str, str | None]:
+    """What a save left different from before, under the journal's keys."""
+    return {key: value for key, value in after.items() if value != before[key]}
+
+
 async def count_item_and_commit(
     db: AsyncSession,
     stock_take_item: StockTakeItem,
@@ -516,6 +540,7 @@ async def count_item_and_commit(
     # The number the row already carried is read before the count overwrites
     # it — the entry exists to show what the count replaced.
     old_counted = stock_take_item.counted_quantity
+    old_remarks = _remarks_of(stock_take_item)
     apply_item_count(
         stock_take_item,
         count_data.counted_quantity,
@@ -528,7 +553,25 @@ async def count_item_and_commit(
         lot_id=sent_or_unset(count_data, 'lot_id'),
     )
     # The recorded number is the count's own business before anything posts:
-    # one entry per saved row, with the number it replaced.
+    # one entry per saved row. It names what the save changed — the number
+    # it replaced when the number moved, the reason or the notes when those
+    # did — so a save of a reason alone does not read as a count that went
+    # from 3 to 3.
+    snapshot: dict[str, Any] = {
+        'name': stock_take_name,
+        'item_name': stock_take_item.item_name,
+        'item_id': str(stock_take_item.item_id) if stock_take_item.item_id else None,
+        'counted_quantity': (
+            str(count_data.counted_quantity)
+            if count_data.counted_quantity is not None
+            else None
+        ),
+    }
+    if old_counted != stock_take_item.counted_quantity:
+        snapshot['old_counted_quantity'] = (
+            str(old_counted) if old_counted is not None else None
+        )
+    snapshot.update(_changed_remarks(old_remarks, _remarks_of(stock_take_item)))
     await core_api.audit_log.log_action_async(
         db,
         organization_id=organization_id,
@@ -536,21 +579,7 @@ async def count_item_and_commit(
         action=AuditAction.UPDATE,
         target_type=AuditTargetType.STOCK_TAKE,
         target_id=stock_take_item.stock_take_id,
-        snapshot={
-            'name': stock_take_name,
-            'item_name': stock_take_item.item_name,
-            'item_id': str(stock_take_item.item_id)
-            if stock_take_item.item_id
-            else None,
-            'old_counted_quantity': str(old_counted)
-            if old_counted is not None
-            else None,
-            'counted_quantity': (
-                str(count_data.counted_quantity)
-                if count_data.counted_quantity is not None
-                else None
-            ),
-        },
+        snapshot=snapshot,
     )
     await db.flush()
     await db.refresh(stock_take_item)

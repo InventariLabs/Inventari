@@ -199,7 +199,8 @@
     "rows_few": "pozycje stanu",
     "rows_many": "pozycji stanu",
     "rows_other": "pozycji stanu",
-    "atPartner": "u partnera {{partner}}"
+    "atPartner": "u partnera {{partner}}",
+    "expires": "Ważne do {{date}}"
   },
   "lots": {
     "title": "Partie",

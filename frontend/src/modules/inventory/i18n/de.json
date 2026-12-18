@@ -189,7 +189,8 @@
     "seeForLocation": "Bestände dieses Lagerorts",
     "rows_one": "Bestandszeile",
     "rows_other": "Bestandszeilen",
-    "atPartner": "bei {{partner}}"
+    "atPartner": "bei {{partner}}",
+    "expires": "Ablauf {{date}}"
   },
   "lots": {
     "title": "Chargen",

@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { formatDecimalQty } from "@/utils/formatters";
 import type { DocumentMetaData, SetMetaData } from "@/lib/moduleRegistry";
 import {
   sentMetaData,
@@ -139,7 +140,9 @@ function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
     expiry_date: line.expiry_date ?? "",
     notes: line.notes ?? "",
     unit_price: line.unit_price ?? "",
-    tax_rate: line.tax_rate ?? "",
+    // A rate is a percentage typed by hand, not a money amount: "23", not
+    // the column's "23.00".
+    tax_rate: formatDecimalQty(line.tax_rate),
     // Other modules' fields ride along, or saving the draft would erase them.
     meta_data: line.meta_data ?? undefined,
   };

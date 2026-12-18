@@ -65965,6 +65965,29 @@
             "type": "string",
             "title": "Quantity"
           },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
           "unit_price": {
             "anyOf": [
               {
@@ -70035,6 +70058,14 @@
           "total_volume": {
             "type": "number",
             "title": "Total Volume"
+          },
+          "counted_units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitQuantity"
+            },
+            "type": "array",
+            "title": "Counted Units",
+            "default": []
           },
           "total_value": {
             "anyOf": [
@@ -109704,6 +109735,25 @@
         ],
         "title": "UnitOption",
         "description": "A unit an ingredient's quantity may be written in.\n\n``factor`` is how much of the line's own unit one of this unit is, so a\nform scales a quantity written in it without asking."
+      },
+      "UnitQuantity": {
+        "properties": {
+          "uom_symbol": {
+            "type": "string",
+            "title": "Uom Symbol"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uom_symbol",
+          "quantity"
+        ],
+        "title": "UnitQuantity",
+        "description": "A quantity of stock in one unit: 12 packs, 40 pieces."
       },
       "UnitSchema": {
         "properties": {

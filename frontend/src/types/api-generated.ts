@@ -18920,6 +18920,10 @@ export interface components {
             product_name?: string | null;
             /** Quantity */
             quantity: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Unit Price */
             unit_price?: string | null;
             /**
@@ -20461,6 +20465,11 @@ export interface components {
             total_weight: number;
             /** Total Volume */
             total_volume: number;
+            /**
+             * Counted Units
+             * @default []
+             */
+            counted_units: components["schemas"]["UnitQuantity"][];
             /** Total Value */
             total_value: number | null;
             /**
@@ -34726,6 +34735,16 @@ export interface components {
             symbol: string;
             /** Factor */
             factor?: string | null;
+        };
+        /**
+         * UnitQuantity
+         * @description A quantity of stock in one unit: 12 packs, 40 pieces.
+         */
+        UnitQuantity: {
+            /** Uom Symbol */
+            uom_symbol: string;
+            /** Quantity */
+            quantity: string;
         };
         /** UnitSchema */
         UnitSchema: {
