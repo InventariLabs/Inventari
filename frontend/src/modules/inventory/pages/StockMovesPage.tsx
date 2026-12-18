@@ -252,6 +252,7 @@ export default function StockMovesPage() {
         primaryTabs={{
           value: direction,
           onChange: (value) => list.setFilter("direction", value),
+          wrap: true,
           options: DIRECTIONS.map((value) => ({
             value,
             label: t(`inventory:moves.direction.${value}`),

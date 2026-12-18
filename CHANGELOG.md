@@ -35,6 +35,9 @@ says what the release does rather than what changed since them.
   them, list controls no longer start after an empty track, paginated lists
   pad evenly, small sheets fill a phone, and field text, hints, labels and
   button icons keep one inset.
+- On a phone, the tab strips of stock movements, statistics and document
+  history wrap onto another line instead of cutting the last tabs off at the
+  screen edge, so every label is readable without swiping sideways.
 - Sales: order lines line up on desktop and phone whether or not a product
   already has a price, with price, quantity and discount in one row; the net
   price heading sits over its right-aligned fields; line amounts align with

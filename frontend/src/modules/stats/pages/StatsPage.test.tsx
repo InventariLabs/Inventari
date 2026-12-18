@@ -252,10 +252,10 @@ describe("StatsPage", () => {
   describe("tab bar", () => {
     afterEach(() => signOut());
 
-    it("scrolls its tabs in a track of their own and keeps the module settings link outside it", async () => {
-      // On a phone the fourth tab pushed the settings link off the edge with
-      // nothing to say there was more. The tabs now sit in a ScrollRow, whose
-      // edge fade is that signal, and the link stands beside the track.
+    it("wraps its tabs so every label is whole and keeps the module settings link outside them", async () => {
+      // On a phone the last tab was cut at the edge with no hint that it could
+      // be swiped into view. The tabs now break onto another line, and the
+      // module settings link stands beside them instead of over them.
       signInWith(["admin:access"]);
       render(<StatsPage />, { wrapper: Wrapper });
 
@@ -265,7 +265,8 @@ describe("StatsPage", () => {
       const overview = await screen.findByRole("link", { name: /overview/i });
       const settings = screen.getByRole("link", { name: /module settings/i });
       const track = overview.parentElement as HTMLElement;
-      expect(track.className).toContain("overflow-x-auto");
+      expect(track.className).toContain("flex-wrap");
+      expect(track.className).not.toContain("overflow-x-auto");
       expect(track).not.toContainElement(settings);
       expect(track.parentElement).toContainElement(settings);
     });

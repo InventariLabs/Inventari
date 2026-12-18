@@ -107,6 +107,15 @@ describe("ListControlBar", () => {
       await user.click(screen.getByRole("tab", { name: "Active" }));
       expect(onChange).toHaveBeenCalledWith("active");
     });
+
+    it("wraps page-level tabs so a phone shows every label", () => {
+      render(<ListControlBar primaryTabs={{ ...tabs, wrap: true }} />);
+
+      const list = screen.getByRole("tablist");
+      expect(list.className).toContain("flex-wrap");
+      expect(list.className).not.toContain("overflow-x-auto");
+      expect(list.closest(".overflow-x-auto")).toBeNull();
+    });
   });
 
   describe("secondaryFilters", () => {

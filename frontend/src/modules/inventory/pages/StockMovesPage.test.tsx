@@ -190,6 +190,15 @@ describe("StockMovesPage", () => {
     );
   });
 
+  it("wraps its direction tabs so a phone shows every direction", () => {
+    renderPage();
+
+    const list = screen.getByRole("tablist");
+    expect(list.className).toContain("flex-wrap");
+    expect(list.className).not.toContain("overflow-x-auto");
+    expect(list.closest(".overflow-x-auto")).toBeNull();
+  });
+
   it("turns the page by the cursor the page on screen carried, and back", async () => {
     // The ledger is paged by the last row seen: page two is asked for with
     // the first page's cursor, never with a position that would make the

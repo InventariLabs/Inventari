@@ -104,21 +104,24 @@ const TabsList = React.forwardRef<
       "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
       // `safe center` is `center` until the row overflows and `start` after —
       // a plain `justify-center` in a scroll container puts the first tab at
-      // negative scroll offset, where no gesture can reach it.
-      "[justify-content:safe_center]",
+      // negative scroll offset, where no gesture can reach it. Wrapped rows
+      // start at the left edge like a list, so each line begins under the
+      // first.
+      wrap ? "justify-start" : "[justify-content:safe_center]",
       // The bar is `inline-flex` with `whitespace-nowrap` tabs, so past four
       // or five of them it simply runs off a phone and takes the page with it
       // sideways. Ten call sites answered that four different ways or not at
       // all, so the bar answers it: it stops at the width it is given and
-      // scrolls inside.
+      // scrolls inside, or wraps onto another line when the caller asks.
       //
       // No `ScrollRow` here, deliberately. Its fade is a mask on the element,
       // and this element carries the rounded pill background — the mask would
       // eat the pill's own corners. The pill's edge is the boundary a
       // `ScrollRow` on a bare row has to draw for itself.
+      wrap && "max-w-full flex-wrap",
       scrollable &&
+        !wrap &&
         "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-      wrap && "flex-wrap",
       className,
     )}
     {...props}
