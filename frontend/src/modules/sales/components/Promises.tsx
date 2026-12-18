@@ -90,7 +90,8 @@ function unpromisedOf(line: OrderLine): number {
     Number(line.quantity) -
     Number(line.quantity_shipped) -
     Number(line.quantity_returned) -
-    Number(line.quantity_reserved);
+    Number(line.quantity_reserved) -
+    Number(line.quantity_sent_back ?? 0);
   return Math.max(Math.round((unreserved - awaited) * 1000) / 1000, 0);
 }
 
@@ -99,13 +100,11 @@ export function LinePromises({
   order,
   line,
   canWrite,
-  sentBack,
   onFind,
 }: {
   order: Order;
   line: OrderLine;
   canWrite: boolean;
-  sentBack: boolean;
   onFind: (quantity: number) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -114,10 +113,7 @@ export function LinePromises({
   const mayBuy = useHasPermission("purchase_orders:write");
   const promises = line.promises ?? [];
   const short =
-    order.status === "CONFIRMED" &&
-    !sentBack &&
-    line.is_stock &&
-    line.product_template_id
+    order.status === "CONFIRMED" && line.is_stock && line.product_template_id
       ? unpromisedOf(line)
       : 0;
   if (promises.length === 0 && !(short > 0 && canWrite)) return null;

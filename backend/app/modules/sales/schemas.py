@@ -295,6 +295,9 @@ class LineOut(BaseModel):
     quantity_shipped: Qty
     quantity_returned: Qty
     quantity_reserved: Qty
+    #: What a goods issue sent back from approval names for the line; it can still
+    #: hold or ship these goods, so the line does not wait for stock for them.
+    quantity_sent_back: Qty = Decimal('0')
     note: str | None
     #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
     reserve_state: str | None = None

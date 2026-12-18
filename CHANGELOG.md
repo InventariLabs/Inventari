@@ -77,10 +77,11 @@ says what the release does rather than what changed since them.
   from a run or delivery stay promised and are reserved once the issue is
   decided, and a line cannot be lowered or removed past an issue that can still
   ship.
-- Sales: a line whose goods issue was sent back from approval no longer reads as
-  waiting for goods or offers to find a source for goods the draft issue already
-  names; the order shows the sent-back notice and the document's state until the
-  issue is confirmed or cancelled.
+- Sales: a line whose goods issue was sent back from approval offers no source
+  for the goods the draft issue already names, and reads as waiting only for the
+  rest it does not name; lines held on another issue or already shipped keep
+  their reservation badge. The order shows the sent-back notice and the
+  document's state until the issue is confirmed or cancelled.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
