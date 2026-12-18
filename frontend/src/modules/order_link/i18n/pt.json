@@ -249,7 +249,7 @@
     "seesHint": "Todos os produtos com preço para ele: o base, o da sua tabela ou o próprio.",
     "availability": "Disponibilidade",
     "words": "Por palavras: «há» ou «por encomenda»",
-    "wordsHint": "Para uma quantidade grande, o cliente vê «nem tudo de uma vez», sem número.",
+    "wordsHint": "Mostra apenas se um produto está disponível; as quantidades exatas ficam ocultas.",
     "exact": "Quantidades livres exatas",
     "exactHint": "Quem tiver a ligação vê o seu stock, mesmo que chegue à concorrência.",
     "contactPhone": "Telefone na página",

@@ -99,6 +99,13 @@ export function OrderForm({
           setNote("");
           onSent(order);
         },
+        onError: (error) => {
+          // This key already names an order with other contents: the key is
+          // spent, so the next try is a new order under a new key.
+          if (extractApiErrorCode(error) === "ORDER_LINK_ORDER_CHANGED") {
+            key.current = sendingKey();
+          }
+        },
       },
     );
   };

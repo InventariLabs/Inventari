@@ -74,6 +74,14 @@ says what the release does rather than what changed since them.
 - Order link: a customer may send any number of orders through their link,
   with no cap on waiting orders or a daily limit; switching the link off stops
   a leaked one.
+- Order link: the basket says a quantity is more than free only where the
+  seller shows exact quantities, so the words setting cannot be used to read
+  stock by sending ever larger quantities; a send key reused with different
+  contents is refused instead of answering with the first order; a sent mail's
+  body is cleared once it leaves, so the link token does not stay in the mail
+  queue; and a waiting order from a link can no longer be moved to another
+  customer, keeping its note, reference and withdrawal with the customer who
+  sent it.
 - Order link page: a withdrawn order now says so in the headline and icon of
   the just-sent card instead of showing a green tick and a received headline;
   after sending and after sending another order the page returns to the top of

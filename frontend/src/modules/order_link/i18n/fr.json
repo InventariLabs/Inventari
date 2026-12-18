@@ -249,7 +249,7 @@
     "seesHint": "Chaque produit qui a un prix pour lui : le prix de base, celui de son tarif ou son prix propre.",
     "availability": "Disponibilité",
     "words": "En mots : « en stock » ou « sur commande »",
-    "wordsHint": "Pour une grande quantité, le client voit « pas tout d'un coup », sans chiffre.",
+    "wordsHint": "Indique seulement si un produit est en stock ; les quantités exactes restent cachées.",
     "exact": "Quantités libres exactes",
     "exactHint": "Toute personne ayant le lien voit votre stock, même s'il arrive chez un concurrent.",
     "contactPhone": "Téléphone affiché sur la page",

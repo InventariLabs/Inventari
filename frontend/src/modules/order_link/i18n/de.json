@@ -247,7 +247,7 @@
     "seesHint": "Jedes Produkt, das für ihn einen Preis hat: den Grundpreis, den aus seiner Preisliste oder seinen eigenen.",
     "availability": "Verfügbarkeit",
     "words": "In Worten: „vorrätig“ oder „auf Bestellung“",
-    "wordsHint": "Bei großer Menge sieht der Kunde „nicht alles sofort“, ohne Zahl.",
+    "wordsHint": "Zeigt nur, ob ein Produkt vorrätig ist; genaue Mengen bleiben verborgen.",
     "exact": "Genaue freie Mengen",
     "exactHint": "Jeder mit dem Link sieht Ihren Bestand, auch wenn er bei der Konkurrenz landet.",
     "contactPhone": "Telefon auf der Seite",
