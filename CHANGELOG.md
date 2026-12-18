@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A product with a weight or volume per unit can be added with a quantity of 0,
+  before the first delivery; this failed with "could not add the product".
+  Changing such a product's weight unit while none is in stock works too.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button
