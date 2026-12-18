@@ -126,3 +126,28 @@ export function roundUnitCost(
 ): number | null {
   return roundedUnitRate(amount, currency, locale, true);
 }
+
+/**
+ * The margin or saving per unit, worked out from the figures the page prints.
+ *
+ * Subtracting the raw cost from a price printed at fewer places puts the two
+ * a grosz apart: 0.125 − 0.93 is −0.805, not the −0.81 the raw arithmetic
+ * rounds to. A result below the currency's smallest coin is a rate of its own
+ * and keeps its places rather than rounding to a coin it is not.
+ */
+export function unitResult(
+  referencePrice: number,
+  unitCost: number,
+  currency: string | null | undefined,
+  locale?: string,
+): number {
+  const resolvedLocale = locale ?? i18next.language ?? "en";
+  const raw = referencePrice - unitCost;
+  const own = ownPlaces(currency, resolvedLocale);
+  if (raw !== 0 && Math.abs(raw) < Math.pow(10, -own)) return raw;
+  const shownPrice =
+    roundUnitPrice(referencePrice, currency, resolvedLocale) ?? referencePrice;
+  const shownCost =
+    roundUnitCost(unitCost, currency, resolvedLocale) ?? unitCost;
+  return shownPrice - shownCost;
+}

@@ -22,7 +22,9 @@ says what the release does rather than what changed since them.
   totals the page shows. Unit costs show money at the currency's places
   (0,93 zł, not 0,930983 zł), keeping extra places only below a grosz, while a
   typed sale price and the margin beside it keep the rate they were typed at
-  and add up on the page. A
+  and add up on the page: the new-batch sheet's sentence subtracts the cost it
+  prints, and the price calculator is handed the three-place quantity a run
+  keeps. A
   finished run keeps its planned quantities and estimate instead of rescaling
   them to the quantity made. Stock on a date narrowed to one place says that
   values are shown for the whole stock only, instead of claiming there is no

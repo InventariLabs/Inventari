@@ -129,7 +129,8 @@ vi.mock("@/hooks/useCanWrite", () => ({
 afterEach(() => {
   writeAccess.items = true;
 });
-vi.mock("@/hooks/useMoney", () => {
+vi.mock("@/hooks/useMoney", async () => {
+  const { unitResult } = await import("@/utils/unitCost");
   // The cost of a unit is money at the currency's places once it reaches a
   // grosz; below one it keeps the places that say what it costs.
   const unitCost = (amount: unknown) => {
@@ -151,6 +152,7 @@ vi.mock("@/hooks/useMoney", () => {
     useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
     useUnitCost: () => unitCost,
     useUnitPrice: () => unitPrice,
+    unitResult,
   };
 });
 
@@ -586,6 +588,63 @@ describe("ProductionCreateSheet — pricing a run sized by its ingredients", () 
         ],
       },
     });
+  });
+
+  it("hands the calculator the planned quantity at the three places a run keeps", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "12",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "12",
+      planned_qty: "12.0001",
+      batches: "1",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    fireEvent.change(
+      await screen.findByTestId("maker-ingredient-qty-tpl-pork"),
+      { target: { value: "1" } },
+    );
+    pickStorage("Warehouse");
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("maker-create-pricing-button"));
+    expect(pricingProps.current).toMatchObject({ producedQty: "12" });
   });
 
   it("tells the calculator when a missing quantity leaves only the recipe to price", async () => {
@@ -1148,6 +1207,32 @@ describe("ProductionCreateSheet — already made, in one step", () => {
         "You sell at 0.125 zł, which leaves 0.1243 zł on each g you make.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("works the margin out from the price and cost the sentence prints", () => {
+    // 0.125 zł against a cost printed as 0.93 zł: the loss is 0.805, not the
+    // 0.8092 the server's unrounded cost gave.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      total_cost: "11.18",
+      unit_cost: "0.930983",
+      reference_price: "0.125",
+      result_per_unit: "-0.8092",
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText("Costs you 0.93 zł per kg · 11.18 zł in total"),
+    ).toBeInTheDocument();
+    expect(
+      within(needs).getByText(
+        "You sell at 0.125 zł, which is 0.805 zł per kg below cost.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(needs).queryByText(/0\.8092/)).not.toBeInTheDocument();
   });
 
   it("shows a reference price below a grosz in the margin sentence", () => {

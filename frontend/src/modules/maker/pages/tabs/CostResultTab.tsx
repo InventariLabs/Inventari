@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { roundUnitCost, roundUnitPrice, useUnitPrice } from "@/hooks/useMoney";
-import { currencyPlaces, formatMoney } from "@/utils/formatters";
+import { unitResult, useUnitPrice } from "@/hooks/useMoney";
+import { formatMoney } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
 import {
@@ -70,33 +70,6 @@ function unitCostOf(
     return (Number(breakdown.unit_cost) * full) / planned;
   }
   return Number(breakdown.total_cost) / planned;
-}
-
-/**
- * The recipe's margin or saving per unit, worked out from the figures the
- * page shows. Subtracting the raw cost from a price printed at fewer places
- * put them a grosz apart (0,125 − 0,93 = −0,805, not the −0,81 raw arithmetic
- * printed). A result below the currency's smallest coin is a rate of its own
- * and keeps its places rather than rounding to a coin it is not.
- */
-function resultOf(
-  referencePrice: number,
-  unitCost: number,
-  currency: string | null | undefined,
-  locale: string,
-): number {
-  const raw = referencePrice - unitCost;
-  let own = 2;
-  try {
-    if (currency) own = currencyPlaces(currency, locale);
-  } catch {
-    // An unknown currency falls back to two places, as the formatters do.
-  }
-  if (raw !== 0 && Math.abs(raw) < Math.pow(10, -own)) return raw;
-  const shownPrice =
-    roundUnitPrice(referencePrice, currency, locale) ?? referencePrice;
-  const shownCost = roundUnitCost(unitCost, currency, locale) ?? unitCost;
-  return shownPrice - shownCost;
 }
 
 /**
@@ -180,7 +153,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
 
   const result =
     unitCost !== null && referencePrice !== null
-      ? resultOf(referencePrice, unitCost, currency, i18n.language)
+      ? unitResult(referencePrice, unitCost, currency, i18n.language)
       : null;
 
   async function saveRefPrice() {
