@@ -60,9 +60,15 @@ const poWorkflow = {
   is_active: true,
 };
 
-function arrange(mutateAsync: Mock) {
+function arrange(
+  mutateAsync: Mock,
+  settings: {
+    approval_threshold: string | number | null;
+    approval_required: boolean;
+  } = { approval_threshold: 1000, approval_required: false },
+) {
   mockedUsePOSettings.mockReturnValue({
-    data: { approval_threshold: 1000, approval_required: false },
+    data: settings,
     isLoading: false,
   } as unknown as ReturnType<typeof poHooks.usePOSettings>);
   mockedUseUpdatePOSettings.mockReturnValue({
@@ -330,14 +336,10 @@ describe("POApprovalSettings", () => {
 
     it("shows a viewer the saved approval settings instead of a blank page", () => {
       signInWith(["purchase_orders:read"]);
-      mockedUsePOSettings.mockReturnValue({
-        data: { approval_threshold: "5000.00", approval_required: true },
-        isLoading: false,
-      } as unknown as ReturnType<typeof poHooks.usePOSettings>);
-      mockedUseUpdatePOSettings.mockReturnValue({
-        mutateAsync: vi.fn(),
-        isPending: false,
-      } as unknown as ReturnType<typeof poHooks.useUpdatePOSettings>);
+      arrange(vi.fn(), {
+        approval_threshold: "5000.00",
+        approval_required: true,
+      });
 
       render(<POApprovalSettings />);
 
