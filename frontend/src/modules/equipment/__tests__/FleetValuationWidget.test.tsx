@@ -7,6 +7,7 @@ import { FleetValuationWidget } from "../components/FleetValuationWidget";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { ModulesProvider } from "@/contexts/ModulesContext";
+import { withLanguage } from "@/test/mocks/i18n";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -291,6 +292,35 @@ describe("FleetValuationWidget", () => {
     const value = await screen.findByText(/514,800\.00/);
     expect(value).toHaveClass("break-words");
     expect(value.closest("[class*='min-w-0']")).not.toBeNull();
+  });
+
+  it("keeps the currency whole after a Polish amount", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/organizations/my", () =>
+          HttpResponse.json({
+            id: "1",
+            name: "Test Organization",
+            currency: "USD",
+          }),
+        ),
+        http.get("/api/v1/equipment/valuation", () =>
+          HttpResponse.json({
+            ...mockFleetValuation,
+            total_purchase_value: 514800,
+            total_book_value: "394814.47",
+            total_depreciation: "119985.53",
+          }),
+        ),
+      );
+
+      render(<FleetValuationWidget />, { wrapper: createWrapper() });
+
+      const value = await screen.findByText(/514/);
+      // The digit-group separator stays non-breaking; the space before the
+      // currency is a break opportunity, so break-words moves "USD" whole.
+      expect(value.textContent).toBe("514\u00a0800,00 USD");
+    });
   });
 
   it("names the assets without a configuration beside the configured ones", async () => {

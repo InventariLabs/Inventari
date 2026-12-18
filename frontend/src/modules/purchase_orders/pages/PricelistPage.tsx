@@ -13,7 +13,7 @@ import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
-import { usePartnerNames } from "@/hooks/usePartners";
+import { usePartnerNames, usePartners } from "@/hooks/usePartners";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import {
@@ -66,14 +66,18 @@ export default function PricelistPage() {
   // reachable to its last supplier.
   const {
     options: supplierOptions,
-    total: suppliersTotal,
     setSearch: setSupplierSearch,
     loading: suppliersLoading,
     error: suppliersErrorObject,
     retry: refetchSuppliers,
   } = usePartnerPicker(SUPPLIER_ROLE_TYPES, partnerId);
+  const supplierCount = usePartners({
+    types: [...SUPPLIER_ROLE_TYPES],
+    is_active: true,
+    limit: 1,
+  });
   const suppliersError = suppliersErrorObject != null;
-  const noSuppliers = suppliersTotal === 0;
+  const noSuppliers = supplierCount.data?.total === 0;
 
   const {
     data: entries = [],
