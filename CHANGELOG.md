@@ -25,7 +25,8 @@ says what the release does rather than what changed since them.
   Partners instead of showing an empty picker, a dead invitation link offers
   the same Close way out as a link without a code, and a failed My Assets read
   no longer sends the reader to the full asset register; long fleet valuation
-  totals wrap inside their tiles instead of running past the box.
+  totals keep their currency whole and wrap inside their tiles instead of
+  running past the box.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

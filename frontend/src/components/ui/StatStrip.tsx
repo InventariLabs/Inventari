@@ -51,6 +51,18 @@ function columnsFor(count: number): string {
 
 const CELL = "flex h-full flex-col gap-1 bg-surface-card px-5 py-4";
 
+// Intl.NumberFormat joins an amount to its currency with a non-breaking
+// space, so the line breaker sees one word and break-words cuts the currency
+// code itself. A regular space next to the amount gives the currency a whole
+// break opportunity while the digits keep their non-breaking separators.
+const CURRENCY_SEPARATOR =
+  /(\d)[\u00a0\u202f](?=[^\d\s])|([^\d\s])[\u00a0\u202f](?=\d)/g;
+
+function breakableValue(value: ReactNode): ReactNode {
+  if (typeof value !== "string") return value;
+  return value.replace(CURRENCY_SEPARATOR, "$1$2 ");
+}
+
 function Cell({ item }: { item: StatItem }) {
   const body = (
     <>
@@ -61,7 +73,7 @@ function Cell({ item }: { item: StatItem }) {
           TONE[item.tone ?? "default"],
         )}
       >
-        {item.value}
+        {breakableValue(item.value)}
       </span>
       {item.note && (
         <span className="mt-0.5 flex flex-col gap-1 text-xs text-on-secondary">

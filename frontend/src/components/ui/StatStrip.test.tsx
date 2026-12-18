@@ -79,6 +79,22 @@ describe("StatStrip", () => {
     expect(screen.getByText("514 800,00 USD")).toHaveClass("break-words");
   });
 
+  it("lets a non-breaking amount and currency break before the currency", () => {
+    renderStrip(
+      <StatStrip
+        items={[
+          {
+            key: "a",
+            label: "Depreciation",
+            value: "119\u00a0985,53\u00a0USD",
+          },
+        ]}
+      />,
+    );
+    const value = screen.getByText(/119/);
+    expect(value.textContent).toBe("119\u00a0985,53 USD");
+  });
+
   it("lets a final odd cell take the full row on a phone", () => {
     renderStrip(
       <StatStrip
