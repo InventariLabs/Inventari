@@ -63,9 +63,6 @@ describe("categoryLabel", () => {
 describe("ConversionAddForm", () => {
   it("writes each input to its own field and keeps the others", () => {
     const { form } = setup();
-    fireEvent.change(screen.getByLabelText("Ingredient key (e.g. flour)"), {
-      target: { value: "flour" },
-    });
     fireEvent.change(
       screen.getByLabelText("Display name (e.g. Flour, wheat)"),
       {
@@ -85,13 +82,17 @@ describe("ConversionAddForm", () => {
       target: { value: "fat" },
     });
     expect(form()).toEqual({
-      ingredient_key: "flour",
       ingredient_name: "Flour, wheat",
       source_unit: "cup",
       metric_quantity: 120,
       metric_unit: "ml",
       category: "fat",
     });
+  });
+
+  it("asks for no technical key: the name is the key", () => {
+    setup();
+    expect(screen.queryByLabelText(/Ingredient key/)).not.toBeInTheDocument();
   });
 
   it("starts on grams and dry goods when the draft says nothing", () => {

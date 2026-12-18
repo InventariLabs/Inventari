@@ -28,10 +28,12 @@ from sqlalchemy import Engine, event
 from sqlalchemy.orm import Session
 
 from app.core.export_hygiene import defuse
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.modules.warehouse.models import Document
+from app.models.user import User
+from app.modules.warehouse.models import Document, DocumentStatus
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
     confirm_document,
@@ -288,6 +290,106 @@ class TestDocumentRegisterFilters:
 
         assert doc_target_location.name in [g['label'] for g in data['groups']]
 
+    def test_two_shelves_of_one_name_are_two_groups(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A location group is one place, whatever other place shares its name.
+
+        Its key is the place's id, which pages its rows; its label stays the
+        bare name for the reader to fall back on.
+        """
+        room = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            name='Back Room',
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(room)
+        db_session.flush()
+        namesake = StorageLocation(
+            id=uuid.uuid4(),
+            organization_id=doc_target_location.organization_id,
+            parent_id=room.id,
+            name=doc_target_location.name,
+            created_by=doc_target_location.created_by,
+        )
+        db_session.add(namesake)
+        db_session.commit()
+        numbers = {
+            str(shelf.id): {
+                _create_and_complete_in(
+                    client,
+                    doc_auth_headers,
+                    shelf.id,
+                    doc_template.id,
+                    doc_partner.id,
+                )['number']
+                for _ in range(count)
+            }
+            for shelf, count in ((doc_target_location, 2), (namesake, 1))
+        }
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert {g['key']: g['document_count'] for g in groups} == {
+            key: len(held) for key, held in numbers.items()
+        }
+        assert [g['label'] for g in groups] == [doc_target_location.name] * 2
+        for key, held in numbers.items():
+            page = client.get(
+                _rows_url(today, today, key, group_by='location'),
+                headers=doc_auth_headers,
+            ).json()
+            assert {r['number'] for r in page['items']} == held
+            assert page['total'] == len(held)
+
+    def test_location_groups_read_in_the_order_of_their_names(
+        self,
+        db_session: Session,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """The groups are listed by name, not by the ids that key them."""
+        # Ids in the reverse order of the names.
+        shelves = [
+            StorageLocation(
+                id=uuid.UUID(int=uuid.uuid4().int >> 4 | digit << 124),
+                organization_id=doc_target_location.organization_id,
+                name=name,
+                created_by=doc_target_location.created_by,
+            )
+            for digit, name in ((3, 'Aisle A'), (2, 'Aisle B'), (1, 'Aisle C'))
+        ]
+        db_session.add_all(shelves)
+        db_session.commit()
+        for shelf in shelves:
+            _create_and_complete_in(
+                client,
+                doc_auth_headers,
+                shelf.id,
+                doc_template.id,
+                doc_partner.id,
+            )
+
+        today = date.today()
+        groups = client.get(
+            _summary_url(today, today, group_by='location'), headers=doc_auth_headers
+        ).json()['groups']
+
+        assert [g['label'] for g in groups] == ['Aisle A', 'Aisle B', 'Aisle C']
+
     def test_register_group_by_partner(
         self,
         client: TestClient,
@@ -531,6 +633,31 @@ class TestDocumentRegisterRows:
         assert page['total'] > len(page['items'])
         assert (page['limit'], page['offset']) == (2, 0)
         assert page['has_more'] is True
+
+    def test_rows_carry_the_ids_of_their_places(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """A row says which places it moves between, not only their names.
+
+        Two places may share a name; the id is what a reader names the
+        one meant by. A side the document has no place on stays empty.
+        """
+        self._make_three(
+            client, doc_auth_headers, doc_target_location, doc_template, doc_partner
+        )
+        today = date.today()
+        page = client.get(
+            _rows_url(today, today, 'IN'), headers=doc_auth_headers
+        ).json()
+        assert page['items'], 'expected rows in the IN group'
+        for row in page['items']:
+            assert row['target_location_id'] == str(doc_target_location.id)
+            assert row['source_location_id'] is None
 
 
 @pytest.mark.integration
@@ -794,6 +921,127 @@ class TestDocumentRegisterTotals:
         page_net = sum(Decimal(r['total_net']) for r in rows['items'] if r['total_net'])
         assert page_net >= Decimal('30.00')
 
+    def test_summary_splits_receipts_issues_and_other(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        doc_user: User,
+        db_session: Session,
+    ) -> None:
+        """All types state what came in and what went out apart.
+
+        The flat total still equals the rows under it; the direction split
+        says which side each part belongs to. A write-off leaves stock, so it
+        counts with the issues; a transfer is neither side.
+        """
+        _enable_value_tracking(client, doc_auth_headers)
+        receipt = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 2,
+                        'done_quantity': 2,
+                        'unit_price': '10.00',
+                        'tax_rate': '23.00',
+                    }
+                ],
+            },
+        )
+        confirm_document(client, doc_auth_headers, receipt['id'])
+        complete_document(client, doc_auth_headers, receipt['id'])
+        today = date.today()
+        direct_docs = {
+            'issue': Document(
+                organization_id=doc_org.id,
+                type='OUT',
+                number='OUT/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                partner_id=doc_partner.id,
+                source_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+                currency='USD',
+                total_net=Decimal('30.00'),
+                total_tax=Decimal('6.90'),
+                total_gross=Decimal('36.90'),
+            ),
+            'write-off': Document(
+                organization_id=doc_org.id,
+                type='SCRAP',
+                number='SCR/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                source_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+                currency='USD',
+                total_net=Decimal('5.00'),
+                total_tax=Decimal('1.15'),
+                total_gross=Decimal('6.15'),
+            ),
+            'transfer': Document(
+                organization_id=doc_org.id,
+                type='INT',
+                number='INT/2026/001',
+                status=DocumentStatus.COMPLETED.value,
+                source_location_id=doc_target_location.id,
+                target_location_id=doc_target_location.id,
+                scheduled_date=today,
+                created_by=doc_user.id,
+            ),
+        }
+        db_session.add_all(direct_docs.values())
+        db_session.commit()
+
+        data = client.get(_summary_url(today, today), headers=doc_auth_headers).json()
+        summary = data['summary']
+        by_direction = {d['direction']: d for d in summary['totals_by_direction']}
+
+        assert summary['total_net'] == '55.00'
+        assert summary['total_tax'] == '12.65'
+        assert summary['total_gross'] == '67.65'
+        assert by_direction['in']['document_count'] == 1
+        assert by_direction['in']['total_net'] == '20.00'
+        assert by_direction['in']['total_gross'] == '24.60'
+        assert by_direction['out']['document_count'] == 2
+        assert by_direction['out']['total_net'] == '35.00'
+        assert by_direction['out']['total_gross'] == '43.05'
+        assert by_direction['other']['document_count'] == 1
+        assert by_direction['other']['total_net'] is None
+
+        # A chosen type shows one side only.
+        typed = client.get(
+            _summary_url(today, today, type='OUT'), headers=doc_auth_headers
+        ).json()
+        assert [d['direction'] for d in typed['summary']['totals_by_direction']] == [
+            'out'
+        ]
+        assert typed['summary']['total_net'] == '30.00'
+
+        # A group that holds both sides carries the same split, so a month or
+        # a partner total is not one figure describing neither.
+        grouped = client.get(
+            _summary_url(today, today, group_by='month'), headers=doc_auth_headers
+        ).json()
+        month = grouped['groups'][0]
+        assert month['total_net'] == '55.00'
+        month_by_direction = {d['direction']: d for d in month['totals_by_direction']}
+        assert month_by_direction['in']['document_count'] == 1
+        assert month_by_direction['in']['total_net'] == '20.00'
+        assert month_by_direction['out']['document_count'] == 2
+        assert month_by_direction['out']['total_net'] == '35.00'
+        assert month_by_direction['other']['document_count'] == 1
+        assert month_by_direction['other']['total_net'] is None
+
 
 @pytest.mark.integration
 class TestDocumentRegisterCsv:
@@ -834,6 +1082,41 @@ class TestDocumentRegisterCsv:
             'Status',
         }
         assert set(reader.fieldnames or []) == expected_headers
+
+    def test_the_export_speaks_the_readers_language(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        """Column names, type and status read as the screen's, amounts parse."""
+        doc = _create_and_complete_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_template.id,
+            doc_partner.id,
+        )
+        stored = db_session.get(Document, uuid.UUID(doc['id']))
+        assert stored is not None
+        stored.total_net = Decimal('-83.70')
+        stored.currency = 'PLN'
+        db_session.commit()
+
+        today = date.today()
+        resp = client.get(
+            _csv_url(today, today),
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert resp.status_code == 200, resp.text
+
+        (row,) = csv.DictReader(io.StringIO(resp.text))
+        assert row['Typ'] == 'Przyjęcie (PZ)'
+        assert row['Status'] == 'Zakończone'
+        assert row['Netto'] == '-83,70'
 
     def test_register_csv_contains_document(
         self,
@@ -989,8 +1272,8 @@ class TestDocumentRegisterCsv:
         assert rows[undated['number']]['Partner'] == doc_partner.name
         for shown in page:
             row = rows[shown['number']]
-            assert row['Type'] == shown['type']
-            assert row['Status'] == shown['status']
+            assert (row['Type'], shown['type']) == ('Receipt', 'IN')
+            assert (row['Status'], shown['status']) == ('Completed', 'COMPLETED')
             assert row['Date'] == shown['date'] == str(today)
             assert row['Target Location'] == shown['target_location_name']
             assert row['Source Location'] == ''

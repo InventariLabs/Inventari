@@ -4,12 +4,12 @@ import { AlertTriangle, CheckCircle2, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { useMoney } from "@/hooks/useMoney";
+import { useMoney, useUnitPrice } from "@/hooks/useMoney";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModules } from "@/contexts/ModulesContext";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { CostGapNote } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { MissingRecipeNotice } from "@/modules/maker/components/MissingRecipeNotice";
 import { useAddShortagesToShoppingList } from "@/modules/maker/hooks/useProduction";
@@ -29,6 +29,10 @@ interface ProductionNeedsPanelProps {
   isLoading: boolean;
   error: Error | null;
   outputProduct: ProductOption | null;
+  /** The product has no recipe: known as soon as it is chosen. */
+  noRecipe?: boolean;
+  /** What the form still needs before it names a run, one sentence each. */
+  requirements: string[];
 }
 
 type Ingredient = NonNullable<ProductionPreviewResponse["ingredients"]>[number];
@@ -54,12 +58,23 @@ export function ProductionNeedsPanel({
   isLoading,
   error,
   outputProduct,
+  noRecipe = false,
+  requirements,
 }: ProductionNeedsPanelProps) {
   const { t } = useTranslation("maker");
 
+  // Before the place and the amount, and before a preview the server refuses
+  // for the same reason: what is missing is the recipe.
+  if (noRecipe || preview?.recipe_state === "no_recipe") {
+    return <MissingRecipeNotice product={outputProduct} />;
+  }
   if (payload === null) {
     return (
-      <p className="text-sm text-on-secondary">{t("create.needs.pick")}</p>
+      <div className="text-sm text-on-secondary space-y-1">
+        {requirements.map((requirement) => (
+          <p key={requirement}>{requirement}</p>
+        ))}
+      </div>
     );
   }
   if (error) {
@@ -73,9 +88,6 @@ export function ProductionNeedsPanel({
     return isLoading ? (
       <p className="text-sm text-on-secondary">{t("create.needs.loading")}</p>
     ) : null;
-  }
-  if (preview.recipe_state === "no_recipe") {
-    return <MissingRecipeNotice product={outputProduct} />;
   }
   const ingredients = preview.ingredients ?? [];
   if (ingredients.length === 0) {
@@ -171,15 +183,48 @@ function referenceSentence(
 function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
   const { t } = useTranslation("maker");
   const money = useMoney();
+  // The preview's cost per unit is the run's rate: 0.007 a gram, not 0.01.
+  const unitPrice = useUnitPrice();
   // The reference price is a sale price for a margin and a shop price for
   // savings ("Shop price minus the cost to make it"): a savings organization
   // was told it sells at the shop's price. Margin until the server says.
   const { data: settings } = useMakerSettings();
   const savings = settings?.reference_direction === "SAVINGS";
   // An ingredient nobody can price adds nothing, so the figure is a floor:
-  // the sentence the cost preview carries says so here too.
+  // the sentence the cost preview carries says so here too. A per-kilogram
+  // figure built from that floor reads as the product's cost and is set a
+  // margin against, so an incomplete preview states the total only — and
+  // names the ingredients to price.
   const unpriced = preview.missing_cost_lines.length;
-  const priced = preview.entries.length - unpriced;
+  const priced = Math.max(preview.entries.length - unpriced, 0);
+  const missingIds = new Set(preview.missing_cost_lines);
+  const missingNames = preview.entries
+    .filter((entry) => missingIds.has(entry.child_template_id))
+    .map((entry) => entry.child_template_name)
+    .filter((name): name is string => Boolean(name));
+  const gapId = "production-create-cost-gap";
+  if (unpriced > 0) {
+    return (
+      <Card className="p-3 bg-surface-raised text-sm space-y-1">
+        <p className="text-on">
+          {t("preview.totalCost")}:{" "}
+          <CostFigure
+            value={preview.total_cost}
+            priced={priced}
+            unpriced={unpriced}
+            announce={false}
+            describedBy={gapId}
+          />
+        </p>
+        <CostGapNote
+          id={gapId}
+          priced={priced}
+          unpriced={unpriced}
+          names={missingNames}
+        />
+      </Card>
+    );
+  }
   if (preview.unit_cost == null)
     return <CostGapNote priced={priced} unpriced={unpriced} />;
   const unit = preview.planned_uom_symbol
@@ -191,19 +236,23 @@ function CostLine({ preview }: { preview: ProductionPreviewResponse }) {
     <Card className="p-3 bg-surface-raised text-sm space-y-1">
       <p className="text-on">
         {t("create.needs.cost", {
-          unitCost: money(preview.unit_cost),
+          unitCost: unitPrice(preview.unit_cost),
           unit,
-          total: money(
-            Number(preview.unit_cost) * Number(preview.planned_qty || 0),
-          ),
+          // The batch's own total, not the rounded rate times the quantity:
+          // a four-place rate multiplied by a large count drifts from the
+          // lines it was costed at.
+          total: money(preview.total_cost),
         })}
       </p>
       <CostGapNote priced={priced} unpriced={unpriced} />
       {preview.reference_price != null && result != null && (
         <p className="text-on-secondary">
           {referenceSentence(t, savings, result, {
-            price: money(preview.reference_price),
-            result: money(Math.abs(result)),
+            // The reference is what one unit of output sells for, a rate
+            // like the cost beside it: 0.001 a gram is not 0.00.
+            price: unitPrice(preview.reference_price),
+            // The result is a margin per unit, a rate like the cost.
+            result: unitPrice(Math.abs(result)),
             unit,
           })}
         </p>

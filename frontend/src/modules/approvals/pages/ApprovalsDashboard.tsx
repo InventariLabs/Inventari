@@ -6,7 +6,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   User as UserIcon,
   Coins,
-  ListOrdered,
   ExternalLink,
   Barcode,
   SearchX,
@@ -28,6 +27,7 @@ import { useCanDecideApprovals } from "@/modules/approvals/hooks/useApprovalPerm
 import { ApprovalBadge } from "@/modules/approvals/components/ApprovalBadge";
 import { ApprovalStageStepper } from "@/modules/approvals/components/ApprovalStageStepper";
 import { ApprovalDecisionPanel } from "@/modules/approvals/components/ApprovalDecisionPanel";
+import { SummaryLines } from "@/modules/approvals/components/SummaryLines";
 import {
   targetDecisionApi,
   type ApprovalRequest,
@@ -422,8 +422,13 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
             <p className="flex items-center gap-1.5 text-sm font-medium text-on">
               <UserIcon size={14} className="text-on-muted" />
               <span>{t("dashboard.requestedBy", { name: requester })}</span>
-              <span className="text-xs font-normal text-on-muted">
-                · {createdAt}
+              <span className="whitespace-nowrap text-xs font-normal text-on-muted">
+                {/* A phone wraps this row, and the dot would be left
+                    alone beside the date it separates. */}
+                <span aria-hidden="true" className="hidden sm:inline">
+                  ·{" "}
+                </span>
+                {createdAt}
               </span>
             </p>
           )}
@@ -455,14 +460,7 @@ function RequestCard({ request }: { request: ApprovalRequest }) {
                   })}
                 </span>
               )}
-              {summary.lines_count > 0 && (
-                <span className="inline-flex items-center gap-1.5">
-                  <ListOrdered size={14} className="text-on-muted" />
-                  {t("dashboard.targetSummary.linesCount", {
-                    count: summary.lines_count,
-                  })}
-                </span>
-              )}
+              {summary.lines_count > 0 && <SummaryLines summary={summary} />}
               {showLocationRoute && (
                 <span className="inline-flex items-center gap-1.5 text-on-muted">
                   {t("dashboard.locationRoute", {

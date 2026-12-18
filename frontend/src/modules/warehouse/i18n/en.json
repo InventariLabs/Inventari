@@ -2,10 +2,10 @@
   "title": "Documents",
   "launcher": {
     "title": "Warehouse",
-    "description": "Scan with your phone's camera or a scanner to receive, issue, move and count stock; the numbered documents are written in the background, with putaway rules."
+    "description": "Scan with your phone's camera to receive, issue, move and count stock"
   },
   "subtitle": "Goods receipt, dispatch, transfers & register",
-  "searchPlaceholder": "Search by number, reference, partner…",
+  "searchPlaceholder": "Number, reference, partner…",
   "filters": {
     "discrepancyCode": "Discrepancy code",
     "allDiscrepancyCodes": "All discrepancy codes",
@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Partner",
+    "customer": "Customer",
+    "supplier": "Supplier",
     "sourceLocation": "From location",
     "targetLocation": "To location",
     "notes": "Notes",
@@ -75,7 +77,8 @@
     "lines": "Lines",
     "linesCount_one": "{{count}} line",
     "linesCount_other": "{{count}} lines",
-    "reversedBy": "Reversed by"
+    "reversedBy": "Reversed by",
+    "location": "Location"
   },
   "lines": {
     "item": "Item",
@@ -113,22 +116,28 @@
     "discardConfirm": "Discard",
     "discardCancel": "Keep editing",
     "documentSectionEyebrow": "Document setup",
-    "documentSectionHint": "Define the workflow, partner, locations, and scheduling details before adding lines.",
-    "linesSectionEyebrow": "Line workspace",
+    "documentSectionHint": "Fill in the document's details, then add its lines.",
+    "linesSectionEyebrow": "Goods on the document",
     "linesSectionHint": "Add, scan, and refine document lines in one focused workspace.",
     "selectPartner": "Select partner (optional)",
     "selectPartnerRequired": "Select partner",
+    "selectCustomer": "Select customer (optional)",
+    "selectCustomerRequired": "Select customer",
+    "selectSupplier": "Select supplier (optional)",
+    "selectSupplierRequired": "Select supplier",
     "searchPartner": "Search partner…",
     "noPartnersFound": "No partners found",
-    "noSuppliersFound": "No suppliers found — this field only lists partners who can supply goods.",
-    "noCustomersFound": "No customers found — this field only lists partners you can ship to.",
+    "noSuppliersFound": "No suppliers found — this field only lists suppliers who can supply goods.",
+    "noCustomersFound": "No customers found — this field only lists customers you can ship to.",
     "searchLocation": "Search location…",
     "productSearchFailed": "Product search failed",
     "noLocationsFound": "No locations found",
     "noLocationsAllClaimed": "Every location belongs to a module, so none are offered here. Turn on \"Show module data\" in Settings, or add a location without a module.",
     "noOfferableLocations": "There is no location here that can hold stock — add one first.",
     "openModuleDataSettings": "Open settings",
-    "createNewPartner": "+ Create new partner",
+    "createNewPartner": "Create new partner",
+    "createNewCustomer": "Create new customer",
+    "createNewSupplier": "Create new supplier",
     "enablePartnersNotice": "Enable the Partners module to assign a supplier or customer.",
     "enablePartnersLink": "Enable partners",
     "selectSource": "Choose where the goods come from",
@@ -154,7 +163,8 @@
       "status": "Status",
       "partner": "Partner",
       "createdAt": "Created at",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Currency"
     },
     "deleteSuccess_one": "Deleted 1 draft",
     "deleteSuccess_other": "Deleted {{count}} drafts",
@@ -194,7 +204,8 @@
     "cancel": "Cancel",
     "cancelDocument": "Cancel document",
     "cancelNeedsManager": "Cancelling a confirmed document releases the stock it holds — ask someone who can manage documents.",
-    "deleteNeedsManager": "Only someone who can manage documents can delete this draft — ask them if it was a mistake. Until it is applied it changes no stock.",
+    "cancelNeedsManagerNothingHeld": "Only someone who can manage documents can cancel a confirmed document — ask them.",
+    "deleteNeedsManager": "Only the person who wrote this draft or someone who manages documents can delete it — ask them if it is a mistake. Until you apply it, it changes no stock.",
     "delete": "Delete",
     "edit": "Edit",
     "view": "View",
@@ -213,6 +224,8 @@
     "approvalPendingHint": "Waiting for approval — execution is blocked until the request is resolved.",
     "approvalRequiredHint": "Approval is required and no request is open — request approval first.",
     "approvalNoWorkflowHint": "This document needs an approval, but nobody has been set up to give it yet. Ask your administrator to set it up.",
+    "approvalNoWorkflowAdminHint": "This document needs an approval, but nobody has been set up to give it yet. Create an approval workflow for documents.",
+    "createApprovalWorkflow": "Create workflow",
     "postNowReceive": "Receive stock",
     "postNowIssue": "Issue stock",
     "postNowMove": "Move stock",
@@ -245,6 +258,7 @@
     "confirmMessageApproval": "Confirming will send this document to the approval queue. Continue?",
     "confirmMessageConditional": "This will mark the document ready for warehouse execution — unless your organization's approval threshold sends it to the approval queue first. Continue?",
     "confirmMessageNoWorkflow": "This document needs approval, but nobody has been set up to give it yet, so confirming it will be refused. Ask your administrator to set it up.",
+    "confirmMessageNoWorkflowAdmin": "This document needs approval, but nobody has been set up to give it yet, so confirming it will be refused. Create an approval workflow for documents first.",
     "requestApprovalMessage": "Requesting approval moves this document back to awaiting approval, where it stays until someone signs off.",
     "confirmMessageDeadEndNamed": "This document needs approval, but nobody could decide it: the stage “{{stage}}” names approvers who cannot see approvals. Confirming still sends it there, and it waits until the request is withdrawn or those people are given access. Continue?",
     "confirmMessageDeadEndNoApprover": "This document needs approval, but nobody could decide it: the stage “{{stage}}” is open to anyone holding the approve permission, and nobody in this organization holds it. Confirming still sends it there, and it waits until the request is withdrawn or someone is given the permission. Continue?",
@@ -264,6 +278,8 @@
     "postNowMessageConditional": "This confirms the document and posts its stock movement now — unless your organization's approval threshold sends it to the approval queue first. Continue?",
     "undoTitle": "Undo this document?",
     "undoMessage": "This writes a reversing correction, puts the stock back and leaves both documents in the history. Continue?",
+    "undoReceiveMessage": "This writes a reversing correction that takes the received goods out of stock again, and leaves both documents in the history. Continue?",
+    "undoMoveMessage": "This writes a reversing correction that moves the goods back where they came from, and leaves both documents in the history. Continue?",
     "undoConfirm": "Undo",
     "undoKeep": "Keep document"
   },
@@ -287,6 +303,8 @@
     "template": "Template",
     "linesImported_one": "{{count}} line imported",
     "linesImported_other": "{{count}} lines imported",
+    "moreMatched_one": "and {{count}} more",
+    "moreMatched_other": "and {{count}} more",
     "matched_one": "{{count}} matched",
     "matched_other": "{{count}} matched",
     "unmatched_one": "{{count}} unmatched",
@@ -334,6 +352,7 @@
     "step1": {
       "title": "Create your first document",
       "description": "Start with a receipt ({{code}}) to register incoming goods from a partner.",
+      "descriptionWithoutCode": "Start with a receipt to register incoming goods from a partner.",
       "cta": "Create your first document"
     },
     "step2": {
@@ -347,11 +366,14 @@
   },
   "errors": {
     "partnerRequired": "Partner is required for this document type",
+    "customerRequired": "Customer is required for this document type",
+    "supplierRequired": "Supplier is required for this document type",
     "sourceLocationRequired": "From location is required for this document type",
     "targetLocationRequired": "To location is required for this document type",
     "lineNameRequired": "Each manual line requires an item name",
     "itemIdRequiredForDispatch": "This line has to name the stock it comes from — pick it from the source location",
     "createFailed": "Failed to create document",
+    "changedMeanwhile": "Someone else saved this document while you were editing it. Refresh to open what they saved; what you entered in this form is not saved.",
     "updateFailed": "Failed to update document",
     "confirmFailed": "Failed to confirm document",
     "completeFailed": "Failed to complete document",
@@ -364,6 +386,7 @@
     "lineQuantityPositive": "Quantity must be greater than 0",
     "loadDocumentsFailed": "Failed to load documents",
     "loadDocumentFailed": "Failed to load this document",
+    "staleDocument": "This document could not be refreshed. What you see may be out of date.",
     "loadApprovalsFailed": "Failed to load the approval queue",
     "loadPeriodsFailed": "Failed to load periods",
     "loadPutawayRulesFailed": "Failed to load putaway rules",
@@ -376,7 +399,8 @@
     "postNowFailed": "Failed to post the document",
     "postConnectionLost": "The connection dropped before the server answered. Your list is kept: press the button again. If the first press did go through, it will not be posted twice.",
     "lineNeedsProduct": "Pick a product from the list, or add this name as a new product",
-    "undoFailed": "Failed to undo the document"
+    "undoFailed": "Failed to undo the document",
+    "lineShort": "Not enough in stock"
   },
   "toast": {
     "created": "Document created",
@@ -424,6 +448,7 @@
     "documents": "Documents",
     "approvalsQueue": "To approve",
     "scan": "Scan document",
+    "scanShort": "Document",
     "history": "History",
     "start": "Start",
     "board": "Board",
@@ -491,7 +516,7 @@
     "torchOn": "Torch on",
     "torchOff": "Torch off",
     "title": "Scan document",
-    "placeholder": "Document number or scanned code…",
+    "placeholder": "Document number or code…",
     "search": "Find",
     "emptyTitle": "Find a document",
     "emptyHint": "Tap the camera button to scan a barcode, or type the document number below.",
@@ -499,10 +524,10 @@
     "noCameraHint": "This device has no camera, or camera access is blocked. Type the document number below to look it up manually.",
     "notFound": "Code not recognized",
     "notFoundDesc": "This code matches no document, product, label or location in this organization.",
-    "scanning": "Scanning…",
     "aimText": "Aim at document barcode or QR code",
     "toggleTorch": "Toggle torch",
-    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is."
+    "numberHint": "A document number such as {{example}}, or any printed code — we work out what it is.",
+    "stopCamera": "Stop camera"
   },
   "detail": {
     "statusProgress": "Status progress",
@@ -514,7 +539,9 @@
     },
     "linesCount": "{{count}} lines",
     "executionSummary": "Done {{done}} / planned {{expected}}",
+    "executionSummaryShortOnLot": "Done {{done}} / planned {{expected}} · shortage on this lot: {{short}}",
     "executionSummaryPerUnit": "Done: {{progress}}",
+    "valuePlanned": "Planned value",
     "correctionSummary": "Correction: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "added to stock",
     "correctionTakesFromStock": "removed from stock",
@@ -544,6 +571,7 @@
     "heldQuantitySummary": "Quarantined: {{quantity}} {{unit}}",
     "landedElsewhere": "Put away at {{location}}",
     "takenFrom": "Taken from {{location}}",
+    "lineLocation": "Location: {{location}}",
     "plannedByRule": "→ {{location}} · rule: {{rule}}",
     "plannedBySerial": "→ {{location}} · serial number",
     "plannedByLine": "→ {{location}} · named on the line",
@@ -559,7 +587,7 @@
       "quarantine": "A matching rule points at the quarantine location ({{rule}}) — not applied; the line goes to {{location}}"
     },
     "lineTargetLabel": "Line location",
-    "lineTargetFollowPlan": "Follow the plan (rule / document)",
+    "lineTargetFollowPlan": "Follow the plan",
     "lineTargetCurrent": "current",
     "lineTargetPlanned": "planned",
     "ruleMatchKeys": {
@@ -630,18 +658,22 @@
     "summaryRemaining_other": "{{count}} lines still need attention. Exceptions: {{exceptions}}.",
     "executionSummaryDetailed": "Lines {{doneLines}}/{{totalLines}} done · quantity {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Lines {{doneLines}}/{{totalLines}} done · quantity {{progress}}",
+    "executionSummaryLines": "Lines {{doneLines}}/{{totalLines}} done",
     "backToList": "Back to list",
-    "plannedReceiving": "→ {{location}} · receiving area, put away later"
+    "plannedReceiving": "→ {{location}} · receiving area, put away later",
+    "approvalCheckFailed": "Could not check whether this document needs approval."
   },
   "value": {
-    "unpricedLines": "Lines with no price are not in these totals, and that stock has no recorded cost.",
+    "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
     "totalsTitle": "Document totals",
+    "totalsTitlePlanned": "Planned document totals",
     "totalNet": "Net total",
     "totalTax": "Tax total",
     "totalGross": "Gross total",
     "scrapCost": "Cost of the write-off",
     "byRateTitle": "Tax by rate",
-    "byRateRate": "Rate"
+    "byRateRate": "Rate",
+    "otherCurrency": "Amounts in {{currencies}} stay in the currency written on the document. They are not converted to {{currency}}, the organization's currency."
   },
   "profile": {
     "guardName": "The document profile settings",
@@ -661,6 +693,8 @@
     "taxHandlingSimplex": "Single rate for whole document",
     "taxHandlingPerLine": "Tax rate per line",
     "defaultTaxRate": "Default tax rate (%)",
+    "defaultTaxRateEmpty": "Left empty, documents use {{rate}}%.",
+    "organizationCurrency": "Organization's currency ({{currency}})",
     "requirePartnerTaxId": "Require partner tax ID",
     "requireUnitPrice": "Require unit price on every line",
     "partnerRequirements": "Partner requirements",
@@ -703,11 +737,11 @@
     "printLayoutScope": "This choice prints every document that has no template of its own type. A template written for a document type (on the Templates screen) still wins for that type.",
     "layoutStandard": "Standard layout",
     "layoutPlPz": "PL PZ layout",
-    "requirePartnerTaxIdHint": "Checked when a document is confirmed, and only for documents that name a partner. The ID is stored as written — no format is enforced.",
-    "requirePartnerTaxIdFromCountryYes": "Following the country ({{country}}): a partner's tax ID is required. Tick or untick to set it for this profile instead.",
-    "requirePartnerTaxIdFromCountryNo": "Following the country ({{country}}): a partner's tax ID is not required. Tick or untick to set it for this profile instead.",
-    "requirePartnerTaxIdFromNoCountry": "No country is set for the organization, so no tax ID is required. Tick to require it for this profile.",
-    "requirePartnerTaxIdFromUnknownCountry": "The organization's country could not be read yet, so what it requires is not known. Tick to require the tax ID for this profile.",
+    "requirePartnerTaxIdHint": "When ticked, confirming a document that names a partner without a tax ID is refused. Left to a country that expects one, a missing number is only a warning. The ID is stored as written — no format is enforced.",
+    "requirePartnerTaxIdFromCountryYes": "Following the country ({{country}}): a missing partner tax ID is shown as a warning. Tick to refuse documents without one for this profile.",
+    "requirePartnerTaxIdFromCountryNo": "Following the country ({{country}}): a partner's tax ID is not required. Tick to require it for this profile.",
+    "requirePartnerTaxIdFromNoCountry": "No country is set for the organization, so no tax ID is required. Tick to require it for this profile and refuse documents without one.",
+    "requirePartnerTaxIdFromUnknownCountry": "The organization's country could not be read yet, so what it requires is not known. Tick to require the tax ID and refuse documents without one for this profile.",
     "requirePartnerTaxIdOwn": "Set for this profile, whatever the country says.",
     "requirePartnerTaxIdFollowCountry": "Follow the country again",
     "applyPresetConfirmTitle": "Apply this preset?",
@@ -729,6 +763,7 @@
     "layoutAuto": "Automatic (follows the country)",
     "layoutAutoRule": "Organizations in Poland print the Polish PZ form; every other country prints the standard layout. Words and dates follow the language of the printout.",
     "issuerEmpty": "Your organization's tax ID and address are empty, so printouts go out without an issuer block. Fill them in under Settings → Document issuer.",
+    "issuerEmptyAskAdmin": "Your organization's tax ID and address are empty, so printouts go out without an issuer block. An administrator can fill them in under Settings → Document issuer.",
     "issuerEmptyLink": "Open settings"
   },
   "periods": {
@@ -772,9 +807,16 @@
     "warning": "This will create a new correction document. Stock levels will be adjusted when completed.",
     "directionReceipt": "A positive change adds goods to stock; a negative one removes them.",
     "directionDispatch": "A positive change means more was issued and removes goods from stock; a negative one means less was issued and puts them back.",
+    "directionWriteOff": "A positive change means more was written off and removes goods from stock; a negative one means less was written off and puts them back.",
     "executed": "Executed",
     "delta": "Change",
     "minDelta": "You can remove up to {{max}}",
+    "limitByDraftCorrection": "The draft correction {{number}} already holds part of this line — delete it to remove more.",
+    "limitByDraftReturn": "The draft return {{number}} already holds part of this line — delete it to remove more.",
+    "limitByDocument": "Document {{number}} already holds part of this line.",
+    "limitOnShelf": "On hand: {{quantity}}",
+    "limitHeld": "Reserved away from stock: {{quantity}}",
+    "limitTaken": "Part of this line has already been taken or is no longer in stock.",
     "lineNotesPlaceholder": "Reason for this line",
     "creating": "Creating…",
     "created": "Correction {{number}} created",
@@ -798,7 +840,8 @@
     "createButton": "Create return ({{count}} lines)",
     "createButton_one": "Create return (1 line)",
     "createButton_other": "Create return ({{count}} lines)",
-    "isReturnOf": "Return of"
+    "isReturnOf": "Return of",
+    "listed": "Returns"
   },
   "backorder": {
     "isBackorderOf": "Backorder of",
@@ -824,6 +867,10 @@
     "totalDocuments": "Documents",
     "totalNet": "Net",
     "totalNetWithScrap": "Net, write-offs included",
+    "directionIn": "Receipts",
+    "directionOut": "Issues",
+    "directionOutWithScrap": "Issues, write-offs included",
+    "directionOther": "Other",
     "totalTax": "Tax",
     "totalGross": "Gross",
     "groupSum": "Group total",
@@ -874,6 +921,8 @@
     "discrepancy": "Discrepancy",
     "discrepancy_note": "What happened",
     "discrepancy_note_placeholder": "Say what the discrepancy was",
+    "discrepancy_choose": "Choose a reason…",
+    "discrepancy_required": "Choose why the line is short",
     "discrepancy_note_required": "Say what happened, or pick a different reason",
     "qty_required": "Enter how much was actually picked",
     "qty_over_expected": "Picked quantity cannot exceed expected quantity",
@@ -883,7 +932,7 @@
     "undo_action": "Undo",
     "skip_confirm_title": "Skip this line?",
     "skip_confirm_message": "{{product}} will not be picked in this session. You can undo the skip from the list.",
-    "complete": "Complete picking",
+    "complete": "Complete",
     "cancel": "Discard scans",
     "discard_confirm_title": "Discard the scans?",
     "discard_confirm_message": "Everything picked in this session goes back to waiting. This cannot be undone.",
@@ -928,7 +977,7 @@
     "skipped_undo": "Undo skip",
     "skipped_backorder": "Backorder",
     "skipped_not_sent": "Not sent",
-    "skipped_note": "A skipped line is not picked. Undo the skip to pick it, or say what it becomes when the document is completed: Backorder records it short under Shortage and creates a backorder draft for it; Not sent records it under Other and closes the gap.",
+    "skipped_note": "Skipped is not picked. Undo the skip, or choose: Backorder drafts a delivery for it, Not sent closes it.",
     "skipped_decide": "Answer every skipped line first: Undo skip, Backorder or Not sent.",
     "error": {
       "approval_required": "This document requires approval before picking can start. Requesting it moves the document back to awaiting approval, where it stays until someone signs off.",
@@ -970,6 +1019,7 @@
     "coverage": {
       "title": "Stock does not cover every dispatch",
       "intro": "The walk would come back short on these lines. Start without these documents or start anyway.",
+      "intro_all": "The walk would come back short on these lines.",
       "line": "{{product}} — ordered {{ordered}}, available {{available}}",
       "start_anyway": "Start anyway",
       "leave_out": "Start without these documents"
@@ -979,7 +1029,8 @@
     "title": "Document templates",
     "subtitle": "Manage PDF templates for warehouse documents",
     "confirm_delete": "Delete template \"{{name}}\"?",
-    "empty": "PDF documents are printed from one of the two built-in layouts — Standard layout or PL PZ layout. Copy one to change how it looks, or write your own from scratch.",
+    "empty": "PDF documents are printed from one of the four built-in layouts — Standard layout, PL PZ layout, Packing slip or Pick list. Copy one to change how it looks, or write your own from scratch.",
+    "emptyReadOnly": "PDF documents are printed from one of the four built-in layouts — Standard layout, PL PZ layout, Packing slip or Pick list.",
     "type_standard": "Standard",
     "type_pl_pz": "PL PZ (Polish)",
     "type_packing_slip": "Packing slip",
@@ -1007,6 +1058,7 @@
         "lines": "The lines, for {% for line in document.lines %} — each carries name, quantity, done_quantity, uom and the value columns"
       },
       "documents": "Pick list only: the dispatches on the sheet — number and the Code128 of it (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "True for the document a stock count's differences post as",
       "is_correction": "True when the document is a correction",
       "is_external": "True for documents with a partner (IN, PZ, OUT, WZ)",
       "is_external_in": "True for receipts (IN, PZ)",
@@ -1049,6 +1101,7 @@
       "target_location": "Name of the location the stock goes to (empty for issues)",
       "tax_by_rate": "Net, tax and gross grouped by tax rate — [{rate, net, tax, gross}], highest rate first; empty when no tax is printed",
       "total_done": "Sum of done quantities across all lines",
+      "total_ordered": "Sum of the quantities the lines that name an order asked for; 0 when no line names one",
       "total_expected": "Sum of expected quantities across all lines",
       "totals_by_unit": "Quantity totals grouped by unit — [{symbol, expected, done}] — one entry per unit; quantities in different units have no common sum, so a layout printing a total prints these"
     }
@@ -1065,6 +1118,7 @@
     "deleted": "Putaway rule removed",
     "empty_title": "No putaway rules yet",
     "empty_description": "Nothing is routed automatically yet. Add a rule and received goods will go to the right location by themselves — by product, category, or location type.",
+    "empty_description_readonly": "Nothing is routed automatically yet.",
     "fields": {
       "product_template": "Product",
       "product_template_short": "Product",
@@ -1127,7 +1181,7 @@
     },
     "errors": {
       "target_required": "To location is required",
-      "match_key_required": "At least one match key is required",
+      "match_key_required": "At least one match condition is required",
       "priority_invalid": "Priority must be a non-negative number",
       "save_failed": "Failed to save putaway rule"
     },
@@ -1182,7 +1236,12 @@
         "description": "Pick another location or add locations in Inventory."
       },
       "emptyNoShelf": "This location has no locations inside yet.",
-      "noMatch": "No location matches this search.",
+      "noMatchIn": "No location in {{location}} matches \"{{query}}\".",
+      "noMatchScope": "The Location filter limits the search to {{location}}. Pick another location to search there.",
+      "elsewhereIntro": "The search matches locations elsewhere — pick one to see it here:",
+      "elsewhereMore": "There are more matches than these; narrow the search.",
+      "elsewhereFailed": "Could not open that location.",
+      "elsewhereCheckFailed": "Could not check other locations. Pick another location to search there.",
       "showMore": "Show more",
       "selectAll": "Select all",
       "selectAria": "Select {{name}}",
@@ -1200,7 +1259,6 @@
         "done_other": "Walk order numbered for {{count}} locations"
       },
       "panel": {
-        "title": "Location settings",
         "formLabel": "Location settings for {{name}}",
         "walkOrderError": "Enter a whole number of zero or more.",
         "mixing": "What may stand in this location",
@@ -1260,7 +1318,9 @@
         "saveFailed": "Could not save the code template",
         "printLabels": "Print labels",
         "giveCodes": "Give template codes",
-        "printList": "Print labels for this list"
+        "printList": "Print labels for this list",
+        "printNeedsCode_one": "Nothing to print: {{names}} has no code. Give it a code in the location's settings.",
+        "printNeedsCode_other": "Nothing to print: {{names}} have no code. Give each location a code in its settings."
       }
     },
     "receiving": {
@@ -1315,7 +1375,7 @@
       "title": "Delivery from {{partner}}",
       "progress_one": "{{count}} of {{total}}",
       "progress_other": "{{count}} of {{total}}",
-      "scanPrompt": "Scan the next product, in any order",
+      "scanPrompt": "Scan any product",
       "scanLocation": "Scan the location label",
       "scanned": "Scanned",
       "ordered": "Still due {{quantity}}",
@@ -1347,7 +1407,8 @@
       "doneMissingBackorder": "{{received}} of {{total}} lines arrived and are in stock. What did not come waits on backorder {{number}}.",
       "doneMissingClosed": "{{received}} of {{total}} lines arrived and are in stock. What did not come is closed: nothing is left expected.",
       "doneMissingMixed": "{{received}} of {{total}} lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
-      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}."
+      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}.",
+      "fromCode": "Read from the code. Check against the pack."
     },
     "start_receiving": "Scan receiving",
     "title": "Receive stock",
@@ -1419,25 +1480,27 @@
     },
     "lotExpiry": {
       "title": "Lot and expiry",
-      "hint": "This product is taken by earliest expiry. Read both off the pack.",
+      "hint": "This product is taken by earliest expiry. Read the expiry date off the pack, and the lot number if it has one.",
       "lot": "Lot",
       "lotPlaceholder": "Lot number (optional)",
       "scanLot": "Scan lot code",
       "expiry": "Expiry date",
       "expiryRequired": "Enter the expiry date from the pack",
-      "confirm": "Receive"
+      "confirm": "Receive",
+      "codeHint": "Read from the code. Check them against the pack."
     },
     "skip_confirm_title": "Skip this line?",
     "skip_confirm_message": "{{product}} will not be received in this session. You can undo the skip from the list.",
     "summary": {
-      "title": "Receiving complete",
+      "title": "Check and post the receipt",
       "total": "{{received}} of {{expected}} {{unit}} received",
       "backToDocument": "Complete and post stock",
       "bookingNote": "“{{action}}” completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
       "skippedUndo": "Undo skip",
       "skippedBackorder": "Backorder",
       "skippedNotComing": "Not coming",
-      "skippedNote": "A skipped line is not received. Undo the skip to receive it, or say what it becomes when the document is completed: Backorder records it as missing under Shortage and creates a backorder draft for it; Not coming records it under Other and closes the gap.",
+      "skippedNote": "Skipped is not received. Undo the skip, or choose: Backorder drafts a delivery for it, Not coming closes it.",
+      "skippedNoteOrder": "Skipped is not received. Undo the skip, or say whether it is still to come; the order keeps expecting it either way.",
       "skippedDecide": "Answer every skipped line first: Undo skip, Backorder or Not coming."
     },
     "error": {
@@ -1459,6 +1522,23 @@
     "shelf": {
       "confirmed": "Location confirmed",
       "toScan": "Scan the location to confirm"
+    },
+    "lots": {
+      "open": "Several lots",
+      "title": "Lots in this delivery",
+      "hint": "Give each lot its own expiry date and quantity.",
+      "group": "Lot {{number}}",
+      "quantity": "Quantity",
+      "add": "Add another lot",
+      "remove": "Remove lot {{name}}",
+      "quantityRequired": "Enter how many arrived in each lot.",
+      "total": "In total: {{quantity}}",
+      "confirm": "Receive",
+      "noNumber": "No lot number",
+      "expires": "expires {{date}}"
+    },
+    "carton": {
+      "title": "Carton code"
     }
   },
   "scanSession": {
@@ -1477,8 +1557,13 @@
     "finishedReceiving": "The receiving scan is finished, but no stock is booked yet: the document books it when it is completed.",
     "finishedPicking": "The picking scan is finished, but no stock is booked yet: the document books it when it is completed.",
     "finishedPacking": "The picking scan is finished, but no stock is booked yet: complete the dispatch in the Packing step below, after packing if you need to.",
+    "answerSkipped": "Answer the skipped lines",
+    "nothingCountedTitle": "Nothing was received. Complete the receipt?",
+    "nothingCountedMessage": "Nothing will be booked: every line becomes a shortage. Goods with no order behind them move to a backorder; an ordered quantity stays expected on its order.",
     "complete": "Complete and post stock",
-    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned."
+    "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned.",
+    "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
+    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it."
   },
   "newDocument": "New document",
   "permissions": {
@@ -1594,7 +1679,7 @@
     "overReceiptTolerance": "Over-receipt tolerance (%)",
     "overReceiptToleranceDescription": "How far past the expected quantity — or past what is left on an order line — a receipt may go without the permission to receive over tolerance. 0 means no tolerance: every surplus needs the permission.",
     "overReceiptCeiling": "Over-receipt ceiling (%)",
-    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no ceiling. A set ceiling must not be below the tolerance.",
+    "overReceiptCeilingDescription": "How far past the same quantity nobody may receive, not even someone who may receive over tolerance. 0 means no surplus at all: nobody may receive past the expected quantity. Leave the field empty for no ceiling. A set ceiling must not be below the tolerance.",
     "scanSessionIdleMinutes": "Release an idle scanning session after (minutes)",
     "scanSessionIdleMinutesDescription": "A picking or receiving session nobody has scanned in for this long stops holding its document: what was scanned is kept, and anyone can continue it or complete the document.",
     "moduleTitle": "Configuration",
@@ -1611,6 +1696,7 @@
   "packing": {
     "title": "Packing",
     "subtitle": "Optional: put the picked goods into packages, print a slip and a label for each, then complete the dispatch.",
+    "subtitleReadOnly": "The picked goods and their packages, with the slip and the label of each.",
     "subtitleShipped": "What was shipped, package by package, with the slip and the label of each.",
     "packAll": "Everything in one package",
     "packRest": "The rest in one package",
@@ -1619,6 +1705,7 @@
     "leftToPack": "{{amount}} left",
     "allPacked": "Everything picked is packed.",
     "packages": "Packages",
+    "emptyPackageReadOnly": "Empty.",
     "emptyPackage": "Empty. Scan a product or tap a line above to fill it.",
     "filling": "Filling",
     "fillThis": "Fill this one",
@@ -1664,6 +1751,12 @@
     "emptySubtitle": "Nothing is expected, planned or waiting today or earlier.",
     "decisionsSubtitle": "Open one to decide — nothing here is confirmed, approved or released for you",
     "decisionQuarantine": "Quarantine holds",
+    "continueDraft": "Continue",
+    "discardDraft": "Discard",
+    "discardDraftAria": "Discard draft: {{task}}",
+    "discardDraftTitle": "Discard this draft?",
+    "discardDraftMessage": "The lines you entered will be lost. This cannot be undone.",
+    "discardDraftKeep": "Keep draft",
     "decisionOpenDraft": "Open draft",
     "decisionReviewApproval": "Review approval",
     "decisionReviewHold": "Review hold",
@@ -1723,12 +1816,13 @@
       "expectedAnon": "Receive delivery for order {{number}}",
       "ship": "Deliver order for {{subject}}",
       "shipAnon": "Issue goods on {{number}}",
-      "transfer": "Move goods on {{number}}",
+      "transfer": "Move goods (document {{number}})",
       "produce": "Make {{subject}} × {{quantity}}",
       "approve": "Approve {{number}} from {{subject}}",
       "approveAnon": "Approve {{number}}",
       "backorder": "Decide on the rest of {{origin}}",
       "backorderAnon": "Decide on the leftover {{number}}",
+      "draft": "Finish {{number}}",
       "count": "Count: {{subject}}",
       "withItems_one": "{{lead}} — 1 line",
       "withItems_other": "{{lead}} — {{count}} lines",
@@ -1745,10 +1839,10 @@
       "title": "Home location",
       "ask": {
         "set": "{{product}} has no home location yet. Is {{location}} where it belongs from now on?",
-        "change": "{{product}} usually goes elsewhere. Make {{location}} its home location from now on?"
+        "change": "{{product}}'s home location is {{usual}}. Make {{location}} its home location from now on?"
       },
       "yes": "Yes, make it the home",
-      "done": "{{location}} is now the home of {{product}}; the rule is under Putaway rules.",
+      "done": "{{location}} is now the home location of {{product}}; the rule is under Putaway rules.",
       "no": "No",
       "dontAsk": "Don't ask about {{product}} again",
       "refused": {
@@ -1762,6 +1856,7 @@
       "location": "Location",
       "chooseLocation": "Choose a location",
       "done": "Put away — {{number}} posted",
+      "failed": "Could not record the put-away. The task stays on the list: try again.",
       "awaitingApproval": "{{number}} is waiting for approval; the goods move once it is approved",
       "checking": "Checking the label…",
       "putOn": "Put on",
@@ -1785,7 +1880,8 @@
       "expired": "This proposal no longer stands: the stock changed. Nothing was moved.",
       "done": "Replenished — {{number}} posted",
       "awaitingApproval": "{{number}} is waiting for approval; the goods move once it is approved",
-      "failed": "The move could not be posted."
+      "failed": "The move could not be posted.",
+      "loadFailed": "The replenishment proposal could not be loaded."
     }
   },
   "shipping": {
@@ -1849,6 +1945,10 @@
       "register": {
         "title": "Document register",
         "hint": "A summary for a period, with totals, to CSV"
+      },
+      "closedMonths": {
+        "title": "Closed months",
+        "hint": "The months whose entries can no longer be changed"
       },
       "closeMonth": {
         "title": "Close month",
@@ -1915,6 +2015,10 @@
       "empty": "No document has been posted yet today.",
       "emptyWarehouse": "No document has been posted here today.",
       "error": "Today's entries could not be loaded."
+    },
+    "readOnly": {
+      "title": "Work today",
+      "subtitle": "What is waiting and what has happened today."
     }
   },
   "surplusQuestion": {
@@ -2055,6 +2159,7 @@
     "percent": "{{fill}}%",
     "percentFull": "{{fill}}% full",
     "average": "{{fill}}% avg.",
+    "averageCapped": "{{fill}}% avg., over the limit counts as 100%",
     "share": "{{fill}}% of its limit",
     "quantityOfLimit": "{{quantity}} of {{limit}} {{unit}}",
     "unmeasured": "Unlimited products are not counted",
@@ -2072,7 +2177,8 @@
       "over_one": "{{count}} over the limit",
       "over_other": "{{count}} over the limit",
       "empty_one": "{{count}} empty",
-      "empty_other": "{{count}} empty"
+      "empty_other": "{{count}} empty",
+      "here": "here: {{contents}}"
     },
     "map": {
       "topLevel": "Top level",
@@ -2136,7 +2242,6 @@
     "scanPlaceholder": "Scan a code or type a product name",
     "scanLabel": "Scan or search a product",
     "scanSearching": "Searching…",
-    "scanTypeMore": "Keep typing, or press Enter to add the first match.",
     "noProductFound": "No product found for “{{code}}”.",
     "pasteRows": "Paste rows",
     "importUnmatched_one": "1 pasted row is not in the catalogue and was not added:",
@@ -2200,7 +2305,7 @@
     "errors": {
       "noLines": "Add at least one line.",
       "noProduct": "Every line needs a catalogue product.",
-      "noQuantity": "Every line needs a quantity above zero.",
+      "noQuantity": "Every line needs a quantity above zero. Remove a line that did not arrive.",
       "heldAboveReceived": "Damaged or held goods cannot be more than what arrived.",
       "heldNeedsPost": "A draft cannot keep goods set aside as damaged or on hold. Receive the delivery now, or clear that quantity.",
       "noWarehouse": "Choose the location the goods go to.",
@@ -2231,7 +2336,26 @@
       "extra": "Something came that is not on the order? Scan it or search it by name, and set how many came; it is received with the order's goods.",
       "onOrder": "{{product}} is on the order: count it once receiving starts."
     },
-    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals."
+    "unpricedLines": "Lines without a price: {{total}}. They will be posted without a value and left out of the register totals.",
+    "addLot": "Add another lot",
+    "addLotFor": "Add another lot of {{product}}",
+    "cartonCode": "{{code}} is a carton code: it names a pack, not a single product. Choose the product it holds and type how many arrived.",
+    "lotUnclear": "The code does not show where the lot number ends, so it was not filled in. Type it from the pack."
+  },
+  "partnerTaxIdWarning": {
+    "message": "{{name}} has no tax ID. You can still confirm and complete documents for this partner; add it on the partner when you are ready.",
+    "messageNoName": "This partner has no tax ID. You can still confirm and complete the document; add it on the partner when you are ready.",
+    "openPartner": "Open the partner",
+    "supplier": {
+      "message": "Supplier {{name}} has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "messageNoName": "This supplier has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "open": "Open the supplier"
+    },
+    "customer": {
+      "message": "Customer {{name}} has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "messageNoName": "This customer has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "open": "Open the customer"
+    }
   },
   "posted": {
     "pendingTitle": "Sent for approval",
@@ -2243,6 +2367,8 @@
       "title_other": "Received {{count}} lines",
       "body": "The goods are in stock.",
       "bodyWaiting": "The goods wait in {{location}}, and a putaway task was created to move them on.",
+      "bodyHeldAll": "All of them are in quarantine and are not available to use.",
+      "heldPart": "Part of the delivery is in quarantine and is not available to use.",
       "another": "Receive more",
       "undoneTitle": "Receipt undone"
     },
@@ -2272,7 +2398,7 @@
     "undoHintReceive": "Undo takes the goods off stock again and writes a correction to {{number}}. Nothing disappears from the history.",
     "undoHintIssue": "Undo puts the goods back in stock and writes a correction to {{number}}. Nothing disappears from the history.",
     "undoHintMove": "Undo moves the goods back and writes a return to {{number}}. Nothing disappears from the history.",
-    "undoHeldGoods": "Undo is not available: part of this receipt was set aside in quarantine. Use Correct to change what is in stock, and deal with the quarantined goods separately."
+    "undoHeldGoods": "Undo is not available: part of this receipt was set aside in quarantine. To change what is in stock, use “New correction” on the document, and deal with the quarantined goods separately."
   },
   "board": {
     "title": "Work board",
@@ -2300,6 +2426,7 @@
       "produce": "Production",
       "approve": "Approval",
       "backorder": "Leftovers",
+      "draft": "Draft",
       "count": "Count",
       "custom": "Own card",
       "other": "Task",
@@ -2353,7 +2480,8 @@
   },
   "references": {
     "stockTake": "Stock take",
-    "recipeProduction": "Recipe production"
+    "recipeProduction": "Recipe production",
+    "mcpServer": "MCP server"
   },
   "partnerTab": {
     "label": "Documents",
@@ -2380,5 +2508,11 @@
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",
     "failed": "The settlement could not be booked"
+  },
+  "lotDate": {
+    "title": "Which expiry date is right?",
+    "message": "Lot {{lot}} of {{product}} is already known with the expiry date {{known}}. This delivery says {{stated}}. The lot will carry the date you choose.",
+    "keep": "Keep {{date}}",
+    "change": "Change to {{date}}"
   }
 }

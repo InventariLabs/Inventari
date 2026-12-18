@@ -64,6 +64,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
     Boolean(item.template_id) && recordsMovements(enabledModules);
   const locationName = places.get(item.location_id)?.name;
   const inVirtualPlace = isVirtualUsage(places.get(item.location_id)?.usage);
+
   // An asset is returned and disposed of, a product topped up and deleted:
   // the header's words switch with the record's ownership, and the note says
   // why — to an account offered the actions at all.
@@ -121,23 +122,53 @@ export default function ItemDetailContent({ item }: { item: Item }) {
           )}
         </>
       ) : tab === "history" ? (
-        <ItemHistoryTimeline itemId={item.id} unit={item.uom} />
+        <div className="space-y-2">
+          {/* Beside a Movements tab, "history" alone does not say which of
+              the two it is; that tab states its own contents the same way. */}
+          <p className="text-sm text-on-muted">{t("items:history.caption")}</p>
+          <ItemHistoryTimeline itemId={item.id} unit={item.uom} />
+        </div>
       ) : (
         <RecentStockMoves
           showProduct={false}
-          filters={{
-            product_template_id: item.template_id ?? undefined,
-            location_id: item.location_id,
-          }}
-          caption={t("inventory:moves.itemCaption", {
-            location: locationName ?? t("inventory:moves.thisLocation"),
-          })}
-          seeAll={{
-            to: `/inventory/moves?template=${item.template_id ?? ""}`,
-            label: t("inventory:moves.seeProductEverywhere"),
-          }}
-          emptyTitle={t("inventory:moves.empty.productTitle")}
-          emptyDescription={t("inventory:moves.empty.productDescription")}
+          // A record emptied to zero is filed in a virtual place, and a
+          // virtual place holds no moves: the ledger remembers the shelf the
+          // goods left, not the bookkeeping row they left behind. Ask about
+          // the product instead, so the removal that emptied the record is
+          // listed rather than "this product did not move here".
+          filters={
+            inVirtualPlace
+              ? { product_template_id: item.template_id ?? undefined }
+              : {
+                  product_template_id: item.template_id ?? undefined,
+                  location_id: item.location_id,
+                }
+          }
+          caption={
+            inVirtualPlace
+              ? t("inventory:moves.itemCaptionEverywhere")
+              : t("inventory:moves.itemCaption", {
+                  location: locationName ?? t("inventory:moves.thisLocation"),
+                })
+          }
+          seeAll={
+            inVirtualPlace
+              ? undefined
+              : {
+                  to: `/inventory/moves?template=${item.template_id ?? ""}`,
+                  label: t("inventory:moves.seeProductEverywhere"),
+                }
+          }
+          emptyTitle={
+            inVirtualPlace
+              ? t("inventory:moves.empty.productTitleEverywhere")
+              : t("inventory:moves.empty.productTitle")
+          }
+          emptyDescription={
+            inVirtualPlace
+              ? t("inventory:moves.empty.productDescriptionEverywhere")
+              : t("inventory:moves.empty.productDescription")
+          }
         />
       )}
 

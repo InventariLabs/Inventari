@@ -169,9 +169,15 @@ class ShoppingSuggestionPreview(BaseModel):
     ``added``, and a preview adds nothing. Reporting a zero there would be
     the same shape of untruth as the list this preview exists to stop
     creating.
+
+    ``already_listed_count`` counts the proposals an active list already holds.
+    An empty preview is not the same as an empty active list: the door that
+    stays shut over a list that holds every suggestion says so, instead of
+    blaming a purchasing rule that did not withhold anything.
     """
 
     suggestions: list[ShoppingSuggestionSchema]
+    already_listed_count: int = 0
 
 
 class AddFromRecipesRequest(BaseModel):

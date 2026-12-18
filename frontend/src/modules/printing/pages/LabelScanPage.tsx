@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { apiErrorStatus, isNotFoundError } from "@/lib/errors";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -25,8 +25,9 @@ function scanTitle(
   error: unknown,
   notFound: string,
 ): string | undefined {
-  if (error && !isNotFoundError(error)) return code;
-  return error || !labelCode ? notFound : labelCode;
+  // A label an earlier read brought keeps its name whatever failed since.
+  if (labelCode) return labelCode;
+  return error && !isNotFoundError(error) ? code : notFound;
 }
 
 export default function LabelScanPage() {
@@ -58,7 +59,7 @@ export default function LabelScanPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface">
+      <div className="min-h-[60vh] flex items-center justify-center bg-surface">
         <div className="text-center">
           <Loader2
             className="animate-spin mx-auto mb-4 text-primary-600"
@@ -75,9 +76,9 @@ export default function LabelScanPage() {
   // This is the one entry a printed QR code has. Telling its reader the label
   // does not exist — and offering to make a new one — when the request merely
   // failed puts a second sticker on a thing that already has one.
-  if (error && !isNotFoundError(error)) {
+  if (error && !isNotFoundError(error) && !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface p-6">
+      <div className="min-h-[60vh] flex items-center justify-center bg-surface p-6">
         <Card className="max-w-sm w-full p-8">
           <p className="text-on-secondary mb-4 text-center font-mono text-sm">
             {code}
@@ -101,9 +102,9 @@ export default function LabelScanPage() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface p-6">
+      <div className="min-h-[60vh] flex items-center justify-center bg-surface p-6">
         <Card className="max-w-sm w-full p-8 text-center">
           <AlertCircle className="mx-auto mb-4 text-red-500" size={48} />
           <h2 className="text-xl font-semibold text-on">
@@ -111,10 +112,9 @@ export default function LabelScanPage() {
           </h2>
           <p className="text-on-secondary mb-2 font-mono text-sm">{code}</p>
           <p className="text-on-muted text-sm mb-6">
-            {t("labels:scanNotFoundDesc", {
-              defaultValue:
-                "This label code does not exist or belongs to another organization.",
-            })}
+            {canWrite
+              ? t("labels:scanNotFoundDesc")
+              : t("labels:scanNotFoundReadOnlyDesc")}
           </p>
           <Button variant="outline" onClick={goBack}>
             {t("common:actions.back", { defaultValue: "Go back" })}
@@ -129,8 +129,13 @@ export default function LabelScanPage() {
   const shortCode = data.label_code;
 
   return (
-    <div className="min-h-screen bg-surface flex items-center justify-center p-6">
+    <div className="min-h-[60vh] bg-surface flex items-center justify-center p-6">
       <Card className="max-w-sm w-full p-8 text-center shadow-lg">
+        <StaleRecordNotice
+          className="mb-4 justify-center"
+          error={error}
+          onRetry={() => void refetch()}
+        />
         <div
           className={`mx-auto mb-6 w-20 h-20 rounded-2xl flex items-center justify-center ${
             isAssigned

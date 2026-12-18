@@ -195,6 +195,40 @@ describe("useBulkDeleteLabels", () => {
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual({ deleted: ["1", "2"], failed: [] });
+  });
+
+  it("keeps deleting after a refused label and names the one that stayed", async () => {
+    server.use(
+      http.delete("/api/v1/labels/pool/1", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "LABEL_IN_USE_BY_PRODUCT",
+              message: "Free the label first.",
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+      http.delete(
+        "/api/v1/labels/pool/3",
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    const { result } = renderHook(() => useBulkDeleteLabels(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync(["1", "2", "3"]);
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.deleted).toEqual(["2", "3"]);
+    expect(result.current.data?.failed.map((failure) => failure.id)).toEqual([
+      "1",
+    ]);
   });
 });
 

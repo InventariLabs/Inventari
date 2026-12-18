@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import StockTakeCreateModal from "./StockTakeCreateModal";
@@ -53,6 +53,28 @@ describe("StockTakeCreateModal", () => {
       blind_mode: false,
       require_full_count: true,
     });
+  });
+
+  it("offers no way to create a place while choosing what to count", async () => {
+    const user = userEvent.setup();
+    serveLocations([{ id: "s-1", name: "Fridge" }]);
+    render(<StockTakeCreateModal isOpen onClose={vi.fn()} />);
+
+    const picker = await screen.findByRole("combobox", { name: /Location/ });
+    await user.click(picker);
+    const panel = document.getElementById(
+      picker.getAttribute("aria-controls")!,
+    )!;
+    await within(panel).findByText("Fridge");
+    expect(
+      within(panel).queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
+
+    await user.type(within(panel).getByRole("textbox"), "New shelf");
+    expect(await within(panel).findByText("No results")).toBeInTheDocument();
+    expect(
+      within(panel).queryByRole("button", { name: /add new location/i }),
+    ).not.toBeInTheDocument();
   });
 
   it("says the storages could not be read instead of rendering a select with nothing to pick", async () => {
@@ -386,5 +408,16 @@ describe("StockTakeCreateModal — a count without a name", () => {
 
     expect(await screen.findByText("Name is required")).toBeInTheDocument();
     expect(screen.getByText("Select location")).toBeInTheDocument();
+  });
+});
+
+describe("StockTakeCreateModal focus", () => {
+  it("opens on the location, not on the close button", async () => {
+    serveLocations([{ id: "s-1", name: "Fridge" }]);
+
+    render(<StockTakeCreateModal isOpen onClose={vi.fn()} />);
+
+    const location = await screen.findByRole("combobox", { name: /Location/ });
+    await waitFor(() => expect(location).toHaveFocus());
   });
 });

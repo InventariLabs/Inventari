@@ -149,3 +149,18 @@ def test_the_near_misses_are_still_reachable_by_asking(
     assert by_id[half_stocked_kitchen['half']]['match_percentage'] == pytest.approx(
         0.5, abs=0.01
     )
+
+
+def test_a_recipe_that_names_no_ingredient_is_not_something_to_cook(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    half_stocked_kitchen: dict[str, str],
+    db_session: Session,
+) -> None:
+    """Nothing to be short of is not the same as everything on the shelf."""
+    bare = _recipe_of(client, auth_headers, db_session, 'A name only', [])
+
+    ids = [r['id'] for r in _available(client, auth_headers, '?min_match=0.5')]
+
+    assert half_stocked_kitchen['cookable'] in ids
+    assert bare not in ids

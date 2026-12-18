@@ -283,10 +283,29 @@ or an installation ships only in a minor release, is marked **Breaking** in
 `CHANGELOG.md` and says what the affected party must do. A patch release (the
 third number of the version) is cut only for a security fix, data loss or an
 upgrade that breaks; nothing else waits for one. The maintainers cut the
-release: they turn `## Unreleased` into the version's section, bring the
+release: they turn `## Unreleased` into the version's section (the *Not yet released*
+group, which holds the entries of a module whose manifest says `not_released`,
+stays under a fresh `## Unreleased`), bring the
 version numbers (listed in `AGENTS.md`, "Changelog") to it, add the release
 database below, push `main` and the tag, and publish the GitHub release, which
 attaches the installer.
+
+The first publish creates an image package private, so a release that publishes
+one for the first time — `inventari-backend`, `inventari-frontend` and
+`inventari-backup` at 0.14.0, any new image later — is followed by the owner
+setting that package to Public once in the organization's package settings.
+Every release is announced only after its images pull without credentials:
+`docker logout ghcr.io`, then
+`docker compose -f docker-compose.prod.yml -f docker-compose.images.yml pull`.
+A private package breaks the one-line `install.sh` for everyone.
+
+No feature line is kept beside `dev`: a patch release comes from
+`release/<minor>`, cut from the minor's tag when the minor is released. The fix
+lands on `dev` like any change and is cherry-picked onto that branch, which
+carries the version bump, its own `CHANGELOG.md` section and the tag
+`v<minor>.<patch>`; `dev`'s `CHANGELOG.md` gets the same section below
+`## Unreleased`. At the end of the 0.14.0 release the owner creates
+`release/0.14` from `v0.14.0` and pushes it.
 
 A branch that ships something the README's *What's next* names removes it from
 that paragraph in the same change. At a release the README and every document it
@@ -507,9 +526,10 @@ step 8 may be left to English); step 3 declares what it has.
    `backend/tests/unit/test_every_server_side_label_map_speaks_every_maintained_language.py`
    finds them and names each one a maintained language is missing from
 9. The frontend tables kept by hand: the date-fns locale in
-   `frontend/src/modules/recipes/dateFnsLocale.ts` (`DATE_FNS_LOCALES`; no
-   gate reads it, and a language without a row gets English weekday and month
-   names), the plural forms in `frontend/scripts/check-i18n-keys.mjs`
+   `frontend/src/modules/recipes/dateFnsLocale.ts` (`DATE_FNS_LOCALES`; no gate
+   reads it, and a language without a row gets English weekday and month
+   names), the
+   plural forms in `frontend/scripts/check-i18n-keys.mjs`
    (`REQUIRED_PLURAL_FORMS`; a language without a row is skipped),
    `TEST_LANGUAGES` in `frontend/src/test/mocks/i18n.ts` (the test setup
    imports nothing from the application, so it keeps its own list),
@@ -598,7 +618,7 @@ disagree, those files win.
 - **Type hints**: Required for all function arguments and return values
 - **Pydantic v2**: Use for all API input/output schemas
 - **SQLAlchemy 2.0**: Use `select()` + `scalars()`, not legacy `query()`
-- **Error handling**: Raise the coded exceptions from `backend/app/core/exceptions.py` (`NotFoundException`, `ForbiddenException`, `ConflictException`, …) or use `@map_service_errors` in a service, never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. The mapping table is in [`backend/AGENTS.md`](backend/AGENTS.md)
+- **Error handling**: A service raises a domain error from `backend/app/core/exceptions.py` (`ServiceRejectionError`, `ConflictRejectionError`, `EntityNotFoundError`, …) and the application turns it into the response; a router raises `NotFoundException`, `ForbiddenException`, `ConflictException`, … for what it checks itself. Never a raw `HTTPException` — a raw one answers a bare sentence with no error code, and the architecture lint refuses a new one. See [`docs/api/ERRORS.md`](docs/api/ERRORS.md#how-a-service-refusal-becomes-a-response)
 - **No hardcoded i18n strings**: Use `get_error_message(key, lang)` for backend error messages
 
 ### TypeScript (Frontend)

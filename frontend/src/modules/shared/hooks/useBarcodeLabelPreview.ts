@@ -33,12 +33,19 @@ export interface BarcodeLabelOptions {
   /** A made product's ingredient list and allergens, on a product's or a
    *  batch's label. */
   composition: boolean;
+  /** Let the server take the width from the labels at 18 mm high, for
+   *  24 mm tape. */
+  autoWidth?: boolean;
 }
 
 export interface BarcodeLabelFile {
   blob: Blob;
+  /** The width the server drew the labels at, in mm. */
+  width: number | null;
   /** Chosen products or locations left out because they carry no code. */
   withoutCode: number;
+  /** The first of those products by name; empty for shelves and batches. */
+  namesWithoutCode: string[];
   /** Products among the printed ones that have a lot or an expiry date to
    *  print, or null when the server does not say (shelf labels). */
   withDetails: number | null;
@@ -58,6 +65,7 @@ function postLabels(target: BarcodeLabelTarget, options: BarcodeLabelOptions) {
     width_mm: options.width,
     height_mm: options.height,
     copies: options.copies,
+    ...(options.autoWidth && { auto_width: true }),
   };
   const asBlob = { responseType: "blob" } as const;
   if ("itemIds" in target)
@@ -92,9 +100,14 @@ export async function fetchBarcodeLabels(
   const response = await postLabels(target, options);
   const withDetails = response.headers["x-labels-with-details"];
   const withComposition = response.headers["x-labels-with-composition"];
+  const labelWidth = response.headers["x-label-width"];
+  const names: string | undefined =
+    response.headers["x-labels-without-code-names"];
   return {
     blob: response.data,
+    width: labelWidth === undefined ? null : Number(labelWidth),
     withoutCode: Number(response.headers["x-labels-without-code"] ?? 0),
+    namesWithoutCode: names ? (JSON.parse(names) as string[]) : [],
     withDetails: withDetails === undefined ? null : Number(withDetails),
     withComposition:
       withComposition === undefined ? null : Number(withComposition),
@@ -104,7 +117,10 @@ export async function fetchBarcodeLabels(
 interface BarcodeLabelPreview {
   /** Object URL of the rendered sheet, or null while there is nothing to show. */
   url: string | null;
+  /** The width the server drew the labels at, in mm. */
+  width: number | null;
   withoutCode: number;
+  namesWithoutCode: string[];
   withDetails: number | null;
   withComposition: number | null;
   isLoading: boolean;
@@ -126,7 +142,9 @@ export function useBarcodeLabelPreview(
   fieldNames?: Record<string, string>,
 ): BarcodeLabelPreview {
   const [state, setState] = useState<Omit<BarcodeLabelPreview, "url">>({
+    width: null,
     withoutCode: 0,
+    namesWithoutCode: [],
     withDetails: null,
     withComposition: null,
     isLoading: false,
@@ -144,7 +162,7 @@ export function useBarcodeLabelPreview(
   const ids = targetIds(target).join(",");
   // A batch prints one label per unit made — up to two hundred of the same
   // label. The preview shows one; the download and the printer get them all.
-  const { width, height, details, qr, composition } = options;
+  const { width, height, details, qr, composition, autoWidth } = options;
   const copies = kind === "lots" ? 1 : options.copies;
 
   useEffect(() => {
@@ -161,27 +179,24 @@ export function useBarcodeLabelPreview(
         details,
         qr,
         composition,
+        autoWidth,
       })
-        .then(({ blob, withoutCode, withDetails, withComposition }) => {
+        .then(({ blob, ...counts }) => {
           if (cancelled) return;
           const previous = currentUrl.current;
           currentUrl.current = URL.createObjectURL(blob);
           setUrl(currentUrl.current);
           if (previous) URL.revokeObjectURL(previous);
-          setState({
-            withoutCode,
-            withDetails,
-            withComposition,
-            isLoading: false,
-            error: null,
-          });
+          setState({ ...counts, isLoading: false, error: null });
         })
         .catch((error: unknown) => {
           if (cancelled) return;
           // What the labels have to print is still known: a list that does
           // not fit this size keeps its option, so it can be turned off.
           setState((s) => ({
+            width: null,
             withoutCode: 0,
+            namesWithoutCode: [],
             withDetails: null,
             withComposition: s.withComposition,
             isLoading: false,
@@ -194,7 +209,18 @@ export function useBarcodeLabelPreview(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [kind, ids, width, height, copies, details, qr, composition, failedText]);
+  }, [
+    kind,
+    ids,
+    width,
+    height,
+    copies,
+    details,
+    qr,
+    composition,
+    autoWidth,
+    failedText,
+  ]);
 
   useEffect(
     () => () => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { resolveLang } from "@/i18n/languages";
@@ -28,11 +28,11 @@ import type {
   RecipeCreate,
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
+import { MarkdownEditor } from "@/modules/shared/components/MarkdownEditor";
 import type { IngredientDefaultLookupResponse } from "@/modules/recipes/types/nutrition-defaults";
 import RecipeIngredientsSection, {
   type IngredientDraft,
 } from "./RecipeIngredientsSection";
-import RecipeMarkdownEditor from "./RecipeMarkdownEditor";
 
 interface Props {
   initial?: Partial<Recipe>;
@@ -50,10 +50,40 @@ interface Props {
   loading?: boolean;
 }
 
-/** A draft row as the wire carries it: no editor key. The picking override
- *  keeps its null (auto) — settling it to false would pin every loaded row. */
-function wireRow({ _key: _ignored, ...rest }: IngredientDraft) {
+/** The recipe's instructions: the shared Markdown editor, in the recipe's words. */
+function RecipeInstructionsEditor(props: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t } = useTranslation("recipes");
+  return (
+    <MarkdownEditor
+      {...props}
+      label={t("form.instructions")}
+      placeholder={t("form.instructions_placeholder")}
+      helper={t("form.instructions_helper")}
+    />
+  );
+}
+
+/** A draft row as the wire carries it: no editor key nor the product name the
+ *  row only reads. The picking override keeps its null (auto) — settling it
+ *  to false would pin every loaded row. */
+function wireRow({
+  _key: _ignored,
+  template_name: _ignoredTemplateName,
+  ...rest
+}: IngredientDraft) {
   return rest;
+}
+
+/** The form's contents as one string, wire-shaped: two states compare by what
+ *  saving them would send. */
+function formSnapshot(
+  fields: Record<string, string | boolean>,
+  ingredients: IngredientDraft[],
+): string {
+  return JSON.stringify({ ...fields, ingredients: ingredients.map(wireRow) });
 }
 
 /** A saved ingredient as the form edits it: the figures as text, the optional
@@ -65,7 +95,11 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
     // The API sends the column's three places ("100.000"); the form shows the
     // amount.
     quantity: String(Number(ing.quantity)),
-    price: ing.price != null ? String(ing.price) : "",
+    price: ing.price != null ? String(Number(ing.price)) : "",
+    // A price stored without a unit of its own is per the line's unit as
+    // loaded; pinned here, a later change of the line's unit leaves it be.
+    price_uom_id:
+      ing.price_uom_id ?? (ing.price != null ? (ing.uom_id ?? null) : null),
     picking_skip: ing.picking_skip ?? null,
     allergens: ing.allergens ?? [],
     calories_kcal_per_100g:
@@ -73,6 +107,14 @@ function draftRow(ing: RecipeIngredient, i: number): IngredientDraft {
         ? String(ing.calories_kcal_per_100g)
         : "",
   };
+}
+
+/** A row's price as the wire carries it: the rate as text, as money crosses
+ *  the API (TECHNICAL_DECISIONS §18), and its unit only beside a price. */
+function wirePrice(price: string, priceUomId: string | null) {
+  return price === ""
+    ? { price: null, price_uom_id: null }
+    : { price, price_uom_id: priceUomId };
 }
 
 /** What is wrong with each named ingredient line, keyed the way the rows read it. */
@@ -100,12 +142,14 @@ function emptyIngredient(key: number): IngredientDraft {
     quantity: "1",
     uom_id: null,
     uom_symbol: null,
+    template_name: null,
     is_optional: false,
     is_spice: false,
     picking_skip: null,
     sort_order: key,
     calories_kcal_per_100g: "",
     price: "",
+    price_uom_id: null,
     allergens: [],
   };
 }
@@ -126,6 +170,9 @@ function useIngredientDefaultsAutofill(
   recipeId: string | null,
   lang: string,
   setIngredients: React.Dispatch<React.SetStateAction<IngredientDraft[]>>,
+  recordDefaults: (
+    patch: (rows: IngredientDraft[]) => IngredientDraft[],
+  ) => void,
 ) {
   const lookups = useRef(
     new Map<string, Promise<IngredientDefaultLookupResponse>>(),
@@ -156,8 +203,8 @@ function useIngredientDefaultsAutofill(
           const hasKcal = result.found && result.calories_kcal != null;
           const hasAllergens = Boolean(result.allergens?.length);
           if (!hasKcal && !hasAllergens) continue;
-          setIngredients((prev) =>
-            prev.map((i) => {
+          const patch = (rows: IngredientDraft[]) =>
+            rows.map((i) => {
               if (i.name.trim().toLowerCase() !== ing.name.trim().toLowerCase())
                 return i;
               let patched = i;
@@ -172,8 +219,11 @@ function useIngredientDefaultsAutofill(
                 patched = { ...patched, allergens: result.allergens };
               }
               return patched;
-            }),
-          );
+            });
+          setIngredients(patch);
+          // The same values land in the form's yardstick: a default nobody
+          // chose is no change to ask about on the way out.
+          recordDefaults(patch);
         } catch {
           // ignore — lookup failure is non-fatal
         }
@@ -182,7 +232,7 @@ function useIngredientDefaultsAutofill(
     return () => {
       mounted = false;
     };
-  }, [loaded, lang, recipeId, setIngredients]);
+  }, [loaded, lang, recipeId, setIngredients, recordDefaults]);
 }
 
 /**
@@ -367,16 +417,6 @@ function RecipeFormContent({
   });
   const [nextKey, setNextKey] = useState(ingredients.length);
 
-  // Auto-fill kcal and inferred allergens for the ingredients of a recipe
-  // loaded for editing — each loaded ingredient is looked up at most once per
-  // form. The StrictMode-safe loop lives in the hook.
-  useIngredientDefaultsAutofill(
-    initial?.ingredients,
-    recipeId,
-    lang,
-    setIngredients,
-  );
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
 
@@ -384,19 +424,17 @@ function RecipeFormContent({
   // anything to lose". The longest form in the module is guarded on Escape, the
   // cross and a click on the backdrop, so none of them drops it without a word
   // or a draft.
-  const written = useMemo(
-    () =>
-      JSON.stringify({
-        name,
-        description,
-        instructions,
-        servings,
-        prepTime,
-        tagsRaw,
-        isFavorite,
-        hasPhoto: imageFile !== null,
-        ingredients: ingredients.map(wireRow),
-      }),
+  const fields = useMemo(
+    () => ({
+      name,
+      description,
+      instructions,
+      servings,
+      prepTime,
+      tagsRaw,
+      isFavorite,
+      hasPhoto: imageFile !== null,
+    }),
     [
       name,
       description,
@@ -406,11 +444,40 @@ function RecipeFormContent({
       tagsRaw,
       isFavorite,
       imageFile,
-      ingredients,
     ],
   );
-  const pristineRef = useRef(written);
-  const isDirty = written !== pristineRef.current;
+  const written = useMemo(
+    () => formSnapshot(fields, ingredients),
+    [fields, ingredients],
+  );
+  const pristineRef = useRef({ fields, ingredients });
+  // The autofill lands after the sheet is open. What it writes goes into the
+  // yardstick too, so a value nobody chose is not a change to ask about; what
+  // the reader writes never does.
+  const recordDefaults = useCallback(
+    (patch: (rows: IngredientDraft[]) => IngredientDraft[]) => {
+      const baseline = pristineRef.current;
+      pristineRef.current = {
+        fields: baseline.fields,
+        ingredients: patch(baseline.ingredients),
+      };
+    },
+    [],
+  );
+  const isDirty =
+    written !==
+    formSnapshot(pristineRef.current.fields, pristineRef.current.ingredients);
+
+  // Auto-fill kcal and inferred allergens for the ingredients of a recipe
+  // loaded for editing — each loaded ingredient is looked up at most once per
+  // form. The StrictMode-safe loop lives in the hook.
+  useIngredientDefaultsAutofill(
+    initial?.ingredients,
+    recipeId,
+    lang,
+    setIngredients,
+    recordDefaults,
+  );
 
   // The palette walks the same gate over this sheet (measured live), so a
   // typed recipe registers — `requestLeave` below covers only this form's
@@ -506,7 +573,14 @@ function RecipeFormContent({
           .filter((i) => i.name.trim())
           .map(
             (
-              { _key, quantity, calories_kcal_per_100g, price, ...rest },
+              {
+                _key,
+                template_name: _templateName,
+                quantity,
+                calories_kcal_per_100g,
+                price,
+                ...rest
+              },
               idx,
             ) => ({
               ...rest,
@@ -516,7 +590,7 @@ function RecipeFormContent({
                 calories_kcal_per_100g !== ""
                   ? Number(calories_kcal_per_100g)
                   : null,
-              price: price !== "" ? Number(price) : null,
+              ...wirePrice(price, rest.price_uom_id),
             }),
           ),
       },
@@ -570,7 +644,7 @@ function RecipeFormContent({
             onNameBlur={handleIngredientNameBlur}
           />
 
-          <RecipeMarkdownEditor
+          <RecipeInstructionsEditor
             value={instructions}
             onChange={setInstructions}
           />
@@ -619,7 +693,7 @@ function RecipeFormContent({
           </div>
 
           {/* Servings + PrepTime */}
-          <div className="grid grid-cols-2 gap-3 items-end">
+          <div className="field-row grid grid-cols-2 gap-3">
             <div className="flex items-end gap-2">
               <Input
                 label={t("form.servings")}

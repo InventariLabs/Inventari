@@ -41,7 +41,8 @@ export interface ChoiceGroupProps {
    */
   error?: string;
   /**
-   * `wrap` flows chips along the line; `grid` gives every option a column;
+   * `wrap` flows chips along the line; `grid` gives every option a column
+   * (stacked on a phone when the options carry descriptions);
    * `grid2` is for a pair of options whose explanations need the width.
    */
   layout?: "wrap" | "grid" | "grid2";
@@ -113,7 +114,7 @@ export function ChoiceGroup({
         {label}
         {required && <RequiredStar />}
       </p>
-      {hint && <p className="text-xs text-on-muted ml-1">{hint}</p>}
+      {hint && <p className="text-xs text-on-muted">{hint}</p>}
       <div
         ref={groupRef}
         role="radiogroup"
@@ -124,7 +125,14 @@ export function ChoiceGroup({
         onKeyDown={handleKeyDown}
         className={cn(
           layout === "grid"
-            ? "grid grid-cols-3 gap-2"
+            ? // Three columns leave a phone too narrow for a sentence, so
+              // options that explain themselves stack there.
+              cn(
+                "grid gap-2",
+                options.some((option) => option.description)
+                  ? "grid-cols-1 sm:grid-cols-3"
+                  : "grid-cols-3",
+              )
             : layout === "grid2"
               ? "grid grid-cols-1 sm:grid-cols-2 gap-2"
               : "flex flex-wrap gap-2",

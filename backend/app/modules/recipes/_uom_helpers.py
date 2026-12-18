@@ -21,7 +21,7 @@ from decimal import Decimal
 from typing import Protocol, cast
 from uuid import UUID
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 
 
 class UomLike(Protocol):
@@ -66,6 +66,21 @@ class PackagedTemplate(Protocol):
     def volume_uom_id(self) -> UUID | None: ...
 
 
+class MetricConversionLike(Protocol):
+    """A conversion-table row as the conversion helpers read it.
+
+    What one household unit of one ingredient amounts to, and the metric
+    unit it is stated in. Declared here structurally so this module does not
+    depend on the recipes model or the service that loads the rows.
+    """
+
+    @property
+    def quantity(self) -> Decimal: ...
+
+    @property
+    def metric_unit(self) -> str: ...
+
+
 def _convert_qty_to_uom(
     qty: Decimal,
     source_uom: UomLike | None,
@@ -97,82 +112,65 @@ def convert_qty_for_template(
 ) -> Decimal | None:
     """Convert *qty* into *target_uom*, or return None when the measures don't meet.
 
+    Across kinds of unit the answer goes through what one stock unit of
+    *template* weighs or holds (``core_api.uoms.convert_for_product``).
     ``None`` is the honest answer for "7 pieces against 400 g with nothing
     saying what a piece weighs". It is not the same answer as "there is
     none left", and callers must not collapse the two.
     """
+    from app.core.public_api import core_api
+
     if source_uom is None and target_uom is None:
         return qty
-    if source_uom is None or target_uom is None:
-        return None
-    if source_uom.id == target_uom.id:
-        return qty
-    if source_uom.category_id == target_uom.category_id:
-        return _convert_qty_to_uom(qty, source_uom, target_uom)
-    return _bridge_through_template(
-        qty, source_uom, target_uom, template, uoms_by_id or {}
+    converted, ok = core_api.uoms.convert_for_product(
+        qty,
+        cast('UomDTO | None', source_uom),
+        cast('UomDTO | None', target_uom),
+        cast('ProductTemplateDTO | None', template),
+        cast('Mapping[UUID, UomDTO]', uoms_by_id or {}),
     )
+    return converted if ok else None
 
 
-def _bridge_through_template(
+def convert_line_qty_for_template(
     qty: Decimal,
-    source_uom: UomLike,
-    target_uom: UomLike,
-    template: PackagedTemplate | None,
-    uoms_by_id: Mapping[UUID, UomLike],
+    source_uom: UomLike | None,
+    target_uom: UomLike | None,
+    template: PackagedTemplate | None = None,
+    uoms_by_id: Mapping[UUID, UomLike] | None = None,
+    *,
+    household: MetricConversionLike | None = None,
+    household_uom: UomLike | None = None,
+    uoms_by_symbol: Mapping[str, UomLike] | None = None,
 ) -> Decimal | None:
-    """Cross the unit-category boundary using what one stock unit measures."""
-    if template is None:
-        return None
-    stock_uom = _lookup(uoms_by_id, getattr(template, 'uom_id', None))
-    for value, measure_uom_id in (
-        (template.weight_value, template.weight_uom_id),
-        (template.volume_value, template.volume_uom_id),
-    ):
-        measure_uom = _lookup(uoms_by_id, measure_uom_id)
-        if not value or measure_uom is None:
-            continue
-        per_unit = Decimal(str(value))
-        if per_unit == 0:
-            continue
-        if _same_category(target_uom, measure_uom) and not _same_category(
-            source_uom, measure_uom
-        ):
-            # Counted stock asked about in a physical measure.
-            if stock_uom is not None and not _same_category(source_uom, stock_uom):
-                # e.g. an ingredient counted in packs against a product
-                # stocked in pieces: nothing says how many pieces a pack
-                # holds, so refuse rather than equate one pack with one pc.
-                return None
-            units = (
-                qty
-                if stock_uom is None
-                else _convert_qty_to_uom(qty, source_uom, stock_uom)
-            )
-            if units is None:
-                return None
-            return _convert_qty_to_uom(units * per_unit, measure_uom, target_uom)
-        if _same_category(source_uom, measure_uom) and not _same_category(
-            target_uom, measure_uom
-        ):
-            # A physical measure asked about in counted stock.
-            measured = _convert_qty_to_uom(qty, source_uom, measure_uom)
-            if measured is None:
-                return None
-            units = measured / per_unit
-            if stock_uom is None:
-                # The template names no stock unit, so the bare quotient
-                # already answers in the target's counted scale.
-                return units
-            if not _same_category(target_uom, stock_uom):
-                return None
-            return _convert_qty_to_uom(units, stock_uom, target_uom)
-    return None
+    """Convert a recipe line's amount, reading its household measure first.
 
-
-def _lookup(uoms_by_id: Mapping[UUID, UomLike], uom_id: UUID | None) -> UomLike | None:
-    return uoms_by_id.get(uom_id) if uom_id is not None else None
-
-
-def _same_category(left: UomLike, right: UomLike) -> bool:
-    return left.category_id == right.category_id
+    A line may be written in a measure whose amount depends on the
+    ingredient — a tablespoon of flour is 10 g, a tablespoon of honey 21 g —
+    and no factor ratio can answer it. When the conversion table has a row
+    for this ingredient and unit, its amount is converted into the metric
+    unit and that result goes on through the ordinary bridge; that is what
+    lets "2 łyżki" be costed, picked and weighed against a shelf counted in
+    grams. Without a row, or when the metric unit cannot meet the other
+    side, the plain factor conversion answers as it always did.
+    """
+    if household is not None and household_uom is not None:
+        metric_uom = (uoms_by_symbol or {}).get(household.metric_unit)
+        if metric_uom is not None:
+            if source_uom is not None and household_uom.id == source_uom.id:
+                converted = convert_qty_for_template(
+                    qty * household.quantity,
+                    metric_uom,
+                    target_uom,
+                    template,
+                    uoms_by_id,
+                )
+                if converted is not None:
+                    return converted
+            elif target_uom is not None and household_uom.id == target_uom.id:
+                in_metric = convert_qty_for_template(
+                    qty, source_uom, metric_uom, template, uoms_by_id
+                )
+                if in_metric is not None and household.quantity:
+                    return in_metric / household.quantity
+    return convert_qty_for_template(qty, source_uom, target_uom, template, uoms_by_id)

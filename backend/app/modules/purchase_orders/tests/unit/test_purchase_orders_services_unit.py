@@ -135,7 +135,7 @@ class TestComputeLineTotals:
         tax_rate: Decimal | None,
         qty: Decimal,
     ) -> LineAmounts:
-        return line_amounts(qty, unit_price, tax_rate, places=None)
+        return line_amounts(qty, unit_price, tax_rate)
 
     def test_basic_calculation(self) -> None:
         amounts = self._amounts(Decimal('100.00'), Decimal('23'), Decimal('10'))
@@ -158,5 +158,5 @@ class TestComputeLineTotals:
     def test_fractional_values(self) -> None:
         amounts = self._amounts(Decimal('33.33'), Decimal('8'), Decimal('3'))
         assert amounts.net == Decimal('99.99')
-        assert amounts.tax == Decimal('99.99') * Decimal('8') / Decimal('100')
-        assert amounts.gross == amounts.net + amounts.tax
+        assert amounts.tax == Decimal('8.00')
+        assert amounts.gross == Decimal('107.99')

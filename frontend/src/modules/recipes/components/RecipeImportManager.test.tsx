@@ -8,6 +8,7 @@ import type { TFunction } from "i18next";
 import { RecipeImportManager } from "./RecipeImportManager";
 import type { AiPurpose } from "@/types/ai";
 import en from "@/modules/recipes/i18n/en.json";
+import pl from "@/modules/recipes/i18n/pl.json";
 
 const previewMock = vi.fn();
 
@@ -25,6 +26,8 @@ vi.mock("@/modules/settings/hooks/useAiConnections", () => ({
     isError: purposesFailed,
   }),
 }));
+
+let exampleWords: Record<string, string> = en.import_export.example;
 
 /**
  * The manager takes its translator as a prop; the stub resolves the handful
@@ -51,12 +54,19 @@ const t = ((key: string, opts?: Record<string, unknown>) => {
     "recipes:import_export.import_error": en.import_export.import_error,
     "recipes:import_export.import_error_unknown": "the server gave no reason",
     "recipes:import_export.ai_connection_required":
-      "Reading a page needs an AI connection — “{{purpose}}” is not configured yet.",
+      "Reading a recipe from a page needs an AI connection.",
     "recipes:import_export.set_up_ai_connection":
       "Set one up in Settings → AI Connections",
     "recipes:import_export.import_error_ai_not_configured":
       "Import failed: “{{purpose}}” needs an AI connection.",
     "recipes:ai.purposeLabel": "Read a recipe from text",
+    // The example's words, from the catalogue the reader's language loads.
+    ...Object.fromEntries(
+      Object.entries(exampleWords).map(([name, word]) => [
+        `recipes:import_export.example.${name}`,
+        word,
+      ]),
+    ),
     "common:form.cancel": "Cancel",
   };
   let out = strings[key] ?? key;
@@ -84,12 +94,16 @@ function purposeBound(
   };
 }
 
-function renderManager() {
-  return render(
+function managerTree() {
+  return (
     <MemoryRouter>
       <RecipeImportManager t={t} onClose={vi.fn()} onImported={vi.fn()} />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderManager() {
+  return render(managerTree());
 }
 
 describe("RecipeImportManager — the import modal knows what the AI registry knows", () => {
@@ -133,14 +147,77 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     purposes.push(purposeBound("conn-1", true));
     renderManager();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled(); // no URL yet
   });
 
-  it("blocks URL import with the registry label when nothing is bound", () => {
+  it("opens on the JSON tab when the registry says URL import cannot work", () => {
     purposes.push(purposeBound(null, false));
     renderManager();
     expect(
-      screen.getByText(/“Read a recipe from text” is not configured yet/),
+      screen.getByRole("tab", { name: "Import from JSON" }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("moves off the URL tab when the registry answers after the sheet opened", () => {
+    const { rerender } = renderManager();
+    expect(
+      screen.getByRole("tab", { name: "Import from URL" }),
+    ).toHaveAttribute("aria-selected", "true");
+    purposes.push(purposeBound(null, false));
+    rerender(managerTree());
+    expect(
+      screen.getByRole("tab", { name: "Import from JSON" }),
+    ).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps a URL typed before the registry's late refusal in view", () => {
+    const { rerender } = renderManager();
+    fireEvent.change(screen.getByPlaceholderText("url"), {
+      target: { value: "https://example.com/recipe" },
+    });
+    purposes.push(purposeBound(null, false));
+    rerender(managerTree());
+    expect(screen.getByPlaceholderText("url")).toHaveValue(
+      "https://example.com/recipe",
+    );
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  });
+
+  it("explains the blocked URL tab in plain words and offers no field", async () => {
+    const user = userEvent.setup();
+    purposes.push(purposeBound(null, false));
+    renderManager();
+    await user.click(screen.getByRole("tab", { name: "Import from URL" }));
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
+    ).toBeInTheDocument();
+    // The settings screen names the AI purposes; the import sheet must not.
+    expect(
+      screen.queryByText(/Read a recipe from text/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", {
+        name: "Set one up in Settings → AI Connections",
+      }),
+    ).toHaveAttribute("href", "/settings/ai");
+    expect(screen.queryByPlaceholderText("url")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+  });
+
+  it("blocks URL import with a plain reason when nothing is bound", () => {
+    purposes.push(purposeBound(null, false));
+    renderManager();
+    expect(
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
@@ -152,7 +229,7 @@ describe("RecipeImportManager — the import modal knows what the AI registry kn
     purposes.push(purposeBound("conn-1", false));
     renderManager();
     expect(
-      screen.getByText(/“Read a recipe from text” is not configured yet/),
+      screen.getByText("Reading a recipe from a page needs an AI connection."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
@@ -242,6 +319,25 @@ describe("RecipeImportManager — the example does not eat what was pasted", () 
     }
     return user;
   }
+
+  it("writes the example in the reader's language", async () => {
+    exampleWords = pl.import_export.example;
+    const user = await openJsonTabWith("");
+    await user.click(
+      screen.getByRole("button", { name: "Insert example format" }),
+    );
+    const example = JSON.parse(
+      (screen.getByPlaceholderText("paste") as HTMLTextAreaElement).value,
+    );
+    exampleWords = en.import_export.example;
+
+    expect(example.name).toBe("Przykładowy przepis");
+    expect(example.ingredients[0]).toEqual({
+      name: "Mąka",
+      quantity: 300,
+      uom: "g",
+    });
+  });
 
   it("fills an empty field at once", async () => {
     const user = await openJsonTabWith("");

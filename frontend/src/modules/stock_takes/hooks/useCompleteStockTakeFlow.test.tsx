@@ -168,6 +168,24 @@ describe("useCompleteStockTakeFlow", () => {
   });
 
   // Found on another location, a unit agrees in number and still moves.
+  it("asks calmly when no count differs from the system", async () => {
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked.length).toBe(1));
+    expect(asked[0]).toMatchObject({ variant: "default" });
+    expect(asked[0].message).toContain(
+      "No counted number differs from the system, so completing changes no stock.",
+    );
+    expect(asked[0].message).not.toContain("overwrites");
+  });
+
   it("counts a unit found away from its record among the changes", async () => {
     const moved = [
       { ...lines[0], expected_location_id: "shelf-1" },
@@ -277,6 +295,37 @@ describe("useCompleteStockTakeFlow", () => {
       // The completion question and the tolerance question, in that order.
       expect(asked).toHaveLength(2);
       expect(asked[1].message).toContain("Bulk Goods");
+    });
+
+    // The sentence opens with the full count; three names under it would
+    // otherwise read as the whole list.
+    it("says how many it left out of a longer list", async () => {
+      signIn(["stock_takes:approve"], "manager");
+      refuseOnce({
+        ...overTolerance,
+        over_tolerance_items: ["A", "B", "C", "D", "E", "F"].map((name) => ({
+          item_name: `Part ${name}`,
+          counted_quantity: 60,
+          system_quantity: 100,
+        })),
+      });
+      confirm.mockImplementation(async (options: { message?: string }) => {
+        asked.push(options);
+        return true;
+      });
+
+      const { result } = renderHook(
+        () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+        { wrapper },
+      );
+      await act(async () => {
+        await result.current.handleComplete();
+      });
+
+      await waitFor(() => expect(asked).toHaveLength(2));
+      expect(asked[1].message).toContain("Part C");
+      expect(asked[1].message).not.toContain("Part D");
+      expect(asked[1].message).toContain("; and 3 more. Accept them");
     });
 
     // Two rows reading "counted 2.15, system 7.8" say nothing about what is
@@ -535,6 +584,146 @@ describe("useCompleteStockTakeFlow", () => {
       expect(bodies).toHaveLength(1);
       expect(asked).toHaveLength(1);
     });
+  });
+
+  // A record that appeared while the count was open has no row. The close
+  // names it with its batch and quantity and lets the counter add it, rather
+  // than posting the counted batch on top of stock nobody looked at.
+  it("names a record outside the list and adds it to the count", async () => {
+    const itemPosts: Record<string, unknown>[] = [];
+    const completeBodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post("/api/v1/stock-takes/1/complete", async ({ request }) => {
+        completeBodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "STOCK_TAKE_RECORDS_OUTSIDE_LIST",
+              message: "records outside the list",
+              outside_items: [
+                {
+                  item_id: "item-9",
+                  item_name: "Sausage",
+                  batch: "06.12/2",
+                  quantity: "1.25",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                  location: "Cold store",
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        );
+      }),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        itemPosts.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: "sti-9" }, { status: 201 });
+      }),
+    );
+    confirm.mockImplementation(async (options: { message?: string }) => {
+      asked.push(options);
+      return true;
+    });
+
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(itemPosts).toHaveLength(1));
+    expect(itemPosts[0]).toEqual({ item_id: "item-9" });
+    // One close, refused; adding the find is not another close.
+    expect(completeBodies).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+    expect(asked[1].message).toContain("Sausage");
+    expect(asked[1].message).toContain("batch 06.12/2");
+    expect(asked[1].message).toContain("1.25 kg");
+  });
+
+  // The dialog's count and the rows it names must agree: a close that says
+  // "4 records" over three batches leaves the fourth unseen, and the counter
+  // agrees to a write nobody described.
+  it("names every record outside the list, not the first three", async () => {
+    server.use(
+      http.post("/api/v1/stock-takes/1/complete", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "STOCK_TAKE_RECORDS_OUTSIDE_LIST",
+              message: "records outside the list",
+              outside_items: [
+                {
+                  item_id: "item-6",
+                  item_name: "Sausage",
+                  batch: "06.12/9",
+                  quantity: "1.25",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-7",
+                  item_name: "Sausage",
+                  batch: "06.12/8",
+                  quantity: "2.5",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-8",
+                  item_name: "Sausage",
+                  batch: "06.12/6",
+                  quantity: "1",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+                {
+                  item_id: "item-9",
+                  item_name: "Sausage",
+                  batch: "06.12/7",
+                  quantity: "0.75",
+                  uom_symbol: "kg",
+                  uom_rounding: "0.001",
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    let calls = 0;
+    confirm.mockImplementation(async (options: { message?: string }) => {
+      asked.push(options);
+      calls += 1;
+      // The completion is confirmed; the outside dialog is declined, so
+      // nothing is posted and the message itself is what is under test.
+      return calls === 1;
+    });
+
+    const { result } = renderHook(
+      () => useCompleteStockTakeFlow("1", lines, confirm, 0),
+      { wrapper },
+    );
+    await act(async () => {
+      await result.current.handleComplete();
+    });
+
+    await waitFor(() => expect(asked).toHaveLength(2));
+    const message = asked[1].message ?? "";
+    expect(message).toContain("4 records stand in the counted locations");
+    for (const [batch, quantity] of [
+      ["06.12/9", "1.25 kg"],
+      ["06.12/8", "2.5 kg"],
+      ["06.12/6", "1 kg"],
+      ["06.12/7", "0.75 kg"],
+    ]) {
+      expect(message).toContain(`batch ${batch}`);
+      expect(message).toContain(quantity);
+    }
   });
 });
 

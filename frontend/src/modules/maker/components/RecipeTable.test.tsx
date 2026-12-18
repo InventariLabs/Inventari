@@ -121,7 +121,7 @@ describe("RecipeTable — the unit-cost column names its number", () => {
   it("names the run's figure as the run's", () => {
     renderTable([baseRecipe]);
 
-    expect(screen.getByText("Unit cost after last run")).toBeInTheDocument();
+    expect(screen.getByText("Unit cost after last batch")).toBeInTheDocument();
     expect(screen.getByText("PLN 5.00")).toBeInTheDocument();
   });
 
@@ -168,6 +168,23 @@ describe("RecipeTable — the result column", () => {
     );
   });
 
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01, a tenth more than the recipe earns.
+    renderTable([
+      {
+        ...baseRecipe,
+        unit_cost: "0.0007",
+        reference_price: "0.0100",
+        result: "0.0093",
+      },
+    ]);
+
+    const cell = screen.getByTestId("maker-recipe-row-result");
+    expect(cell).toHaveTextContent("PLN 0.0093");
+    expect(cell).not.toHaveTextContent("PLN 0.01");
+  });
+
   it("follows the direction the rows carry", () => {
     renderTable([{ ...baseRecipe, reference_direction: "SAVINGS" }]);
 
@@ -209,5 +226,28 @@ describe("RecipeTable — the product under the name", () => {
     ]);
     expect(screen.getByText("Granola Bars 500g")).toBeInTheDocument();
     expect(screen.getAllByText("Świeca sojowa")).toHaveLength(1);
+  });
+});
+
+describe("RecipeTable — which recipe is main", () => {
+  it("says Main only beside a second recipe of the same product", () => {
+    renderTable([
+      { ...baseRecipe, is_default: true },
+      { ...baseRecipe, id: "recipe-2", name: "Granola, less sugar" },
+      {
+        ...baseRecipe,
+        id: "recipe-3",
+        output_template_id: "tpl-2",
+        name: "Muesli",
+        is_default: true,
+      },
+    ]);
+
+    // Granola Bars has two recipes, so its main one is marked; Muesli has
+    // one, and the word would say nothing.
+    expect(screen.getAllByText("Main")).toHaveLength(1);
+    expect(
+      screen.getByRole("link", { name: "Granola Bars" }).closest("div"),
+    ).toHaveTextContent("Main");
   });
 });

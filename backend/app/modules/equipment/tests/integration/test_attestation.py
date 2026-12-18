@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 
 from app.models.category import Category
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.modules.equipment.models import (
     AuditCampaign,
@@ -558,11 +559,11 @@ class TestAttestationPublic:
         eq_item: Item,
         db_session: Session,
     ) -> None:
-        """GET /public/attestation/{token} returns response details."""
+        """GET /public/equipment/attestation/{token} returns response details."""
         token = self._setup_active_response(
             client, eq_auth_headers, eq_item, db_session
         )
-        r = client.get(f'/public/attestation/{token}')
+        r = client.get(f'/public/equipment/attestation/{token}')
         assert r.status_code == status.HTTP_200_OK
         data = r.json()
         assert data['status'] == 'PENDING'
@@ -579,11 +580,11 @@ class TestAttestationPublic:
         eq_item: Item,
         db_session: Session,
     ) -> None:
-        """POST /public/attestation/{token}/confirm sets status to CONFIRMED."""
+        """POST /public/equipment/attestation/{token}/confirm sets status to CONFIRMED."""
         token = self._setup_active_response(
             client, eq_auth_headers, eq_item, db_session
         )
-        r = client.post(f'/public/attestation/{token}/confirm')
+        r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert r.status_code == status.HTTP_200_OK
         assert r.json()['status'] == 'CONFIRMED'
 
@@ -598,8 +599,8 @@ class TestAttestationPublic:
         token = self._setup_active_response(
             client, eq_auth_headers, eq_item, db_session
         )
-        client.post(f'/public/attestation/{token}/confirm')
-        r = client.post(f'/public/attestation/{token}/confirm')
+        client.post(f'/public/equipment/attestation/{token}/confirm')
+        r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert r.status_code == status.HTTP_200_OK
         assert r.json()['status'] == 'CONFIRMED'
 
@@ -610,12 +611,12 @@ class TestAttestationPublic:
         eq_item: Item,
         db_session: Session,
     ) -> None:
-        """POST /public/attestation/{token}/dispute sets DISPUTED with reason."""
+        """POST /public/equipment/attestation/{token}/dispute sets DISPUTED with reason."""
         token = self._setup_active_response(
             client, eq_auth_headers, eq_item, db_session
         )
         r = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'I no longer have this item'},
         )
         assert r.status_code == status.HTTP_200_OK
@@ -625,16 +626,45 @@ class TestAttestationPublic:
         assert 'no longer' in data['dispute_reason']
 
     def test_invalid_token_returns_404(self, client: TestClient) -> None:
-        r = client.get('/public/attestation/totally-invalid-token-xyz')
+        r = client.get('/public/equipment/attestation/totally-invalid-token-xyz')
         assert r.status_code == status.HTTP_404_NOT_FOUND
 
+    def test_a_link_is_not_found_where_equipment_is_off(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        token = self._setup_active_response(
+            client, eq_auth_headers, eq_item, db_session
+        )
+        organization = db_session.get(Organization, eq_item.organization_id)
+        assert organization is not None
+        organization.enabled_modules = ['core', 'items', 'locations', 'categories']
+        db_session.commit()
+        url = f'/public/equipment/attestation/{token}'
+
+        answers = [
+            client.get(url),
+            client.post(f'{url}/confirm'),
+            client.post(
+                f'{url}/dispute', json={'dispute_type': 'MISSING', 'reason': 'x'}
+            ),
+        ]
+
+        assert [r.status_code for r in answers] == [status.HTTP_404_NOT_FOUND] * 3
+        assert answers[0].json()['detail']['code'] == 'ATTESTATION_NOT_FOUND'
+
     def test_confirm_invalid_token_returns_404(self, client: TestClient) -> None:
-        r = client.post('/public/attestation/totally-invalid-token-xyz/confirm')
+        r = client.post(
+            '/public/equipment/attestation/totally-invalid-token-xyz/confirm'
+        )
         assert r.status_code == status.HTTP_404_NOT_FOUND
 
     def test_dispute_invalid_token_returns_404(self, client: TestClient) -> None:
         r = client.post(
-            '/public/attestation/totally-invalid-token-xyz/dispute',
+            '/public/equipment/attestation/totally-invalid-token-xyz/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'gone'},
         )
         assert r.status_code == status.HTTP_404_NOT_FOUND
@@ -658,7 +688,7 @@ class TestAttestationPublic:
         response.token_expires_at = datetime.now(UTC) - timedelta(seconds=1)
         db_session.commit()
         r = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'gone'},
         )
         assert r.status_code == status.HTTP_410_GONE
@@ -685,7 +715,7 @@ class TestAttestationPublic:
         response.token_expires_at = datetime.now(UTC) - timedelta(seconds=1)
         db_session.commit()
 
-        r = client.post(f'/public/attestation/{token}/confirm')
+        r = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert r.status_code == status.HTTP_410_GONE
 
     def test_deadline_at_midnight_means_end_of_day(
@@ -740,6 +770,7 @@ class TestAttestationPublic:
         assert response is not None
         assert response.token_expires_at == campaign.deadline
         # The email still prints the day, not the time of day.
+        from app.core.datetimes import format_date_for
         from app.modules.equipment._attestation_email import _build_email_html
 
         html = _build_email_html(
@@ -750,7 +781,7 @@ class TestAttestationPublic:
             custom_body=None,
             lang='en',
         )
-        assert day_d.strftime('%Y-%m-%d') in html
+        assert format_date_for('en', day_d.date()) in html
 
 
 # ---------------------------------------------------------------------------
@@ -811,7 +842,7 @@ class TestAttestationReminders:
         ).first()
         assert audit_response is not None
         token = audit_response.token
-        client.post(f'/public/attestation/{token}/confirm')
+        client.post(f'/public/equipment/attestation/{token}/confirm')
 
         r = client.post(
             f'/api/v1/equipment/campaigns/{campaign_id}/remind', headers=eq_auth_headers
@@ -1148,12 +1179,12 @@ class TestAPartlyReturnedEnvelope:
         )
         token = self._token(db_session, campaign_id)
 
-        view = client.get(f'/public/attestation/{token}').json()
+        view = client.get(f'/public/equipment/attestation/{token}').json()
         assert view['closed_reason'] is None
         returned = {i['assignment_id']: i['returned'] for i in view['items']}
         assert returned == {laptop_assignment: False, phone_assignment: True}
 
-        confirmed = client.post(f'/public/attestation/{token}/confirm')
+        confirmed = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
         statuses = {i['assignment_id']: i['status'] for i in confirmed.json()['items']}
         # The phone is back; confirming does not say she still has it.
@@ -1180,7 +1211,7 @@ class TestAPartlyReturnedEnvelope:
         token = self._token(db_session, campaign_id)
 
         refused = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={
                 'dispute_type': 'MISSING',
                 'reason': 'gone',
@@ -1190,7 +1221,7 @@ class TestAPartlyReturnedEnvelope:
         assert refused.status_code == status.HTTP_409_CONFLICT
 
         reported = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={
                 'dispute_type': 'DAMAGED',
                 'reason': 'cracked screen',
@@ -1363,4 +1394,7 @@ class TestALaunchWithoutMail:
         )
         assert link.status_code == status.HTTP_200_OK, link.text
         token = link.json()['url'].rsplit('/', 1)[1]
-        assert client.get(f'/public/attestation/{token}').json()['id'] == alice['id']
+        assert (
+            client.get(f'/public/equipment/attestation/{token}').json()['id']
+            == alice['id']
+        )

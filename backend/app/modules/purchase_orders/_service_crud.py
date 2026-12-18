@@ -14,6 +14,7 @@ from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from ._journal import edit_state, journal_order_act
+from ._references import ensure_references_visible
 from .models import PurchaseOrder, PurchaseOrderLine, ReorderRule
 from .schemas import (
     OrderLineTally,
@@ -126,11 +127,16 @@ async def create_purchase_order(
     if data.partner_id:
         partner = await core_api.partners.get_async(db, org_id, data.partner_id)
         if partner is None:
-            raise ServiceRejectionError('partner_not_found')
+            raise ServiceRejectionError(
+                'partner_not_found', sentence_key='partner_not_found_supplier'
+            )
 
     # validate line product_template_ids belong to org (400, not 500)
     await _validate_line_templates(db, org_id, data.lines)
     await _validate_source_rules(db, org_id, data.lines)
+    await ensure_references_visible(
+        db, org_id, uom_ids=[line.uom_id for line in data.lines]
+    )
 
     number = await generate_po_number(db, org_id, document_date=data.scheduled_date)
 
@@ -283,7 +289,10 @@ async def order_line_tallies_async(
     }
     line = PurchaseOrderLine
     priced = line.unit_price.is_not(None)
-    net = line.quantity_ordered * line.unit_price
+    # Each line is rounded first, then summed: the list prints the same line
+    # amounts the card does, so its footer adds up.
+    net = func.round(line.quantity_ordered * line.unit_price, 2)
+    tax = func.round(net * func.coalesce(line.tax_rate, 0) / 100, 2)
     rows = await db.execute(
         select(
             line.purchase_order_id,
@@ -292,7 +301,7 @@ async def order_line_tallies_async(
             func.sum(line.quantity_ordered),
             func.sum(func.coalesce(line.quantity_received, 0)),
             func.sum(net).filter(priced),
-            func.sum(net * func.coalesce(line.tax_rate, 0)).filter(priced),
+            func.sum(tax).filter(priced),
             func.count().filter(line.unit_price.is_(None)),
         )
         .join(PurchaseOrder, PurchaseOrder.id == line.purchase_order_id)
@@ -320,9 +329,7 @@ async def order_line_tallies_async(
         group.received += received
         if net_sum is not None:
             tally.net = net_sum if tally.net is None else tally.net + net_sum
-            tally.tax_basis = (
-                tax_sum if tally.tax_basis is None else tally.tax_basis + tax_sum
-            )
+            tally.tax = tax_sum if tally.tax is None else tally.tax + tax_sum
     return tallies
 
 
@@ -349,7 +356,9 @@ async def update_purchase_order(
         if data.partner_id is not None:
             partner = await core_api.partners.get_async(db, org_id, data.partner_id)
             if partner is None:
-                raise ServiceRejectionError('partner_not_found')
+                raise ServiceRejectionError(
+                    'partner_not_found', sentence_key='partner_not_found_supplier'
+                )
         po.partner_id = data.partner_id
     if data.scheduled_date is not None and data.scheduled_date != po.scheduled_date:
         po.scheduled_date = data.scheduled_date
@@ -402,6 +411,9 @@ async def update_purchase_order(
         # validate replacement line template_ids belong to org
         await _validate_line_templates(db, org_id, data.lines)
         await _validate_source_rules(db, org_id, data.lines)
+        await ensure_references_visible(
+            db, org_id, uom_ids=[line.uom_id for line in data.lines]
+        )
 
         lines: list[PurchaseOrderLine] = []
         for i, line_data in enumerate(data.lines, 1):

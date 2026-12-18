@@ -19,12 +19,14 @@ from app._lifespan import _register_background_jobs
 from app.config import settings
 from app.models.email_job import EmailJob
 from app.models.event_outbox import EventOutbox
+from app.models.idempotency_key import IdempotencyKey
 from app.models.item_import_job import ItemImportJob
 from app.models.notification import Notification
 from app.models.user import User
 from app.services import table_retention
 from app.services._org_membership import INVITE_RETENTION, INVITE_TTL
 from app.services.table_retention import (
+    purge_expired_idempotency_keys,
     purge_finished_email_jobs,
     purge_old_import_jobs,
     purge_old_notifications,
@@ -219,6 +221,39 @@ class TestAFinishedImportIsKeptForAWeek:
 
     def test_the_daily_run_trims_the_table(self) -> None:
         assert ('item_import_jobs', purge_old_import_jobs) in table_retention._PURGES
+
+
+class TestAnIdempotencyKeyIsKeptForADay:
+    async def test_an_answer_goes_once_its_key_expired(
+        self, real_async_db_session: AsyncSession, async_test_user: User
+    ) -> None:
+        db = real_async_db_session
+
+        def _answer(written_ago: timedelta) -> IdempotencyKey:
+            return IdempotencyKey(
+                id=uuid.uuid4(),
+                organization_id=async_test_user.organization_id,
+                key=uuid.uuid4().hex,
+                fingerprint='0' * 64,
+                status_code=200,
+                response_body={},
+                created_at=datetime.now(UTC) - written_ago,
+            )
+
+        expired = _answer(timedelta(hours=25))
+        fresh = _answer(timedelta(hours=23))
+        db.add_all([expired, fresh])
+        await db.commit()
+
+        assert await purge_expired_idempotency_keys(db) == 1
+
+        assert await _ids(db, IdempotencyKey) == {fresh.id}
+
+    def test_the_daily_run_trims_the_table(self) -> None:
+        assert (
+            'idempotency_keys',
+            purge_expired_idempotency_keys,
+        ) in table_retention._PURGES
 
 
 class TestTheRun:

@@ -1,13 +1,7 @@
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowDownToLine,
-  ChevronDown,
-  FileText,
-  Gauge,
-  Tags,
-} from "lucide-react";
+import { ArrowDownToLine, FileText, Gauge, Tags } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { Disclosure } from "@/modules/shared/components/Disclosure";
 import type { useDocumentProfileDraft } from "@/modules/warehouse/hooks/useDocumentProfileDraft";
 import { ApprovalWorkflowSettings } from "./ApprovalWorkflowSettings";
 import { DocumentFormatSettings } from "./DocumentFormatSettings";
@@ -92,34 +86,6 @@ export function PrintoutsPanel() {
   );
 }
 
-/** What a closed `<details>` hides: settings that are written once. */
-function AdvancedDisclosure({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint: string;
-  children: ReactNode;
-}) {
-  return (
-    <details className="group rounded-xl border border-border">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 [&::-webkit-details-marker]:hidden">
-        <span className="flex flex-col gap-0.5">
-          <span className={titleClasses}>{title}</span>
-          <span className="text-xs text-on-secondary">{hint}</span>
-        </span>
-        <ChevronDown
-          size={18}
-          aria-hidden="true"
-          className="shrink-0 text-on-muted transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <div className="space-y-6 border-t border-border p-4">{children}</div>
-    </details>
-  );
-}
-
 /** Value and tax, the partner's tax ID, and — set apart — the number format. */
 export function NumberingPanel({ d }: { d: ProfileDraftState }) {
   const { t } = useTranslation("warehouse");
@@ -164,7 +130,7 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
         titleClassName={titleClasses}
         descriptionClassName={descriptionClasses}
       />
-      <AdvancedDisclosure
+      <Disclosure
         title={t("configuration.advanced.title")}
         hint={t("configuration.advanced.hint")}
       >
@@ -190,7 +156,7 @@ export function NumberingPanel({ d }: { d: ProfileDraftState }) {
           onTypeLabelSCRAPChange={d.setTypeLabelSCRAP}
           onTypeLabelADJChange={d.setTypeLabelADJ}
         />
-      </AdvancedDisclosure>
+      </Disclosure>
     </>
   );
 }

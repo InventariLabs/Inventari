@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AddFromRecipesModal from "./AddFromRecipesModal";
 import { toast } from "sonner";
@@ -13,12 +13,14 @@ vi.mock("../api/shopping-lists", () => ({
   shoppingListsApi: { addFromRecipes: vi.fn() },
 }));
 
-const recipesRead = vi.hoisted(() => ({ failed: false, refetch: vi.fn() }));
+const recipesRead = vi.hoisted(() => ({
+  failed: false,
+  items: [{ id: "recipe-1", name: "Pancakes", tags: [] }],
+  refetch: vi.fn(),
+}));
 vi.mock("../hooks/useShoppingLists", () => ({
   useRecipeOptions: () => ({
-    data: recipesRead.failed
-      ? undefined
-      : { items: [{ id: "recipe-1", name: "Pancakes", tags: [] }] },
+    data: recipesRead.failed ? undefined : { items: recipesRead.items },
     isLoading: false,
     isError: recipesRead.failed,
     refetch: recipesRead.refetch,
@@ -38,6 +40,7 @@ describe("AddFromRecipesModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     recipesRead.failed = false;
+    recipesRead.items = [{ id: "recipe-1", name: "Pancakes", tags: [] }];
   });
 
   it("offers a retry instead of saying there are no recipes when the list failed", async () => {
@@ -147,6 +150,53 @@ describe("AddFromRecipesModal", () => {
       expect(toast.success).toHaveBeenCalledWith("Added 1 ingredient"),
     );
     expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("says there are no recipes yet, not that a search found none", async () => {
+    recipesRead.items = [];
+    render(
+      <AddFromRecipesModal
+        listId="list-1"
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("No recipes yet")).toBeInTheDocument();
+    expect(screen.queryByText("No recipes found")).not.toBeInTheDocument();
+  });
+
+  it("says a search matched nothing when one was typed", async () => {
+    recipesRead.items = [];
+    render(
+      <AddFromRecipesModal
+        listId="list-1"
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByRole("textbox", { name: /search recipes/i }), {
+      target: { value: "soup" },
+    });
+
+    expect(
+      screen.getByText("No recipes match your search"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not print a zero into the add button", () => {
+    recipesRead.items = [];
+    render(
+      <AddFromRecipesModal
+        listId="list-1"
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /^add$/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Add 0 recipes/i)).not.toBeInTheDocument();
   });
 
   it("stays quiet about overlap when nothing else holds the goods", async () => {

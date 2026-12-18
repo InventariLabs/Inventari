@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18next from "i18next";
 import {
   formatMoney,
+  formatUnitPrice,
   currencySymbol,
   decimalsAllowedBy,
   formatQuantity,
@@ -16,6 +17,41 @@ import {
   zonedWallTimeToInstant,
   instantToZonedWall,
 } from "../formatters";
+
+describe("formatUnitPrice — the price of one unit, below a grosz or cent", () => {
+  it("shows a price per gram to the places it has, up to six", () => {
+    expect(formatUnitPrice("0.125", "PLN", "pl-PL")).toMatch(/^0,125\s*zł$/);
+    expect(formatUnitPrice("0.0040", "PLN", "pl-PL")).toMatch(/^0,004\s*zł$/);
+    expect(formatUnitPrice("0.00699", "PLN", "pl-PL")).toMatch(
+      /^0,00699\s*zł$/,
+    );
+    expect(formatUnitPrice("0.1234567", "EUR", "en-US")).toBe("€0.123457");
+  });
+
+  it("shows a whole price as money, with the currency's own places", () => {
+    expect(formatUnitPrice("4.0000", "PLN", "pl-PL")).toMatch(/^4,00\s*zł$/);
+    expect(formatUnitPrice(4, "JPY", "en-US")).toBe("¥4");
+  });
+
+  it("keeps money at the currency's places once it is a whole unit", () => {
+    // A kilogram costed at 29.233945 is 29.23 zł, not six digits of a
+    // fraction nobody pays; a rate below one still keeps what it needs.
+    expect(formatUnitPrice("29.233945", "PLN", "pl-PL")).toMatch(
+      /^29,23\s*zł$/,
+    );
+    expect(formatUnitPrice("8.9907", "PLN", "pl-PL")).toMatch(/^8,99\s*zł$/);
+    expect(formatUnitPrice("0.0075", "PLN", "pl-PL")).toMatch(/^0,0075\s*zł$/);
+  });
+
+  it("marks a price whose currency is unknown, as formatMoney does", () => {
+    expect(formatUnitPrice("0.125", undefined, "en-US")).toBe("0.125 ?");
+  });
+
+  it("returns em-dash for a missing amount", () => {
+    expect(formatUnitPrice(null, "PLN", "pl-PL")).toBe("\u2014");
+    expect(formatUnitPrice("", "PLN", "pl-PL")).toBe("\u2014");
+  });
+});
 
 describe("formatMoney — locale-aware currency", () => {
   it("returns em-dash for null/empty/non-finite amounts", () => {

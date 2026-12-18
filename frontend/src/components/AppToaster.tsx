@@ -30,8 +30,17 @@ export default function AppToaster() {
     <Toaster
       position="top-right"
       style={{ top: 72 }}
+      // Sonner sets its own system font stack on the toaster; the app's
+      // typeface comes from `font-sans`, and the important modifier outranks
+      // the stylesheet sonner injects at runtime.
+      className="!font-sans"
       closeButton
-      toastOptions={{ closeButtonAriaLabel: t("a11y.closeToast") }}
+      // An action with a long label drops under the message instead of
+      // squeezing it into a narrow column.
+      toastOptions={{
+        closeButtonAriaLabel: t("a11y.closeToast"),
+        classNames: { toast: "!flex-wrap", content: "!flex-[1_1_12rem]" },
+      }}
       containerAriaLabel={t("a11y.toastsRegion")}
       duration={SUCCESS_TOAST_DURATION_MS}
     />

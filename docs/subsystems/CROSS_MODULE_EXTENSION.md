@@ -232,6 +232,9 @@ moment from which finished work is wanted — and returns `(tasks, total)`, task
 `state` (`todo`, `in_progress` or `done`), the `due_date`, and either the structured
 fields a built-in sentence is made of or your own `sentence` with the
 `action_label` and `action_href` (an in-app path) of the one next action.
+Where a task names a location in `place`, send its id as `place_id` too: the
+screens then print the location's full path, which tells same-named shelves
+apart.
 
 **Rules:**
 - The state is read from your records on every request, so it follows their own
@@ -291,7 +294,10 @@ own transaction: with `stage='confirm'` once a draft has drawn its number
 (`document.number`) and before its stock is reserved, and with `stage='post'` before its stock moves, when each
 line's `done_quantity` says what is being posted. Every door goes through
 both: the one-step post ("Receive into stock", "Issue", "Transfer"), confirm,
-complete, and an approval that completes a document.
+complete, and an approval that completes a document. The `stage='confirm'`
+question is asked once more when a module changes the lines of a confirmed
+document it created (`warehouse_api.change_document_lines_async`), so the
+changed document is weighed again before it posts.
 
 **What `document.type` can be.** The code the warehouse stores on the
 document, one of these (the older spellings PZ, WZ, MM, PW and RW are folded
@@ -532,10 +538,14 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
   transaction, so you may catch `DocumentChangeRefusedError` and go on; its
   message is for your screen, `reason` the word to branch on, and `line_id`
   the document line it is about. A rule every document keeps (a line
-  naming a product the organization does not have) refuses the call the
-  same way, as `invalid`.
-- **Not a confirmation.** The pre-post checks are not asked again when a
-  document changes; they see it as it then stands when it is posted.
+  naming a product the organization does not have, or a month the warehouse
+  has closed) refuses the call the same way, as `invalid`.
+- **Not a confirmation.** A change is not a confirmation, but the document
+  it leaves is the one that will post: the confirmation's pre-post checks
+  are asked again once the change is written. A module that holds the
+  document parks it in `PENDING_APPROVAL` again, so a dispatch raised past
+  an approval threshold waits for a new sign-off instead of posting under
+  the old one; a check that refuses refuses the change.
 - **The journal.** Each change and each cancellation is in the document's
   journal with your module and the user you pass.
 - **The rest of a line.** A line `register_line_remainder_owner`'s claim
@@ -552,7 +562,7 @@ warehouse_api.register_line_remainder_owner(MODULE, owns_its_rest)
 | Need | Pattern | Example |
 |------|---------|---------|
 | Read/write Items, Locations, Stock, Partners | **CoreAPI** | `core_api.items.get_async(...)` |
-| React to "item was used up" (side effect) | **EventBus** | `context.subscribe(SystemEvent.ITEM_USED, handler)` in `on_startup` |
+| React to stock being taken (side effect) | **EventBus** | `context.subscribe(SystemEvent.ITEM_USED, handler)` in `on_startup` |
 | Validate/block an operation before commit | **Interceptor** | Register in `InterceptorPipeline` |
 | Attach approval state to any record | **Sidecar** (polymorphic) | `await approvals_api.request_approval(...)` |
 | Add custom fields to an Item | **meta_data JSONB** | `meta_data['equipment']['serial']` |

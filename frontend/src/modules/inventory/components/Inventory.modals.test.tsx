@@ -92,6 +92,7 @@ function makeItem(overrides: Partial<Item> = {}): Item {
     deletion_reason: null,
     created_at: "2024-01-01",
     updated_at: "2024-01-01",
+    version: 1,
     min_quantity: null,
     ...overrides,
   };

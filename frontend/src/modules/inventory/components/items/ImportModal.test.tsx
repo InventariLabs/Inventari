@@ -109,7 +109,9 @@ describe("ImportModal (products)", () => {
     mutateAsync.mockResolvedValue(imported);
     await reachMappingStep();
 
-    expect(screen.getByText("Purchase price per unit")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Purchase price per unit (PLN)"),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
     expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
     expect(mutateAsync).toHaveBeenLastCalledWith(
@@ -117,6 +119,50 @@ describe("ImportModal (products)", () => {
         mapping: expect.objectContaining({ purchase_price: PRICE_HEADER }),
       }),
     );
+  });
+
+  it("offers a freeze date only where something asks for it", async () => {
+    analyzeImport.mockResolvedValue(priceSheet);
+    await reachMappingStep();
+    expect(screen.queryByText("Freeze date")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["a location asks for it", ["freeze_date"], ["Name", "Quantity"]],
+    ["the file has such a column", [], ["Name", "Freeze date"]],
+  ])("offers a freeze date when %s", async (_why, keys, headers) => {
+    storages.list = [
+      makeStorageSummary({
+        id: "chest",
+        field_definitions: keys.map((key) =>
+          makeLocationField(key, { type: "date", is_system: true }),
+        ),
+      }),
+    ];
+    analyzeImport.mockResolvedValue({ ...priceSheet, headers });
+    await reachMappingStep();
+    expect(screen.getAllByText("Freeze date").length).toBeGreaterThan(0);
+  });
+
+  it("names the organization's currency over the previewed prices", async () => {
+    // The cells are shown as the file writes them, so the column says what
+    // currency the amounts are stored in.
+    analyzeImport.mockResolvedValue({
+      ...priceSheet,
+      preview_rows: [{ Name: "Flour", Quantity: 1, [PRICE_HEADER]: "2,50" }],
+      preview_rows_as_written: [
+        { Name: "Flour", Quantity: "1", [PRICE_HEADER]: "2,50" },
+      ],
+      total_rows: 1,
+    });
+    await reachMappingStep();
+
+    expect(
+      await screen.findByRole("columnheader", {
+        name: "Purchase price per unit (PLN)",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "2,50" })).toBeInTheDocument();
   });
 
   it("says the location fields could not be read, with a retry, instead of leaving their columns out unannounced", async () => {
@@ -143,7 +189,65 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
-  it("neither offers nor sends the price where the inventory value is not shown", async () => {
+  it.each([
+    ["itself", { context_schema: ["price"] }],
+    [
+      "from a level above",
+      {
+        context_schema: ["notes"],
+        inherited_context_schema: [
+          { key: "price", from_id: "rack", from_name: "Rack" },
+        ],
+      },
+    ],
+  ])(
+    "offers and sends the price with the inventory value off where a location with no fields of its own tracks it %s",
+    async (_how, tracked) => {
+      inventoryValue.shown = false;
+      storages.list = [makeStorageSummary({ id: "pantry", ...tracked })];
+      analyzeImport.mockResolvedValue(priceSheet);
+      mutateAsync.mockResolvedValue(imported);
+      await reachMappingStep();
+
+      expect(
+        await screen.findByText("Purchase price per unit (PLN)"),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
+      expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
+      expect(mutateAsync).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          mapping: expect.objectContaining({ purchase_price: PRICE_HEADER }),
+        }),
+      );
+    },
+  );
+
+  it("does not run, and offers a retry, while it cannot tell whether a location tracks the price", async () => {
+    inventoryValue.shown = false;
+    analyzeImport.mockResolvedValue(priceSheet);
+    server.use(
+      http.get("/api/v1/locations", ({ request }) =>
+        new URL(request.url).searchParams.get("tracks_price")
+          ? HttpResponse.json({ detail: "down" }, { status: 500 })
+          : HttpResponse.json(onePage([])),
+      ),
+    );
+    render(<ImportModal onClose={vi.fn()} />);
+    fireEvent.change(
+      document.getElementById("import-file") as HTMLInputElement,
+      { target: { files: [new File(["x"], "stock.csv")] } },
+    );
+    await screen.findByText(/File analyzed/);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "An error occurred",
+    );
+    expect(
+      screen.getByRole("button", { name: /Process Import/ }),
+    ).toBeDisabled();
+  });
+
+  it("neither offers nor sends the price where the inventory value is off and no location tracks it", async () => {
     // The column is suggested from the header on its own, so hiding the
     // row alone would still have imported the price behind the reader's back.
     inventoryValue.shown = false;
@@ -152,7 +256,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(
-      screen.queryByText("Purchase price per unit"),
+      screen.queryByText(/Purchase price per unit( \(|$)/),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Process Import/ }));
     expect(await screen.findByText("Added 1 product.")).toBeInTheDocument();
@@ -188,6 +292,30 @@ describe("ImportModal (products)", () => {
     expect(
       screen.getByText(/Every row is added, so stock already here grows/),
     ).toBeInTheDocument();
+  });
+
+  it("marks the quantity it cannot read before the import runs", async () => {
+    analyzeImport.mockResolvedValue({
+      headers: ["name", "quantity"],
+      preview_rows: [
+        { name: "Flour", quantity: "2" },
+        { name: "Rice", quantity: "dwa" },
+      ],
+      preview_rows_as_written: [
+        { name: "Flour", quantity: "2" },
+        { name: "Rice", quantity: "dwa" },
+      ],
+      total_rows: 2,
+      filled_counts: {},
+      // The names are no numbers either; only a number field is marked.
+      preview_not_numbers: { name: [0, 1], quantity: [1] },
+    });
+    await reachMappingStep();
+
+    const cell = screen.getByRole("cell", { name: /dwa/ });
+    expect(cell).toHaveTextContent("not a number");
+    expect(screen.getAllByText("not a number")).toHaveLength(1);
+    expect(mutateAsync).not.toHaveBeenCalled();
   });
 
   describe("the move from Grocy's database file", () => {
@@ -900,7 +1028,7 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(await screen.findByRole("note")).toHaveTextContent(
-      "Loan stock rows cannot be imported from a file",
+      "“Loan stock” rows cannot be imported from a file",
     );
     expect(screen.getByRole("note")).toHaveTextContent("Replacement Value");
   });

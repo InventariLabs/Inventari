@@ -50,6 +50,13 @@
         {% endif %}
       </tr>
       {% endfor %}
+      {% if show_value and work_in_progress_value %}
+      <tr class="work-in-progress">
+        <td>{{ labels.work_in_progress }}</td>
+        <td class="num"></td>
+        <td class="num">{{ work_in_progress_value | format_decimal }}</td>
+      </tr>
+      {% endif %}
       {% if show_value and total_value is not none %}
       <tr class="total">
         <td>{{ labels.total }}</td>
@@ -67,7 +74,7 @@
   <p class="note">
     {{ labels.complete_from }}: {{ complete_from_text }}
     {% if show_value %}
-    {% if value_source is none %} · {{ labels.no_value_source }}{% endif %}
+    {% if value_source is none %}{% if excluded_currencies %} · {{ labels.former_currency }}: {{ excluded_currencies }} ({{ currency }}){% else %} · {{ labels.no_value_source }}{% endif %}{% endif %}
     {% if unpriced_rows %} · {{ labels.unpriced }}: {{ unpriced_rows }}{% endif %}
     {% if excluded_currency_rows %} · {{ labels.excluded }}: {{ excluded_currency_rows }}{% endif %}
     {% endif %}

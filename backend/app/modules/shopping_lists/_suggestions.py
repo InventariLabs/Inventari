@@ -94,7 +94,7 @@ async def get_suggestions_for_organization(
     include_low_stock: bool = True,
     include_frequent: bool = True,
     include_expiring: bool = True,
-) -> list[ShoppingSuggestion]:
+) -> tuple[list[ShoppingSuggestion], int]:
     """What the app would propose buying, without a list to propose it onto.
 
     The list was never needed to answer this. It was used for one thing —
@@ -106,6 +106,10 @@ async def get_suggestions_for_organization(
     Where an active list exists its rows are still subtracted: proposing
     what somebody has already written down is noise. Where none exists
     there is nothing to subtract, and still nothing to create.
+
+    The second half of the answer is how many proposals the active list
+    already holds: an empty list of proposals over a list that holds them
+    all needs that number to say so, rather than guess at another reason.
     """
     active = await db.scalars(
         select(ShoppingList)
@@ -137,4 +141,5 @@ async def get_suggestions_for_organization(
         include_frequent=include_frequent,
         include_expiring=include_expiring,
     )
-    return filter_duplicate_suggestions(suggestions, existing_items_data)
+    unique = filter_duplicate_suggestions(suggestions, existing_items_data)
+    return unique, len(suggestions) - len(unique)

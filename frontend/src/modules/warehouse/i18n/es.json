@@ -2,10 +2,10 @@
   "title": "Documentos",
   "launcher": {
     "title": "Almacén",
-    "description": "Con la cámara del teléfono o un escáner: recibe, entrega, mueve y cuenta existencias; los documentos numerados se crean en segundo plano, con reglas de ubicación."
+    "description": "Con la cámara del teléfono recibe, entrega, mueve y cuenta existencias"
   },
   "subtitle": "Recepción, despacho, transferencias y registro",
-  "searchPlaceholder": "Buscar por número, referencia, socio…",
+  "searchPlaceholder": "Número, referencia, socio…",
   "filters": {
     "discrepancyCode": "Código de discrepancia",
     "allDiscrepancyCodes": "Todos los códigos de discrepancia",
@@ -55,6 +55,8 @@
   },
   "fields": {
     "partner": "Socio",
+    "customer": "Cliente",
+    "supplier": "Proveedor",
     "sourceLocation": "Ubicación origen",
     "targetLocation": "Ubicación destino",
     "notes": "Notas",
@@ -75,7 +77,8 @@
     "lines": "Líneas",
     "linesCount_one": "{{count}} línea",
     "linesCount_other": "{{count}} líneas",
-    "reversedBy": "Revertido por"
+    "reversedBy": "Revertido por",
+    "location": "Ubicación"
   },
   "lines": {
     "item": "Artículo",
@@ -113,24 +116,30 @@
     "discardConfirm": "Descartar",
     "discardCancel": "Seguir editando",
     "documentSectionEyebrow": "Configuración del documento",
-    "documentSectionHint": "Defina el flujo de trabajo, socio, ubicaciones y detalles de programación antes de agregar líneas.",
-    "linesSectionEyebrow": "Espacio de trabajo de líneas",
+    "documentSectionHint": "Complete los datos del documento y luego agregue sus líneas.",
+    "linesSectionEyebrow": "Mercancías del documento",
     "linesSectionHint": "Agregue, escanee y refine las líneas del documento en un espacio de trabajo enfocado.",
     "selectPartner": "Seleccionar socio (opcional)",
     "selectPartnerRequired": "Seleccionar socio",
+    "selectCustomer": "Seleccionar cliente (opcional)",
+    "selectCustomerRequired": "Seleccionar cliente",
+    "selectSupplier": "Seleccionar proveedor (opcional)",
+    "selectSupplierRequired": "Seleccionar proveedor",
     "searchPartner": "Buscar socio…",
     "noPartnersFound": "No se encontraron socios",
-    "noSuppliersFound": "No se encontraron proveedores — este campo solo lista socios que pueden suministrar mercancía.",
-    "noCustomersFound": "No se encontraron clientes — este campo solo lista socios a los que puedes enviar.",
+    "noSuppliersFound": "No se encontraron proveedores — este campo solo lista proveedores que pueden suministrar mercancía.",
+    "noCustomersFound": "No se encontraron clientes — este campo solo lista clientes a los que puedes enviar.",
     "searchLocation": "Buscar ubicación…",
     "productSearchFailed": "La búsqueda de productos falló",
     "noLocationsFound": "No se encontraron ubicaciones",
     "noLocationsAllClaimed": "Todas las ubicaciones pertenecen a un módulo, así que no se ofrece ninguna aquí. Activa «Mostrar datos de módulos» en Configuración o añade una ubicación sin módulo.",
     "noOfferableLocations": "Aquí no hay ninguna ubicación que pueda contener stock: añade una primero.",
     "openModuleDataSettings": "Abrir ajustes",
-    "createNewPartner": "+ Crear nuevo socio",
-    "enablePartnersNotice": "Activa el módulo Partners para asignar un proveedor o cliente.",
-    "enablePartnersLink": "Activar Partners",
+    "createNewPartner": "Crear nuevo socio",
+    "createNewCustomer": "Crear nuevo cliente",
+    "createNewSupplier": "Crear nuevo proveedor",
+    "enablePartnersNotice": "Activa el módulo Socios para asignar un proveedor o cliente.",
+    "enablePartnersLink": "Activar Socios",
     "selectSource": "Seleccionar ubicación origen",
     "selectTarget": "Seleccionar ubicación destino",
     "notesPlaceholder": "Agregar notas u observaciones…",
@@ -154,7 +163,8 @@
       "status": "Estado",
       "partner": "Socio",
       "createdAt": "Creado el",
-      "total": "Total"
+      "total": "Total",
+      "currency": "Moneda"
     },
     "deleteSuccess_one": "1 borrador eliminado",
     "deleteSuccess_other": "{{count}} borradores eliminados",
@@ -194,7 +204,8 @@
     "cancel": "Cancelar",
     "cancelDocument": "Cancelar documento",
     "cancelNeedsManager": "Cancelar un documento confirmado libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
-    "deleteNeedsManager": "Solo alguien que gestione documentos puede eliminar este borrador: pídeselo si es un error. Mientras no se aplique, no cambia el stock.",
+    "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar un documento confirmado: pídele ayuda.",
+    "deleteNeedsManager": "Solo la persona que escribió este borrador o quien gestiona los documentos puede eliminarlo; pídeselo si es un error. Mientras no lo apliques, no cambia el stock.",
     "delete": "Eliminar",
     "edit": "Editar",
     "view": "Ver",
@@ -213,6 +224,8 @@
     "approvalPendingHint": "Esperando aprobación — la ejecución está bloqueada hasta que se resuelva la solicitud.",
     "approvalRequiredHint": "Se requiere aprobación y no hay ninguna solicitud abierta — solicita primero la aprobación.",
     "approvalNoWorkflowHint": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla. Pida a su administrador que lo configure.",
+    "approvalNoWorkflowAdminHint": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla. Cree un flujo de aprobación para documentos.",
+    "createApprovalWorkflow": "Crear flujo",
     "postNowReceive": "Recibir existencias",
     "postNowIssue": "Emitir existencias",
     "postNowMove": "Mover existencias",
@@ -245,6 +258,7 @@
     "confirmMessageApproval": "Confirmar enviará este documento a la cola de aprobaciones. ¿Continuar?",
     "confirmMessageConditional": "Esto marcará el documento como listo para la ejecución de almacén, salvo que el umbral de aprobación de tu organización lo envíe primero a la cola de aprobaciones. ¿Continuar?",
     "confirmMessageNoWorkflow": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla, así que su confirmación será rechazada. Pida a su administrador que lo configure.",
+    "confirmMessageNoWorkflowAdmin": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla, así que su confirmación será rechazada. Cree primero un flujo de aprobación para documentos.",
     "requestApprovalMessage": "Solicitarla devuelve el documento a la espera de aprobación, donde permanece hasta que alguien la conceda.",
     "confirmMessageDeadEndNamed": "Este documento requiere aprobación, pero nadie podría resolverla: la etapa «{{stage}}» nombra aprobadores que no pueden ver las aprobaciones. Confirmar lo envía igualmente allí, y espera hasta que se retire la solicitud o esas personas reciban acceso. ¿Continuar?",
     "confirmMessageDeadEndNoApprover": "Este documento requiere aprobación, pero nadie podría resolverla: la etapa «{{stage}}» está abierta a quien tenga el permiso de aprobar, y nadie en esta organización lo tiene. Confirmar lo envía igualmente allí, y espera hasta que se retire la solicitud o alguien reciba el permiso. ¿Continuar?",
@@ -264,6 +278,8 @@
     "postNowMessageConditional": "Se confirmará el documento y se registrará ahora su movimiento de stock, salvo que el umbral de aprobación de tu organización lo envíe primero a la cola de aprobaciones. ¿Continuar?",
     "undoTitle": "¿Deshacer este documento?",
     "undoMessage": "Se escribirá una corrección de reversión, el stock volverá y ambos documentos quedarán en el historial. ¿Continuar?",
+    "undoReceiveMessage": "Se escribirá una corrección de reversión que vuelve a sacar del stock la mercancía recibida, y ambos documentos quedarán en el historial. ¿Continuar?",
+    "undoMoveMessage": "Se escribirá una corrección de reversión que devuelve la mercancía al lugar de donde salió, y ambos documentos quedarán en el historial. ¿Continuar?",
     "undoConfirm": "Deshacer",
     "undoKeep": "Mantener documento"
   },
@@ -272,7 +288,7 @@
     "fileTab": "Subir archivo",
     "pasteTab": "Pegar del portapapeles",
     "dropFile": "Suelte un archivo CSV o XLSX aquí, o haga clic para explorar",
-    "pastePlaceholder": "nombre\tcantidad\tcódigo\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
+    "pastePlaceholder": "nombre\tcantidad\tcódigo de barras\nArtículo A\t10\t123456789\nArtículo B\t5\t987654321",
     "pasteHint": "Pegue celdas directamente desde Excel o Google Sheets. El delimitador (tabulación, coma, punto y coma) se detecta automáticamente.",
     "parse": "Analizar",
     "parsing": "Analizando…",
@@ -287,6 +303,8 @@
     "template": "Plantilla",
     "linesImported_one": "{{count}} línea importada",
     "linesImported_other": "{{count}} líneas importadas",
+    "moreMatched_one": "y {{count}} más",
+    "moreMatched_other": "y {{count}} más",
     "matched_one": "{{count}} coincidente",
     "matched_other": "{{count}} coincidentes",
     "unmatched_one": "{{count}} no coincidente",
@@ -334,6 +352,7 @@
     "step1": {
       "title": "Cree su primer documento",
       "description": "Comience con una recepción ({{code}}) para registrar mercancías entrantes de un socio.",
+      "descriptionWithoutCode": "Comience con una recepción para registrar mercancías entrantes de un socio.",
       "cta": "Crear su primer documento"
     },
     "step2": {
@@ -347,11 +366,14 @@
   },
   "errors": {
     "partnerRequired": "El socio es obligatorio para este tipo de documento",
+    "customerRequired": "El cliente es obligatorio para este tipo de documento",
+    "supplierRequired": "El proveedor es obligatorio para este tipo de documento",
     "sourceLocationRequired": "La ubicación origen es obligatoria para este tipo de documento",
     "targetLocationRequired": "La ubicación destino es obligatoria para este tipo de documento",
     "lineNameRequired": "Cada línea manual requiere un nombre de artículo",
     "itemIdRequiredForDispatch": "Esta línea debe indicar el stock del que sale: elígelo en la ubicación de origen",
     "createFailed": "Error al crear documento",
+    "changedMeanwhile": "Otra persona guardó este documento mientras lo editabas. Actualiza para abrir lo que guardó; lo que escribiste en este formulario no se guarda.",
     "updateFailed": "Error al actualizar documento",
     "confirmFailed": "Error al confirmar documento",
     "completeFailed": "Error al completar documento",
@@ -364,6 +386,7 @@
     "lineQuantityPositive": "La cantidad debe ser mayor que 0",
     "loadDocumentsFailed": "No se pudieron cargar los documentos",
     "loadDocumentFailed": "No se pudo cargar este documento",
+    "staleDocument": "No se pudo actualizar este documento. Los datos mostrados pueden estar desactualizados.",
     "loadApprovalsFailed": "No se pudo cargar la cola de aprobaciones",
     "loadPeriodsFailed": "No se pudieron cargar los periodos",
     "loadPutawayRulesFailed": "No se pudieron cargar las reglas de almacenamiento",
@@ -376,7 +399,8 @@
     "postNowFailed": "Error al registrar el documento",
     "postConnectionLost": "Se cortó la conexión antes de que el servidor respondiera. Su lista se conserva: vuelva a pulsar el botón. Si la primera pulsación sí llegó, no se registrará dos veces.",
     "lineNeedsProduct": "Elija un producto de la lista o añada este nombre como producto nuevo",
-    "undoFailed": "No se pudo deshacer el documento"
+    "undoFailed": "No se pudo deshacer el documento",
+    "lineShort": "No hay suficiente en stock"
   },
   "toast": {
     "created": "Documento creado",
@@ -424,6 +448,7 @@
     "documents": "Documentos",
     "approvalsQueue": "Para aprobar",
     "scan": "Escanear doc.",
+    "scanShort": "Documento",
     "history": "Historial",
     "start": "Inicio",
     "board": "Tablero",
@@ -491,7 +516,7 @@
     "torchOn": "Linterna encendida",
     "torchOff": "Linterna apagada",
     "title": "Escanear documento",
-    "placeholder": "Número de documento o código escaneado…",
+    "placeholder": "Nº de documento o código…",
     "search": "Buscar",
     "emptyTitle": "Encontrar un documento",
     "emptyHint": "Toque el botón de cámara para escanear un código de barras, o escriba el número de documento abajo.",
@@ -499,10 +524,10 @@
     "noCameraHint": "Este dispositivo no tiene cámara o el acceso a la cámara está bloqueado. Escriba el número de documento abajo para buscarlo manualmente.",
     "notFound": "Código no reconocido",
     "notFoundDesc": "Este código no corresponde a ningún documento, producto, etiqueta ni ubicación de esta organización.",
-    "scanning": "Escaneando…",
     "aimText": "Apunte al código de barras o QR del documento",
     "toggleTorch": "Alternar linterna",
-    "numberHint": "Un número de documento como {{example}}, o cualquier código impreso: averiguamos qué es."
+    "numberHint": "Un número de documento como {{example}}, o cualquier código impreso: averiguamos qué es.",
+    "stopCamera": "Detener la cámara"
   },
   "detail": {
     "statusProgress": "Progreso del estado",
@@ -514,7 +539,9 @@
     "notFound": "Documento no encontrado",
     "linesCount": "{{count}} líneas",
     "executionSummary": "Hecho {{done}} / Planificado {{expected}}",
+    "executionSummaryShortOnLot": "Hecho {{done}} / Planificado {{expected}} · faltante en este lote: {{short}}",
     "executionSummaryPerUnit": "Hecho: {{progress}}",
+    "valuePlanned": "Valor planificado",
     "correctionSummary": "Corrección: +{{added}} / −{{removed}}",
     "correctionAddsToStock": "entra en el stock",
     "correctionTakesFromStock": "sale del stock",
@@ -544,6 +571,7 @@
     "heldQuantitySummary": "En cuarentena: {{quantity}} {{unit}}",
     "landedElsewhere": "Ubicado en {{location}}",
     "takenFrom": "Se retira de {{location}}",
+    "lineLocation": "Ubicación: {{location}}",
     "plannedByRule": "→ {{location}} · regla: {{rule}}",
     "plannedBySerial": "→ {{location}} · número de serie",
     "plannedByLine": "→ {{location}} · indicado en la línea",
@@ -559,7 +587,7 @@
       "quarantine": "Una regla coincidente apunta a la ubicación de cuarentena ({{rule}}) — no aplicada; la línea irá a {{location}}"
     },
     "lineTargetLabel": "Destino de la línea",
-    "lineTargetFollowPlan": "Según el plan (regla / documento)",
+    "lineTargetFollowPlan": "Según el plan",
     "lineTargetCurrent": "actual",
     "lineTargetPlanned": "planificada",
     "ruleMatchKeys": {
@@ -630,18 +658,22 @@
     "summaryRemaining_other": "{{count}} líneas aún necesitan atención. Excepciones: {{exceptions}}.",
     "executionSummaryDetailed": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{doneUnits}}/{{plannedUnits}}",
     "executionSummaryDetailedPerUnit": "Líneas {{doneLines}}/{{totalLines}} · Cantidad {{progress}}",
+    "executionSummaryLines": "Líneas {{doneLines}}/{{totalLines}}",
     "backToList": "Volver a la lista",
-    "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde"
+    "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
+    "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
   },
   "value": {
-    "unpricedLines": "Las líneas sin precio no entran en estos totales y esas existencias no tienen coste registrado.",
+    "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
     "totalsTitle": "Totales del documento",
+    "totalsTitlePlanned": "Totales planificados del documento",
     "totalNet": "Total neto",
     "totalTax": "Total impuestos",
     "totalGross": "Total bruto",
     "scrapCost": "Coste de la baja",
     "byRateTitle": "IVA por tipo",
-    "byRateRate": "Tipo"
+    "byRateRate": "Tipo",
+    "otherCurrency": "Los importes en {{currencies}} se quedan en la moneda anotada en el documento. No se convierten a {{currency}}, la moneda de la organización."
   },
   "profile": {
     "guardName": "La configuración del perfil de almacén",
@@ -661,6 +693,8 @@
     "taxHandlingSimplex": "Tasa única para todo el documento",
     "taxHandlingPerLine": "Tasa de impuesto por línea",
     "defaultTaxRate": "Tasa de impuesto predeterminada (%)",
+    "defaultTaxRateEmpty": "Si se deja vacío, los documentos aplican el {{rate}} %.",
+    "organizationCurrency": "Moneda de la organización ({{currency}})",
     "requirePartnerTaxId": "Exigir ID fiscal del socio",
     "requireUnitPrice": "Exigir precio unitario en cada línea",
     "partnerRequirements": "Requisitos del socio",
@@ -703,11 +737,11 @@
     "printLayoutScope": "Esta elección imprime todo documento que no tenga una plantilla de su propio tipo. Una plantilla escrita para un tipo de documento (en la pantalla Plantillas) sigue ganando para ese tipo.",
     "layoutStandard": "Diseño estándar",
     "layoutPlPz": "Diseño PL PZ",
-    "requirePartnerTaxIdHint": "Se comprueba al confirmar el documento y solo en los documentos que indican un socio. El número se guarda tal cual: no se valida el formato.",
-    "requirePartnerTaxIdFromCountryYes": "Según el país ({{country}}): se exige el ID fiscal del socio. Marque o desmarque para fijarlo en este perfil.",
-    "requirePartnerTaxIdFromCountryNo": "Según el país ({{country}}): no se exige el ID fiscal del socio. Marque o desmarque para fijarlo en este perfil.",
-    "requirePartnerTaxIdFromNoCountry": "La organización no tiene país, por lo que no se exige ID fiscal. Marque para exigirlo en este perfil.",
-    "requirePartnerTaxIdFromUnknownCountry": "Aún no se ha podido leer el país de la organización, por lo que no se sabe qué exige. Marque para exigir el ID fiscal en este perfil.",
+    "requirePartnerTaxIdHint": "Marcado, la confirmación de un documento que nombra un socio sin ID fiscal se rechaza. Según un país que lo espera, un número ausente es solo un aviso. El número se guarda tal cual: no se valida el formato.",
+    "requirePartnerTaxIdFromCountryYes": "Según el país ({{country}}): la falta de ID fiscal del socio se muestra como un aviso. Marque para rechazar documentos sin él en este perfil.",
+    "requirePartnerTaxIdFromCountryNo": "Según el país ({{country}}): no se exige el ID fiscal del socio. Marque para exigirlo en este perfil.",
+    "requirePartnerTaxIdFromNoCountry": "La organización no tiene país, por lo que no se exige ID fiscal. Marque para exigirlo en este perfil y rechazar documentos sin él.",
+    "requirePartnerTaxIdFromUnknownCountry": "Aún no se ha podido leer el país de la organización, por lo que no se sabe qué exige. Marque para exigir el ID fiscal y rechazar documentos sin él en este perfil.",
     "requirePartnerTaxIdOwn": "Fijado en este perfil, sea cual sea el país.",
     "requirePartnerTaxIdFollowCountry": "Volver a seguir el país",
     "applyPresetConfirmTitle": "¿Aplicar esta plantilla?",
@@ -729,6 +763,7 @@
     "layoutAuto": "Automático (según el país)",
     "layoutAutoRule": "Las organizaciones en Polonia imprimen el formulario polaco PZ; el resto de países, el diseño estándar. Las palabras y las fechas siguen el idioma de la impresión.",
     "issuerEmpty": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Complételos en Ajustes → Emisor de documentos.",
+    "issuerEmptyAskAdmin": "El NIF y la dirección de la organización están vacíos, así que los impresos salen sin bloque de emisor. Un administrador puede completarlos en Ajustes → Emisor de documentos.",
     "issuerEmptyLink": "Abrir ajustes"
   },
   "periods": {
@@ -742,7 +777,7 @@
     "confirmClose": "¿Cerrar este periodo?",
     "confirmCloseMessage": "Los documentos con fecha de {{month}} {{year}} ya no se podrán crear ni editar. El periodo se puede reabrir más adelante.",
     "confirmReopen": "¿Reabrir este periodo?",
-    "confirmReopenMessage": "{{month}} {{year}} volverá a aceptar documentos.",
+    "confirmReopenMessage": "El periodo de {{month}} {{year}} volverá a aceptar documentos.",
     "closeAction": "Cerrar período",
     "openDocuments_one": "{{count}} documento con fecha de {{month}} {{year}} no está terminado (borrador, pendiente de aprobación o confirmado pero sin completar). Una vez cerrado el período, ya no se podrá confirmar, completar ni modificar.",
     "openDocuments_other": "{{count}} documentos con fecha de {{month}} {{year}} no están terminados (borradores, pendientes de aprobación o confirmados pero sin completar). Una vez cerrado el período, ya no se podrán confirmar, completar ni modificar.",
@@ -772,9 +807,16 @@
     "warning": "Esto creará un nuevo documento de corrección. Los niveles de stock se ajustarán al completarse.",
     "directionReceipt": "Un cambio positivo añade mercancía al stock; uno negativo la retira.",
     "directionDispatch": "Un cambio positivo significa que se entregó más y retira la mercancía del stock; uno negativo, que se entregó menos y la devuelve al stock.",
+    "directionWriteOff": "Un cambio positivo significa que se desechó más y retira la mercancía del stock; uno negativo, que se desechó menos y la devuelve al stock.",
     "executed": "Ejecutado",
     "delta": "Cambio",
     "minDelta": "Puedes quitar como máximo {{max}}",
+    "limitByDraftCorrection": "El borrador de corrección {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
+    "limitByDraftReturn": "El borrador de devolución {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
+    "limitByDocument": "El documento {{number}} ya ocupa parte de esta línea.",
+    "limitOnShelf": "En existencias: {{quantity}}",
+    "limitHeld": "Apartado fuera del stock: {{quantity}}",
+    "limitTaken": "Parte de esta línea ya se retiró o ya no está en existencias.",
     "lineNotesPlaceholder": "Motivo de esta línea",
     "creating": "Creando…",
     "created": "Corrección {{number}} creada",
@@ -798,7 +840,8 @@
     "createButton": "Crear devolución ({{count}} líneas)",
     "createButton_one": "Crear devolución (1 línea)",
     "createButton_other": "Crear devolución ({{count}} líneas)",
-    "isReturnOf": "Devolución de"
+    "isReturnOf": "Devolución de",
+    "listed": "Devoluciones"
   },
   "backorder": {
     "isBackorderOf": "Pendiente de entrega de",
@@ -824,6 +867,10 @@
     "totalDocuments": "Documentos",
     "totalNet": "Neto",
     "totalNetWithScrap": "Neto, con las bajas",
+    "directionIn": "Recepciones",
+    "directionOut": "Entregas",
+    "directionOutWithScrap": "Entregas, con las bajas",
+    "directionOther": "Otros",
     "totalTax": "Impuesto",
     "totalGross": "Bruto",
     "groupSum": "Total del grupo",
@@ -874,6 +921,8 @@
     "discrepancy": "Discrepancia",
     "discrepancy_note": "Qué ocurrió",
     "discrepancy_note_placeholder": "Describe en qué consistió la discrepancia",
+    "discrepancy_choose": "Elige un motivo…",
+    "discrepancy_required": "Elige por qué falta mercancía",
     "discrepancy_note_required": "Describe qué ocurrió o elige otro motivo",
     "qty_required": "Indica cuánto se ha recogido realmente",
     "qty_over_expected": "La cantidad recogida no puede superar la cantidad esperada",
@@ -883,7 +932,7 @@
     "undo_action": "Deshacer",
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se preparará en esta sesión. Puede deshacer la omisión desde la lista.",
-    "complete": "Completar preparación",
+    "complete": "Completar",
     "cancel": "Descartar los escaneos",
     "discard_confirm_title": "¿Descartar los escaneos?",
     "discard_confirm_message": "Todo lo recogido en esta sesión vuelve a quedar pendiente. No se puede deshacer.",
@@ -928,7 +977,7 @@
     "skipped_undo": "Deshacer omisión",
     "skipped_backorder": "Pedido pendiente",
     "skipped_not_sent": "No enviado",
-    "skipped_note": "Una línea omitida no se prepara. Deshaga la omisión para prepararla, o indique en qué se convierte al completar el documento: Pedido pendiente la registra como faltante con el código Faltante y crea un borrador de pedido pendiente para ella; No enviado la registra con el código Otro y cierra la diferencia.",
+    "skipped_note": "Una línea omitida no está preparada. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No enviado la cierra.",
     "skipped_decide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No enviado.",
     "error": {
       "approval_required": "Este documento debe aprobarse antes de iniciar el picking. Solicitarla devuelve el documento a la espera de aprobación, donde permanece hasta que alguien la conceda.",
@@ -970,6 +1019,7 @@
     "coverage": {
       "title": "El stock no cubre cada salida",
       "intro": "El recorrido se quedaría corto en estas líneas. Empiece sin estos documentos o igualmente.",
+      "intro_all": "El recorrido se quedaría corto en estas líneas.",
       "line": "{{product}} — pedido {{ordered}}, disponible {{available}}",
       "start_anyway": "Empezar igualmente",
       "leave_out": "Empezar sin estos documentos"
@@ -979,7 +1029,8 @@
     "title": "Plantillas de documento",
     "subtitle": "Gestionar plantillas PDF para documentos de almacén",
     "confirm_delete": "¿Eliminar plantilla \"{{name}}\"?",
-    "empty": "Los documentos PDF se imprimen con uno de los dos diseños integrados — Diseño estándar o Diseño PL PZ. Cópialo para cambiar su aspecto o escribe el tuyo desde cero.",
+    "empty": "Los documentos PDF se imprimen con uno de los cuatro diseños integrados — Diseño estándar, Diseño PL PZ, Lista de embalaje o Lista de picking. Cópialos para cambiar su aspecto o escribe el tuyo desde cero.",
+    "emptyReadOnly": "Los documentos PDF se imprimen con uno de los cuatro diseños integrados — Diseño estándar, Diseño PL PZ, Lista de embalaje o Lista de picking.",
     "type_standard": "Estándar",
     "type_pl_pz": "PL PZ (Polaco)",
     "type_packing_slip": "Lista de embalaje",
@@ -1007,6 +1058,7 @@
         "lines": "Las líneas, para {% for line in document.lines %} — cada una lleva name, quantity, done_quantity, uom y las columnas de valor"
       },
       "documents": "Solo lista de picking: los envíos de la hoja — número y su Code128 (code128_img, code128_width_mm, code128_height_mm)",
+      "is_adjustment": "Verdadero para el documento con el que se registran las diferencias de un recuento",
       "is_correction": "Verdadero cuando el documento es una corrección",
       "is_external": "Verdadero para documentos con un socio (IN, PZ, OUT, WZ)",
       "is_external_in": "Verdadero para recepciones (IN, PZ)",
@@ -1049,6 +1101,7 @@
       "target_location": "Nombre de la ubicación de destino (vacío en las salidas)",
       "tax_by_rate": "Neto, impuesto y bruto agrupados por tipo impositivo — [{rate, net, tax, gross}], primero el tipo más alto; vacío si no se imprime impuesto",
       "total_done": "Suma de las cantidades realizadas en todas las líneas",
+      "total_ordered": "Suma de las cantidades pedidas en las líneas que indican un pedido; 0 cuando ninguna lo indica",
       "total_expected": "Suma de las cantidades esperadas en todas las líneas",
       "totals_by_unit": "Totales de cantidad por unidad — [{symbol, expected, done}] — una entrada por unidad; cantidades en unidades distintas no tienen suma común, así que un diseño que imprime un total imprime estos"
     }
@@ -1065,6 +1118,7 @@
     "deleted": "Regla de ubicación eliminada",
     "empty_title": "Aún no hay reglas de almacenamiento",
     "empty_description": "Todavía no se enruta nada automáticamente. Añade una regla y las recepciones irán solas a la ubicación correcta, por producto, categoría o tipo de ubicación.",
+    "empty_description_readonly": "Todavía no se enruta nada automáticamente.",
     "fields": {
       "product_template": "Producto",
       "product_template_short": "Producto",
@@ -1127,7 +1181,7 @@
     },
     "errors": {
       "target_required": "La ubicación destino es obligatoria",
-      "match_key_required": "Se requiere al menos una clave de coincidencia",
+      "match_key_required": "Se requiere al menos una condición",
       "priority_invalid": "La prioridad debe ser un número no negativo",
       "save_failed": "Error al guardar la regla de ubicación"
     },
@@ -1182,7 +1236,12 @@
         "description": "Elige otra ubicación o añade ubicaciones en Inventario."
       },
       "emptyNoShelf": "Esta ubicación aún no contiene otras ubicaciones.",
-      "noMatch": "Ninguna ubicación coincide con la búsqueda.",
+      "noMatchIn": "Ningún lugar de {{location}} coincide con «{{query}}».",
+      "noMatchScope": "El filtro Ubicación limita la búsqueda a {{location}}. Elige otro lugar para buscar allí.",
+      "elsewhereIntro": "La búsqueda coincide con lugares de otro sitio: elige uno para verlo aquí:",
+      "elsewhereMore": "Hay más coincidencias que las mostradas; concreta la búsqueda.",
+      "elsewhereFailed": "No se pudo abrir ese lugar.",
+      "elsewhereCheckFailed": "No se pudieron comprobar otros lugares. Elige otro lugar para buscar allí.",
       "showMore": "Mostrar más",
       "selectAll": "Seleccionar todo",
       "selectAria": "Seleccionar {{name}}",
@@ -1200,7 +1259,6 @@
         "done_other": "Orden de recorrido numerado para {{count}} ubicaciones"
       },
       "panel": {
-        "title": "Ajustes de la ubicación",
         "formLabel": "Ajustes de la ubicación {{name}}",
         "walkOrderError": "Introduce un número entero mayor o igual que cero.",
         "mixing": "Qué puede estar en esta ubicación",
@@ -1260,7 +1318,9 @@
         "saveFailed": "No se pudo guardar la plantilla de códigos",
         "printLabels": "Imprimir etiquetas",
         "giveCodes": "Asignar códigos de estante",
-        "printList": "Imprimir las etiquetas de esta lista"
+        "printList": "Imprimir las etiquetas de esta lista",
+        "printNeedsCode_one": "Nada que imprimir: {{names}} no tiene código. Asígnele uno en los ajustes de la ubicación.",
+        "printNeedsCode_other": "Nada que imprimir: {{names}} no tienen código. Asigne un código a cada ubicación en sus ajustes."
       }
     },
     "receiving": {
@@ -1315,7 +1375,7 @@
       "title": "Entrega de {{partner}}",
       "progress_one": "{{count}} de {{total}}",
       "progress_other": "{{count}} de {{total}}",
-      "scanPrompt": "Escanea el siguiente producto, en cualquier orden",
+      "scanPrompt": "Escanea cualquier producto",
       "scanLocation": "Escanea la etiqueta de la ubicación",
       "scanned": "Escaneado",
       "ordered": "Pendiente {{quantity}}",
@@ -1347,7 +1407,8 @@
       "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
       "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
+      "fromCode": "Leído del código. Compruébalo con el envase."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",
@@ -1419,25 +1480,27 @@
     },
     "lotExpiry": {
       "title": "Lote y caducidad",
-      "hint": "Este producto sale del estante por la caducidad más próxima. Lee ambos datos del envase.",
+      "hint": "Este producto sale del estante por la caducidad más próxima. Lee del envase la fecha de caducidad y, si lo lleva, el número de lote.",
       "lot": "Lote",
       "lotPlaceholder": "Número de lote (opcional)",
       "scanLot": "Escanear el número de lote",
       "expiry": "Fecha de caducidad",
       "expiryRequired": "Introduce la fecha de caducidad del envase",
-      "confirm": "Recibir"
+      "confirm": "Recibir",
+      "codeHint": "Leído del código. Compruébalo con el envase."
     },
     "skip_confirm_title": "¿Omitir esta línea?",
     "skip_confirm_message": "{{product}} no se recibirá en esta sesión. Puede deshacer la omisión desde la lista.",
     "summary": {
-      "title": "Recepción completada",
+      "title": "Revise y contabilice la recepción",
       "total": "{{received}} de {{expected}} {{unit}} recibidas",
       "backToDocument": "Completar y registrar el stock",
       "bookingNote": "«{{action}}» completa el documento y contabiliza el stock. Salir de este resumen de otra forma deja el documento abierto, tal como se recibió.",
       "skippedUndo": "Deshacer omisión",
       "skippedBackorder": "Pedido pendiente",
       "skippedNotComing": "No llegará",
-      "skippedNote": "Una línea omitida no está recibida. Deshaga la omisión para recibirla, o diga en qué se convierte al completar el documento: Pedido pendiente la registra como faltante bajo Faltante y crea un borrador de pedido pendiente; No llegará la registra bajo Otro y cierra la diferencia.",
+      "skippedNote": "Una línea omitida no está recibida. Deshaga o elija: Pedido pendiente crea un borrador de entrega, No llegará la cierra.",
+      "skippedNoteOrder": "Una línea omitida no está recibida. Deshaga la omisión o indique si aún llegará; el pedido la sigue esperando en ambos casos.",
       "skippedDecide": "Responda primero a cada línea omitida: Deshacer omisión, Pedido pendiente o No llegará."
     },
     "error": {
@@ -1459,6 +1522,23 @@
     "shelf": {
       "confirmed": "Ubicación confirmada",
       "toScan": "Escanee la ubicación para confirmar"
+    },
+    "lots": {
+      "open": "Varios lotes",
+      "title": "Lotes de esta entrega",
+      "hint": "Indica para cada lote su fecha de caducidad y su cantidad.",
+      "group": "Lote n.º {{number}}",
+      "quantity": "Cantidad",
+      "add": "Añadir otro lote",
+      "remove": "Quitar el lote {{name}}",
+      "quantityRequired": "Introduce cuánto ha llegado de cada lote.",
+      "total": "En total: {{quantity}}",
+      "confirm": "Recibir",
+      "noNumber": "Sin número de lote",
+      "expires": "caduca el {{date}}"
+    },
+    "carton": {
+      "title": "Código de caja"
     }
   },
   "scanSession": {
@@ -1477,8 +1557,13 @@
     "finishedReceiving": "El escaneo de la recepción ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
     "finishedPicking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: el documento lo registra al completarse.",
     "finishedPacking": "El escaneo de la preparación ha terminado, pero aún no se ha registrado stock: completa la salida en el paso «Embalaje» de abajo, después de embalar si hace falta.",
+    "answerSkipped": "Responder a las líneas omitidas",
+    "nothingCountedTitle": "No se recibió nada. ¿Completar la recepción?",
+    "nothingCountedMessage": "No se registrará nada: cada línea quedará como faltante. La mercancía sin pedido pasa a un pedido pendiente; la cantidad pedida sigue pendiente en su pedido.",
     "complete": "Completar y registrar el stock",
-    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado."
+    "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado.",
+    "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
+    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela."
   },
   "newDocument": "Nuevo documento",
   "permissions": {
@@ -1594,7 +1679,7 @@
     "overReceiptTolerance": "Tolerancia de sobre-recepción (%)",
     "overReceiptToleranceDescription": "Cuánto puede superar una recepción la cantidad esperada — o lo que queda de una línea de pedido — sin el permiso de recibir por encima de la tolerancia. 0 significa sin tolerancia: todo excedente necesita el permiso.",
     "overReceiptCeiling": "Límite de sobre-recepción (%)",
-    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
+    "overReceiptCeilingDescription": "Cuánto por encima de la misma cantidad nadie puede recibir, ni siquiera quien puede recibir por encima de la tolerancia. 0 significa ningún excedente: nadie puede recibir por encima de la cantidad esperada. Dejar el campo vacío significa sin límite. Un límite fijado no puede ser inferior a la tolerancia.",
     "scanSessionIdleMinutes": "Liberar una sesión de escaneo inactiva tras (minutos)",
     "scanSessionIdleMinutesDescription": "Una sesión de preparación o recepción en la que nadie ha escaneado durante este tiempo deja de bloquear su documento: lo escaneado se conserva, y cualquiera puede continuarla o completar el documento.",
     "moduleTitle": "Configuración",
@@ -1611,6 +1696,7 @@
   "packing": {
     "title": "Embalaje",
     "subtitle": "Opcional: ponga la mercancía preparada en paquetes, imprima un albarán y una etiqueta para cada uno y luego complete la salida.",
+    "subtitleReadOnly": "La mercancía preparada y sus paquetes, con el albarán y la etiqueta de cada uno.",
     "subtitleShipped": "Lo que se envió, paquete a paquete, con el albarán y la etiqueta de cada uno.",
     "packAll": "Todo en un paquete",
     "packRest": "El resto en un paquete",
@@ -1619,6 +1705,7 @@
     "leftToPack": "quedan {{amount}}",
     "allPacked": "Todo lo preparado está embalado.",
     "packages": "Paquetes",
+    "emptyPackageReadOnly": "Vacío.",
     "emptyPackage": "Vacío. Escanee un producto o toque una línea de arriba para llenarlo.",
     "filling": "Llenándose",
     "fillThis": "Llenar este",
@@ -1664,6 +1751,12 @@
     "emptySubtitle": "No hay nada esperado, previsto ni pendiente para hoy o antes.",
     "decisionsSubtitle": "Abre uno para decidir: nada aquí se confirma, aprueba ni libera por ti",
     "decisionQuarantine": "Existencias en cuarentena",
+    "continueDraft": "Continuar",
+    "discardDraft": "Descartar",
+    "discardDraftAria": "Descartar borrador: {{task}}",
+    "discardDraftTitle": "¿Descartar este borrador?",
+    "discardDraftMessage": "Las líneas que introdujiste se perderán. Esto no se puede deshacer.",
+    "discardDraftKeep": "Conservar borrador",
     "decisionOpenDraft": "Abrir borrador",
     "decisionReviewApproval": "Revisar aprobación",
     "decisionReviewHold": "Revisar retención",
@@ -1723,12 +1816,13 @@
       "expectedAnon": "Recibir la entrega del pedido {{number}}",
       "ship": "Entregar el pedido de {{subject}}",
       "shipAnon": "Dar salida a la mercancía en {{number}}",
-      "transfer": "Trasladar la mercancía en {{number}}",
+      "transfer": "Trasladar la mercancía (documento {{number}})",
       "produce": "Fabricar {{subject}} × {{quantity}}",
       "approve": "Aprobar {{number}} de {{subject}}",
       "approveAnon": "Aprobar {{number}}",
       "backorder": "Decidir sobre el resto de {{origin}}",
       "backorderAnon": "Decidir sobre el resto de {{number}}",
+      "draft": "Terminar: {{number}}",
       "count": "Contar: {{subject}}",
       "withItems_one": "{{lead}} — 1 línea",
       "withItems_other": "{{lead}} — {{count}} líneas",
@@ -1745,10 +1839,10 @@
       "title": "Ubicación habitual",
       "ask": {
         "set": "{{product}} aún no tiene ubicación habitual. ¿Es {{location}} su sitio a partir de ahora?",
-        "change": "{{product}} suele ir a otro sitio. ¿Hacer de {{location}} su ubicación habitual a partir de ahora?"
+        "change": "La ubicación habitual de {{product}} es {{usual}}. ¿Hacer de {{location}} su ubicación habitual a partir de ahora?"
       },
       "yes": "Sí, hacerla habitual",
-      "done": "{{location}} es ahora la ubicación de {{product}}; la regla está en Reglas de almacenamiento.",
+      "done": "{{location}} es ahora la ubicación habitual de {{product}}; la regla está en Reglas de almacenamiento.",
       "no": "No",
       "dontAsk": "No volver a preguntar por {{product}}",
       "refused": {
@@ -1762,6 +1856,7 @@
       "location": "Ubicación",
       "chooseLocation": "Elige una ubicación",
       "done": "Ubicado — {{number}} registrado",
+      "failed": "No se pudo registrar la ubicación de la mercancía. La tarea sigue en la lista: inténtalo de nuevo.",
       "awaitingApproval": "{{number}} espera aprobación; la mercancía se moverá cuando se apruebe",
       "checking": "Comprobando la etiqueta…",
       "putOn": "Colocar en",
@@ -1785,7 +1880,8 @@
       "expired": "Esta propuesta ya no vale: la ubicación se llenó o la reserva se vació. No se movió nada.",
       "done": "Repuesto — {{number}} registrado",
       "awaitingApproval": "{{number}} espera aprobación; la mercancía se mueve al aprobarse",
-      "failed": "No se pudo registrar el traslado."
+      "failed": "No se pudo registrar el traslado.",
+      "loadFailed": "No se pudo cargar la propuesta de reposición."
     }
   },
   "shipping": {
@@ -1849,6 +1945,10 @@
       "register": {
         "title": "Registro de documentos",
         "hint": "Un resumen de un periodo con totales, en CSV"
+      },
+      "closedMonths": {
+        "title": "Meses cerrados",
+        "hint": "Los meses cuyas entradas ya nadie cambia"
       },
       "closeMonth": {
         "title": "Cerrar el mes",
@@ -1915,6 +2015,10 @@
       "empty": "Hoy todavía no se ha contabilizado ningún documento.",
       "emptyWarehouse": "Hoy no se ha contabilizado ningún documento en esta ubicación.",
       "error": "No se pudieron cargar las entradas de hoy."
+    },
+    "readOnly": {
+      "title": "Trabajo de hoy",
+      "subtitle": "Lo que está pendiente y lo que ha pasado hoy."
     }
   },
   "surplusQuestion": {
@@ -2055,6 +2159,7 @@
     "percent": "{{fill}} %",
     "percentFull": "ocupada al {{fill}} %",
     "average": "media {{fill}} %",
+    "averageCapped": "media {{fill}} %, lo que pasa del límite cuenta como 100 %",
     "share": "{{fill}} % de su límite",
     "quantityOfLimit": "{{quantity}} de {{limit}} {{unit}}",
     "unmeasured": "Los productos sin límite no se cuentan",
@@ -2072,7 +2177,8 @@
       "over_one": "{{count}} por encima del límite",
       "over_other": "{{count}} por encima del límite",
       "empty_one": "{{count}} vacías",
-      "empty_other": "{{count}} vacías"
+      "empty_other": "{{count}} vacías",
+      "here": "aquí mismo: {{contents}}"
     },
     "map": {
       "topLevel": "Nivel superior",
@@ -2136,7 +2242,6 @@
     "scanPlaceholder": "Escanea un código o escribe el nombre del producto",
     "scanLabel": "Escanear o buscar un producto",
     "scanSearching": "Buscando…",
-    "scanTypeMore": "Sigue escribiendo o pulsa Intro para añadir el primer resultado.",
     "noProductFound": "No se ha encontrado ningún producto para «{{code}}».",
     "pasteRows": "Pegar filas",
     "importUnmatched_one": "1 fila pegada no está en el catálogo y no se añadió:",
@@ -2200,7 +2305,7 @@
     "errors": {
       "noLines": "Añade al menos una línea.",
       "noProduct": "Cada línea debe indicar un producto del catálogo.",
-      "noQuantity": "Cada línea necesita una cantidad mayor que cero.",
+      "noQuantity": "Cada línea necesita una cantidad mayor que cero. Quita la línea que no haya llegado.",
       "heldAboveReceived": "La mercancía dañada o retenida no puede superar lo que llegó.",
       "heldNeedsPost": "Un borrador no puede conservar mercancía apartada como dañada o retenida. Recibir la entrega ahora, o vaciar esa cantidad.",
       "noWarehouse": "Elige la ubicación de destino.",
@@ -2231,7 +2336,26 @@
       "extra": "¿Llegó algo que no está en el pedido? Escanéalo o búscalo por nombre e indica cuántos llegaron; se recibe junto con la mercancía del pedido.",
       "onOrder": "{{product}} está en el pedido: cuéntalo cuando empiece la recepción."
     },
-    "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro."
+    "unpricedLines": "Líneas sin precio: {{total}}. Se registrarán sin valor y quedarán fuera de los totales del registro.",
+    "addLot": "Añadir otro lote",
+    "addLotFor": "Añadir otro lote de {{product}}",
+    "cartonCode": "{{code}} es un código de caja: identifica un envase colectivo, no un producto suelto. Elija el producto que contiene e indique cuánto ha llegado.",
+    "lotUnclear": "El código no muestra dónde termina el número de lote, así que no se ha rellenado. Escríbalo según el envase."
+  },
+  "partnerTaxIdWarning": {
+    "message": "El socio «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "messageNoName": "Este socio no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "openPartner": "Abrir el socio",
+    "supplier": {
+      "message": "El proveedor «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "messageNoName": "Este proveedor no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "open": "Abrir el proveedor"
+    },
+    "customer": {
+      "message": "El cliente «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "messageNoName": "Este cliente no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "open": "Abrir el cliente"
+    }
   },
   "posted": {
     "pendingTitle": "Enviado para aprobación",
@@ -2243,6 +2367,8 @@
       "title_other": "{{count}} artículos recibidos",
       "body": "La mercancía está en stock.",
       "bodyWaiting": "La mercancía espera en {{location}} y se creó una tarea de almacenaje para llevarla a su estante.",
+      "bodyHeldAll": "Todo se ha puesto en cuarentena y no está disponible.",
+      "heldPart": "Una parte se ha puesto en cuarentena y no está disponible.",
       "another": "Recibir más",
       "undoneTitle": "Recepción deshecha"
     },
@@ -2272,7 +2398,7 @@
     "undoHintReceive": "Deshacer vuelve a sacar la mercancía del stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintIssue": "Deshacer devuelve la mercancía al stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintMove": "Deshacer devuelve la mercancía a su sitio y escribe una devolución de {{number}}. Nada desaparece del historial.",
-    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Use Corregir para cambiar lo que hay en la estantería y trate la mercancía retenida por separado."
+    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado."
   },
   "board": {
     "title": "Tablero de trabajo",
@@ -2300,6 +2426,7 @@
       "produce": "Producción",
       "approve": "Aprobación",
       "backorder": "Resto",
+      "draft": "Borrador",
       "count": "Recuento",
       "custom": "Tarjeta propia",
       "other": "Tarea",
@@ -2353,7 +2480,8 @@
   },
   "references": {
     "stockTake": "Inventario",
-    "recipeProduction": "Producción de receta"
+    "recipeProduction": "Producción de receta",
+    "mcpServer": "Servidor MCP"
   },
   "partnerTab": {
     "label": "Documentos",
@@ -2380,5 +2508,11 @@
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",
     "failed": "No se pudo registrar la liquidación"
+  },
+  "lotDate": {
+    "title": "¿Qué fecha de caducidad es la correcta?",
+    "message": "El lote {{lot}} de {{product}} ya consta con la fecha de caducidad {{known}}. Esta entrega indica {{stated}}. El lote llevará la fecha que elijas.",
+    "keep": "Mantener {{date}}",
+    "change": "Cambiar a {{date}}"
   }
 }

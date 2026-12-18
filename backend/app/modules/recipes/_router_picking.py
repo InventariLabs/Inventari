@@ -2,15 +2,18 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
 from app.core.db_utils import paginate_async
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user,
     get_current_user_context,
+    idempotency,
     require_org,
     require_permission,
 )
@@ -22,9 +25,12 @@ from app.core.exceptions import (
 from app.core.module_sdk import PaginatedResponse
 from app.i18n.service import get_current_lang
 
+from ._types import HasId
 from .models import PickingSession
 from .schemas import (
     CookingHistoryItem,
+    LeftoversRequest,
+    LeftoversResponse,
     PatchCookingHistoryRequest,
     PickingScanRequest,
     PickingScanResponse,
@@ -56,7 +62,41 @@ def _build_history_item(session: PickingSession) -> CookingHistoryItem:
         items_picked=picked,
         items_skipped=skipped,
         items_total=total,
+        leftover_portions=session.leftover_portions,
     )
+
+
+def _register_leftovers_route(router: APIRouter) -> None:
+    @router.post(
+        '/{recipe_id}/picking/{session_id}/leftovers',
+        response_model=LeftoversResponse,
+        status_code=status.HTTP_201_CREATED,
+        dependencies=[require_permission('recipes:consume')],
+    )
+    @map_service_errors
+    async def put_leftovers_away_endpoint(
+        recipe_id: UUID,
+        session_id: UUID,
+        data: LeftoversRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+        once: Idempotency = Depends(idempotency),
+    ) -> Any:
+        """Put what is left of a finished cook into stock as the dish's product.
+
+        The record is dated by the product's shelf life unless a date is sent,
+        and costs the share of the ingredients its portions are. The recipe
+        remembers the product. ``Idempotency-Key`` names the request: sent
+        again after a lost answer, it puts nothing away twice.
+        """
+        from ._picking_leftovers import put_leftovers_away
+
+        return await once.run(
+            lambda: put_leftovers_away(
+                db, recipe_id, session_id, org_id, current_user, data
+            )
+        )
 
 
 def register_picking_routes(router: APIRouter) -> None:
@@ -72,7 +112,7 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PickingStartResponse:
         from ._meal_plan import require_entry_of_recipe_async
         from .picking_service import start_picking_session
 
@@ -100,20 +140,29 @@ def register_picking_routes(router: APIRouter) -> None:
         session_id: UUID,
         data: PickingScanRequest,
         current_user: UserContextDTO = Depends(get_current_user_context),
-        current_user_model: Any = Depends(get_current_user),
+        current_user_model: HasId = Depends(get_current_user),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+        once: Idempotency = Depends(idempotency),
+    ) -> PickingScanResponse | JSONResponse:
+        """Take what one scan, or one tap on the checklist, names.
+
+        ``Idempotency-Key`` names the scan: sent again after a lost answer, it
+        is answered with the first answer instead of being picked again.
+        """
         from .picking_service import scan_item_in_picking
 
-        return await scan_item_in_picking(
-            db,
-            session_id,
-            org_id,
-            current_user_model,
-            barcode=data.barcode,
-            item_id=data.item_id,
-            from_checklist=data.from_checklist,
+        return await once.run(
+            lambda: scan_item_in_picking(
+                db,
+                session_id,
+                org_id,
+                current_user_model,
+                barcode=data.barcode,
+                item_id=data.item_id,
+                from_checklist=data.from_checklist,
+                quantity=data.quantity,
+            )
         )
 
     @router.get(
@@ -127,7 +176,7 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> PickingStartResponse:
         """Re-read an active session with the shelf resolved again.
 
         The sheet asks for this after linking an ingredient mid-session, so
@@ -184,10 +233,12 @@ def register_picking_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> UndoPickResponse:
         from .picking_service import undo_pick
 
         return await undo_pick(db, session_id, org_id, data.ingredient_id)
+
+    _register_leftovers_route(router)
 
     @router.get(
         '/{recipe_id}/history',

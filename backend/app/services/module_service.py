@@ -7,7 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError, catalogue_refusal
+from app.core.exceptions import (
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.module_registry import module_registry
 from app.core.module_tracking import load_module_tracking
@@ -72,7 +74,7 @@ class ModuleService:
             .execution_options(populate_existing=True)
         )
         if locked_org is None:
-            raise catalogue_refusal('organization_not_found')
+            raise ServiceRejectionError('organization_not_found')
         organization = locked_org
 
         module_instance = module_registry.get(module_name)
@@ -312,7 +314,7 @@ def _refuse_if_platform_too_old(module_name: str) -> None:
         return
     required = entry.get('inventari_min_version', '')
     if check_min_version(required):
-        raise catalogue_refusal(
+        raise ServiceRejectionError(
             'module_needs_newer_platform',
             module=module_name,
             required=required,

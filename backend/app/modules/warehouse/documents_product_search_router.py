@@ -1,4 +1,5 @@
-from typing import Any
+from collections.abc import Sequence
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -13,16 +14,15 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    ConflictException,
     ServiceRejectionError,
-    refusal_code,
-    refusal_text,
 )
+from app.core.module_sdk import ScannedCode, parse_gs1
 from app.core.public_api import core_api
 
+from ._types import ProductHit
 from .product_search_service import search_products_async, search_stock_items_async
 from .product_stub_service import quick_create_stub_async
-from .schemas import ProductSearchResult, QuickCreateStub
+from .schemas import ProductSearchResult, QuickCreateStub, ScannedGoods
 
 router = APIRouter()
 
@@ -71,12 +71,13 @@ async def product_search(
     ),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[ProductSearchResult]:
     if not q or not q.strip():
         raise ServiceRejectionError('search_query_empty')
     org_id = require_org(current_user)
+    found: Sequence[ProductHit]
     if stock or location_id is not None:
-        return await search_stock_items_async(
+        found = await search_stock_items_async(
             db,
             org_id,
             q,
@@ -85,7 +86,30 @@ async def product_search(
             merge=merge,
             partner_id=partner_id,
         )
-    return await search_products_async(db, org_id, q, limit=limit)
+    else:
+        found = await search_products_async(db, org_id, q, limit=limit)
+    return [ProductSearchResult.model_validate(row) for row in found]
+
+
+@router.get('/product-search/gs1', response_model=ScannedGoods | None)
+async def read_gs1_code(
+    code: Annotated[ScannedCode, Query(max_length=500)],
+    current_user: UserContextDTO = Depends(get_current_user_context),
+) -> ScannedGoods | None:
+    """What a supplier's GS1 code says: the GTIN to look the product up by
+    and the lot and date for its row. ``null`` for any other code. Only the
+    text of the code is read."""
+    require_org(current_user)
+    gs1 = parse_gs1(code)
+    if gs1 is None:
+        return None
+    return ScannedGoods(
+        product_code=gs1.product_code,
+        batch_number=gs1.lot,
+        expiry_date=gs1.lot_date,
+        carton=gs1.is_carton,
+        lot_unclear=gs1.lot_unclear,
+    )
 
 
 @router.post(
@@ -100,31 +124,25 @@ async def product_quick_create(
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> ProductSearchResult:
     org_id = require_org(current_user)
-    try:
-        tpl = await quick_create_stub_async(
-            db, org_id, data.name, data.barcode, current_user.id
-        )
-        is_stub = tpl.meta_data.get('is_stub', False) if tpl.meta_data else False
-        uom_symbol = None
-        if tpl.uom_id:
-            uom_dto = await core_api.uoms.get_async(db, tpl.uom_id, org_id)
-            if uom_dto:
-                uom_symbol = uom_dto.symbol
-        return ProductSearchResult(
-            product_template_id=str(tpl.id),
-            name=tpl.name,
-            sku=tpl.sku,
-            barcode=tpl.barcode,
-            brand=tpl.brand,
-            uom_id=str(tpl.uom_id) if tpl.uom_id else None,
-            uom_symbol=uom_symbol,
-            image_url=tpl.image_url,
-            is_stub=is_stub,
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            code=refusal_code(exc, 'STUB_CREATION_FAILED'),
-            message=refusal_text(exc),
-        ) from exc
+    tpl = await quick_create_stub_async(
+        db, org_id, data.name, data.barcode, current_user.id
+    )
+    is_stub = tpl.meta_data.get('is_stub', False) if tpl.meta_data else False
+    uom_symbol = None
+    if tpl.uom_id:
+        uom_dto = await core_api.uoms.get_async(db, tpl.uom_id, org_id)
+        if uom_dto:
+            uom_symbol = uom_dto.symbol
+    return ProductSearchResult(
+        product_template_id=str(tpl.id),
+        name=tpl.name,
+        sku=tpl.sku,
+        barcode=tpl.barcode,
+        brand=tpl.brand,
+        uom_id=str(tpl.uom_id) if tpl.uom_id else None,
+        uom_symbol=uom_symbol,
+        image_url=tpl.image_url,
+        is_stub=is_stub,
+    )

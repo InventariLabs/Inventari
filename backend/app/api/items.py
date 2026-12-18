@@ -19,14 +19,17 @@ from app.api._items_queries import router as queries_router
 from app.core.contracts import SystemPermission, UserContextDTO
 from app.core.db_utils import LIST_COUNT_CAP
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     require_permission,
 )
 from app.core.exceptions import (
+    AppException,
     map_service_errors,
-    refusal_exception,
 )
+from app.core.interceptors import InterceptorError
 from app.core.public_api import core_api
 from app.schemas._common import BulkUpdateResponse
 from app.schemas.item import (
@@ -218,6 +221,7 @@ async def create_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Add product manually.
 
@@ -229,8 +233,13 @@ async def create_item(
     (``QuotaExceededError``) in the same envelope the scan door gives it, and
     nothing else that travels this chain as a ``PermissionError`` borrows the
     limit's words.
+
+    ``Idempotency-Key`` names the save: sent again, it is answered with the
+    record the first save made instead of a second one.
     """
-    return await create_item_service(db=db, item_in=item_in, user=current_user)
+    return await once.run(
+        lambda: create_item_service(db=db, item_in=item_in, user=current_user)
+    )
 
 
 @router.patch(
@@ -248,5 +257,12 @@ async def bulk_update_items(
             db=db, bulk_data=bulk_data, user=current_user
         )
         return {'updated': count}
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    except InterceptorError as exc:
+        # The same answer the single edit gives a module's veto: 422 with the
+        # interceptor's sentence and its own code, not a 500 from an unmapped
+        # exception and not a generic code that hides what was refused.
+        raise AppException(
+            status_code=422,
+            code=exc.error_code or 'INTERCEPTOR_ERROR',
+            message=exc.message,
+        ) from exc

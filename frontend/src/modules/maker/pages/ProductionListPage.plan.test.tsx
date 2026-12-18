@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -35,19 +35,30 @@ vi.mock("@/modules/maker/api/products", () => ({
 vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: ({
     open,
+    onClose,
     preselectedProduct,
   }: {
     open: boolean;
+    onClose: () => void;
     preselectedProduct?: { name: string; quantity?: string; mode?: string };
   }) =>
     open ? (
-      <p data-testid="sheet">
-        {preselectedProduct
-          ? `${preselectedProduct.name} ${preselectedProduct.quantity} ${preselectedProduct.mode}`
-          : "empty"}
-      </p>
+      <>
+        <p data-testid="sheet">
+          {preselectedProduct
+            ? `${preselectedProduct.name} ${preselectedProduct.quantity} ${preselectedProduct.mode}`
+            : "empty"}
+        </p>
+        <button type="button" onClick={onClose}>
+          close sheet
+        </button>
+      </>
     ) : null,
 }));
+
+function Address() {
+  return <p data-testid="address">{useLocation().search}</p>;
+}
 
 function renderAt(url: string) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -57,6 +68,7 @@ function renderAt(url: string) {
     >
       <QueryClientProvider client={qc}>
         <MemoryRouter initialEntries={[url]}>
+          <Address />
           <ProductionListPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -74,6 +86,16 @@ describe("ProductionListPage opened from a reorder task", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("sheet")).toHaveTextContent("Bread 17 planned"),
+    );
+  });
+
+  it("keeps the list's filters in the address when the form closes", async () => {
+    renderAt("/maker/production?status=DRAFT&plan=tpl-9&quantity=17");
+
+    fireEvent.click(await screen.findByRole("button", { name: "close sheet" }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("address").textContent).toBe("?status=DRAFT"),
     );
   });
 

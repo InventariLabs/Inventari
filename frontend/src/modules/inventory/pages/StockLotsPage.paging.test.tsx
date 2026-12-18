@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
 import StockLotsPage from "./StockLotsPage";

@@ -60,22 +60,20 @@ export interface AttentionGroup {
 }
 
 /**
- * What the attention card lists for dated records. A date belongs to a
- * record, so expired and expiring records are rows of their own. A
- * threshold belongs to a product, so short stock is not grouped here at
- * all: those rows come from the products list (`useDashboardAttention`'s
- * `lowProducts`), which also names the product that has nothing left.
+ * One row per counted record. A date belongs to a record, and so does the
+ * shortfall that makes its product low: a product kept as three cartons is
+ * three counted records, and the card names each of them the way the products
+ * list behind the heading opens them. A record that is both dated and short
+ * is still one row, carrying both reasons.
  */
 export function groupAttention(
   records: readonly AttentionRecord[],
 ): AttentionGroup[] {
-  return records
-    .filter(({ kind }) => kind !== "low")
-    .map(({ item, kind }) => ({
-      key: `${kind}:${item.id}`,
-      kind,
-      items: [item],
-    }));
+  return records.map(({ item, kind }) => ({
+    key: `${kind}:${item.id}`,
+    kind,
+    items: [item],
+  }));
 }
 
 export interface StorageComposition {
@@ -276,7 +274,7 @@ export function useDashboardAttention({
   const counts = useAttentionCounts(excludeModuleContexts);
   const count = attentionCount(counts.data);
 
-  const queries = [expired, expiring, low, lowProducts, counts];
+  const queries = [expired, expiring, low, lowProducts, counts, places];
   // Each one read by name: a list that failed leaves its rows out of the card,
   // and the card has to say it is incomplete rather than look quiet.
   const failed =
@@ -285,11 +283,15 @@ export function useDashboardAttention({
     low.isError ||
     lowProducts.isError ||
     counts.isError;
+  // The bars say "in order" for what is left of a count, so they may only be
+  // drawn once every read behind them has answered: a pending or failed read
+  // is not a place with nothing to report.
+  const compositionReady = queries.every((q) => !q.isLoading && !q.isError);
   return {
     groups,
     lowProducts: lowProducts.data ?? [],
     count,
-    composition,
+    composition: compositionReady ? composition : [],
     locations,
     isLoading: queries.some((q) => q.isLoading),
     isError: failed,

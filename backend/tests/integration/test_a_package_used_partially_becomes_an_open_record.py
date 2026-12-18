@@ -20,6 +20,7 @@ from starlette.testclient import TestClient
 from app.models.audit_log import AuditLog
 from app.models.item import Item
 from app.models.item_history import ItemHistory
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
@@ -199,6 +200,13 @@ class TestUsePartially:
         assert 'USED' in _history(db_session, opened.id)
         # The record that was scanned lost a unit, and its own history says so.
         assert 'QUANTITY_CHANGED' in _history(db_session, item.id)
+        journalled = db_session.scalar(
+            select(AuditLog.snapshot).where(
+                AuditLog.target_id == item.id, AuditLog.action == 'QUANTITY_CHANGE'
+            )
+        )
+        assert journalled is not None
+        assert journalled['quantity_unit'] == 'pcs'
         details = db_session.scalar(
             select(ItemHistory.changes).where(
                 ItemHistory.item_id == opened.id, ItemHistory.action == 'OPENED'
@@ -207,6 +215,39 @@ class TestUsePartially:
         assert isinstance(details['left'], str)
         assert Decimal(details['left']) == Decimal('1.5')
         assert details['left_unit'] == 'kg'
+
+    def test_an_opening_after_a_currency_change_keeps_the_stored_price(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        """The opened unit is the same goods, at the price it was written with.
+
+        Changing the organization's currency converts nothing, so the opened
+        record carries the amount and the currency of the bag it came from,
+        even though the organization now uses another one.
+        """
+        item = _bags(db_session, test_user, test_storage_location, count=3)
+        organization = db_session.get(Organization, test_user.organization_id)
+        assert organization is not None
+        organization.currency = 'PLN'
+        db_session.commit()
+
+        response = _use_partially(
+            client,
+            auth_headers,
+            item,
+            {'left': '1.5', 'left_uom_id': str(_uom_id(db_session, 'kg'))},
+        )
+
+        assert response.status_code == 200, response.text
+        records = _records(db_session, item)
+        opened = next(r for r in records if r.id != item.id)
+        assert opened.currency == 'USD'
+        assert opened.purchase_price == Decimal('4.20')
 
     def test_saying_the_same_amount_twice_takes_nothing_the_second_time(
         self,

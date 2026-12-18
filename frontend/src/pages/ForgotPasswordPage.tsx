@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Mail, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
-import { authApi } from "@/lib/api/auth";
+import { authApi, type PasswordResetRequestResult } from "@/lib/api/auth";
 import { extractApiError } from "@/lib/errors";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -17,14 +17,15 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [emailDelivers, setEmailDelivers] = useState(true);
+  const [coverage, setCoverage] =
+    useState<PasswordResetRequestResult["email_delivery_coverage"]>("all");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     try {
       const result = await authApi.requestPasswordReset(email);
-      setEmailDelivers(result.email_delivery_configured);
+      setCoverage(result.email_delivery_coverage);
       setSubmitted(true);
     } catch (error) {
       // The endpoint never reveals whether the email exists; what it does say
@@ -42,6 +43,43 @@ export default function ForgotPasswordPage() {
     }
   };
 
+  // An installation with no SMTP sends nothing, and telling the reader to
+  // check an inbox leaves them waiting for a letter that will never arrive.
+  // The coverage describes the installation, not the address, so saying it
+  // reveals nothing about who has an account here. Some organizations may
+  // have their own server and others none, and this page cannot know which
+  // one the reader's account belongs to.
+  const delivery =
+    coverage === "none"
+      ? {
+          title: t("reset.noEmailTitle", {
+            defaultValue: "This installation does not send email",
+          }),
+          body: t("reset.noEmailBody", {
+            defaultValue:
+              "No reset link was sent, because email is not configured here. Ask an administrator to set your password or to configure email in Settings. The only administrator can reset it on the server with the create-admin command (see “Locked out” in DEPLOYMENT.md).",
+          }),
+        }
+      : coverage === "some"
+        ? {
+            title: t("reset.requestMaybeTitle", {
+              defaultValue: "Check your inbox if your organization sends email",
+            }),
+            body: t("reset.requestMaybeBody", {
+              defaultValue:
+                "If an account exists for that address and your organization has an email server, we sent a reset link. It expires in 30 minutes. If nothing arrives, ask an administrator to set your password or to configure email in Settings.",
+            }),
+          }
+        : {
+            title: t("reset.requestSentTitle", {
+              defaultValue: "Check your inbox",
+            }),
+            body: t("reset.requestSentBody", {
+              defaultValue:
+                "If an account exists for that address, we sent a password reset link. It expires in 30 minutes.",
+            }),
+          };
+
   return (
     <AuthLayout
       title={t("reset.title", { defaultValue: "Forgot your password?" })}
@@ -58,33 +96,15 @@ export default function ForgotPasswordPage() {
         <SignedInNotice />
 
         {submitted ? (
-          // An installation with no SMTP sends nothing, and telling the reader
-          // to check an inbox leaves them waiting for a letter that will never
-          // arrive. The flag describes the installation, not the address, so
-          // saying it reveals nothing about who has an account here.
           <div className="text-center py-4" data-testid="forgot-success">
             <div className="w-12 h-12 rounded-full bg-accent-100 text-accent-600 flex items-center justify-center mx-auto mb-4">
               <Mail size={20} />
             </div>
             <h2 className="text-lg font-semibold text-on mb-2">
-              {emailDelivers
-                ? t("reset.requestSentTitle", {
-                    defaultValue: "Check your inbox",
-                  })
-                : t("reset.noEmailTitle", {
-                    defaultValue: "This installation does not send email",
-                  })}
+              {delivery.title}
             </h2>
             <p className="text-sm text-on-muted leading-relaxed">
-              {emailDelivers
-                ? t("reset.requestSentBody", {
-                    defaultValue:
-                      "If an account exists for that address, we sent a password reset link. It expires in 30 minutes.",
-                  })
-                : t("reset.noEmailBody", {
-                    defaultValue:
-                      "No reset link was sent, because email is not configured here. Ask an administrator to set your password or to configure email in Settings. The only administrator can reset it on the server with the create-admin command (see “Locked out” in DEPLOYMENT.md).",
-                  })}
+              {delivery.body}
             </p>
           </div>
         ) : (

@@ -243,6 +243,14 @@ describe("IngredientTemplateCombobox", () => {
       expect(screen.queryByText("Organic Spaghetti")).not.toBeInTheDocument();
     });
 
+    it("is as wide as the field, so a long name wraps inside the screen", async () => {
+      await openList();
+
+      const list = screen.getByRole("dialog");
+      expect(list.style.width).toBe("var(--radix-popover-trigger-width)");
+      expect(screen.getByText("Organic Spaghetti")).not.toHaveClass("truncate");
+    });
+
     it("renders the list on a Radix popper layer, so Escape stops there", async () => {
       // The sheet around this field reads exactly this marker before deciding
       // whether an Escape was aimed at it or at the list.

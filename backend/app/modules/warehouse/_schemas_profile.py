@@ -96,7 +96,10 @@ class DocumentProfileUpdate(BaseModel):
     @model_validator(mode='after')
     def validate_type_labels(self) -> DocumentProfileUpdate:
         if self.type_labels is not None:
-            allowed_keys = {doc_type.value for doc_type in DocumentType}
+            # ``SO`` is the sales module's order: it numbers through the same
+            # register and takes its label from the same table (``ZK`` in the
+            # Polish preset, ``SO`` where the table names nothing).
+            allowed_keys = {doc_type.value for doc_type in DocumentType} | {'SO'}
             for key in self.type_labels:
                 if key not in allowed_keys:
                     raise ValueError(
@@ -131,6 +134,9 @@ class DocumentProfileSchema(BaseModel):
     approval_required_for_types: list[str] | None
     pick_order_strategy: str | None = None
     tracking_url_templates: dict[str, str] | None = None
+    # The rate documents apply while ``default_tax_rate`` is empty: the
+    # standard rate of the organization's country, when one is known.
+    country_tax_rate: Decimal | None = None
     created_at: datetime
     updated_at: datetime
 

@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+/**
+ * A control the browser scrolls into view on a phone must clear the fixed
+ * bottom module navigation: otherwise the bottom of the page is covered by
+ * the bar and a scroll-into-view lands under it.
+ */
+describe("AppShell — the shell root pads scrolls past the fixed bars", () => {
+  const css = readFileSync(join(__dirname, "..", "index.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  const shellBlock = /html\.app-shell\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  const desktopBlock =
+    /@media\s*\(min-width:\s*768px\)\s*\{\s*html\.app-shell\s*\{([^}]*)\}/.exec(
+      css,
+    )?.[1] ?? "";
+
+  it("keeps the top padding for the fixed app bar", () => {
+    expect(shellBlock).toMatch(/scroll-padding-top\s*:[^;]*3\.5rem/);
+    expect(desktopBlock).toMatch(/scroll-padding-top\s*:[^;]*6\.25rem/);
+  });
+
+  it("clears the fixed phone module navigation and a pinned action bar at the bottom", () => {
+    expect(shellBlock).toMatch(
+      /scroll-padding-bottom\s*:[^;]*var\(--mobile-nav-height\)[^;]*env\(safe-area-inset-bottom/,
+    );
+    expect(shellBlock).toMatch(
+      /scroll-padding-bottom\s*:[^;]*var\(--sticky-action-clearance/,
+    );
+  });
+
+  it("clears a pinned action bar on a wide screen too, and nothing when there is none", () => {
+    expect(desktopBlock).toMatch(
+      /scroll-padding-bottom\s*:[^;]*var\(--sticky-action-clearance,\s*0px\)/,
+    );
+  });
+});

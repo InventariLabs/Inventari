@@ -244,10 +244,10 @@ def test_a_shortage_on_a_consignors_record_comes_off_the_consignors_stock(
     consignor = shelf.consignor()
     # The organization's own stock arrives first, so the removal strategy
     # would reach for it.
-    shelf.stock('5')
+    own = shelf.stock('5')
     consigned = shelf.stock('5', owner=consignor)
 
-    shelf.count(client, headers, [(consigned, '3', None)])
+    shelf.count(client, headers, [(own, '5', None), (consigned, '3', None)])
 
     assert shelf.records() == {
         (None, None): Decimal('5'),

@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import i18n from "@/i18n/config";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
 import { toast } from "sonner";
 import {
@@ -89,6 +90,7 @@ function buildSession(): WmsReceiveSession {
         received_quantity: 0,
         product_name: "Widget",
         lot_name: null,
+        parts: [],
         expected_quantity: 5,
         uom_symbol: "pcs",
       },
@@ -116,6 +118,22 @@ function sessionPlannedAt(
 }
 
 describe("WmsReceivingView", () => {
+  it("scrolls the step with the lines and leaves the footer in place", async () => {
+    server.use(http.post(START_PATH, () => HttpResponse.json(buildSession())));
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+
+    // An open camera is taller than a phone's middle: the scan field and the
+    // row share one scrolling area, so neither pushes the footer away.
+    const scan = await screen.findByRole("button", { name: "Scan" });
+    const area = scan.closest(".overflow-y-auto");
+    expect(area).not.toBeNull();
+    expect(screen.getByText("Widget").closest(".overflow-y-auto")).toBe(area);
+    expect(area).toHaveClass("flex-1", "min-h-0");
+    expect(area).not.toContainElement(
+      screen.getByRole("button", { name: /complete/i }),
+    );
+  });
+
   it.each([
     ["rejected", "This document was completed or cancelled.", true],
     ["all_received", "All lines have already been received.", false],
@@ -729,7 +747,9 @@ describe("WmsReceivingView", () => {
     await userEvent.type(barcodeInput, "1234567890123");
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     // The refresh happens as the summary appears, not when it is dismissed:
     // the summary said "received" over a document still reading "Done 0".
@@ -775,7 +795,9 @@ describe("WmsReceivingView", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Scan" }));
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "\u201cComplete and post stock\u201d completes the document and books the stock. Leaving this summary any other way keeps the document open, as received.",
@@ -803,7 +825,9 @@ describe("WmsReceivingView", () => {
     const onClose = vi.fn();
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
 
     await userEvent.keyboard("{Escape}");
 
@@ -852,7 +876,9 @@ describe("WmsReceivingView", () => {
 
     render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={onClose} />);
 
-    expect(await screen.findByText("Receiving complete")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Check and post the receipt"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByPlaceholderText("Scan product barcode…"),
     ).not.toBeInTheDocument();
@@ -860,6 +886,35 @@ describe("WmsReceivingView", () => {
       screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("closes a summary left over a document somebody already completed", async () => {
+    // A phone's ending, another tab or the notice can book the document
+    // while the finished session is still on screen. The summary has nothing
+    // left to post, and its button would only draw the server's refusal, so
+    // the sheet closes without completing again.
+    const finished = buildSession();
+    finished.status = "completed";
+    finished.received_lines = 1;
+    finished.pending_lines = 0;
+    finished.lines = [
+      { ...finished.lines[0], status: "received", received_quantity: 5 },
+    ];
+    server.use(http.post(START_PATH, () => HttpResponse.json(finished)));
+    const onClose = vi.fn();
+
+    render(
+      <WmsReceivingView
+        documentId={DOCUMENT_ID}
+        documentStatus="COMPLETED"
+        onClose={onClose}
+      />,
+    );
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith(false));
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it("asks before skipping a line and sends nothing when declined", async () => {
@@ -1458,6 +1513,61 @@ describe("WmsReceivingView", () => {
     );
   });
 
+  describe("a lot that is on record with another date", () => {
+    const SCAN_PATH = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`;
+
+    it("asks which date is right, naming both, and sends the scan again with the answer", async () => {
+      const bodies: Record<string, unknown>[] = [];
+      server.use(
+        http.post(START_PATH, () => HttpResponse.json(buildSession())),
+        http.post(SCAN_PATH, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          bodies.push(body);
+          return HttpResponse.json({
+            status: body.rejected_expiry_date
+              ? "received"
+              : "lot_expiry_conflict",
+            line_id: "receive-line-1",
+            product_name: "Widget",
+            lot_name: "LOT-A1",
+            expiry_date: "2020-05-01",
+            known_expiry_date: "2020-03-01",
+            received_quantity: 1,
+            expected_quantity: 5,
+            uom_symbol: "pcs",
+            session_complete: false,
+            message: "",
+          });
+        }),
+      );
+
+      render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+      await screen.findByText("Widget — 5 pcs.");
+      await userEvent.type(
+        screen.getByPlaceholderText("Scan product barcode…"),
+        "5901234123457",
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+
+      const question = await screen.findByRole("dialog", {
+        name: "Which expiry date is right?",
+      });
+      expect(question).toHaveTextContent(/LOT-A1.*Widget.*2020.*2020/);
+      await userEvent.click(
+        within(question).getByRole("button", { name: /^Change to / }),
+      );
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(bodies).toHaveLength(2);
+      expect(bodies[1]).toMatchObject({
+        barcode: "5901234123457",
+        batch_number: "LOT-A1",
+        expiry_date: "2020-05-01",
+        rejected_expiry_date: "2020-03-01",
+      });
+    });
+  });
+
   describe("a product that is received by earliest expiry", () => {
     const SCAN_PATH = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`;
 
@@ -1685,5 +1795,215 @@ describe("WmsReceivingView", () => {
         expiry_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       });
     });
+  });
+});
+
+// A millilitre line reads "1000 ml"; a field starting at 1 made one tap on
+// "Scan" book a single millilitre.
+describe("WmsReceivingView — the quantity a scan stands for", () => {
+  it("starts a measured line at what is still to receive, and sends it", async () => {
+    const session = buildSession();
+    session.lines[0] = {
+      ...session.lines[0],
+      expected_quantity: 1000,
+      received_quantity: 250,
+      uom_symbol: "ml",
+    };
+    const bodies: unknown[] = [];
+    server.use(
+      http.get("/api/v1/uoms", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "ml",
+              category_id: "volume",
+              name: "Millilitre",
+              symbol: "ml",
+              factor: 1,
+              rounding: 0.001,
+              is_reference: true,
+            },
+          ]),
+        ),
+      ),
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`,
+        async ({ request }) => {
+          bodies.push(await request.json());
+          return HttpResponse.json({
+            status: "rejected",
+            session_complete: false,
+          });
+        },
+      ),
+    );
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+
+    const quantity = await screen.findByRole("spinbutton", {
+      name: "Quantity",
+    });
+    await waitFor(() => expect(quantity).toHaveValue(750));
+    await userEvent.type(
+      screen.getByPlaceholderText("Scan product barcode…"),
+      "1234567890123{enter}",
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ quantity: 750 });
+  });
+});
+
+// The year after this one, so that the date read is never a past one.
+const EXPIRY = `${new Date().getFullYear() + 1}-12-31`;
+
+describe("a supplier's GS1 code on the receiving screen", () => {
+  const SCAN = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/scan`;
+
+  function serve(answers: Record<string, unknown>[]) {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(buildSession())),
+      http.post(SCAN, async ({ request }) => {
+        sent.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          line_id: "receive-line-1",
+          product_name: "Widget",
+          received_quantity: 1,
+          expected_quantity: 5,
+          session_complete: false,
+          ...answers[sent.length - 1],
+        });
+      }),
+    );
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    return sent;
+  }
+
+  const read = (lot: string) => ({
+    status: "confirm_lot",
+    lot_name: lot,
+    expiry_date: EXPIRY,
+    code: "9506000134352",
+  });
+
+  async function scan(code: string) {
+    await screen.findByText(/Widget — /);
+    act(() => cameraMock.onCodeScanned(code));
+  }
+
+  it("shows the code's lot and date, and books them once confirmed", async () => {
+    const sent = serve([read("LOT-7"), { status: "received" }]);
+
+    await scan("]d2010950600013435210LOT-7");
+    const dialog = await screen.findByRole("dialog", {
+      name: "Lot and expiry",
+    });
+    expect(within(dialog).getByLabelText("Lot")).toHaveValue("LOT-7");
+    expect(within(dialog).getByText(/Read from the code/)).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Receive" }),
+    );
+
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({
+      barcode: "9506000134352",
+      batch_number: "LOT-7",
+      expiry_date: EXPIRY,
+    });
+  });
+
+  it("starts from the goods of the latest scan", async () => {
+    serve([read("LOT-7"), read("LOT-8")]);
+
+    await scan("first");
+    await screen.findByDisplayValue("LOT-7");
+    // By now the camera the mock hands out is the dialog's own lot reader.
+    scanWithHardwareScanner("second", document.body);
+
+    expect(await screen.findByDisplayValue("LOT-8")).toBeInTheDocument();
+  });
+
+  it("asks which line a carton is of, and books its lot with the count", async () => {
+    const sent = serve([
+      {
+        status: "carton_code",
+        line_id: null,
+        product_name: null,
+        lot_name: "LOT-7",
+        expiry_date: EXPIRY,
+        code: "19506000134359",
+      },
+    ]);
+    const booked: Record<string, unknown>[] = [];
+    server.use(
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/short-receive`,
+        async ({ request }) => {
+          booked.push((await request.json()) as Record<string, unknown>);
+          return HttpResponse.json({ status: "short_receive_confirmed" });
+        },
+      ),
+    );
+
+    await scan("(01)19506000134359(10)LOT-7");
+    const sheet = await screen.findByRole("dialog", { name: "Carton code" });
+    expect(within(sheet).getByLabelText("Lot")).toHaveValue("LOT-7");
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: /Widget/ }),
+    );
+
+    const count = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    const field = within(count).getByLabelText("Final received quantity");
+    await userEvent.clear(field);
+    await userEvent.type(field, "5");
+    await userEvent.click(
+      within(count).getByRole("button", { name: /confirm/i }),
+    );
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({
+      batch_number: "LOT-7",
+      expiry_date: EXPIRY,
+    });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("says why a lot is empty where the code did not show its end", async () => {
+    serve([
+      {
+        status: "confirm_lot",
+        lot_name: null,
+        expiry_date: null,
+        lot_unclear: true,
+        code: "9506000134352",
+      },
+    ]);
+
+    await scan("010950600013435210ABC12317261231");
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Lot and expiry",
+    });
+    expect(within(dialog).getByLabelText("Lot")).toHaveValue("");
+    expect(
+      within(dialog).getByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+  });
+
+  it("names the GTIN of an unknown code, not the whole of it", async () => {
+    vi.mocked(toast.error).mockClear();
+    serve([{ status: "not_found", code: "5901234123457" }]);
+
+    await scan("(01)05901234123457(10)LOT-7");
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "No product has the code 5901234123457",
+        expect.anything(),
+      ),
+    );
   });
 });

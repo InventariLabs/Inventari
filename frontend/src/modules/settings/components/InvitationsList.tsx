@@ -1,11 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Copy, Mail, MailPlus, Trash2 } from "lucide-react";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate } from "@/utils/formatters";
+import { cn } from "@/lib/utils";
 import type { Invitation } from "@/lib/api/organizations";
 
 type InvitationState = "PENDING" | "USED" | "EXPIRED" | "NOT_DELIVERED";
@@ -115,24 +117,29 @@ export default function InvitationsList({
           {t("settings.organization.noLiveInvitations")}
         </p>
       ) : (
-        <>
-          <InvitationCards
-            invitations={visible}
-            roleLabel={roleLabel}
-            canResend={canResend}
-            onCopy={onCopy}
-            onResend={onResend}
-            onRevoke={onRevoke}
-          />
-          <InvitationTable
-            invitations={visible}
-            roleLabel={roleLabel}
-            canResend={canResend}
-            onCopy={onCopy}
-            onResend={onResend}
-            onRevoke={onRevoke}
-          />
-        </>
+        <TableOrCards
+          below="sm"
+          cards={
+            <InvitationCards
+              invitations={visible}
+              roleLabel={roleLabel}
+              canResend={canResend}
+              onCopy={onCopy}
+              onResend={onResend}
+              onRevoke={onRevoke}
+            />
+          }
+          table={
+            <InvitationTable
+              invitations={visible}
+              roleLabel={roleLabel}
+              canResend={canResend}
+              onCopy={onCopy}
+              onResend={onResend}
+              onRevoke={onRevoke}
+            />
+          }
+        />
       )}
     </div>
   );
@@ -164,11 +171,21 @@ function InvitationStatus({ invitation }: { invitation: Invitation }) {
 }
 
 /** The address, and — once redeemed — when the account walked through. */
-function InvitationRecipient({ invitation }: { invitation: Invitation }) {
+function InvitationRecipient({
+  invitation,
+  wrap = false,
+}: {
+  invitation: Invitation;
+  /** A phone card has the width to show the whole address; a table cell
+   *  keeps its row compact and cuts it. */
+  wrap?: boolean;
+}) {
   const { t } = useTranslation("common");
   return (
     <>
-      <span className="text-sm text-on truncate block">
+      <span
+        className={cn("text-sm text-on block", wrap ? "break-all" : "truncate")}
+      >
         {invitation.invited_email ?? (
           <span className="text-on-muted italic">
             {t("settings.organization.invitationNoRecipient")}
@@ -176,9 +193,14 @@ function InvitationRecipient({ invitation }: { invitation: Invitation }) {
         )}
       </span>
       {invitation.used_at && (
-        <span className="text-xs text-on-muted truncate block">
+        <span
+          className={cn(
+            "text-xs text-on-muted block",
+            wrap ? "break-words" : "truncate",
+          )}
+        >
           {t("settings.organization.invitationJoined", {
-            time: formatDateMedium(invitation.used_at),
+            time: formatDate(invitation.used_at),
           })}
         </span>
       )}
@@ -201,6 +223,16 @@ function useRowActions({
 }) {
   const { t } = useTranslation("common");
   const pending = invitationState(invitation) === "PENDING";
+  // A disabled row says what it is waiting for. Without a reason the reader
+  // cannot tell a missing mail server from a spent invitation or an address
+  // that was never given.
+  const resendReason = invitation.is_used
+    ? t("settings.organization.resendUsed")
+    : !invitation.invited_email
+      ? t("settings.organization.resendNoAddress")
+      : !canResend
+        ? t("settings.organization.resendNoMail")
+        : undefined;
   return [
     {
       id: "copy",
@@ -212,6 +244,7 @@ function useRowActions({
     {
       id: "resend",
       label: t("settings.organization.resendInvitation"),
+      description: resendReason,
       icon: <MailPlus size={14} />,
       disabled: !canResend || invitation.is_used || !invitation.invited_email,
       onSelect: () => onResend(invitation),
@@ -266,7 +299,7 @@ function InvitationTable({
     t("settings.organization.invitationColumns.status"),
   ];
   return (
-    <div className="relative hidden sm:block overflow-x-auto">
+    <div className="relative overflow-x-auto">
       {/* Percentages rather than `fr`: a table has no grid track sizing, and
           `table-fixed` scales the columns the same way (§14.1). */}
       <table
@@ -312,7 +345,7 @@ function InvitationTable({
                 {roleLabel(invitation)}
               </td>
               <td className="px-2 py-2 text-on-secondary tabular-nums">
-                {formatDateMedium(invitation.expires_at)}
+                {formatDate(invitation.expires_at)}
               </td>
               <td className="px-2 py-2">
                 <InvitationStatus invitation={invitation} />
@@ -344,10 +377,7 @@ function InvitationCards({
 }: InvitationsListProps) {
   const { t } = useTranslation("common");
   return (
-    <div
-      data-testid="invitations-cards"
-      className="flex flex-col gap-2 sm:hidden"
-    >
+    <div data-testid="invitations-cards" className="flex flex-col gap-2">
       {invitations.map((invitation) => (
         <div
           key={invitation.id}
@@ -356,7 +386,7 @@ function InvitationCards({
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <InvitationRecipient invitation={invitation} />
+              <InvitationRecipient invitation={invitation} wrap />
             </div>
             <InvitationRowMenu
               invitation={invitation}
@@ -366,12 +396,12 @@ function InvitationCards({
               onRevoke={onRevoke}
             />
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-on-secondary truncate">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 text-xs text-on-secondary break-words">
               {roleLabel(invitation)}
               {" · "}
               {t("settings.organization.invitationExpiresAt", {
-                time: formatDateMedium(invitation.expires_at),
+                time: formatDate(invitation.expires_at),
               })}
             </span>
             <InvitationStatus invitation={invitation} />

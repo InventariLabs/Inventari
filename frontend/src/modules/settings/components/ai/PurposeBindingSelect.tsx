@@ -7,7 +7,11 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { cn } from "@/lib/utils";
-import { getProviderDescriptor } from "@/modules/settings/components/ai/providers";
+import {
+  getProviderDescriptor,
+  providerName,
+} from "@/modules/settings/components/ai/providers";
+import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useSetAiBinding } from "@/modules/settings/hooks/useAiConnections";
 import type { AiConnection, AiPurpose } from "@/types/ai";
 
@@ -27,8 +31,12 @@ const squash = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
  * joins it only when the name does not already say it, and the model only
  * when it is not just the name written differently.
  */
-function optionLabel(connection: AiConnection): string {
-  const provider = getProviderDescriptor(connection.provider)?.name;
+function optionLabel(
+  connection: AiConnection,
+  t: (key: string) => string,
+): string {
+  const meta = getProviderDescriptor(connection.provider);
+  const provider = meta && providerName(meta, t);
   const name = connection.name;
   const model = connection.model_name ?? "";
 
@@ -45,12 +53,19 @@ interface PurposeBindingSelectProps {
   connections: AiConnection[];
   /** False when the module that declared this purpose is switched off. */
   available?: boolean;
+  /**
+   * Whether to print the owning module beside the purpose name. The global
+   * AI screen lists purposes from several modules and needs it; a module's
+   * own settings page would repeat its name at every field it owns.
+   */
+  showOwnerModule?: boolean;
 }
 
 export function PurposeBindingSelect({
   purpose,
   connections,
   available = true,
+  showOwnerModule = true,
 }: PurposeBindingSelectProps) {
   const { t } = useTranslation("modules");
   const moduleLabels = useModuleLabels();
@@ -115,24 +130,27 @@ export function PurposeBindingSelect({
   };
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="flex items-center gap-2 text-xs font-medium text-on-muted uppercase tracking-wide">
+    <div className="grid grid-rows-subgrid row-span-3 gap-y-1.5 space-y-0">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-on-muted uppercase tracking-wide">
         {t(purpose.label_key, { defaultValue: purpose.key })}
         {/* Which module asked for this. The purposes read as one flat list,
             so two of them phrased alike gave no way to tell whose setting
             was whose — and this one binding is the only one there is: the
-            module's own settings page drives the same value. */}
+            module's own settings page drives the same value. A module's own
+            page does not repeat its name at every field it owns. */}
         {/* /80 blended this 12px label to 3.18:1 — under AA (UI_GUIDELINES
             §6: no opacity de-emphasis on small text). */}
-        <span className="normal-case font-medium text-on-muted">
-          {
-            moduleLabels({
-              name: purpose.owner_module,
-              display_name: purpose.owner_module,
-              description: "",
-            }).name
-          }
-        </span>
+        {showOwnerModule && (
+          <span className="normal-case font-medium text-on-muted">
+            {
+              moduleLabels({
+                name: purpose.owner_module,
+                display_name: purpose.owner_module,
+                description: "",
+              }).name
+            }
+          </span>
+        )}
         {!available && (
           <Badge variant="secondary">{t("config.purposeUnavailable")}</Badge>
         )}
@@ -140,77 +158,79 @@ export function PurposeBindingSelect({
       <p className="text-xs text-on-muted">
         {t(purpose.description_key, { defaultValue: "" })}
       </p>
-      <NativeSelect
-        aria-label={t(purpose.label_key, { defaultValue: purpose.key })}
-        value={purpose.bound_connection_id ?? ""}
-        onChange={(e) => handleChange(e.target.value)}
-        disabled={setBinding.isPending || !available || !canWriteBinding}
-      >
-        <option value="">
-          {purpose.server_default
-            ? t("config.serverDefaultOption")
-            : t("config.noBinding")}
-        </option>
-        {options.map((connection) => (
-          <option key={connection.id} value={connection.id}>
-            {optionLabel(connection)}
-          </option>
-        ))}
-      </NativeSelect>
-      {available && !canWriteBinding && (
-        <p className="text-xs text-on-muted">
-          {t("common:access.readOnlyHint")}
-        </p>
-      )}
-      {!available && (
-        <p className="text-xs text-on-muted">
-          {t("config.purposeUnavailableHint", {
-            module: moduleLabels({
-              name: purpose.owner_module,
-              display_name: purpose.owner_module,
-              description: "",
-            }).name,
-          })}
-        </p>
-      )}
-      {available && failed.length > 0 && (
-        // Silently dropping it would leave a connection on the Connections
-        // screen that this screen refuses to admit exists.
-        <p className="text-xs text-on-warning">
-          {t("config.connectionFailedCapability", {
-            names: failed.map((c) => c.name).join(", "),
-            capability: t(`config.capability.${purpose.capability}`),
-          })}
-        </p>
-      )}
-      {available && servedByServerDefault && (
-        <p className="text-xs text-on-muted">
-          {canPick
-            ? t("config.serverDefaultHint")
-            : t("config.serverDefaultOnly")}
-        </p>
-      )}
-      {available && offerSetUp && (
-        // Saying there is nothing to pick is only half an answer, so the
-        // message carries the way to the screen that creates one rather than
-        // leaving the reader to find it.
-        <p
-          className={cn(
-            "text-xs",
-            servedByServerDefault ? "text-on-muted" : "text-on-warning",
-          )}
+      <div className="space-y-1.5">
+        <NativeSelect
+          aria-label={t(purpose.label_key, { defaultValue: purpose.key })}
+          value={purpose.bound_connection_id ?? ""}
+          onChange={(e) => handleChange(e.target.value)}
+          disabled={setBinding.isPending || !available || !canWriteBinding}
         >
-          {t("config.noEligibleConnections", {
-            capability: t(`config.capability.${purpose.capability}`),
-          })}{" "}
-          <Link
-            to="/settings/ai"
-            className="inline-flex min-h-6 items-center font-semibold underline underline-offset-2 hover:no-underline"
+          <option value="">
+            {purpose.server_default
+              ? t("config.serverDefaultOption")
+              : t("config.noBinding")}
+          </option>
+          {options.map((connection) => (
+            <option key={connection.id} value={connection.id}>
+              {optionLabel(connection, makeTDynamic(t))}
+            </option>
+          ))}
+        </NativeSelect>
+        {available && !canWriteBinding && (
+          <p className="text-xs text-on-muted">
+            {t("common:access.readOnlyHint")}
+          </p>
+        )}
+        {!available && (
+          <p className="text-xs text-on-muted">
+            {t("config.purposeUnavailableHint", {
+              module: moduleLabels({
+                name: purpose.owner_module,
+                display_name: purpose.owner_module,
+                description: "",
+              }).name,
+            })}
+          </p>
+        )}
+        {available && failed.length > 0 && (
+          // Silently dropping it would leave a connection on the Connections
+          // screen that this screen refuses to admit exists.
+          <p className="text-xs text-on-warning">
+            {t("config.connectionFailedCapability", {
+              names: failed.map((c) => c.name).join(", "),
+              capability: t(`config.capability.${purpose.capability}`),
+            })}
+          </p>
+        )}
+        {available && servedByServerDefault && (
+          <p className="text-xs text-on-muted">
+            {canPick
+              ? t("config.serverDefaultHint")
+              : t("config.serverDefaultOnly")}
+          </p>
+        )}
+        {available && offerSetUp && (
+          // Saying there is nothing to pick is only half an answer, so the
+          // message carries the way to the screen that creates one rather than
+          // leaving the reader to find it.
+          <p
+            className={cn(
+              "text-xs",
+              servedByServerDefault ? "text-on-muted" : "text-on-warning",
+            )}
           >
-            {t("config.noEligibleConnectionsCta")}
-          </Link>
-        </p>
-      )}
+            {t("config.noEligibleConnections", {
+              capability: t(`config.capability.${purpose.capability}`),
+            })}{" "}
+            <Link
+              to="/settings/ai"
+              className="inline-flex min-h-6 items-center font-semibold underline underline-offset-2 hover:no-underline"
+            >
+              {t("config.noEligibleConnectionsCta")}
+            </Link>
+          </p>
+        )}
+      </div>
     </div>
   );
 }

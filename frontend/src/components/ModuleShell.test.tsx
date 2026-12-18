@@ -24,8 +24,10 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
+const reader = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock("@/hooks/useHasRole", () => ({
-  useRoleCheck: () => () => true,
+  useRoleCheck: () => (roles?: string[]) =>
+    reader.isAdmin || !roles?.includes("admin"),
 }));
 
 /**
@@ -171,5 +173,72 @@ describe("ModuleShell — the active tab of a nested page", () => {
     expect(screen.getByRole("link", { name: /baseTab/ })).not.toHaveAttribute(
       "aria-current",
     );
+  });
+});
+
+/**
+ * The asset card, its edit form and the add form keep module-level addresses
+ * rather than sitting under /equipment/assets. They are still the assets
+ * screen's work, so the bar must underline Zasoby — including when the card
+ * answers that the asset is not there.
+ */
+describe("ModuleShell — a tab names screens outside its own path", () => {
+  const open = (path: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="/equipment/*"
+              element={<ModuleShell moduleName="equipment" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it.each([
+    ["/equipment/add", "the add form"],
+    ["/equipment/unknown-id", "an asset card whose record is gone"],
+    ["/equipment/unknown-id/edit", "the edit form"],
+  ])("keeps Zasoby active on %s (%s)", (path) => {
+    open(path);
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("leaves a campaign's page with Attestations", () => {
+    open("/equipment/campaigns/campaign-1");
+
+    expect(screen.getByRole("link", { name: "Attestations" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Assets" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("underlines nothing on a page whose tab the reader is not shown", () => {
+    reader.isAdmin = false;
+    try {
+      open("/equipment/settings");
+
+      expect(
+        screen.queryByRole("link", { name: "Settings" }),
+      ).not.toBeInTheDocument();
+      // Neither the base tab nor the one whose pattern fits the address.
+      expect(
+        screen.getAllByRole("link").filter((l) => l.matches("[aria-current]")),
+      ).toEqual([]);
+    } finally {
+      reader.isAdmin = true;
+    }
   });
 });

@@ -54,6 +54,29 @@ describe("extractApiError", () => {
     expect(extractApiError(err, "fallback")).toBe("fallback");
   });
 
+  it.each([
+    "VISION_AI_NOT_CONFIGURED",
+    "LLM_PROVIDER_KEY_REJECTED",
+    "LLM_PURPOSE_UNBOUND",
+  ])("shows the server's sentence for a 503 %s", (code) => {
+    // It names what to set up; the screen's own fallback would blame the photo.
+    const err = new axios.AxiosError();
+    err.response = {
+      status: 503,
+      data: { detail: { code, message: "Choose an AI connection" } },
+    } as typeof err.response;
+    expect(extractApiError(err, "fallback")).toBe("Choose an AI connection");
+  });
+
+  it("keeps the fallback for any other 503", () => {
+    const err = new axios.AxiosError();
+    err.response = {
+      status: 503,
+      data: { detail: { code: "LABEL_RENDERER_UNAVAILABLE", message: "x" } },
+    } as typeof err.response;
+    expect(extractApiError(err, "fallback")).toBe("fallback");
+  });
+
   it("still shows a 403's detail — that one is written to be read", () => {
     const err = new axios.AxiosError();
     err.response = {

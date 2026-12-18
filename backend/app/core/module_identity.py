@@ -12,8 +12,8 @@ the failure would leave a trace of who actually ran.
 The identity travels in a :class:`~contextvars.ContextVar` set at the
 boundaries where control enters a module:
 
-* ``ModuleIdentityMiddleware`` — every HTTP request whose path mounts a
-  module's router;
+* ``ModuleIdentityMiddleware`` — every HTTP or WebSocket request whose path
+  mounts a module's router;
 * the lifecycle hooks in ``_lifespan`` / ``module_registry`` /
   ``module_lifecycle_service`` — ``on_install``, ``on_startup``,
   ``on_enable`` and friends;
@@ -27,8 +27,8 @@ which is the check the seams named above now make.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar, Token
 from typing import Any
 
@@ -40,7 +40,7 @@ def current_module() -> str | None:
     return _current_module.get()
 
 
-def bind_module(module_name: str) -> Token[str | None]:
+def bind_module(module_name: str | None) -> Token[str | None]:
     """Bind *module_name* as the current module; returns a reset token."""
     return _current_module.set(module_name)
 
@@ -51,13 +51,31 @@ def reset_module(token: Token[str | None]) -> None:
 
 
 @contextmanager
-def module_scope(module_name: str) -> Iterator[None]:
-    """Run the block as *module_name*, restoring the previous identity."""
+def module_scope(module_name: str | None) -> Iterator[None]:
+    """Run the block as *module_name* (``None``: the core), restoring the previous one."""
     token = bind_module(module_name)
     try:
         yield
     finally:
         reset_module(token)
+
+
+@contextmanager
+def acting_for(
+    module_name: str,
+) -> Iterator[Callable[[], AbstractContextManager[None]]]:
+    """Run a callback another module registered, as that module.
+
+    For a module that keeps a registry of callbacks and runs one inside its own
+    request: the callback then speaks for its owner (emits its events). Yields a
+    scope that goes back to the caller's identity, for what the caller hands the
+    callback to do on its behalf. Refused, like any other naming of a module, to
+    a module the repository does not ship.
+    """
+    refuse_foreign_module(module_name, api='acting_for')
+    caller = current_module()
+    with module_scope(module_name):
+        yield lambda: module_scope(caller)
 
 
 def foreign_module_refusal(module_name: str, *, api: str) -> str | None:
@@ -107,14 +125,17 @@ def refuse_foreign_module(module_name: str, *, api: str) -> None:
 def module_name_from_api_path(path: str) -> str | None:
     """The module name a request path mounts, in module-name shape.
 
-    ``/api/v1/purchase-orders/42`` → ``purchase_orders``; core segments
-    (``/api/v1/labels``) return a name too — the caller decides whether a
-    module actually answers to it.
+    ``/api/v1/purchase-orders/42`` → ``purchase_orders``, and the module's
+    login-free endpoints under ``/public/purchase-orders/…`` the same; core
+    segments (``/api/v1/labels``, ``/public/invitation``) return a name too —
+    the caller decides whether a module actually answers to it.
     """
     segments = [segment for segment in path.split('/') if segment]
-    if len(segments) < 3 or segments[0] != 'api' or segments[1] != 'v1':
-        return None
-    return segments[2].replace('-', '_')
+    if len(segments) >= 3 and segments[:2] == ['api', 'v1']:
+        return segments[2].replace('-', '_')
+    if len(segments) >= 2 and segments[0] == 'public':
+        return segments[1].replace('-', '_')
+    return None
 
 
 def _module_mounted_at(name: str) -> str | None:
@@ -127,20 +148,23 @@ def _module_mounted_at(name: str) -> str | None:
 
 
 class ModuleIdentityMiddleware:
-    """Bind an HTTP request to the module whose router serves it.
+    """Bind an HTTP or WebSocket request to the module whose router serves it.
 
     The path decides, and the registry confirms the name is a module this
     installation actually loaded: a core route (``/api/v1/labels``) looks
     the same to a string split, but no module answers to the name, and the
-    core speaks for everyone. The binding is undone with the response, so
-    one request can never leave its identity behind for the next.
+    core speaks for everyone. A WebSocket handshake is a request too — a
+    module's router may serve one — and it runs for as long as the
+    connection lives, so the identity holds for every message. The binding
+    is undone with the response, so one request can never leave its
+    identity behind for the next.
     """
 
     def __init__(self, app: Any) -> None:
         self.app = app
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
-        if scope.get('type') != 'http':
+        if scope.get('type') not in ('http', 'websocket'):
             await self.app(scope, receive, send)
             return
         segment = module_name_from_api_path(scope.get('path', ''))
@@ -222,6 +246,7 @@ __all__ = [
     'event_emission_refusal',
     'event_registration_refusal',
     'foreign_module_refusal',
+    'module_name_from_api_path',
     'module_scope',
     'refuse_foreign_module',
     'reset_module',

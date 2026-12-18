@@ -1,17 +1,22 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO
+from app.core.contracts import ItemDTO, StorageDTO
 from app.core.exceptions import AppException, ServiceRejectionError
+from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
 
-from .models import Document, DocumentLine, DocumentStatus
+from ._wms_line_utils import _line_template_id
+from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 
 class CorrectionItemMissingError(AppException):
@@ -81,6 +86,25 @@ def _base_history(doc: Document) -> dict[str, str]:
         'document_type': doc.type,
         'document_number': doc.number,
     }
+
+
+async def _is_a_return_async(db: AsyncSession, org_id: UUID, document_id: UUID) -> bool:
+    """Whether the document gives back what another one moved.
+
+    The relation answers for the whole document: a line added to a return by
+    hand names no line of the original and is a returned line all the same.
+    """
+    relation = await db.scalar(
+        select(DocumentRelation.target_document_id)
+        .join(Document, Document.id == DocumentRelation.source_document_id)
+        .where(
+            Document.organization_id == org_id,
+            DocumentRelation.target_document_id == document_id,
+            DocumentRelation.relation_type == 'returns',
+        )
+        .limit(1)
+    )
+    return relation is not None
 
 
 async def _get_item_or_raise(
@@ -173,7 +197,9 @@ async def _apply_qty_change(
     return updated
 
 
-def _require_sufficient_stock(item: Any, qty: Decimal, item_id: UUID | None) -> None:
+def _require_sufficient_stock(
+    item: ItemDTO, qty: Decimal, item_id: UUID | None
+) -> None:
     """Raise ValueError if this one record holds less stock than requested.
 
     The record's own quantity is the whole truth only where there is no
@@ -219,7 +245,7 @@ async def _require_stock_at(
     db: AsyncSession,
     doc: Document,
     *,
-    item: Any,
+    item: ItemDTO,
     quantity: Decimal,
     template_id: UUID | None,
     location_id: UUID | None,
@@ -433,8 +459,17 @@ def _price_per_stock_unit(
     return (line_quantity * unit_cost) / stock_quantity
 
 
+def stands_on_a_module_place(shelf: StorageDTO | None) -> bool:
+    """True when *shelf* is a place a module keeps for its own records.
+
+    Such a place is not offered as a document's source, so advice to point a
+    document there could not be followed: only moving the record can.
+    """
+    return shelf is not None and shelf.context_tag in get_claimed_context_tags()
+
+
 def line_source_shelf(
-    line: DocumentLine, doc: Document, item: Any | None
+    line: DocumentLine, doc: Document, item: ItemDTO | None
 ) -> UUID | None:
     """The shelf a line takes from: its own pin, else the document's, else the record's.
 
@@ -456,7 +491,7 @@ async def _adopt_card_async(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO,
     *,
     user_id: UUID,
     unit_confirmed_over_template: bool = False,
@@ -519,7 +554,7 @@ async def _post_opening_balance_async(
     db: AsyncSession,
     doc: Document,
     *,
-    item: Any,
+    item: ItemDTO,
     template_id: UUID | None,
     location_id: UUID | None,
     user_id: UUID,
@@ -589,23 +624,24 @@ async def _resolve_lot(
     create_if_missing: bool = True,
 ) -> UUID | None:
     lot_name = line.serial_number or line.batch_number
-    if not lot_name or not line.product_template_id:
+    # a line built by a scan names only its record, whose product is the one
+    # the batch belongs to.
+    template_id = _line_template_id(line)
+    if not lot_name or template_id is None:
         return None
     if not create_if_missing:
         # For outbound docs, look up existing lot but do not create phantom lots
-        existing = await core_api.stock.list_lots_async(
+        existing = await core_api.stock.get_lot_by_name_async(
             db,
             organization_id=doc.organization_id,
-            product_template_id=line.product_template_id,
+            product_template_id=template_id,
+            name=lot_name,
         )
-        for lot in existing:
-            if lot.name == lot_name:
-                return lot.id
-        return None
+        return existing.id if existing is not None else None
     return await core_api.stock.get_or_create_lot_async(
         db,
         organization_id=doc.organization_id,
-        product_template_id=line.product_template_id,
+        product_template_id=template_id,
         name=lot_name,
         is_serial=bool(line.serial_number),
         expiry_date=line.expiry_date,

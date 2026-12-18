@@ -507,6 +507,20 @@ class TestCreateAdminTakesTheAccountsLanguage:
         )
         assert user.preferred_language == 'pl'
 
+    def test_the_first_organization_is_named_in_that_language(self):
+        from app.models.organization import Organization
+
+        db = self._new_db()
+        result = self._create(db, '--lang', 'pl')
+
+        assert result.exit_code == 0, result.output
+        organization = next(
+            c.args[0]
+            for c in db.add.call_args_list
+            if isinstance(c.args[0], Organization)
+        )
+        assert organization.name == 'Moja organizacja'
+
     def test_lang_is_applied_when_the_account_exists(self):
         db, user = _db_with_existing_user(uuid4())
 

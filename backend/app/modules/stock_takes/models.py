@@ -83,7 +83,8 @@ class StockTake(Base):
         ForeignKey('users.id', ondelete='CASCADE')
     )
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('organizations.id', ondelete='CASCADE')
+        ForeignKey('organizations.id', ondelete='CASCADE'),
+        index=True,
     )
     storage_location_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey('storage_locations.id', ondelete='CASCADE')
@@ -182,7 +183,7 @@ class StockTakeItem(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     stock_take_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey('stock_takes.id', ondelete='CASCADE')
+        ForeignKey('stock_takes.id', ondelete='CASCADE'), index=True
     )
     item_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('items.id', ondelete='SET NULL')

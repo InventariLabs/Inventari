@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
-  ArrowLeft,
   Clock3,
   Edit2,
   MoveRight,
@@ -103,12 +102,11 @@ export function StorageDetailPane({
     if (isRenaming) renameInputRef.current?.focus();
   }, [isRenaming]);
 
-  const parent = path.length > 1 ? path[path.length - 2] : undefined;
   const isVirtual = isVirtualUsage(storage.usage);
   const isArchived = Boolean(
     (storage.settings as { archived?: boolean } | null | undefined)?.archived,
   );
-  const typeName = storage.location_type?.name ?? "—";
+  const typeName = storage.location_type?.name;
 
   const saveName = () => {
     const name = draftName.trim();
@@ -144,17 +142,6 @@ export function StorageDetailPane({
 
   return (
     <div className="min-w-0 space-y-5">
-      {/* Phone drill-down: the parent's name on the way back, then the path. */}
-      <div className="flex items-center gap-2 md:hidden">
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={<ArrowLeft size={16} />}
-          onClick={() => (parent ? onSelect(parent.id) : onSelect(""))}
-        >
-          {parent?.name ?? t("locations:path.all")}
-        </Button>
-      </div>
       <StoragePath path={path} onSelect={onSelect} onAll={() => onSelect("")} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -215,7 +202,9 @@ export function StorageDetailPane({
                     {storage.short_code}
                   </span>
                 )}
-                <span className="text-sm text-on-muted">{typeName}</span>
+                {typeName && (
+                  <span className="text-sm text-on-muted">{typeName}</span>
+                )}
                 {isArchived && (
                   <Badge variant="secondary">
                     {t("locations:archived.badge")}

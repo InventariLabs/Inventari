@@ -12,11 +12,14 @@ import {
   useExportLabelPng,
 } from "@/modules/shared/hooks/useLabels";
 import { toast } from "sonner";
-import { useSettingsStore } from "@/store/settingsStore";
-import { useConfirm } from "@/hooks/useConfirm";
+import { labelSizeFor, useSettingsStore } from "@/store/settingsStore";
+import { useConfirmDialog } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LabelCard } from "@/modules/inventory/components/labels/LabelCard";
-import { LabelRow } from "@/modules/inventory/components/labels/LabelRow";
+import {
+  LabelRow,
+  LabelPhoneRow,
+} from "@/modules/inventory/components/labels/LabelRow";
 import { LabelGenerateModal } from "@/modules/inventory/components/labels/LabelGenerateModal";
 import {
   LabelPreviewModal,
@@ -34,6 +37,7 @@ import { BulkActionBar } from "@/modules/inventory/components/labels/BulkActionB
 import { PrintQueuePanel } from "@/modules/inventory/components/labels/PrintQueuePanel";
 import { useLabelStatusTabs } from "@/modules/inventory/hooks/useLabelStateName";
 import { LabelPageSelectAll } from "@/modules/inventory/components/labels/LabelPageSelectAll";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 const PAGE_SIZE = 50;
 
@@ -50,6 +54,10 @@ function usePoolLabels(filterStatus: string, offset: number) {
 const codeOf = (labels: LabelPool[], id: string) =>
   labels.find((l) => l.id === id)?.short_code ?? "";
 
+/** The codes of the labels a sentence names, in the order they appear. */
+const codesOf = (labels: LabelPool[]) =>
+  labels.map((label) => label.short_code).join(", ");
+
 /** Why a download failed — a refused size names its field. */
 const downloadFailure = (error: unknown, fallback: string, t: TFunction) =>
   extractApiError(error, fallback, {
@@ -64,16 +72,24 @@ export default function LabelPoolPage() {
   // Core labels API, which asks for `items:write` on every mutating route.
   // Exporting a sheet is a GET there and stays open to a reader.
   const canWrite = useCanWrite("items");
-  const { confirm, confirmDialogProps } = useConfirm();
+  const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
   const statusTabs = useLabelStatusTabs();
   const {
     publicUrl,
     defaultLabelWidth,
     defaultLabelHeight,
+    labelSizeWithDescription,
+    labelSizeWithoutDescription,
     defaultLabelPrefix,
+    rememberLabelSize,
   } = useSettingsStore();
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // The rows, not only their ids: an assigned label is one Delete Selected
+  // must leave out, and its code is what the confirmation names.
+  const [selectedById, setSelectedById] = useState<Map<string, LabelPool>>(
+    () => new Map(),
+  );
+  const selectedIds = useMemo(() => [...selectedById.keys()], [selectedById]);
   const [previewIds, setPreviewIds] = useState<string[]>([]);
   // The pool opens on everything it holds. Opening on FREE meant a page full
   // of printed labels reported "No labels found" — an answer about the filter,
@@ -83,6 +99,10 @@ export default function LabelPoolPage() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [showGenForm, setShowGenForm] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  // A list of labels becomes cards on a phone: the table's six columns put
+  // the row's actions past the screen edge, most visibly once a state word
+  // as long as "Archived" widens the row.
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   useEffect(() => {
     setHeader({
@@ -100,15 +120,26 @@ export default function LabelPoolPage() {
       ) : undefined,
     });
   }, [t, setHeader, canWrite]);
-  const [printSettings, setPrintSettings] = useState<PrintSettings>({
-    width: defaultLabelWidth,
-    height: defaultLabelHeight,
-    publicUrl,
-    customDescription: "",
-    qrOnly: false,
-    copiesPerLabel: 1,
-    // A shelf is read by caption, not by short code.
-    showCode: false,
+  const [printSettings, setPrintSettings] = useState<PrintSettings>(() => {
+    const size = labelSizeFor(
+      {
+        defaultLabelWidth,
+        defaultLabelHeight,
+        labelSizeWithDescription,
+        labelSizeWithoutDescription,
+      },
+      true,
+    );
+    return {
+      width: size.width,
+      height: size.height,
+      publicUrl,
+      customDescription: "",
+      qrOnly: false,
+      copiesPerLabel: 1,
+      // A shelf is read by caption, not by short code.
+      showCode: false,
+    };
   });
   const [genData, setGenData] = useState({
     count: 1,
@@ -120,12 +151,23 @@ export default function LabelPoolPage() {
   });
 
   useEffect(() => {
-    setPrintSettings((prev) => ({
-      ...prev,
-      width: defaultLabelWidth,
-      height: defaultLabelHeight,
-      publicUrl,
-    }));
+    setPrintSettings((prev) => {
+      const size = labelSizeFor(
+        {
+          defaultLabelWidth,
+          defaultLabelHeight,
+          labelSizeWithDescription,
+          labelSizeWithoutDescription,
+        },
+        !prev.qrOnly,
+      );
+      return {
+        ...prev,
+        width: size.width,
+        height: size.height,
+        publicUrl,
+      };
+    });
     if (!showGenForm) {
       // Closing the form drops the batch's purpose along with its prefix —
       // the next batch starts from the installation default rather than
@@ -139,6 +181,8 @@ export default function LabelPoolPage() {
   }, [
     defaultLabelWidth,
     defaultLabelHeight,
+    labelSizeWithDescription,
+    labelSizeWithoutDescription,
     publicUrl,
     defaultLabelPrefix,
     showGenForm,
@@ -154,22 +198,23 @@ export default function LabelPoolPage() {
   const labels = useMemo(() => data?.items ?? [], [data?.items]);
   const total = data?.total ?? 0;
 
-  useEffect(() => {
-    if (previewIds.length === 1 && labels) {
-      const label = labels.find((l) => l.id === previewIds[0]);
-      setPrintSettings((prev) => ({
-        ...prev,
-        customDescription: label?.description || "",
-      }));
-    } else {
-      setPrintSettings((prev) => ({ ...prev, customDescription: "" }));
-    }
-  }, [previewIds, labels]);
-
   // A page of freshly generated labels has neither descriptions nor items:
   // rather than a column of dashes, drop the column.
   const showDescription = labels.some(
     (l) => Boolean(l.description) || Boolean(l.assigned_item_name),
+  );
+
+  // The row as it stands now decides what Delete Selected does with a label,
+  // so one freed after the tick is deletable. A selection from a page the
+  // table does not hold falls back to the copy stored with its id.
+  const selectedLabels = useMemo(
+    () =>
+      selectedIds.flatMap((id) => {
+        const label =
+          labels.find((row) => row.id === id) ?? selectedById.get(id);
+        return label ? [label] : [];
+      }),
+    [selectedIds, labels, selectedById],
   );
 
   const previewLabels = labels.filter((l) => previewIds.includes(l.id)) || [];
@@ -177,40 +222,78 @@ export default function LabelPoolPage() {
   const bulkDeleteMutation = useBulkDeleteLabels();
   const exportLabelPng = useExportLabelPng();
 
-  const handleToggleSelect = useCallback(
-    (id: string) =>
-      setSelectedIds((prev) =>
-        prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
-      ),
-    [],
-  );
-
-  const handleDeleteLabel = useCallback(
-    async (id: string, e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (
-        await confirm({
-          title: t("common:actions.delete"),
-          message: t("labels:deleteOne", { code: codeOf(labels, id) }),
-          variant: "danger",
-          confirmLabel: t("common:actions.delete"),
-        })
-      ) {
-        deleteMutation.mutate(id, {
-          onSuccess: (_, deletedId) => {
-            setSelectedIds((prev) => prev.filter((item) => item !== deletedId));
-            toast.success(t("labelDeleted"));
-          },
-        });
-      }
-    },
-    [confirm, deleteMutation, labels, t],
-  );
-
-  const handlePreviewSingle = useCallback((id: string) => {
-    setPreviewIds([id]);
-    setShowPreview(true);
+  const handleToggleSelect = useCallback((label: LabelPool) => {
+    setSelectedById((prev) => {
+      const next = new Map(prev);
+      if (next.has(label.id)) next.delete(label.id);
+      else next.set(label.id, label);
+      return next;
+    });
   }, []);
+
+  // `LabelPageSelectAll` speaks in ids; the page keeps the row behind each
+  // one so a selection made on another page still knows whether it is free.
+  const setSelectedIds = useCallback(
+    (update: React.SetStateAction<string[]>) => {
+      setSelectedById((prev) => {
+        const nextIds =
+          typeof update === "function" ? update([...prev.keys()]) : update;
+        const next = new Map<string, LabelPool>();
+        for (const id of nextIds) {
+          const label = labels.find((row) => row.id === id) ?? prev.get(id);
+          if (label) next.set(id, label);
+        }
+        return next;
+      });
+    },
+    [labels],
+  );
+
+  // The dialog waits for the request: a refused delete keeps the question on
+  // screen with the server's reason.
+  const handleDeleteLabel = useCallback(
+    (id: string, e: React.MouseEvent) => {
+      e.stopPropagation();
+      void showConfirm({
+        title: t("common:actions.delete"),
+        message: t("labels:deleteOne", { code: codeOf(labels, id) }),
+        variant: "danger",
+        confirmText: t("common:actions.delete"),
+        onConfirm: async () => {
+          await deleteMutation.mutateAsync(id);
+          setSelectedById((prev) => {
+            const next = new Map(prev);
+            next.delete(id);
+            return next;
+          });
+          toast.success(t("labelDeleted"));
+        },
+      });
+    },
+    [showConfirm, deleteMutation, labels, t],
+  );
+
+  // The description belongs to the label the preview opens on. Seed it when
+  // the window opens, not whenever the list refetches: a refresh must not
+  // overwrite what the reader typed into the preview.
+  const openPreview = useCallback(
+    (ids: string[]) => {
+      const label =
+        ids.length === 1 ? labels.find((l) => l.id === ids[0]) : undefined;
+      setPrintSettings((prev) => ({
+        ...prev,
+        customDescription: label?.description || "",
+      }));
+      setPreviewIds(ids);
+      setShowPreview(true);
+    },
+    [labels],
+  );
+
+  const handlePreviewSingle = useCallback(
+    (id: string) => openPreview([id]),
+    [openPreview],
+  );
 
   const handleDownloadPreview = async () => {
     if (previewIds.length === 0) return;
@@ -235,6 +318,11 @@ export default function LabelPoolPage() {
             : `${previewLabels[0].short_code}.png`
           : `labels_batch_${totalCount}pcs.png`;
       downloadBlob(blob, filename);
+      rememberLabelSize(
+        !printSettings.qrOnly,
+        printSettings.width,
+        printSettings.height,
+      );
       setShowPreview(false);
     } catch (error) {
       toast.error(downloadFailure(error, t("errorDownloading"), t));
@@ -249,27 +337,100 @@ export default function LabelPoolPage() {
           selectedIds={selectedIds}
           bulkDeleteMutation={bulkDeleteMutation}
           onClearSelection={() => setSelectedIds([])}
-          onDeleteSelected={async () => {
-            if (
-              await confirm({
-                title: t("common:actions.delete"),
-                message: t("labels:deleteMany", { count: selectedIds.length }),
-                variant: "danger",
-                confirmLabel: t("common:actions.delete"),
-              })
-            ) {
-              bulkDeleteMutation.mutate(selectedIds, {
-                onSuccess: () => {
-                  setSelectedIds([]);
-                  toast.success(t("labelDeleted"));
-                },
-              });
+          onDeleteSelected={() => {
+            const chosen = selectedLabels;
+            const deletable = chosen.filter((label) => !label.is_assigned);
+            // A label on an archived product is still assigned, so it stays
+            // out too — but its state is "archived", not "in use", and the
+            // sentence says what the row's pill shows.
+            const inUse = chosen.filter(
+              (label) => label.is_assigned && !label.is_item_deleted,
+            );
+            const archived = chosen.filter(
+              (label) => label.is_assigned && label.is_item_deleted,
+            );
+            if (deletable.length === 0) {
+              toast.error(
+                [
+                  inUse.length > 0
+                    ? t("labels:deleteAssignedOnly", {
+                        count: inUse.length,
+                        codes: codesOf(inUse),
+                      })
+                    : "",
+                  archived.length > 0
+                    ? t("labels:deleteAssignedOnlyArchived", {
+                        count: archived.length,
+                        codes: codesOf(archived),
+                      })
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              );
+              return;
             }
+            const skipped = [
+              inUse.length > 0
+                ? t("labels:deleteManySkipped", {
+                    count: inUse.length,
+                    codes: codesOf(inUse),
+                  })
+                : "",
+              archived.length > 0
+                ? t("labels:deleteManySkippedArchived", {
+                    count: archived.length,
+                    codes: codesOf(archived),
+                  })
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            void showConfirm({
+              title: t("common:actions.delete"),
+              message:
+                t("labels:deleteMany", { count: deletable.length }) +
+                (skipped ? ` ${skipped}` : ""),
+              variant: "danger",
+              confirmText: t("common:actions.delete"),
+              onConfirm: () =>
+                bulkDeleteMutation.mutate(
+                  deletable.map((label) => label.id),
+                  {
+                    onSuccess: ({ deleted, failed }) => {
+                      setSelectedById((prev) => {
+                        const next = new Map(prev);
+                        for (const id of deleted) next.delete(id);
+                        return next;
+                      });
+                      if (failed.length === 0) {
+                        toast.success(t("labelDeleted"));
+                        return;
+                      }
+                      const details = failed
+                        .map(({ id, error }) => {
+                          const code =
+                            chosen.find((label) => label.id === id)
+                              ?.short_code ?? id;
+                          return `${code}: ${extractApiError(
+                            error,
+                            t("common:errors.actionFailed"),
+                          )}`;
+                        })
+                        .join("; ");
+                      toast.error(
+                        t("labels:bulkDeleteResult", {
+                          deleted: deleted.length,
+                          failed: failed.length,
+                          details,
+                        }),
+                      );
+                    },
+                  },
+                ),
+            });
           }}
-          onPreviewSelected={() => {
-            setPreviewIds(selectedIds);
-            setShowPreview(true);
-          }}
+          onPreviewSelected={() => openPreview(selectedIds)}
           t={t}
         />
       )}
@@ -308,13 +469,40 @@ export default function LabelPoolPage() {
                   key={label.id}
                   label={label}
                   isSelected={selectedIds.includes(label.id)}
-                  onToggleSelect={() => handleToggleSelect(label.id)}
+                  onToggleSelect={() => handleToggleSelect(label)}
                   onPreviewSingle={() => handlePreviewSingle(label.id)}
                   onDelete={(e) => handleDeleteLabel(label.id, e)}
                   canWrite={canWrite}
                 />
               ))}
             </div>
+          ) : isPhone ? (
+            <ul
+              data-testid="label-phone-list"
+              className="bg-surface-card rounded-2xl shadow-sm border border-border divide-y divide-border"
+            >
+              <li className="flex items-center gap-2 px-3 py-2">
+                <LabelPageSelectAll
+                  labels={labels}
+                  selectedIds={selectedIds}
+                  setSelectedIds={setSelectedIds}
+                />
+                <span className="text-xs font-medium text-on-secondary">
+                  {t("filters.found", { count: total })}
+                </span>
+              </li>
+              {labels.map((label) => (
+                <LabelPhoneRow
+                  key={label.id}
+                  label={label}
+                  isSelected={selectedIds.includes(label.id)}
+                  onToggleSelect={() => handleToggleSelect(label)}
+                  onPreviewSingle={() => handlePreviewSingle(label.id)}
+                  onDelete={(e) => handleDeleteLabel(label.id, e)}
+                  canWrite={canWrite}
+                />
+              ))}
+            </ul>
           ) : (
             <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
               <table className="w-full text-left border-collapse">
@@ -352,7 +540,7 @@ export default function LabelPoolPage() {
                       key={label.id}
                       label={label}
                       isSelected={selectedIds.includes(label.id)}
-                      onToggleSelect={() => handleToggleSelect(label.id)}
+                      onToggleSelect={() => handleToggleSelect(label)}
                       onPreviewSingle={() => handlePreviewSingle(label.id)}
                       onDelete={(e) => handleDeleteLabel(label.id, e)}
                       canWrite={canWrite}
@@ -408,7 +596,15 @@ export default function LabelPoolPage() {
         onDownload={handleDownloadPreview}
       />
 
-      <ConfirmDialog {...confirmDialogProps} />
+      <ConfirmDialog
+        open={dialogState.isOpen}
+        title={dialogState.title}
+        message={dialogState.message}
+        confirmLabel={dialogState.confirmText}
+        variant={dialogState.variant}
+        onConfirm={dialogState.onConfirm}
+        onCancel={closeDialog}
+      />
     </div>
   );
 }

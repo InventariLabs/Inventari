@@ -113,14 +113,36 @@ describe("queryKeys factory", () => {
   });
 
   describe("webhooks", () => {
-    it("all/events are stable; deliveries takes id+cursor", () => {
+    it("all is stable; events takes the language; deliveries takes id+cursor", () => {
       expect(queryKeys.webhooks.all).toEqual(["webhooks"]);
-      expect(queryKeys.webhooks.events).toEqual(["webhook-events"]);
+      // The catalogue answers in the request's language, so two languages
+      // are two entries, not one cached answer shown twice.
+      expect(queryKeys.webhooks.events("pl")).toEqual(["webhook-events", "pl"]);
+      expect(queryKeys.webhooks.events("en")).not.toEqual(
+        queryKeys.webhooks.events("pl"),
+      );
+      expect(queryKeys.webhooks.deliveriesAll).toEqual(["webhook-deliveries"]);
+      // One root over every language: switching a module cannot know which
+      // language the reader last asked in, and the form must ask again in the
+      // one it opens with rather than keep the set from before the switch.
+      expect(queryKeys.webhooks.eventsAll).toEqual(["webhook-events"]);
+      expect(
+        queryKeys.webhooks
+          .events("pl")
+          .slice(0, queryKeys.webhooks.eventsAll.length),
+      ).toEqual(queryKeys.webhooks.eventsAll);
       expect(queryKeys.webhooks.deliveries("w", "cur")).toEqual([
         "webhook-deliveries",
         "w",
         "cur",
       ]);
+      // The invalidation of `deliveriesAll` is a prefix of every page key:
+      // one endpoint change reaches the page a reader has open.
+      expect(
+        queryKeys.webhooks
+          .deliveries("w", "cur")
+          .slice(0, queryKeys.webhooks.deliveriesAll.length),
+      ).toEqual(queryKeys.webhooks.deliveriesAll);
     });
   });
 

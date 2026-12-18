@@ -5,19 +5,20 @@ for any document dated within the closed period.
 """
 
 from datetime import UTC, date, datetime
-from typing import Any
 from uuid import UUID
 
 from babel.dates import format_date
-from sqlalchemy import Date, cast, desc, func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock, paginate_async
-from app.core.exceptions import PeriodClosedError, ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, PeriodClosedError
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
+from ._document_day import document_day_column, zone_name
+from ._types import PeriodData
 from .models import Document, DocumentStatus, InventoryPeriod
 
 # Re-export for intra-module relative imports (router.py, _document_workflow_crud.py).
@@ -104,7 +105,7 @@ async def get_period(
     return period
 
 
-async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> dict[str, Any]:
+async def _period_to_dict(db: AsyncSession, period: InventoryPeriod) -> PeriodData:
     return {
         'id': period.id,
         'year': period.year,
@@ -174,7 +175,8 @@ async def open_documents_in_period(
     unable to be confirmed, completed, edited or cancelled, so the screen
     that closes asks before it does.
     """
-    dated = func.coalesce(Document.scheduled_date, cast(Document.created_at, Date))
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    dated = document_day_column(zone_name(tz))
     first = date(year, month, 1)
     after = date(year + (month == 12), month % 12 + 1, 1)
     where = (
@@ -197,10 +199,10 @@ async def close_period(
     month: int,
     user_id: UUID,
     notes: str | None = None,
-) -> dict[str, Any]:
+) -> PeriodData:
     period = await get_period(db, org_id, year, month)
     if period_is_closed(period):
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'period_already_closed', period=period_label(year, month)
         )
     period.closed_at = datetime.now(UTC)
@@ -218,10 +220,10 @@ async def reopen_period(
     month: int,
     user_id: UUID,
     notes: str | None = None,
-) -> dict[str, Any]:
+) -> PeriodData:
     period = await get_period(db, org_id, year, month)
     if not period_is_closed(period):
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'period_not_closed', period=period_label(year, month)
         )
     period.reopened_at = datetime.now(UTC)
@@ -239,7 +241,7 @@ async def list_periods(
     year: int | None = None,
     limit: int = 50,
     offset: int = 0,
-) -> tuple[list[dict[str, Any]], int]:
+) -> tuple[list[PeriodData], int]:
     """One page of the organization's periods, newest first, and the full count."""
     query = select(InventoryPeriod).where(InventoryPeriod.organization_id == org_id)
     if year is not None:

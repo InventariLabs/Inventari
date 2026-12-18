@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.core.exceptions import ServiceRejectionError
 from app.modules.purchase_orders._service_email import send_po_email
 
 
@@ -73,8 +74,10 @@ class TestSendPoEmail:
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = po
         db.execute = AsyncMock(return_value=mock_result)
-        with pytest.raises(ValueError, match='no email address'):
+        with pytest.raises(ServiceRejectionError, match='no email address') as refused:
             await send_po_email(db, po.id, uuid4())
+        assert refused.value.code == 'PARTNER_HAS_NO_EMAIL'
+        assert refused.value.sentence_key == 'partner_has_no_email_supplier'
 
     @pytest.mark.asyncio
     async def test_raises_when_invalid_email(self) -> None:
@@ -83,8 +86,12 @@ class TestSendPoEmail:
         mock_result = MagicMock()
         mock_result.scalars.return_value.first.return_value = po
         db.execute = AsyncMock(return_value=mock_result)
-        with pytest.raises(ValueError, match='Invalid partner email'):
+        with pytest.raises(
+            ServiceRejectionError, match='Invalid supplier email'
+        ) as refused:
             await send_po_email(db, po.id, uuid4())
+        assert refused.value.code == 'PO_EMAIL_INVALID_ADDRESS'
+        assert refused.value.sentence_key == 'po_email_invalid_address_supplier'
 
     @pytest.mark.asyncio
     async def test_escapes_org_name_and_po_number_in_html(self) -> None:

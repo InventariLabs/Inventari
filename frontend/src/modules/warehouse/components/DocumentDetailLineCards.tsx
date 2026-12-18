@@ -4,9 +4,12 @@ import { Badge } from "@/components/ui/Badge";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import {
   documentHasExecution,
+  documentShowsLineStatus,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
   isRaisedTypedCount,
+  linePrintsPlannedValue,
+  shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
@@ -15,7 +18,9 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
-import { formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
+import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
+import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
 
 interface DocumentDetailLineCardsProps {
   document: WarehouseDocument;
@@ -42,14 +47,16 @@ export function DocumentDetailLineCards({
   onLineTargetChange,
 }: DocumentDetailLineCardsProps) {
   const currency = useDocumentCurrency(document.currency);
+  const placeOf = useAdjustmentLinePlaces(document);
 
   return (
-    <ul className="sm:hidden divide-y divide-border">
+    <ul className="divide-y divide-border">
       {document.lines.map((line) => (
         <LineCard
           key={line.id}
           document={document}
           line={line}
+          place={placeOf(line)}
           formatQuantity={formatQuantity}
           currency={currency}
           targetChangePending={targetChangePending}
@@ -63,6 +70,8 @@ export function DocumentDetailLineCards({
 interface LineCardProps {
   document: WarehouseDocument;
   line: WarehouseDocument["lines"][number];
+  /** The shelf an adjustment's line corrects. */
+  place: string | null;
   formatQuantity: (value: number) => string;
   currency: string | undefined;
   targetChangePending?: boolean;
@@ -72,6 +81,7 @@ interface LineCardProps {
 function LineCard({
   document,
   line,
+  place,
   formatQuantity,
   currency,
   targetChangePending,
@@ -115,6 +125,23 @@ function LineCard({
     documentHasExecution(document) &&
     doneQuantity !== expectedQuantity &&
     !raisedTypedCount;
+  const shortfall = shortfallOnLot(
+    line,
+    doneQuantity,
+    expectedQuantity,
+    document.status,
+  );
+  const valueIsPlanned = linePrintsPlannedValue(document, line);
+  const executionSummary = shortfall
+    ? t("detail.executionSummaryShortOnLot", {
+        done: formatQuantity(doneQuantity),
+        expected: formatQuantity(expectedQuantity),
+        short: formatQuantity(shortfall),
+      })
+    : t("detail.executionSummary", {
+        done: formatQuantity(doneQuantity),
+        expected: formatQuantity(expectedQuantity),
+      });
 
   return (
     <li className="px-4 py-3 space-y-1.5">
@@ -125,7 +152,7 @@ function LineCard({
             {line.name ?? "—"}
           </span>
         </div>
-        {!isCorrection && (
+        {documentShowsLineStatus(document) && (
           <Badge
             variant={getDocumentLineStatusVariant(lineStatus)}
             className="shrink-0"
@@ -160,13 +187,16 @@ function LineCard({
         )}
         {owesExecutionSummary && (
           <span className="font-sans text-xs text-on-secondary">
-            {t("detail.executionSummary", {
-              done: formatQuantity(doneQuantity),
-              expected: formatQuantity(expectedQuantity),
-            })}
+            {executionSummary}
           </span>
         )}
       </div>
+
+      {place && (
+        <p className="text-xs text-on-secondary">
+          {t("detail.lineLocation", { location: place })}
+        </p>
+      )}
 
       <PlannedPutawayLine line={line} />
 
@@ -193,7 +223,12 @@ function LineCard({
         </p>
       )}
 
-      <LineCardDetails line={line} currency={currency} showValue={showValue} />
+      <LineCardDetails
+        line={line}
+        currency={currency}
+        showValue={showValue}
+        valueIsPlanned={valueIsPlanned}
+      />
       <DocumentLineExtra document={document} line={line} />
     </li>
   );
@@ -209,30 +244,47 @@ function LineCardDetails({
   line,
   currency,
   showValue,
-}: Pick<LineCardProps, "line" | "currency"> & { showValue: boolean }) {
+  valueIsPlanned,
+}: Pick<LineCardProps, "line" | "currency"> & {
+  showValue: boolean;
+  valueIsPlanned: boolean;
+}) {
   const { t, i18n } = useTranslation("warehouse");
   const discrepancyLabel = line.discrepancy_code
     ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
     : null;
   const lotAndExpiry = [
     line.batch_number && `${t("lines.batchNumber")}: ${line.batch_number}`,
-    line.expiry_date && `${t("lines.expiryDate")}: ${line.expiry_date}`,
+    line.expiry_date &&
+      `${t("lines.expiryDate")}: ${formatDate(line.expiry_date)}`,
   ].filter(Boolean);
 
   return (
     <>
       {showValue && line.unit_price != null && (
-        <p className="text-xs text-on-secondary">
-          {formatMoney(line.unit_price, currency, i18n.language)}
-          {line.line_gross != null && (
-            <>
-              {" · "}
-              <span className="text-on">
-                {formatMoney(line.line_gross, currency, i18n.language)}
-              </span>
-            </>
+        <>
+          <p className="text-xs text-on-secondary">
+            <UnitPriceText
+              amount={line.unit_price}
+              currency={currency}
+              uomId={line.uom_id}
+              uomSymbol={line.uom?.symbol}
+            />
+            {line.line_gross != null && (
+              <>
+                {" · "}
+                <span className="text-on">
+                  {formatMoney(line.line_gross, currency, i18n.language)}
+                </span>
+              </>
+            )}
+          </p>
+          {valueIsPlanned && (
+            <p className="text-xs text-on-secondary">
+              {t("detail.valuePlanned")}
+            </p>
           )}
-        </p>
+        </>
       )}
 
       {lotAndExpiry.length > 0 && (

@@ -44,7 +44,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import NotFoundException, ServiceRejectionError
 from app.core.public_api import core_api
-from app.core.xlsx_export import to_xlsx_response
+from app.core.xlsx_export import xlsx_response_async
 from app.i18n.service import get_current_lang
 from app.schemas.pagination import PaginatedResponse
 from app.services.analytics._common import org_timezone_async
@@ -234,7 +234,7 @@ async def export_stock_lot_trace_xlsx(
                 'trace each listed batch on its own for the rest.',
             )
         )
-    return to_xlsx_response(
+    return await xlsx_response_async(
         trace_to_export_frame(trace, clock),
         sheet_name='Trace',
         filename_stem='inventari_batch_trace',

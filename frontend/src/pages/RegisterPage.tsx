@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useAuthStore } from "@/store/authStore";
 import { Mail, Lock, User, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -14,9 +15,29 @@ import { AuthLayout } from "./AuthLayout";
 import { SignedInNotice } from "./SignedInNotice";
 import { PasswordRules } from "./PasswordRules";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
-import { extractApiError, refusesTheLink } from "@/lib/errors";
+import { extractApiError, apiErrorStatus, refusesTheLink } from "@/lib/errors";
 import { authApi } from "@/lib/api/auth";
 import { organizationsApi } from "@/lib/api/organizations";
+
+/**
+ * What the request-access confirmation says happens next. A link can only be
+ * mailed when the approving administrator's organization has a mail server;
+ * with no server, or with one only for some organizations, the administrator
+ * passes the link on. The sentence has to say which case the visitor is in.
+ */
+function approvalFlowMessage(
+  t: TFunction,
+  coverage: "all" | "some" | "none" | undefined,
+  email: string,
+): string {
+  if (coverage === "none") {
+    return t("requestApprovalFlowNoMail", { email });
+  }
+  if (coverage === "some") {
+    return t("requestApprovalFlowSomeMail", { email });
+  }
+  return t("requestApprovalFlow", { email });
+}
 
 /**
  * A link for somebody else's account, opened on a device where another
@@ -97,6 +118,62 @@ function SpentLinkCard() {
   );
 }
 
+/** A signed-in visitor with no link to follow has nothing to fill in here. */
+function onlyTheSession(
+  signedIn: boolean,
+  token: string | null,
+  inviteCode: string | null,
+): boolean {
+  return signedIn && !token && !inviteCode;
+}
+
+/**
+ * What the sign-in link carries for an invited person with an account: the
+ * address that redeems the invitation, so signing in continues to it. Not for
+ * a signed-in visitor, whom /login forwards at once — the account on screen
+ * would join without having been asked.
+ */
+function joinAfterSignIn(
+  signedIn: boolean,
+  inviteCode: string | null,
+): { from: string } | undefined {
+  if (signedIn || !inviteCode) return undefined;
+  return { from: `/join?code=${encodeURIComponent(inviteCode)}` };
+}
+
+/**
+ * The invitation sentence, without a second pair of quotation marks around a
+ * name that carries its own: the two closing ones would end up side by side.
+ */
+function quotedOnce(sentence: string, name: string): string {
+  if (!/[„“”"«»]/.test(name)) return sentence;
+  return sentence.replace(`„${name}”`, () => name);
+}
+
+/** Whether the form asks for a password: a link, or the first account. */
+function showsPasswordForm(
+  token: string | null,
+  isFirstUser: boolean,
+  inviteCode: string | null,
+): boolean {
+  return Boolean(token) || isFirstUser || Boolean(inviteCode);
+}
+
+/**
+ * The sentence a failed creation gets: the server's own refusal when it has
+ * one a person can act on, and otherwise the sentence for where the failure
+ * came from — a 5xx is ours, never the reader's data.
+ */
+function registrationFailure(
+  error: unknown,
+  serverFailure: string,
+  otherFailure: string,
+): string {
+  const fallback =
+    (apiErrorStatus(error) ?? 0) >= 500 ? serverFailure : otherFailure;
+  return extractApiError(error, fallback);
+}
+
 export default function RegisterPage() {
   const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
@@ -105,9 +182,17 @@ export default function RegisterPage() {
 
   const queryClient = useQueryClient();
   const { data: initStatus } = useInitStatus(!token);
+  const signedIn = useAuthStore((state) => state.user);
 
   const isFirstUser = initStatus?.is_initialized === false;
-  const showFullForm = Boolean(token || isFirstUser || inviteCode);
+  const showFullForm = showsPasswordForm(token, isFirstUser, inviteCode);
+  // A link for somebody else's account is meant to be opened on a device
+  // where nobody is signed in, but the person can be logged in as someone
+  // else and still create the account the link names. Without a link the
+  // screen has nothing to offer a signed-in visitor: the request form below
+  // would be filled in for an account they already have.
+  const sessionOnly = onlyTheSession(Boolean(signedIn), token, inviteCode);
+  const afterSignIn = joinAfterSignIn(Boolean(signedIn), inviteCode);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -242,7 +327,16 @@ export default function RegisterPage() {
       // it away told someone whose data was perfectly fine to "check your
       // data", and the real problem went unnamed.
       if (showFullForm) {
-        toast.error(extractApiError(error, t("registrationFailed")));
+        // A 5xx carries nothing a person can act on, so the fallback is the
+        // one that says the failure was ours — never "check your data" for a
+        // request the reader's data had nothing to do with.
+        toast.error(
+          registrationFailure(
+            error,
+            t("registrationServerError"),
+            t("registrationFailed"),
+          ),
+        );
       } else {
         toast.error(extractApiError(error, t("requestFailed")));
       }
@@ -280,9 +374,11 @@ export default function RegisterPage() {
               {t("requestSubmitted")}
             </h2>
             <p className="text-sm text-on-secondary">
-              {initStatus?.email_delivery_configured === false
-                ? t("requestApprovalFlowNoMail", { email })
-                : t("requestApprovalFlow", { email })}
+              {approvalFlowMessage(
+                t,
+                initStatus?.email_delivery_coverage,
+                email,
+              )}
             </p>
           </div>
         </Card>
@@ -292,6 +388,19 @@ export default function RegisterPage() {
 
   if (linkSpent) return <SpentLinkCard />;
 
+  // The notice is the whole page for a signed-in visitor: with no link to
+  // follow, a request form has nothing to offer an account that already
+  // exists.
+  if (sessionOnly) {
+    return (
+      <AuthLayout title={getTitle()}>
+        <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
+          <SignedInNotice />
+        </Card>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout title={getTitle()}>
       <Card className="p-6 sm:p-8 border border-transparent shadow-lg">
@@ -299,10 +408,11 @@ export default function RegisterPage() {
           <h2 className="text-xl font-semibold text-on mb-3 leading-none">
             {getTitle()}
           </h2>
-          <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-on-muted">
+          <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
             {t("or")}
             <Link
               to="/login"
+              state={afterSignIn}
               className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
             >
               {t("loginToExisting")}
@@ -315,9 +425,12 @@ export default function RegisterPage() {
               §1.1). */}
           {invitation?.organization_name && (
             <p className="text-sm text-on-secondary mt-3">
-              {invitation.inviter_name
-                ? t("inviteContext", invitationVars)
-                : t("inviteContextNoInviter", invitationVars)}
+              {quotedOnce(
+                invitation.inviter_name
+                  ? t("inviteContext", invitationVars)
+                  : t("inviteContextNoInviter", invitationVars),
+                invitation.organization_name,
+              )}
             </p>
           )}
           {approvedRequest && (

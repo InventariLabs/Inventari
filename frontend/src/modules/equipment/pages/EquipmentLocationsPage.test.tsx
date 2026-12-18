@@ -179,11 +179,59 @@ describe("EquipmentLocationsPage — adding and editing", () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Location updated"),
     );
-    expect(body).toEqual({ name: "Server room B", description: null });
+    expect(body).toEqual({
+      name: "Server room B",
+      description: null,
+      parent_id: null,
+    });
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: queryKeys.storages.all,
     });
     expect(screen.queryByDisplayValue("Server room B")).not.toBeInTheDocument();
+  });
+
+  it("opens a nested location with its parent shown, and keeps it on a rename", async () => {
+    const nested = {
+      ...base,
+      id: "loc-patch",
+      name: "Patch panel",
+      short_code: "PP",
+      description: null,
+      parent_id: "loc-server",
+    };
+    let body: Record<string, unknown> = {};
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json(onePage([...LOCATIONS, nested])),
+      ),
+      http.get("/api/v1/locations/loc-patch", () => HttpResponse.json(nested)),
+      http.put("/api/v1/locations/loc-patch", async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ ...nested, ...body });
+      }),
+    );
+    const { user } = renderPage();
+    await screen.findByText("Patch panel");
+
+    await user.click(screen.getByRole("button", { name: "Edit Patch panel" }));
+    const parent = await screen.findByRole("combobox", {
+      name: /Parent location/,
+    });
+    await waitFor(() => expect(parent).toHaveTextContent("Server room"));
+
+    const name = screen.getByDisplayValue("Patch panel");
+    await user.clear(name);
+    await user.type(name, "Patch panel B");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Location updated"),
+    );
+    expect(body).toEqual({
+      name: "Patch panel B",
+      description: null,
+      parent_id: "loc-server",
+    });
   });
 
   it("drops an edit on Cancel", async () => {

@@ -9,6 +9,7 @@ import { assetTimelineApi } from "@/modules/equipment/api/equipment_timeline";
 import { itemsApi } from "@/lib/api/items";
 import type {
   AssignmentCreate,
+  MaintenanceLogUpdate,
   AssignmentCheckin,
   EquipmentModel,
   EquipmentModelCreate,
@@ -108,6 +109,17 @@ export function useCreateMaintenanceLog() {
       invalidation.equipment(qc);
     },
     { errorFallback: i18n.t("equipment:maintenance.log_failed") },
+  );
+}
+
+export function useUpdateMaintenanceLog() {
+  return useAppMutation(
+    ({ logId, data }: { logId: string; data: MaintenanceLogUpdate }) =>
+      equipmentApi.updateMaintenanceLog(logId, data),
+    (qc) => {
+      invalidation.equipment(qc);
+    },
+    { errorFallback: i18n.t("equipment:maintenance.update_failed") },
   );
 }
 

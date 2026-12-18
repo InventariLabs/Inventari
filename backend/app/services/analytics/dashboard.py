@@ -25,10 +25,7 @@ from app.core.module_ownership import general_rows, hidden_module_tags_async
 from app.models import Category, Item, ItemHistory, StorageLocation
 from app.models.storage_location import LocationUsage
 from app.services.items.expiry import is_expired, is_expiring_soon
-from app.services.storage._queries import (
-    list_storage_ids_async,
-    not_archived_condition,
-)
+from app.services.storage._queries import not_archived_condition
 
 from ._common import (
     get_internal_storage_ids_async,
@@ -78,6 +75,10 @@ async def get_stats_by_storage_async(
 
     today = await org_today_async(db, organization_id)
 
+    # A place's record total and its expiring count answer different
+    # questions, on purpose: the total is what the products list shows
+    # there, a row left at 0 included, while the expiring count is of stock
+    # still held (see `is_expiring_soon`).
     stats_query = await db.execute(
         select(
             Item.storage_location_id,
@@ -178,9 +179,15 @@ async def get_stats_by_category_async(
 async def get_expiry_forecast_async(
     db: AsyncSession, organization_id: UUID
 ) -> list[ExpiryBucketDTO]:
-    """Six time-bucketed expiry counts (Expired through This month)."""
+    """Six time-bucketed expiry counts (Expired through This month).
+
+    Only stock still held counts: a record used up or thrown away is a row
+    at quantity 0 in one of the virtual consumption or loss places, and a
+    record at 0 on a shelf holds nothing either. A date on such a row reads
+    as food about to expire that the household does not have.
+    """
     hidden = await hidden_module_tags_async(db, organization_id)
-    storage_ids = await list_storage_ids_async(db, organization_id)
+    storage_ids = await get_internal_storage_ids_async(db, organization_id, hidden)
     if not storage_ids:
         return []
 
@@ -238,6 +245,7 @@ async def get_expiry_forecast_async(
             ).where(
                 in_ids(Item.storage_location_id, storage_ids),
                 Item.is_deleted.is_(False),
+                Item.quantity > 0,
                 Item.effective_expiry_date.isnot(None),
                 general_rows(hidden),
             )

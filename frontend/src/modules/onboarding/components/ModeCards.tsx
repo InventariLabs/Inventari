@@ -1,4 +1,4 @@
-import { Check, Box } from "lucide-react";
+import { Check, Puzzle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -105,7 +105,7 @@ export function ModeCards({ profiles, selected, onSelect }: ModeCardsProps) {
               : "bg-surface-raised",
           )}
         >
-          <Box
+          <Puzzle
             size={20}
             className={
               isChosenModule ? "text-primary-600" : "text-on-secondary"

@@ -88,7 +88,9 @@ def cover_extension(reference: str | None) -> str | None:
 
 #: ``cover.<ext>`` as older uploads wrote it, or ``cover.<digest>.<ext>``.
 _COVER_LEAF = re.compile(
-    r'cover(?:\.[0-9a-f]{12})?\.(?:' + '|'.join(sorted(_COVER_EXTENSIONS)) + r')'
+    r'cover(?:\.(?P<digest>[0-9a-f]{12}))?\.(?:'
+    + '|'.join(sorted(_COVER_EXTENSIONS))
+    + r')'
 )
 
 
@@ -104,6 +106,18 @@ def cover_leaf(content: bytes, extension: str) -> str:
     extension, which is all the upload resolvers read.
     """
     return f'cover.{hashlib.sha256(content).hexdigest()[:12]}.{extension}'
+
+
+def names_its_bytes(storage_key: str) -> bool:
+    """Whether the file under *storage_key* can never hold other bytes.
+
+    True for a cover saved under :func:`cover_leaf`'s digest name: different
+    bytes are a different name, so a browser may keep what it fetched from
+    this address for good. Any other name (``logo.png``, a cover saved as
+    ``cover.<ext>``) can be overwritten in place.
+    """
+    match = _COVER_LEAF.fullmatch(storage_key.rsplit('/', 1)[-1])
+    return match is not None and match['digest'] is not None
 
 
 def cover_leaf_of(reference: str | None) -> str | None:

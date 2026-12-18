@@ -376,8 +376,9 @@ class TestBulkEditStatus:
         assert len(data['errors']) == 1
         assert data['errors'][0]['item_id'] == str(eq_item.id)
         assert data['errors'][0]['code'] == 'EQUIPMENT_STILL_ASSIGNED'
-        # The act is called Return on every screen, so the sentence says so.
-        assert data['errors'][0]['error'].endswith('Return it first.')
+        # The act is called Return on every screen, and the sentence says
+        # where it is offered: on the asset's page.
+        assert data['errors'][0]['error'].endswith("on the asset's page first.")
 
         # Status must remain unchanged (DEPLOYED), not reset to AVAILABLE.
         db_session.refresh(eq_item)

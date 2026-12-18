@@ -14,6 +14,7 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import { onePage } from "@/test/mocks/page";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import EquipmentCategoriesPage from "./EquipmentCategoriesPage";
 
@@ -125,14 +126,13 @@ describe("EquipmentCategoriesPage", () => {
     await waitFor(() => expect(deleted).toHaveBeenCalledTimes(1));
   });
 
-  it("names what goes with the category: its field definitions and the assets that block it", async () => {
+  it("names what goes with the category: its field definitions", async () => {
     server.use(
       http.get("/api/v1/categories", () =>
         HttpResponse.json(
           onePage([
             {
               ...CATEGORIES[0],
-              items_count: 3,
               // The untyped visibility flag is stored beside the fields,
               // visible as the module seeds it, and no screen lists it.
               field_definitions: [
@@ -159,11 +159,32 @@ describe("EquipmentCategoriesPage", () => {
         /This permanently removes its 2 field definitions\./,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers no Delete for a category that assets are filed under", async () => {
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(onePage([{ ...CATEGORIES[0], items_count: 3 }])),
+      ),
+    );
+    const user = renderPage();
+
+    const [deleteButton] = await screen.findAllByRole("button", {
+      name: "Delete Monitors",
+    });
+    await user.click(deleteButton);
+    const dialog = await screen.findByRole("alertdialog");
+
     expect(
       within(dialog).getByText(
-        /3 assets are filed under it, so it cannot be deleted/,
+        /3 assets are filed under "Monitors", so the category cannot be deleted/,
       ),
     ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: "Delete" })).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("opens the form on the clicked category, and empty from the header", async () => {
@@ -205,6 +226,8 @@ describe("EquipmentCategoriesPage", () => {
 
     await user.type(await openForm(), "Draft cat");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // A typed name is not dropped without a question.
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await formClosed();
 
     const afterCancel = await openForm();
@@ -215,5 +238,42 @@ describe("EquipmentCategoriesPage", () => {
     await formClosed();
 
     expect(await openForm()).toHaveValue("");
+  });
+});
+
+describe("EquipmentCategoriesPage order", () => {
+  it("lists categories by the name the reader sees, not by their code", async () => {
+    // By code: DESKTOP, LAPTOP, OTHER_EQUIPMENT. By the Polish name:
+    // "Inny sprzęt", "Komputer stacjonarny", "Laptop".
+    server.use(
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage(
+            [
+              ["DESKTOP", "Desktop Computer"],
+              ["LAPTOP", "Laptop"],
+              ["OTHER_EQUIPMENT", "Other Equipment"],
+            ].map(([code, name]) => ({
+              ...CATEGORIES[0],
+              id: code,
+              code,
+              name,
+            })),
+          ),
+        ),
+      ),
+    );
+
+    await withLanguage("pl", async () => {
+      renderPage();
+
+      const table = await screen.findByRole("table");
+      expect(
+        within(table)
+          .getAllByRole("row")
+          .slice(1)
+          .map((row) => within(row).getAllByRole("cell")[1].textContent),
+      ).toEqual(["OTHER_EQUIPMENT", "DESKTOP", "LAPTOP"]);
+    });
   });
 });

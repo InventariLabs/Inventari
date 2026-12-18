@@ -124,6 +124,12 @@ class MealPlanEntry(Base):
     servings: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    #: When the meal joined the plan. A cook started from the recipe page
+    #: completes a meal only if it was already planned when that cook began,
+    #: so a meal added later does not read as cooked.
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC)
+    )
 
     meal_plan: Mapped[MealPlan] = relationship('MealPlan', back_populates='entries')
     recipe: Mapped[Recipe] = relationship('Recipe')

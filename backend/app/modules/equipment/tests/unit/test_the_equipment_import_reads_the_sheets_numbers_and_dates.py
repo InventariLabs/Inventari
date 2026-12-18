@@ -17,6 +17,7 @@ import pytest
 from app.core.contracts import UserContextDTO
 from app.i18n import Language
 from app.i18n.service import set_current_lang
+from app.modules.equipment._types import ImportOutcome
 from app.modules.equipment.import_service import execute_equipment_import
 
 pytestmark = pytest.mark.unit
@@ -57,7 +58,7 @@ def stubs() -> Iterator[MagicMock]:
         yield core
 
 
-async def _import(sheet: str, language: Language = 'pl') -> dict[str, Any]:
+async def _import(sheet: str, language: Language = 'pl') -> ImportOutcome:
     set_current_lang(language)
     org_id = uuid4()
     return await execute_equipment_import(

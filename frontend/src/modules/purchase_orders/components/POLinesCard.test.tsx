@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@/test/utils";
 import { POLinesCard } from "./POLinesCard";
 import { tFor, withLanguage } from "@/test/mocks/i18n";
 import { formatMoney } from "@/utils/formatters";
@@ -53,10 +53,10 @@ function renderCard(lines: POLine[], status: POStatus = "CONFIRMED") {
 describe("POLinesCard — the tax rate speaks the reader's mark", () => {
   it("writes the rate with the language's decimal mark", async () => {
     await withLanguage("pl", () => {
-      renderCard([line()]);
+      renderCard([line({ tax_rate: "23.50" })]);
 
-      expect(screen.getByText(/23,0%/)).toBeInTheDocument();
-      expect(screen.queryByText(/23\.0%/)).not.toBeInTheDocument();
+      expect(screen.getByText(/23,5%/)).toBeInTheDocument();
+      expect(screen.queryByText(/23\.5%/)).not.toBeInTheDocument();
     });
   });
 
@@ -99,6 +99,49 @@ describe("POLinesCard — the quantity and the unit read as one row", () => {
       expect(screen.getAllByText("szt.").length).toBeGreaterThan(0);
       expect(screen.queryByText("4.000")).not.toBeInTheDocument();
       expect(screen.queryByText("pcs")).not.toBeInTheDocument();
+    });
+  });
+});
+
+/**
+ * A product kept in grams stores its price per gram, and 0,0789 zł/g is not
+ * a figure a buyer checks against a quote; 78,90 zł/kg is. The line keeps its
+ * stored rate and its gross, and reads in the unit the price is quoted in.
+ */
+describe("POLinesCard — a gram line's price reads per kilogram", () => {
+  it("shows the stored rate per kilogram and keeps the line's gross", async () => {
+    await withLanguage("pl", async () => {
+      renderCard([
+        line({
+          quantity_ordered: "4.000",
+          unit_price: "0.0789",
+          uom_id: "1",
+          uom_symbol: "g",
+          tax_rate: "0",
+        }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+      // The line still sums from the gram rate: 4 g × 0,0789 zł.
+      expect(screen.getAllByText(pln(0.32)).length).toBeGreaterThan(0);
+    });
+  });
+
+  it("shows 0,125 a gram as 125,00 zł a kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderCard([
+        line({
+          quantity_ordered: "4.000",
+          unit_price: "0.125",
+          uom_id: "1",
+          uom_symbol: "g",
+          tax_rate: "0",
+        }),
+      ]);
+
+      expect(await screen.findByText(/125,00\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
     });
   });
 });
@@ -195,7 +238,7 @@ describe("POLinesCard — the lines read as columns", () => {
       expect(cellUnder("Netto")).toHaveTextContent(pln(16800));
       const tax = cellUnder("VAT");
       expect(tax).toHaveTextContent(pln(3864));
-      expect(tax).toHaveTextContent("23,0%");
+      expect(tax).toHaveTextContent("23%");
       expect(cellUnder("Suma")).toHaveTextContent(pln(20664));
       expect(cellUnder("Cena netto")).toHaveTextContent(pln(4200));
     });
@@ -217,6 +260,72 @@ describe("POLinesCard — the lines read as columns", () => {
         .getAllByRole("columnheader")
         .map((h) => h.textContent?.trim());
       expect(headers).not.toContain("Przyjęto");
+    });
+  });
+});
+
+describe("POLinesCard — the lines add up to the footer", () => {
+  it("prints each line's rounded gross and the footer it sums to", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <POLinesCard
+          lines={[
+            line({
+              id: "ethiopia",
+              name: "Ethiopia",
+              quantity_ordered: "5.000",
+              unit_price: "78.90",
+              line_number: 1,
+            }),
+            line({
+              id: "colombia",
+              name: "Colombia",
+              quantity_ordered: "3.000",
+              unit_price: "64.50",
+              line_number: 2,
+            }),
+            line({
+              id: "syrup",
+              name: "Syrup",
+              quantity_ordered: "6.000",
+              unit_price: "23.50",
+              line_number: 3,
+            }),
+            line({
+              id: "filters",
+              name: "Filters",
+              quantity_ordered: "500.000",
+              unit_price: "0.09",
+              line_number: 4,
+            }),
+          ]}
+          poNet={774}
+          poTax={178.03}
+          poTotal={952.03}
+          currency="PLN"
+          locale="pl"
+          status="CONFIRMED"
+          t={tFor("purchase_orders")}
+        />,
+      );
+
+      const table = screen.getByRole("table");
+      const headers = within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent?.trim());
+      const column = headers.indexOf("Suma");
+      expect(column).not.toBe(-1);
+      const grosses = within(table)
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[column]);
+
+      expect(grosses).toHaveLength(4);
+      expect(grosses[0]).toHaveTextContent(pln(485.24));
+      expect(grosses[1]).toHaveTextContent(pln(238.01));
+      expect(grosses[2]).toHaveTextContent(pln(173.43));
+      expect(grosses[3]).toHaveTextContent(pln(55.35));
+      expect(screen.getByText(pln(952.03))).toBeInTheDocument();
     });
   });
 });

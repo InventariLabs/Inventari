@@ -123,7 +123,11 @@ function PartnerField({
         emptyMessage={t(
           source === "return" ? "form.noCustomersFound" : "receive.noSuppliers",
         )}
-        createLabel={t("form.createNewPartner")}
+        createLabel={t(
+          source === "return"
+            ? "form.createNewCustomer"
+            : "form.createNewSupplier",
+        )}
         onCreateNew={setNewPartnerName}
         title={t("receive.from")}
         error={partnerError}
@@ -269,6 +273,7 @@ export function ReceiveHeaderFields({
         )}
         <LocationCombobox
           id="receive-target-warehouse"
+          creatable
           label={t("receive.toWarehouse")}
           scope={{ purpose: "stock" }}
           value={targetLocationId}

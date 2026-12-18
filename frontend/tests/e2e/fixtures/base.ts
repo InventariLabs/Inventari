@@ -1,5 +1,6 @@
 import { test as playwrightTest } from '@playwright/test';
 
+import { judgeFormRows, watchDialogs } from '../helpers/form-rows';
 import { isTransientModuleLoadError } from '../helpers/transient-load';
 
 /**
@@ -61,8 +62,17 @@ const appHasStarted = () => {
  * `@playwright/test` itself misses the recovery, and a transient abort during
  * a lazy route load fails it.
  */
-export const test = playwrightTest.extend({
-  page: async ({ page }, use, testInfo) => {
+export const test = playwrightTest.extend<{
+  /**
+   * Measure the form rows of the dialogs the test opens (`helpers/form-rows`),
+   * which resizes the page for a moment. `false` is for a test whose open
+   * dialog does not survive that: a screen that draws another tree on a phone
+   * than on a desktop drops what the old one held.
+   */
+  measureDialogs: boolean;
+}>({
+  measureDialogs: [true, { option: true }],
+  page: async ({ page, browserName, measureDialogs }, use, testInfo) => {
     const goto = page.goto.bind(page);
     const reloadPage = page.reload.bind(page);
     let reloads = 0;
@@ -136,6 +146,9 @@ export const test = playwrightTest.extend({
         note('response', `${response.status()} ${response.request().method()} ${response.url()}`);
       }
     });
+    // The check sets both widths itself, so one engine measures; the WebKit
+    // projects would only repeat it.
+    if (measureDialogs && browserName === 'chromium') await watchDialogs(page, testInfo);
     await use(page);
     if (testInfo.status !== testInfo.expectedStatus) {
       await testInfo.attach('page-diagnostics', {
@@ -145,6 +158,7 @@ export const test = playwrightTest.extend({
         contentType: 'text/plain'
       });
     }
+    await judgeFormRows(page, testInfo);
   }
 });
 

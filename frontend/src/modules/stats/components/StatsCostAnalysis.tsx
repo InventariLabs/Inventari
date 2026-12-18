@@ -14,8 +14,14 @@ import type {
 } from "@/modules/stats/types/analytics";
 import { TranslateFn } from "@/types/i18n";
 import { useMoney } from "@/hooks/useMoney";
-import { formatPercentLocale } from "@/utils/formatters";
+import { formatMonthName, formatPercentLocale } from "@/utils/formatters";
 import { categoryLabel } from "@/lib/i18nHelpers";
+
+/** A trend bucket ("2026-07") as the reader's language names the month. */
+function monthLabel(bucket: string): string {
+  const [year, month] = bucket.split("-").map(Number);
+  return `${formatMonthName(year, month)} ${year}`;
+}
 
 type Props = {
   t: TranslateFn;
@@ -143,7 +149,9 @@ export function StatsCostAnalysis({
                 {costAnalysis.savings_opportunities.length}
               </p>
               <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
-                {t("stats:costAnalysis.savings")}
+                {t("stats:costAnalysis.savings", {
+                  count: costAnalysis.savings_opportunities.length,
+                })}
               </p>
             </div>
           </div>
@@ -216,7 +224,7 @@ export function StatsCostAnalysis({
                 (opp: SavingsOpportunity, idx: number) => (
                   <div
                     key={idx}
-                    className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg"
+                    className="p-4 bg-amber-50 border border-amber-200 rounded-lg"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
@@ -236,7 +244,9 @@ export function StatsCostAnalysis({
                       </span>
                     </div>
                     <p className="text-sm text-on-secondary">
-                      {opp.suggestion}
+                      {/* Said here, in the reader's language: the wire's
+                          own sentence is English. */}
+                      {t("stats:costAnalysis.savingsHint")}
                     </p>
                   </div>
                 ),
@@ -259,7 +269,7 @@ export function StatsCostAnalysis({
                   className="p-3 bg-surface rounded-lg text-center"
                 >
                   <p className="text-sm font-medium text-on-secondary">
-                    {month.month}
+                    {monthLabel(month.month)}
                   </p>
                   <p className="text-lg font-semibold text-accent-600">
                     {money(month.spent ?? 0)}

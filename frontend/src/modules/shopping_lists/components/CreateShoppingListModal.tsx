@@ -75,7 +75,7 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
           <div>
             <label
               htmlFor="listName"
-              className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2 ml-1"
+              className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-2"
             >
               {t("modal.nameLabel")}
             </label>
@@ -87,7 +87,7 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
               placeholder={t("modal.namePlaceholder")}
               autoFocus
             />
-            <p className="text-[10px] text-on-muted mt-2 ml-1 italic">
+            <p className="text-[10px] text-on-muted mt-2 italic">
               {t("modal.nameHint")}
             </p>
           </div>
@@ -96,11 +96,11 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
             <Button type="button" variant="outline" onClick={onClose}>
               {t("modal.cancel")}
             </Button>
-            <Button type="submit" disabled={submitting} className="gap-3">
+            <Button type="submit" disabled={submitting}>
               {submitting ? (
-                <Loader2 size={24} className="animate-spin" />
+                <Loader2 size={16} className="animate-spin" />
               ) : (
-                <Plus size={24} />
+                <Plus size={16} />
               )}
               {submitting
                 ? t("modal.creating")

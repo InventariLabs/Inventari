@@ -21,6 +21,7 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.schemas.validators import PRICE_MAX, PRICE_MAX_DIGITS, PRICE_SCALE
 
 if TYPE_CHECKING:
     from app.models.organization import Organization
@@ -37,8 +38,9 @@ if TYPE_CHECKING:
 #: expression immutable and the index below possible.
 LAYER_DATED_AT_SQL = "coalesce(document_date, (created_at AT TIME ZONE 'UTC')::date)"
 
-#: The widest ``unit_cost`` the column holds — ``numeric(12, 4)``.
-UNIT_COST_MAX = Decimal('99999999.9999')
+#: The widest ``unit_cost`` the column holds — the record price's own shape,
+#: since a record's price is the cost its layer opens at.
+UNIT_COST_MAX = PRICE_MAX
 
 #: The widest ``total_value`` the column holds — ``numeric(14, 2)``.
 TOTAL_VALUE_MAX = Decimal('999999999999.99')
@@ -168,7 +170,9 @@ class StockValuationLayer(Base):
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
     remaining_qty: Mapped[Decimal] = mapped_column(Numeric(12, 3), nullable=False)
 
-    unit_cost: Mapped[Decimal] = mapped_column(Numeric(12, 4), nullable=False)
+    unit_cost: Mapped[Decimal] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=False
+    )
     total_value: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
 
     #: The receipt's business date, stated by the document — its scheduled
@@ -201,7 +205,9 @@ class StockValuationLayer(Base):
 
     #: Why the stock left, on an ``OUT`` layer. NULL on receipts and on
     #: outflows that are neither a use nor a disposal — a dispatch against a
-    #: document is stock going where it was sold to, not stock consumed.
+    #: document is stock going where it was sold to, not stock consumed. A
+    #: receipt that gives back goods an outflow took names the same reason,
+    #: so a report can net the two against the same record.
     #:
     #: The waste and consumption reports are entirely about telling a use
     #: from a disposal, and ``direction`` cannot say which. Odoo attributes
@@ -211,6 +217,8 @@ class StockValuationLayer(Base):
     reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
     #: The record the stock left, on an ``OUT`` layer written by an item path.
+    #: A receipt that reverses such an outflow carries the same record, so a
+    #: per-record report can take the returned value off that record's total.
     #:
     #: ``document_line_id`` has always named the source for document flows;
     #: this is its counterpart for the flows that start from a record on a
@@ -229,9 +237,11 @@ class StockValuationLayer(Base):
     #: Whether the goods came from the organization's own books rather than
     #: from outside: a product a production run put on the shelf, ingredients
     #: put back when it was undone, a return taken at what the goods had cost.
+    #: A quantity raised by hand or by a count is a correction of the shelf
+    #: rather than goods that arrived from outside, and carries the same mark.
     #: Such a layer holds stock and value, but nobody was paid for it — the
-    #: money was spent when the ingredients were bought. The reports of what
-    #: was spent leave these out; every other reader treats them like any
+    #: money was spent when the goods were bought. The reports of what was
+    #: spent leave these out; every other reader treats them like any
     #: receipt.
     internal: Mapped[bool] = mapped_column(
         default=False, server_default=text('false'), nullable=False
@@ -249,7 +259,7 @@ class StockValuationLayer(Base):
 
     #: What ``unit_cost`` and ``cost_basis`` were just before that revaluation.
     unit_cost_before: Mapped[Decimal | None] = mapped_column(
-        Numeric(12, 4), nullable=True
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=True
     )
     cost_basis_before: Mapped[str | None] = mapped_column(String(10), nullable=True)
 

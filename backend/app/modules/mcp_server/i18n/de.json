@@ -10,10 +10,14 @@
   "call_without_identity": "Dieser Werkzeugaufruf hat keinen authentifizierten Arbeitsbereich.",
   "argument_required": "Dieses Werkzeug braucht {argument}. {description}",
   "argument_invalid": "Der Wert für {argument} passt nicht zu seinem Typ: {expected}. {description}",
+  "argument_decimal_comma": "Schreiben Sie {argument} mit einem Dezimalpunkt statt eines Kommas, zum Beispiel 12.5. {description}",
   "item_not_found": "In diesem Arbeitsbereich gibt es keinen Eintrag mit der ID {item_id}.",
   "location_not_found": "In diesem Arbeitsbereich gibt es keinen Standort mit der ID {location_id}.",
   "location_required": "Ein Eintrag braucht einen Standort: geben Sie location_id an. list_locations nennt Ihnen einen.",
   "lot_not_found": "In diesem Arbeitsbereich gibt es keine Charge mit der ID {lot_id}.",
   "reason_required": "Eine Korrektur braucht einen Grund: sagen Sie, warum sich die Menge ändert.",
-  "quantity_not_negative": "Eine Lagermenge kann nicht negativ sein."
+  "quantity_not_negative": "Eine Lagermenge kann nicht negativ sein.",
+  "unit_not_found": "In diesem Arbeitsbereich gibt es keine Einheit mit dem Symbol '{unit}'. Verwenden Sie ein Symbol aus dem Einheitenkatalog, z. B. g, kg, ml, l oder pcs.",
+  "allowed_host_invalid": "Der erlaubte Host in Zeile {line}, '{value}', ist kein Hostname. Geben Sie nur den Namen ein, wie ihn der Host-Header trägt, zum Beispiel magazyn.example.com.",
+  "allowed_origin_invalid": "Die erlaubte Adresse in Zeile {line}, '{value}', ist keine Adresse. Geben Sie Protokoll und Host an, wie der Client sie sendet, zum Beispiel https://example.com, ohne Pfad."
 }

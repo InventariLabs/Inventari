@@ -63,9 +63,15 @@ export function announceScanResult(
   } else if (result.status === "not_found") {
     // A code no product carries: name it, and the place a worker gives a
     // product its code — the terminal has no way to do that itself.
-    toast.error(t("warehouse:receiving.toast.not_found", { code: barcode }), {
-      description: t("warehouse:receiving.toast.not_found_hint"),
-    });
+    toast.error(
+      t("warehouse:receiving.toast.not_found", {
+        // The GTIN a supplier's code names, not the whole of that code.
+        code: result.code ?? barcode,
+      }),
+      {
+        description: t("warehouse:receiving.toast.not_found_hint"),
+      },
+    );
   } else if (result.status === "not_in_document") {
     toast.error(receivingRefusal(t, result));
   } else if (
@@ -94,6 +100,9 @@ export function announceScanResult(
   } else if (
     result.status === "identified" ||
     result.status === "needs_lot_expiry" ||
+    result.status === "confirm_lot" ||
+    result.status === "carton_code" ||
+    result.status === "lot_expiry_conflict" ||
     result.status === "needs_surplus_confirmation" ||
     result.status === "short_receive_confirmed" ||
     result.status === "short"

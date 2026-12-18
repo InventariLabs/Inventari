@@ -10,13 +10,16 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
-from app.core.exceptions import ServiceRejectionError, catalogue_refusal
+from app.core.exceptions import (
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.module_registry import module_registry
 from app.core.module_safety import (
     ALWAYS_ON_MODULES,
     VIRTUAL_TOGGLEABLE_MODULES,
     is_always_on,
+    is_withheld,
 )
 from app.core.product_profiles import (
     QUARANTINE_LOCATION_CODE,
@@ -329,13 +332,17 @@ def _chosen_modules(profile: ProductProfile, selection: list[str] | None) -> lis
     way: unticking everything is a legitimate answer, shipping an
     organization with no inventory at all is not.
     """
+    # A module this instance keeps off is not part of any profile here.
+    default_modules = [m for m in profile.default_modules if not is_withheld(m)]
     if selection is None:
-        chosen = list(profile.default_modules)
+        chosen = default_modules
     else:
-        offered = set(profile.default_modules) | set(profile.suggested_modules)
+        offered = set(default_modules) | {
+            m for m in profile.suggested_modules if not is_withheld(m)
+        }
         refused = sorted(set(selection) - offered)
         if refused:
-            raise catalogue_refusal(
+            raise ServiceRejectionError(
                 'onboarding_modules_not_offered',
                 profile=profile.id,
                 modules=', '.join(refused),

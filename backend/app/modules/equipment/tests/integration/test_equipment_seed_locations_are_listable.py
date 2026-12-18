@@ -8,9 +8,10 @@ silently stored and the rows became invisible to ``GET /api/v1/locations``
 
 Two contracts enforced here:
 
-1. The seed (now declared in module metadata and applied by
-   ``BaseModule.system_on_enable``) must create rows with
-   ``usage='internal'``.
+1. The seed (declared in module metadata and applied by
+   ``BaseModule.system_on_enable``) creates the shared warehouse and the
+   neutral equipment store with ``usage='internal'``. It seeds no trade's
+   rooms: a workshop has no server room.
 2. Migration ``002_fix_seeded_storage_usage`` must repair legacy
    ``usage='active'`` rows where ``context_tag='equipment'`` and leave
    unrelated rows alone.
@@ -77,7 +78,6 @@ async def _seeded_rows_async(
     result = await session.execute(
         select(StorageLocation).where(
             StorageLocation.organization_id == org.id,
-            StorageLocation.context_tag == 'equipment',
         )
     )
     return list(result.scalars())
@@ -90,25 +90,25 @@ async def _seeded_rows_async(
 
 @pytest.mark.integration
 class TestSystemOnEnableSeeding:
-    """Declared default locations seed with usage='internal', not 'active'."""
+    """The declared default location seeds with usage='internal', not 'active'."""
 
-    async def test_seeded_locations_have_internal_usage(
+    async def test_seeded_location_has_internal_usage(
         self, real_async_db_session: AsyncSession
     ) -> None:
-        """The seed creates rows with usage='internal'."""
+        """The seed creates the neutral warehouse with usage='internal'."""
         org, _user = await _seed_default_locations_async(real_async_db_session)
         rows = await _seeded_rows_async(real_async_db_session, org)
 
         names = {r.name for r in rows}
-        assert names == {'Server Room', 'IT Storage'}, (
-            f'Expected default seeds to exist; got names={names}'
+        assert names == {'Main Warehouse', 'Equipment Store'}, (
+            f'Expected the two neutral places to exist; got names={names}'
         )
         assert all(r.usage == 'internal' for r in rows), (
             'Seeded equipment storages must carry usage="internal" '
             f'for default /storages visibility. Found: {[(r.name, r.usage) for r in rows]}'
         )
 
-    async def test_seeded_locations_not_recreated_when_present(
+    async def test_seeded_location_not_recreated_when_present(
         self, real_async_db_session: AsyncSession
     ) -> None:
         """Re-running system_on_enable is idempotent (still exactly 2 rows)."""

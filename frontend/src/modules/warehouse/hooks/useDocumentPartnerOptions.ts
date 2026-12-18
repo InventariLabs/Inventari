@@ -1,5 +1,9 @@
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import { CUSTOMER_ROLE_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+import {
+  CUSTOMER_ROLE_TYPES,
+  SUPPLIER_ROLE_TYPES,
+  partnerRoleOfType,
+} from "@/hooks/partnerRoles";
 
 /**
  * The partner dropdown is filtered to the role set the document type
@@ -38,6 +42,7 @@ export function useDocumentPartnerOptions(
   );
   return {
     partnerTypes,
+    partnerRole: partnerRoleOfType(picker.selectedType),
     selectedPartnerOffered: picker.selectedOffered,
     // Named as the partner field of the form takes them.
     fieldProps: {

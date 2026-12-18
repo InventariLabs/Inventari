@@ -8,14 +8,24 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from ._schemas_breakdown import RecipeState
+from ._schemas_ingredient_run import IngredientRunInput
 
 
 class PricingRequest(BaseModel):
-    """Compute sale price from cost + target margin for one template."""
+    """Compute sale price from cost + target margin for one template.
+
+    A run sized by its ingredients names them in ``from_ingredients``; the
+    price then rests on those quantities, not on the formula scaled to
+    ``produced_qty``. ``recipe_id`` picks the formula the run takes, and
+    ``output_location_id`` is where it would draw its sub-assemblies.
+    """
 
     template_id: UUID
     produced_qty: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
     target_margin_pct: Decimal = Field(ge=0, lt=100)
+    recipe_id: UUID | None = None
+    from_ingredients: IngredientRunInput | None = None
+    output_location_id: UUID | None = None
 
 
 class PricingResponse(BaseModel):

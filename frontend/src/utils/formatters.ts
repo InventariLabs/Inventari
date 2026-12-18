@@ -16,7 +16,7 @@ import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 type FormatDateFn = (key: string, options?: Record<string, unknown>) => string;
 
 export type DateVariant =
-  "date" | "datetime" | "datetime-seconds" | "time" | "medium";
+  "date" | "numeric" | "datetime" | "datetime-seconds" | "time" | "medium";
 
 const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
 
@@ -77,6 +77,13 @@ function getDateFormatter(
     const day: Intl.DateTimeFormatOptions = locale.startsWith("en")
       ? { day: "numeric", month: "short", year: "numeric" }
       : { day: "2-digit", month: "2-digit", year: "numeric" };
+    // Numbers only, in the locale's own order: a day that has to fit the box
+    // of a form control cannot afford a written month.
+    const numeric: Intl.DateTimeFormatOptions = {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    };
     const hm: Intl.DateTimeFormatOptions = {
       hour: "2-digit",
       minute: "2-digit",
@@ -90,7 +97,9 @@ function getDateFormatter(
             ? { ...day, ...hm, second: "2-digit" }
             : variant === "medium"
               ? { day: "numeric", month: "short", year: "numeric" }
-              : day;
+              : variant === "numeric"
+                ? numeric
+                : day;
     formatter = new Intl.DateTimeFormat(
       locale,
       timeZone ? { ...opts, timeZone } : opts,
@@ -204,6 +213,16 @@ export const formatDate = (
   // empty placeholder ourselves.
   _t?: FormatDateFn,
 ): string => renderDate(dateString, "date", renderEmpty());
+
+/**
+ * A day as numbers only — "09.12.2026", "12/09/2026" — in the order the
+ * locale writes them. This is for a date field whose box is measured for the
+ * longest date it can hold, where the usual spelling of the month in English
+ * does not fit; lists and prose keep `formatDate`.
+ */
+export const formatDateNumeric = (
+  dateString: string | null | undefined,
+): string => renderDate(dateString, "numeric", renderEmpty());
 
 /**
  * Locale-aware "medium" date: "Jul 24, 2026" (en), "24 lip 2026" (pl).
@@ -358,6 +377,61 @@ export function formatMoney(
   } catch {
     const fallback = n.toFixed(2);
     return currency ? `${fallback} ${currency}` : `${fallback} ?`;
+  }
+}
+
+/**
+ * The decimal places a currency writes: 2 for PLN, none for JPY. Throws on a
+ * code the runtime cannot format.
+ */
+export function currencyPlaces(currency: string, locale?: string): number {
+  return (
+    new Intl.NumberFormat(locale ?? i18next.language ?? "en", {
+      style: "currency",
+      currency,
+    }).resolvedOptions().minimumFractionDigits ?? 2
+  );
+}
+
+/**
+ * The price of one unit — a gram, a millilitre, a piece — as money.
+ *
+ * An amount at or above one currency unit is money and keeps the currency's
+ * own places: a kilogram costed at 29.233945 reads 29.23, not six digits of
+ * a fraction no one pays. A rate below one unit is a real unit price (0.125
+ * a gram, 0.00699 a gram) whose smaller places the currency's two would
+ * round away, so it keeps what it has, up to the six a stored price keeps.
+ */
+export function formatUnitPrice(
+  amount: number | string | null | undefined,
+  currency: string | null | undefined,
+  locale?: string,
+): string {
+  if (amount == null || amount === "") return "\u2014";
+  const n = typeof amount === "string" ? parseFloat(amount) : amount;
+  if (!Number.isFinite(n)) return "\u2014";
+  const resolvedLocale = locale ?? i18next.language ?? "en";
+  // A unit price below one is a fraction of the currency: keep its places.
+  const belowOne = Math.abs(n) < 1;
+  // Without a currency, the number and a question mark, as formatMoney does.
+  if (!currency)
+    return `${new Intl.NumberFormat(resolvedLocale, {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: belowOne ? 6 : 2,
+    }).format(n)} ?`;
+  try {
+    const own = currencyPlaces(currency, resolvedLocale);
+    return new Intl.NumberFormat(resolvedLocale, {
+      style: "currency",
+      currency,
+      currencyDisplay: "symbol",
+      minimumFractionDigits: own,
+      // A currency with no minor unit (JPY) prints none on money; a rate
+      // below one still keeps the places that say what it costs.
+      maximumFractionDigits: belowOne ? Math.max(own, 6) : own,
+    }).format(n);
+  } catch {
+    return formatMoney(n, currency, resolvedLocale);
   }
 }
 
@@ -629,8 +703,26 @@ export function formatNumberLocale(
  */
 export function typedDecimal(text: string): string {
   const written = text.trim();
-  const sample = new Intl.NumberFormat(i18next.language ?? "en").format(1.5);
-  return sample.includes(",") ? written.replace(",", ".") : written;
+  return readsDecimalComma() ? written.replace(",", ".") : written;
+}
+
+/**
+ * A stored decimal as it opens in a text box: without the column's padding
+ * zeros and with the reader's decimal mark, so `typedDecimal` reads it back.
+ * No thousands separator, which the box could not be read back with.
+ */
+export function decimalForInput(
+  value: number | string | null | undefined,
+  maxDecimals = 6,
+): string {
+  const text = formatDecimalQty(value, maxDecimals);
+  return readsDecimalComma() ? text.replace(".", ",") : text;
+}
+
+function readsDecimalComma(): boolean {
+  return new Intl.NumberFormat(i18next.language ?? "en")
+    .format(1.5)
+    .includes(",");
 }
 
 /** How many decimals a percent keeps before a too-small value widens it. */

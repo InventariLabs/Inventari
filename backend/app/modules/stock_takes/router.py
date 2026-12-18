@@ -342,7 +342,9 @@ async def add_surplus_stock_take_item(
     """Add a surplus item to a stock take.
 
     Used when an item is found during counting that was not in the original list.
-    The item must exist in the organization.
+    The item must exist in the organization. Without a counted quantity the
+    row joins the list and waits for the counter: the record's unit, batch
+    and quantity say what is there, and the number is still to be typed.
     """
     lang = get_current_lang()
     org_id = require_org(current_user)
@@ -357,14 +359,6 @@ async def add_surplus_stock_take_item(
             code='VALIDATION_ERROR',
             message=get_error_message('stock_take_surplus_item_id_required', lang),
             field='item_id',
-        )
-
-    if item_data.counted_quantity is None:
-        raise AppException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            code='VALIDATION_ERROR',
-            message=get_error_message('stock_take_surplus_quantity_required', lang),
-            field='counted_quantity',
         )
 
     return await add_surplus_item(

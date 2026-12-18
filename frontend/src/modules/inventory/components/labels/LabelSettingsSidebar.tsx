@@ -2,36 +2,51 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Input } from "@/components/ui/Input";
+import { useUomPrecisionBySymbol } from "@/hooks/useUomPrecision";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { useSettingsStore } from "@/store/settingsStore";
 import type { LabelPool } from "@/types";
 import type { PrintSettings } from "./LabelPreviewModal";
 
 /**
  * Sizes worth offering, by what the label is going to carry.
  *
- * The wide presets suit a label that carries a sentence; they are wrong for one
- * that carries a square. A QR alone on a
- * 50 x 24 die-cut label leaves three fifths of it blank, and on a sheet
- * there is nothing to trim: the label is the size of the die, so the only
- * lever is which die.
+ * The presets with a description suit a label that carries a sentence; they
+ * are wrong for one that carries a square. A QR alone on a 50 x 24 die-cut
+ * label leaves three fifths of it blank, and on a sheet there is nothing to
+ * trim: the label is the size of the die, so the only lever is which die.
  *
  * The short code sits under the square rather than beside it, so a label
  * carrying only the code is as square as one carrying only the QR. What
  * decides the shape is the description, not the code.
  *
+ * The 18 mm high tape presets fit a 24 mm cassette, which prints 18 mm
+ * across: 20 mm wide beside nothing but the code, and 50 mm when a sentence
+ * shares the label. The narrow tape preset carries no description, and its
+ * name says so.
+ *
  * A preset carries the word and the two numbers separately, and the button
- * joins them. The names are catalogue keys, so each language translates the word
- * on its own and the size is never baked into a translation. The numbers are
- * the same ones the fields below accept.
+ * joins them. The names are catalogue keys, so each language translates the
+ * word on its own and the size is never baked into a translation. The numbers
+ * are the same ones the fields below accept.
  */
-const WIDE_PRESETS = [
+const TAPE_WITH_DESCRIPTION = { width: 50, height: 18 } as const;
+const TAPE_WITHOUT_DESCRIPTION = { width: 20, height: 18 } as const;
+
+const DESCRIPTION_PRESETS = [
   { word: "previewModal.preset.standard", width: 50, height: 24 },
+  { word: "previewModal.preset.tape", ...TAPE_WITH_DESCRIPTION },
   { word: "previewModal.preset.small", width: 38, height: 15 },
   { word: "previewModal.preset.large", width: 62, height: 29 },
   { word: "previewModal.preset.narrow", width: 50, height: 12 },
 ] as const;
 
-const SQUARE_PRESETS = [
+const NO_DESCRIPTION_PRESETS = [
   { word: "previewModal.preset.square", width: 24, height: 24 },
+  {
+    word: "previewModal.preset.tapeWithoutDescription",
+    ...TAPE_WITHOUT_DESCRIPTION,
+  },
   { word: "previewModal.preset.square", width: 30, height: 30 },
   { word: "previewModal.preset.square", width: 40, height: 40 },
 ] as const;
@@ -39,8 +54,8 @@ const SQUARE_PRESETS = [
 type LabelPreset = { word: string; width: number; height: number };
 
 const ALL_PRESETS: readonly LabelPreset[] = [
-  ...WIDE_PRESETS,
-  ...SQUARE_PRESETS,
+  ...DESCRIPTION_PRESETS,
+  ...NO_DESCRIPTION_PRESETS,
 ];
 
 /** "Wąska 50×12" — the word from the catalogue, the millimetres from here. */
@@ -74,10 +89,12 @@ const CONTENT_STATES: Record<
   qrOnly: { qrOnly: true, showCode: false },
 };
 
+function hasDescription(content: LabelContent): boolean {
+  return content === "description" || content === "descriptionAndCode";
+}
+
 function presetsFor(content: LabelContent): readonly LabelPreset[] {
-  return content === "description" || content === "descriptionAndCode"
-    ? WIDE_PRESETS
-    : SQUARE_PRESETS;
+  return hasDescription(content) ? DESCRIPTION_PRESETS : NO_DESCRIPTION_PRESETS;
 }
 
 /**
@@ -88,21 +105,52 @@ function presetsFor(content: LabelContent): readonly LabelPreset[] {
  * A size typed by hand is not a guess — somebody measured their labels — so
  * it is left exactly where it is. The difference between the two is whether
  * the current size is one of the presets.
+ *
+ * The two tape presets switch into each other: jumping to the first size of
+ * the other list would put a 24 mm tape user back on a size that shrinks
+ * there (50 x 24 or 24 x 24 instead of 20 x 18).
  */
 function sizeFollowing(
   settings: PrintSettings,
   content: LabelContent,
 ): { width: number; height: number } | null {
   const next = presetsFor(content);
-  const matches = (p: LabelPreset) =>
+  const matches = (p: { width: number; height: number }) =>
     p.width === settings.width && p.height === settings.height;
   if (next.some(matches) || !ALL_PRESETS.some(matches)) return null;
+  if (matches(TAPE_WITH_DESCRIPTION)) return { ...TAPE_WITHOUT_DESCRIPTION };
+  if (matches(TAPE_WITHOUT_DESCRIPTION)) return { ...TAPE_WITH_DESCRIPTION };
   return { width: next[0].width, height: next[0].height };
 }
+
+/**
+ * The narrowest label that leaves room for a description beside the square.
+ *
+ * The QR starts from a third of the width and, at half a millimetre per
+ * module, takes nearly 15 mm; below 24 mm the caption is left only a few
+ * millimetres, and on a 20 x 18 label the renderer has to split a word into
+ * fragments at its smallest size. The narrow tape preset carries no
+ * description for that reason.
+ */
+const MIN_DESCRIPTION_WIDTH_MM = 24;
 
 function contentOf(settings: PrintSettings): LabelContent {
   if (settings.qrOnly) return settings.showCode ? "codeOnly" : "qrOnly";
   return settings.showCode ? "descriptionAndCode" : "description";
+}
+
+const MAX_COPIES = 200;
+
+/**
+ * The stock of the one product a label is on, when it is a count of whole
+ * things: 1.2 kg and 750 g are not numbers of stickers.
+ */
+function copiesSuggestion(labels: LabelPool[], countsWhole: boolean) {
+  const [label] = labels;
+  const quantity = labels.length === 1 ? label.assigned_item_quantity : null;
+  return countsWhole && quantity && Number.isInteger(quantity)
+    ? { quantity, unit: label.assigned_item_unit }
+    : null;
 }
 
 interface LabelSettingsSidebarProps {
@@ -118,14 +166,31 @@ export function LabelSettingsSidebar({
   setPrintSettings,
   t,
 }: LabelSettingsSidebarProps) {
+  const singleLabel =
+    selectedLabels.length === 1 ? selectedLabels[0] : undefined;
+  const labelSizeWithDescription = useSettingsStore(
+    (s) => s.labelSizeWithDescription,
+  );
+  const labelSizeWithoutDescription = useSettingsStore(
+    (s) => s.labelSizeWithoutDescription,
+  );
+  // The unit's own step says whether its quantity counts whole things. A
+  // weight typed as a whole number (750 g) is still not a number of copies.
+  const unitPrecision = useUomPrecisionBySymbol(
+    singleLabel?.assigned_item_unit,
+  );
+  const suggestion = copiesSuggestion(selectedLabels, unitPrecision.isInteger);
+  const content = contentOf(printSettings);
+  const tooNarrowForDescription =
+    hasDescription(content) && printSettings.width < MIN_DESCRIPTION_WIDTH_MM;
   return (
-    <div className="w-full md:w-72 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4 md:space-y-6">
+    <div className="w-full md:w-96 md:shrink-0 bg-surface-card md:border-r md:border-border p-4 md:p-6 md:overflow-y-auto space-y-4">
       <div>
         <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest mb-3">
           {t("previewModal.presets", { ns: "labels" })}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
-          {presetsFor(contentOf(printSettings)).map((preset) => (
+        <div className="grid grid-cols-2 gap-2">
+          {presetsFor(content).map((preset) => (
             <Button
               key={`${preset.width}×${preset.height}`}
               variant={
@@ -154,7 +219,7 @@ export function LabelSettingsSidebar({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-4">
         <div className="space-y-3">
           <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
             {t("previewModal.globalSettings", { ns: "labels" })}
@@ -186,7 +251,7 @@ export function LabelSettingsSidebar({
           {/* items-end so a label that wraps to two lines lifts its own
               box instead of pushing its input below the neighbour's. In
               English neither wraps; in Polish the first one does. */}
-          <div className="grid grid-cols-2 gap-3 items-end">
+          <div className="field-row grid grid-cols-2 gap-3">
             <Input
               label={`${t("previewModal.width", { ns: "labels" })} (mm)`}
               type="number"
@@ -212,6 +277,14 @@ export function LabelSettingsSidebar({
               className="dark:[color-scheme:dark]"
             />
           </div>
+          {tooNarrowForDescription && (
+            <p className="text-[10px] text-on-muted leading-relaxed">
+              {t("previewModal.descriptionTooNarrow", {
+                ns: "labels",
+                min: MIN_DESCRIPTION_WIDTH_MM,
+              })}
+            </p>
+          )}
         </div>
       </div>
 
@@ -220,14 +293,26 @@ export function LabelSettingsSidebar({
         // Flowed, not gridded: three columns in a 288 px panel break
         // "Description and short code" across three lines.
         layout="wrap"
-        value={contentOf(printSettings)}
-        onChange={(id) =>
+        value={content}
+        onChange={(id) => {
+          const next = id as LabelContent;
+          // A remembered size belongs to what the label carries, so it only
+          // applies when a description comes or goes. Adding or dropping the
+          // short code keeps the size somebody just picked or typed.
+          const descriptionChanged =
+            hasDescription(next) !== hasDescription(content);
+          const remembered = hasDescription(next)
+            ? labelSizeWithDescription
+            : labelSizeWithoutDescription;
+          const size = descriptionChanged
+            ? (remembered ?? sizeFollowing(printSettings, next))
+            : null;
           setPrintSettings({
             ...printSettings,
-            ...CONTENT_STATES[id as LabelContent],
-            ...(sizeFollowing(printSettings, id as LabelContent) ?? {}),
-          })
-        }
+            ...CONTENT_STATES[next],
+            ...(size ?? {}),
+          });
+        }}
         options={[
           {
             id: "description",
@@ -257,15 +342,15 @@ export function LabelSettingsSidebar({
             defaultValue: "Copies per label",
           })}
         </p>
-        {selectedLabels.length === 1 &&
-          selectedLabels[0].assigned_item_quantity && (
+        {suggestion && (
+          <>
             <Button
               variant="outline"
               size="sm"
               onClick={() =>
                 setPrintSettings({
                   ...printSettings,
-                  copiesPerLabel: selectedLabels[0].assigned_item_quantity!,
+                  copiesPerLabel: Math.min(MAX_COPIES, suggestion.quantity),
                 })
               }
               className="w-full text-left justify-start"
@@ -275,10 +360,19 @@ export function LabelSettingsSidebar({
                 ns: "labels",
                 defaultValue: "Set to product qty",
               })}
-              : {selectedLabels[0].assigned_item_quantity}{" "}
-              {selectedLabels[0].assigned_item_unit ?? ""}
+              :{" "}
+              {formatQuantityLocalized(t, suggestion.quantity, suggestion.unit)}
             </Button>
-          )}
+            {suggestion.quantity > MAX_COPIES && (
+              <p className="text-[10px] text-on-muted leading-relaxed">
+                {t("previewModal.copiesCapped", {
+                  ns: "labels",
+                  max: MAX_COPIES,
+                })}
+              </p>
+            )}
+          </>
+        )}
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
@@ -297,14 +391,14 @@ export function LabelSettingsSidebar({
             wrapperClassName="flex-1"
             type="number"
             min={1}
-            max={200}
+            max={MAX_COPIES}
             value={printSettings.copiesPerLabel}
             onChange={(e) =>
               setPrintSettings({
                 ...printSettings,
                 copiesPerLabel: Math.max(
                   1,
-                  Math.min(200, parseInt(e.target.value) || 1),
+                  Math.min(MAX_COPIES, parseInt(e.target.value) || 1),
                 ),
               })
             }
@@ -317,7 +411,10 @@ export function LabelSettingsSidebar({
             onClick={() =>
               setPrintSettings({
                 ...printSettings,
-                copiesPerLabel: Math.min(200, printSettings.copiesPerLabel + 1),
+                copiesPerLabel: Math.min(
+                  MAX_COPIES,
+                  printSettings.copiesPerLabel + 1,
+                ),
               })
             }
             aria-label={t("actions.increase", { ns: "common" })}

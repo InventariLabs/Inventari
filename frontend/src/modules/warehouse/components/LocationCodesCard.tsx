@@ -36,7 +36,7 @@ interface LocationCodesCardProps {
   canWrite: boolean;
   confirm: ReturnType<typeof useConfirm>["confirm"];
   /** Open the label sheet for these locations. */
-  onPrint: (locationIds: string[]) => void;
+  onPrint: (locations: ShelfLabelLocation[]) => void;
 }
 
 /**
@@ -176,7 +176,15 @@ export function LocationCodesCard({
             reprint={data.reprint}
             canWrite={canWrite}
             isMarking={replaced.isPending}
-            onPrint={() => onPrint(data.reprint.map((row) => row.id))}
+            onPrint={() =>
+              onPrint(
+                data.reprint.map((row) => ({
+                  id: row.id,
+                  name: row.name,
+                  shortCode: row.short_code,
+                })),
+              )
+            }
             onReplaced={() =>
               replaced.mutate(data.reprint.map((row) => row.id))
             }
@@ -374,10 +382,37 @@ export async function numberBranches({
   onDone();
 }
 
-/** The shelf label sheet a screen opens for some locations: `print(ids)`
- *  opens it, `sheet` is what to render. */
+/** A location as the print action needs it: the id to send, and whether it
+ *  has a code to print. */
+export interface ShelfLabelLocation {
+  id: string;
+  name: string;
+  shortCode?: string | null;
+}
+
+/** The shelf label sheet a screen opens for some locations: `print(locations)`
+ *  opens it, `sheet` is what to render.
+ *
+ *  A location without a code has no label to draw. When none of the chosen
+ *  ones has a code, the action says so and names them instead of opening a
+ *  sheet that could only refuse; a mixed selection keeps every id, so the
+ *  sheet still says how many were left out. */
 export function useShelfLabelSheet() {
+  const { t } = useTranslation("warehouse");
   const [ids, setIds] = useState<string[] | null>(null);
+  const print = (locations: ShelfLabelLocation[]) => {
+    const withoutCode = locations.filter((location) => !location.shortCode);
+    if (locations.length > 0 && withoutCode.length === locations.length) {
+      toast.error(
+        t("putaway.locations.codes.printNeedsCode", {
+          count: withoutCode.length,
+          names: withoutCode.map((location) => location.name).join(", "),
+        }),
+      );
+      return;
+    }
+    setIds(locations.map((location) => location.id));
+  };
   const sheet =
     ids && ids.length > 0 ? (
       <BarcodeLabelSheet
@@ -385,5 +420,5 @@ export function useShelfLabelSheet() {
         onClose={() => setIds(null)}
       />
     ) : null;
-  return { print: setIds, sheet };
+  return { print, sheet };
 }

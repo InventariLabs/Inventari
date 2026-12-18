@@ -51,7 +51,7 @@ describe("the import screen's preview", () => {
         <ImportPreviewView
           sourceLabel="plik.csv"
           totalRows={1}
-          headers={["Nazwa", "Ważne do"]}
+          headers={["Nazwa", "Termin"]}
           mapping={{
             name: "Nazwa",
             brand: "",
@@ -62,10 +62,10 @@ describe("the import screen's preview", () => {
             unit_price: "",
             tax_rate: "",
             batch_number: "",
-            expiry_date: "Ważne do",
+            expiry_date: "Termin",
           }}
-          previewRows={[{ Nazwa: "Mleko", "Ważne do": "5 lis 2026" }]}
-          previewRowsAsWritten={[{ Nazwa: "Mleko", "Ważne do": "05.11.2026" }]}
+          previewRows={[{ Nazwa: "Mleko", Termin: "5 lis 2026" }]}
+          previewRowsAsWritten={[{ Nazwa: "Mleko", Termin: "05.11.2026" }]}
           onChangeMapping={() => {}}
           columnMappingForm={null}
           createStubsForUnmatched={false}
@@ -75,7 +75,7 @@ describe("the import screen's preview", () => {
         />,
       );
 
-      expect(screen.getByText("Data ważności")).toBeInTheDocument();
+      expect(screen.getByText("Ważne do")).toBeInTheDocument();
       expect(screen.getByText("5 lis 2026")).toBeInTheDocument();
       expect(screen.queryByText("05.11.2026")).toBeNull();
     });
@@ -118,12 +118,12 @@ describe("the import screen's counters", () => {
         />,
       );
 
-      expect(screen.getByText("1 linia zaimportowana")).toBeInTheDocument();
+      expect(screen.getByText("1 pozycja zaimportowana")).toBeInTheDocument();
       expect(
         screen.getByText(/2 dopasowane, 1 niedopasowany/),
       ).toBeInTheDocument();
       expect(screen.getByText("1 błąd")).toBeInTheDocument();
-      expect(screen.queryByText("1 linii zaimportowanych")).toBeNull();
+      expect(screen.queryByText("1 pozycji zaimportowanych")).toBeNull();
       expect(screen.queryByText("1 błędów")).toBeNull();
     });
   });
@@ -150,7 +150,7 @@ describe("the import screen's counters", () => {
 
       const notice = screen.getByRole("status");
       expect(notice).toHaveTextContent(
-        "1 linia nie znalazła stanu do pobrania",
+        "1 pozycja nie znalazła stanu do pobrania",
       );
       expect(notice).toHaveTextContent("Wiersz 2: Kefir 1 l");
     });

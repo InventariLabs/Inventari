@@ -3,19 +3,21 @@
 A profile carries two axes at once. A preset supplies the shape — how the
 organization works: numbering, type labels, visible line fields, print
 template, value tracking. The country supplies the law — the rate its
-documents apply and whether a partner must carry a tax id (see
+documents apply and whether a partner's tax id is expected (see
 ``country_tax_rules``). The profile row holds an explicit entry only when
 somebody made one; where it says ``None``, the organization answers, the
-same way ``default_currency`` defers to the organization currency.
+same way ``default_currency`` defers to the organization currency. On the
+warehouse documents that default only warns; an invoice keeps it strict.
 """
 
 from decimal import Decimal
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.core.async_utils import await_if_awaitable
 from app.core.exceptions import ServiceRejectionError
@@ -63,6 +65,9 @@ PRESETS: dict[str, dict[str, Any]] = {
             # the numbering prefix writes. Scrap had a label and no code —
             # "Złomowanie" alone, beside six bracketed siblings.
             'SCRAP': 'ZL',
+            # A customer order (the sales module), as Polish trade software
+            # names it: zamówienie klienta.
+            'SO': 'ZK',
         },
         'default_unit': 'pcs',
         'visible_line_fields': ['batch_number', 'expiry_date'],
@@ -190,7 +195,9 @@ PRESETS: dict[str, dict[str, Any]] = {
 }
 
 
-async def get_profile(db: Any, org_id: UUID) -> DocumentProfile | None:
+async def get_profile(
+    db: AsyncSession | Session, org_id: UUID
+) -> DocumentProfile | None:
     result = await await_if_awaitable(
         db.execute(
             select(DocumentProfile).where(DocumentProfile.organization_id == org_id)
@@ -199,7 +206,9 @@ async def get_profile(db: Any, org_id: UUID) -> DocumentProfile | None:
     return cast(DocumentProfile | None, result.scalars().first())
 
 
-async def create_default_profile(db: Any, org_id: UUID) -> DocumentProfile:
+async def create_default_profile(
+    db: AsyncSession | Session, org_id: UUID
+) -> DocumentProfile:
     """Give the organization the Simple profile, unless somebody just did.
 
     Two first postings of one organization can both find no profile and both
@@ -221,7 +230,9 @@ async def create_default_profile(db: Any, org_id: UUID) -> DocumentProfile:
     return profile
 
 
-async def get_or_create_profile(db: Any, org_id: UUID) -> DocumentProfile:
+async def get_or_create_profile(
+    db: AsyncSession | Session, org_id: UUID
+) -> DocumentProfile:
     profile = await get_profile(db, org_id)
     if not profile:
         profile = await create_default_profile(db, org_id)
@@ -229,7 +240,7 @@ async def get_or_create_profile(db: Any, org_id: UUID) -> DocumentProfile:
 
 
 async def name_quarantine_shelf(
-    db: Any, org_id: UUID, location_id: UUID
+    db: AsyncSession | Session, org_id: UUID, location_id: UUID
 ) -> DocumentProfile:
     """Take *location_id* as the profile's quarantine shelf, if it names none.
 
@@ -278,21 +289,77 @@ async def resolve_document_tax_rate(
     """
     if profile.default_tax_rate is not None:
         return profile.default_tax_rate
+    return await country_tax_rate_async(db, org_id)
+
+
+async def country_tax_rate_async(db: AsyncSession, org_id: UUID) -> Decimal | None:
+    """The standard rate of the organization's country, when one is known."""
     org = await core_api.organizations.get_async(db, org_id)
     rule = get_country_rule(org.country if org else None)
     return rule.default_tax_rate if rule else None
 
 
+#: How a warehouse document treats a partner that has no tax id.
+#: ``required`` refuses a confirmation; ``warn`` lets it through and marks the
+#: document for the screen to warn about the missing number; ``none`` says
+#: nothing.
+PartnerTaxIdPolicy = Literal['required', 'warn', 'none']
+
+
+async def resolve_partner_tax_id_policy(
+    db: AsyncSession, org_id: UUID, profile: DocumentProfile
+) -> PartnerTaxIdPolicy:
+    """How the organization's warehouse documents treat a missing partner tax id.
+
+    An explicit entry in the profile decides: True refuses the document, False
+    asks nothing. With no entry the country answers, and the country's default
+    is a warning rather than a refusal — the person sees the missing number and
+    can go on. An invoice relies on the strict question in
+    ``resolve_partner_tax_id_required`` instead.
+    """
+    if profile.require_partner_tax_id is not None:
+        return 'required' if profile.require_partner_tax_id else 'none'
+    org = await core_api.organizations.get_async(db, org_id)
+    return (
+        'warn'
+        if country_requires_partner_tax_id(org.country if org else None)
+        else 'none'
+    )
+
+
+async def partner_tax_id_warns_async(
+    db: AsyncSession,
+    org_id: UUID,
+    partner_id: UUID | None,
+    profile: DocumentProfile | None = None,
+) -> bool:
+    """Whether a warehouse document naming *partner_id* should show a warning.
+
+    True only when the country's default asks for the number and the partner
+    is a business that has none: an explicit profile entry either refuses
+    elsewhere or asks nothing, and a private person is never asked for one.
+    """
+    if partner_id is None:
+        return False
+    if profile is None:
+        profile = await get_or_create_profile(db, org_id)
+    if await resolve_partner_tax_id_policy(db, org_id, profile) != 'warn':
+        return False
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    return partner is not None and not partner.tax_id and not partner.is_consumer
+
+
 async def resolve_partner_tax_id_required(
     db: AsyncSession, org_id: UUID, profile: DocumentProfile
 ) -> bool:
-    """Whether the organization's documents demand a partner's tax id.
+    """Whether an invoice depends on a partner's tax id.
 
-    The profile field is tri-state: ``None`` is "no opinion", while True or
-    False is an explicit entry and wins over the country. With no opinion
-    the country answers — and a country with no row (or no country at all)
-    requires nothing, so an installation that never set one behaves as it
-    did before the country was read.
+    The strict reading of the same country default: the profile field is
+    tri-state, ``None`` is "no opinion", and True or False is an explicit entry
+    that wins over the country. With no opinion the country answers — and a
+    country with no row (or no country at all) requires nothing. Warehouse
+    documents warn on the country default instead (see
+    ``resolve_partner_tax_id_policy``).
     """
     if profile.require_partner_tax_id is not None:
         return profile.require_partner_tax_id
@@ -300,7 +367,9 @@ async def resolve_partner_tax_id_required(
     return country_requires_partner_tax_id(org.country if org else None)
 
 
-async def apply_preset(db: Any, org_id: UUID, preset_name: str) -> DocumentProfile:
+async def apply_preset(
+    db: AsyncSession | Session, org_id: UUID, preset_name: str
+) -> DocumentProfile:
     if preset_name not in PRESETS:
         raise ServiceRejectionError(
             'document_preset_unknown',
@@ -333,7 +402,7 @@ async def apply_preset(db: Any, org_id: UUID, preset_name: str) -> DocumentProfi
 
 
 async def apply_country_preset(
-    db: Any, org_id: UUID, country: str | None
+    db: AsyncSession | Session, org_id: UUID, country: str | None
 ) -> DocumentProfile | None:
     """Apply the preset of the organization's country, keeping the profile's
     choice of value tracking and tax handling.
@@ -398,7 +467,7 @@ _PRESETTABLE_FIELDS = {
 
 
 async def update_profile(
-    db: Any,
+    db: AsyncSession,
     org_id: UUID,
     data: DocumentProfileUpdate,
 ) -> DocumentProfile:

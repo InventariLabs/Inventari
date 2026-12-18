@@ -9,6 +9,7 @@ barcode: a report identifies a date, not a record.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from app.core.async_utils import run_sync_in_thread
@@ -37,10 +38,12 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Printed',
         'complete_from': 'The movement ledger starts on',
         'no_value_source': 'no cost history, so no value is stated',
+        'former_currency': 'Cost history kept in another currency',
         'excluded': 'Rows left out for a foreign currency',
         'unpriced': 'Products with no cost history, left out of the total',
         'nothing': 'Nothing was on the shelf on this date.',
         'nothing_searched': 'No product matches the search on this date.',
+        'work_in_progress': 'Production in progress',
     }
     labels_pl = {
         'search': 'Zawężone do',
@@ -54,10 +57,12 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Wydruk',
         'complete_from': 'Rejestr ruchów zaczyna się',
         'no_value_source': 'brak historii kosztów, więc bez wartości',
+        'former_currency': 'Historia kosztów w innej walucie',
         'excluded': 'Wiersze pominięte z powodu obcej waluty',
         'unpriced': 'Produkty bez historii kosztów, poza sumą',
         'nothing': 'Na ten dzień nic nie stało na półce.',
         'nothing_searched': 'Żaden produkt nie pasuje do wyszukiwania w tym dniu.',
+        'work_in_progress': 'Produkcja w toku',
     }
     labels_de = {
         'search': 'Eingegrenzt auf',
@@ -71,10 +76,12 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Gedruckt',
         'complete_from': 'Das Bewegungsjournal beginnt am',
         'no_value_source': 'keine Kostenhistorie, daher ohne Wert',
+        'former_currency': 'Kostenhistorie in einer anderen Währung',
         'excluded': 'Wegen Fremdwährung ausgelassene Zeilen',
         'unpriced': 'Produkte ohne Kostenhistorie, nicht in der Summe',
         'nothing': 'An diesem Tag lag nichts im Lager.',
         'nothing_searched': 'An diesem Tag passt kein Produkt zur Suche.',
+        'work_in_progress': 'Laufende Produktion',
     }
     labels_fr = {
         'search': 'Limité à',
@@ -88,10 +95,12 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Imprimé le',
         'complete_from': 'Le journal des mouvements commence le',
         'no_value_source': "pas d'historique des coûts, donc sans valeur",
+        'former_currency': 'Historique des coûts dans une autre devise',
         'excluded': 'Lignes écartées pour cause de devise étrangère',
         'unpriced': 'Produits sans historique des coûts, hors du total',
         'nothing': "Rien n'était en stock à cette date.",
         'nothing_searched': 'Aucun produit ne correspond à la recherche à cette date.',
+        'work_in_progress': 'Production en cours',
     }
     labels_es = {
         'search': 'Limitado a',
@@ -105,10 +114,12 @@ class StockReportPdfService(PdfServiceBase):
         'generated': 'Impreso',
         'complete_from': 'El libro de movimientos empieza el',
         'no_value_source': 'sin historial de costes, por eso sin valor',
+        'former_currency': 'Historial de costes en otra moneda',
         'excluded': 'Filas excluidas por moneda extranjera',
         'unpriced': 'Productos sin historial de costes, fuera del total',
         'nothing': 'En esa fecha no había nada en las estanterías.',
         'nothing_searched': 'Ningún producto coincide con la búsqueda en esta fecha.',
+        'work_in_progress': 'Producción en curso',
     }
 
 
@@ -163,6 +174,10 @@ async def generate_stock_as_of_pdf(
         # profile withholds there, this sheet must not state here.
         'show_value': show_value,
         'total_value': report.total_value,
+        # What a started production run still holds has no row of its own, so
+        # the sheet states it as a line above the total — otherwise the rows
+        # do not add up to the figure below them.
+        'work_in_progress_value': report.work_in_progress_value,
         'currency': report.currency,
         'complete_from': report.complete_from,
         # The ledger's boundary is read beside the report's dates, so it is
@@ -173,11 +188,16 @@ async def generate_stock_as_of_pdf(
         ),
         'value_source': report.value_source,
         'excluded_currency_rows': report.excluded_currency_rows,
+        # A report whose only priced receipts are in another currency states
+        # why there is no total, and names that money, instead of calling a
+        # cost history nobody kept absent.
+        'excluded_currencies': ', '.join(report.excluded_currencies),
         # A printed report is filed and read months later, so the caveat
-        # matters more here than on the screen, not less.
-        'unpriced_rows': sum(1 for row in report.items if row.value is None)
-        if report.value_source is not None
-        else 0,
+        # matters more here than on the screen, not less. The service counts
+        # the rows whose history is absent apart from the ones whose history
+        # is in another currency; counting every valueless row here named
+        # those products twice and contradicted the screen.
+        'unpriced_rows': report.unpriced if report.value_source is not None else 0,
     }
     html = _svc.render_filesystem_template('stock_as_of.html', context)
     # The paper the organization prints on — stated after the body, so
@@ -211,4 +231,26 @@ def rows_to_export_frame(report: StockAsOfReportDTO, *, show_value: bool = True)
         if show_value:
             record['Value'] = float(row.value) if row.value is not None else None
         records.append(record)
+    if show_value and report.total_value is not None:
+        # The screen states what a production run under way holds as a line
+        # above its total; a spreadsheet whose rows stopped at the shelves
+        # would not add up either, so both lines are written here too.
+        work_in_progress = report.work_in_progress_value or Decimal('0')
+        if work_in_progress > 0:
+            records.append(
+                {
+                    'Product': 'Production in progress',
+                    'Quantity': None,
+                    'Unit': None,
+                    'Value': float(work_in_progress),
+                }
+            )
+        records.append(
+            {
+                'Product': 'Total',
+                'Quantity': None,
+                'Unit': None,
+                'Value': float(report.total_value),
+            }
+        )
     return pd.DataFrame(records, columns=columns)

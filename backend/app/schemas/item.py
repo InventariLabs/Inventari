@@ -194,9 +194,8 @@ class ItemCreate(_QuantityAsNamed, ItemBase):
     image_url: str | None = None
     #: The receipt date of the goods, for a writer that knows it — a bulk
     #: import, or a split carrying stock off an older record. Left unset it
-    #: stays the record's birth day (the column default); an explicit
-    #: ``None`` means the same and is dropped before the row is built,
-    #: because the column is NOT NULL.
+    #: is the organization's own day, the day the product is added where the
+    #: organization is; an explicit ``None`` means the same.
     added_date: date | None = None
     #: ``True`` says the caller knows the unit it names differs from the
     #: matched product template's, and wants it anyway (AGENTS.md §4 —
@@ -529,6 +528,9 @@ class Item(ItemBase):
     image_url: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: The number of the record's last write, the one its ETag carries: an
+    #: edit that sends it back as ``If-Match`` is refused when it moved.
+    version: int
     category: Category | None = None
     template: ProductTemplate | None = None
     min_quantity: float | None = None  # from ProductTemplate via property
@@ -545,6 +547,9 @@ class Item(ItemBase):
     #: read off the record, never sent in.
     use_by_date: date | None = None
     effective_expiry_date: date | None = None
+    #: The name of the batch the record holds, which tells two records of one
+    #: product apart. Read by the items list; null elsewhere.
+    lot_name: str | None = None
 
     # SOFT DELETE fields (for archived items)
     is_deleted: bool = False
@@ -591,6 +596,9 @@ class Item(ItemBase):
             if _food.get('freeze_date') is not None:
                 data_dict['freeze_date'] = _food['freeze_date']
             data_dict['metadata'] = data_dict.pop('meta_data')
+            # Only where the query loaded it: reading it here would query.
+            lot = data_dict.get('lot')
+            data_dict['lot_name'] = lot.name if lot is not None else None
             # Populate uom from the relationship if available
             if hasattr(data, 'uom') and data.uom is not None:
                 data_dict['uom'] = UomInfo.from_orm_with_category(data.uom)
@@ -736,8 +744,19 @@ class ItemAggregates(BaseModel):
     total_weight: float
     total_volume: float
     total_value: float | None
+    #: The part of ``total_value`` that belongs to no record on a shelf: what
+    #: production runs under way took off the shelves and have not put back.
+    #: Zero unless the ledger prices the whole organization and a run is open.
+    work_in_progress_value: float = 0.0
     value_source: str
     unpriced_count: int
+    #: Records whose product has a priced cost history only in a currency
+    #: other than the organization's. They are left out of the figure for
+    #: that reason, not because the history is missing; the footer says so
+    #: instead of counting them as having no cost history.
+    excluded_currency_count: int = 0
+    #: The currencies that history is in, named for the reader.
+    excluded_currencies: list[str] = []
     #: True when the summed set leaves out the items a vertical module owns:
     #: the list's default view excludes them while the statistics tile sums
     #: the whole ledger, so the two figures differ by exactly those items —

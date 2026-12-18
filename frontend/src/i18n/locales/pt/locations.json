@@ -11,11 +11,15 @@
     "description": "Os locais que pertencem a um módulo ficam fora destas listas enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative nas Configurações para ver tudo em uma só lista.",
     "inlineCount_one": "{{count}} local está oculto — ative Dados de módulos nas Configurações para vê-lo.",
     "inlineCount_other": "{{count}} locais estão ocultos — ative Dados de módulos nas Configurações para vê-los.",
+    "inlineCountNamed_one": "{{count}} local está oculto: {{places}} — ative Dados de módulos nas Configurações para vê-lo.",
+    "inlineCountNamed_other": "{{count}} locais estão ocultos: {{places}} — ative Dados de módulos nas Configurações para vê-los.",
     "fieldHint": "Seus locais pertencem a um módulo e ficam fora das listas gerais. Crie um novo aqui ou ative \"Dados de módulos nas listas gerais\" nas Configurações para escolher um existente.",
     "openSettings": "Abrir configurações"
   },
   "picker": {
-    "moduleBadge": "Módulo: {{module}}"
+    "moduleBadge": "Módulo: {{module}}",
+    "keptOut": "Indisponível neste campo (locais do módulo {{module}}): {{names}}",
+    "topLevel": "Nível superior"
   },
   "form": {
     "location": "Como chegar lá (opcional)",
@@ -219,7 +223,8 @@
     "newLocation": "Novo local",
     "typeOrSelect": "Digite ou selecione",
     "trackingFieldsLabel": "Você vai controlar",
-    "onlyLocation": "Somente o local — sem campos de controle",
+    "onlyLocation": "o que há aqui e quanto",
+    "sameNameAtTop": "Já existe um local com esse nome no nível superior. “Concluir” cria um segundo.",
     "customize": "personalizar →",
     "customFields": "Campos personalizados",
     "advancedOptions": "Opções avançadas",
@@ -255,7 +260,7 @@
     "generateCodeLabel": "Gerar código",
     "noCodeWarning": "Nenhum código de local definido — a leitura não funcionará para este local.",
     "archive": "Arquivar",
-    "archiveTitle": "Arquivar local",
+    "archiveTitle": "Arquivar o local “{{name}}”",
     "archiveConfirmEmpty": "Isso oculta o local das listas e dos seletores. Os produtos não são excluídos.",
     "archiveConfirmItems": "Este local contém produtos. Escolha para onde movê-los — ao arquivar, eles são realocados para lá.",
     "archiveConfirmUnknown": "Não foi possível verificar o que este local contém. Se ele contiver algo, escolha para onde movê-lo — caso contrário, o arquivamento será recusado.",
@@ -291,7 +296,7 @@
     "noMoveTargets": "Não há para onde mover este local",
     "moveTo": "Mover para…",
     "moveToTop": "Nível superior",
-    "archiveOrDelete": "Arquivar ou excluir…"
+    "archive": "Arquivar…"
   },
   "card": {
     "unit_one": "registro",
@@ -422,6 +427,7 @@
     "titleOne": "Mover para…",
     "searchPlaceholder": "Buscar o destino",
     "scanNotTarget": "“{{code}}” está sendo movido, ou fica dentro de algo que está, então não pode ser o destino.",
+    "scanArchived": "“{{code}}” está arquivado, então não pode ser o destino.",
     "targetsLabel": "Locais de destino",
     "moved_one": "Local movido",
     "moved_other": "{{count}} locais movidos",
@@ -439,13 +445,14 @@
   "moveQuestion": {
     "title": "Ele foi movido fisicamente?",
     "description": "Os produtos dentro continuam onde estão dentro do local. Informe se o local em si foi levado para outro lugar ou se a árvore apenas o tinha sob o pai errado.",
-    "scope": "Você está movendo {{name}} com {{inside}} e {{products}} para {{destination}}.",
-    "scopeNoInside": "Você está movendo {{name}} com {{products}} para {{destination}}.",
+    "scope": "Você está movendo {{name}} com {{inside}} e {{products}} {{destination}}.",
+    "scopeNoInside": "Você está movendo {{name}} com {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} local dentro",
     "locationsInside_other": "{{count}} locais dentro",
     "products_one": "{{count}} produto",
     "products_other": "{{count}} produtos",
-    "topLevel": "o nível superior",
+    "toPlace": "para “{{path}}”",
+    "toTopLevel": "para o nível superior",
     "choiceLabel": "O que aconteceu com {{name}}",
     "correction": "Estou apenas corrigindo a organização",
     "physical": "Foi movido fisicamente",

@@ -90,20 +90,13 @@ class TestEquipmentModule:
 
     def test_metadata_declares_default_storage_locations(self) -> None:
         """The seed moved to metadata declarations, applied by
-        the framework ``system_on_enable`` on every enable path."""
+        the framework ``system_on_enable`` on every enable path.
+
+        A shared warehouse and one neutral equipment store, no trade's
+        rooms: the module serves a workshop, an office and a home alike.
+        """
         m = EquipmentModule()
         decls = m.metadata.default_storage_locations
-        assert {d.name for d in decls} == {
-            'Main Warehouse',
-            'Server Room',
-            'IT Storage',
-        }
-        untagged = [d for d in decls if d.context_tag is None]
-        assert [d.name for d in untagged] == ['Main Warehouse']
-        assert [d.behavior_mode for d in untagged] == ['STOCK']
-        assert all(
-            d.context_tag == 'equipment' for d in decls if d.context_tag is not None
-        )
-        assert all(
-            d.behavior_mode == 'NONE' for d in decls if d.context_tag is not None
-        )
+        assert [d.name for d in decls] == ['Main Warehouse', 'Equipment Store']
+        assert [d.context_tag for d in decls] == [None, 'equipment']
+        assert [d.behavior_mode for d in decls] == ['STOCK', 'NONE']

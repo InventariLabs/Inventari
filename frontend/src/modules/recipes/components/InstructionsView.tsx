@@ -1,7 +1,9 @@
 import { useMemo } from "react";
-import ReactMarkdown from "react-markdown";
-import rehypeSanitize from "rehype-sanitize";
 import { Lightbulb } from "lucide-react";
+import {
+  MarkdownView,
+  hasMarkdown,
+} from "@/modules/shared/components/MarkdownView";
 import { STEP_RE, TIP_RE } from "../constants/instructionPrefixes";
 
 interface InstructionsViewProps {
@@ -13,14 +15,6 @@ export interface ParsedBlock {
   stepNumber?: number;
   title?: string;
   body: string;
-}
-
-/** Detects whether the text uses markdown formatting */
-const MD_HINT_RE =
-  /(?:^#{1,6}\s|[*_]{1,2}\S|\n-\s|\n\d+\.\s|\[.+?\]\(.+?\)|^>\s)/m;
-
-export function hasMarkdown(text: string): boolean {
-  return MD_HINT_RE.test(text);
 }
 
 export function parseInstructions(text: string): ParsedBlock[] {
@@ -74,23 +68,10 @@ export function InstructionsView({ text }: InstructionsViewProps) {
 
   if (!text.trim()) return null;
 
-  // Markdown path
-  if (isMarkdown) {
-    return (
-      <div className="max-w-none text-sm text-on-secondary leading-relaxed [&_h1]:text-base [&_h1]:font-medium [&_h1]:mt-4 [&_h1]:mb-2 [&_h2]:text-sm [&_h2]:font-medium [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-sm [&_h3]:font-medium [&_h3]:mt-2 [&_h3]:mb-1 [&_p]:mb-2 [&_ul]:pl-5 [&_ul]:list-disc [&_ul]:mb-2 [&_ol]:pl-5 [&_ol]:list-decimal [&_ol]:mb-2 [&_li]:mb-0.5 [&_strong]:font-medium [&_em]:italic [&_blockquote]:border-l-2 [&_blockquote]:border-amber-300 [&_blockquote]:bg-amber-50 [&_blockquote]:italic [&_blockquote]:text-on-warning [&_blockquote]:text-xs [&_blockquote]:pl-3 [&_blockquote]:py-2 [&_blockquote]:my-2 [&_blockquote]:rounded-r-lg [&_a]:text-on-primary [&_a]:underline">
-        <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{text}</ReactMarkdown>
-      </div>
-    );
-  }
-
-  // If no step patterns detected, fall back to plain pre-wrap text
-  const hasSteps = blocks.some((b) => b.type === "step");
-  if (!hasSteps) {
-    return (
-      <p className="text-sm text-on-secondary whitespace-pre-wrap leading-relaxed">
-        {text}
-      </p>
-    );
+  // Markdown, or text with no numbered steps, reads as written; only the
+  // "Step 1:" / "Tip:" layout of a cooking recipe gets the cards below.
+  if (isMarkdown || !blocks.some((b) => b.type === "step")) {
+    return <MarkdownView text={text} />;
   }
 
   return (

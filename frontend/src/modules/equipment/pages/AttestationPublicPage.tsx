@@ -10,10 +10,9 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
+import { StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import i18next from "i18next";
-import axios from "axios";
 import { XCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -23,41 +22,32 @@ import { StatusDisplay } from "@/modules/equipment/components/attestation/Status
 import { AnswerButtons } from "@/modules/equipment/components/attestation/AnswerButtons";
 import { DisputeForm } from "@/modules/equipment/components/attestation/DisputeForm";
 import { queryKeys } from "@/hooks/queries/keys";
-import { useAppMutation } from "@/lib/api/mutationFactory";
-import { apiErrorStatus, extractApiError } from "@/lib/errors";
+import {
+  apiErrorStatus,
+  extractApiError,
+  publicApi,
+  useAppMutation,
+} from "@/module-public-sdk";
 import type { AuditResponseRecord } from "@/modules/equipment/api/equipment";
 import { formatDate } from "@/utils/helpers";
 import { setOrganizationCountry } from "@/utils/formatters";
 
 // ---------------------------------------------------------------------------
-// Unauthenticated API helpers (no /api/v1 prefix needed for public endpoint)
+// Unauthenticated API calls
 // ---------------------------------------------------------------------------
 
-const publicApi = axios.create({ baseURL: "/" });
-
-// The reader picked this page's language with the ?lang= parameter (the
-// email link chose it), not with a browser setting — and the API's own
-// refusals (an expired link, a spent token) surface here verbatim through
-// useAppMutation. So the public calls must carry the chosen language the
-// way the authenticated client does; read at request time, because this
-// module imports before i18n is initialized.
-publicApi.interceptors.request.use((config) => {
-  config.headers["Accept-Language"] = i18next.language || "en";
-  return config;
-});
+const API = "/public/equipment/attestation";
 
 async function getAttestationResponse(
   token: string,
 ): Promise<AuditResponseRecord> {
-  const r = await publicApi.get<AuditResponseRecord>(
-    `/public/attestation/${token}`,
-  );
+  const r = await publicApi.get<AuditResponseRecord>(`${API}/${token}`);
   return r.data;
 }
 
 async function confirmAttestation(token: string): Promise<AuditResponseRecord> {
   const r = await publicApi.post<AuditResponseRecord>(
-    `/public/attestation/${token}/confirm`,
+    `${API}/${token}/confirm`,
   );
   return r.data;
 }
@@ -69,7 +59,7 @@ async function disputeAttestation(
   assignmentId?: string,
 ): Promise<AuditResponseRecord> {
   const r = await publicApi.post<AuditResponseRecord>(
-    `/public/attestation/${token}/dispute`,
+    `${API}/${token}/dispute`,
     {
       dispute_type: disputeType,
       reason,
@@ -185,6 +175,22 @@ function PageTitle({
   );
 }
 
+/** What the author wrote to the people asked, while the link takes answers. */
+function CampaignDescription({
+  shown,
+  text,
+}: {
+  shown: boolean;
+  text: string | null | undefined;
+}) {
+  if (!shown || !text) return null;
+  return (
+    <p className="mb-4 whitespace-pre-line break-words text-sm text-on">
+      {text}
+    </p>
+  );
+}
+
 export default function AttestationPublicPage() {
   const { t, i18n } = useTranslation("equipment");
   const { token } = useParams<{ token: string }>();
@@ -265,7 +271,7 @@ export default function AttestationPublicPage() {
     return <LoadFailedCard error={error} onRetry={() => void refetch()} />;
   }
 
-  if (error || !displayResponse) {
+  if (!displayResponse) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <Card className="w-full max-w-md p-8 text-center">
@@ -305,11 +311,23 @@ export default function AttestationPublicPage() {
 
   return (
     <div className="min-h-screen bg-surface flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8">
+      {/* The phone keeps a narrow sheet; from `sm` the card gets the width a
+          40-character serial needs to stay on one line (F-46). */}
+      <Card className="w-full max-w-md p-8 sm:max-w-lg">
+        <StaleRecordNotice
+          className="mb-4"
+          error={error}
+          onRetry={() => void refetch()}
+        />
         {/* Header */}
         <PageTitle
           organization={displayResponse.organization_name}
           deadlineDay={answering ? displayResponse.deadline_day : null}
+        />
+
+        <CampaignDescription
+          shown={answering}
+          text={displayResponse.campaign_description}
         />
 
         {/* Resolved or closed state */}
@@ -342,10 +360,17 @@ export default function AttestationPublicPage() {
                         {item.item_name || "—"}
                       </span>
                       {item.serial_number && (
-                        <span className="text-sm text-on-secondary">
+                        // The serial is one unit: it moves to the next line
+                        // whole rather than breaking after a slash, and only
+                        // splits when the card is narrower than it is. The
+                        // space stays outside the inline block: a leading one
+                        // inside it collapses at the start of the line.
+                        <>
                           {" "}
-                          ({item.serial_number})
-                        </span>
+                          <span className="inline-block max-w-full break-words text-sm text-on-secondary">
+                            ({item.serial_number})
+                          </span>
+                        </>
                       )}
                       <ItemState item={item} />
                     </li>
@@ -359,7 +384,9 @@ export default function AttestationPublicPage() {
                   {displayResponse.serial_number && (
                     <p className="text-sm text-on-secondary">
                       {t("attestation.public.serialNumber")}:{" "}
-                      {displayResponse.serial_number}
+                      <span className="inline-block max-w-full break-words">
+                        {displayResponse.serial_number}
+                      </span>
                     </p>
                   )}
                 </>

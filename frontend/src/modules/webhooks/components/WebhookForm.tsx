@@ -1,15 +1,27 @@
-import React, { useId, useState } from "react";
-import { AlertTriangle } from "lucide-react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { AlertTriangle, Copy, KeyRound } from "lucide-react";
+import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { useWebhookAvailableEvents } from "@/modules/webhooks/hooks/useWebhooks";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
-import { SheetActions, SheetBody, SheetFooter } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 import { extractApiError, extractApiErrorField } from "@/lib/errors";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import {
+  copyTextOrExplain,
+  DiscardDraftDialog,
+  useDiscardGuard,
+} from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import type {
   WebhookAvailableEvent,
@@ -53,16 +65,13 @@ function WithdrawnEvents({
         >
           <Checkbox checked onChange={() => onToggle(value)} />
           <span className="text-xs font-mono text-on-warning">{value}</span>
-          <span className="text-xs text-on-muted dark:text-on-secondary">
-            {`— ${t(`events.${value}`, { defaultValue: value })}`}
-          </span>
         </label>
       ))}
     </div>
   );
 }
 
-/** One subscribable event: its name, its translated sentence, and whether it needs a module. */
+/** One subscribable event: its translated sentence, its name, and whether it needs a module. */
 function EventRow({
   event,
   checked,
@@ -75,33 +84,32 @@ function EventRow({
   const { t } = useTranslation("webhooks");
   const moduleLabels = useModuleLabels();
   return (
-    <label className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
+    <label className="flex min-h-11 items-start gap-2 cursor-pointer hover:bg-surface px-2 py-1 rounded md:min-h-0">
       <Checkbox
-        className="shrink-0"
+        className="mt-0.5 shrink-0"
         checked={checked}
         onChange={() => onToggle(event.event_type)}
       />
-      <span className="min-w-0 break-all text-xs font-mono text-on-secondary dark:text-on-muted">
-        {event.event_type}
-      </span>
-      {/* The catalogue is translated here; the API's English sentence is the
-          fallback for an event added after this locale. */}
-      <span className="min-w-0 text-xs text-on-muted dark:text-on-secondary">
-        {`— ${t(`events.${event.event_type}`, {
-          defaultValue: event.description,
-        })}`}
-      </span>
-      {!event.available && event.source_module && (
-        <span className="text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5 shrink-0">
-          {t("form.eventNeedsModule", {
-            module: moduleLabels({
-              name: event.source_module,
-              display_name: event.source_module,
-              description: "",
-            }).name,
-          })}
+      <span className="min-w-0">
+        {/* The sentence comes from the module that registered the event, in
+            the language of the request. The name under it is what arrives in
+            the payload. */}
+        <span className="block text-sm text-on">{event.description}</span>
+        <span className="block break-all text-xs font-mono text-on-muted">
+          {event.event_type}
         </span>
-      )}
+        {!event.available && event.source_module && (
+          <span className="inline-block text-[10px] text-on-muted border border-border rounded px-1.5 py-0.5">
+            {t("form.eventNeedsModule", {
+              module: moduleLabels({
+                name: event.source_module,
+                display_name: event.source_module,
+                description: "",
+              }).name,
+            })}
+          </span>
+        )}
+      </span>
     </label>
   );
 }
@@ -134,6 +142,119 @@ function splitByModule(events: WebhookAvailableEvent[]) {
   };
 }
 
+/**
+ * The signing secret, typed or generated. A generated one is shown and can be
+ * copied, because the receiver needs the same value and after the save the
+ * server only says that a secret is set.
+ */
+function SecretField({
+  value,
+  onChange,
+  isStored,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  /** The endpoint being edited already has a secret. */
+  isStored: boolean;
+}) {
+  const { t } = useTranslation(["webhooks", "common"]);
+  const [generated, setGenerated] = useState("");
+  const showsGenerated = value !== "" && value === generated;
+
+  const generate = () => {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    const secret = Array.from(bytes, (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
+    setGenerated(secret);
+    onChange(secret);
+  };
+
+  const copy = async () => {
+    if (await copyTextOrExplain(value, t("common:copy.failed"))) {
+      toast.success(t("form.secretCopied"));
+    }
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <Input
+        label={t("form.secret")}
+        description={
+          showsGenerated
+            ? t("form.secretGenerated")
+            : isStored && !value
+              ? t("form.secretMasked")
+              : undefined
+        }
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={isStored ? MASKED : t("form.secretPlaceholder")}
+        type={showsGenerated ? "text" : "password"}
+        autoComplete="new-password"
+      />
+      {!value && !isStored && (
+        <p className="text-xs text-on-warning flex items-start gap-1.5">
+          <AlertTriangle size={13} className="shrink-0 mt-0.5" />
+          {t("form.noSecretWarning")}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          leftIcon={<KeyRound size={14} />}
+          onClick={generate}
+        >
+          {t("form.generateSecret")}
+        </Button>
+        {showsGenerated && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            leftIcon={<Copy size={14} />}
+            onClick={() => void copy()}
+          >
+            {t("form.copySecret")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Whether the fields differ from what the form opened with. An edit starts
+ * filled in from the endpoint, so "typed something" is not "not empty".
+ */
+function differsFromOpening(
+  webhook: WebhookEndpoint | null | undefined,
+  draft: {
+    name: string;
+    url: string;
+    secret: string;
+    httpMethod: string;
+    selectedEvents: string[];
+    maxRetries: number;
+    timeoutSeconds: number;
+    isActive: boolean;
+  },
+): boolean {
+  return (
+    draft.name !== (webhook?.name ?? "") ||
+    draft.url !== (webhook?.url ?? "") ||
+    draft.secret !== "" ||
+    draft.httpMethod !== (webhook?.http_method ?? "POST") ||
+    draft.selectedEvents.join("\n") !==
+      (webhook?.event_types ?? []).join("\n") ||
+    draft.maxRetries !== (webhook?.max_retries ?? 3) ||
+    draft.timeoutSeconds !== (webhook?.timeout_seconds ?? 10) ||
+    draft.isActive !== (webhook?.is_active ?? true)
+  );
+}
+
 interface WebhookFormProps {
   webhook?: WebhookEndpoint | null;
   onSave: (
@@ -141,6 +262,11 @@ interface WebhookFormProps {
   ) => Promise<void>;
   onCancel: () => void;
   isSaving?: boolean;
+  /**
+   * Told whether the fields differ from what the form opened with, so the
+   * sheet around it can ask before it is dismissed over typed work.
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 export default function WebhookForm({
@@ -148,6 +274,7 @@ export default function WebhookForm({
   onSave,
   onCancel,
   isSaving = false,
+  onDirtyChange,
 }: WebhookFormProps) {
   const { t } = useTranslation(["webhooks", "common"]);
 
@@ -170,6 +297,19 @@ export default function WebhookForm({
     webhook?.timeout_seconds ?? 10,
   );
   const [isActive, setIsActive] = useState(webhook?.is_active ?? true);
+  const dirty = differsFromOpening(webhook, {
+    name,
+    url,
+    secret,
+    httpMethod,
+    selectedEvents,
+    maxRetries,
+    timeoutSeconds,
+    isActive,
+  });
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   /**
    * What the server said when it refused the save. `await onSave(...)` used
    * to run without a `catch`, so a 422 — naming the address it rejected and
@@ -182,6 +322,20 @@ export default function WebhookForm({
   } | null>(null);
   const urlRejection = saveError?.field === "url" ? saveError.message : null;
   const formRejection = saveError && !urlRejection ? saveError.message : null;
+  const urlInputRef = useRef<HTMLInputElement>(null);
+
+  // A refusal that names the URL is rendered under that field. The Save
+  // button sits in the footer, and on a phone the field is above the sheet's
+  // scroll area, so without this the refusal is written off screen and the
+  // tap looks like it did nothing. Bring the field and its message into view
+  // and put the cursor there, ready to fix.
+  useEffect(() => {
+    if (saveError?.field !== "url") return;
+    const input = urlInputRef.current;
+    if (!input) return;
+    input.scrollIntoView({ block: "center" });
+    input.focus({ preventScroll: true });
+  }, [saveError]);
 
   const {
     data: availableEvents = [],
@@ -267,6 +421,7 @@ export default function WebhookForm({
         {/* URL */}
         <div className="space-y-1.5">
           <Input
+            ref={urlInputRef}
             label={t("form.url")}
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -284,32 +439,11 @@ export default function WebhookForm({
           )}
         </div>
 
-        {/* Secret */}
-        <div className="space-y-1.5">
-          {isEdit && webhook?.has_secret && !secret && (
-            <p className="text-xs text-on-secondary dark:text-on-muted">
-              {t("form.secretMasked")}
-            </p>
-          )}
-          <Input
-            label={t("form.secret")}
-            value={secret}
-            onChange={(e) => setSecret(e.target.value)}
-            placeholder={
-              isEdit && webhook?.has_secret
-                ? MASKED
-                : t("form.secretPlaceholder")
-            }
-            type="password"
-            autoComplete="new-password"
-          />
-          {!secret && !(isEdit && webhook?.has_secret) && (
-            <p className="text-xs text-on-warning flex items-start gap-1.5">
-              <AlertTriangle size={13} className="shrink-0 mt-0.5" />
-              {t("form.noSecretWarning")}
-            </p>
-          )}
-        </div>
+        <SecretField
+          value={secret}
+          onChange={setSecret}
+          isStored={isEdit && Boolean(webhook?.has_secret)}
+        />
 
         {/* HTTP method — a group of options has no single field to label, so
             it names itself. The hand-rolled radios also carried
@@ -338,7 +472,7 @@ export default function WebhookForm({
           <div
             role="group"
             aria-labelledby={eventsLabelId}
-            className="border border-border rounded-lg p-3 max-h-48 overflow-y-auto space-y-1"
+            className="border border-border rounded-lg p-3 space-y-1"
           >
             {/* "No event types" and "the list did not arrive" send the
                 reader different places: the first to an administrator, the
@@ -366,7 +500,7 @@ export default function WebhookForm({
         </div>
 
         {/* Retries + Timeout */}
-        <div className="grid grid-cols-2 items-end gap-4">
+        <div className="field-row grid grid-cols-2 gap-4">
           <Input
             label={t("form.maxRetries")}
             type="number"
@@ -447,5 +581,47 @@ export default function WebhookForm({
         </SheetActions>
       </SheetFooter>
     </form>
+  );
+}
+
+interface WebhookFormSheetProps {
+  title: string;
+  /** The endpoint being edited; none for a new one. */
+  webhook?: WebhookEndpoint | null;
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (
+    data: WebhookEndpointCreate | WebhookEndpointUpdate,
+  ) => Promise<void>;
+}
+
+/**
+ * The sheet a webhook is created or edited in.
+ *
+ * A name, an address, a secret and a list of events are minutes of work, so
+ * Escape, a tap on the backdrop, the close button and Cancel ask before
+ * dropping them. A saved form closes through `onSave`, which does not ask.
+ */
+export function WebhookFormSheet({
+  title,
+  webhook,
+  isSaving,
+  onClose,
+  onSave,
+}: WebhookFormSheetProps) {
+  const [dirty, setDirty] = useState(false);
+  const discard = useDiscardGuard(dirty, onClose, title);
+  return (
+    <Sheet open onClose={discard.requestClose} maxWidth="xl" aria-label={title}>
+      <SheetHeader title={title} onClose={discard.requestClose} />
+      <WebhookForm
+        webhook={webhook}
+        isSaving={isSaving}
+        onCancel={discard.requestClose}
+        onDirtyChange={setDirty}
+        onSave={onSave}
+      />
+      <DiscardDraftDialog {...discard.dialogProps} />
+    </Sheet>
   );
 }

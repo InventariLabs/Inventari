@@ -12,6 +12,7 @@ import {
 } from "@/modules/inventory/constants/stockReasons";
 import type { Item } from "@/types";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { asksForRemoveAmount } from "../lib/removeAmount";
 
 interface ConsumeDialogProps {
   open: boolean;
@@ -36,10 +37,13 @@ export function ConsumeDialog({
   // request is made, not at the typing event.
   // It opens on one unit, or on everything there is when that is less than
   // one: a 0.5 kg record would otherwise open on "There is only 0.5 kg" with
-  // the button off, before the reader typed anything.
+  // the button off, before the reader typed anything. A record counted in
+  // grams or millilitres opens empty: one of them is not an amount anybody
+  // takes, and the button would offer to send it.
   const [quantity, setQuantity] = useState<number | "">(() => {
     const available = Number(item?.quantity);
-    return available > 0 && available < 1 ? available : 1;
+    if (available > 0 && available < 1) return available;
+    return asksForRemoveAmount(item) ? "" : 1;
   });
   const [reason, setReason] = useState("USED");
   const [notes, setNotes] = useState("");

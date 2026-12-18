@@ -29,14 +29,18 @@ Notable differences from the OpenAI-compatible client:
   Left to itself the SDK waits without end.
 - A provider that cannot be reached raises what the other clients raise
   (``LlmTransportError``, ``LlmTimeoutError`` when it did not answer in
-  time), so an outage is the documented 503. The SDK is handed an ``httpx``
-  transport for its async calls, so its network failures are ``httpx``'s,
-  as every other client's: left to choose, it takes ``aiohttp`` wherever
-  something else installed it, and raises that library's errors instead.
+  time), so an outage is the documented 503. The SDK is handed ``httpx``
+  clients for both its async and its sync calls, so its network failures are
+  ``httpx``'s, as every other client's: 3.x defaults to ``httpx2``, whose
+  exceptions the shared classifier does not read, and ``httpx`` is not among
+  the SDK's dependencies.
+- The API version is named on every client (``v1beta``, see
+  ``_GOOGLE_API_VERSION``), because the SDK defaults to ``v1`` and the
+  aliases and experimental models the model picker lists are served on
+  ``v1beta``.
 
-Lazy import: the SDK is imported inside ``complete()`` so that
-loading this module does not require ``google-genai`` to be
-installed. OpenRouter-only deployments don't need it; the import
+Lazy import: the SDK is imported inside the call paths so that loading
+this module does not require ``google-genai`` to be installed. OpenRouter-only deployments don't need it; the import
 would cost cold-start time for no benefit.
 """
 
@@ -44,6 +48,8 @@ from __future__ import annotations
 
 import asyncio
 import io
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -60,8 +66,6 @@ from app.core.llm.timeouts import request_timeout
 from app.core.logging import get_logger
 
 if TYPE_CHECKING:
-    from google.genai.types import HttpOptionsDict
-
     from app.models.ai_connection import AiConnection
 
 logger = get_logger(__name__)
@@ -69,17 +73,66 @@ logger = get_logger(__name__)
 #: The limit on a model listing — the 30 s the other clients' listings keep.
 _LIST_MODELS_TIMEOUT_SECONDS = 30.0
 
+#: The Gemini Developer API version every call names.
+#:
+#: The SDK defaults to ``v1``. The ``-latest`` aliases and the experimental
+#: models the seeded pricing table names exist only on ``v1beta``; naming the
+#: version keeps the model catalogue and the structured-output and
+#: zero-thinking-budget switches as they are. Moving to ``v1`` is a separate
+#: change with its own model-list measurement.
+_GOOGLE_API_VERSION = 'v1beta'
 
-def _http_options(seconds: float) -> HttpOptionsDict:
+
+def _http_options(
+    seconds: float,
+    *,
+    sync_client: httpx.Client,
+    async_client: httpx.AsyncClient,
+) -> Any:
     """The SDK's ``http_options`` for a call that may take *seconds*.
 
-    The SDK counts in milliseconds. The transport keeps its async calls on
-    ``httpx``, whose failures the shared classifier reads.
+    The SDK counts in milliseconds. Both HTTP clients are ours: 3.x defaults
+    to ``httpx2``, whose failures the shared classifier does not read, and
+    ``api_version`` is explicit because the SDK defaults to ``v1``. The
+    return type stays ``Any``: the SDK's ``HttpOptionsDict`` omits the two
+    client keys its own ``HttpOptions`` model accepts.
     """
     return {
         'timeout': int(seconds * 1000),
-        'async_client_args': {'transport': httpx.AsyncHTTPTransport()},
+        'api_version': _GOOGLE_API_VERSION,
+        'httpx_client': sync_client,
+        'httpx_async_client': async_client,
     }
+
+
+@asynccontextmanager
+async def _sdk_client(
+    api_key: str,
+    seconds: float,
+    transport: httpx.MockTransport | None,
+) -> AsyncIterator[Any]:
+    """One ``genai.Client`` over ``httpx``, closed when the call ends.
+
+    The clients are injected rather than left to the SDK for the reasons in
+    ``_http_options``. Closing them belongs here because the SDK does not
+    close a client it did not create.
+    """
+    from google import genai
+
+    sync_http = httpx.Client(transport=transport or httpx.HTTPTransport())
+    async_http = httpx.AsyncClient(transport=transport or httpx.AsyncHTTPTransport())
+    try:
+        yield genai.Client(
+            api_key=api_key,
+            http_options=_http_options(
+                seconds,
+                sync_client=sync_http,
+                async_client=async_http,
+            ),
+        )
+    finally:
+        sync_http.close()
+        await async_http.aclose()
 
 
 def _finish_reason_of(response: Any) -> str | None:
@@ -102,8 +155,14 @@ def _finish_reason_of(response: Any) -> str | None:
 class GoogleClient(LlmClient):
     """Google Gemini LLM client backed by the native SDK."""
 
-    def __init__(self, connection: AiConnection) -> None:
+    def __init__(
+        self,
+        connection: AiConnection,
+        *,
+        _transport: httpx.MockTransport | None = None,
+    ) -> None:
         self._conn = connection
+        self._transport = _transport
 
     @property
     def connection_name(self) -> str | None:
@@ -122,7 +181,6 @@ class GoogleClient(LlmClient):
         # transaction later deadlocks must not repeat it (db_retry).
         mark_external_effect('llm:complete')
         # Lazy import — see module docstring.
-        from google import genai
         from google.genai import types
         from PIL import Image as PILImage
 
@@ -134,13 +192,6 @@ class GoogleClient(LlmClient):
                 'Google connection has no api_key_enc set; cannot call SDK'
             )
 
-        # A client per call: the key rotation that comes with replacing an
-        # AiConnection row behaves as expected.
-        client = genai.Client(
-            api_key=api_key,
-            http_options=_http_options(request_timeout(self.connection_provider)),
-        )
-
         # Strip the 'google/' prefix that OpenRouter-style model names carry.
         # The native SDK rejects 'google/google/gemini-...'.
         clean_model = self._conn.model_name.replace('google/', '', 1)
@@ -148,20 +199,35 @@ class GoogleClient(LlmClient):
         # Compose content parts. The SDK accepts a list of mixed
         # ``str | PIL.Image.Image | ...`` and infers roles from order.
         parts: list[Any] = []
+        images: list[Any] = []
         if request.system_prompt:
             parts.append(request.system_prompt)
         parts.append(request.prompt)
-        if request.images:
-            for image_bytes in request.images:
-                img = PILImage.open(io.BytesIO(image_bytes))
-                # PIL keeps an open file handle on the image; close
-                # explicitly so we don't leak fds across many calls.
-                parts.append(img)
+        try:
+            if request.images:
+                for image_bytes in request.images:
+                    img = PILImage.open(io.BytesIO(image_bytes))
+                    images.append(img)
+                    parts.append(img)
+
+            gen_config = self._build_gen_config(request, types)
+
+            # A client per call: the key rotation that comes with replacing
+            # an AiConnection row behaves as expected.
+            async with _sdk_client(
+                api_key,
+                request_timeout(self.connection_provider),
+                self._transport,
+            ) as client:
+                response = await self._generate_content(
+                    client, clean_model, parts, gen_config
+                )
+        finally:
+            # The SDK reads a picture part's bytes when the call is made.
+            # Keep each image open until then, and close it after the call
+            # so a long-lived process doesn't hold decoded pictures.
+            for img in images:
                 img.close()
-
-        gen_config = self._build_gen_config(request, types)
-
-        response = await self._generate_content(client, clean_model, parts, gen_config)
 
         # Adapt the SDK response to LlmResponse.
         usage_metadata = getattr(response, 'usage_metadata', None)
@@ -314,7 +380,6 @@ class GoogleClient(LlmClient):
         model names like ``gemini-2.0-flash``.
         """
         mark_external_effect('llm:list-models')
-        from google import genai
 
         from app.core.llm.secrets import decrypt_connection_secret
 
@@ -322,21 +387,21 @@ class GoogleClient(LlmClient):
         if not api_key:
             raise RuntimeError('Google connection has no api_key_enc set')
 
-        client = genai.Client(
-            api_key=api_key,
-            http_options=_http_options(_LIST_MODELS_TIMEOUT_SECONDS),
-        )
-
         models: list[str] = []
-        # client.models.list() returns a synchronous Iterable; wrap in
-        # to_thread so the async contract holds without blocking the loop.
-        try:
-            listed = await asyncio.to_thread(lambda: list(client.models.list()))
-        except Exception as exc:  # a named failure is translated, else re-raised
-            named = self._named_failure(exc, 'Gemini list_models')
-            if named is not None:
-                raise named from exc
-            raise
+        async with _sdk_client(
+            api_key,
+            _LIST_MODELS_TIMEOUT_SECONDS,
+            self._transport,
+        ) as client:
+            # client.models.list() returns a synchronous Iterable; wrap in
+            # to_thread so the async contract holds without blocking the loop.
+            try:
+                listed = await asyncio.to_thread(lambda: list(client.models.list()))
+            except Exception as exc:  # a named failure is translated, else re-raised
+                named = self._named_failure(exc, 'Gemini list_models')
+                if named is not None:
+                    raise named from exc
+                raise
         for m in listed:
             name = getattr(m, 'name', '') or ''
             # SDK returns 'models/gemini-1.5-flash' — strip the prefix.

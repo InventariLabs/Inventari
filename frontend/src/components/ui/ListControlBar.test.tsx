@@ -10,6 +10,15 @@ describe("ListControlBar", () => {
   });
 
   describe("search", () => {
+    it("has the whole row when nothing shares it", () => {
+      const { container } = render(
+        <ListControlBar search={{ value: "", onChange: vi.fn() }} />,
+      );
+      // An empty box beside it would still take its gap off the field.
+      const row = container.querySelector(".sm\\:flex-row");
+      expect(row?.children).toHaveLength(1);
+    });
+
     it("renders search input with placeholder", () => {
       render(
         <ListControlBar
@@ -187,6 +196,31 @@ describe("ListControlBar", () => {
   });
 
   describe("viewToggle beside scrolling tabs", () => {
+    it("leaves no empty scroll track beside the toggle", () => {
+      const { container } = render(
+        <ListControlBar viewToggle={{ mode: "grid", onChange: vi.fn() }} />,
+      );
+
+      // An empty ScrollRow still took the row's gap, putting the toggle at
+      // x20 while everything else starts at x12.
+      expect(container.querySelector(".overflow-x-auto")).toBeNull();
+      const toggle = screen
+        .getByLabelText("Grid view")
+        .closest(".bg-surface-inset") as HTMLElement;
+      expect(toggle.parentElement?.firstElementChild).toBe(toggle);
+    });
+
+    it("leaves no empty chip track when only a count shows", () => {
+      const { container } = render(
+        <ListControlBar
+          search={{ value: "", onChange: vi.fn() }}
+          resultCount={12}
+        />,
+      );
+
+      expect(container.querySelector(".overflow-x-auto")).toBeNull();
+      expect(screen.getByText("12 results").className).toContain("sm:ml-auto");
+    });
     it("stays out of the tab strip's scroller, so a phone never clips it", () => {
       render(
         <ListControlBar
@@ -518,5 +552,13 @@ describe("ListControlBar", () => {
         .closest(".flex-col");
       expect(row).not.toBeNull();
     });
+  });
+
+  it("gives a search alone the whole row", () => {
+    render(<ListControlBar search={{ value: "", onChange: vi.fn() }} />);
+
+    // An empty sibling would still take the row's gap off the field.
+    const row = screen.getByTestId("list-search-input").closest(".space-y-2");
+    expect(row?.firstElementChild?.children).toHaveLength(1);
   });
 });

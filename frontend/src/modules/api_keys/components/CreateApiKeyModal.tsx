@@ -5,7 +5,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/module-sdk";
-import { Sheet, SheetActions } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetBody,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { useApiKeyCapabilities } from "../hooks/useApiKeys";
 import { usePermissionLabel } from "@/modules/shared/hooks/permissionLabel";
@@ -141,6 +148,13 @@ export default function CreateApiKeyModal({
   // `null` until the reader ticks something: until then the ticks show the
   // default set, read off the server once it has answered.
   const [picked, setPicked] = useState<Set<string> | null>(null);
+  // Anything the reader has set — a name, an expiry, a scope, a ticked
+  // permission — is work: the key is issued once and cannot be reopened.
+  const discard = useDiscardGuard(
+    name.trim() !== "" || expiry !== "never" || scope !== "" || picked !== null,
+    onCancel,
+    t("form.title"),
+  );
   const capabilitiesQuery = useApiKeyCapabilities();
   const capabilities = capabilitiesQuery.data;
   const scopes = capabilities?.scopes ?? [];
@@ -181,14 +195,12 @@ export default function CreateApiKeyModal({
   };
 
   return (
-    <Sheet open onClose={onCancel} aria-label={t("form.title")}>
-      <form
-        className="flex flex-col flex-1 overflow-hidden"
-        onSubmit={handleSubmit}
-      >
-        <div className="p-6 space-y-4 flex-1 overflow-y-auto">
-          <h2 className="text-lg font-semibold text-on">{t("form.title")}</h2>
-
+    <Sheet open onClose={discard.requestClose} aria-label={t("form.title")}>
+      {/* Outside the scrolling body: with the permission list open the form
+          is taller than the sheet, and its name and the way out stay. */}
+      <SheetHeader title={t("form.title")} onClose={discard.requestClose} />
+      <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
+        <SheetBody className="space-y-4 p-5">
           <Input
             id="api-key-name"
             label={t("common:form.name")}
@@ -205,6 +217,11 @@ export default function CreateApiKeyModal({
             label={t("form.expiration")}
             value={expiry}
             onChange={(e) => setExpiry(e.target.value as ExpiryOption)}
+            // Under the box, not inside the option: a closed list shows one
+            // line, and on a phone the sentence was cut mid-word.
+            description={
+              expiry === "never" ? t("form.expirationNeverHint") : undefined
+            }
           >
             <option value="never">{t("form.expirationOptions.never")}</option>
             <option value="30days">{t("form.expirationOptions.30days")}</option>
@@ -248,17 +265,29 @@ export default function CreateApiKeyModal({
                 onToggle={toggle}
               />
             ))}
-        </div>
+        </SheetBody>
 
-        <SheetActions className="px-6 pb-6">
-          <Button type="button" variant="ghost" onClick={onCancel}>
-            {t("common:form.cancel")}
-          </Button>
-          <Button type="submit" isLoading={isLoading} disabled={!canSubmit}>
-            {t("form.generate")}
-          </Button>
-        </SheetActions>
+        <SheetFooter>
+          <SheetActions>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={discard.requestClose}
+            >
+              {t("common:form.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              className="whitespace-nowrap"
+              isLoading={isLoading}
+              disabled={!canSubmit}
+            >
+              {t("form.generate")}
+            </Button>
+          </SheetActions>
+        </SheetFooter>
       </form>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

@@ -8,7 +8,8 @@ shelf; what is left is taken off what the records say is there, and the
 difference is what sold. What sold leaves the place as an ordinary dispatch
 to that partner, at the price the person gives, posted in one press through
 the same door as the one-screen dispatch (``post_new_document``); what is
-left stays where it is.
+left stays where it is. A module that keeps orders books the sale as one
+around that dispatch (``partner_settlement_bookers``).
 
 What sold at a partner over a period is read back from the same dispatches:
 completed, to the partner, each line by the shelf its goods left — one of
@@ -28,15 +29,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import NotFoundException, ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE
 from app.core.public_api import core_api
 from app.i18n.service import stated_quantity
 
 from . import document_types as dt
+from ._document_day import zone_name
 from ._document_workflow_crud import document_of_press
 from ._document_workflow_transitions import post_new_document
+from ._po_receipt_guard import quantity_in_unit_async
 from .document_register_service import document_date_column
 from .models import Document, DocumentLine, DocumentStatus
+from .partner_settlement_bookers import settlement_booker
 from .schemas import DocumentCreate, DocumentLineCreate
 
 
@@ -47,7 +51,7 @@ class PartnerSettlementLine(BaseModel):
     sold_quantity: Decimal | None = Field(default=None, ge=0)
     left_quantity: Decimal | None = Field(default=None, ge=0)
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
 
     @model_validator(mode='after')
@@ -88,10 +92,13 @@ class PartnerSold(BaseModel):
     currency: str | None = None
 
 
-async def _on_hand_async(
-    db: AsyncSession, org_id: UUID, template_id: UUID, places: list[UUID]
-) -> Decimal:
-    """What the records hold of the product on the place and below, in a batch that may leave."""
+async def records_on_places_async(
+    db: AsyncSession,
+    org_id: UUID,
+    places: list[UUID],
+    template_id: UUID | None = None,
+) -> dict[UUID, Decimal]:
+    """What the records hold on these places, per product, in a batch that may leave."""
     quants = await core_api.stock.list_quants_async(
         db,
         org_id,
@@ -99,7 +106,38 @@ async def _on_hand_async(
         storage_location_ids=places,
         drawable_only=True,
     )
-    return sum((q.quantity for q in quants), Decimal('0'))
+    held: dict[UUID, Decimal] = {}
+    for quant in quants:
+        held[quant.product_template_id] = (
+            held.get(quant.product_template_id, Decimal('0')) + quant.quantity
+        )
+    return held
+
+
+async def settled_places_async(
+    db: AsyncSession, org_id: UUID, partner_id: UUID, location_id: UUID
+) -> list[UUID]:
+    """The places a settlement of *location_id* counts; refused unless it is at the partner.
+
+    The place and those below it at the same partner: a shelf below that
+    stands at another partner holds that partner's goods, not these.
+    """
+    partner = await core_api.partners.get_async(db, org_id, partner_id)
+    if partner is None:
+        raise NotFoundException('partner')
+    place = await core_api.locations.get_async(db, org_id, location_id)
+    if place is None:
+        raise NotFoundException('storage')
+    at = await core_api.locations.partner_of_place_async(db, org_id, place.id)
+    if at != partner.id:
+        raise ServiceRejectionError(
+            'partner_settlement_place_not_at_partner',
+            place=place.name,
+            partner=partner.name,
+        )
+    return await core_api.locations.zone_shelves_async(
+        db, org_id, place.id, serving_partner_id=partner.id
+    )
 
 
 async def _first_record_async(
@@ -139,7 +177,8 @@ async def _sold_lines_async(
         template = names.get(line.product_template_id)
         if template is None:
             raise NotFoundException('product_template')
-        on_hand = await _on_hand_async(db, org_id, template.id, places)
+        held = await records_on_places_async(db, org_id, places, template.id)
+        on_hand = held.get(template.id, Decimal('0'))
         if line.left_quantity is not None and line.left_quantity > on_hand:
             raise ServiceRejectionError(
                 'partner_settlement_more_left_than_there',
@@ -186,24 +225,7 @@ async def settle_with_partner_async(
     """
     if post_key and (made := await document_of_press(db, org_id, post_key)):
         return made
-    partner = await core_api.partners.get_async(db, org_id, data.partner_id)
-    if partner is None:
-        raise NotFoundException('partner')
-    place = await core_api.locations.get_async(db, org_id, data.location_id)
-    if place is None:
-        raise NotFoundException('storage')
-    at = await core_api.locations.partner_of_place_async(db, org_id, place.id)
-    if at != partner.id:
-        raise ServiceRejectionError(
-            'partner_settlement_place_not_at_partner',
-            place=place.name,
-            partner=partner.name,
-        )
-    # The place and those below it at the same partner: a shelf below that
-    # stands at another partner holds that partner's goods, not these.
-    places = await core_api.locations.zone_shelves_async(
-        db, org_id, place.id, serving_partner_id=partner.id
-    )
+    places = await settled_places_async(db, org_id, data.partner_id, data.location_id)
     await core_api.stock.lock_async(
         db,
         org_id,
@@ -212,19 +234,34 @@ async def settle_with_partner_async(
     lines = await _sold_lines_async(db, org_id, data, places)
     if not lines:
         raise ServiceRejectionError('partner_settlement_nothing_sold')
-    return await post_new_document(
-        db,
-        org_id,
-        DocumentCreate(
-            type=dt.OUT,
-            partner_id=partner.id,
-            source_location_id=place.id,
-            lines=lines,
-            notes=data.notes,
-        ),
-        user_id,
-        post_key=post_key,
+    dispatch = DocumentCreate(
+        type=dt.OUT,
+        partner_id=data.partner_id,
+        source_location_id=data.location_id,
+        lines=lines,
+        notes=data.notes,
     )
+
+    async def post(
+        document: DocumentCreate,
+        module: str | None = None,
+        *,
+        currency: str | None = None,
+    ) -> Document:
+        return await post_new_document(
+            db,
+            org_id,
+            document,
+            user_id,
+            currency=currency,
+            post_key=post_key,
+            created_by_module=module,
+        )
+
+    booker = await settlement_booker(db, org_id)
+    if booker is None:
+        return await post(dispatch)
+    return await booker(db, org_id, user_id, dispatch, post)
 
 
 async def sold_at_partner_async(
@@ -244,20 +281,26 @@ async def sold_at_partner_async(
     register and the document list file each dispatch under
     (``document_date_column``), so a period asked here and of the register
     names the same dispatches.
+
+    Each line's ``done_quantity`` is stated in the unit that line names,
+    which is not always the product's; the sum is put into the product's
+    stock unit before products are added up, the unit the report labels.
     """
     sold = PartnerSold(date_from=date_from, date_to=date_to)
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)
     if not places:
         return sold
-    filed_on = document_date_column()
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    filed_on = document_date_column(zone_name(tz))
     rows = (
         await db.execute(
             select(
                 DocumentLine.product_template_id,
-                func.max(DocumentLine.name),
-                func.sum(DocumentLine.done_quantity),
-                func.sum(DocumentLine.line_value),
-                func.array_agg(func.distinct(Document.currency)),
+                DocumentLine.name,
+                DocumentLine.done_quantity,
+                DocumentLine.uom_id,
+                DocumentLine.line_value,
+                Document.currency,
             )
             .join(Document, Document.id == DocumentLine.document_id)
             .where(
@@ -272,25 +315,48 @@ async def sold_at_partner_async(
                 filed_on <= date_to,
                 DocumentLine.done_quantity > 0,
             )
-            .group_by(DocumentLine.product_template_id)
-            .order_by(func.max(DocumentLine.name))
+            .order_by(DocumentLine.name, DocumentLine.id)
         )
     ).all()
-    units = await _unit_symbols_async(
-        db, org_id, [row[0] for row in rows if row[0] is not None]
-    )
     currencies: set[str | None] = set()
-    for template_id, name, quantity, value, row_currencies in rows:
-        currencies.update(row_currencies)
-        sold.lines.append(
-            PartnerSoldLine(
-                product_template_id=template_id,
-                product_name=name,
-                quantity=quantity,
-                uom_symbol=units.get(template_id),
-                value=value,
-            )
+    quantities: dict[UUID | None, Decimal] = {}
+    values: dict[UUID | None, Decimal | None] = {}
+    names: dict[UUID | None, str | None] = {}
+    for template_id, name, done, uom_id, value, currency in rows:
+        quantity = await quantity_in_unit_async(
+            db, org_id, template_id, done or Decimal('0'), uom_id, None
         )
+        quantities[template_id] = quantities.get(template_id, Decimal('0')) + quantity
+        if value is not None:
+            values[template_id] = (values.get(template_id) or Decimal('0')) + value
+        else:
+            values.setdefault(template_id, None)
+        if name is not None and (
+            names.get(template_id) is None or name > names[template_id]
+        ):
+            names[template_id] = name
+        currencies.add(currency)
+    units = await _unit_symbols_async(
+        db,
+        org_id,
+        [template_id for template_id in quantities if template_id is not None],
+    )
+    sold.lines = [
+        PartnerSoldLine(
+            product_template_id=template_id,
+            product_name=names.get(template_id),
+            quantity=quantity,
+            uom_symbol=units.get(template_id),
+            value=values.get(template_id),
+        )
+        for template_id, quantity in sorted(
+            quantities.items(),
+            key=lambda item: (
+                names.get(item[0]) is None,
+                names.get(item[0]) or '',
+            ),
+        )
+    ]
     if len(currencies) == 1:
         sold.currency = next(iter(currencies))
     return sold

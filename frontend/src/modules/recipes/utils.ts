@@ -137,3 +137,22 @@ export const needsProductLink = (item: {
   is_linked: boolean;
   recommended_item_id: string | null;
 }): boolean => item.is_linked === false && item.recommended_item_id == null;
+
+/**
+ * A pick that took only part of what the recipe asks. The stored status stays
+ * "picked" because stock did leave the shelf; completeness is read from the
+ * amounts, the same way the server decides whether the session is over. The
+ * rest can still come off another record.
+ */
+export const isPickingItemPartial = (item: {
+  status: string;
+  quantity_to_pick: number;
+  quantity_picked?: number | null;
+}): boolean => {
+  const picked = item.quantity_picked ?? 0;
+  return (
+    item.status === "picked" &&
+    picked > 0 &&
+    picked + 1e-6 < item.quantity_to_pick
+  );
+};

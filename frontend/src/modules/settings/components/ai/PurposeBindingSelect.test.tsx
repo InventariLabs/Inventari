@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { withLanguage } from "@/test/mocks/i18n";
 
 import { PurposeBindingSelect } from "@/modules/settings/components/ai/PurposeBindingSelect";
 import { signInWith, signOut } from "@/test/auth";
@@ -355,6 +356,20 @@ describe("PurposeBindingSelect — telling the options apart", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the custom provider in the reader's language", async () => {
+    await withLanguage("pl", async () => {
+      renderWith([
+        conn({ id: "c1", name: "Label reader", provider: "custom" }),
+      ]);
+
+      expect(
+        screen.getByRole("option", {
+          name: "Własny (zgodny z OpenAI) · Label reader · MiniMax-M3",
+        }),
+      ).toBeInTheDocument();
+    });
+  });
+
   it("keeps two connections to one model apart", () => {
     renderWith([
       conn({ id: "c1", name: "minimax" }),
@@ -496,6 +511,15 @@ describe("a purpose the server's default model serves", () => {
     ).toBeVisible();
     expect(screen.queryByText(/Pick a connection/)).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("shares its label, description and select rows with the purpose beside it", () => {
+    renderPurpose(textPurpose({ usable: false }));
+
+    const select = screen.getByRole("combobox");
+    const field = select.closest("div.grid") as HTMLElement;
+    expect(field).toHaveClass("grid-rows-subgrid", "row-span-3");
+    expect(field).toHaveClass("gap-y-1.5");
   });
 
   it("names the server default in the empty option while a connection is bound", () => {

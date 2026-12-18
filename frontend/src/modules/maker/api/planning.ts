@@ -1,5 +1,6 @@
 import { api } from "@/lib/api/client";
 import type {
+  ComingDemandPage,
   NeedsScope,
   NeedsView,
   OrderMissingResult,
@@ -12,6 +13,14 @@ export const planningApi = {
     const response = await api.get<NeedsView>("/maker/production/needs", {
       params: scope,
     });
+    return response.data;
+  },
+
+  /** Demand other modules expect: standing orders not written yet. */
+  comingDemand: async (): Promise<ComingDemandPage> => {
+    const response = await api.get<ComingDemandPage>(
+      "/maker/production/needs/demand",
+    );
     return response.data;
   },
 

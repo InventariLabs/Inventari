@@ -366,6 +366,11 @@ def build_equipment_metadata() -> ModuleMetadata:
         ],
         # Default locations are declared rather than written in
         # ``on_enable``: ``system_on_enable`` seeds them on every enable path.
+        # A neutral warehouse for goods shared with every module, and one
+        # neutral store for the equipment itself. The module serves a
+        # workshop, an office and a home, so it seeds no trade's rooms: an IT
+        # department adds its server room from the storage-type catalogue like
+        # any other place.
         default_storage_locations=[
             # Untagged on purpose: the document picker offers unclaimed
             # locations only, and a fresh install whose every room carries
@@ -400,61 +405,35 @@ def build_equipment_metadata() -> ModuleMetadata:
                     ),
                 },
             ),
+            # The module's own place, tagged for its pickers. Neutral on
+            # purpose: a workshop, an office and a server room all keep their
+            # equipment here, and none of them is the other's guess.
             StorageLocationDeclaration(
-                code='SERVER_ROOM',
-                name='Server Room',
-                description='Primary server room / data center',
+                code='EQUIPMENT_STORE',
+                name='Equipment Store',
+                description='Where the equipment waits between hand-outs',
                 behavior_mode='NONE',
                 context_tag='equipment',
                 translations={
                     'pl': LocalizedText(
-                        name='Serwerownia',
-                        description='Główna serwerownia / centrum danych',
+                        name='Magazyn sprzętu',
+                        description='Miejsce, w którym sprzęt czeka między wydaniami',
                     ),
                     'de': LocalizedText(
-                        name='Serverraum',
-                        description='Hauptserverraum / Rechenzentrum',
+                        name='Gerätelager',
+                        description='Wo die Geräte zwischen den Ausgaben warten',
                     ),
                     'fr': LocalizedText(
-                        name='Salle des serveurs',
-                        description='Salle des serveurs principale / centre de données',
+                        name='Réserve du matériel',
+                        description='Où le matériel attend entre deux remises',
                     ),
                     'es': LocalizedText(
-                        name='Sala de servidores',
-                        description='Sala de servidores principal / centro de datos',
+                        name='Almacén de equipos',
+                        description='Donde los equipos esperan entre entregas',
                     ),
                     'pt': LocalizedText(
-                        name='Sala de servidores',
-                        description='Sala de servidores principal / data center',
-                    ),
-                },
-            ),
-            StorageLocationDeclaration(
-                code='IT_STORAGE',
-                name='IT Storage',
-                description='IT equipment storage and logistics warehouse',
-                behavior_mode='NONE',
-                context_tag='equipment',
-                translations={
-                    'pl': LocalizedText(
-                        name='Magazyn IT',
-                        description='Magazyn sprzętu IT i logistyki',
-                    ),
-                    'de': LocalizedText(
-                        name='IT-Lager',
-                        description='Lager für IT-Ausstattung und Logistik',
-                    ),
-                    'fr': LocalizedText(
-                        name='Magasin informatique',
-                        description='Stockage du matériel informatique et logistique',
-                    ),
-                    'es': LocalizedText(
-                        name='Almacén de TI',
-                        description='Almacén de equipos de TI y logística',
-                    ),
-                    'pt': LocalizedText(
-                        name='Depósito de TI',
-                        description='Depósito de equipamentos de TI e logística',
+                        name='Depósito de equipamentos',
+                        description='Onde os equipamentos aguardam entre as entregas',
                     ),
                 },
             ),

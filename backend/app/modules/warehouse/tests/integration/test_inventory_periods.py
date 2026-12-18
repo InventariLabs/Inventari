@@ -1,20 +1,27 @@
 """Integration tests for inventory period closure (month-end lock)."""
 
 import uuid
-from datetime import UTC, datetime
+from calendar import monthrange
+from datetime import UTC, date, datetime, time
 from typing import Any
 
 import pytest
+import time_machine
 from fastapi import status
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError as SyncIntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.testing import auth_headers_for
 from app.models.item import Item
+from app.models.organization import Organization
 from app.models.partner import Partner
+from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.user import User
 from app.modules.warehouse.tests.integration._documents import (
+    DOCUMENTS,
     complete_document,
     confirm_document,
     create_document,
@@ -64,6 +71,51 @@ class TestInventoryPeriodClosure:
     ) -> None:
         confirm_document(client, auth_headers, doc_id)
         complete_document(client, auth_headers, doc_id)
+
+    def test_a_draft_with_no_date_is_guarded_on_the_organizations_day(
+        self,
+        client: TestClient,
+        doc_user: User,
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        """At 22:30 UTC on 31 December Auckland is already in January, so a
+        draft with no date belongs to the open month there. On the server's
+        day it fell into December, which this test closes."""
+        today = date.today()
+        last_day = today.replace(day=monthrange(today.year, today.month)[1])
+        frozen_clock.move_to(datetime.combine(last_day, time(22, 30), tzinfo=UTC))
+        doc_org.timezone = 'Pacific/Auckland'
+        db_session.commit()
+        headers = auth_headers_for(doc_user)
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=headers,
+        )
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+
+        response = client.post(
+            DOCUMENTS,
+            headers=headers,
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 1,
+                        'done_quantity': 1,
+                    }
+                ],
+            },
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.text
 
     # ------------------------------------------------------------------
     # Period CRUD
@@ -663,6 +715,36 @@ class TestInventoryPeriodClosure:
         assert resp.status_code == status.HTTP_409_CONFLICT, resp.text
         # The refusal names the month, so "change the date" is actionable.
         assert 'May 2026' in resp.text
+
+    def test_a_one_press_post_in_a_closed_month_names_no_date_to_change(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_item: Item,
+    ) -> None:
+        """The one-screen receipt has no date field to send the reader to."""
+        today = datetime.now(UTC).date()
+        client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=doc_auth_headers,
+        )
+
+        resp = client.post(
+            '/api/v1/warehouse/documents/post',
+            headers={**doc_auth_headers, 'Idempotency-Key': str(uuid.uuid4())},
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [{'item_id': str(doc_item.id), 'expected_quantity': 5}],
+            },
+        )
+
+        assert resp.status_code == status.HTTP_409_CONFLICT, resp.text
+        assert 'who may reopen the period' in resp.text
+        assert 'document date' not in resp.text
 
     def test_create_undated_document_in_closed_current_period_blocked(
         self,

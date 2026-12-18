@@ -135,7 +135,7 @@ async def log_action_async(
     and put the deletion ``reason`` in the ``reason`` column.
 
     When the request authenticated with an API key, the entry gains
-    ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …}`` — the key,
+    ``meta_data['actor'] = {'type': 'api_key', 'key_prefix': …, 'key_name': …}`` — the key,
     not only its owner, is what the journal must be able to name. The rest of
     ``meta_data`` is the caller's and is kept: the actor is added to it, never
     in place of it.
@@ -217,6 +217,16 @@ async def log_purge_async(
         reason=reason,
         meta_data=meta_data,
     )
+
+
+def quantity_unit_of(item: Item) -> dict[str, str]:
+    """``quantity_unit`` for an entry that journals *item*'s quantity.
+
+    Read from what is already loaded: a quantity written inside a posting
+    must not cost a query of its own.
+    """
+    uom = item.__dict__.get('uom')
+    return {'quantity_unit': uom.symbol} if uom is not None else {}
 
 
 def audit_value(value: Any) -> object:

@@ -1,11 +1,17 @@
-import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
-import { memo, type ReactNode } from "react";
+import {
+  isInVirtualPlace,
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
   QrCode,
   Barcode,
-  CheckCircle,
+  Bell,
+  CircleMinus,
   Edit2,
   Trash2,
   Hash,
@@ -13,6 +19,7 @@ import {
   TrendingDown,
   Tag,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
@@ -30,9 +37,13 @@ import {
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
+import { isOpenedRecord } from "./ItemUseBy";
+import { oneUnitOf } from "../../hooks/useAddOneUnit";
+import { removeTriggerWords } from "../../lib/removeAmount";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
 
+import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 
 interface ColumnContributorLike {
@@ -112,7 +123,7 @@ function getCategoryName(
   return categoryLabel(t, category.code, category.name);
 }
 
-/** Where the record stands; a used-up one has no shelf to name. */
+/** Where the record stands; a virtual place is named by what happened to the stock. */
 function ItemLocation({
   item,
   storages,
@@ -122,9 +133,12 @@ function ItemLocation({
 }) {
   const { t } = useTranslation(["items", "common"]);
   const atPartner = useAtPartnerName();
-  if (isInVirtualPlace(item.location_id, storages)) {
+  const storage = storages?.find((s) => s.id === item.location_id);
+  if (storage && isVirtualUsage(storage.usage)) {
     return (
-      <span className="text-sm text-on-muted">{t("items:usedUpPlace")}</span>
+      <span className="text-sm text-on-muted">
+        {virtualUsageLabel(t, storage.usage ?? "")}
+      </span>
     );
   }
   const path = getStoragePath(
@@ -137,10 +151,17 @@ function ItemLocation({
   // While the places are on their way there is no name to link with, and a
   // link without one reads to a screen reader as "link" and nothing more.
   if (!path) return null;
-  return <LocationLink locationId={item.location_id} path={path} />;
+  return (
+    <LocationLink
+      locationId={item.location_id}
+      path={path}
+      atPartnerPlace={!!storage?.at_partner_name}
+    />
+  );
 }
 
-/** "+1", where a unit can be added: not to a used-up record. */
+/** "+1", where a unit can be added: not to a used-up record, an asset, or
+ *  a record a serial number already names as one unit. */
 function AddOneButton({
   item,
   storages,
@@ -154,7 +175,13 @@ function AddOneButton({
   name: string;
   onAddOne: (itemId: string) => void;
 }) {
-  if (isInVirtualPlace(item.location_id, storages)) return null;
+  if (
+    isInVirtualPlace(item.location_id, storages) ||
+    isEquipmentRecord(item) ||
+    item.serial_number
+  ) {
+    return null;
+  }
   return (
     <Button
       size="iconSm"
@@ -178,18 +205,37 @@ function AddOneButton({
 function LocationLink({
   locationId,
   path,
+  atPartnerPlace,
 }: {
   locationId: string | null | undefined;
   path: string;
+  atPartnerPlace: boolean;
 }) {
   const { leaf, parents } = splitLocationPath(path);
   return (
     <Link
       to={`/inventory/locations/${locationId}`}
-      className="block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors"
+      className={cn(
+        "block min-w-0 text-sm text-on-secondary underline decoration-border underline-offset-2 hover:text-accent-700 hover:decoration-accent-600 transition-colors",
+        // A partner's name makes a long leaf, which a narrow column stacks
+        // a word to a line.
+        atPartnerPlace && "min-w-56",
+      )}
       title={path}
     >
-      <span className="block break-words font-medium">{leaf}</span>
+      <span
+        className={cn(
+          "break-words font-medium",
+          // A place at a partner carries the partner's whole name beside its
+          // own ("Stoisko · u partnera …"), which QA saw run to five lines at
+          // 1920 px and seven at 1440 px, pushing the row apart. The partner
+          // is named in full in the link's `title`; here the leaf keeps two
+          // lines at most.
+          atPartnerPlace ? "line-clamp-2" : "block",
+        )}
+      >
+        {leaf}
+      </span>
       {parents && (
         <span
           data-testid="item-location-parents"
@@ -202,50 +248,26 @@ function LocationLink({
   );
 }
 
-/**
- * The quantity cell's control. Setting the alert writes the product
- * (items:write), so an account that cannot write reads the quantity and is
- * offered no sheet whose save would answer 403.
- */
-function StockAlertTrigger({
-  item,
-  canWrite,
-  onSetThreshold,
-  children,
-}: {
-  item: Item;
-  canWrite: boolean;
-  onSetThreshold: (item: Item) => void;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation(["items"]);
-  if (!canWrite) {
-    return (
-      <div className="flex items-center justify-end gap-1.5 px-2 py-1">
-        {children}
-      </div>
-    );
-  }
-  return (
-    <Button
-      size="content"
-      variant="ghost"
-      onClick={() => onSetThreshold(item)}
-      title={t("setStockAlert")}
-      className="justify-end gap-1.5 px-2 py-1 rounded-lg transition-colors relative hover:bg-surface-raised"
-    >
-      {children}
-      <span className="sr-only">
-        {t("items:setStockAlertForItem", { name: item.name })}
-      </span>
-    </Button>
-  );
-}
-
 /** A single virtualizable item row in the desktop table. */
 /** Remove 1 unit has nothing to take at zero, and waits for a press in flight. */
 function removeOneBlocked(inFlight: boolean, quantity: number): boolean {
   return inFlight || quantity <= 0;
+}
+
+/** An opened package sits beside the sealed ones of the same product. */
+function OpenedBadge({
+  item,
+  t,
+}: {
+  item: Item;
+  t: ReturnType<typeof useTranslation>["t"];
+}) {
+  if (!isOpenedRecord(item)) return null;
+  return (
+    <Badge variant="info" className="px-1.5 py-0">
+      {t("items:stock.opened")}
+    </Badge>
+  );
 }
 
 function ItemTableRowBase({
@@ -282,16 +304,21 @@ function ItemTableRowBase({
   // as a fraction of a piece. Only the screen changes; the stored quantity
   // stays in the card's unit.
   const partial = usePartialPackage()(item);
-  const badge = badgeQuantity(t, item, partial);
+  const { number: badgeNumber, unit: badgeUnit } = badgeQuantity(
+    t,
+    item,
+    partial,
+  );
 
   // The row's icon actions say what they do in one place: these words are
   // the accessible name and the tooltip both, so the two cannot drift.
-  const consumeLabel = t("items:actions.consume1unit");
-  const addOneLabel = t("items:actions.addOneUnit");
+  const oneUnit = oneUnitOf(t, item);
+  const remove = removeTriggerWords(t, item);
+  const addOneLabel = t("items:actions.addOneUnit", { amount: oneUnit });
   const editLabel = t("items:actions.edit");
   // Every row carries the same three words, so the accessible name adds the
   // product; it still starts with the tooltip's text (WCAG 2.5.3).
-  const forProduct = { name: item.name };
+  const forProduct = { name: item.name, amount: oneUnit };
 
   // A real table, not a stack of cards: hairline row dividers via border-b,
   // no per-row boxes. The border lives on the cells because a `<tr>` cannot
@@ -310,7 +337,7 @@ function ItemTableRowBase({
                 digits wherever the unit's width left them: "10 szt." sat far
                 left of "8 g", and nothing in the column lined up. */}
       <span className="font-medium text-sm leading-none tabular-nums text-on text-right">
-        {badge.number}
+        {badgeNumber}
       </span>
       {/* The unit slot is always filled, with the symbol or with the
                 mark the product uses for a value it does not have.
@@ -335,38 +362,32 @@ function ItemTableRowBase({
         className="min-w-[2.75rem] text-left text-xs font-medium text-on-muted"
         title={effectiveUnit ? undefined : t("items:stock.noUnitRecorded")}
       >
-        {badge.unit || "—"}
+        {badgeUnit || "—"}
       </span>
       {partial && (
         <span className="text-xs text-on-muted whitespace-nowrap">
           {partialPackageOfSize(t, partial)}
         </span>
       )}
-      {/* What the button shows (the number, the unit, and for a partly
-                used package the full size) leads the name and the purpose
-                follows, read but not shown. The button first announced itself
-                as "1 PCS." — the title names nothing once there is content —
-                and then by an `aria-label` that spelled the shown parts
-                mid-sentence, which is not the run of text a voice user sees
-                (WCAG 2.5.3). The space collapses between flex items on screen
-                and keeps the two parts two words in the name. */}{" "}
     </>
   );
 
   return (
     <tr data-testid="item-row" className="group">
-      {/* Checkbox */}
-      <td className={cell}>
-        <Checkbox
-          checked={isSelected}
-          onChange={() => onToggleSelect(item.id)}
-          className="w-4 h-4 text-accent-600 focus:ring-accent-500"
-          aria-label={t("items:actions.select", {
-            defaultValue: "Select {{name}}",
-            name: item.name,
-          })}
-        />
-      </td>
+      {/* Selecting leads to the bulk actions, and all of them write. */}
+      {canWrite && (
+        <td className={cell}>
+          <Checkbox
+            checked={isSelected}
+            onChange={() => onToggleSelect(item.id)}
+            className="w-4 h-4 text-accent-600 focus:ring-accent-500"
+            aria-label={t("items:actions.select", {
+              defaultValue: "Select {{name}}",
+              name: item.name,
+            })}
+          />
+        </td>
+      )}
 
       {/* Product Info — the row's primary target is a real button, so the
           product is reachable by keyboard. Its accessible name is computed
@@ -391,11 +412,11 @@ function ItemTableRowBase({
               className="w-10 h-10 rounded-lg object-cover border border-border shadow-sm"
             />
           ) : null}
-          <div className="min-w-0 max-w-xs">
+          <div className="min-w-0">
             <div className="flex items-start gap-2">
               <p
                 data-testid="item-name"
-                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight truncate"
+                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
                 title={item.name}
               >
                 {item.name}
@@ -407,8 +428,8 @@ function ItemTableRowBase({
               )}
             </div>
             <div className="flex flex-wrap gap-1.5 mt-1">
-              {item.label_code && item.label_code.startsWith("STM-") ? (
-                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-600 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
+              {item.label_code ? (
+                <span className="flex items-center gap-1 font-mono font-semibold text-[10px] text-accent-700 bg-accent-50 px-1.5 py-0.5 rounded border border-accent-100 uppercase tracking-tighter">
                   <QrCode size={10} />
                   {item.label_code}
                 </span>
@@ -433,6 +454,8 @@ function ItemTableRowBase({
                   {item.serial_number}
                 </span>
               )}
+              <BatchName item={item} />
+              <OpenedBadge item={item} t={t} />
               {getCategoryName(item.category_id, categories, t) && (
                 <span className="flex items-center gap-1.5 text-[10px] font-medium text-on-secondary bg-surface-raised px-1.5 py-0.5 rounded uppercase tracking-wider">
                   <span className="w-2 h-2 rounded-full bg-current opacity-50 shrink-0" />
@@ -477,19 +500,20 @@ function ItemTableRowBase({
           a product setting, not list information, and now shows nothing. */}
       <td className={cell}>
         <div className="flex items-center justify-end gap-2">
-          <StockAlertTrigger
-            item={item}
-            canWrite={canWrite}
-            onSetThreshold={onSetThreshold}
-          >
-            {quantityContent}
-          </StockAlertTrigger>
+          {/* Before the figure: after it, the badge would push this row's
+              number out of the column the other rows line up in. */}
           {isLow && (
             <Badge variant="warning" className="gap-1 px-1.5 py-0 shrink-0">
               <TrendingDown size={10} />
               <span>{t("items:stock.lowStock")}</span>
             </Badge>
           )}
+          {/* A figure, not a control: a click on a quantity that opened
+              "Set stock alert" gave no warning of it. The alert has its own
+              button among the row's actions. */}
+          <div className="flex items-center justify-end gap-1.5 px-2 py-1">
+            {quantityContent}
+          </div>
         </div>
       </td>
 
@@ -544,14 +568,14 @@ function ItemTableRowBase({
                 onClick={() => onConsume(item.id)}
                 disabled={removeOneBlocked(consumingId === item.id, qty)}
                 className="relative group/tooltip text-on-muted hover:text-accent-600 hover:bg-accent-50"
-                aria-label={t("items:actions.consume1unitFor", forProduct)}
+                aria-label={remove.name}
               >
                 {consumingId === item.id ? (
                   <span className="text-[10px] font-medium">…</span>
                 ) : (
-                  <CheckCircle size={16} />
+                  <CircleMinus size={16} />
                 )}
-                <Tooltip label={consumeLabel} />
+                <Tooltip label={remove.label} />
               </Button>
               {/* The opposite of the button beside it. "+1" existed only in the
               actions sheet, one click deeper than the action it undoes. */}
@@ -562,6 +586,16 @@ function ItemTableRowBase({
                 name={t("items:actions.addOneUnitFor", forProduct)}
                 onAddOne={onAddOne}
               />
+              <Button
+                size="iconSm"
+                variant="ghost"
+                onClick={() => onSetThreshold(item)}
+                className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
+                aria-label={t("items:setStockAlertForItem", forProduct)}
+              >
+                <Bell size={16} />
+                <Tooltip label={t("items:setStockAlert")} />
+              </Button>
               <Button
                 size="iconSm"
                 variant="ghost"

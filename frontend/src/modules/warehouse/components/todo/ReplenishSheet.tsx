@@ -18,6 +18,7 @@ import {
   useReplenishmentProposal,
 } from "@/modules/warehouse/hooks/useWorkItems";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { workItemSentence } from "./workItemText";
 
@@ -71,6 +72,13 @@ export function ReplenishSheet({
     );
 
   const lines = proposal?.lines ?? [];
+  // The stock moved on since the task was listed: nothing is left to post,
+  // so neither the instruction nor the button stays.
+  const expired = !isLoading && !isError && lines.length === 0;
+  const placeName = useStorageLocationLabels([
+    proposal?.target_location_id,
+    ...lines.map((line) => line.source_location_id),
+  ]);
 
   return (
     <Sheet
@@ -82,14 +90,22 @@ export function ReplenishSheet({
     >
       <SheetHeader title={t("todo.replenishSheet.title")} onClose={onClose} />
       <SheetBody className="space-y-4 p-5">
-        <p className="text-sm text-on">{workItemSentence(t, item)}</p>
+        {!expired && (
+          <p className="text-sm text-on">{workItemSentence(t, item)}</p>
+        )}
         {isLoading && (
           <p className="text-sm text-on-secondary">
             {t("common:messages.loading")}
           </p>
         )}
-        {isError && <InlineQueryError error={error} onRetry={refetch} />}
-        {!isLoading && !isError && lines.length === 0 && (
+        {isError && (
+          <InlineQueryError
+            error={error}
+            onRetry={refetch}
+            message={t("todo.replenishSheet.loadFailed")}
+          />
+        )}
+        {expired && (
           <p role="status" className="text-sm text-on-secondary">
             {t("todo.replenishSheet.expired")}
           </p>
@@ -117,7 +133,10 @@ export function ReplenishSheet({
                   <div className="flex flex-wrap gap-x-3 text-xs text-on-secondary">
                     <span>
                       {t("todo.replenishSheet.from", {
-                        location: line.source_location_name,
+                        location: placeName(
+                          line.source_location_id,
+                          line.source_location_name,
+                        ),
                       })}
                     </span>
                     {line.lot_name && (
@@ -131,7 +150,11 @@ export function ReplenishSheet({
             </ul>
             <p className="text-sm text-on-secondary">
               {t("todo.replenishSheet.to", {
-                location: proposal?.target_location_name ?? "",
+                location:
+                  placeName(
+                    proposal?.target_location_id,
+                    proposal?.target_location_name,
+                  ) ?? "",
               })}
             </p>
           </>
@@ -149,19 +172,23 @@ export function ReplenishSheet({
       </SheetBody>
       <SheetFooter>
         <SheetActions>
-          <Button variant="outline" onClick={onClose}>
-            {t("common:actions.cancel")}
+          {/* Its own width, so the longer label beside it stays on one
+              line on a phone. */}
+          <Button variant="outline" onClick={onClose} className="!flex-none">
+            {expired ? t("common:actions.close") : t("common:actions.cancel")}
           </Button>
-          <Button
-            onClick={submit}
-            disabled={
-              lines.length === 0 ||
-              post.isPending ||
-              (needsScan && !scannedCode.trim())
-            }
-          >
-            {t("todo.replenishSheet.post")}
-          </Button>
+          {!expired && (
+            <Button
+              onClick={submit}
+              disabled={
+                lines.length === 0 ||
+                post.isPending ||
+                (needsScan && !scannedCode.trim())
+              }
+            >
+              {t("todo.replenishSheet.post")}
+            </Button>
+          )}
         </SheetActions>
       </SheetFooter>
     </Sheet>

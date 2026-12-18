@@ -2,8 +2,11 @@ import { useTranslation } from "react-i18next";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { useOrganizationCurrency } from "@/module-sdk";
 import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
+import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import type { TaxHandling } from "@/modules/warehouse/types";
+import { decimalForInput } from "@/utils/formatters";
 
 interface ValueTrackingSettingsProps {
   valueTracking: boolean;
@@ -27,6 +30,10 @@ export function ValueTrackingSettings({
   onDefaultCurrencyChange,
 }: ValueTrackingSettingsProps) {
   const { t, i18n } = useTranslation("warehouse");
+  // What documents get while the two fields below are left empty.
+  const { data: profile } = useDocumentProfile();
+  const countryRate = profile?.country_tax_rate;
+  const organizationCurrency = useOrganizationCurrency();
 
   return (
     <div className="space-y-6">
@@ -45,7 +52,7 @@ export function ValueTrackingSettings({
       />
 
       {valueTracking && (
-        <div className="grid grid-cols-1 md:grid-cols-2 items-end gap-4 animate-in slide-in-from-top-2 duration-200">
+        <div className="field-row grid grid-cols-1 md:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-200">
           <NativeSelect
             label={t("profile.taxHandling")}
             value={taxHandling}
@@ -70,6 +77,13 @@ export function ValueTrackingSettings({
               value={defaultTaxRate}
               onChange={(e) => onDefaultTaxRateChange(e.target.value)}
               rightIcon={<span className="text-xs font-medium">%</span>}
+              description={
+                defaultTaxRate === "" && countryRate != null
+                  ? t("profile.defaultTaxRateEmpty", {
+                      rate: decimalForInput(countryRate),
+                    })
+                  : undefined
+              }
             />
           )}
 
@@ -78,7 +92,13 @@ export function ValueTrackingSettings({
             value={defaultCurrency}
             onChange={(e) => onDefaultCurrencyChange(e.target.value)}
           >
-            <option value="">—</option>
+            <option value="">
+              {organizationCurrency
+                ? t("profile.organizationCurrency", {
+                    currency: organizationCurrency,
+                  })
+                : "—"}
+            </option>
             {CURRENCY_CODES.map((code) => (
               <option key={code} value={code}>
                 {code} — {currencyLabel(code, i18n.language)}

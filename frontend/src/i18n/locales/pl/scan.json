@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "Ta przeglądarka nie udostępnia kamery tej stronie. Spróbuj w innej przeglądarce albo na innym urządzeniu.",
   "errorCameraManualHint": "Kod możesz też wpisać ręcznie poniżej.",
   "searchForCode": "Szukaj tego kodu",
+  "chooseProduct": "Wybierz produkt",
   "retry": "Spróbuj ponownie",
   "manualInputLabel": "Lub wpisz kod ręcznie",
   "typeCode": "Wpisz kod",
@@ -49,7 +50,8 @@
   "aiSuggestion": "AI sugeruje",
   "flashlightNotSupported": "Latarka nie jest obsługiwana",
   "historyHelp": "Dopasowano z wcześniejszych produktów",
-  "manualInputHint": "Kod kreskowy z opakowania albo kod etykiety, np. STM-0001.",
+  "manualInputHint": "Kod kreskowy z opakowania albo kod etykiety, np. STM‑0001.",
+  "manualInputEmpty": "Najpierw wpisz kod, potem naciśnij „Skanuj”.",
   "result": {
     "labelReady": "Etykieta gotowa do przypisania",
     "previously": "Poprzednio: {{product}}",
@@ -58,12 +60,14 @@
     "notInStock": "Brak na stanie: {{product}}",
     "foundInHistory": "Znaleziono w historii: {{product}}",
     "archivedReadOnly": "{{product}} jest w archiwum. Możesz go zobaczyć, ale przywrócić może tylko osoba, która może zmieniać produkty",
+    "archivedLocation": "To miejsce jest zarchiwizowane: {{name}}",
     "document": "Dokument: {{number}}"
   },
   "elsewhere": {
     "product": "To jest produkt: {{name}}",
     "blankLabel": "To jest pusta etykieta: {{name}}",
     "archived": "To jest zarchiwizowany rekord: {{name}}",
+    "archivedLocation": "To jest zarchiwizowane miejsce: {{name}}",
     "storage": "To jest miejsce: {{name}}",
     "document": "To jest dokument {{name}}",
     "description": "Ten ekran obsługuje inny rodzaj kodu.",

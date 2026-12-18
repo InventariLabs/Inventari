@@ -211,7 +211,7 @@ class TestTreeMoveRefusals:
 
         assert resp.status_code == 400, resp.text
         # The glossary spelling of the module noun rides the refusal too.
-        assert _message(resp) == 'Pozycja BOM nie została znaleziona'
+        assert _message(resp) == 'Nie znaleziono składnika receptury'
 
 
 class TestTreeDepthRefusal:
@@ -271,8 +271,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'To zlecenie produkcyjne ma już status CANCELLED — zakończyć można '
-            'tylko wersję roboczą.'
+            'Ta partia ma już status CANCELLED — zakończyć można tylko zaplanowaną.'
         )
 
     def test_cancelling_a_cancelled_order_speaks_polish(
@@ -303,8 +302,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'To zlecenie produkcyjne ma już status CANCELLED — anulować można '
-            'tylko wersję roboczą albo zlecenie w toku.'
+            'Ta partia ma już status CANCELLED — anulować można '
+            'tylko zaplanowaną albo w toku.'
         )
 
     def test_editing_a_cancelled_order_speaks_polish(
@@ -335,8 +334,8 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'To zlecenie produkcyjne ma już status CANCELLED — ilość i dzień '
-            'można zmienić tylko w wersji roboczej; notatki da się edytować.'
+            'Ta partia ma już status CANCELLED — ilość i dzień '
+            'można zmienić tylko w zaplanowanej; notatki da się edytować.'
         )
 
     def test_completing_with_a_zero_output_speaks_polish(
@@ -388,7 +387,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Nadprodukcja jest wyłączona w ustawieniach — to zlecenie nie może '
+            'Nadprodukcja jest wyłączona w ustawieniach — ta partia nie może '
             'wyprodukować więcej niż zaplanowano.'
         )
 

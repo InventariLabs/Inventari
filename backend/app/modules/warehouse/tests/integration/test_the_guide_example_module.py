@@ -85,8 +85,14 @@ class _Installed:
 
 
 @pytest.fixture(scope='module')
-def installed(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Installed]:
-    """The example, installed by the CLI into an installation of its own."""
+def installed(
+    tmp_path_factory: pytest.TempPathFactory, setup_test_db: Engine
+) -> Iterator[_Installed]:
+    """The example, installed by the CLI into an installation of its own.
+
+    The worker's database is built first: built after the import it would hold
+    the module's table from birth, and ``register`` drops that table.
+    """
     root = tmp_path_factory.mktemp('installation')
     backend = root / 'backend_modules'
     frontend = root / 'frontend_modules'

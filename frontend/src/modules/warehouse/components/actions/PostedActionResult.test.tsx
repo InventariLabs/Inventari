@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { documentLine } from "@/test/factories/documents";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { PostedActionResult } from "./PostedActionResult";
 
@@ -26,6 +27,7 @@ function renderResult(
   details?: React.ReactNode,
   action: "receive" | "issue" | "move" = "issue",
   waitingIn: string | null = null,
+  partnerRole: "supplier" | "customer" | null = null,
 ) {
   const onAnother = vi.fn();
   const queryClient = new QueryClient({
@@ -40,6 +42,7 @@ function renderResult(
           waitingIn={waitingIn}
           lineCount={lineCount}
           details={details}
+          partnerRole={partnerRole}
           onAnother={onAnother}
         />
       </MemoryRouter>
@@ -103,6 +106,28 @@ describe("PostedActionResult", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText(/set aside in quarantine/)).toBeInTheDocument();
   });
+
+  it.each([
+    ["2", "All of them are in quarantine", /The goods are in stock/],
+    ["1", "Part of the delivery is in quarantine", null],
+  ])(
+    "says where a receipt's goods went when %s of 2 were held",
+    (held, sentence, absent) => {
+      renderResult(
+        posted({
+          type: "IN",
+          number: "IN/2026/018",
+          lines: [documentLine({ done_quantity: "2", held_quantity: held })],
+        }),
+        1,
+        undefined,
+        "receive",
+      );
+
+      expect(screen.getByText(new RegExp(sentence))).toBeInTheDocument();
+      if (absent) expect(screen.queryByText(absent)).not.toBeInTheDocument();
+    },
+  );
 
   it("undoes the posting and names the reversal instead of offering undo again", async () => {
     const user = userEvent.setup();
@@ -257,5 +282,45 @@ describe("PostedActionResult", () => {
     await user.click(screen.getByRole("button", { name: "Issue more" }));
 
     expect(onAnother).toHaveBeenCalledOnce();
+  });
+
+  it("shows the missing partner tax ID as a warning and links to the partner", () => {
+    renderResult(
+      posted({
+        partner_id: "partner-1",
+        partner_snapshot: { name: "Acme Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Acme Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
+  });
+
+  it("names a supplier in the tax ID warning when the screen knows the role", () => {
+    renderResult(
+      posted({
+        type: "IN",
+        partner_id: "partner-1",
+        partner_snapshot: { name: "Acme Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+      1,
+      undefined,
+      "receive",
+      null,
+      "supplier",
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Supplier Acme Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the supplier" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
   });
 });

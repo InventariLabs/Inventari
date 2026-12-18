@@ -16,6 +16,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { BulkActionBar } from "@/modules/warehouse/components/BulkActionBar";
 import { DocumentListItem } from "@/modules/warehouse/components/DocumentListItem";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { DocumentsGettingStarted } from "@/modules/warehouse/components/DocumentsGettingStarted";
 import { DocumentsFilters } from "@/modules/warehouse/components/DocumentsFilters";
 import { allWithoutCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
@@ -36,6 +37,7 @@ import type {
   WarehouseDocumentRow,
 } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 
 /** A cancel confirmation reads "Cancel document" beside "Keep document", never two buttons that begin with Cancel. */
 function confirmButtonLabels(
@@ -99,6 +101,14 @@ export default function DocumentsPage() {
   // the first document, and whenever the reader has narrowed the list and
   // needs a way to widen it again.
   const showFilters = isLoading || total > 0 || isNarrowed;
+
+  // The places of every row on the page, in one read.
+  const placeName = useStorageLocationLabels(
+    documents.flatMap((doc) => [
+      doc.source_location_id,
+      doc.target_location_id,
+    ]),
+  );
 
   const { confirmDocument, cancelDocument, deleteDocument } =
     useDocumentWorkflow();
@@ -225,7 +235,7 @@ export default function DocumentsPage() {
         canWrite ? (
           <DocumentsGettingStarted
             onCreateFirst={() => setNewDocType("IN")}
-            receiptCode={documentProfile?.type_labels?.IN ?? "IN"}
+            receiptLabel={documentProfile?.type_labels?.IN}
           />
         ) : null
       ) : documents.length === 0 ? (
@@ -272,10 +282,16 @@ export default function DocumentsPage() {
             canWrite={canWrite}
             t={t}
           />
+          <OtherCurrencyNote
+            currencies={documents
+              .filter((doc) => doc.total_gross != null)
+              .map((doc) => doc.currency)}
+          />
           {documents.map((doc) => (
             <DocumentListItem
               key={doc.id}
               doc={doc}
+              placeName={placeName}
               columns={list.moduleColumns}
               // The day the register files it under, which is also what the list
               // sorts and filters by — not the day it was typed in.

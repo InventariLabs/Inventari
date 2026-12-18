@@ -14,6 +14,7 @@ import plItems from "@/i18n/locales/pl/items.json";
 import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
+import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
 import {
   auditChanges,
   auditFieldLabel,
@@ -42,6 +43,21 @@ describe("auditFieldLabel", () => {
       key) as unknown as Parameters<typeof auditFieldLabel>[1];
 
     expect(auditFieldLabel("shelf_location", named)).toBe("Shelf Location");
+  });
+
+  it("titles the units a return brought back in every language", () => {
+    // A rental return records what came back under `units`; a catalogue that
+    // does not name the key leaves the journal line reading `units:`.
+    for (const catalog of [
+      enCommon,
+      plCommon,
+      deCommon,
+      frCommon,
+      esCommon,
+      ptCommon,
+    ]) {
+      expect(auditFieldLabel("units", catalogueT(catalog))).not.toBe("units");
+    }
   });
 });
 
@@ -246,6 +262,22 @@ describe("auditChanges value dictionaries", () => {
       from: null,
       to: plCommon.settings.audit.values.IN,
     });
+  });
+
+  it("reads an adjustment's type as the word the register uses", () => {
+    const changes = auditChanges(
+      { number: "ADJ/2026/003", type: "ADJUSTMENT" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toContainEqual({
+      path: "type",
+      from: null,
+      to: plCommon.settings.audit.values.ADJUSTMENT,
+    });
+    expect(JSON.stringify(changes)).not.toContain("ADJUSTMENT");
   });
 
   it("names the person a task was given to, not their id", () => {
@@ -1222,6 +1254,173 @@ function namespacedT(
   return lookup as unknown as Parameters<typeof auditFieldLabel>[1];
 }
 
+describe("auditChanges order link events", () => {
+  const orderLinkFields = [
+    "lead_days",
+    "cutoff_hour",
+    "delivery_days",
+    "availability",
+    "seller_email",
+    "seller_email_language",
+    "contact_phone",
+    "contact_email",
+  ];
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names the order link settings in %s", (language, catalog) => {
+    for (const key of orderLinkFields) {
+      expect(
+        auditFieldLabel(key, catalogueT(catalog)),
+        `${language}: ${key}`,
+      ).not.toBe(key);
+    }
+    const values = (
+      catalog as {
+        settings: { audit: { values: Record<string, string> } };
+      }
+    ).settings.audit.values;
+    expect(
+      values.availability_words,
+      `${language}: availability_words`,
+    ).toBeTruthy();
+    expect(
+      values.availability_exact,
+      `${language}: availability_exact`,
+    ).toBeTruthy();
+    const audit = (
+      catalog as {
+        settings: {
+          audit: {
+            actor: Record<string, string>;
+            orderLinkActions: Record<string, string>;
+          };
+        };
+      }
+    ).settings.audit;
+    for (const act of [
+      "issued",
+      "replaced",
+      "switched_off",
+      "sent",
+      "order_received",
+      "order_withdrawn",
+    ]) {
+      expect(
+        audit.orderLinkActions[act],
+        `${language}: orderLinkActions.${act}`,
+      ).toBeTruthy();
+    }
+    expect(
+      audit.actor.customerLink,
+      `${language}: actor.customerLink`,
+    ).toBeTruthy();
+  });
+
+  it("words the availability the customer sees", () => {
+    const changes = auditChanges(
+      { before: { availability: "words" }, after: { availability: "exact" } },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([
+      { path: "availability", from: "Słownie", to: "Dokładne ilości" },
+    ]);
+  });
+
+  it.each([
+    "issued",
+    "replaced",
+    "switched_off",
+    "sent",
+    "order_received",
+    "order_withdrawn",
+  ])("hides the act the Action column words: %s", (act) => {
+    const changes = auditChanges(
+      { name: "Café Aroma", act, email: "cafe@example.com" },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes.map((change) => change.path)).toEqual(["email"]);
+    expect(JSON.stringify(changes)).not.toContain(act);
+  });
+
+  it("keeps the order number in the details when the customer names the row", () => {
+    const changes = auditChanges(
+      {
+        name: "Café Aroma",
+        act: "order_received",
+        number: "ZK/2026/001",
+      },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([
+      { path: "number", from: null, to: "ZK/2026/001" },
+    ]);
+  });
+
+  it("keeps the order number as the identity when the entry carries no name", () => {
+    const changes = auditChanges(
+      { act: "order_received", number: "ZK/2026/001" },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: plCommon }),
+    );
+
+    expect(changes).toEqual([]);
+  });
+});
+
+describe("a status an entry writes as its old and new value", () => {
+  const screenT = namespacedT({
+    common: plCommon,
+    stock_takes: plStockTakes,
+  });
+
+  it("reads as one move, so a row says what the record became", () => {
+    const changes = auditChanges(
+      {
+        number: "IN/2026/004",
+        old_status: "CONFIRMED",
+        new_status: "CANCELLED",
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "status", from: "Potwierdzone", to: "Anulowane" },
+    ]);
+  });
+
+  it("names a stock take's statuses as its own screen does", () => {
+    const changes = auditChanges(
+      { old_status: "in_progress", new_status: "cancelled" },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    const { in_progress, cancelled } = plStockTakes.statuses;
+    expect(changes).toEqual([
+      { path: "status", from: in_progress, to: cancelled },
+    ]);
+  });
+});
+
 describe("the labels a role change prints", () => {
   it("gives the custom role its own line in every supported language", () => {
     // A custom → built-in swap printed "Role" on both lines: the removed
@@ -1932,5 +2131,266 @@ describe("the journal reads coded values in words", () => {
     );
 
     expect(change.to).toBe(plCommon.settings.audit.fieldDefinitions.reordered);
+  });
+});
+
+describe("auditChanges equipment records", () => {
+  const screenT = namespacedT({
+    common: plCommon,
+    equipment: plEquipment,
+    modules: plModules,
+  });
+
+  it("names a category's module instead of its tag", () => {
+    const changes = auditChanges(
+      {
+        name: "Wiertarki",
+        context_tag: "equipment",
+        field_definitions: [],
+      },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    // An empty list of fields is not a line of its own.
+    expect(changes).toEqual([
+      {
+        path: "context_tag",
+        from: null,
+        to: plModules.modules.equipment.name,
+      },
+    ]);
+  });
+
+  it("calls an asset's notes what the asset form calls them", () => {
+    expect(auditFieldLabel("meta_data.equipment.notes", screenT)).toMatch(
+      / › Uwagi$/,
+    );
+    // Other records keep the journal's own word.
+    expect(auditFieldLabel("notes", catalogueT(plCommon))).toBe("Notatki");
+  });
+});
+
+describe("a price in the journal", () => {
+  it("is written with the currency the entry carries", () => {
+    const [price, ...rest] = auditChanges(
+      {
+        before: { purchase_price: "1200.000000", currency: "EUR" },
+        after: { purchase_price: "950.500000", currency: "EUR" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.from).toContain("€");
+    expect(price.from).toContain("1,200.00");
+    expect(price.to).toContain("950.50");
+    // The currency did not move, so it is not a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("stays a bare number in an entry written without a currency", () => {
+    const [price] = auditChanges(
+      {
+        before: { purchase_price: "10.500000" },
+        after: { purchase_price: "12.500000" },
+      },
+      "UPDATE",
+    );
+
+    expect(price.to).not.toMatch(/[€$£]/);
+  });
+});
+
+describe("a quantity and a typed price in the journal", () => {
+  it("carries the unit the entry names, on both sides of a change", () => {
+    const [quantity, ...rest] = auditChanges(
+      {
+        before: { quantity: "1.000" },
+        after: { quantity: "0.600" },
+        quantity_unit: "kg",
+      },
+      "QUANTITY_CHANGE",
+      undefined,
+      t,
+    );
+
+    expect(quantity.from).toBe("1 kg");
+    expect(quantity.to).toBe("0.6 kg");
+    // The unit is read with the figure, not as a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("carries the unit of a run's planned quantity", () => {
+    const changes = auditChanges(
+      { status: "DRAFT", planned_qty: "2.000", quantity_unit: "kg" },
+      "CREATE",
+      undefined,
+      t,
+    );
+
+    expect(changes.map((change) => change.to)).toEqual(["DRAFT", "2 kg"]);
+  });
+
+  it("carries the unit of an ingredient's quantity per batch", () => {
+    const changes = auditChanges(
+      {
+        before: { qty_per_batch: "0.2000" },
+        after: { qty_per_batch: "99.0000" },
+        quantity_unit: "kg",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect([changes[0].from, changes[0].to]).toEqual(["0.2 kg", "99 kg"]);
+  });
+
+  it("writes a typed price as money per unit", () => {
+    const changes = auditChanges(
+      {
+        typed_unit_price_before: null,
+        typed_unit_price_after: "0.026700",
+        price_currency: "EUR",
+        price_unit: "g",
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(changes).toEqual([
+      { path: "typed_unit_price_after", from: null, to: "€0.0267 / g" },
+    ]);
+  });
+});
+
+describe("the sales journal reads in the reader's words", () => {
+  const screenT = namespacedT({ common: plCommon });
+  const salesKeys = [
+    "act",
+    "confirmed",
+    "customer_reference",
+    "delivery_address",
+    "discount_percent",
+    "dispatch_location_id",
+    "exchange_rate",
+    "external_invoice_number",
+    "min_shelf_life_percent",
+    "origin",
+    "payment_terms_days",
+    "price_list_id",
+    "promised_date",
+    "rule_percent",
+    "row_id",
+    "standing_as_offer",
+    "standing_order",
+    "urgent",
+    "valid_until",
+  ];
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names every sales field in %s", (_language, catalog) => {
+    for (const key of salesKeys) {
+      expect(
+        auditFieldLabel(key, catalogueT(catalog)),
+        `${_language}: ${key}`,
+      ).not.toBe(key);
+    }
+  });
+
+  it("hides the act the Action column words", () => {
+    const changes = auditChanges(
+      { number: "ZK/2026/001", act: "close", status: "CLOSED" },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes.map((change) => change.path)).toEqual(["status"]);
+    expect(JSON.stringify(changes)).not.toContain("close");
+  });
+
+  it("words the scope of a price and how an order came in", () => {
+    const changes = auditChanges(
+      { scope: "base", origin: "imported" },
+      "CREATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "scope", from: null, to: "Ceny bazowe" },
+      { path: "origin", from: null, to: "Zaimportowane" },
+    ]);
+  });
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names a hand-typed order in %s", (language, catalog) => {
+    const word = (
+      catalog as {
+        settings: { audit: { values: Record<string, string> } };
+      }
+    ).settings.audit.values.origin_typed;
+    expect(word, `${language}: origin_typed`).toBeTruthy();
+    expect(word, `${language}: origin_typed`).not.toBe("typed");
+
+    const changes = auditChanges(
+      { origin: "typed" },
+      "CREATE",
+      undefined,
+      namespacedT({ common: catalog }),
+    );
+
+    expect(changes).toEqual([{ path: "origin", from: null, to: word }]);
+  });
+
+  it("reads a comma-joined list of fields through the catalogue", () => {
+    const changes = auditChanges(
+      {
+        name: "Café Aroma",
+        fields: "delivery_address,payment_terms_days",
+      },
+      "UPDATE",
+      undefined,
+      catalogueT(plCommon),
+    );
+
+    expect(changes).toEqual([
+      {
+        path: "fields",
+        from: null,
+        to: "Adres dostawy, Dni na zapłatę",
+      },
+    ]);
+  });
+
+  it("names the price list on both sides of a terms change", () => {
+    const changes = auditChanges(
+      {
+        before: { price_list_id: "a", price_list_name: "Cafés" },
+        after: { price_list_id: "b", price_list_name: "Bulk" },
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "price_list_id", from: "Cafés", to: "Bulk" },
+    ]);
   });
 });

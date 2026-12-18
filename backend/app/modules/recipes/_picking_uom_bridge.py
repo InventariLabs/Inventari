@@ -14,8 +14,14 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from app.core.public_api import core_api
+from app.i18n.service import get_current_lang
 
-from ._uom_helpers import convert_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template, convert_qty_for_template
+from .unit_conversion_service import (
+    conversion_for_line,
+    index_conversions,
+    list_conversions,
+)
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -76,6 +82,26 @@ async def bridge_needed_quantity(
         template = templates.get(scanned_item.template_id)
 
     converted = convert_qty_for_template(needed, source, target, template, uoms)
+    if converted is None and source is not None:
+        # A line written in a household measure has no factor that reaches
+        # the shelf's unit. The conversion table knows what one tablespoon of
+        # this ingredient is, so the draw is taken in the amount the table
+        # states rather than refused as incomparable.
+        rows = await list_conversions(db, org_id, get_current_lang())
+        household = conversion_for_line(
+            index_conversions(rows), ingredient.name, source.symbol
+        )
+        if household is not None:
+            converted = convert_line_qty_for_template(
+                needed,
+                source,
+                target,
+                template,
+                uoms,
+                household=household,
+                household_uom=source,
+                uoms_by_symbol={uom.symbol: uom for uom in uoms.values()},
+            )
     return UnitBridge(
         # The item unit's own step deliberately does not apply here. This is
         # what comes off the shelf, and an opened package holds a fraction of

@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Plus } from "lucide-react";
+import { CalendarPlus, Plus, SearchX } from "lucide-react";
 
 import {
-  Card,
+  EmptyState,
   Input,
   NativeSelect,
   Pagination,
   QueryResult,
+  ReadOnlyNotice,
   buttonVariants,
   formatDateInZone,
+  useCanWrite,
   useModulePageHeader,
   useOrganizationTimezone,
 } from "@/module-sdk";
@@ -25,12 +27,19 @@ export default function BookingsPage() {
   const { t } = useTranslation("rentals");
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
+  const canWrite = useCanWrite("rentals");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [offset, setOffset] = useState(0);
+  const [params] = useSearchParams();
+  const partnerId = params.get("partner_id") ?? undefined;
+  const itemId = params.get("item_id") ?? undefined;
+  const filtered = Boolean(search.trim() || status || partnerId || itemId);
   const bookings = useBookings({
     search: search.trim() || undefined,
     status: status || undefined,
+    partner_id: partnerId,
+    item_id: itemId,
     limit: PAGE_SIZE,
     offset,
   });
@@ -38,7 +47,7 @@ export default function BookingsPage() {
   useEffect(() => {
     setHeader({
       title: t("title"),
-      actions: (
+      actions: canWrite ? (
         <Link
           to="/rentals/bookings/new"
           className={buttonVariants({ variant: "primary" })}
@@ -46,13 +55,24 @@ export default function BookingsPage() {
           <Plus className="mr-1.5 h-4 w-4" />
           {t("today.newBooking")}
         </Link>
-      ),
+      ) : undefined,
     });
-  }, [setHeader, t]);
+  }, [setHeader, t, canWrite]);
 
   return (
     <div className="flex flex-col gap-5">
       <RentalsTabs />
+      <ReadOnlyNotice module="rentals" />
+      {partnerId || itemId ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm">
+          <span>
+            {itemId ? t("bookings.itemFilter") : t("bookings.partnerFilter")}
+          </span>
+          <Link to="/rentals/bookings" className="text-on-primary underline">
+            {t("bookings.clearFilter")}
+          </Link>
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">
           <Input
@@ -86,27 +106,45 @@ export default function BookingsPage() {
       <QueryResult query={bookings}>
         {(page) => (
           <>
-            {page.items.length === 0 ? (
-              <Card className="px-4 py-10 text-center text-sm text-zinc-500">
-                {t("bookings.empty")}
-              </Card>
+            {page.items.length === 0 && !filtered ? (
+              <EmptyState
+                icon={CalendarPlus}
+                title={t("bookings.nothingYet")}
+                description={t("bookings.nothingYetHint")}
+                primaryAction={
+                  canWrite ? (
+                    <Link
+                      to="/rentals/bookings/new"
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      {t("today.newBooking")}
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : page.items.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title={t("bookings.empty")}
+                description={t("bookings.emptyHint")}
+              />
             ) : (
-              <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+              <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
                 {page.items.map((booking) => (
                   <Link
                     key={booking.id}
                     to={`/rentals/bookings/${booking.id}`}
-                    className="flex flex-wrap items-center gap-3 border-b border-zinc-100 px-4 py-3.5 text-inherit no-underline last:border-b-0 hover:bg-zinc-50"
+                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 text-inherit no-underline last:border-b-0 hover:bg-surface-raised"
                   >
                     <div className="min-w-0 flex-[1_1_240px]">
                       <span className="block text-sm font-semibold">
                         {booking.borrower_name}
                       </span>
-                      <span className="block text-sm text-zinc-500">
+                      <span className="block text-sm text-on-muted">
                         {booking.summary}
                       </span>
                     </div>
-                    <span className="text-sm text-zinc-600">
+                    <span className="text-sm text-on-secondary">
                       {formatDateInZone(booking.starts_at, timezone)}{" "}
                       {formatDateInZone(booking.starts_at, timezone, {
                         variant: "time",
@@ -120,7 +158,7 @@ export default function BookingsPage() {
                     <BookingStateBadge
                       status={booking.status}
                       isLate={booking.is_late}
-                      lateDays={booking.late_days}
+                      lateMinutes={booking.late_minutes}
                     />
                   </Link>
                 ))}

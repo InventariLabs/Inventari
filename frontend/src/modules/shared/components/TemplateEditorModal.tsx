@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Eye } from "lucide-react";
+import { Eye, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Sheet } from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   useCreateTemplate,
   useUpdateTemplate,
@@ -86,6 +87,10 @@ export function hasBalancedHtml(html: string): boolean {
   return stack.length === 0;
 }
 
+/** The look of a field's label, for the two headings that are not one. */
+const FIELD_LABEL =
+  "block text-xs font-medium uppercase text-on-secondary tracking-wide";
+
 interface HtmlBodyFieldProps {
   module: TemplateUrlSegment;
   bodyHtml: string;
@@ -117,9 +122,7 @@ function HtmlBodyField({
   return (
     <>
       <div className="flex items-center justify-between mb-1">
-        <p className="block text-xs font-medium text-on-muted">
-          {t("templates.html_body", "HTML Body")}
-        </p>
+        <p className={FIELD_LABEL}>{t("templates.html_body", "HTML Body")}</p>
         {previewSupported && (
           <Button
             size="content"
@@ -154,6 +157,25 @@ function HtmlBodyField({
   );
 }
 
+/** Whether the editor holds anything the saved template (or an empty one) does not. */
+function differsFromOpening(
+  draft: {
+    name: string;
+    docType: string;
+    bodyHtml: string;
+    isDefault: boolean;
+  },
+  template: DocumentTemplate | undefined,
+  firstType: string | undefined,
+): boolean {
+  return (
+    draft.name !== (template?.name ?? "") ||
+    draft.docType !== (template?.document_type ?? firstType ?? "DEFAULT") ||
+    draft.bodyHtml !== (template?.body_html ?? "") ||
+    draft.isDefault !== (template?.is_default ?? false)
+  );
+}
+
 export function TemplateEditorModal({
   module,
   template,
@@ -185,6 +207,21 @@ export function TemplateEditorModal({
   const [bodyError, setBodyError] = useState<string | undefined>(undefined);
 
   const isEdit = Boolean(template);
+  // The HTML body is the work: Escape, a click outside, the close button and
+  // Cancel ask before dropping what was typed. An edit opens filled in, so it
+  // counts against the saved template, not against empty.
+  const title = isEdit
+    ? t("common:templates.edit", "Edit template")
+    : t("common:templates.create", "Create template");
+  const discard = useDiscardGuard(
+    differsFromOpening(
+      { name, docType, bodyHtml, isDefault },
+      template,
+      documentTypes[0]?.value,
+    ),
+    onClose,
+    title,
+  );
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleSubmit = () => {
@@ -227,7 +264,7 @@ export function TemplateEditorModal({
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={discard.requestClose}
       maxWidth="3xl"
       aria-labelledby="template-editor-title"
     >
@@ -237,23 +274,21 @@ export function TemplateEditorModal({
             id="template-editor-title"
             className="text-lg font-semibold text-on"
           >
-            {isEdit
-              ? t("common:templates.edit", "Edit template")
-              : t("common:templates.create", "Create template")}
+            {title}
           </h2>
           <Button
             variant="ghost"
             size="icon"
-            onClick={onClose}
+            onClick={discard.requestClose}
             aria-label={t("common:actions.close")}
-            className="text-on-muted hover:text-on text-xl"
+            className="shrink-0 rounded-full text-on-muted"
           >
-            ×
+            <X size={20} />
           </Button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 space-y-4">
-          <div className="grid grid-cols-1 items-end md:grid-cols-3 gap-3">
+          <div className="field-row grid grid-cols-1 md:grid-cols-3 gap-3">
             <div
               className={
                 documentTypes.length > 1 ? "md:col-span-2" : "md:col-span-3"
@@ -316,8 +351,8 @@ export function TemplateEditorModal({
               />
             </div>
 
-            <div className="lg:col-span-1">
-              <p className="block text-xs font-medium text-on-muted mb-1">
+            <div className="lg:col-span-1 min-w-0">
+              <p className={`${FIELD_LABEL} mb-1`}>
                 {t("common:templates.placeholders", "Placeholders")}
               </p>
               <div className="border border-border rounded-lg bg-surface-raised p-2 max-h-[400px] overflow-auto space-y-1">
@@ -354,14 +389,14 @@ export function TemplateEditorModal({
                       key={p.key}
                       type="button"
                       variant="ghost"
-                      className="w-full flex-col items-stretch px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
+                      className="w-full min-w-0 flex-col items-stretch whitespace-normal px-2 py-1.5 rounded text-xs justify-start hover:bg-primary-50 dark:hover:bg-primary-900/30 active:bg-primary-50 dark:active:bg-primary-900/30 group active:scale-100"
                       onClick={() => insertPlaceholder(p.key)}
                       title={description}
                     >
-                      <code className="text-on-primary font-mono text-xs">
+                      <code className="break-all text-on-primary font-mono text-xs">
                         {p.key}
                       </code>
-                      <div className="text-on-secondary text-[10px] mt-0.5">
+                      <div className="break-words text-on-secondary text-[10px] mt-0.5">
                         {description}
                       </div>
                       {/* an example value and the empty-field marker
@@ -387,7 +422,11 @@ export function TemplateEditorModal({
         </div>
 
         <div className="flex justify-end gap-2 p-4 border-t border-border">
-          <Button variant="outline" onClick={onClose} disabled={isPending}>
+          <Button
+            variant="outline"
+            onClick={discard.requestClose}
+            disabled={isPending}
+          >
             {t("common:actions.cancel", "Cancel")}
           </Button>
           <Button
@@ -401,6 +440,7 @@ export function TemplateEditorModal({
                 : t("common:templates.create", "Create template")}
           </Button>
         </div>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </>
     </Sheet>
   );

@@ -61,9 +61,11 @@ describe("ValuationCard", () => {
     render(<ValuationCard itemId="item-1" />, { wrapper: createWrapper() });
 
     await waitFor(() => {
-      expect(screen.getByText("Purchase Price")).toBeInTheDocument();
+      expect(screen.getByText("Book Value")).toBeInTheDocument();
     });
-    expect(screen.getByText(/1,200\.00/)).toBeInTheDocument();
+    // The purchase price is printed once, on the Info card; the valuation
+    // card is about what the asset is worth now.
+    expect(screen.queryByText("Purchase Price")).not.toBeInTheDocument();
     expect(screen.getByText(/960\.00/)).toBeInTheDocument();
     // The API reports tenths ("20.0"); the card keeps the digit and writes
     // it the way the interface language does.
@@ -82,6 +84,20 @@ describe("ValuationCard", () => {
 
       expect(await screen.findByText("12,5%")).toBeInTheDocument();
       expect(screen.queryByText("12.5%")).not.toBeInTheDocument();
+    });
+  });
+
+  it("counts the years of useful life in the reader's grammar", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/equipment/item-1/valuation", () =>
+          HttpResponse.json({ ...mockValuation, useful_life_years: 4 }),
+        ),
+      );
+
+      render(<ValuationCard itemId="item-1" />, { wrapper: createWrapper() });
+
+      expect(await screen.findByText("4 lata")).toBeInTheDocument();
     });
   });
 

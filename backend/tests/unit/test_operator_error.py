@@ -10,7 +10,7 @@ from typing import Any, cast
 import pytest
 
 from app.core.define_module import define_module
-from app.core.exceptions import is_reader_facing_value_error
+from app.core.exceptions import PeriodClosedError, is_reader_facing_value_error
 from app.core.module_migrations import run_module_migrations
 from app.core.operator_error import OperatorError
 from app.seed_data import _get_seeder
@@ -21,7 +21,7 @@ def test_an_operator_error_is_a_value_error_a_reader_never_sees() -> None:
 
     assert isinstance(error, ValueError)
     assert is_reader_facing_value_error(error) is False
-    assert is_reader_facing_value_error(ValueError('a refusal')) is True
+    assert is_reader_facing_value_error(PeriodClosedError('a refusal')) is True
 
 
 def test_an_unknown_seed_profile_names_the_ones_there_are() -> None:

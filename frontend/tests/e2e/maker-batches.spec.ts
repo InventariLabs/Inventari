@@ -143,7 +143,7 @@ test.describe("Maker — the batches of a run", () => {
     await page.getByTestId("maker-detail-complete-button").click();
 
     const dialog = page.getByRole("alertdialog", {
-      name: "Complete production run?",
+      name: "Finish this batch?",
     });
     const picker = dialog.getByTestId("maker-ingredient-batches");
     await expect(picker).toBeVisible({ timeout: 15000 });
@@ -156,7 +156,7 @@ test.describe("Maker — the batches of a run", () => {
     await scan.fill("NO-SUCH-BATCH");
     await scan.press("Enter");
     await expect(
-      dialog.getByText("No ingredient of this run has a batch NO-SUCH-BATCH"),
+      dialog.getByText("No ingredient here has a batch NO-SUCH-BATCH"),
     ).toBeVisible();
 
     // The batch's own code picks that batch for the ingredient it belongs to.
@@ -165,13 +165,19 @@ test.describe("Maker — the batches of a run", () => {
     await expect(select).toHaveValue(chosenSyrupBatch.id);
     await expect(scan).toHaveValue("");
 
+    // Closing asks what came out: the run is not closed on its plan.
+    const cameOut = dialog.getByLabel("How much came out");
+    await expect(cameOut).toHaveValue("");
+    await cameOut.fill(String(UNITS_MADE));
+
     const completed = page.waitForRequest(
       (request) =>
         request.method() === "POST" &&
         request.url().endsWith(`/orders/${orderId}/complete`),
     );
-    await dialog.getByRole("button", { name: "Complete run" }).click();
+    await dialog.getByRole("button", { name: "Finish batch" }).click();
     const body = (await completed).postDataJSON();
+    expect(Number(body.actual_qty)).toBe(UNITS_MADE);
     expect(body.ingredient_lots).toEqual([
       expect.objectContaining({
         template_id: syrupId,
@@ -299,15 +305,15 @@ test.describe("Maker — the batches of a run", () => {
 
     await page.getByTestId("maker-hold-batch").click();
     const dialog = page.getByRole("alertdialog", {
-      name: "Quarantine this batch?",
+      name: "Put this batch on hold?",
     });
     // Nobody puts a batch on hold without saying why.
-    const confirm = dialog.getByRole("button", { name: "Quarantine" });
+    const confirm = dialog.getByRole("button", { name: "Hold", exact: true });
     await expect(confirm).toBeDisabled();
     await dialog.getByTestId("maker-hold-reason").fill("Lid seal looked loose");
     await confirm.click();
 
-    await expect(card.getByText("Quarantined", { exact: true })).toBeVisible({
+    await expect(card.getByText("On hold", { exact: true })).toBeVisible({
       timeout: 15000,
     });
     await expect(page.getByTestId("maker-hold-batch")).toHaveCount(0);
@@ -316,7 +322,7 @@ test.describe("Maker — the batches of a run", () => {
     ).toBe("quarantined");
 
     await page.getByTestId("maker-release-batch").click();
-    await expect(card.getByText("Quarantined", { exact: true })).toHaveCount(0, {
+    await expect(card.getByText("On hold", { exact: true })).toHaveCount(0, {
       timeout: 15000,
     });
     await expect(page.getByTestId("maker-hold-batch")).toBeVisible();
@@ -336,13 +342,11 @@ test.describe("Maker — the batches of a run", () => {
       timeout: 15000,
     });
 
-    await files
-      .getByTestId("maker-run-attachment-input")
-      .setInputFiles({
-        name: fileName,
-        mimeType: "image/png",
-        buffer: PIXEL_PNG,
-      });
+    await files.getByTestId("maker-run-attachment-input").setInputFiles({
+      name: fileName,
+      mimeType: "image/png",
+      buffer: PIXEL_PNG,
+    });
     await expect(files.getByRole("link", { name: fileName })).toBeVisible({
       timeout: 15000,
     });

@@ -22,11 +22,14 @@ const mocks = vi.hoisted(() => ({
     restartCamera: vi.fn(),
     toggleTorch: vi.fn(),
     setIsCameraActive: vi.fn(),
+    scannerError: null as string | null,
+    isCameraActive: true,
   },
   enabledModules: [] as string[],
   addToShoppingList: vi.fn(),
   consume: vi.fn(),
   addQuantity: vi.fn(),
+  lookupProduct: vi.fn(),
 }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
@@ -41,10 +44,15 @@ vi.mock("sonner", () => ({
 // The organization's enabled modules; a test sets it to say what is switched on.
 vi.mock("@/contexts/ModulesContext", () => ({
   useEnabledModulesOptional: () => mocks.enabledModules,
+  useFocusModuleOptional: () => null,
 }));
 
 vi.mock("@/lib/api/labels", () => ({
   labelsApi: { scan: vi.fn() },
+}));
+
+vi.mock("@/modules/shared/lib/productLookup", () => ({
+  lookupProductByBarcode: mocks.lookupProduct,
 }));
 
 vi.mock("@/hooks/useScanCamera", () => ({
@@ -56,8 +64,8 @@ vi.mock("@/hooks/useScanCamera", () => ({
   }) => {
     mocks.camera.onCodeScanned = onCodeScanned;
     return {
-      scannerError: null,
-      isCameraActive: true,
+      scannerError: mocks.camera.scannerError,
+      isCameraActive: mocks.camera.isCameraActive,
       isTorchOn: false,
       setIsCameraActive: mocks.camera.setIsCameraActive,
       restartCamera: mocks.camera.restartCamera,
@@ -92,13 +100,24 @@ vi.mock("../components/ScanCameraView", () => ({
     onToggleTorch: () => void;
     onClearStorageContext: () => void;
     onManualCode: (code: string) => void;
-    lookupFailure?: { code: string; message: string } | null;
+    lookupFailure?: {
+      code: string;
+      message: string;
+      onSearch?: () => void;
+      onAdd?: () => void;
+    } | null;
     onDismissLookupFailure: () => void;
   }) => (
     <div>
       {props.lookupFailure && (
         <div role="alert">
           {props.lookupFailure.code}: {props.lookupFailure.message}
+          {props.lookupFailure.onAdd && (
+            <button onClick={props.lookupFailure.onAdd}>add product</button>
+          )}
+          {props.lookupFailure.onSearch && (
+            <button onClick={props.lookupFailure.onSearch}>search code</button>
+          )}
           <button onClick={props.onDismissLookupFailure}>dismiss</button>
         </div>
       )}
@@ -113,11 +132,13 @@ vi.mock("../components/ScanCameraView", () => ({
 vi.mock("@/modules/inventory/components/QuickAddModal", () => ({
   default: (props: {
     labelCode: string;
+    initialData?: { name?: string };
     onClose: () => void;
     onSuccess: () => void;
   }) => (
     <div role="dialog" aria-label="quick add">
       <span>label {props.labelCode}</span>
+      {props.initialData?.name && <span>name {props.initialData.name}</span>}
       <button onClick={props.onClose}>close quick add</button>
       <button onClick={props.onSuccess}>save quick add</button>
     </div>
@@ -180,6 +201,28 @@ function scanAnswers(view: Partial<LabelScanView>) {
   } as unknown as LabelScanView);
 }
 
+/** A scan the API answers as "nothing matched this code".
+ *
+ * `productCode` is what the server says a product would save the code as, or
+ * null for a code no product can carry. */
+function scanRefusesUnrecognized(productCode: string | null = "LBL-1") {
+  vi.mocked(labelsApi.scan).mockRejectedValueOnce(
+    new AxiosError("refused", "404", undefined, undefined, {
+      status: 404,
+      statusText: "",
+      data: {
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          message: "Nothing matches",
+          product_code: productCode,
+        },
+      },
+      headers: {},
+      config: {} as never,
+    }),
+  );
+}
+
 // `entries` with a second entry puts the scanner mid-history, as a reader who
 // arrived from another screen has it.
 function renderPage(entries = ["/"], index = 0) {
@@ -208,6 +251,8 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.enabledModules = ["shopping_lists"];
+    mocks.camera.scannerError = null;
+    mocks.camera.isCameraActive = true;
     signInWith(["items:read", "items:write", "shopping_lists:write"]);
     useScanStore.getState().setStorageContext(null);
   });
@@ -243,17 +288,7 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
   });
 
   it("keeps the refusal of a typed code on the page instead of a toast, until the next code or a dismiss", async () => {
-    vi.mocked(labelsApi.scan).mockRejectedValueOnce(
-      new AxiosError("refused", "404", undefined, undefined, {
-        status: 404,
-        statusText: "",
-        data: {
-          detail: { code: "SCAN_UNRECOGNIZED", message: "Nothing matches" },
-        },
-        headers: {},
-        config: {} as never,
-      }),
-    );
+    scanRefusesUnrecognized();
     const user = userEvent.setup();
     renderPage();
 
@@ -265,6 +300,134 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
 
     await user.click(screen.getByRole("button", { name: "dismiss" }));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("offers to add an unknown product, with the search beside it, and opens the form on what the catalogue knows", async () => {
+    scanRefusesUnrecognized();
+    mocks.lookupProduct.mockResolvedValue({
+      product_template_id: "template-1",
+      name: "Basmati rice",
+      brand: "Farm",
+      barcode: null,
+      sku: null,
+      uom_id: null,
+      uom_symbol: null,
+      image_url: null,
+      description: null,
+      weight_value: null,
+      source: "local",
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    const add = await screen.findByRole("button", { name: "add product" });
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+
+    const pauses = mocks.camera.pauseCamera.mock.calls.length;
+    await user.click(add);
+
+    // The sheet owns the camera while it is open, as every other sheet here
+    // does; the scan's own pause is not the last one.
+    expect(mocks.camera.pauseCamera).toHaveBeenCalledTimes(pauses + 1);
+    expect(
+      await screen.findByRole("dialog", { name: "quick add" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("label LBL-1")).toBeInTheDocument();
+    expect(screen.getByText("name Basmati rice")).toBeInTheDocument();
+    expect(mocks.lookupProduct).toHaveBeenCalledWith("LBL-1");
+  });
+
+  it.each([
+    ["knows nothing", null],
+    ["fails", new Error("network")],
+  ])(
+    "still opens the form with the code alone when the lookup %s",
+    async (_case, answer) => {
+      scanRefusesUnrecognized();
+      if (answer === null) {
+        mocks.lookupProduct.mockResolvedValue(null);
+      } else {
+        mocks.lookupProduct.mockRejectedValue(answer);
+      }
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole("button", { name: "type code" }));
+      await user.click(
+        await screen.findByRole("button", { name: "add product" }),
+      );
+
+      expect(
+        await screen.findByRole("dialog", { name: "quick add" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("label LBL-1")).toBeInTheDocument();
+      expect(screen.queryByText(/^name /)).toBeNull();
+    },
+  );
+
+  it("offers add only to a reader who may create products", async () => {
+    scanRefusesUnrecognized();
+    const user = userEvent.setup();
+    const writer = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    expect(
+      await screen.findByRole("button", { name: "add product" }),
+    ).toBeInTheDocument();
+    writer.unmount();
+
+    signOut();
+    signInWith(["items:read"]);
+    scanRefusesUnrecognized();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("LBL-1");
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens the form on the code the server says a product can save", async () => {
+    // The server normalizes a printed code — spaces folded out of an EAN —
+    // and the form must carry that form, or the saved row would not be the
+    // barcode the camera later reads.
+    scanRefusesUnrecognized("5901234567890");
+    mocks.lookupProduct.mockResolvedValue(null);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    await user.click(
+      await screen.findByRole("button", { name: "add product" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "quick add" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("label 5901234567890")).toBeInTheDocument();
+    expect(mocks.lookupProduct).toHaveBeenCalledWith("5901234567890");
+  });
+
+  it("offers no add for a code no product can carry, and keeps the search", async () => {
+    scanRefusesUnrecognized(null);
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("LBL-1");
+    expect(screen.queryByRole("button", { name: "add product" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "search code" }),
+    ).toBeInTheDocument();
+    expect(mocks.lookupProduct).not.toHaveBeenCalled();
   });
 
   it("reuses an archived label for a new record, and closes back to the camera", async () => {
@@ -498,5 +661,42 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     expect(mocks.camera.setIsCameraActive).toHaveBeenCalledWith(true);
     await user.click(screen.getByRole("button", { name: "clear context" }));
     expect(useScanStore.getState().storageContext).toBeNull();
+  });
+
+  it.each([
+    ["running", null, true],
+    ["blocked", "Camera unavailable", true],
+    ["not started", null, false],
+  ] as const)(
+    "keeps the scanner beneath the phone's module bar with the camera %s",
+    (_state, scannerError, isCameraActive) => {
+      mocks.camera.scannerError = scannerError;
+      mocks.camera.isCameraActive = isCameraActive;
+      const { container } = renderPage();
+
+      // The More sheet grows upward from that bar. At the app bar's layer the
+      // scanner painted over it and a tap on More looked like nothing. The
+      // layer belongs to the page, so it holds in every camera state.
+      expect(container.firstElementChild).toHaveClass(
+        "z-[calc(var(--z-module-nav)-1)]",
+      );
+    },
+  );
+
+  it("renders the sheet a scan opens outside the scanner's own layer", async () => {
+    // A dialog rendered inside the scanner's layer is under the module bar
+    // with it, so the bar takes the tap meant for the sheet's footer, where
+    // Cancel and Save sit: the sheet looks alive and nothing happens.
+    scanAnswers({ action: "show_quick_add", status: "unassigned" });
+    const user = userEvent.setup();
+    const { container } = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "type code" }));
+    const sheet = await screen.findByRole("dialog", { name: "quick add" });
+
+    expect(container.firstElementChild).toHaveClass(
+      "z-[calc(var(--z-module-nav)-1)]",
+    );
+    expect(container.firstElementChild?.contains(sheet)).toBe(false);
   });
 });

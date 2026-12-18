@@ -23,7 +23,11 @@ import textwrap
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from app.core.exceptions import ServiceRejectionError, refusal_text
+from app.core.exceptions import (
+    PeriodClosedError,
+    ServiceRejectionError,
+    refusal_text,
+)
 
 APP_ROOT = pathlib.Path(__file__).resolve().parents[2] / 'app'
 
@@ -206,7 +210,11 @@ class _Shape(BaseModel):
 @pytest.mark.unit
 class TestRefusalText:
     def test_a_sentence_we_wrote_is_handed_on(self) -> None:
-        assert refusal_text(ValueError('Name is taken')) == 'Name is taken'
+        assert refusal_text(PeriodClosedError('Period closed')) == 'Period closed'
+
+    def test_a_builtin_value_error_goes_back_to_the_handler(self) -> None:
+        with pytest.raises(ValueError, match='badly formed'):
+            refusal_text(ValueError('badly formed hexadecimal UUID string'))
 
     def test_a_keyed_refusal_is_handed_on_translated(self) -> None:
         exc = ServiceRejectionError('invalid_input')

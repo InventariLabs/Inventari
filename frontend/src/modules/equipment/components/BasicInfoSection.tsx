@@ -14,7 +14,7 @@ import type { EquipmentFormData } from "../pages/AddEquipmentPage";
 const noop = () => {};
 
 const fieldLabel =
-  "block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1";
+  "block text-xs font-medium uppercase tracking-wide text-on-secondary";
 
 interface BasicInfoSectionProps {
   form: EquipmentFormData;
@@ -89,10 +89,7 @@ export function BasicInfoSection({
             aria-invalid={Boolean(fieldErrors.name)}
           />
           {fieldErrors.name && (
-            <p
-              role="alert"
-              className="text-xs text-red-600 dark:text-red-400 ml-1"
-            >
+            <p role="alert" className="text-xs text-red-600 dark:text-red-400">
               {fieldErrors.name}
             </p>
           )}
@@ -126,12 +123,15 @@ export function BasicInfoSection({
             <LocationCombobox
               wrapperClassName="flex-1"
               id="equipment-location"
+              creatable={false}
               // The form's own shelves, not the organization's: tagged for
-              // equipment, or already holding its records. The
-              // organization's other locations are offered by name nowhere
-              // in this module — that is the picker that let a laptop be
-              // filed into a freezer.
-              scope={{ moduleScope: "equipment" }}
+              // equipment, already holding its records, and the untagged
+              // places every module shares. A warehouse document cannot take
+              // an asset from an equipment place, so that shared warehouse
+              // shelf has to be reachable from here. The organization's
+              // other module places are offered nowhere in this module —
+              // that is the picker that let a laptop be filed into a freezer.
+              scope={{ moduleScope: "equipment", includeUniversal: true }}
               value={form.location_id}
               onChange={(id) => onSet("location_id", id)}
               placeholder={t("form.placeholders.location", "Select location…")}
@@ -144,11 +144,11 @@ export function BasicInfoSection({
               variant="outline"
               size="icon"
               onClick={onShowAddLocation}
-              className="border-dashed shrink-0"
+              className="shrink-0"
               title={t("locations.addTitle", "Add Location")}
               aria-label={t("locations.addTitle", "Add Location")}
             >
-              <Plus size={18} />
+              <Plus size={16} />
             </Button>
           </div>
         </div>
@@ -210,10 +210,10 @@ export function BasicInfoSection({
               value={form.label_code}
               onChange={(code) => onSet("label_code", code)}
             />
-            <p className="text-xs text-on-muted ml-1">
+            <p className="text-xs text-on-muted">
               {t(
                 "form.hints.labelCode",
-                "Paste a code from a printed QR sticker to link it to this asset.",
+                "Pick the code printed on the QR sticker, or generate a new one, to link it to this asset.",
               )}
             </p>
           </div>

@@ -101,6 +101,17 @@ describe("BarcodeField", () => {
     expect(input).not.toHaveAccessibleDescription(/organization/);
   });
 
+  it.each(["", "2000000000015"])(
+    "explains the code %j without naming the standard behind it",
+    (code) => {
+      renderField(code);
+
+      expect(
+        screen.getByRole("textbox", { name: "Product code" }),
+      ).not.toHaveAccessibleDescription(/GS1|GTIN/);
+    },
+  );
+
   it("keeps the hint off a manufacturer's code", () => {
     renderField("5901234123457");
 

@@ -1,16 +1,18 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, cast
+from typing import cast
+
+from app.core.contracts import ItemDTO, ProductTemplateDTO
 
 from ._picking_fefo import expiry_of, is_open_pack
 from .schemas import OpenedSuggestion
 
 
 def check_opened_suggestion(
-    scanned_item: Any,
-    all_items: list[Any],
-    template: Any,
+    scanned_item: ItemDTO,
+    all_items: list[ItemDTO],
+    template: ProductTemplateDTO | None,
 ) -> OpenedSuggestion | None:
     """
     Suggests switching to an already-opened pack if the scanned item is still sealed
@@ -40,14 +42,14 @@ def check_opened_suggestion(
 
     return OpenedSuggestion(
         opened_item_id=best.id,
-        opened_quantity=float(best.quantity),
+        opened_quantity=float(best.quantity or 0),
         opened_uom=uom_symbol,
         opened_location=location_name,
         opened_expiry=str(expiry_of(best)) if expiry_of(best) else None,
     )
 
 
-def _item_uom_symbol(item: Any) -> str | None:
+def _item_uom_symbol(item: ItemDTO) -> str | None:
     """The unit the record's own quantity is in, when the record says it."""
     symbol = getattr(item, 'uom_symbol', None)
     if not isinstance(symbol, str):
@@ -55,14 +57,14 @@ def _item_uom_symbol(item: Any) -> str | None:
     return symbol if isinstance(symbol, str) else None
 
 
-def _template_uom_symbol(template: Any) -> str | None:
+def _template_uom_symbol(template: ProductTemplateDTO | None) -> str | None:
     weight_uom = getattr(template, 'weight_uom', None)
     if weight_uom is not None and getattr(weight_uom, 'symbol', None) is not None:
         return cast(str, weight_uom.symbol)
     return None
 
 
-def _location_name(item: Any) -> str | None:
+def _location_name(item: ItemDTO) -> str | None:
     """Return the storage location name for either an ORM row or an ItemDTO."""
     if hasattr(item, 'location_name') and item.location_name is not None:
         return cast(str | None, item.location_name)

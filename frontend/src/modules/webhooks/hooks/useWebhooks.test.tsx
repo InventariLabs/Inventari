@@ -9,10 +9,14 @@ import {
   useDeleteWebhook,
   useTestWebhook,
   useUpdateWebhook,
+  useWebhookAvailableEvents,
+  useWebhookDeliveries,
 } from "./useWebhooks";
+import i18n from "i18next";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import { useToggleModule } from "@/modules/settings/hooks/useModules";
 import { onePage } from "@/test/mocks/page";
 
 vi.mock("sonner", () => ({
@@ -41,6 +45,25 @@ const mockWebhook = {
 const createWrapper = () => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return ({ children }: { children: React.ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>{children}</BrowserRouter>
+    </QueryClientProvider>
+  );
+};
+
+/** The application's own query defaults: a fresh answer stays fresh for five
+ * minutes, and no window-focus refetch pulls it forward. The suite's
+ * QueryClient mock zeroes staleTime and gcTime to keep tests isolated, so
+ * they are restored here for a test about a cached answer. */
+const createStaleWrapper = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  queryClient.setDefaultOptions({
+    queries: { retry: false, staleTime: 5 * 60 * 1000, gcTime: 5 * 60 * 1000 },
+    mutations: { retry: false },
   });
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -78,6 +101,155 @@ describe("useWebhooks", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+});
+
+describe("useWebhookAvailableEvents", () => {
+  it("asks again in the new language when the reader switches it", async () => {
+    // The sentences are composed on the server in the request's language.
+    // The key had no language and the answer stayed fresh for the session,
+    // so switching the header PL→EN and reopening the form within it kept
+    // the Polish sentence beside English labels — the base form translated
+    // per render, and this is the regression that made the catalog's text
+    // stop following the header.
+    const asked: string[] = [];
+    server.use(
+      http.get("/api/v1/webhooks/events", ({ request }) => {
+        const language = request.headers.get("Accept-Language") ?? "en";
+        asked.push(language);
+        return HttpResponse.json([
+          {
+            event_type: "category.created",
+            description: language.startsWith("pl")
+              ? "Kategoria została utworzona"
+              : "A category was created",
+            available: true,
+            source_module: null,
+          },
+        ]);
+      }),
+    );
+
+    const wrapper = createStaleWrapper();
+    const { result } = renderHook(() => useWebhookAvailableEvents(), {
+      wrapper,
+    });
+    await waitFor(() =>
+      expect(result.current.data?.[0].description).toBe(
+        "A category was created",
+      ),
+    );
+
+    await act(async () => {
+      await i18n.changeLanguage("pl");
+    });
+    try {
+      await waitFor(() =>
+        expect(result.current.data?.[0].description).toBe(
+          "Kategoria została utworzona",
+        ),
+      );
+      expect(asked).toHaveLength(2);
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
+  });
+
+  it("asks again after a module is switched off, so a form reopened in the same session marks its events", async () => {
+    // Which events can fire follows the enabled modules, and the catalogue
+    // answers for the whole session (`staleTime: Infinity`). The module
+    // toggle invalidated the module list alone, so the Add webhook form
+    // reopened after switching Warehouse off still offered `document.*` as
+    // available, and only a reload said the event needs that module.
+    let calls = 0;
+    server.use(
+      http.get("/api/v1/webhooks/events", () => {
+        calls += 1;
+        return HttpResponse.json([
+          {
+            event_type: "document.created",
+            description: "A document was created",
+            source_module: "warehouse",
+            available: calls === 1,
+          },
+        ]);
+      }),
+      http.post("/api/v1/modules/toggle", () =>
+        HttpResponse.json({ enabled: false }),
+      ),
+    );
+
+    const wrapper = createStaleWrapper();
+    const open = renderHook(() => useWebhookAvailableEvents(), { wrapper });
+    await waitFor(() =>
+      expect(open.result.current.data?.[0].available).toBe(true),
+    );
+    open.unmount();
+
+    // The switch sits on another screen: the form is closed while it flips,
+    // and reopened afterwards.
+    const toggle = renderHook(() => useToggleModule(), { wrapper });
+    await act(async () => {
+      await toggle.result.current.mutateAsync({
+        moduleName: "warehouse",
+        enabled: false,
+      });
+    });
+
+    const reopened = renderHook(() => useWebhookAvailableEvents(), { wrapper });
+    await waitFor(() =>
+      expect(reopened.result.current.data?.[0].available).toBe(false),
+    );
+    expect(calls).toBe(2);
+  });
+});
+
+describe("useWebhookDeliveries", () => {
+  it("asks the server again each time the log opens, not once per five minutes", async () => {
+    let calls = 0;
+    server.use(
+      http.get("/api/v1/webhooks/endpoints/wh1/deliveries", () => {
+        calls += 1;
+        return HttpResponse.json({
+          items: [
+            {
+              id: `d-${calls}`,
+              event_type: calls === 1 ? "item.updated" : "webhook.test",
+              payload_json: {},
+              status_code: 500,
+              response_body: null,
+              error_message: "boom",
+              attempt_number: 1,
+              delivery_status: "failed",
+              created_at: "2026-08-20T20:34:11Z",
+            },
+          ],
+          next_cursor: null,
+          has_more: false,
+        });
+      }),
+    );
+
+    const wrapper = createStaleWrapper();
+    const first = renderHook(() => useWebhookDeliveries("wh1"), { wrapper });
+    await waitFor(() =>
+      expect(first.result.current.data?.items[0].event_type).toBe(
+        "item.updated",
+      ),
+    );
+    first.unmount();
+
+    // The reader closes the log, a test delivery lands, and the log opens
+    // again — the second open is a new question to the server.
+    const second = renderHook(() => useWebhookDeliveries("wh1"), { wrapper });
+    await waitFor(() =>
+      expect(second.result.current.data?.items[0].event_type).toBe(
+        "webhook.test",
+      ),
+    );
+    expect(calls).toBe(2);
   });
 });
 

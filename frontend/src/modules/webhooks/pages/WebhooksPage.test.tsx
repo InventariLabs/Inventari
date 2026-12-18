@@ -81,6 +81,27 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
   </QueryClientProvider>
 );
 
+/** The application's own query defaults, so a cached answer stays fresh for
+ * five minutes unless the change itself invalidates it. The suite's
+ * QueryClient mock zeroes staleTime and gcTime to keep tests isolated, so
+ * they are restored here for a test about a cached answer. */
+const StaleWrapper = ({ children }: { children: React.ReactNode }) => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setDefaultOptions({
+    queries: { retry: false, staleTime: 5 * 60 * 1000, gcTime: 5 * 60 * 1000 },
+    mutations: { retry: false },
+  });
+  return (
+    <QueryClientProvider client={client}>
+      <BrowserRouter>
+        <ShellWrapper>{children}</ShellWrapper>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+};
+
 describe("WebhooksPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -310,14 +331,14 @@ describe("WebhooksPage", () => {
     // A visible sentence a phone shows before the tap, and the button
     // describes itself by it for a keyboard and a screen reader.
     expect(
-      screen.getByText(/A failed test counts toward the circuit breaker/),
+      screen.getByText(/A failed test counts toward switching the webhook off/),
     ).toBeVisible();
     expect(test).toHaveAccessibleDescription(
-      /A failed test counts toward the circuit breaker/,
+      /A failed test counts toward switching the webhook off/,
     );
     expect(test).not.toHaveAttribute(
       "title",
-      expect.stringContaining("breaker"),
+      expect.stringContaining("switching"),
     );
   });
 
@@ -566,7 +587,7 @@ describe("WebhooksPage row actions", () => {
     render(<WebhooksPage />, { wrapper: Wrapper });
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     const dialog = await screen.findByRole("dialog");
@@ -580,6 +601,67 @@ describe("WebhooksPage row actions", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("shows the delivery a test just made when the log is opened again", async () => {
+    // The failed-test toast points at this log; a cached first answer kept
+    // the rows from before the test for five minutes and hid the delivery
+    // whose response the reader was sent to read.
+    const delivery = (id: string, eventType: string) => ({
+      id,
+      event_type: eventType,
+      payload_json: {},
+      status_code: 500,
+      response_body: null,
+      error_message: "boom",
+      attempt_number: 1,
+      delivery_status: "failed",
+      created_at: "2026-08-20T20:34:11Z",
+    });
+    let items = [delivery("d-1", "item.updated")];
+    server.use(
+      http.get("/api/v1/webhooks/endpoints", () =>
+        HttpResponse.json(onePage([hook])),
+      ),
+      http.get("/api/v1/webhooks/endpoints/abc-123/deliveries", () =>
+        HttpResponse.json({ items, next_cursor: null, has_more: false }),
+      ),
+      http.post("/api/v1/webhooks/endpoints/abc-123/test", () => {
+        items = [delivery("d-2", "webhook.test"), ...items];
+        return HttpResponse.json({
+          success: false,
+          status_code: 500,
+          error: "boom",
+          delivery_id: "d-2",
+        });
+      }),
+    );
+
+    render(<WebhooksPage />, { wrapper: StaleWrapper });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Delivery log Test Webhook/i,
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText(/^item\.updated$/)).toBeVisible();
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: "Close" })[1],
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Test Test Webhook/i }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Delivery log Test Webhook/i,
+      }),
+    );
+    const reopened = await screen.findByRole("dialog");
+    expect(await within(reopened).findByText(/^webhook\.test$/)).toBeVisible();
   });
 
   it("reports a passing test of a live endpoint with its status", async () => {
@@ -635,6 +717,22 @@ describe("WebhooksPage row actions", () => {
     );
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(vi.mocked(toast.error).mock.calls[0][0]).toBe("Webhooks are off");
+  });
+
+  it("says the server failed the test when the request ends in a 500", async () => {
+    server.use(
+      http.post("/api/v1/webhooks/endpoints/abc-123/test", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    render(<WebhooksPage />, { wrapper: Wrapper });
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Test Test Webhook/i }),
+    );
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(toast.error).mock.calls[0][0]).toMatch(
+      /server reported an error/,
+    );
   });
 
   it("reactivates from the card button and confirms; a refusal is reported", async () => {
@@ -715,7 +813,7 @@ describe("WebhooksPage row actions", () => {
     render(<WebhooksPage />, { wrapper: Wrapper });
     fireEvent.click(
       await screen.findByRole("button", {
-        name: /Delivery logs Test Webhook/i,
+        name: /Delivery log Test Webhook/i,
       }),
     );
     await screen.findByRole("dialog");
@@ -747,5 +845,68 @@ describe("WebhooksPage row actions", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  describe("leaving the webhook sheet with typed work", () => {
+    async function openForm() {
+      server.use(
+        http.get("/api/v1/webhooks/events", () =>
+          HttpResponse.json([
+            { event_type: "item.created", description: "An item was created" },
+          ]),
+        ),
+      );
+      render(<WebhooksPage />, { wrapper: Wrapper });
+      fireEvent.click(await screen.findByTestId("webhooks-add-btn"));
+      await screen.findByRole("dialog");
+    }
+
+    it("closes at once while nothing was entered", async () => {
+      await openForm();
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("asks before Escape or a backdrop tap throws away a typed name", async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText(/Name/i), {
+        target: { value: "Home Assistant" },
+      });
+
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+
+      const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
+      fireEvent.mouseDown(backdrop);
+      fireEvent.click(backdrop);
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      expect(screen.getByLabelText(/Name/i)).toHaveValue("Home Assistant");
+    });
+
+    it("closes on Discard and drops the draft", async () => {
+      await openForm();
+      fireEvent.change(screen.getByLabelText(/Name/i), {
+        target: { value: "Home Assistant" },
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      fireEvent.click(await screen.findByTestId("webhooks-add-btn"));
+      expect(await screen.findByLabelText(/Name/i)).toHaveValue("");
+    });
   });
 });

@@ -36,6 +36,7 @@ NEW_KEYS = {
     'location_chain_step_incomplete': {},
     'current_password_incorrect': {},
     'storage_own_parent': {},
+    'storage_parent_archived': {},
     'template_not_builtin_copy': {},
     'smtp_config_invalid': {'reason': 'r'},
     'module_needs_newer_platform': {'module': 'm', 'required': '9', 'current': '1'},

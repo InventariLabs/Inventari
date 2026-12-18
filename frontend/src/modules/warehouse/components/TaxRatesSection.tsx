@@ -61,7 +61,7 @@ function RateRows({ d, canManage }: { d: Draft; canManage: boolean }) {
       {rows.map((row) => (
         <div
           key={row.key}
-          className="grid grid-cols-[1fr_6rem_auto] items-end gap-2"
+          className="field-row grid grid-cols-[1fr_6rem_auto] gap-2"
         >
           <Input
             label={t("taxRates.name")}
@@ -154,7 +154,7 @@ function CategoryRows({ d, canManage }: { d: Draft; canManage: boolean }) {
       {rows.map((row) => (
         <div
           key={row.key}
-          className="grid grid-cols-[1fr_1fr_auto] items-end gap-2"
+          className="field-row grid grid-cols-[1fr_1fr_auto] gap-2"
         >
           <NativeSelect
             label={t("taxRates.category")}

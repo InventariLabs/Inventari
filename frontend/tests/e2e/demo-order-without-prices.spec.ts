@@ -20,7 +20,7 @@ test("a visitor confirms an order without prices and sees it through", async ({
   const status = await request.get("/api/v1/auth/init-status");
   test.skip(
     !(await status.json()).is_demo,
-    "needs an instance built as the demo",
+    "only an instance built as the demo has this",
   );
 
   await page.goto("/login");
@@ -37,14 +37,16 @@ test("a visitor confirms an order without prices and sees it through", async ({
   await page
     .getByRole("button", { name: "Northgate IT Distribution", exact: true })
     .click();
-  await form.getByRole("combobox", { name: /product/i }).fill("Natural Yoghurt");
+  await form
+    .getByRole("combobox", { name: /product/i })
+    .fill("Natural Yoghurt");
   await page
     .getByRole("option", { name: /natural yoghurt/i })
     .first()
     .click();
   // The demo's stock is priced, so the line starts from what the product last
   // cost. The price is emptied here: an order with none is what this walks.
-  await form.getByRole("spinbutton", { name: /unit price/i }).clear();
+  await form.getByRole("textbox", { name: /unit price/i }).clear();
   // A line with no price is nothing to total: no 0.00 before the order exists.
   await expect(form.getByText(/^0\.00/)).toHaveCount(0);
   await form.getByRole("button", { name: /create order/i }).click();

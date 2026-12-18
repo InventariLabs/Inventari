@@ -38,6 +38,13 @@ BASELINE = Path(__file__).resolve().parent / 'raw_stored_values_baseline.txt'
 REFUSAL_CALLS = frozenset(
     {
         'ServiceRejectionError',
+        'FieldRejectionError',
+        'UnauthenticatedRejectionError',
+        'ForbiddenRejectionError',
+        'NotFoundRejectionError',
+        'ConflictRejectionError',
+        'CodedRejectionError',
+        'CodedConflictError',
         'get_error_message',
         'get_plural_error_message',
         'translated',

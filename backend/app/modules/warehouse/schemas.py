@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from app.core.contracts import UomInfoDTO
-from app.core.module_sdk import PRICE_MAX, PaginatedResponse
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, PaginatedResponse
 
 from ._schemas_import import (  # noqa: F401
     DocumentImportAnalyzeResponse,
@@ -26,6 +26,7 @@ from ._schemas_import import (  # noqa: F401
     PartnerContext,
     ProductSearchResult,
     QuickCreateStub,
+    ScannedGoods,
 )
 from ._schemas_profile import (  # noqa: F401
     DocumentProfileSchema,
@@ -41,6 +42,7 @@ from ._schemas_register import (  # noqa: F401
     OpenDocumentInPeriod,
     OpenDocumentsInPeriod,
     RegisterCurrencyTotal,
+    RegisterDirectionTotal,
     RegisterDocumentRow,
     RegisterGroup,
     RegisterResponse,
@@ -125,7 +127,7 @@ class DocumentLineCreate(BaseModel):
     expiry_date: date | None = None
     notes: str | None = None
     unit_price: Decimal | None = Field(
-        default=None, ge=0, le=PRICE_MAX, decimal_places=2
+        default=None, ge=0, le=PRICE_MAX, decimal_places=PRICE_SCALE
     )
     tax_rate: Decimal | None = Field(default=None, max_digits=5, decimal_places=2)
     source_po_line_id: UUID | None = None
@@ -146,9 +148,13 @@ class DocumentLineCreate(BaseModel):
     held_quantity: Decimal | None = Field(default=None, ge=0)
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = Field(default=None, max_length=500)
+    #: The answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is the date
+    #: chosen for the lot and this is the one turned down. Only ``POST
+    #: /documents/post`` reads it.
+    rejected_expiry_date: date | None = None
 
     @classmethod
-    def carrying(cls, unit_price: Decimal | None, **fields: Any) -> Self:
+    def carrying(cls, unit_price: Decimal | None, **fields: object) -> Self:
         """A line copied from something stored, its price included.
 
         The price bounds are for what a request names: a price below zero that
@@ -273,6 +279,10 @@ class DocumentLineExecution(BaseModel):
     #: line carries no date of its own yet.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: Sent with the answer to ``LOT_EXPIRY_CONFLICT``: ``expiry_date`` is
+    #: the date chosen for lot ``batch_number`` and replaces the line's own,
+    #: and this is the date turned down.
+    rejected_expiry_date: date | None = None
 
 
 class DocumentComplete(BaseModel):
@@ -316,12 +326,23 @@ class DocumentLineTracking(BaseModel):
     line_id: UUID
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: The answer to ``LOT_EXPIRY_CONFLICT``, as on a completion.
+    rejected_expiry_date: date | None = None
 
 
 class DocumentTracking(BaseModel):
     #: The lines whose pack carried a lot or an expiry. A line left out keeps
     #: whatever the document already says.
     lines: list[DocumentLineTracking] = Field(default_factory=list)
+
+
+class LineRestatementSchema(BaseModel):
+    """A document that already restates part of a line and holds its ceiling."""
+
+    id: UUID
+    number: str
+    type: str
+    status: str
 
 
 class DocumentLineSchema(BaseModel):
@@ -340,10 +361,20 @@ class DocumentLineSchema(BaseModel):
     #: ``DocumentLine.held_quantity``.
     held_quantity: Decimal
     #: What a return of this line can still take back: ``done_quantity`` less
-    #: what corrections and returns, drafts included, already took. Set only
-    #: when one document is read, and only once it is completed — ``None``
-    #: elsewhere, where nothing can be returned yet.
+    #: what corrections and returns, drafts included, already took, and — on
+    #: a receipt — no more than the line's record holds less what those
+    #: restatements not yet applied still claim. Set only when one document is
+    #: read, and only once it is completed — ``None`` elsewhere, where nothing
+    #: can be returned yet.
     returnable_quantity: Decimal | None = None
+    #: What the line's record holds, in the line's own unit, when the shelf —
+    #: less what the restatements not yet applied still claim — is what caps
+    #: ``returnable_quantity`` below ``done_quantity``.
+    returnable_on_shelf: Decimal | None = None
+    #: The document whose restatement already takes part of this line — a
+    #: draft holds it until it is applied or deleted, so the correction
+    #: window can say why it offers less than the line executed.
+    returnable_held_by: LineRestatementSchema | None = None
     uom_id: UUID | None
     uom: UomInfoDTO | None
     batch_number: str | None
@@ -416,6 +447,14 @@ class SourceOrderRef(BaseModel):
     number: str
 
 
+class ReturnRef(BaseModel):
+    """A return raised against a document."""
+
+    id: UUID
+    number: str
+    type: DocumentType
+
+
 class DocumentSchema(BaseModel):
     id: UUID
     organization_id: UUID
@@ -424,6 +463,11 @@ class DocumentSchema(BaseModel):
     status: DocumentStatus
     partner_id: UUID | None
     partner_snapshot: PartnerSnapshot | None
+    #: True when the country's default asks for the partner's tax id and the
+    #: partner named on this document has none: the document still confirms,
+    #: and the screen shows the gap as a warning. Transient — populated on
+    #: read and by the transitions that answer with the document.
+    partner_tax_id_warning: bool = False
     corrects_document_id: UUID | None
     # The type of the document this one corrects, read from the stored
     # ``corrects_document_id`` relation. A correction's lines are signed
@@ -449,6 +493,10 @@ class DocumentSchema(BaseModel):
     # return service on creation, not stored on the model.
     return_of_id: UUID | None = None
     return_of_number: str | None = None
+    # The reverse pointer: the returns raised against this document that were
+    # not cancelled, oldest first. Transient — populated by the query service
+    # on read, never stored on the model.
+    returns: list[ReturnRef] = Field(default_factory=list)
     # The completed correction that undid this document in one press, read
     # from the stored ``reverses`` relation. Transient — populated by the
     # query service on read, never stored on the model.
@@ -476,6 +524,10 @@ class DocumentSchema(BaseModel):
     stock_already_applied: bool = False
     lines: list[DocumentLineSchema]
     created_by: UUID
+    #: The module that created the document through its API, when one owns
+    #: it; empty for a document a person wrote. The screen keeps a member's
+    #: Delete off a module's draft, which stays a manager's to remove.
+    created_by_module: str | None = None
     confirmed_by: UUID | None
     confirmed_by_name: str | None = None
     completed_by: UUID | None = None
@@ -485,6 +537,9 @@ class DocumentSchema(BaseModel):
     created_by_name: str | None = None
     created_at: datetime
     updated_at: datetime
+    #: The number of the document's last write, the one its ETag carries:
+    #: an edit that sends it back as ``If-Match`` is refused when it moved.
+    version: int
     confirmed_at: datetime | None
     completed_at: datetime | None
     cancelled_at: datetime | None = None
@@ -550,12 +605,17 @@ class DocumentListLineSchema(BaseModel):
 class DocumentUnitProgressSchema(BaseModel):
     """What a document's lines in one unit planned and did, summed.
 
-    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything.
+    Kept per unit: 20 pcs and 12.5 kg are not 32.5 of anything. A sum is only
+    one product's own measure when the unit holds one product; ``product_count``
+    says whether the figure adds several together and the reader has to show
+    finished positions instead.
     """
 
     unit: str | None
     planned: Decimal
     done: Decimal
+    #: Distinct products among the lines measured in this unit.
+    product_count: int = 1
 
 
 class DocumentModuleLineSchema(BaseModel):
@@ -622,6 +682,10 @@ class DocumentListRowSchema(BaseModel):
     #: The lines a quantity was done on. A completed document's first lines
     #: are these first.
     moved_line_count: int
+    #: The lines finished: their done quantity reaches the planned one, with
+    #: no discrepancy code. The list shows this instead of a quantity sum when
+    #: several products share one unit.
+    done_line_count: int
     unit_progress: list[DocumentUnitProgressSchema]
     first_lines: list[DocumentListLineSchema]
     module_lines: list[DocumentModuleLineSchema]
@@ -828,6 +892,9 @@ class DocumentTargetSummaryDTO(BaseModel):
     total_value: Decimal | None = None
     currency: str | None = None
     lines_count: int = 0
+    #: What the first lines carry, in document order, so a card can say what
+    #: it is about.
+    line_names: list[str] = Field(default_factory=list)
     source_location_name: str | None = None
     target_location_name: str | None = None
     #: True when the document was submitted through the one-step action, whose
@@ -922,3 +989,34 @@ class ExtraCostsView(BaseModel):
     #: Costs recorded as variances: part of no stock value.
     variances: list[CostVarianceOut] = []
     variance_total: Decimal = Decimal('0')
+
+
+class LineAmountsDTO(BaseModel):
+    """A line's value, tax and gross as a document computes them."""
+
+    net: Decimal | None = None
+    tax: Decimal | None = None
+    gross: Decimal | None = None
+
+
+class DocumentLineStateDTO(BaseModel):
+    """One document line as a module that created the document reads it.
+
+    ``expected_quantity`` is what the line holds or planned, ``done_quantity``
+    what completion shipped; ``status`` is the document's.
+    """
+
+    document_id: UUID
+    document_status: str
+    #: When the document completed; ``None`` until it has.
+    document_completed_at: datetime | None = None
+    id: UUID
+    line_number: int
+    #: The stock record the line names, when it names one.
+    item_id: UUID | None = None
+    product_template_id: UUID | None = None
+    expected_quantity: Decimal
+    done_quantity: Decimal
+    #: On a return that brings goods back in: the line they left on.
+    returns_line_id: UUID | None = None
+    meta_data: dict[str, dict[str, Any]] = Field(default_factory=dict)

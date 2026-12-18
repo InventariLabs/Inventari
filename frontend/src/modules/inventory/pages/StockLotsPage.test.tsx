@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockLotsPage from "./StockLotsPage";
 import { signInWith, signOut } from "@/test/auth";
+import { mockPhoneViewport } from "@/test/viewport";
 
 const listSpy = vi.fn();
 const mutateAsync = vi.hoisted(() => vi.fn(() => Promise.resolve()));
@@ -198,6 +199,29 @@ describe("StockLotsPage", () => {
       "/inventory/lots/lot-1",
     );
   });
+
+  it("shows a phone one card per batch, with every column and its actions", () => {
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport();
+    try {
+      renderPage();
+
+      const card = screen.getByTestId("lot-card");
+      expect(within(card).getByRole("link", { name: "L-BAD" })).toHaveClass(
+        "whitespace-nowrap",
+      );
+      expect(within(card).getByText("Rye flour")).toBeInTheDocument();
+      expect(within(card).getByText("Jan 31, 2027")).toBeInTheDocument();
+      expect(within(card).getByText("4 kg")).toBeInTheDocument();
+      expect(
+        within(card).getByRole("button", {
+          name: /Actions for batch L-BAD/,
+        }),
+      ).toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
+  });
 });
 
 /**
@@ -226,5 +250,25 @@ describe("StockLotsPage — an account that may not change a status", () => {
     expect(
       screen.queryByRole("button", { name: /actions for/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("StockLotsPage — the list lives in the address", () => {
+  it("opens on the state and page the address names, and writes a new state", async () => {
+    listSpy.mockClear();
+    const user = userEvent.setup();
+    const { search } = renderWithProviders(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: vi.fn() }}>
+        <StockLotsPage />
+      </PageHeaderContext.Provider>,
+      { address: "/inventory/lots?status=held&page=2" },
+    );
+    expect(listSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "held", offset: 50 }),
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Recalled" }));
+
+    expect(search()).toBe("status=recalled");
   });
 });

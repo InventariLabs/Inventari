@@ -50,7 +50,7 @@ import random
 from contextvars import ContextVar
 from typing import TYPE_CHECKING
 
-from app.core.logging import get_logger
+from app.core.logging import get_logger, redact_path_secrets
 
 if TYPE_CHECKING:
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -61,6 +61,18 @@ logger = get_logger(__name__)
 #: violations, connection loss, syntax — either cannot succeed on a second
 #: attempt or must not be papered over here.
 RETRYABLE_SQLSTATES = frozenset({'40001', '40P01'})
+
+#: What a stale write is logged and retried as. Not a SQLSTATE: the ORM
+#: raises ``StaleDataError`` itself when a versioned row's UPDATE matched
+#: nothing because somebody wrote the row after it was read
+#: (``app.core.edit_version``). The replay reads the row again: an edit that
+#: named the copy it was made on is then refused with the record's current
+#: version, and one that named none is applied, as it was before rows were
+#: versioned.
+STALE_WRITE = 'stale-write'
+
+#: Every failure the middleware replays.
+RETRYABLE_CODES = RETRYABLE_SQLSTATES | {STALE_WRITE}
 
 #: Response header naming how many attempts a retried request took. Present
 #: only when a retry actually happened, so a normal response carries nothing.
@@ -89,6 +101,13 @@ def sqlstate_of(exc: BaseException) -> str | None:
             return code
         seen = getattr(seen, 'orig', None) or seen.__cause__
     return None
+
+
+def _stale_write_code(exc: BaseException) -> str | None:
+    """``STALE_WRITE`` when *exc* is the ORM's refusal of a stale versioned write."""
+    from sqlalchemy.orm.exc import StaleDataError
+
+    return STALE_WRITE if isinstance(exc, StaleDataError) else None
 
 
 class _RetryState:
@@ -219,7 +238,7 @@ class _RequestBody:
 
 
 class TransactionRetryMiddleware:
-    """Replays a request the database aborted with 40001/40P01.
+    """Replays a request the database aborted with 40001/40P01, or a stale write.
 
     Registered in ``app.main`` right outside the body-size gate: what it
     buffers has already passed that gate, and its own byte cap is far
@@ -271,9 +290,9 @@ class TransactionRetryMiddleware:
                 await self.app(scope, body.channel_for(attempt), _guarded_send)
                 return
             except Exception as exc:  # retried by SQLSTATE, anything else re-raised
-                code = sqlstate_of(exc)
+                code = sqlstate_of(exc) or _stale_write_code(exc)
                 retryable = (
-                    code in RETRYABLE_SQLSTATES
+                    code in RETRYABLE_CODES
                     and attempt < max_attempts
                     and not state.tainted
                     and not response_started
@@ -281,7 +300,7 @@ class TransactionRetryMiddleware:
                 )
                 if not retryable:
                     if (
-                        code in RETRYABLE_SQLSTATES
+                        code in RETRYABLE_CODES
                         and attempt < max_attempts
                         and state.tainted
                     ):
@@ -289,7 +308,7 @@ class TransactionRetryMiddleware:
                             '[DbRetry] Not retrying %s %s after %s: external '
                             'effect before the failure (%s)',
                             scope.get('method', '?'),
-                            scope.get('path', '?'),
+                            redact_path_secrets(scope.get('path', '?')),
                             code,
                             state.taint_reason,
                         )
@@ -299,7 +318,7 @@ class TransactionRetryMiddleware:
                     '[DbRetry] %s on %s %s (attempt %d/%d); replaying in %.0f ms',
                     code,
                     scope.get('method', '?'),
-                    scope.get('path', '?'),
+                    redact_path_secrets(scope.get('path', '?')),
                     attempt,
                     max_attempts,
                     delay * 1000,

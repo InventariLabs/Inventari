@@ -35,7 +35,6 @@ core/public_api/roles.py::CoreRolesAPI.delete_async
 core/public_api/roles.py::CoreRolesAPI.rename_async
 core/public_api/roles.py::CoreRolesAPI.update_permissions_async
 core/public_api/settings.py::CoreSettingsAPI.migrate_settings_async
-core/public_api/settings.py::CoreSettingsAPI.set_bulk_async
 core/public_api/settings.py::CoreSettingsAPI.set_system_setting_async
 core/public_api/stock.py::CoreStockAPI.lock_async
 core/public_api/stock.py::CoreStockAPI.quarantine_lot_async

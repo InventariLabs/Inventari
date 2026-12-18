@@ -25,8 +25,8 @@ interface StorageTreeProps {
   canWrite: boolean;
   /** Opens the "Move to…" picker for one location. */
   onMoveTo: (id: string) => void;
-  /** Opens the Settings tab of one location, where Archive and Delete live. */
-  onOpenSettings: (id: string) => void;
+  /** Opens the archive question for one location. */
+  onArchive: (node: StorageLocationNode) => void;
   /** Desktop shortcut: drop *id* onto *parentId*. */
   onDragMove: (id: string, parentId: string) => void;
   label: string;
@@ -51,7 +51,7 @@ export function StorageTree({
   onSelect,
   canWrite,
   onMoveTo,
-  onOpenSettings,
+  onArchive,
   onDragMove,
   label,
 }: StorageTreeProps) {
@@ -184,7 +184,7 @@ export function StorageTree({
     onToggle,
     onSelect,
     onMoveTo,
-    onOpenSettings,
+    onArchive,
     onDragMove,
     handleKeyDown,
     canDropOn,
@@ -194,7 +194,7 @@ export function StorageTree({
     onToggle,
     onSelect,
     onMoveTo,
-    onOpenSettings,
+    onArchive,
     onDragMove,
     handleKeyDown,
     canDropOn,
@@ -208,7 +208,7 @@ export function StorageTree({
         latest.current.onSelect(id);
       },
       onMoveTo: (id) => latest.current.onMoveTo(id),
-      onOpenSettings: (id) => latest.current.onOpenSettings(id),
+      onArchive: (node) => latest.current.onArchive(node),
       onKeyDown: (event) => latest.current.handleKeyDown(event),
       onDragStart: setDraggingId,
       onDragEnd: () => {
@@ -260,7 +260,7 @@ interface TreeHandlers {
   onToggle: (id: string) => void;
   onSelect: (id: string) => void;
   onMoveTo: (id: string) => void;
-  onOpenSettings: (id: string) => void;
+  onArchive: (node: StorageLocationNode) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   onDragStart: (id: string) => void;
   onDragEnd: () => void;
@@ -354,7 +354,7 @@ const TreeRow = memo(function TreeRow({
     onToggle,
     onSelect,
     onMoveTo,
-    onOpenSettings,
+    onArchive,
     onKeyDown,
     onDragStart,
     onDragEnd,
@@ -379,10 +379,13 @@ const TreeRow = memo(function TreeRow({
         tabIndex={tabbable ? 0 : -1}
         onClick={(event) => {
           // The row's menu renders in a portal, outside this element in the
-          // DOM, yet React still bubbles its clicks here. A menu item that
-          // navigates (Archive or delete…) would be overwritten by this
-          // re-select of the row.
+          // DOM, yet React still bubbles its clicks here; its trigger sits
+          // inside the row. Both are the row's actions, not a request to open
+          // the row, so neither may re-select it — doing so moves the URL,
+          // resets the tab and drops the reader's place before they chose
+          // anything.
           if (!event.currentTarget.contains(event.target as Node)) return;
+          if ((event.target as HTMLElement).closest("[data-tree-menu]")) return;
           onSelect(node.id);
         }}
         onKeyDown={onKeyDown}
@@ -407,7 +410,8 @@ const TreeRow = memo(function TreeRow({
           onDrop(node);
         }}
         className={cn(
-          "group flex cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm",
+          // A thumb's height below `md:`, where the tree stands in a sheet.
+          "group flex min-h-11 cursor-pointer items-center gap-1 rounded-lg pr-1 text-sm md:min-h-0",
           "hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           selected
             ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-200"
@@ -454,7 +458,8 @@ const TreeRow = memo(function TreeRow({
             aria-hidden="true"
           />
         )}
-        <span className="min-w-0 flex-1 truncate">
+        {/* The whole name: it wraps rather than cuts, the row growing. */}
+        <span className="row-name flex-1">
           {node.partner_name
             ? t("locations:atPartnerLabel", {
                 location: node.name,
@@ -491,9 +496,9 @@ const TreeRow = memo(function TreeRow({
                   onSelect: () => onMoveTo(node.id),
                 },
                 {
-                  id: "settings",
-                  label: t("reorg.archiveOrDelete"),
-                  onSelect: () => onOpenSettings(node.id),
+                  id: "archive",
+                  label: t("reorg.archive"),
+                  onSelect: () => onArchive(node),
                 },
               ]}
               triggerClassName="h-6 w-6"

@@ -64,6 +64,7 @@ export function usePoLineScanner({
               image_url: lookupResult.image_url ?? null,
               quantity_ordered: 1,
               unit_price: "",
+              proposed_price: "",
               tax_rate: "",
               uom_id: lookupResult.uom_id ?? null,
             },
@@ -85,7 +86,12 @@ export function usePoLineScanner({
     everyReadCounts: true,
     handle: async (result, code) => {
       const kind = scanSubjectKind(result);
-      if (kind === "storage" || kind === "document") return false;
+      if (
+        kind === "storage" ||
+        kind === "archivedLocation" ||
+        kind === "document"
+      )
+        return false;
       await addScannedProduct(code);
       return true;
     },

@@ -369,4 +369,13 @@ describe("check-module-boundaries", () => {
       ),
     ).toEqual([]);
   });
+
+  it("takes the SDK of a page without an account for a door too", () => {
+    expect(
+      coreImports(
+        "notes/pages/Shared.tsx",
+        'import { publicApi } from "@/module-public-sdk";',
+      ),
+    ).toEqual([]);
+  });
 });

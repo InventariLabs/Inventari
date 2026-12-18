@@ -1,0 +1,5 @@
+{
+  "salt_above_limit": "Ein Rezept darf höchstens {limit} g Nitritpökelsalz pro kg Fleisch verwenden: So bleibt das zugesetzte Nitrit unter dem EU-Grenzwert von 150 mg/kg.",
+  "recipe_not_set_up": "Legen Sie zuerst die Basiszutat und das Pökelsalz im Rezept fest.",
+  "not_a_cured_batch": "Diese Charge wurde nicht mit dem Pökelrechner erstellt."
+}

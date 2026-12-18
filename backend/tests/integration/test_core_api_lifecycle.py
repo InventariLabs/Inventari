@@ -237,8 +237,8 @@ class TestItemLifecycleOperations:
         async_test_user,
         async_test_storage_location,
     ):
-        """Transfer to a non-existent location → NotFoundException (404)."""
-        from app.core.exceptions import NotFoundException
+        """Transfer to a non-existent location → EntityNotFoundError (404)."""
+        from app.core.exceptions import EntityNotFoundError
 
         db = real_async_db_session
         item = await _make_item(
@@ -249,7 +249,7 @@ class TestItemLifecycleOperations:
             quantity=Decimal('2'),
         )
 
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await core_api.items.transfer_async(
                 db,
                 async_test_household.id,

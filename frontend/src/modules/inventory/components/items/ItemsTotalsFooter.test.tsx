@@ -8,6 +8,10 @@ vi.mock("@/hooks/useMoney", () => ({
   useMoney: () => (value: number) => `${value.toFixed(2)} zł`,
 }));
 
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "PLN",
+}));
+
 // The one switch every stock-value surface reads.
 const showInventoryValue = vi.hoisted(() => ({ current: true }));
 vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
@@ -25,8 +29,11 @@ function aggregates(over: Partial<ItemAggregates> = {}): ItemAggregates {
     total_weight: 0,
     total_volume: 0,
     total_value: 65,
+    work_in_progress_value: 0,
     value_source: "valuation_layers",
     unpriced_count: 0,
+    excluded_currency_count: 0,
+    excluded_currencies: [],
     excludes_module_items: false,
     excludes_unlisted_layers: false,
     ...over,
@@ -44,7 +51,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
     renderWithProviders(<ItemsTotalsFooter aggregates={aggregates()} />);
 
     expect(screen.getByText("65.00 zł")).toBeInTheDocument();
-    expect(screen.queryByText(/filtered slice/i)).toBeNull();
+    expect(screen.queryByText(/for the whole list only/i)).toBeNull();
   });
 
   it("names the module items a slice leaves to the statistics total", () => {
@@ -79,7 +86,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
     );
 
     expect(
-      screen.getByText(/cost layers hold no value for a filtered slice/i),
+      screen.getByText(/shown for the whole list only/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/zł/)).toBeNull();
     // The count still describes the slice.
@@ -104,7 +111,7 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
       <ItemsTotalsFooter aggregates={aggregates({ unpriced_count: 3 })} />,
     );
     expect(
-      screen.getByText(/3 positions have no cost history/i),
+      screen.getByText(/3 positions have no cost on hand/i),
     ).toBeInTheDocument();
     standing.unmount();
 
@@ -118,11 +125,48 @@ describe("ItemsTotalsFooter — the value it holds is the value the ledger holds
       />,
     );
     // No value stands, so "left out of the value" names nothing.
+    expect(screen.queryByText(/no cost on hand/i)).toBeNull();
+  });
+
+  it("does not call a used-up position one without cost history", () => {
+    // A position whose receipts were all used up has a history; it holds no
+    // cost on the shelf today, and the sentence must not deny the ledger's.
+    renderWithProviders(
+      <ItemsTotalsFooter aggregates={aggregates({ unpriced_count: 2 })} />,
+    );
+
+    expect(
+      screen.getByText(/2 positions have no cost on hand/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/no cost history/i)).toBeNull();
   });
 });
 
 describe("ItemsTotalsFooter — every reason the sum is smaller", () => {
+  it("names a former-currency history instead of calling it absent", () => {
+    // The organization changed from USD to PLN; the layers kept their
+    // currency and their amounts. There is no złoty total to show, and the
+    // positions are not unpriced — their history is in the former money.
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({
+          total_value: 0,
+          unpriced_count: 0,
+          excluded_currency_count: 3,
+          excluded_currencies: ["USD"],
+        })}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /3 positions are priced in USD, not in the organization's currency \(PLN\)/i,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/no cost history/i)).toBeNull();
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+  });
+
   /**
    * Two things put the footer below the statistics tile: stock a vertical
    * module owns, and cost the ledger holds for a product with no position
@@ -173,7 +217,7 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
       />,
     );
 
-    expect(screen.getByText("2.0 l")).toBeInTheDocument();
+    expect(screen.getByText("2 l")).toBeInTheDocument();
     expect(screen.queryByText(/kg/)).toBeNull();
   });
 
@@ -185,7 +229,18 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
     );
 
     expect(screen.getByText("1.5 kg")).toBeInTheDocument();
-    expect(screen.getByText("2.0 l")).toBeInTheDocument();
+    expect(screen.getByText("2 l")).toBeInTheDocument();
+  });
+
+  it("keeps the grams and millilitres of a total, without padding zeros", () => {
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({ total_weight: 5.17, total_volume: 2.25 })}
+      />,
+    );
+
+    expect(screen.getByText("5.17 kg")).toBeInTheDocument();
+    expect(screen.getByText("2.25 l")).toBeInTheDocument();
   });
 });
 
@@ -217,7 +272,9 @@ describe("ItemsTotalsFooter — a profile that does not show stock value", () =>
     expect(screen.getByText("42 positions")).toBeInTheDocument();
     expect(screen.getByText("12.5 kg")).toBeInTheDocument();
     expect(
-      screen.queryByText(/cost layers|cost history|filtered slice|ledger/i),
+      screen.queryByText(
+        /cost layers|cost history|for the whole list only|ledger/i,
+      ),
     ).toBeNull();
   });
 
@@ -226,5 +283,18 @@ describe("ItemsTotalsFooter — a profile that does not show stock value", () =>
 
     expect(screen.queryByText("65.00 zł")).toBeNull();
     expect(screen.getByText("42 positions")).toBeInTheDocument();
+  });
+});
+
+describe("ItemsTotalsFooter — a sum below one unit", () => {
+  it("shows the grams of a light slice instead of zero kilograms", () => {
+    renderWithProviders(
+      <ItemsTotalsFooter
+        aggregates={aggregates({ total_weight: 0.02, total_volume: 2.25 })}
+      />,
+    );
+
+    expect(screen.getByText(/0\.02 kg/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.25 l/i)).toBeInTheDocument();
   });
 });

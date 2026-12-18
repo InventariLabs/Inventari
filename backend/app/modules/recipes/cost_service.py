@@ -8,26 +8,29 @@ is unknown. Quantities are converted to stock units before applying a rate.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.cost_estimates import UnitCostEstimate
 from app.core.money import quantise
 from app.core.public_api import core_api
 
 from ._availability import StockContext, build_stock_context, resolve_template
 from ._helpers import display_servings
-from ._uom_helpers import convert_qty_for_template
+from ._types import CostEstimate, IngredientCost
+from ._uom_helpers import convert_line_qty_for_template
+from .unit_conversion_service import MetricConversion
 
 if TYPE_CHECKING:
-    from app.modules.recipes.models import Recipe
+    from app.modules.recipes.models import Recipe, RecipeIngredient
 
 
 # Price provenance kept compatible with the recipe response.
-_PriceSource = str  # 'avco' | 'supplier' | 'ingredient' | 'none'
+# 'avco' | 'supplier' | 'last_purchase' | 'typed' | 'ingredient' | 'none'
+_PriceSource = str
 
 
 async def get_recipe_cost(
@@ -35,7 +38,7 @@ async def get_recipe_cost(
     recipe: Recipe,
     org_id: UUID,
     servings: int | Decimal,
-) -> dict[str, Any]:
+) -> CostEstimate:
     """Estimate recipe cost for the given serving count.
 
     Returns a dict matching the ``RecipeCost`` schema with an extra
@@ -50,7 +53,7 @@ async def get_recipe_cost(
     org = await core_api.organizations.get_async(db, org_id)
     org_currency = org.currency if org and org.currency else None
 
-    ingredient_results: list[dict[str, Any]] = []
+    ingredient_results: list[IngredientCost] = []
     total_cost = Decimal('0')
     currencies: set[str] = set()
     missing_cost: list[str] = []
@@ -93,6 +96,7 @@ async def get_recipe_cost(
             context,
             uoms_by_id,
             estimates,
+            context.conversion_for(ingredient.name, ingredient_uom),
         )
 
         if ingredient_cost is None:
@@ -131,7 +135,9 @@ async def get_recipe_cost(
                 continue
 
         costed_count += 1
-        total_cost += ingredient_cost
+        # Each line is charged in grosze and the total is their sum, so the
+        # lines under it add up to it.
+        total_cost += quantise(ingredient_cost)
 
         ingredient_results.append(
             {
@@ -150,9 +156,7 @@ async def get_recipe_cost(
 
     mixed = len(currencies) > 1
     coverage = costed_count / total_ingredients if total_ingredients > 0 else 0.0
-    estimated = (
-        float(quantise(total_cost)) if (costed_count > 0 and not mixed) else None
-    )
+    estimated = float(total_cost) if (costed_count > 0 and not mixed) else None
     final_currency = currencies.pop() if len(currencies) == 1 else None
 
     return {
@@ -169,12 +173,13 @@ async def get_recipe_cost(
 
 def _ingredient_cost(
     org_currency: str | None,
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     context: StockContext,
     uoms_by_id: dict[UUID, UomDTO],
     estimates: dict[UUID, UnitCostEstimate],
+    household: MetricConversion | None = None,
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement: its product's price, else its own.
 
@@ -189,48 +194,80 @@ def _ingredient_cost(
         context,
         uoms_by_id,
         estimates,
+        household,
     )
     if cost is not None:
         return cost, currency, source
-    own = _own_price_cost(ingredient, required_qty, ingredient_uom, org_currency)
+    own = _own_price_cost(
+        ingredient,
+        required_qty,
+        ingredient_uom,
+        org_currency,
+        resolve_template(ingredient, context),
+        uoms_by_id,
+        household,
+        context.uoms_by_symbol,
+    )
     if own is not None:
         return own[0], own[1], 'ingredient'
     return cost, currency, source
 
 
 def _own_price_cost(
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     org_currency: str | None,
+    template: ProductTemplateDTO | None,
+    uoms_by_id: dict[UUID, UomDTO],
+    household: MetricConversion | None = None,
+    uoms_by_symbol: dict[str, UomDTO] | None = None,
 ) -> tuple[Decimal, str | None] | None:
-    """The requirement priced by the ingredient's own "price per unit".
+    """The requirement priced by the ingredient's own price.
 
-    The editor asks for the price per the ingredient's own unit, so the
-    quantity is multiplied as it stands.
+    The price is quoted per ``price_uom_id`` — a kilogram of curing salt, a
+    gram of saffron — so the requirement is converted into that unit before
+    it is multiplied: 220 g at 4 a kilogram is 0.88. A price with no unit of
+    its own is read per the line's unit. When the two measures cannot meet,
+    the ingredient is unpriced rather than priced per the wrong unit.
     """
     if ingredient.price is None or ingredient.price < 0:
         return None
-    if ingredient_uom is not None and ingredient.price_uom_id not in (
-        None,
-        ingredient_uom.id,
+    price_uom = (
+        uoms_by_id.get(ingredient.price_uom_id) if ingredient.price_uom_id else None
+    )
+    quantity: Decimal | None = required_qty
+    if price_uom is not None and (
+        ingredient_uom is None or price_uom.id != ingredient_uom.id
     ):
-        # A price quoted in another unit than the line asks for: no honest
-        # estimate without a conversion this field was never given.
+        quantity = convert_line_qty_for_template(
+            required_qty,
+            ingredient_uom,
+            price_uom,
+            template,
+            uoms_by_id,
+            household=household,
+            household_uom=ingredient_uom,
+            uoms_by_symbol=uoms_by_symbol,
+        )
+    elif ingredient.price_uom_id is not None and price_uom is None:
+        return None
+    if quantity is None:
         return None
     return (
-        Decimal(str(ingredient.price)) * required_qty,
+        Decimal(str(ingredient.price)) * quantity,
         ingredient.price_currency or org_currency,
     )
 
 
 def _product_cost(
-    ingredient: Any,
+    ingredient: RecipeIngredient,
     required_qty: Decimal,
     ingredient_uom: UomDTO | None,
     context: StockContext,
     uoms_by_id: dict[UUID, UomDTO],
     estimates: dict[UUID, UnitCostEstimate],
+    household: MetricConversion | None = None,
 ) -> tuple[Decimal | None, str | None, _PriceSource]:
     """Cost this ingredient's requirement from its product, or None.
 
@@ -252,12 +289,15 @@ def _product_cost(
     if unit_price is None:
         return None, None, 'none'
 
-    quantity = convert_qty_for_template(
+    quantity = convert_line_qty_for_template(
         required_qty,
         ingredient_uom,
         uoms_by_id.get(template.uom_id) if template.uom_id else None,
         template,
         uoms_by_id,
+        household=household,
+        household_uom=ingredient_uom,
+        uoms_by_symbol=context.uoms_by_symbol,
     )
     if quantity is None:
         return None, currency, source

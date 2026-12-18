@@ -34,11 +34,12 @@ from app.core.deps import (
 from app.core.exceptions import ValidationException, catalogue_refusal
 from app.core.public_api import core_api
 from app.core.work_in_progress import work_in_progress_value_async
-from app.core.xlsx_export import to_xlsx_response
+from app.core.xlsx_export import xlsx_response_async
 from app.i18n.service import get_current_lang
 from app.services.analytics._common import (
     VALUE_FROM_LAYERS,
     get_org_currency_async,
+    org_today_async,
     org_uses_valuation_layers_async,
 )
 from app.services.stock_as_of_service import (
@@ -142,6 +143,8 @@ async def _build_report(
         currency=org_currency,
         value_source=VALUE_FROM_LAYERS if page.total_value is not None else None,
         excluded_currency_rows=page.excluded,
+        excluded_currency_products=page.excluded_products,
+        excluded_currencies=page.excluded_currencies,
         total_value=(
             page.total_value + in_production if page.total_value is not None else None
         ),
@@ -258,7 +261,7 @@ async def stock_as_of_xlsx(
         db, org_id, as_of, location_id, search=search
     )
     show_value = await _shows_inventory_value_async(db, org_id)
-    return to_xlsx_response(
+    return await xlsx_response_async(
         rows_to_export_frame(report, show_value=show_value),
         sheet_name='Stock',
         filename_stem=f'inventari_stock_{report.as_of.date().isoformat()}',
@@ -331,16 +334,21 @@ async def _ledger_start_on_calendar(db: AsyncSession, org_id: UUID) -> datetime 
 async def _first_day_refusal(
     db: AsyncSession, org_id: UUID, started_on: datetime
 ) -> ValidationException:
-    """The ledger's first day, and the day after it, when a statement can open."""
+    """The ledger's first day, and the day after it, when a statement can open.
+
+    While that day is still ahead there is no date to pick instead, so the
+    reader is told when to come back.
+    """
     lang = get_current_lang()
     organization = await core_api.organizations.get_async(db, org_id)
     country = organization.country if organization else None
+    first_day = started_on.date() + timedelta(days=1)
     return catalogue_refusal(
-        'stock_value_first_day',
+        'stock_value_come_back'
+        if first_day > await org_today_async(db, org_id)
+        else 'stock_value_first_day',
         starts_at=format_date_for(lang, started_on, country=country),
-        first_day=format_date_for(
-            lang, started_on.date() + timedelta(days=1), country=country
-        ),
+        first_day=format_date_for(lang, first_day, country=country),
     )
 
 
@@ -403,11 +411,6 @@ async def _build_value_movement(
         'organization_name': closing.organization_name,
         'currency': closing.currency,
     }
-    if opening.total_value is None or closing.total_value is None:
-        # No cost history: the two ends are quantities only, and a statement
-        # of value over them would be a page of zeros nobody computed.
-        return StockValueMovementDTO(**base)
-
     moved = await layer_movements_async(
         db,
         org_id,
@@ -416,6 +419,25 @@ async def _build_value_movement(
         org_currency=closing.currency or '',
         zone=await core_api.organizations.timezone_async(db, org_id),
     )
+    excluded_currencies = set(moved.excluded_currencies)
+    if closing.excluded_currency_products:
+        # A quiet period has no movement to name, but the stock it holds is
+        # still priced somewhere: the shelf is the reason there is no figure
+        # in this money, and its currencies belong in the answer too.
+        excluded_currencies.update(closing.excluded_currencies)
+    excluded = {
+        'excluded_currency_receipts': moved.excluded_receipts,
+        'excluded_currency_issues': moved.excluded_issues,
+        'excluded_currency_products': closing.excluded_currency_products,
+        'excluded_currencies': sorted(excluded_currencies),
+    }
+    if opening.total_value is None or closing.total_value is None:
+        # No cost history in this money: the two ends are quantities only,
+        # and a statement of value over them would be a page of zeros nobody
+        # computed. The movements in another currency are still named, so a
+        # reader can tell "no cost" from "the cost is kept elsewhere".
+        return StockValueMovementDTO(**base, **excluded)
+
     in_production = (closing.work_in_progress_value or Decimal('0')) - (
         opening.work_in_progress_value or Decimal('0')
     )
@@ -430,8 +452,8 @@ async def _build_value_movement(
     )
     return StockValueMovementDTO(
         **base,
+        **excluded,
         value_source=closing.value_source,
-        excluded_currency_receipts=moved.excluded,
         opening_value=opening.total_value,
         receipts=moved.receipts,
         internal_receipts=moved.internal_receipts,
@@ -476,7 +498,7 @@ async def stock_value_movement(
 _MOVEMENT_LINES = (
     ('Opening value', 'opening_value'),
     ('Receipts', 'receipts'),
-    ('Produced and returned to stock', 'internal_receipts'),
+    ('Production, returns and corrections', 'internal_receipts'),
     ('Used', 'used'),
     ('Disposed', 'disposed'),
     ('Dispatched', 'dispatched'),
@@ -518,7 +540,7 @@ async def stock_value_movement_xlsx(
         ],
         columns=['Line', 'Value'],
     )
-    return to_xlsx_response(
+    return await xlsx_response_async(
         frame,
         sheet_name='Value movement',
         filename_stem=(

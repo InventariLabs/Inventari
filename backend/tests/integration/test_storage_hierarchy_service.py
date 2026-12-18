@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.core.testing import ModuleTestHelper
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
 from app.models.organization import Organization
@@ -168,7 +168,7 @@ class TestCreateStorageHierarchy:
         hierarchy_org: Organization,
         hierarchy_user: User,
     ) -> None:
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await create_storage_hierarchy(
                 real_async_db_session,
                 StorageHierarchyCreate(
@@ -186,7 +186,7 @@ class TestCreateStorageHierarchy:
         site = await _location(
             real_async_db_session, hierarchy_org, hierarchy_user, 'Site A'
         )
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await create_storage_hierarchy(
                 real_async_db_session,
                 StorageHierarchyCreate(

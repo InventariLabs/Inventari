@@ -2,8 +2,38 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
+import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
 import { PhoneLineByLine } from "./PhoneLineByLine";
+
+// The phone's line names the warehouse record, which may be an opened
+// package; its field takes the fraction below one.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
 
 const scan = vi.hoisted(() => vi.fn());
 const camera = vi.hoisted(() => ({ onCode: (_code: string) => {} }));
@@ -37,13 +67,13 @@ vi.mock("@/hooks/useScanCamera", () => ({
   },
 }));
 
-function renderEntry() {
+function renderEntry(lines: ReceiptDraftLine[] = []) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return render(
     <PhoneLineByLine
-      lines={[]}
+      lines={lines}
       stockLocationId={null}
       merge={false}
       wholeRecord={false}
@@ -62,6 +92,26 @@ function renderEntry() {
 }
 
 describe("PhoneLineByLine", () => {
+  it("accepts the remainder of an opened package typed on the line", async () => {
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-1",
+      action: "show_quick_actions",
+      item: { id: "item-1", name: "Lean Quark", uom_id: "uom-pcs" },
+    });
+    renderEntry();
+
+    act(() => camera.onCode("5901234123457"));
+    const field = await screen.findByLabelText(/How many.*Lean Quark/, {
+      selector: "input",
+    });
+
+    fireEvent.change(field, { target: { value: "0.8" } });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
   it("proposes two pieces when one product is read twice during its lookup", async () => {
     const answers: (() => void)[] = [];
     scan.mockImplementation(
@@ -111,5 +161,30 @@ describe("PhoneLineByLine", () => {
     expect(
       screen.getByLabelText(/How many.*Goods AAA/, { selector: "input" }),
     ).toHaveDisplayValue("1");
+  });
+
+  it("names the unit beside a listed line's quantity", async () => {
+    server.use(
+      http.get("/api/v1/uoms", () =>
+        HttpResponse.json(
+          onePage([{ id: "uom-g", symbol: "g", name: "Gram" }]),
+        ),
+      ),
+    );
+    renderEntry([
+      {
+        _key: "line-1",
+        name: "Flour",
+        quantity: 1200,
+        uom_id: "uom-g",
+        batch_number: "",
+        expiry_date: "",
+        notes: "",
+        unit_price: "",
+        tax_rate: "",
+      },
+    ]);
+
+    expect(await screen.findByText(/^Quantity: 1,?200 g$/)).toBeInTheDocument();
   });
 });

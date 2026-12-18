@@ -19,6 +19,7 @@ import pandas as pd
 import pytest
 
 from app.core.contracts import UserContextDTO
+from app.modules.equipment._types import ImportOutcome
 from app.modules.equipment.import_service import execute_equipment_import
 
 
@@ -63,7 +64,7 @@ class TestTheImportKeepsTheDigitsTheSheetTyped:
 
     async def _import(
         self, content: bytes, mapping: dict[str, str], filename: str = 'assets.csv'
-    ) -> dict[str, Any]:
+    ) -> ImportOutcome:
         org_id = uuid4()
         user = UserContextDTO(id=uuid4(), organization_id=org_id)
         return await execute_equipment_import(

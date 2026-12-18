@@ -313,6 +313,10 @@ class AuditTargetType(StrEnum):
     #: blank sheet of them only reserves codes and writes nothing here.
     LABEL = 'label'
 
+    #: A customer's private link to the order page, filed under the customer:
+    #: who may order in a customer's name is a matter of access.
+    ORDER_LINK = 'order_link'
+
     # Working notes — the exception the docstring names. Their edits are the
     # author's own business and write nothing; the deletion of the record is
     # the one act that earns a row, because no other table holds a copy and
@@ -337,8 +341,19 @@ class AuditTargetType(StrEnum):
     #: A promise of equipment for a window, the block that keeps a unit off
     #: the calendar, and the hours a model or category needs around a booking.
     RENTAL_BOOKING = 'rental_booking'
+    RENTAL_KIT = 'rental_kit'
     RENTAL_BLOCK = 'rental_block'
     RENTAL_BUFFER_RULE = 'rental_buffer_rule'
+
+    # Selling
+    #: A customer's order or offer and every act on it, a price or a price
+    #: list that decides what a customer is charged, a customer's terms, and
+    #: where the module's goods are dispatched from.
+    SALES_ORDER = 'sales_order'
+    SALES_PRICE = 'sales_price'
+    SALES_PRICE_LIST = 'sales_price_list'
+    SALES_TERMS = 'sales_terms'
+    SALES_SETTINGS = 'sales_settings'
 
     # Administration
     API_KEY = 'api_key'

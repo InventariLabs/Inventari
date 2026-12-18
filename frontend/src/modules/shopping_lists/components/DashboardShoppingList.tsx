@@ -68,11 +68,11 @@ function ListProgress({
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
       <Link
         to={`/shopping-lists/${list.id}`}
-        className="min-h-6 min-w-0 flex-1 truncate text-sm font-semibold text-on hover:underline sm:w-40 sm:flex-none"
+        className="min-h-6 min-w-0 flex-1 break-words text-sm font-semibold text-on hover:underline sm:max-w-[calc(100%-10rem)] sm:flex-none"
       >
         {list.name}
       </Link>
-      <div className="order-last basis-full sm:order-none sm:basis-0 sm:flex-1">
+      <div className="order-last basis-full sm:order-none sm:min-w-24 sm:max-w-sm sm:basis-0 sm:flex-1">
         <CompositionBar
           count={bought}
           maxCount={total}

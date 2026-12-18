@@ -1,16 +1,26 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
+import { Checkbox } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-import { QUANTITY_STEP } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
-import { useOverproductionGuard } from "@/modules/maker/components/OverproductionGuard";
+import { HoldNote } from "@/modules/maker/components/HoldNote";
+import { RunBatchField } from "@/modules/maker/components/RunBatchField";
+import {
+  runOverproductionBasis,
+  useOverproductionGuard,
+} from "@/modules/maker/components/OverproductionGuard";
+import { heldBatchNamed } from "@/modules/maker/lib/runBatches";
 import { EmptyBomNotice } from "@/modules/maker/components/EmptyBomNotice";
 import { IngredientBatchPicker } from "@/modules/maker/components/IngredientBatchPicker";
-import { UsedIngredientsFields } from "@/modules/maker/components/UsedIngredientsFields";
+import {
+  UsedConfirmation,
+  UsedIngredientsFields,
+} from "@/modules/maker/components/UsedIngredientsFields";
 import type { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
@@ -21,9 +31,11 @@ interface CompleteRunDialogProps {
 }
 
 /**
- * Closing a draft: how much came out, the day it was made, until when it
- * keeps, what each ingredient really used and which batch it is taken from.
- * The day opens on today, whatever day the run was planned for; the
+ * Closing a draft: how much came out, the day it was made, the batch it goes
+ * into, until when it keeps, what each ingredient really used and which batch
+ * it is taken from. The quantity is asked, never taken from the plan: what
+ * came out is weighed or counted. The day opens on today, whatever day the
+ * run was planned for; the batch on the one the run was planned with; the
  * best-before on that day plus the product's shelf life; each ingredient on
  * what the run takes; the batches on the draw the run makes by default.
  */
@@ -34,25 +46,45 @@ export function CompleteRunDialog({
 }: CompleteRunDialogProps) {
   const { t } = useTranslation("maker");
   const anyShort = run.batches.short.size > 0;
-  const overproduction = useOverproductionGuard(order, run.actualQty);
+  const overproduction = useOverproductionGuard(
+    runOverproductionBasis(order, run.used),
+    run.actualQty,
+  );
+  const planned = formatQuantityLocalized(
+    t,
+    order.planned_qty,
+    order.output_uom_symbol,
+  );
+  // An empty field keeps the batch the run was planned with, so that is the
+  // name the hold has to be read for too.
+  const effectiveLot =
+    run.lotName.trim() || (order.output_lot_name ?? "").trim();
+  const heldBatch = heldBatchNamed(order, effectiveLot);
+  const [acknowledged, setAcknowledged] = useState("");
+  // A cancelled or refused attempt leaves no tick behind for the next one.
+  useEffect(() => {
+    if (!run.showConfirm) setAcknowledged("");
+  }, [run.showConfirm]);
   return (
     <ConfirmDialog
       open={run.showConfirm}
       title={t("detail.completeConfirm.title", {
-        defaultValue: "Complete production run?",
+        defaultValue: "Finish this batch?",
       })}
       message={t("detail.completeConfirm.description", {
         defaultValue:
-          "This consumes the listed ingredients and produces the output. This action cannot be undone.",
+          "This uses the listed ingredients and adds what was made to stock. While nothing it made has been used, Undo finish takes it back.",
       })}
-      confirmLabel={t("detail.complete", { defaultValue: "Complete run" })}
+      confirmLabel={t("detail.complete", { defaultValue: "Finish batch" })}
       cancelLabel={t("create.cancel", { defaultValue: "Cancel" })}
       confirmDisabled={
+        !(Number(run.actualQty) > 0) ||
         bomIsEmpty ||
         anyShort ||
         overproduction.blocked ||
         run.used.invalid ||
-        run.used.blocked
+        run.used.blocked ||
+        (heldBatch !== null && acknowledged !== effectiveLot)
       }
       errorFallback={t("detail.completeFailed")}
       onConfirm={run.complete}
@@ -66,53 +98,71 @@ export function CompleteRunDialog({
         <EmptyBomNotice recipeId={order.recipe_id} className="mt-2" />
       )}
       {/* The dialog keeps its title and its buttons in view; a run with
-          many ingredients kept in batches scrolls between them. */}
-      <div className="space-y-4 py-2 max-h-[55vh] overflow-y-auto pr-1">
-        <div className="space-y-2">
-          <Input
-            label={t("detail.completeConfirm.actualQtyLabel", {
-              defaultValue: "Actual quantity produced (optional)",
-            })}
-            suffix={unitLabel(t, order.output_uom_symbol) || undefined}
-            type="number"
-            step={QUANTITY_STEP}
-            min="0"
-            value={run.actualQty}
-            onChange={(e) => run.setActualQty(e.target.value)}
-            // A placeholder the reader can type over: formatted like the
-            // header says it, not the raw string off the wire ("100.000"
-            // with a dot in a comma locale).
-            placeholder={formatQuantityLocalized(
-              t,
-              order.planned_qty,
-              order.output_uom_symbol,
-            )}
-            data-testid="maker-complete-actual-qty-input"
+          many ingredients kept in batches scrolls between them. What the
+          confirm button waits for, and would be out of view among them,
+          stays beside the buttons. */}
+      <div className="flex max-h-[55vh] flex-col gap-4 py-2">
+        <div className="min-h-0 space-y-4 overflow-y-auto pr-1">
+          <div className="space-y-2">
+            <Input
+              label={t("detail.completeConfirm.actualQtyLabel")}
+              suffix={unitLabel(t, order.output_uom_symbol) || undefined}
+              inputMode="decimal"
+              value={run.actualQtyText}
+              onChange={(e) => run.setActualQty(e.target.value)}
+              data-testid="maker-complete-actual-qty-input"
+            />
+            <p className="text-xs text-on-muted">
+              {order.from_ingredients
+                ? t("fromIngredients.completeHint", { planned })
+                : t("detail.completeConfirm.actualQtyHint", { planned })}
+            </p>
+            {overproduction.notice}
+          </div>
+          <DateInput
+            label={t("detail.completeConfirm.madeOnLabel")}
+            value={run.madeOn}
+            max={todayIso()}
+            onChange={run.setMadeOn}
+            id="maker-complete-made-on"
           />
-          <p className="text-xs text-on-muted">
-            {order.from_ingredients
-              ? t("fromIngredients.completeHint")
-              : t("detail.completeConfirm.actualQtyHint")}
-          </p>
-          {overproduction.notice}
+          <PastDayNote day={run.madeOn} />
+          <RunBatchField
+            id="maker-complete-batch"
+            value={run.lotName}
+            onChange={run.setLotName}
+            day={run.madeOn}
+            named={Boolean(order.output_lot_name)}
+          />
+          <BestBeforeField
+            id="maker-complete-best-before"
+            value={run.bestBefore}
+            onChange={run.setBestBefore}
+            min={run.madeOn || undefined}
+            shelfLifeDays={order.shelf_life_days}
+          />
+          <UsedIngredientsFields used={run.used} confirmationElsewhere />
+          <IngredientBatchPicker choice={run.batches} />
         </div>
-        <DateInput
-          label={t("detail.completeConfirm.madeOnLabel")}
-          value={run.madeOn}
-          max={todayIso()}
-          onChange={run.setMadeOn}
-          id="maker-complete-made-on"
-        />
-        <PastDayNote day={run.madeOn} />
-        <BestBeforeField
-          id="maker-complete-best-before"
-          value={run.bestBefore}
-          onChange={run.setBestBefore}
-          min={run.madeOn || undefined}
-          shelfLifeDays={order.shelf_life_days}
-        />
-        <UsedIngredientsFields used={run.used} />
-        <IngredientBatchPicker choice={run.batches} />
+        {heldBatch && (
+          <div
+            role="alert"
+            className="shrink-0 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-on-warning space-y-2"
+            data-testid="maker-complete-held-batch"
+          >
+            <HoldNote batch={heldBatch} />
+            <p>{t("detail.completeConfirm.heldBatch")}</p>
+            <Checkbox
+              label={t("detail.completeConfirm.heldConfirm")}
+              checked={acknowledged === effectiveLot}
+              onChange={(e) =>
+                setAcknowledged(e.target.checked ? effectiveLot : "")
+              }
+              data-testid="maker-complete-held-confirm"
+            />
+          </div>
+        )}
+        <UsedConfirmation used={run.used} />
       </div>
     </ConfirmDialog>
   );

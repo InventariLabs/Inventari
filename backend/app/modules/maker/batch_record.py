@@ -19,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockMoveDTO
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
-from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import (
@@ -33,7 +32,7 @@ from ._schemas_batches import (
     BatchRecordIngredient,
     BatchRecordRead,
 )
-from .models import MakerRecipe, ProductionOrder
+from .models import MakerRecipe, ProductionOrder, ProductionOrderLine
 
 #: Moves read per page while gathering a run's draw.
 _PAGE = 200
@@ -126,12 +125,6 @@ async def build_batch_record(
     templates = await core_api.product_templates.get_many_async(
         db, organization_id, [*template_ids, order.output_template_id]
     )
-    lots = {}
-    for template_id in template_ids:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, template_id
-        ):
-            lots[lot.id] = lot
     moves = await _all_moves(db, organization_id, order_id)
     # What a run that stands kept: its draws less what its finish gave back.
     # A run taken back reads its draws as they were made.
@@ -141,25 +134,64 @@ async def build_batch_record(
         else moves,
         order.output_template_id,
     )
+    # The batches the draws named, not every batch of every ingredient: the
+    # histories grow with the producer and the record names a handful.
+    lots = {
+        lot.id: lot
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                lot_id
+                for per_lot in taken.values()
+                for lot_id, _expiry in per_lot
+                if lot_id is not None
+            ],
+        )
+    }
+
+    # A recipe may reach one product on more than one line — directly and
+    # through a sub-recipe, say — and the movements name the product, not the
+    # line that asked for it. The record keeps one line per product, its
+    # quantities and costs added up, so every batch the run drew stands
+    # beside the line that accounts for it.
+    lines_per_product: dict[UUID, list[ProductionOrderLine]] = {}
+    for line in lines:
+        lines_per_product.setdefault(line.child_template_id, []).append(line)
 
     ingredients: list[BatchRecordIngredient] = []
     material = Decimal('0')
-    for line in lines:
+    for template_id, product_lines in lines_per_product.items():
+        costs = [
+            production_service.line_material_cost(
+                line.consumed_qty, line.unit_cost_snapshot
+            )
+            for line in product_lines
+        ]
+        known_costs = [cost for cost in costs if cost is not None]
         cost = (
-            quantise(line.consumed_qty * line.unit_cost_snapshot, 2)
-            if line.unit_cost_snapshot is not None
-            else None
+            sum(known_costs, Decimal('0')) if len(known_costs) == len(costs) else None
         )
         material += cost or Decimal('0')
-        template = templates.get(line.child_template_id)
+        shortfalls = [
+            line.shortfall_qty
+            for line in product_lines
+            if line.shortfall_qty is not None
+        ]
+        template = templates.get(template_id)
         ingredients.append(
             BatchRecordIngredient(
-                template_id=line.child_template_id,
+                template_id=template_id,
                 template_name=template.name if template else None,
-                unit=line.unit,
-                consumed_qty=line.consumed_qty,
-                shortfall_qty=line.shortfall_qty,
-                unit_cost=line.unit_cost_snapshot,
+                unit=product_lines[0].unit,
+                consumed_qty=sum(
+                    (line.consumed_qty for line in product_lines), Decimal('0')
+                ),
+                shortfall_qty=(sum(shortfalls, Decimal('0')) if shortfalls else None),
+                unit_cost=product_lines[0].unit_cost_snapshot,
+                estimated_unit_cost_snapshot=product_lines[
+                    0
+                ].estimated_unit_cost_snapshot,
                 cost=cost,
                 batches=[
                     BatchRecordBatch(
@@ -172,9 +204,7 @@ async def build_batch_record(
                         ),
                         quantity=qty,
                     )
-                    for (lot_id, expiry), qty in taken.pop(
-                        line.child_template_id, {}
-                    ).items()
+                    for (lot_id, expiry), qty in taken.pop(template_id, {}).items()
                 ],
             )
         )
@@ -238,14 +268,18 @@ async def build_batch_record(
         ingredients=ingredients,
         material_cost=material if lines else None,
         uncosted_ingredients=sum(
-            1 for line in lines if line.unit_cost_snapshot is None
+            1 for ingredient in ingredients if ingredient.unit_cost is None
         ),
         total_cost=order.total_cost,
         estimated_total_cost=order.estimated_total_cost,
         unit_cost=(
-            quantise(order.total_cost / order.actual_qty, 4)
-            if order.total_cost is not None and order.actual_qty
-            else None
+            order.unit_cost_snapshot
+            if order.unit_cost_snapshot is not None
+            else (
+                order.total_cost / order.actual_qty
+                if order.total_cost is not None and order.actual_qty
+                else None
+            )
         ),
         created_by_name=people.get(order.created_by) if order.created_by else None,
         created_at=order.created_at,

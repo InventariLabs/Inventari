@@ -130,6 +130,37 @@ class TestEncryptDecrypt:
 # ---------------------------------------------------------------------------
 
 
+class TestStoredSecretsFromCryptography50:
+    """Stored secrets written by the released library keep opening."""
+
+    APP_SECRET = 'sk-live-before-upgrade-0123456789'
+    APP_TOKEN = (
+        'enc:gAAAAABrIDhUK7rLZm0m9u8TjwzoBH3-07J0nRB_HWEKVSiH1WkfWQ6'
+        '19Ktlsbg2P5QtBTyZS7CtrAKbzq1v4wywRgY-m8ZRqU6Igz26OU-dtNWWcIQw'
+        'zSJRQmrd53HHefk9GQatB3wN'
+    )
+    MODULE_NAME = 'webhooks'
+    MODULE_SECRET = 'whsec-before-upgrade-0123456789'
+    MODULE_TOKEN = (
+        'enc:mod1:eJooaEQrHFBdy3j3q8EG6303e0nwT7oOXQ38tj3e83p2Qsw9'
+        'NDKCJylZhR2jy34RZ-sH7vOd3W2RBUU='
+    )
+
+    def test_an_app_secret_decrypts(self, cs):
+        assert cs.decrypt_value(self.APP_TOKEN) == self.APP_SECRET
+
+    def test_a_bound_module_secret_decrypts(self, cs):
+        assert (
+            cs.decrypt_module_secret(self.MODULE_NAME, self.MODULE_TOKEN)
+            == self.MODULE_SECRET
+        )
+
+    def test_the_app_secret_is_read_as_the_same_key_at_rest(self, cs):
+        """The token and the current writer produce interchangeable text."""
+        assert cs.encrypt_value(cs.decrypt_value(self.APP_TOKEN)) != self.APP_TOKEN
+        assert cs.decrypt_value(cs.encrypt_value(self.APP_SECRET)) == self.APP_SECRET
+
+
 class TestMaskSettings:
     def test_masks_api_key(self, cs):
         enc = cs.encrypt_value('sk-or-12345')

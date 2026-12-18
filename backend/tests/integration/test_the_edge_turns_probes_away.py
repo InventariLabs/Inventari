@@ -7,7 +7,8 @@ which a scanner reads as a hit worth following up, and every response carried
 ``Server: nginx/<version>``, which tells it which advisories to try.
 ``/.well-known/security.txt`` is the same answer in reverse: it belongs to the
 operator of the instance, and the image ships none, so the address must answer
-404 rather than present the application start page as if it were a policy.
+404 rather than present the application start page as if it were a policy,
+and the legacy ``/security.txt`` redirects there instead of doing the same.
 
 The rule lives in ``backend/scripts/check_edge_public_routes.py`` next to the
 other edge checks; ``INVENTARI_REPO_ROOT`` names the checkout in the backend
@@ -162,6 +163,32 @@ class TestTheEdgeServesSecurityTxtOnlyWhenProvided:
         )
         problems = checker.check_nginx_security_txt(conf)
         assert any('index.html' in problem for problem in problems), repr(problems)
+
+    def test_the_check_refuses_a_legacy_address_left_to_the_application(self) -> None:
+        """RFC 9116 §3's top-level /security.txt is asked for as often."""
+        checker = _load_checker()
+        conf = _without_nginx_block(_nginx_conf(), 'location = /security.txt')
+        problems = checker.check_nginx_security_txt(conf)
+        assert any(
+            '/security.txt reaches the SPA fallback' in problem for problem in problems
+        ), repr(problems)
+
+    def test_the_check_refuses_a_legacy_redirect_naming_the_container_port(
+        self,
+    ) -> None:
+        checker = _load_checker()
+        conf = _nginx_conf().replace('        absolute_redirect off;\n', '', 1)
+        problems = checker.check_nginx_security_txt(conf)
+        assert any('absolute_redirect off' in problem for problem in problems), repr(
+            problems
+        )
+
+    def test_the_check_takes_a_legacy_address_answered_404(self) -> None:
+        checker = _load_checker()
+        conf = _nginx_conf().replace(
+            '        return 301 /.well-known/security.txt;', '        return 404;', 1
+        )
+        assert checker.check_nginx_security_txt(conf) == []
 
     def test_the_frontend_mounts_the_directory_the_alias_names(self) -> None:
         root = _repo_root()

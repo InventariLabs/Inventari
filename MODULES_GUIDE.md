@@ -44,6 +44,23 @@ Stock has no direct quant mutation: goods arrive, leave and move through
 (`reference_type` / `reference_id` are required keyword arguments) — and a
 draw is `take_from_the_records_async`.
 
+An inflow your module bought rather than moved or made is spending, and the
+reports of what was spent count it when you say so: pass `purchase: True` in
+the history the write records — `history_changes` on
+`core_api.items.create_async` for a record the inflow opens, or
+`history_changes` on `core_api.items.update_quantity_async` / the `history`
+of a `RecordPostDTO` on `core_api.stock.post_movement_async` for a record it
+tops up. A top-up counts only with the mark. A new record counts without it
+when its history names no `reason`, as a hand entry does; give a `reason` for
+goods you moved or made, and leave the mark out.
+
+The organization's total and the forecast's predicted spending read the cost
+ledger instead. `create_async` posts the new record's cost layer as spending,
+marked or not. `update_quantity_async` posts a raise as a correction, left
+out of what was spent, unless its history carries the mark.
+`post_movement_async` leaves the cost to you: post it with
+`core_api.valuation.record_receipt_async`, leaving `internal` at `False`.
+
 ---
 
 ## Contract legality (what a module may import)
@@ -259,6 +276,16 @@ moduleRegistry.register({
 ```
 Without `launcher` the module has no tile and is reachable only by its address. Modules are auto-discovered by Vite via `import.meta.glob`. No manual import in `App.tsx` is needed.
 
+**Page addresses the edge keeps for itself.** The production web server answers scanner probes with its own `404` before the application sees the request, so a page route of one of these shapes is never reachable there, although it works on the dev server:
+
+- any path under `/vendor/`, `/cgi-bin`, `/wordpress` or `/phpmyadmin` (`/phpmyadmin-export` too), at any depth;
+- a top-level `/wp`, `/wp/…` or `/wp-…` (`/wp-reports`);
+- a segment ending `.php`, `.asp`, `.aspx`, `.jsp` or `.cgi` (`/tools/export.php`, `/x.cgi/run`);
+- a path ending `.bak`, `.old`, `.orig`, `.save`, `.swp` or `~`;
+- a segment starting with a dot (`/.reports`), and `/security.txt`, which redirects to `/.well-known/security.txt`.
+
+The rules ignore case. They apply to the value in a route's variable segment too: `/my-feature/:sku` opened with `BOLT.OLD` is answered `404`. `/api/…` is not affected. `npm run check:edge-probes` (part of `make check-frontend`) reads the rules from `frontend/nginx.conf` and fails for a module present in the tree whose route matches one, or whose variable segment is neither an id nor given an example value in `TEXT_VALUES` (`frontend/scripts/check-edge-probes.mjs`); a module installed from outside the tree is not measured, so pick its addresses from outside these shapes.
+
 ### 3. Backend Module Definition: `define_module()` vs `BaseModule`
 
 Every backend module needs a `module.py` that exports a module object. There are **two ways** to create it:
@@ -378,6 +405,15 @@ module = define_module(
 
 > **Routers and services do NOT receive `ModuleContext`.** If an endpoint needs to emit events, use `core_api.events.emit_transactional_async(db, event, payload)` (it rides the request's transaction), or `core_api.notifications` for in-app triggers.
 
+### Endpoints without an account
+
+`define_module(public_router=...)`, or `register_public_routes()` on a
+`BaseModule`, mounts a router under `/public/<module>/`. No session stands in
+front of it: each endpoint finds its organization from the token it was given,
+filters by it, and answers "not found" where the module is off. The guide's
+["A page without an account"](docs/FRONTEND_MODULE_GUIDE.md#a-page-without-an-account)
+has both halves.
+
 ### How far the automatic tenant filter reaches
 
 `AsyncModuleScopedSession.execute()` injects `WHERE organization_id = …` into
@@ -484,7 +520,7 @@ The tables below list the methods a module reaches for most. They are not the wh
 
 ```python
 # Module settings are namespaced per module and written as a whole set of keys
-await core_api.settings.set_bulk_async(db, organization_id, "my_module", {"api_key": "k1", "timeout": 30})
+await core_api.settings.set_bulk_async(db, organization_id, "my_module", {"api_key": "k1", "timeout": 30}, user=current_user)
 timeout = await core_api.settings.get_async(db, organization_id, "my_module", "timeout")
 # A key the settings schema marks `format: secret` reads back masked;
 # the plaintext is for the module's own runtime use only
@@ -495,7 +531,7 @@ api_key = await core_api.settings.get_decrypted_async(db, organization_id, "my_m
 |---|---|---|
 | `get_async` | `async (db, org_id, module_name, key?, default?) → Any` | Read a module setting (or the whole dict if `key=None`); secret leaves come back masked |
 | `get_decrypted_async` | `async (db, org_id, module_name, key?, default?) → Any` | The same read with secret leaves decrypted |
-| `set_bulk_async` | `async (db, org_id, module_name, values: dict)` | Write settings — the keys given replace the stored ones (flush-only, caller commits) |
+| `set_bulk_async` | `async (db, org_id, module_name, values: dict, user: UserContextDTO \| None)` | Write settings — the keys given replace the stored ones (flush-only, caller commits); pass `user` when a signed-in person saves them so the audit log names them |
 | `get_schema_version_async` | `async (db, org_id, module_name) → int` | The settings shape version the stored data was written against |
 | `migrate_settings_async` | `async (db, module_name, migrate) → int` | Rewrite every organization's settings for a new shape (flush-only); `ModuleContext.migrate_settings` wraps it |
 | `encrypt_secret` | `(module_name, value) → str` | Encrypt a value the way settings store secrets (sync) |
@@ -584,6 +620,28 @@ and shows the certificates on the documents list.
 warehouse", walks it file by file. The test suite installs it the way a
 community module is installed and drives those contributions through the
 warehouse, so the example keeps working as long as those seams do.
+
+Production opens the same kind of door for a trade's own work. With
+`"requires": ["maker"]` a module reaches `app.modules.maker.maker_api` and gets:
+
+- two screen slots, `maker_recipe_extra` on the recipe page and
+  `maker_batch_extra` on the batch page;
+- the events `maker.batch_started`, `maker.portion_added` and
+  `maker.batch_finished`, carrying what went in, what came out and the loss;
+- its own fields on a recipe, a recipe line and a batch, kept under the module's
+  key of `meta_data` (`set_module_data_async`, `get_module_data_async`) and
+  returned by the REST reads;
+- label rules for its products, through `register_label_rules`: the order of the
+  ingredient list, statements added after it, ingredients left out;
+- `create_recipe_async` and `create_batch_async`, which make a recipe with its
+  lines and a batch sized from a base ingredient under the same checks as the
+  screens.
+
+Stock posting, costing and batch numbering stay production's: an add-on never
+posts stock itself. [`examples/cured_meats`](examples/cured_meats/README.md)
+uses all of them: curing salt per kilogram of meat kept on the recipe, a batch
+sized from the meat on the scale, a log on the batch and the statement a cured
+meat's label carries. The test suite installs it like a community module.
 
 ### Contribution Points
 
@@ -1166,7 +1224,7 @@ name invented here has nowhere to hide.
 <!-- module-reserved-names:start -->
 - core feature names: `announcements`, `api_keys`, `categories`, `core`, `items`, `locations`, `printing`, `purchase_orders`, `recipes`, `shopping_lists`, `stats`, `stock_takes`, `warehouse`, `webhooks`
 - virtual module names: `partners`
-- modules this repository ships: `api_keys`, `approvals`, `equipment`, `example_widgets`, `maker`, `mcp_server`, `nutrition`, `printing`, `purchase_orders`, `recipes`, `rentals`, `shopping_lists`, `stats`, `stock_takes`, `vision`, `warehouse`, `webhooks`
+- modules this repository ships: `api_keys`, `approvals`, `equipment`, `example_widgets`, `maker`, `mcp_server`, `nutrition`, `order_link`, `printing`, `purchase_orders`, `recipes`, `rentals`, `sales`, `shopping_lists`, `stats`, `stock_takes`, `vision`, `warehouse`, `webhooks`
 - core translation namespaces (a module's namespace is its own name, so a module here answers the core's own translation calls): `auth`, `categories`, `common`, `items`, `labels`, `locations`, `modules`, `onboarding`, `permissions`, `scan`
 - core frontend directories (directories the core keeps in the frontend source, under `frontend/src/` and under `frontend/src/modules/`): `__mocks__`, `announcements`, `components`, `config`, `contexts`, `hooks`, `i18n`, `inventory`, `launcher`, `lib`, `modules`, `onboarding`, `pages`, `partners`, `settings`, `shared`, `spaces`, `store`, `test`, `types`, `utils`
 <!-- module-reserved-names:end -->
@@ -1183,6 +1241,7 @@ name invented here has nowhere to hide.
 | `category` | `'core' \| 'business' \| 'analytics' \| 'integrations' \| 'system' \| 'other'` | `'other'` | Where the module sits in the store |
 | `optional_requires` | `list[str]` | `[]` | Modules this one integrates with but does not depend on; enabling is allowed without them and the store says so |
 | `is_reference` | `bool` | `False` | A worked example: registered and testable, but not offered in the store or switched on by default |
+| `not_released` | `bool` | `False` | The module ships in the code but is not part of a release yet: a production instance neither offers nor enables it — see [A module that is not released yet](#a-module-that-is-not-released-yet) |
 | `has_settings_schema` | `bool` | `False` | Declares that the module has per-organization settings (a `settings_schema`); a test keeps the two in step |
 | `homepage` | `str \| None` | `None` | Project page, carried from `module.yaml` at install time |
 | `capabilities` | `list[str]` | `[]` | Declared resources: `network`, `filesystem`, `process`, `database`. Not a security boundary (ADR-019) — it is shown to operators on the store card, so say what the module really touches |
@@ -1192,6 +1251,19 @@ name invented here has nowhere to hide.
 | `requires_api_key` | `bool` | `False` | Whether an API key is required to use the module |
 | `author` | `str \| None` | `None` | Author name |
 | `license` | `str \| None` | `None` | SPDX identifier |
+
+### A module that is not released yet
+
+A module built over several releases lands on `dev` step by step, and a release is cut from `dev` with whatever has landed. Mark the module `"not_released": true` in its `manifest.json` in the branch of its first step, and the release leaves it out without a branch kept apart from `dev`.
+
+What the field does depends on one setting, `ALLOW_UNRELEASED_MODULES`, whose default is off:
+
+- **Off (a production instance).** The module is absent from the module list. No path switches it on — the modules toggle, a product-profile switch, onboarding, focus mode, an always-on grant or the default of an organization that stored no choice — and its routes answer `403` as for any module that is off. An organization that already has it enabled finds it off and hidden; its stored data and its entry in `enabled_modules` stay as they were.
+- **On (a development or test stack).** The module behaves as one without the field, so it is built and tested, end-to-end specs included. `docker-compose.yml` and the CI workflow turn it on; the production compose does not set it, and `.env.example` documents it.
+
+Changes the module needs in the core (a new door, a warehouse rule) are ordinary core changes: they carry no mark and ship in the release that contains them.
+
+The module's **last step removes the field**, in its own branch, and moves the module's entries from *Not yet released* into *Added*, *Changed* or *Fixed* (see *Changelog* in `AGENTS.md`). Until then a release cut leaves those entries under `## Unreleased`, so the release notes name nothing the release does not offer.
 
 ### Icons
 

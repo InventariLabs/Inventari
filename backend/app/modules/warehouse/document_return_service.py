@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -8,7 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts.events import DocumentReturnedPayload
 from app.core.db_utils import acquire_advisory_lock
+from app.core.events import emit_transactional_safe
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.public_api import core_api
@@ -16,8 +17,10 @@ from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
 from ._line_reversals import reversible_quantities_async, reversible_quantity_async
+from ._types import ReturnedLine
 from .document_numbering_service import temporary_number
 from .document_query_service import get_document
+from .events import DocumentEvent
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
 logger = get_logger(__name__)
@@ -84,10 +87,26 @@ async def _record_the_goods_stand_in(
     return min(holding, key=lambda c: (c.quantity or Decimal('0'), str(c.id))).id
 
 
+async def _announce_return(
+    db: AsyncSession, org_id: UUID, return_doc: Document, original_id: UUID
+) -> None:
+    """Tell whoever keeps the original's order that goods are coming back."""
+    await emit_transactional_safe(
+        db,
+        DocumentEvent.RETURNED,
+        DocumentReturnedPayload(
+            organization_id=str(org_id),
+            document_id=str(return_doc.id),
+            document_type=return_doc.type,
+            original_document_id=str(original_id),
+        ),
+    )
+
+
 async def create_return(
     db: AsyncSession,
     original_id: UUID,
-    lines: list[dict[str, Any]],
+    lines: list[ReturnedLine],
     org_id: UUID,
     user_id: UUID,
     notes: str | None = None,
@@ -257,6 +276,7 @@ async def create_return(
         .scalars()
         .one()
     )
+    await _announce_return(db, org_id, return_doc, original.id)
     # The response is a read of the return, so it carries the same pointer
     # the read path attaches: the screens name the original from it, in the
     # reader's language.
@@ -390,6 +410,7 @@ async def keep_the_copy_a_return_async(
     )
     await db.flush()
     await keep_return_within_left_async(db, org_id, copy)
+    await _announce_return(db, org_id, copy, returned_id)
     # The answer is a read of the copy, so it carries the pointer a GET does.
     copy.return_of_id = returned_id  # type: ignore[attr-defined]
     copy.return_of_number = getattr(source, 'return_of_number', None)  # type: ignore[attr-defined]

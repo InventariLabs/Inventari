@@ -40,6 +40,8 @@ function kindLabel(t: TranslateFn, item: WorkItem): string {
       return t("warehouse:board.kind.approve");
     case "backorder":
       return t("warehouse:board.kind.backorder");
+    case "draft":
+      return t("warehouse:board.kind.draft");
     case "count":
       return t("warehouse:board.kind.count");
     case "replenish":
@@ -129,23 +131,23 @@ function Progress({ item }: { item: WorkItem }) {
 function Whose({ item }: { item: WorkItem }) {
   const { t } = useTranslation("warehouse");
   return (
-    <div className="flex items-center gap-2 text-xs text-on-secondary">
+    // Wraps, so a long name sends the number to the next line in one piece.
+    <div className="flex flex-wrap items-center gap-2 text-xs text-on-secondary">
       {item.assignee_name ? (
-        <>
+        <span className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[10px] font-medium text-on"
           >
             {initials(item.assignee_name)}
           </span>
-          <span className="truncate">{item.assignee_name}</span>
-        </>
+          <span className="min-w-0 break-words">{item.assignee_name}</span>
+        </span>
       ) : (
         <span>{t("board.people.none")}</span>
       )}
-      <span className="flex-1" />
       {item.number && item.kind !== "custom" && (
-        <span className="break-all text-on-muted">
+        <span className="ml-auto break-all text-on-muted">
           {workItemNumber(t, item)}
         </span>
       )}
@@ -161,7 +163,7 @@ function Where({ item }: { item: WorkItem }) {
       {item.place && (
         <span className="inline-flex min-w-0 items-center gap-1">
           <MapPin size={13} className="shrink-0 text-on-muted" />
-          <span className="truncate">{item.place}</span>
+          <span className="break-words">{item.place}</span>
         </span>
       )}
       {item.stage_holder_name && (
@@ -276,7 +278,7 @@ export function BoardCard({
   const verb = actionLabel(t, item);
   const done = item.state === "done";
   const isCustom = item.kind === "custom";
-  const assignable = canWrite && canAssign && !done;
+  const assignable = canWrite && canAssign && !done && item.kind !== "draft";
   const startsCount = item.kind === "count" && !item.action_href;
   const showAction = !done && !!verb && canAct(item, canWrite, writes);
   const opensRecord = showAction && !startsCount;

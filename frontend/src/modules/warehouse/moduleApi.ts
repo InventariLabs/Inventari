@@ -8,6 +8,7 @@
  */
 export { useProductSearch } from "./hooks/useProductSearch";
 export { DocumentStatusBadge } from "./components/DocumentStatusBadge";
+export { documentTitle } from "./lib/documentTitle";
 export {
   documentsProductsApi,
   type CatalogueSearchResult,

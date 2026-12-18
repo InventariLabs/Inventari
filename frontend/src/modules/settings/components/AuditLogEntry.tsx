@@ -12,13 +12,14 @@
  * `/settings/api-keys` already uses.
  */
 import type { TFunction } from "i18next";
-import { Copy } from "lucide-react";
+import { Copy, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { useHasPermission } from "@/hooks/useHasPermission";
+import { documentTitle } from "@/modules/warehouse/moduleApi";
 import { formatDateTime } from "@/utils/helpers";
 import type { AuditLogEntry } from "@/types/core";
 import type { BadgeProps } from "@/components/ui/Badge";
@@ -88,17 +89,53 @@ function codedTargetLabel(row: AuditLogEntry, t: TranslateFn): string | null {
 }
 
 /**
+ * The booking's borrower, for rows written before the target carried the
+ * borrower and the equipment together. A name the reader could have typed
+ * answers more than eight characters of the row's uuid.
+ */
+function rentalBookingTarget(snapshot: unknown): string | null {
+  if (typeof snapshot !== "object" || snapshot === null) return null;
+  const borrower = (snapshot as Record<string, unknown>).borrower_name;
+  return typeof borrower === "string" && borrower !== "" ? borrower : null;
+}
+
+/**
  * What the Target column says a row is about.
  *
  * A document is known by its number, so its entry names the number rather than
  * eight characters of a UUID: an auditor filtering for `IN/2026/009` reads the
  * number they filtered on.
  */
+/**
+ * The number of a document, or of what an approval is about, as a screen
+ * titles it: a draft is named by its kind, not by the identifier it carries
+ * until it is numbered.
+ */
+function numberedTargetLabel(
+  row: AuditLogEntry,
+  t: TranslateFn,
+): string | null {
+  const isDocument = row.target_type === "document";
+  const number = isDocument
+    ? snapshotIdentity(row.snapshot)
+    : approvedTargetNumber(row);
+  if (number === null) return null;
+  // An approval's entry names the record and not the document's type.
+  const type = isDocument ? row.snapshot?.type : null;
+  return documentTitle(t, {
+    number,
+    type: typeof type === "string" ? type : targetTypeLabel("document", t),
+  });
+}
+
 function targetLabel(row: AuditLogEntry, t: TranslateFn): string {
   return (
-    approvedTargetNumber(row) ??
+    numberedTargetLabel(row, t) ??
     codedTargetLabel(row, t) ??
     snapshotIdentity(row.snapshot) ??
+    (row.target_type === "rental_booking"
+      ? rentalBookingTarget(row.snapshot)
+      : null) ??
     shortUuid(row.target_id)
   );
 }
@@ -125,6 +162,13 @@ export function apiKeyActor(row: AuditLogEntry): string | null {
   return type === "api_key" && typeof prefix === "string" && prefix !== ""
     ? prefix
     : null;
+}
+
+/** What the key was called, on the entries that recorded it. */
+function apiKeyName(row: AuditLogEntry): string | null {
+  const actor = row.meta_data?.actor as Record<string, unknown> | undefined;
+  const name = actor?.key_name;
+  return typeof name === "string" && name !== "" ? name : null;
 }
 
 /**
@@ -172,13 +216,12 @@ function targetKindOf(row: AuditLogEntry): string {
   return isAsset ? "equipment_asset" : row.target_type;
 }
 
-export function targetTypeLabel(
-  targetType: string,
-  t: (key: string) => string,
-): string {
+export function targetTypeLabel(targetType: string, t: TranslateFn): string {
   const translated = t(`settings.audit.targetTypes.${targetType}`);
+  // A module that journals its records under its own name has no entry here:
+  // the module catalogue already calls it something, switched on or not.
   return translated === `settings.audit.targetTypes.${targetType}`
-    ? targetType
+    ? auditModuleName(t, targetType)
     : translated;
 }
 
@@ -282,16 +325,18 @@ export function AuditTarget({
  *
  * The reader sorting a leak from a habit needs both halves on the row — the
  * person who owns the credential and which credential it was — and the key's
- * prefix is the half that still answers after the key has been revoked and
- * left the list of keys. A cut-off by the circuit breaker is the third actor:
+ * name and prefix on the entry still answer after the key has been revoked
+ * and left the list of keys. A cut-off by the circuit breaker is the third actor:
  * nobody's account to name, and "Unknown user" read like the act of someone
  * whose account was since deleted — the breaker itself is the actor, and the
  * row says so.
  */
 export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
   const prefix = apiKeyActor(row);
+  const name = apiKeyName(row);
   const system = systemActor(row);
   const holder = holderActor(row);
+  const customerLink = customerLinkActor(row);
   return (
     <div className="text-xs">
       <div className="truncate" title={row.user_id ?? holder ?? undefined}>
@@ -299,11 +344,27 @@ export function AuditActor({ row, t }: { row: AuditLogEntry; t: TFunction }) {
           holder ??
           (system
             ? t("common:settings.audit.actor.system")
-            : t("common:settings.audit.unknownUser"))}
+            : customerLink
+              ? t("common:settings.audit.actor.customerLink")
+              : t("common:settings.audit.unknownUser"))}
       </div>
       {prefix && (
-        <div className="text-on-muted flex items-center gap-1">
-          <span>{t("common:settings.audit.actor.key")}</span>
+        <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
+          {name ? (
+            <>
+              {/* The icon stands for the word, to leave the line to the
+                  name. */}
+              <KeyRound size={11} className="shrink-0" aria-hidden="true" />
+              <span className="sr-only">
+                {t("common:settings.audit.actor.key")}
+              </span>
+              <span className="min-w-0 max-w-[10rem] truncate" title={name}>
+                {name}
+              </span>
+            </>
+          ) : (
+            <span>{t("common:settings.audit.actor.key")}</span>
+          )}
           <span>·</span>
           <span className="font-mono">{prefix}</span>
         </div>
@@ -328,6 +389,18 @@ function holderActor(row: AuditLogEntry): string | null {
 }
 
 /**
+ * Whether the customer acted through their order link from the public page.
+ * The entry has no user; `meta_data.actor` says where the action came from so
+ * the row does not read as an unknown account.
+ */
+function customerLinkActor(row: AuditLogEntry): boolean {
+  const actor = row.meta_data?.actor;
+  if (typeof actor !== "object" || actor === null) return false;
+  const { type } = actor as Record<string, unknown>;
+  return type === "customer_link";
+}
+
+/**
  * Whether the system, not a person, wrote this entry.
  *
  * New entries say so by the structured actor (`meta_data.actor.type`); the
@@ -348,6 +421,15 @@ function systemActor(row: AuditLogEntry): boolean {
 function stringMeta(row: AuditLogEntry, key: string): string | null {
   const value = row.meta_data?.[key];
   return typeof value === "string" && value !== "" ? value : null;
+}
+
+/**
+ * The caller's own words, when the write asked for a reason — a correction
+ * carries why the number changed beside the source that asked for it. The
+ * Detail column prints it, and the CSV export keeps it for the auditor.
+ */
+export function reasonTextOf(row: AuditLogEntry): string | null {
+  return stringMeta(row, "reason_text");
 }
 
 /**
@@ -431,6 +513,7 @@ export function AuditDetail({
 }) {
   const code = discrepancyCodeOf(row);
   const document = stringMeta(row, "document_number");
+  const reasonText = reasonTextOf(row);
   // A production run's reason is a code without a number; the run is named
   // beside it so two runs on one day do not read the same.
   const runNumber = stringMeta(row, "production_order_number");
@@ -453,6 +536,11 @@ export function AuditDetail({
         <span className="text-on-muted">
           {reasonLabel(row.reason, t)}
           {runNumber ? ` ${runNumber}` : ""}
+        </span>
+      )}
+      {reasonText && (
+        <span className="text-on-muted">
+          {t("common:settings.audit.fields.reason_text")}: {reasonText}
         </span>
       )}
       {document && <AuditDocumentReference row={row} t={t} />}
@@ -480,6 +568,7 @@ export function AuditDetail({
         !code &&
         !reactivated &&
         !document &&
+        !reasonText &&
         removedCollections.length === 0 && <>—</>}
     </div>
   );

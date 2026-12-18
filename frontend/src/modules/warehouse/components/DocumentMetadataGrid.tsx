@@ -4,9 +4,9 @@ import { ArrowUpRight } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
-import type { StorageLocationSummary } from "@/types";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
+import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import {
   documentApprover,
   documentConfirmation,
@@ -18,7 +18,6 @@ interface DocumentMetadataGridProps {
   partners: PartnerOption[];
   onPartnerSearch?: (query: string) => void;
   partnersLoading?: boolean;
-  storages: StorageLocationSummary[];
   notesEditValue: string | null;
   onNotesChange: (v: string) => void;
   onNotesBlur: (v: string) => void;
@@ -104,6 +103,34 @@ function offersPartnerPicker(doc: WarehouseDocument, isDraft: boolean) {
   );
 }
 
+/** A putaway rule can send a delivery elsewhere than the document asked: once
+ *  the receipt is booked, it names where the goods are. */
+function targetPlace(doc: WarehouseDocument): string | null | undefined {
+  const bookedReceipt =
+    doc.status === "COMPLETED" &&
+    (doc.type === "IN" || doc.type === "INTERNAL_IN");
+  const landed = new Set(
+    bookedReceipt
+      ? doc.lines.flatMap((line) =>
+          line.executed_location_id && line.executed_location_name
+            ? [line.executed_location_name]
+            : [],
+        )
+      : [],
+  );
+  return landed.size ? [...landed].join(", ") : doc.target_location_name;
+}
+
+/** An adjustment moves nothing to its place: it corrects what stands there. */
+function targetLabel(
+  doc: WarehouseDocument,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  return doc.type === "ADJUSTMENT"
+    ? t("warehouse:fields.location")
+    : t("warehouse:fields.targetLocation");
+}
+
 /** Who wrote the document down, falling back to the id for a record that
  * carries no name (the account was deleted, or predates the name lookup). */
 function creatorName(doc: WarehouseDocument): string {
@@ -136,6 +163,38 @@ function ReturnOfReference({
         {doc.return_of_number ?? doc.return_of_id}
         <ArrowUpRight size={13} />
       </Link>
+    </div>
+  );
+}
+
+/** The returns raised against this document, each a link to it. A draft
+ * return is listed too, under the name a draft goes by. */
+function ReturnsReference({
+  doc,
+  t,
+}: {
+  doc: WarehouseDocument;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  const returns = doc.returns ?? [];
+  if (returns.length === 0) return null;
+  return (
+    <div>
+      <p className="text-xs text-on-muted mb-0.5">
+        {t("warehouse:returns.listed")}
+      </p>
+      <div className="flex flex-wrap gap-x-3">
+        {returns.map((returned) => (
+          <Link
+            key={returned.id}
+            to={`/warehouse/documents/${returned.id}`}
+            className="inline-flex min-h-6 items-center gap-1 text-sm text-on-primary hover:underline"
+          >
+            {documentTitle(t, returned)}
+            <ArrowUpRight size={13} />
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
@@ -245,7 +304,6 @@ export function DocumentMetadataGrid({
   partners,
   onPartnerSearch,
   partnersLoading,
-  storages,
   notesEditValue,
   onNotesChange,
   onNotesBlur,
@@ -258,12 +316,7 @@ export function DocumentMetadataGrid({
     (doc.partner_snapshot?.name as string | undefined) ??
     partners.find((p) => p.id === doc.partner_id)?.name;
   const pickingPartner = offersPartnerPicker(doc, isDraft);
-  const sourceLocation = storages.find(
-    (s: StorageLocationSummary) => s.id === doc.source_location_id,
-  )?.name;
-  const targetLocation = storages.find(
-    (s: StorageLocationSummary) => s.id === doc.target_location_id,
-  )?.name;
+  const target = targetPlace(doc);
 
   // The form refused to save without a reason; a card that never showed it
   // asked the question and then hid the answer. Corrections name their
@@ -343,20 +396,20 @@ export function DocumentMetadataGrid({
             )}
           </div>
         )}
-        {sourceLocation && (
+        {doc.source_location_name && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:fields.sourceLocation")}
             </p>
-            <p className="text-on">{sourceLocation}</p>
+            <p className="text-on break-words">{doc.source_location_name}</p>
           </div>
         )}
-        {targetLocation && (
+        {target && (
           <div>
             <p className="text-xs text-on-muted mb-0.5">
-              {t("warehouse:fields.targetLocation")}
+              {targetLabel(doc, t)}
             </p>
-            <p className="text-on">{targetLocation}</p>
+            <p className="text-on break-words">{target}</p>
           </div>
         )}
         {workflowMoments(doc, t).map((moment) => (
@@ -413,7 +466,10 @@ export function DocumentMetadataGrid({
           <div>
             <p className="text-xs text-on-muted mb-0.5">
               {t("warehouse:backorder.createdBanner", {
-                number: doc.generated_backorder_number ?? "",
+                number: documentTitle(t, {
+                  number: doc.generated_backorder_number ?? "",
+                  type: doc.type,
+                }),
               })}
             </p>
             <Link
@@ -426,6 +482,7 @@ export function DocumentMetadataGrid({
           </div>
         )}
         <ReturnOfReference doc={doc} t={t} />
+        <ReturnsReference doc={doc} t={t} />
         <ReversedByReference doc={doc} t={t} />
         {reason && (
           <div>

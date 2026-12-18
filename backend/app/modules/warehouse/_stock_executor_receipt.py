@@ -17,7 +17,7 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.exceptions import ServiceRejectionError
-from app.core.module_sdk import PRICE_MAX, keeps_until
+from app.core.module_sdk import PRICE_MAX, PRICE_SCALE, keeps_until
 from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
@@ -73,11 +73,11 @@ async def _proposed_expiry_async(
     )
     if card is None or not card.shelf_life_days:
         return None
-    if lot_named and any(
-        lot.name == lot_named
-        for lot in await core_api.stock.list_lots_async(
-            db, doc.organization_id, template_id
+    if lot_named and (
+        await core_api.stock.get_lot_by_name_async(
+            db, doc.organization_id, template_id, lot_named
         )
+        is not None
     ):
         return None
     return keeps_until(
@@ -177,7 +177,7 @@ async def _open_received_row(
     template: Any,
     location_id: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
     named: Any = None,
     lot_id: UUID | None = None,
@@ -216,7 +216,7 @@ async def _open_received_row(
     organization = await core_api.organizations.get_async(db, doc.organization_id)
     price_currency = line.currency or doc.currency
     stated_price = (
-        quantise_or_none(unit_price)
+        quantise_or_none(unit_price, PRICE_SCALE)
         if organization is None or price_currency in (None, organization.currency)
         else None
     )
@@ -257,7 +257,7 @@ async def _the_number_the_delivery_lands_on(
     doc: Document,
     row: Any,
     executed_quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> tuple[Decimal, list[RecordPostDTO]]:
     """What the found record says once this delivery lands, as a record post.
 
@@ -285,7 +285,7 @@ async def _note_a_rule_the_delivery_ignored(
     planner: ReceiptLocationPlanner,
     decision: Any,
     receive_location: UUID,
-    history: dict[str, Any],
+    history: dict[str, str],
 ) -> None:
     """Landing somewhere the rule did not point is a decision, not a detail.
 
@@ -403,10 +403,8 @@ async def _hold_the_batch_back_async(
     journaled either way: the receipt still held that quantity back.
     """
     await _journal_the_hold_async(db, doc, line, user_id)
-    lots = await core_api.stock.list_lots_async(
-        db, doc.organization_id, line.product_template_id
-    )
-    if any(lot.id == lot_id and lot.status != 'active' for lot in lots):
+    lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
+    if lot is not None and lot.status != 'active':
         return
     await core_api.stock.set_lot_status_async(
         db,
@@ -428,7 +426,7 @@ async def _land_the_delivery_async(
     stock_template_id: UUID,
     receive_location: UUID,
     quantity: Decimal,
-    history: dict[str, Any],
+    history: dict[str, str],
     unit_price: Decimal | None,
 ) -> tuple[Any, UUID | None]:
     """Book one quantity onto one shelf: the record and the movement.
@@ -508,7 +506,7 @@ async def _refuse_a_cost_the_books_cannot_keep(
     larger unit, and so can a delivery cost spread over a very small quantity.
     Both the record's price and the cost layer are kept per stock unit.
     """
-    cost = quantise(unit_cost)
+    cost = quantise(unit_cost, PRICE_SCALE)
     if cost <= PRICE_MAX:
         return
     template = await core_api.product_templates.get_async(
@@ -527,6 +525,18 @@ async def _refuse_a_cost_the_books_cannot_keep(
     )
 
 
+def _receipt_history(doc: Document, *, returned: bool) -> dict[str, str]:
+    """What the history of a record says about a line received onto it.
+
+    A customer's return arrives on a receipt and buys nothing, so its rows are
+    marked for the reports of what was spent.
+    """
+    history = _base_history(doc)
+    if returned:
+        history['returned'] = 'true'
+    return history
+
+
 async def _receive_item(
     db: AsyncSession,
     doc: Document,
@@ -535,6 +545,7 @@ async def _receive_item(
     surcharge: Decimal = Decimal('0'),
     *,
     planner: ReceiptLocationPlanner,
+    returned: bool,
     unit_confirmed_over_template: bool = False,
 ) -> None:
     """Land one received line: one record, one movement, one shelf.
@@ -549,7 +560,7 @@ async def _receive_item(
     for them.
     """
     executed_quantity = _executed_quantity(line)
-    history = _base_history(doc)
+    history = _receipt_history(doc, returned=returned)
 
     named = (
         await _get_item_or_raise(db, doc.organization_id, line.item_id, lock=True)
@@ -674,7 +685,7 @@ async def _receive_item(
                 history=history,
                 unit_price=unit_price,
             )
-        held_history = _base_history(doc)
+        held_history = _receipt_history(doc, returned=returned)
         held_history['held_back'] = 'true'
         await _land_the_delivery_async(
             db,
@@ -729,6 +740,7 @@ async def _receive_item(
         executed_quantity,
         unit_price,
         extra_unit_cost,
+        returned=returned,
     )
 
 
@@ -740,6 +752,8 @@ async def _record_receipt_valuation(
     stock_quantity: Decimal,
     unit_cost: Decimal | None,
     extra_unit_cost: Decimal,
+    *,
+    returned: bool,
 ) -> None:
     """Post the receipt layer, in the unit the stock is kept in.
 
@@ -782,4 +796,7 @@ async def _record_receipt_valuation(
         # delivery names no such line and is worth what the supplier asked.
         reverses_line_id=line.corrects_line_id,
         extra_unit_cost=extra_unit_cost,
+        # Nothing on a return was spent, a line that reverses no outflow
+        # (one added by hand) included.
+        internal=returned,
     )

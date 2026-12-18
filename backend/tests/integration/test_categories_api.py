@@ -254,17 +254,13 @@ class TestCategoriesCreate:
             json={'name': test_category.name},
         )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.status_code == status.HTTP_409_CONFLICT
         assert 'already exists' in response.json()['detail']['message']
 
     def test_a_refused_duplicate_carries_one_code_in_every_language(
         self, client, auth_headers, test_category
     ):
-        """A client branches on ``code``; only ``message`` follows the language.
-
-        The router catches the service's refusal itself, and wrapping its text
-        in a bare ``ValidationException`` answered ``VALIDATION_ERROR`` for it.
-        """
+        """A client branches on ``code``; only ``message`` follows the language."""
         details = {}
         for lang in ('en', 'pl'):
             response = client.post(
@@ -272,7 +268,7 @@ class TestCategoriesCreate:
                 headers={**auth_headers, 'Accept-Language': lang},
                 json={'name': test_category.name},
             )
-            assert response.status_code == status.HTTP_400_BAD_REQUEST
+            assert response.status_code == status.HTTP_409_CONFLICT
             details[lang] = response.json()['detail']
 
         assert details['en']['code'] == details['pl']['code'] == 'CATEGORY_NAME_TAKEN'

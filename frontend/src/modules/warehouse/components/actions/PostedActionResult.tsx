@@ -8,9 +8,12 @@ import { Card } from "@/components/ui/Card";
 import { extractApiError } from "@/lib/errors";
 import { useUndoDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf";
+import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   undoLabelKey,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
@@ -31,8 +34,14 @@ interface PostedActionResultProps {
   extraActions?: ReactNode;
   /** The receiving area the goods stand in, when they wait there for putaway. */
   waitingIn?: string | null;
+  /** A tap on the document's number, besides following the link: a sheet
+   * that covers that very document closes, so the page under it is what
+   * shows. */
+  onDocumentLinkClick?: () => void;
   /** Start the same action again on an empty screen. */
   onAnother: () => void;
+  /** The role the screen knows the document's partner by, when it does. */
+  partnerRole?: PartnerRole | null;
 }
 
 /** The headline: what moved, that it waits for an approval, or that it was undone. */
@@ -64,6 +73,30 @@ function headline(
   }
 }
 
+/** How much of a receipt was set aside in quarantine rather than stocked. */
+function heldShare(
+  lines: WarehouseDocument["lines"] | undefined,
+): "all" | "part" | null {
+  if (!holdsGoodsBack(lines)) return null;
+  const all = (lines ?? []).every(
+    (line) => Number(line.held_quantity ?? 0) >= Number(line.done_quantity),
+  );
+  return all ? "all" : "part";
+}
+
+/** The sentence about a receipt: where its goods are now. */
+function receiptOutcome(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  waitingIn: string | null,
+  held: "all" | "part" | null,
+): string {
+  if (held === "all") return t("posted.receive.bodyHeldAll");
+  const stocked = waitingIn
+    ? t("posted.receive.bodyWaiting", { location: waitingIn })
+    : t("posted.receive.body");
+  return held ? `${stocked} ${t("posted.receive.heldPart")}` : stocked;
+}
+
 /** What happened to the stock, in a sentence that names the document. */
 function outcome(
   t: (key: string, options?: Record<string, unknown>) => string,
@@ -71,14 +104,13 @@ function outcome(
   pending: boolean,
   undone: boolean,
   waitingIn: string | null,
+  held: "all" | "part" | null,
 ): string {
   if (pending) return t("posted.pendingBody");
   if (undone) return t("posted.undoneBody");
   switch (action) {
     case "receive":
-      return waitingIn
-        ? t("posted.receive.bodyWaiting", { location: waitingIn })
-        : t("posted.receive.body");
+      return receiptOutcome(t, waitingIn, held);
     case "issue":
       return t("posted.issue.body");
     case "writeOff":
@@ -132,7 +164,9 @@ export function PostedActionResult({
   details,
   extraActions,
   waitingIn = null,
+  onDocumentLinkClick,
   onAnother,
+  partnerRole,
 }: PostedActionResultProps) {
   const { t } = useTranslation(["warehouse", "common"]);
   const backToStart = useBackToScreen("/warehouse/todo");
@@ -149,7 +183,7 @@ export function PostedActionResult({
   const undoable =
     !pending && !reversal && UNDOABLE_DOCUMENT_TYPES.has(document.type);
   const heldBack = undoable && holdsGoodsBack(document.lines);
-  const canUndo = undoable && !heldBack;
+  const canUndo = undoable && !heldBack && !postedNothing(document.lines);
   // Once the reversal is posted the heading and the sentence under it tell
   // the undo: "Issued 1 line — the goods have left stock" above "Undone"
   // said two opposite things. An undo waiting for approval has moved
@@ -158,6 +192,7 @@ export function PostedActionResult({
   const number = (
     <Link
       to={`/warehouse/documents/${document.id}`}
+      onClick={onDocumentLinkClick}
       className="font-semibold text-on-primary hover:underline"
     >
       {document.number}
@@ -200,7 +235,14 @@ export function PostedActionResult({
             {headline(t, action, pending, count, undone)}
           </h2>
           <p className="text-sm text-on-secondary">
-            {outcome(t, action, pending, undone, waitingIn)}{" "}
+            {outcome(
+              t,
+              action,
+              pending,
+              undone,
+              waitingIn,
+              heldShare(document.lines),
+            )}{" "}
             {t("posted.documentIs")} {number}.
           </p>
           {/* The reversal owns the story once it exists: a sentence about the
@@ -210,6 +252,8 @@ export function PostedActionResult({
           )}
         </div>
       </div>
+
+      <DocumentPartnerTaxIdWarning document={document} role={partnerRole} />
 
       {reversal && (
         <p

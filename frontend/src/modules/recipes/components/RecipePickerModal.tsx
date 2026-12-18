@@ -119,7 +119,7 @@ export function RecipePickerModal({
           // wherever this one was scrolled to.
           if (panelsRef.current) panelsRef.current.scrollTop = 0;
         }}
-        className="flex-1 flex flex-col overflow-hidden"
+        className="min-w-0 flex-1 flex flex-col overflow-hidden"
       >
         <TabsList className="mx-4 mt-3 shrink-0">
           <TabsTrigger value="suggested">
@@ -132,8 +132,8 @@ export function RecipePickerModal({
             as tall as the taller list (up to the viewport) on either tab,
             instead of jumping as the tabs swap. */}
         <div ref={panelsRef} className="flex-1 overflow-y-auto">
-          <TabsPanels>
-            <TabsContent value="suggested" stacked className="mt-0 p-4">
+          <TabsPanels className="min-w-0">
+            <TabsContent value="suggested" stacked className="mt-0 min-w-0 p-4">
               <SuggestedRecipes
                 suggestions={suggestions}
                 isLoading={loadingSuggestions}
@@ -150,7 +150,7 @@ export function RecipePickerModal({
               />
             </TabsContent>
 
-            <TabsContent value="all" stacked className="mt-0 p-4">
+            <TabsContent value="all" stacked className="mt-0 min-w-0 p-4">
               {/* The column lives in its own box: a stacked panel is `block`
                   while hidden and the panel's own layout would differ between
                   the two states, which is exactly the jump this removes. */}
@@ -168,36 +168,39 @@ export function RecipePickerModal({
                     onRetry={() => refetchRecipes()}
                   />
                 ) : allRecipes.length === 0 ? (
-                  <EmptyState
-                    variant="compact"
-                    icon={ChefHat}
-                    title={
-                      search ? t("empty.no_results") : t("empty.no_recipes")
-                    }
-                    description={
-                      search
-                        ? t("empty.no_results_desc")
-                        : t("empty.no_recipes_desc")
-                    }
-                    primaryAction={
-                      <div className="flex items-center gap-2">
-                        <Button variant="ghost" size="sm" onClick={onClose}>
-                          {t("common:actions.cancel")}
+                  <div>
+                    <EmptyState
+                      variant="compact"
+                      icon={ChefHat}
+                      title={
+                        search ? t("empty.no_results") : t("empty.no_recipes")
+                      }
+                      description={
+                        search
+                          ? t("empty.no_results_desc")
+                          : t("empty.no_recipes_desc")
+                      }
+                    />
+                    {/* Below the message, never in its row: at 390 the two
+                        buttons squeezed the empty state into a column of two
+                        words each. */}
+                    <div className="mt-3 flex items-center justify-center gap-2">
+                      <Button variant="ghost" size="sm" onClick={onClose}>
+                        {t("common:actions.cancel")}
+                      </Button>
+                      {!search && canWrite && (
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            onClose();
+                            navigate("/recipes?new=1");
+                          }}
+                        >
+                          {t("actions.new_recipe")}
                         </Button>
-                        {!search && canWrite && (
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              onClose();
-                              navigate("/recipes?new=1");
-                            }}
-                          >
-                            {t("actions.new_recipe")}
-                          </Button>
-                        )}
-                      </div>
-                    }
-                  />
+                      )}
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex flex-col gap-2">
                     {allRecipes.map((recipe) => (
@@ -207,7 +210,7 @@ export function RecipePickerModal({
                         variant="outline"
                         size="row"
                         onClick={() => handleRecipeSelect(recipe)}
-                        className="hover:border-accent hover:bg-accent/5 transition-colors"
+                        className="min-w-0 max-w-full hover:border-accent hover:bg-accent/5 transition-colors"
                       >
                         {recipe.image_url ? (
                           <img
@@ -217,10 +220,12 @@ export function RecipePickerModal({
                             className="w-10 h-10 rounded object-cover flex-shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded bg-surface-inset flex-shrink-0" />
+                          <div className="w-10 h-10 rounded bg-surface-inset flex-shrink-0 flex items-center justify-center">
+                            <ChefHat size={16} className="text-on-muted" />
+                          </div>
                         )}
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">
+                          <p className="row-name text-sm font-medium">
                             {recipe.name}
                           </p>
                           {recipe.ingredients_total > 0 && (

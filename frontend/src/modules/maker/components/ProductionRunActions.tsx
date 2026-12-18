@@ -6,6 +6,7 @@ import { CancelRunButton } from "@/modules/maker/components/CancelRunButton";
 import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
 import { ProductionStatusBadge } from "@/modules/maker/components/ProductionStatusBadge";
 import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
+import { GoodBatchActions } from "@/modules/maker/components/GoodBatchActions";
 import { StartRunAction } from "@/modules/maker/components/StartRunAction";
 import type {
   ProductionOrder,
@@ -81,7 +82,7 @@ export function ProductionRunActions({
             leftIcon={<CheckCircle2 size={16} />}
             data-testid="maker-detail-complete-button"
           >
-            {t("detail.complete", { defaultValue: "Complete run" })}
+            {t("detail.complete", { defaultValue: "Finish batch" })}
           </Button>
         </>
       )}
@@ -89,6 +90,9 @@ export function ProductionRunActions({
         <FinishRunAction order={order} />
       )}
       <ReverseRunAction order={order} />
+      {order.status === "COMPLETED" && canWrite && (
+        <GoodBatchActions order={order} />
+      )}
       {canWrite && (
         <Button
           variant="outline"

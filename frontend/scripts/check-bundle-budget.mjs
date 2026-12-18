@@ -6,14 +6,23 @@
  * ~389 KiB gzip of translations alone and grew linearly with the number of
  * modules, and nothing in the build failed when it did. This script reads
  * `dist/` the way a browser does — index.html, then the closure of its
- * static imports — and fails the build when the two paid paths outgrow
- * their budgets:
+ * static imports — and fails the build when the paid paths outgrow their
+ * budgets:
  *
- *   initial      — what a signed-out visitor downloads before anything
- *                  renders: index.html plus the closure of the entry chunk.
- *   appFirstPaint — the same plus the App tree's closure and the heaviest
- *                  single language file, which i18next preloads before the
- *                  first render. This is the signed-in reader's price.
+ *   initial      — index.html plus the closure of the entry chunk.
+ *   signIn       — what a page reached without an account downloads before it
+ *                  renders, short of the page's own chunk: initial, the App
+ *                  tree's closure and the reader's core translations.
+ *   appFirstPaint — the signed-in start: signIn plus, in the reader's
+ *                  language, the catalog of each module the measured
+ *                  organization has on (`modules` in phone-budget.json). No
+ *                  other module's catalog is downloaded, so none is priced;
+ *                  the report adds what every module on would cost.
+ *
+ * A reader pays for one language, their own. English is the fallback and is
+ * fetched only when a key misses, so a non-English reader does not pay for
+ * it; the report prints both readers' figures, and a budget covers the
+ * heavier one.
  *
  * Chunk sizes drift a few KiB between builds; the budgets sit one step
  * above the measured values so ordinary churn stays green and a regression
@@ -786,6 +795,19 @@ const dist = join(root, "dist");
  * theirs (app first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of
  * 440, start 705.2 of 710, history 676.5 of 680, initial 196.4 of 245).
  *
+ * Re-measured 2026-11-29 on the branch that refuses an edit of a product or a
+ * document made on a copy somebody has saved over: with the development line's
+ * sources at 117693ba45 the tree measures products at 684.9 KiB gz, the branch
+ * 685.5. The branch's own code is the difference — the version header the items
+ * client sends, which the App chunk holds (58.4 to 58.7, a shared dialog also
+ * cut into a chunk of its own there), the notice with its Refresh button and
+ * its sentences in six languages, and the edit form's use of it. No outside
+ * library walked into the startup path. The products phone budget moves a step
+ * of five, to 690; the others stand under theirs (app first paint 419.5 of
+ * 420, login 424.5 of 425, launcher 439.4 of 440, start 705.5 of 710, receive
+ * 497.8 of 500, issue 651.6 of 655, history 676.7 of 680, initial 196.4 of
+ * 245).
+ *
  * Re-measured 2026-11-29 on the branch that lets a product card say how long
  * its goods keep: with the development line's sources at ee7226be82 the tree
  * measures products at 684.9 KiB gz, and the branch takes it to 686.0. The
@@ -800,10 +822,445 @@ const dist = join(root, "dist");
  * 424.6 of 425, launcher 439.6 of 440, start 705.5 of 710, receive 504.3 of
  * 505, issue 658.2 of 660, history 676.7 of 680, products 686.5 of 690 and
  * initial 196.4 of 245.
+ *
+ * Both of the two above together, merged with the development line at
+ * 91bd818240, measure app first paint 412.7 of 420, login 417.6 of 425,
+ * launcher 432.6 of 440, start 701.7 of 710, receive 500.1 of 505, issue
+ * 653.6 of 660, history 672.3 of 680, products 682.3 of 690 and initial
+ * 196.4 of 245. No budget moves.
+ *
+ * Re-measured 2026-12-04 with the rentals module's kits, borrower history,
+ * reminders and printable sheets merged with the development line: the
+ * module's copy in six languages reaches the language chunk every first paint
+ * loads, and the screens measure app first paint 417.0 of 420, login 422.0 of
+ * 425, launcher 436.9 of 440, start 705.9 of 710, receive 504.1 of 505, issue
+ * 657.6 of 660, history 676.7 of 680, products 688.1 of 690 and initial 197.5
+ * of 245. Every budget holds as the development line leaves it, so none moves.
+ *
+ * Re-measured 2026-12-05 on the branch where a closed run says its unpriced
+ * cost stays unknown: the tree with the branch's maker language files set back
+ * to the development line measures the receive screen at 504.6 KiB gz against
+ * its 505, and the new sentences in six languages take it to 505.0. It is copy,
+ * not an import: the Polish catalogue in the language chunk every first paint
+ * loads grows from 168.6 to 169.0. That phone budget moves a step of five, to
+ * 510; the other screens stand under theirs (app first paint 417.9 of 420,
+ * login 422.8 of 425, launcher 437.8 of 440, start 706.8 of 710, issue 658.5
+ * of 660, history 677.6 of 680, products 689.0 of 690, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-06 on the branch that keeps a tapped onboarding row
+ * under the thumb: the development line alone measures the products screen at
+ * 689.9 KiB gz against its 690, and the branch's class on the root — set while
+ * the shell is mounted, so the first-day setup no longer inherits the fixed
+ * bar's scroll padding — takes it to 690.0, over by a byte. It is a 0.06 KiB
+ * effect in the App chunk every screen pays, not an import that walked in.
+ * That phone budget moves a step of five, to 695; the other screens stand
+ * under theirs (app first paint 418.8 of 420, login 423.8 of 425, launcher
+ * 438.7 of 440, start 707.9 of 710, receive 506.4 of 510, issue 659.5 of 660,
+ * history 678.7 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that lets an opened package's remainder
+ * (0.8 pcs) stand in a document's quantity field: the development line alone
+ * at ff204e6518 measures products at 690.0 KiB gz, its whole budget, and the
+ * branch takes it to 690.1. It is the branch's own code, not an import: the
+ * shared quantity field's opt-in and the lines that pass it, which add 0.1 to
+ * app first paint (418.7 to 418.8) and to every screen with it. The products
+ * phone budget moves a step of five, to 695; the others stand under theirs
+ * (app first paint 418.8 of 420, login 423.8 of 425, launcher 438.7 of 440,
+ * start 708.0 of 710, receive 506.4 of 510, issue 659.7 of 660, history 678.8
+ * of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that makes four product screens stop
+ * saying something false: the branch's copy in six languages — what emptied a
+ * record and how its movements are read, the stock card's two figures and the
+ * replenish reasons — takes the products screen from 689.0 to 690.1 KiB gz.
+ * It is copy, not an import. That phone budget moves a step of five, to 695;
+ * the other screens stand under theirs (app first paint 418.8 of 420, login
+ * 423.8 of 425, launcher 438.7 of 440, start 707.9 of 710, receive 506.4 of
+ * 510, issue 659.6 of 660, history 678.7 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 with that branch and the opened-remainder branch
+ * merged: each stands under the issue budget alone (659.6 and 659.7 of 660),
+ * and together they measure the issue screen at 660.1 KiB gz. Neither import
+ * walked in: the one adds its copy in six languages to the language chunk
+ * every first paint loads, the other its quantity field's opt-in to the App
+ * chunk. The issue phone budget moves a step of five, to 665; the others
+ * stand under theirs (app first paint 419.2 of 420, login 424.2 of 425,
+ * launcher 439.1 of 440, start 708.4 of 710, receive 506.8 of 510, history
+ * 679.2 of 680, products 537.7 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that puts the rentals screens on the
+ * theme and the shared empty states: the development line alone at b88ba30a3c
+ * measures the issue screen at 660.0 KiB gz, its whole budget, and the branch
+ * takes it to 660.3. Nothing walked into the issue screen: module strings
+ * ship in the per-language file every first paint loads, and the empty
+ * states' hints and the repair wording add 0.28 KiB gz of the Polish file;
+ * every lucide icon sits in the vendor chunk first paint loads, and the five
+ * empty-state icons add 0.06. The issue phone budget moves a step of five, to
+ * 665; the others stand under theirs (app first paint 419.5 of 420, login
+ * 424.5 of 425, launcher 439.4 of 440, start 708.7 of 710, receive 507.1 of
+ * 510, history 679.5 of 680, products 538.0 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that says what is true on sign-in,
+ * registration and the register: the development line records the issue screen
+ * at 659.5 KiB gz against its 660, and the branch's copy in six languages — the
+ * registration failure and invitation reasons, the password rules, the
+ * register's mixed-type note, the Polish catalogue in the language chunk every
+ * first paint loads — takes the merged tree to 660.2. It is copy, not an
+ * import: the App chunk stays at 51.4 over initial. The 665 those merges
+ * already set holds, so none moves; the other screens stand under theirs (app
+ * first paint 419.4 of 420, login 424.4 of 425, launcher 439.3 of 440, start
+ * 708.5 of 710, receive 507.0 of 510, history 679.3 of 680, products 537.9 of
+ * 695, initial 197.6 of 245).
+ *
+ * Re-measured 2026-12-07 on the merge of the statistics-and-registers totals
+ * with the development line: the line alone measures app first paint 420.0 KiB
+ * gz, a hair under its 420, and the branch alone had measured under it too;
+ * together they print the same 420.0 but cross it. Nothing walked into the startup path:
+ * the branch adds two sentences in six languages (the stock-on-a-day page's
+ * and the statistics health card's "includes production in progress" lines) to
+ * the language chunk every first paint loads, 170.8 KiB gz of the Polish file,
+ * and the App chunk stays at 51.5 over initial. App first paint moves one
+ * step, 420 to 425; the other screens stand under theirs (login 425.0 of 425,
+ * launcher 439.9 of 440, start 709.2 of 710, receive 507.6 of 510, issue 660.9
+ * of 665, history 680.0 of 680, products 538.6 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that closes the December equipment
+ * findings, merged with the opened-package remainder: the issue screen
+ * measures 660.3 KiB gz against its 660, 0.6 above the 659.7 the development
+ * line reports. What the branch adds there is the shared error state's
+ * heading, the way back and the reason the server gave, in six languages —
+ * copy in the language chunk every first paint loads, plus a few lines in the
+ * App chunk. No import walked in: app first paint moves from 419.2 to 419.3.
+ * That phone budget moves a step of five, to 665; the other screens stand
+ * under theirs (app first paint 419.3 of 420, login 424.3 of 425, launcher
+ * 439.2 of 440, start 708.6 of 710, receive 507.0 of 510, history 679.4 of
+ * 680, products 538.0 of 695, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that fixes the small recipe and
+ * meal-plan findings: the copy the branch adds to the six language files — the
+ * copy suffix, the tag delete name, the picking hint that names its
+ * ingredient, the shopping panel's empty hint and the "No recipes yet" pair —
+ * travels in the per-language chunk every screen loads. The issue screen,
+ * which stood at 659.7 against its 660, now measures 660.1. It is copy, not an
+ * import that walked into the screen. The issue phone budget moves a step of
+ * five, to 665; the others stand under theirs (app first paint 419.2 of 420,
+ * login 424.2 of 425, launcher 439.1 of 440, start 708.4 of 710, receive 506.8
+ * of 510, issue 660.1 of 665, history 679.2 of 680, initial 197.5 of 245).
+ *
+ * Re-measured 2026-12-07 on the merge of the equipment December findings with
+ * the small recipe and meal-plan findings: each branch fits under every phone
+ * budget alone (login 424.3 and 424.2 of 425, launcher 439.2 and 439.1 of 440,
+ * history 679.4 and 679.2 of 680), together their copy adds up in the
+ * per-language chunk every screen loads and the three cross: login 425.2,
+ * launcher 440.1, history 680.3. Nothing walked into a screen; app first paint
+ * is 420.2 of 425. Those three phone budgets move a step of five, to 430, 445
+ * and 685; the others stand under theirs (start 709.4 of 710, receive 507.9 of
+ * 510, issue 661.1 of 665, products 538.8 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-07 on the branch that reads a gram or millilitre price
+ * per kilogram or litre: the start screen carries the quarantine write-off's
+ * document sheet, and with it the shared line editor. That editor's price
+ * field now reads and takes a per-kilogram figure (the UnitPrice component
+ * and the unit catalogue it reads), so the start screen measures 710.8 KiB gz
+ * against its 710. It is the feature's own entry, not a module that walked
+ * into the startup path. The start phone budget moves a step of five, to 715;
+ * the others stand under theirs (app first paint 420.2 of 425, login 425.2 of
+ * 430, launcher 440.1 of 445, receive 509.2 of 510, issue 662.4 of 665,
+ * history 681.6 of 685, products 540.3 of 695, initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-08 on the branch that lets the new booking sheet create
+ * the partner it lacks: the four new rental strings — the create line, the
+ * search placeholder, the empty list and the permission note — travel in the
+ * per-language chunk every screen loads, in six languages, and take the
+ * Polish file from 171.6 to 171.7 KiB gz. The receive screen, which stood at
+ * 509.9 against its 510, now measures 510.0. It is copy, not an import that
+ * walked into the screen. The receive phone budget moves a step of five, to
+ * 515; the others stand under theirs (app first paint 421.0 of 425, login
+ * 426.0 of 430, launcher 440.9 of 445, start 711.7 of 715, receive 510.0 of
+ * 515, issue 663.3 of 665, history 682.5 of 685, products 541.4 of 695,
+ * initial 197.7 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that fetches English only when a key
+ * misses and loads the camera reader with the camera: a Polish reader's app
+ * first paint is 421.4 KiB gz and an English reader's 397.7, where the Polish
+ * reader stood at 569.5 with the English fallback behind it and the English
+ * reader at 397.6. What moved is what a reader downloads before the first
+ * screen, not new code: the Polish file stays at 171.9 and English at 148.2,
+ * and only one of them is fetched now. The camera reader's two chunks (104.6
+ * and 45.6) leave the screens that draw a scan button but only load it when
+ * a camera opens: start measures 563.0, issue 514.6 and history 533.7, down
+ * from 712.0, 663.6 and 682.8. Those three phone budgets move down a step of
+ * five, to 565, 520 and 535; the others stand as they were (login 426.4 of
+ * 430, launcher 441.3 of 445, receive 510.4 of 515, products 541.8 of 695,
+ * initial 197.8 of 245).
+ *
+ * Re-measured 2026-12-10 on the branch that loads each module's translations
+ * apart from the core's. One language was one chunk, 172 KiB gz in Polish, and
+ * a sign-in page waited for all of it; now it fetches the core's 51 and the
+ * signed-in app fetches the core's and every module's catalog. Before, on the
+ * same tree: initial 197.9, app first paint 421.6, login 426.6, launcher
+ * 441.5, start 563.2, receive 510.6, issue 514.8, history 534.0, products
+ * 542.5. After: initial 198.9 (the entry names 126 more files), sign-in 301.8,
+ * app first paint 423.4 (files compressed apart share less), login 306.8,
+ * launcher 443.3, start 565.0, receive 512.4, issue 516.6, history 535.8,
+ * products 544.3. The sign-in budget is new, 305; the login phone budget moves
+ * down to 310; start and history, which stood within 2 KiB of theirs, move a
+ * step of five, to 570 and 540.
+ *
+ * Re-measured 2026-12-11 on the merge of the one data table and list-state
+ * hook with the line that receives a line in several lots: each fits under
+ * the receive budget alone (the line 514.1 of 515, the branch 513.6 on its
+ * own base), but together they measure 515.1. The branch adds Table, Th,
+ * TableOrCards and useFilteredList to the module SDK, which the receive
+ * screen loads for useLocationOffer; that chunk grows from 13.4 to 14.8 KiB
+ * gz. It is the task's own public API, not a module that walked in. The
+ * receive phone budget moves a step of five, to 520; the other screens stand
+ * under theirs (app first paint 423.8 of 425, login 306.9 of 310, launcher
+ * 443.7 of 445, start 566.5 of 570, issue 518.1 of 520, history 537.3 of 540,
+ * products 544.5 of 695, initial 198.9 of 245).
+ *
+ * Re-measured 2026-12-11 on the development line that loads each module's
+ * translations apart from the core's and splits a receipt line into lots: the
+ * seven core screens measure login 3520 ms / 300.9 KiB on the wire, launcher
+ * 6057 / 522.5, start 5547 / 584.9, receive 6552 / 539.9, issue 7070 / 543.0,
+ * history 5556 / 562.4 and products 5569 / 572.9 (medians of three on a host
+ * at load 16.7 on 24 cores). The build measures login 307.0, launcher 443.7,
+ * start 565.5, receive 514.1, issue 517.1, history 536.3 and products 544.8
+ * KiB gz, against app first paint 423.8.
+ *
+ * The products screen measured 498.2 KiB gz when it was last weighed at
+ * v0.11.0, and the 46.6 it gained since is 33.7 of translated copy in the
+ * per-language files every signed-in first paint loads (139.4 to 173.1), 4.8
+ * of shared code (initial plus the App chunk, 245.9 to 250.7) and 8.2 of the
+ * screen's own code. Of the 195 its ceiling gained since that release, 155 was
+ * added for the barcode camera: 500 to 610 for the first decoder, 107 KiB gz,
+ * and 640 to 685 for the second, 45.1 KiB. The camera reader loads only when a
+ * camera opens, so the list's first load fell from about 690 to 538, but the
+ * ceiling kept that room; 145 of it comes back, from 695 to 550 — a step of
+ * five above the 544.8 build. The eager English fallback never entered a screen
+ * budget, so it is not the source of this room.
+ *
+ * Re-measured 2026-12-11 on the merge of the Polish plural forms with the
+ * development line: the line alone measures app first paint 424.961 of 425,
+ * 0.039 KiB of headroom, and the forms the key check now demands — ten unit
+ * names in the core catalogue and `results_other` in the recipes one — add
+ * 0.075 KiB gz of the Polish file the first paint loads. The merge measures
+ * 425.036. Ordinary builds drift by tenths, so a ceiling with no room
+ * left fails its next copy change; app first paint moves one step, 425 to
+ * 430. The phone screens stand under theirs (login 307.7, launcher 444.9,
+ * start 567.9, receive 516.5, issue 519.6, history 538.7, products 545.8).
+ *
+ * Re-measured 2026-12-11 on the merge of those plural forms with the branch
+ * that keeps the purchase price where a location tracks it: the forms leave
+ * the launcher at 444.9 of 445, and the branch's longer description of the
+ * "Show inventory value" switch — one sentence more, in six languages, in
+ * the stats catalogue every signed-in screen loads — takes it to 445.0. It
+ * is copy, not an import that walked into the screen. The launcher phone
+ * budget moves a step of five, to 450, beside a fresh measurement (launcher
+ * 6012 ms, 524.6 KiB on the wire); the others stand under theirs (app first
+ * paint 425.1 of 430, login 307.7 of 310, start 568.0 of 570, receive 516.6
+ * of 520, issue 519.7 of 520, history 538.8 of 540, products 546.1 of 550).
+ *
+ * Re-measured 2026-12-11 on the branch that downloads the catalogs of the
+ * modules switched on and no others. The measured organization is the
+ * warehouse profile phone-budget.json names, 11 of the 21 module catalogs. A
+ * Polish reader's app first paint is 379.9 KiB gz, against 425.1 with all 21
+ * on; with the three modules that are warehouse, equipment and recipes on top
+ * of the ones always on it is 374.5, and with shopping lists, stock takes and
+ * recipes 332.2. The screens measure login 307.8, launcher 399.8, start 522.8,
+ * receive 471.4, issue 474.4, history 493.6 and products 500.7; initial 199.1
+ * and sign-in 302.8 read no module catalog. The budgets that price one move
+ * down to the first step of five that leaves 2 KiB: app first paint 385,
+ * launcher 405, start 525, receive 475, issue 480, history 500, products 505.
+ * Copy in a module outside the list moves none of them.
+ *
+ * Re-measured 2026-12-11 on the merge of that line with the branch that closes
+ * small recipe, production and settings findings: its copy in the maker and
+ * recipes catalogs takes app first paint from 379.9 to 380.0, still under the
+ * 385 the line set, and the phone screens stand under theirs (login 307.9 of
+ * 310, launcher 399.9 of 405, start 523.0 of 525, receive 471.6 of 475, issue
+ * 474.6 of 480, history 493.7 of 500, products 501.0 of 505).
+ *
+ * Re-measured 2026-12-12 for the three changes that meet here. The empty
+ * templates copy that names all four built-in layouts adds 0.02 KiB gz to the
+ * warehouse catalogue every signed-in screen loads; the invoice hand-off adds
+ * the journal's names for an invoice record's fields in the language chunk
+ * every first paint loads, and the calls the record needs; drafting a sales
+ * order from a message adds the module SDK's export that prepares a picked
+ * photo, with the chunk names that shift around it, and its screens are lazy
+ * and their catalogue is not one this profile loads. None is an import that
+ * walked into the screen. Each line measured the start screen at 525.1
+ * against its 525, and the recorded phone measurement keeps the development
+ * line's heavier run. That phone budget moves a step of five, to 530, beside
+ * it (start 5781 ms, 550.9 KiB on the wire); the others stand under theirs
+ * (app first paint 380.9 of 385, login 308.3 of 310, launcher 400.9 of 405,
+ * receive 473.6 of 475, issue 476.4 of 480, history 495.5 of 500, products
+ * 503.0 of 505).
+ *
+ * Re-measured 2026-12-13 for the two changes that meet here: the merge of the
+ * label printing and label pool fixes with the line, and the branch that names
+ * a saved asset price's own currency beside the field. Neither side is over
+ * alone (the line alone measures receive 474.9 KiB gz against its 475, and the
+ * price note's branch fits under the same ceiling on its base), and together
+ * they leave that ceiling nothing: the merge of the label fixes already
+ * measures 475.1, and the price note's one sentence in six languages — a price
+ * whose record is in another currency is named in that currency — joins it. It
+ * is copy, not an import: the label, volume and unit-choice strings in the
+ * core files and the equipment, warehouse and purchase-order module catalogs,
+ * plus that sentence, ride the language chunks every signed-in screen loads,
+ * with the App chunk unchanged. That one phone budget moves a step of five, to
+ * 480, beside a fresh measurement of the seven screens (receive 6660 ms,
+ * 507.1 KiB on the wire, the development line's run kept as the heavier of
+ * the two recorded on this date); the others stand under theirs (app first
+ * paint 382.2 of 385, login 309.2 of 310, launcher 402.1 of 405, start 515.6
+ * of 530, issue 477.9 of 480, history 486.1 of 500, products 504.6 of 505,
+ * initial 199.0 of 245).
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that closes the catalogue, unit, import and scan findings: its copy — the
+ * batch and opened labels, the amount on add and remove, the converted
+ * quantity, the import's quoted name and the asset and write-off notes — rides
+ * the core, equipment and warehouse catalogs every signed-in screen loads. It
+ * is copy, not an import, and it takes the products screen, which had half a
+ * KiB left, from 504.5 to 505.2 against its 505. That one phone budget moves a
+ * step of five, to 510, beside a fresh measurement (products 5549 ms, 539.5
+ * KiB on the wire); the others stand under theirs (app first paint 382.6 of
+ * 385, login 309.5 of 310, launcher 402.5 of 405, start 516.2 of 530, receive
+ * 476.2 of 480, issue 478.4 of 480, history 486.6 of 500, initial 199.3 of
+ * 245).
+ *
+ * The equipment screens' small QA fixes join that merge: their hand-out note,
+ * the plural forms of an asset's useful life, the status hint and the three
+ * notes that name why a valuation leaves an asset out ride the equipment
+ * catalogue as well, adding 0.3 KiB gz to every signed-in screen — products
+ * 505.2 to 505.5 of the same 510 — with the App chunk unchanged and the
+ * module's screens still lazy.
+ *
+ * Re-measured 2026-12-13 on the merge of the development line with the branch
+ * that offers label copies only for a count and caps them in words. The line
+ * alone measures login at 309.97 KiB gz against its 310, and the branch
+ * passes on its own base; merged they measure 310.01. It is copy, not an
+ * import: the sentence that states the most copies a sheet takes, in the core
+ * labels file of each language. That one phone budget moves a step of five, to
+ * 315, beside a fresh measurement (login 3642 ms, 303.6 KiB on the wire); the
+ * others stand under theirs (app first paint 383.4 of 385, launcher 403.3 of
+ * 405, start 517.0 of 530, receive 477.3 of 480, issue 479.3 of 480, history
+ * 487.4 of 500, products 506.1 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-13 for the two changes that meet here: the development
+ * line's own copy, and the recipes import sheet keeping the address a reader
+ * typed when the AI settings answer late that no connection can read a page.
+ * The line measures signIn 305.0 KiB gz against its 305, a hundredth of a KiB
+ * under it, so the next copy change crosses. What grew since the line was
+ * last weighed at 302.8 on 2026-12-11 is copy, not an import: the core Polish
+ * file the sign-in pages load gained 1.2 KiB gz — document and audit field
+ * names, the mail server's refusals and settings, role and sales copy, and
+ * the plural unit names — while the entry gained 0.4 and the App tree 0.6, a
+ * small product-templates helper and tenths of code. The sheet lives in the
+ * App chunk too, so its second conditional reaches every start: sign-in
+ * stands at 304.99 of 305 before the change, eleven bytes of room, and 305.00
+ * after it. No file larger than half a KiB joined either closure, and no
+ * import walked into the start path: the bytes are one branch in a sheet
+ * already there. The branch that refreshes the webhook catalogue when a
+ * module is switched joins it: the catalogue needs a root of its own beside
+ * the language keys — the same shape the delivery pages use — and the
+ * switch's refresh of it is 16 bytes in the App chunk, not an import that
+ * walked into the entry, on a base that already measured 304.989. A ceiling
+ * that no edit fits fails the next one, so the sign-in budget moves one step
+ * of five, to 310; the other totals and the phone screens stand under theirs
+ * (initial 199.4 of 245, app first paint 383.4 of 385, login 310.0 of 315,
+ * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue
+ * 479.4 of 480, history 487.5 of 500, products 506.1 of 510).
+ *
+ * Re-measured 2026-12-13 on the branch that keeps one retry when a later
+ * organization read fails: the base stands at sign-in 304.9961 KiB gz against
+ * its 305, with no step left, and the branch's notice — the sentence that says
+ * the copy may be out of date, in the core catalogue of each language — takes
+ * it to 305.0098. It is copy, not an import: the App chunk stays at 52.6 KiB
+ * gz over initial. The sign-in budget moves a step of five, to 310; the others
+ * stand under theirs (app first paint 383.5 of 385, login 310.1 of 315,
+ * launcher 403.4 of 405, start 517.1 of 530, receive 477.4 of 480, issue 479.4
+ * of 480, history 487.6 of 500, products 506.2 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-14 on the merge of the development line with the small
+ * warehouse, purchasing, stock take and partner fixes, and with the branch
+ * that stops the row-limit refusal calling a pasted sheet a file. The toast
+ * change carries no copy or code for these screens, so the tree weighs what
+ * the fixes alone weigh: the development line measures the issue screen at
+ * 479.7 KiB gz against its 480, the fixes' branch measures 478.1 on its own
+ * base, and merged they reach 480.0, just over. It is copy, not an import:
+ * the work board, putaway, purchase-order and partner strings in the core and
+ * the warehouse and purchase-order module catalogs, and some tens of bytes in
+ * the line items editor the screen already loads, with the App chunk still
+ * 52.6 KiB gz over initial. The issue phone budget moves a step of five, to
+ * 485, beside a fresh measurement (issue 6546 ms, 512.4 KiB on the wire); the
+ * others stand under theirs (app first paint 383.8 of 385, login 310.1 of 315,
+ * launcher 403.7 of 405, start 517.7 of 530, receive 477.9 of 480, history
+ * 488.0 of 500, products 506.6 of 510, initial 199.4 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge of the development line with two
+ * warehouse branches: the one that warns instead of refusing a first receipt
+ * or dispatch for a partner without a tax number, and the one where receiving
+ * reads product, lot and date from a supplier's GS1 code. The line measures
+ * app first paint 384.7 KiB gz against its 385 and each branch 384.8 on its
+ * own base; merged they reach 385.0, just over. It is copy, not an import: the
+ * tax number warning and the carton, lot and supplier code sentences, in six
+ * languages, sit in the warehouse catalog every signed-in start loads, and the
+ * App chunk stays 52.7 KiB gz over initial. App first paint moves one step of
+ * five, to 390; the others stand under theirs (initial 200.1 of 245, sign-in
+ * 305.9 of 310, login 310.9 of 315, launcher 404.9 of 405, start 518.3 of 530,
+ * receive 479.8 of 480, issue 481.0 of 485, history 488.6 of 500, products
+ * 507.6 of 510).
+ *
+ * Re-measured 2026-12-15 on the merge with the start screen listing a person's
+ * own unfinished warehouse drafts. The line stands at launcher 404.9 KiB gz
+ * against its 405; with that branch it reaches 405.0, just over. The branch
+ * adds the draft rows' copy in six languages to the warehouse catalog every
+ * signed-in start loads, and the App chunk is 52.6 KiB gz over initial. The
+ * launcher phone budget moves a step of five, to 410, beside a fresh
+ * measurement (launcher 6020 ms, 491.2 KiB on the wire); the others stand
+ * under theirs (app first paint 385.1 of 390, login 310.9 of 315, start 518.8
+ * of 530, receive 479.9 of 480, issue 481.1 of 485, history 488.7 of 500,
+ * products 507.7 of 510, initial 200.1 of 245).
+ *
+ * Re-measured 2026-12-15 on the merge with creating a place from a destination
+ * picker. The receive screen measures 481.3 KiB gz against its 480: the line
+ * stands at 479.9 and the branch, on its own base, at 479.2. What grew is the
+ * new-place sheet, which the location picker now opens and which therefore
+ * ships in the module SDK chunk the screen loads (25.1 to 26.3 KiB gz), and
+ * the sheet is a door the receiving reader uses on that screen. The receive
+ * phone budget moves a step of five, to 485, beside a fresh measurement; the
+ * others stand under theirs (app first paint 385.2 of 390, login 311.0 of
+ * 315, launcher 405.1 of 410, start 520.4 of 530, issue 482.6 of 485, history
+ * 490.2 of 500, products 509.0 of 510, initial 200.1 of 245).
+ *
+ * Re-measured 2026-12-15 on the branch that lets a module declare a page
+ * without an account: the development line measures the launcher at 404.9
+ * KiB gz against its 405 and receive at 479.8 against its 480, and the branch
+ * adds 0.8 to the first paint (launcher 405.7, receive 480.4). It is code, and
+ * it has to be there: the table of public addresses is read before either tree
+ * is imported, so it sits in the entry chunk with the preload lists of the
+ * declared pages, and the pieces those pages share with the application are
+ * now chunks of their own. The pages themselves stay lazy. Those two phone
+ * budgets move a step of five, to 410 and 485, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 385.8 of 390,
+ * sign-in 306.7 of 310, login 311.5 of 315, start 518.9 of 530, issue 481.6 of
+ * 485, history 489.2 of 500, products 508.2 of 510).
+ *
+ * Re-measured 2026-12-15 on the branch that words the Sales journal: the
+ * catalogue entries the journal reads for a sales order, a customer's terms,
+ * a price row and the dispatch setting reach the per-language chunk every
+ * first paint loads, and take products from 509.0 to 510.1 KiB gz against its
+ * 510. It is copy, not an import that walked into the screen. The products
+ * phone budget moves a step of five, to 515, beside a fresh measurement; the
+ * others stand under theirs (initial 200.4, app first paint 386.5 of 390,
+ * login 312.1 of 315, launcher 406.4 of 410, start 521.5 of 530, receive
+ * 482.4 of 485, issue 483.6 of 485, history 491.3 of 500).
  */
 const BUDGETS = {
   initial: 245,
-  appFirstPaint: 420,
+  signIn: 310,
+  appFirstPaint: 390,
 };
 
 /**
@@ -878,29 +1335,92 @@ if (!appChunk) {
 }
 const appFiles = closure([`assets/${appChunk}`]);
 
-// One language file is preloaded before the first render; the heaviest is
-// the honest number.
-const languageFiles = readdirSync(distDir)
-  .filter((name) => /^i18n-[a-z-]+[\w-]*\.js$/.test(name))
-  .map((name) => ({ name, gzip: gz(join(distDir, name)) }))
-  .sort((a, b) => b.gzip - a.gzip);
+// One language's files are fetched before the first render: the reader's own.
+// The core's chunk is what every page waits for; the signed-in application
+// waits for the catalogs of the modules switched on, one chunk each
+// (vite.config.ts names both).
+const coreKib = {};
+const moduleKib = {};
+for (const name of readdirSync(distDir)) {
+  const core = name.match(/^i18n-core-([a-z]{2,3})-.+\.js$/);
+  if (core) {
+    coreKib[core[1]] = (coreKib[core[1]] ?? 0) + gz(join(distDir, name));
+  }
+  // A module's name has no hyphen; the hash after it may.
+  const own = name.match(/^i18n-module-([a-z]{2,3})-([a-z0-9_]+)-.+\.js$/);
+  if (own) {
+    const [, language, module] = own;
+    moduleKib[module] ??= {};
+    moduleKib[module][language] = gz(join(distDir, name));
+  }
+}
+if (Object.keys(coreKib).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-core-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// Modules ship catalogs too; without them in chunks, the two starts would be
+// priced the same and the split this script measures would have been undone.
+if (Object.keys(moduleKib).length === 0) {
+  console.error(
+    "check-bundle-budget: no i18n-module-*.js chunk in dist/assets — unexpected build shape.",
+  );
+  process.exit(2);
+}
+// A name that matches no chunk would be priced at nothing and pass.
+const measuredModules = PHONE_BUDGET.modules ?? [];
+const unknownModules = measuredModules.filter((name) => !moduleKib[name]);
+if (measuredModules.length === 0 || unknownModules.length > 0) {
+  console.error(
+    "check-bundle-budget: `modules` in phone-budget.json has to name the " +
+      "modules the measured organization has on" +
+      (unknownModules.length > 0
+        ? `; no i18n-module-*.js chunk for ${unknownModules.join(", ")}.`
+        : "."),
+  );
+  process.exit(2);
+}
 
 const initialKib = initialFiles.reduce((sum, f) => sum + gz(join(dist, f)), 0);
 const appOnlyKib = appFiles
   .filter((f) => !initialFiles.includes(f))
   .reduce((sum, f) => sum + gz(join(dist, f)), 0);
-const languageKib = languageFiles[0]?.gzip ?? 0;
-const appFirstPaintKib = initialKib + appOnlyKib + languageKib;
 
-// A screen's price is the signed-in first paint plus the closure of its own
-// lazy chunks — the part nothing else on the way in had already paid for.
+// A start's price for the English reader and for the worst other one: not the
+// single heaviest file, but the language whose files together cost the most.
+function startKib(modules) {
+  const priced = (language) =>
+    initialKib +
+    appOnlyKib +
+    (coreKib[language] ?? 0) +
+    modules.reduce((sum, name) => sum + (moduleKib[name][language] ?? 0), 0);
+  const english = priced("en");
+  const [language, other] = Object.keys(coreKib)
+    .filter((code) => code !== "en")
+    .map((code) => [code, priced(code)])
+    .sort((a, b) => b[1] - a[1])[0] ?? ["en", english];
+  return { english, language, other, worst: Math.max(english, other) };
+}
+const signIn = startKib([]);
+const signedIn = startKib(measuredModules);
+const everyModule = Object.keys(moduleKib);
+const allOn = startKib(everyModule);
+
+// A screen's price is the start that leads to it — `signedOut` screens in
+// phone-budget.json take the sign-in one, plus the catalogs of the modules the
+// screen names in `catalogs`, since a page without an account loads its own
+// module's texts and no other's — plus the closure of its own lazy chunks: the
+// part nothing else on the way in had already paid for.
 const chunkNamed = (prefix) =>
   readdirSync(distDir).find((name) =>
     new RegExp(`^${prefix}-[\\w-]+\\.js$`).test(name),
   );
 const screenKib = {};
 const screenErrors = [];
-for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
+for (const [screen, { chunks, signedOut, catalogs }] of Object.entries(
+  PHONE_BUDGET.screens,
+)) {
   const paid = new Set([...initialFiles, ...appFiles]);
   let own = 0;
   for (const prefix of chunks) {
@@ -915,7 +1435,15 @@ for (const [screen, { chunks }] of Object.entries(PHONE_BUDGET.screens)) {
       own += gz(join(dist, file));
     }
   }
-  screenKib[screen] = appFirstPaintKib + own;
+  const unpriced = (catalogs ?? []).filter((name) => !moduleKib[name]);
+  if (unpriced.length > 0) {
+    screenErrors.push(`${screen}: no catalog chunk for ${unpriced.join(", ")}`);
+  }
+  screenKib[screen] =
+    (signedOut
+      ? startKib((catalogs ?? []).filter((n) => moduleKib[n]))
+      : signedIn
+    ).worst + own;
 }
 
 const report = (label, value, budget) => {
@@ -926,11 +1454,26 @@ const report = (label, value, budget) => {
 };
 
 console.log("check-bundle-budget:");
-report("initial", initialKib, BUDGETS.initial);
-report("appFirstPaint", appFirstPaintKib, BUDGETS.appFirstPaint);
+const totals = {
+  initial: initialKib,
+  signIn: signIn.worst,
+  appFirstPaint: signedIn.worst,
+};
+for (const [name, value] of Object.entries(totals)) {
+  report(name, value, BUDGETS[name]);
+}
+const readers = ({ english, language, other }) =>
+  `English ${english.toFixed(1)} KiB gz; ${language} ${other.toFixed(1)} KiB gz`;
+console.log(`         sign-in, one language per reader: ${readers(signIn)}`);
 console.log(
-  `         heaviest language: ${languageFiles[0]?.name ?? "none"} ${languageKib.toFixed(1)} KiB gz; ` +
-    `App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
+  `         signed in, one language per reader: ${readers(signedIn)}`,
+);
+console.log(
+  `         signed in with all ${everyModule.length} module catalogs ` +
+    `instead of ${measuredModules.length}: ${readers(allOn)}`,
+);
+console.log(
+  `         App chunk ${appChunk} adds ${appOnlyKib.toFixed(1)} KiB gz over initial`,
 );
 
 console.log(
@@ -940,10 +1483,9 @@ for (const [screen, kibValue] of Object.entries(screenKib)) {
   report(screen, kibValue, PHONE_BUDGET.screens[screen].budget.jsKiB);
 }
 
-const breaches = Object.entries({
-  initial: initialKib,
-  appFirstPaint: appFirstPaintKib,
-}).filter(([name, value]) => value > BUDGETS[name]);
+const breaches = Object.entries(totals).filter(
+  ([name, value]) => value > BUDGETS[name],
+);
 
 const screenBreaches = Object.entries(screenKib).filter(
   ([screen, value]) => value > PHONE_BUDGET.screens[screen].budget.jsKiB,

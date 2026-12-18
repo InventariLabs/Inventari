@@ -147,7 +147,7 @@ describe("the server half of the maker's copy", () => {
 
   it("reads multi-line messages whole", () => {
     expect(SERVER.en.get("bom_depth_exceeded")).toBe(
-      "This BOM is nested more than {max_depth} levels deep — too deep to resolve.",
+      "This recipe is nested more than {max_depth} levels deep — too deep to resolve.",
     );
   });
 
@@ -159,25 +159,25 @@ describe("the server half of the maker's copy", () => {
   });
 });
 
-describe("maker BOM terminology", () => {
-  it("en uses BOM everywhere and never formula/recipe", () => {
+describe("maker terminology", () => {
+  it("en says recipe and batch, never the planner's words for them", () => {
     const offenders = makerCopy("en").filter(([, v]) =>
-      /\bformulas?\b|\brecipes?\b/i.test(v),
+      /\bBOMs?\b|bills of materials|\bformulas?\b|\bproduction (?:runs?|orders?)\b|\bFIFO\b|cost layers?/i.test(
+        v,
+      ),
     );
     expect(offenders).toEqual([]);
   });
 
-  it("en expands the acronym at the module's entry point", () => {
-    expect(en.launcher.description).toMatch(/bills of materials \(BOM\)/i);
-  });
-
-  it("every language spells the acronym BOM, never mixed-case BoM", () => {
-    const offenders = Object.keys(CATALOGS).flatMap((lang) =>
-      makerCopy(lang as Lang)
-        .filter(([, v]) => /BoM/.test(v))
-        .map(([path, value]) => `${lang}:${path}: ${value}`),
+  it("pl says receptura and partia, never zlecenie, BOM or warstwy kosztu", () => {
+    const offenders = makerCopy("pl").filter(([, v]) =>
+      /zleceni|zleceń|\bBOM\b|\bFIFO\b|warstw|przebieg/i.test(v),
     );
     expect(offenders).toEqual([]);
+  });
+
+  it("en names the module's objects at its entry point", () => {
+    expect(en.launcher.description).toMatch(/recipes, batches/i);
   });
 
   it.each([

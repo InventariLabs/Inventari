@@ -1,5 +1,8 @@
 import { SYSTEM_FIELDS } from "@/config/systemFields";
-import { isPackageCategory } from "@/modules/shared/hooks/useUoms";
+import {
+  isContinuousUomCategory,
+  isPackageCategory,
+} from "@/modules/shared/hooks/useUoms";
 import type {
   CategoryDTO,
   FieldDefinition,
@@ -16,8 +19,9 @@ interface ComputeContext {
    * resolved from `uom_id`. `null` when no unit is picked yet. */
   uomCategoryName: string | null;
   /** The stats module's "Show inventory value" switch
-   * (`useShowInventoryValue`). Off, the form drops the purchase price — see
-   * the rule below. Left out, the field is offered. */
+   * (`useShowInventoryValue`). Off, the form offers the purchase price only
+   * where the location tracks Price — see the rule below. Left out, the field
+   * is offered. */
   showInventoryValue?: boolean;
   /** The food database recognised the barcode (`metadata.off_enriched`).
    * Stands in for the category's context while none is chosen, so a scanned
@@ -26,6 +30,14 @@ interface ComputeContext {
   /** The context the organization's product profile gives a category that
    * carries none of its own — a category the user made. */
   profileContext?: string;
+  /** Whether the organization works as an equipment and warehouse business,
+   * by profile or by its one focused module. Only the new-product quantity
+   * rule follows this; the category context still follows the profile. */
+  warehouseWorkspace?: boolean;
+  /** Whether this is the new-product form. An existing record keeps its
+   * amount required: only a catalogue being stocked from scratch can leave
+   * the field empty and mean zero. Defaults to an edit. */
+  isCreate?: boolean;
 }
 
 // A chosen category speaks for itself; one with no context of its own (made
@@ -60,6 +72,27 @@ const TRACKED_FIELD_ALIASES: Record<string, string> = {
   price: "purchase_price",
 };
 
+/**
+ * The product fields a location asks for: its own tracked-field toggles and
+ * those a level above sets, in the product form's words.
+ */
+export function trackedFieldKeys(
+  location: StorageLocationSummary | undefined,
+): string[] {
+  return [
+    ...(location?.context_schema ?? []),
+    ...(location?.inherited_context_schema ?? []).map((field) => field.key),
+  ].map((key) => TRACKED_FIELD_ALIASES[key] ?? key);
+}
+
+/** Whether a location asks for the product's purchase price — itself or on
+ *  a level above. */
+export function locationTracksPrice(
+  location: StorageLocationSummary | undefined,
+): boolean {
+  return trackedFieldKeys(location).includes("purchase_price");
+}
+
 export function computeFieldDefinitions({
   selectedCategory,
   selectedStorage,
@@ -67,6 +100,8 @@ export function computeFieldDefinitions({
   showInventoryValue = true,
   scannedAsFood = false,
   profileContext,
+  warehouseWorkspace = false,
+  isCreate = false,
 }: ComputeContext): FieldDefinition[] {
   const definedFields: FieldDefinition[] = [];
   const processedKeys = new Set<string>();
@@ -88,10 +123,7 @@ export function computeFieldDefinitions({
   // The tracked keys arrive in the storage screens' words ("Notes", "Price")
   // and are translated to the product's field keys where the schema is read
   // as the list of visible fields.
-  const storageSchema = [
-    ...(selectedStorage?.context_schema ?? []),
-    ...(selectedStorage?.inherited_context_schema ?? []).map((f) => f.key),
-  ].map((key) => TRACKED_FIELD_ALIASES[key] ?? key);
+  const storageSchema = trackedFieldKeys(selectedStorage);
   const storageFields: FieldDefinition[] = [
     ...(selectedStorage?.field_definitions ?? []),
     ...(selectedStorage?.inherited_field_definitions ?? []).map(
@@ -135,35 +167,41 @@ export function computeFieldDefinitions({
       }
     }
 
-    // The purchase price feeds the stock value, and where the organization
-    // does not show that value (the home profile presets it off) the record
-    // overview hides the price as well: the field would collect a figure
-    // nothing on screen reads back, and on an edit it would show the stored
-    // price the overview has just hidden. The switch decides, not the
-    // profile, so a pantry whose admin turned the value on gets the field.
-    // After the storage context_schema block so no storage can re-show it.
-    if (!showInventoryValue && key === "purchase_price") {
+    // The "Show inventory value" switch decides aggregated stock value, not
+    // the price of one product. Off (the home profile presets it so), the
+    // form does not offer the price on its own, which keeps a home form
+    // short; a location that tracks Price — itself or on a level above —
+    // asks for it, and then the storage block above has the say.
+    if (
+      !showInventoryValue &&
+      key === "purchase_price" &&
+      !storageSchema.includes(key)
+    ) {
       fieldDef.visible = false;
     }
 
-    // A continuous unit means the quantity already carries the weight or
-    // volume, so there is nothing left for a separate weight field to hold.
-    if (uomCategoryName === "Weight" || uomCategoryName === "Volume") {
-      if (key === "weight") {
+    if (key === "quantity" && warehouseWorkspace && isCreate) {
+      // A warehouse catalogues goods before they arrive: an empty amount on
+      // a new product is zero stock, not a missing answer. Editing a record
+      // still asks for its amount — an empty field there saved as 0 and
+      // wiped the stock the record already held.
+      fieldDef.required = false;
+    }
+
+    if (key === "weight") {
+      // A continuous unit means the quantity already carries the weight or
+      // volume, so there is nothing left for a separate weight field to hold.
+      // The quantity keeps its own label: saying "weight" there would name
+      // the stock amount with the word the field below uses for one unit.
+      if (isContinuousUomCategory(uomCategoryName)) {
         fieldDef.visible = false;
-      }
-      if (key === "quantity") {
-        fieldDef.label =
-          uomCategoryName === "Weight"
-            ? "items:itemWeight"
-            : "items:itemVolume";
-      }
-    } else if (key === "weight") {
-      // The card describes one counted unit: a piece, or the pack, can, bottle,
-      // box or bag the person chose.
-      fieldDef.label = "items:itemWeightPerUnit";
-      if (isPackageCategory(uomCategoryName)) {
-        fieldDef.label = "items:itemWeightPerPackage";
+      } else {
+        // The card describes one counted unit: a piece, or the pack, can,
+        // bottle, box or bag the person chose.
+        fieldDef.label = "items:itemWeightPerUnit";
+        if (isPackageCategory(uomCategoryName)) {
+          fieldDef.label = "items:itemWeightPerPackage";
+        }
       }
     }
 

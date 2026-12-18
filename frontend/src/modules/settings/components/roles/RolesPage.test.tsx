@@ -1,4 +1,11 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -7,6 +14,17 @@ import { describe, expect, it, vi } from "vitest";
 import RolesPage from "./RolesPage";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.table}
+      {p.cards}
+    </>
+  ),
+}));
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), loading: vi.fn() },
@@ -134,6 +152,14 @@ describe("RolesPage", () => {
     expect(within(cards).getByText("Warehouse operator")).toBeInTheDocument();
   });
 
+  it("keeps on a phone's cards how many people hold each role", async () => {
+    withRoles([BUILTIN_VIEWER]);
+    renderPage();
+
+    const cards = await screen.findByTestId("roles-cards");
+    expect(within(cards).getByText("3 people")).toBeInTheDocument();
+  });
+
   it("marks a built-in role read-only and offers to view it", async () => {
     withRoles([SYSTEM_ROLE]);
     renderPage();
@@ -204,8 +230,11 @@ describe("RolesPage", () => {
 
     await screen.findByTestId("roles-table");
     expect(
-      screen.getByText(/Built-in levels cover most cases/i),
+      screen.getByText(/Most cases need no role of your own/i),
     ).toBeInTheDocument();
+    // Two paragraphs under the table, and only the first opens with the
+    // built-in levels.
+    expect(screen.getAllByText(/^Built-in levels/)).toHaveLength(1);
   });
 
   it("drops that advice once a custom role exists", async () => {
@@ -213,7 +242,9 @@ describe("RolesPage", () => {
     renderPage();
 
     await screen.findByTestId("roles-table");
-    expect(screen.queryByText(/Built-in levels cover most cases/i)).toBeNull();
+    expect(
+      screen.queryByText(/Most cases need no role of your own/i),
+    ).toBeNull();
   });
 
   it("says on the row itself why a built-in role cannot be changed", async () => {
@@ -278,5 +309,68 @@ describe("RolesPage", () => {
       actions: { props: { disabled?: boolean } };
     };
     expect(lastHeader.actions.props.disabled).toBe(true);
+  });
+
+  describe("the create-role sheet", () => {
+    async function openCreate() {
+      const user = userEvent.setup();
+      withRoles([BUILTIN_VIEWER, ROLE]);
+      renderPage();
+      await screen.findByTestId("roles-table");
+      const note = screen.getByText(/permissions are read-only/i);
+      await user.click(
+        within(note).getByRole("button", { name: /create role/i }),
+      );
+      await screen.findByRole("dialog", { name: /create role/i });
+      return user;
+    }
+
+    it("closes at once while the name is empty", async () => {
+      const user = await openCreate();
+
+      await user.keyboard("{Escape}");
+
+      expect(
+        screen.queryByRole("dialog", { name: /create role/i }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("asks before Escape or a backdrop tap throws away a typed name", async () => {
+      const user = await openCreate();
+      await user.type(screen.getByLabelText(/role name/i), "Night shift");
+
+      await user.keyboard("{Escape}");
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      const backdrop = screen.getByRole("dialog", { name: /create role/i })
+        .parentElement as HTMLElement;
+      fireEvent.mouseDown(backdrop);
+      fireEvent.click(backdrop);
+      expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+      expect(screen.getByLabelText(/role name/i)).toHaveValue("Night shift");
+    });
+
+    it("closes on Discard, and the discarded name does not come back", async () => {
+      const user = await openCreate();
+      await user.type(screen.getByLabelText(/role name/i), "Night shift");
+
+      await user.keyboard("{Escape}");
+      await user.click(await screen.findByRole("button", { name: "Discard" }));
+      expect(
+        screen.queryByRole("dialog", { name: /create role/i }),
+      ).not.toBeInTheDocument();
+
+      await user.click(
+        within(screen.getByText(/permissions are read-only/i)).getByRole(
+          "button",
+          { name: /create role/i },
+        ),
+      );
+      expect(await screen.findByLabelText(/role name/i)).toHaveValue("");
+    });
   });
 });

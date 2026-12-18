@@ -422,6 +422,18 @@ describe("historyChanges read in the reader's language", () => {
     expect(line).not.toContain("Lactose free");
   });
 
+  it("says what a record started with", () => {
+    const line = parseChanges(
+      "CREATED",
+      { created: true, initial_quantity: "3.000" },
+      tl,
+      undefined,
+      { symbol: "pcs.", rounding: "1.000000" },
+    );
+
+    expect(line).toBe("Created with quantity 3 pcs.");
+  });
+
   it("writes a decimal quantity with its unit in the reader's format", async () => {
     await i18n.changeLanguage("de");
     try {

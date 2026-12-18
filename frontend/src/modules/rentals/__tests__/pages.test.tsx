@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 
 import { server } from "@/test/mocks/server";
+import { formatDateInZone } from "@/utils/formatters";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -46,7 +47,7 @@ const booking = {
   id: BOOKING_ID,
   status: "RESERVED",
   is_late: false,
-  late_days: 0,
+  late_minutes: 0,
   borrower_kind: "partner",
   borrower_partner_id: PARTNER_ID,
   borrower_user_id: null,
@@ -119,7 +120,7 @@ const today = {
       what: "Aparat A7 #1",
       at: daysFromNow(-1, 9),
       until: daysFromNow(-1, 17),
-      late_days: 1,
+      late_minutes: 9,
     },
   ],
   pickups: [
@@ -129,7 +130,7 @@ const today = {
       what: "Projektor 4K ×2",
       at: daysFromNow(0, 15),
       until: daysFromNow(3, 16),
-      late_days: 0,
+      late_minutes: 0,
     },
   ],
   returns: [],
@@ -147,6 +148,13 @@ const today = {
       booking_id: null,
       borrower_name: null,
       created_at: daysFromNow(-2, 0),
+    },
+  ],
+  in_repair: [
+    {
+      item_id: "88888888-8888-4888-8888-888888888888",
+      item_name: "Namiot 4-osobowy Żółwik Ultralight #1",
+      item_serial_number: "NM-2026-001",
     },
   ],
 };
@@ -214,7 +222,7 @@ function mockBase() {
             id: BOOKING_ID,
             status: "RESERVED",
             is_late: false,
-            late_days: 0,
+            late_minutes: 0,
             borrower_name: "Szkoła Podstawowa nr 3",
             borrower_kind: "partner",
             starts_at: daysFromNow(5),
@@ -230,6 +238,7 @@ function mockBase() {
       HttpResponse.json([{ model: "Projektor 4K", total_units: 3 }]),
     ),
     http.get("/api/v1/rentals/assets", () => HttpResponse.json([asset])),
+    http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/categories", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/blocks", () => HttpResponse.json(onePage([]))),
@@ -252,6 +261,7 @@ function renderPage(
   element: React.ReactElement,
   route = "/rentals",
   path?: string,
+  { headerActions = false }: { headerActions?: boolean } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -260,6 +270,7 @@ function renderPage(
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
       <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        {headerActions ? data.actions : null}
         {children}
       </PageHeaderContext.Provider>
     );
@@ -284,9 +295,31 @@ function renderPage(
   return userEvent.setup();
 }
 
+/** Opens the partner field and picks the fixture partner from its list. */
+async function choosePartner(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByLabelText("Partner"));
+  await user.click(
+    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" }),
+  );
+}
+
+/** Picks the fixture model on the sheet's first line; nothing is picked for the reader. */
+async function chooseModel(user: ReturnType<typeof userEvent.setup>) {
+  await screen.findByRole("option", { name: /Projektor 4K · 3 units/ });
+  await user.selectOptions(screen.getByLabelText("Model"), "Projektor 4K");
+}
+
+/** The open block sheet, with the fixture unit picked on it. */
+async function chooseBlockUnit(user: ReturnType<typeof userEvent.setup>) {
+  const sheet = await screen.findByRole("dialog", { name: "New block" });
+  await within(sheet).findByRole("option", { name: "Projektor 4K #1" });
+  await user.selectOptions(within(sheet).getByLabelText("Asset"), ITEM_ID);
+  return sheet;
+}
+
 beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
-  withModules("rentals", "equipment");
+  withModules("rentals", "equipment", "partners");
   mockBase();
 });
 
@@ -303,10 +336,25 @@ describe("rentals screens", () => {
     expect(screen.getByText(/Jan Wiśniewski/)).toBeInTheDocument();
     expect(screen.getByText(/Aparat A7 #1/)).toBeInTheDocument();
     expect(screen.getByText(/was due/)).toBeInTheDocument();
+    expect(screen.getByText("9 minutes late")).toBeInTheDocument();
     expect(screen.getByText(/wymiana szczotek/)).toBeInTheDocument();
     // Two units of one model in service are told apart by their serial.
     expect(screen.getByText(/WIER-2/)).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Calendar" })).toBeInTheDocument();
+    // A repair the register opened has no block and no end, and is still in
+    // service: the calendar and the register list it, so Today does too.
+    expect(
+      screen.getByText(/Namiot 4-osobowy Żółwik Ultralight #1/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/NM-2026-001/)).toBeInTheDocument();
+    expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
+      "href",
+      "/rentals/calendar",
+    );
+    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 
   it("the bookings list searches and shows the state", async () => {
@@ -314,6 +362,147 @@ describe("rentals screens", () => {
     await screen.findByText("Szkoła Podstawowa nr 3");
     expect(screen.getByText("Projektor 4K ×2")).toBeInTheDocument();
     expect(screen.getAllByText("Reserved").length).toBeGreaterThan(0);
+  });
+
+  it("a writer still gets New booking and the row actions on Today", async () => {
+    renderPage(<TodayPage />, "/rentals", undefined, { headerActions: true });
+    expect(
+      await screen.findByRole("link", { name: "New booking" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "Hand out Projektor 4K ×2" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Take back Aparat A7 #1" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a viewer sees the read-only notice and no write action on Today", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(<TodayPage />, "/rentals", undefined, { headerActions: true });
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("link", { name: "How it works" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "New booking" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Hand out/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Take back/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Extend/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer sees the read-only notice and no New booking on the bookings list", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(<BookingsPage />, "/rentals/bookings", undefined, {
+      headerActions: true,
+    });
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    await screen.findByText("Szkoła Podstawowa nr 3");
+    expect(
+      screen.queryByRole("link", { name: "New booking" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer is offered no Hand out on the booking detail page", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Hand out" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a writer still gets Hand out on the booking detail page", async () => {
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Hand out" }),
+    ).toHaveAttribute("href", `/rentals/bookings/${BOOKING_ID}/pickup`);
+  });
+
+  it("a viewer who opens the hand-out page gets the notice, not the form", async () => {
+    signInWith(["rentals:read"]);
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Confirm the hand-out/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a viewer is told the account cannot book, not that the check failed", async () => {
+    signInWith(["rentals:read"]);
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+
+    expect(
+      await screen.findByText(
+        "Your account can view rentals but cannot change them.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The availability check failed. Try again."),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
+  });
+
+  it("a permission refusal from the check is not offered as a retry", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "FORBIDDEN",
+              message: "You do not have permission to perform this action",
+            },
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await chooseModel(user);
+
+    expect(
+      await screen.findByText(
+        "Your account can view rentals but cannot change them.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("The availability check failed. Try again."),
+    ).not.toBeInTheDocument();
   });
 
   it("the calendar groups by model and has an any-unit row", async () => {
@@ -389,8 +578,62 @@ describe("rentals screens", () => {
     expect(returned.style.top).not.toBe(reserved.style.top);
   });
 
+  it("a calendar row grows with a wrapped unit label instead of overlapping the next", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              units: [
+                {
+                  ...group.units[0],
+                  name: "Wiertarka udarowa Bosch GSB 18V-55 Professional",
+                  serial_number: "WU-2026-003",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    const label = await screen.findByText(
+      "Wiertarka udarowa Bosch GSB 18V-55 Professional · WU-2026-003",
+    );
+    // A fixed height let three wrapped lines spill into the row below.
+    expect(label.style.height).toBe("");
+    expect(label.style.minHeight).toBe("44px");
+  });
+
+  it("an empty fleet says there is nothing to book instead of showing an empty picker", async () => {
+    server.use(
+      http.get("/api/v1/rentals/models", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
+      http.get("/api/v1/rentals/kits", () => HttpResponse.json([])),
+    );
+    renderPage(<NewBookingPage />);
+
+    expect(
+      await screen.findByText("No equipment to book yet"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add equipment" })).toHaveAttribute(
+      "href",
+      "/equipment/add",
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "Model" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Add equipment first; there is nothing to book yet."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
+  });
+
   it("a booking whose lines fit enables Save and posts model lines", async () => {
-    let posted: Record<string, unknown> | null = null;
+    let posted: { lines: { model: string }[] } | null = null;
     server.use(
       http.post("/api/v1/rentals/bookings/check", () =>
         HttpResponse.json({
@@ -410,22 +653,263 @@ describe("rentals screens", () => {
         }),
       ),
       http.post("/api/v1/rentals/bookings", async ({ request }) => {
-        posted = (await request.json()) as Record<string, unknown>;
+        posted = (await request.json()) as {
+          lines: { model: string }[];
+        };
         return HttpResponse.json(booking, { status: 201 });
       }),
     );
     const user = renderPage(<NewBookingPage />);
-    const partner = await screen.findByLabelText("Partner");
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(partner, PARTNER_ID);
+    await choosePartner(user);
+    await chooseModel(user);
     const save = await screen.findByRole("button", { name: "Book" });
     await waitFor(() => expect(save).toBeEnabled());
     // The sheet says how many of the model's units the window leaves free.
     expect(await screen.findByText("3 of 3 available")).toBeInTheDocument();
     await user.click(save);
     await waitFor(() => expect(posted).not.toBeNull());
-    const lines = (posted as unknown as { lines: { model: string }[] }).lines;
+    const lines = posted!.lines;
     expect(lines[0].model).toBe("Projektor 4K");
+  });
+
+  it("the partner list ends with a way to create the one it lacks", async () => {
+    signInWith([
+      "rentals:read",
+      "rentals:write",
+      "partners:read",
+      "partners:write",
+    ]);
+    const user = renderPage(<NewBookingPage />);
+    await user.click(await screen.findByLabelText("Partner"));
+
+    const firstPartner = await screen.findByRole("button", {
+      name: "Szkoła Podstawowa nr 3",
+    });
+    const create = screen.getByRole("button", {
+      name: "Create a new partner",
+    });
+    // The door closes the list: it sits after every partner row.
+    expect(
+      firstPartner.compareDocumentPosition(create) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("an account that may not add partners reads why, and gets no create line", async () => {
+    signInWith(["rentals:read", "rentals:write", "partners:read"]);
+    const user = renderPage(<NewBookingPage />);
+    await user.click(await screen.findByLabelText("Partner"));
+    await screen.findByRole("button", { name: "Szkoła Podstawowa nr 3" });
+
+    expect(
+      screen.queryByRole("button", { name: "Create a new partner" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your account cannot add partners. Ask an administrator to add this partner.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("creates a partner from the sheet and keeps the dates, the line and the note", async () => {
+    const createdId = "99999999-9999-4999-8999-999999999999";
+    let partnerPosted: { name?: string } | null = null;
+    let bookingPosted: {
+      borrower_partner_id?: string;
+      note?: string;
+      lines: { model: string }[];
+    } | null = null;
+    server.use(
+      http.get("/api/v1/partners", () => HttpResponse.json(onePage([]))),
+      http.post("/api/v1/partners", async ({ request }) => {
+        partnerPosted = (await request.json()) as { name?: string };
+        return HttpResponse.json(
+          { id: createdId, name: "Nowa Szkoła", type: "SUPPLIER" },
+          { status: 201 },
+        );
+      }),
+      http.get("/api/v1/partners/:id", () =>
+        HttpResponse.json({
+          id: createdId,
+          name: "Nowa Szkoła",
+          type: "SUPPLIER",
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: true,
+          lines: [
+            {
+              index: 0,
+              ok: true,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 3,
+              conflicts: [],
+              max_quantity: 3,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings", async ({ request }) => {
+        bookingPosted = (await request.json()) as typeof bookingPosted;
+        return HttpResponse.json(booking, { status: 201 });
+      }),
+    );
+    signInWith([
+      "rentals:read",
+      "rentals:write",
+      "partners:read",
+      "partners:write",
+    ]);
+    const user = renderPage(<NewBookingPage />);
+
+    const note = await screen.findByLabelText("Note (optional)");
+    await user.type(note, "Bring the stands");
+    const pickupDate = screen.getByLabelText("Pickup: date");
+    const typedPickup = (pickupDate as HTMLInputElement).value;
+    await chooseModel(user);
+    const model = screen.getByLabelText("Model");
+
+    await user.click(screen.getByLabelText("Partner"));
+    // The register is empty and the create door is the first thing offered.
+    expect(await screen.findByText("No partners found")).toBeInTheDocument();
+    await user.type(
+      screen.getByRole("textbox", { name: "Search partners" }),
+      "Nowa Szkoła",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Create a new partner" }),
+    );
+
+    const name = await screen.findByPlaceholderText("e.g. ABC Wholesaler");
+    expect(name).toHaveValue("Nowa Szkoła");
+    await user.click(screen.getByRole("button", { name: "Add Partner" }));
+    await waitFor(() => expect(partnerPosted).not.toBeNull());
+    expect(partnerPosted!.name).toBe("Nowa Szkoła");
+
+    // The created partner is chosen for the booking…
+    await waitFor(() =>
+      expect(screen.getByLabelText("Partner")).toHaveTextContent("Nowa Szkoła"),
+    );
+    // …and what was already entered is still there.
+    expect(note).toHaveValue("Bring the stands");
+    expect((pickupDate as HTMLInputElement).value).toBe(typedPickup);
+    expect(model).toHaveValue("Projektor 4K");
+
+    const book = screen.getByRole("button", { name: "Book" });
+    await waitFor(() => expect(book).toBeEnabled());
+    await user.click(book);
+    await waitFor(() => expect(bookingPosted).not.toBeNull());
+    expect(bookingPosted!.borrower_partner_id).toBe(createdId);
+    expect(bookingPosted!.note).toBe("Bring the stands");
+    expect(bookingPosted!.lines[0].model).toBe("Projektor 4K");
+  });
+
+  it("the quantity stepper keeps the picker's height and the block's shape on every kind of line", async () => {
+    const kit = {
+      id: LINE_ID,
+      name: "Stage kit with projector and microphone",
+      code: "KIT-0000AB12",
+      member_count: 2,
+      summary: "Projektor 4K ×2",
+    };
+    server.use(
+      http.get("/api/v1/rentals/kits", () => HttpResponse.json([kit])),
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: true,
+          lines: [
+            {
+              index: 0,
+              ok: true,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 3,
+              conflicts: [],
+              max_quantity: 3,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await chooseModel(user);
+    await screen.findByText("3 of 3 available");
+
+    const model = screen.getByLabelText("Model");
+    const more = screen.getByRole("button", { name: "More" });
+    const selectRow = more.parentElement?.parentElement;
+    const countSlot = more.parentElement;
+    expect(selectRow).toContainElement(model);
+    expect(model).toHaveClass("h-11", "md:h-10");
+    expect(more).toHaveClass("h-11", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    // The stepper takes what it needs, not a fixed 144px that starves the
+    // picker on a phone; the picker keeps the rest of the row.
+    expect(countSlot).not.toHaveClass("w-36");
+    expect(countSlot).toHaveClass(
+      "justify-self-end",
+      "xs:w-[7.5rem]",
+      "xs:justify-self-auto",
+    );
+    expect(selectRow).toHaveClass(
+      "grid-cols-1",
+      "xs:grid-cols-[minmax(0,1fr)_auto]",
+    );
+
+    // One hint row lives under the picker in every kind, so switching those
+    // kinds never changes the card's height.
+    const card = model.closest("div.rounded-xl");
+    expect(card).not.toBeNull();
+    expect(card!.querySelector(".min-h-4")).not.toBeNull();
+    // The kit explanation belongs to the section, not to the line: it is
+    // present before any kit is chosen and never re-shapes this card.
+    const kitHint = screen.getByText(/A kit is booked as one/);
+    expect(card).not.toContainElement(kitHint);
+
+    // A unit and a kit carry no count, but their picker keeps the count's
+    // place: the row does not re-shape when the kind changes.
+    await user.click(screen.getByRole("button", { name: "Unit" }));
+    const unit = screen.getByLabelText("Unit");
+    expect(selectRow).toContainElement(unit);
+    await user.selectOptions(unit, ITEM_ID);
+    const fits = await screen.findByText("Available", { exact: true });
+    expect(selectRow).toContainElement(fits);
+    expect(fits).toHaveClass("h-11", "md:h-10");
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    expect(card!.querySelector(".min-h-4")).not.toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Kit" }));
+    const kitPicker = screen.getByLabelText("Choose a kit");
+    expect(selectRow).toContainElement(kitPicker);
+    expect(countSlot).toHaveClass("h-11", "md:h-10");
+    // A minimum height, not a fixed one: the chosen name wraps instead of
+    // being clipped the way a native select clipped it.
+    expect(kitPicker).toHaveClass("min-h-11", "md:min-h-10");
+    const kitSlot = card!.querySelector(".min-h-4");
+    expect(kitSlot).not.toBeNull();
+    // The closed picker shows the chosen kit's whole name; the name is the
+    // only place the sheet says which set is booked.
+    await user.click(kitPicker);
+    await user.click(
+      screen.getByRole("button", {
+        name: /Stage kit with projector and microphone · 2 members/,
+      }),
+    );
+    const chosenName = within(kitPicker).getByText(
+      "Stage kit with projector and microphone · 2 members",
+    );
+    expect(chosenName).toHaveClass("row-name");
+    expect(chosenName.className).not.toContain("truncate");
+    expect(selectRow).toContainElement(
+      await screen.findByText("Available", { exact: true }),
+    );
+    // A chosen kit's contents fill that same row instead of adding a new one.
+    expect(kitSlot).toHaveTextContent("Projektor 4K ×2");
   });
 
   it("a line that does not fit says why and keeps Save off", async () => {
@@ -463,8 +947,8 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
+    await chooseModel(user);
     await screen.findByText(/Only 1 of 2 are free/);
     expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
     expect(
@@ -506,11 +990,147 @@ describe("rentals screens", () => {
       ),
     );
     const user = renderPage(<NewBookingPage />);
-    await screen.findByRole("option", { name: "Szkoła Podstawowa nr 3" });
-    await user.selectOptions(screen.getByLabelText("Partner"), PARTNER_ID);
+    await choosePartner(user);
+    await chooseModel(user);
     expect(
       await screen.findByText(
         "Projektor 4K #1 · PRJ-1: Held by a model booking: Szkoła Podstawowa nr 3 (1 unit)",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("a unit in maintenance with no end says so and names no date", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: false,
+          lines: [
+            {
+              index: 0,
+              ok: false,
+              label: "Projektor 4K #1",
+              requested: 1,
+              available: 0,
+              conflicts: [
+                {
+                  item_id: ITEM_ID,
+                  item_name: "Projektor 4K #1",
+                  item_serial_number: "PRJ-1",
+                  kind: "maintenance",
+                  label: "",
+                  starts_at: daysFromNow(0),
+                  ends_at: null,
+                  booking_id: null,
+                  reason: null,
+                },
+              ],
+              max_quantity: 0,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await chooseModel(user);
+    const refusal = await screen.findByText(/In repair, no return date/);
+    const row = refusal.closest("li");
+    expect(row).toHaveTextContent(
+      "Projektor 4K #1 · PRJ-1: In repair, no return date",
+    );
+    expect(
+      within(row as HTMLElement).getByRole("link", {
+        name: "Open the repair of Projektor 4K #1",
+      }),
+    ).toHaveAttribute("href", `/equipment/${ITEM_ID}?tab=maintenance`);
+  });
+
+  it("the calendar draws a repair with no end as maintenance", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              units: [
+                {
+                  ...group.units[0],
+                  bars: [
+                    {
+                      kind: "maintenance",
+                      label: "",
+                      starts_at: daysFromNow(0),
+                      ends_at: daysFromNow(12, 0),
+                      booking_id: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    expect(
+      await screen.findByText("In repair, no return date"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Maintenance (no date)")).toBeInTheDocument();
+  });
+
+  it("a hand-out refused for a repair says the unit is in maintenance", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [{ ...booking.lines[0], quantity: 1 }],
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings/:id/pickup", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "RENTAL_PICKUP_ASSET_TAKEN",
+              message: "taken",
+              units: [
+                {
+                  item_id: ITEM_ID,
+                  item_name: "Projektor 4K #1",
+                  item_serial_number: "PRJ-1",
+                  reasons: [
+                    {
+                      kind: "maintenance",
+                      label: "",
+                      starts_at: daysFromNow(0),
+                      ends_at: null,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    await user.selectOptions(
+      await screen.findByLabelText(/Choose Projektor 4K · any unit/),
+      ITEM_ID,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Confirm the hand-out" }),
+    );
+    expect(
+      await screen.findByText(
+        "Projektor 4K #1 · PRJ-1 is taken: In repair, no return date. Pick another unit.",
       ),
     ).toBeInTheDocument();
   });
@@ -555,9 +1175,44 @@ describe("rentals screens", () => {
       screen.getByRole("button", { name: "Confirm the hand-out" }),
     );
     await waitFor(() => expect(posted).not.toBeNull());
-    expect((posted as unknown as { item_ids: string[] }).item_ids).toEqual([
-      ITEM_ID,
-    ]);
+    expect(posted!.item_ids).toEqual([ITEM_ID]);
+  });
+
+  it("the pickup header says the window end is the return time", async () => {
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    const header = await screen.findByText(/return by/);
+    expect(header).toHaveTextContent("Szkoła Podstawowa nr 3");
+    expect(header).toHaveTextContent(
+      `${formatDateInZone(booking.ends_at, undefined)} ${formatDateInZone(
+        booking.ends_at,
+        undefined,
+        { variant: "time" },
+      )}`,
+    );
+  });
+
+  it("keeps the scan field above the unit list and the confirm bar", async () => {
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    const scan = await screen.findByLabelText("Scan");
+    const unit = await screen.findByLabelText(/Choose Projektor 4K · any unit/);
+    const confirm = screen.getByRole("button", {
+      name: /Confirm the hand-out \(1 line missing\)/,
+    });
+    // The bar sticks to the bottom while the page scrolls, so anything below
+    // the scan field would sit under it on a short screen.
+    for (const later of [unit, confirm]) {
+      expect(
+        scan.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it("a hand-out before the start leaves out a unit busy until then", async () => {
@@ -629,10 +1284,209 @@ describe("rentals screens", () => {
       screen.getByRole("button", { name: "Confirm the return" }),
     );
     await waitFor(() => expect(posted).not.toBeNull());
+    expect(posted!.units[0].condition).toBe("GOOD");
+  });
+
+  it("the history tells a partial return and an extension with time and person", async () => {
+    const unit = pickedBooking.lines[0].units[0];
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          partial_returns: [
+            {
+              at: daysFromNow(-1, 12),
+              user_name: "Marta Kowalska",
+              units: [
+                {
+                  item_name: unit.item_name,
+                  condition: "DAMAGED",
+                  note: "Zgięty stelaż",
+                },
+              ],
+            },
+          ],
+          extensions: [
+            {
+              at: daysFromNow(-2, 11),
+              user_name: "Marta Kowalska",
+              previous_ends_at: daysFromNow(7, 16),
+              ends_at: daysFromNow(9, 16),
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(await screen.findByText("Partly returned")).toBeInTheDocument();
     expect(
-      (posted as unknown as { units: { condition: string }[] }).units[0]
-        .condition,
-    ).toBe("GOOD");
+      screen.getByText(
+        `${unit.item_name} · Damaged — into repair, no date · Zgięty stelaż`,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^Extended to /)).toBeInTheDocument();
+    expect(screen.getByText(/^Previously due /)).toBeInTheDocument();
+    expect(screen.getAllByText(/Marta Kowalska/).length).toBeGreaterThanOrEqual(
+      2,
+    );
+  });
+
+  it("the booking page says how long a loan is late", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...pickedBooking,
+          is_late: true,
+          late_minutes: 9,
+        }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    expect(await screen.findByText("9 minutes late")).toBeInTheDocument();
+  });
+
+  it("says what each return condition does to the unit before it is confirmed", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(pickedBooking),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    await screen.findByText("Return");
+    // Each choice carries its effect: the middle one leaves circulation
+    // although the unit still works, and only the last names a date.
+    expect(
+      screen.getByRole("button", { name: "Working — back in circulation" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Damaged — into repair, no date" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Needs service — until the date given",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Confirm the return" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a failed cancel keeps the question open, busy while it runs, with the reason", async () => {
+    let answer: () => void = () => {};
+    server.use(
+      http.post("/api/v1/rentals/bookings/:id/cancel", async () => {
+        await new Promise<void>((resolve) => {
+          answer = resolve;
+        });
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "RENTAL_BOOKING_NOT_CANCELLABLE",
+              message: "The booking was handed out meanwhile.",
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Cancel booking" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    const confirm = within(dialog).getByRole("button", {
+      name: "Cancel booking",
+    });
+    await user.click(confirm);
+    await waitFor(() => expect(confirm).toBeDisabled());
+    expect(
+      within(dialog).getByRole("button", { name: "Keep the booking" }),
+    ).toBeDisabled();
+    answer();
+    expect(
+      await within(dialog).findByText("The booking was handed out meanwhile."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("a block refused for another reason than a booking says why", async () => {
+    server.use(
+      http.post("/api/v1/rentals/blocks", () =>
+        HttpResponse.json(
+          {
+            detail: {
+              code: "RENTAL_BLOCK_WINDOW",
+              message: "A block ends after it starts.",
+            },
+          },
+          { status: 400 },
+        ),
+      ),
+    );
+    const user = renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+      headerActions: true,
+    });
+    await screen.findByRole("heading", { name: "Service blocks" });
+    await user.click(screen.getByRole("button", { name: "New block" }));
+    const sheet = await chooseBlockUnit(user);
+    await user.type(within(sheet).getByLabelText(/Reason/), "lamp");
+    await user.click(
+      within(sheet).getByRole("button", { name: "Create the block" }),
+    );
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent(
+      "A block ends after it starts.",
+    );
+  });
+
+  it("a specific unit waits for a scan only until it is on the hand-out", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [
+            {
+              ...booking.lines[0],
+              item_id: ITEM_ID,
+              item_name: "Projektor 4K #1",
+              model: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    expect(
+      await screen.findByText("specific unit · waiting for a scan"),
+    ).toBeInTheDocument();
+    await user.selectOptions(
+      await screen.findByLabelText(/Choose Projektor 4K #1/),
+      ITEM_ID,
+    );
+    expect(await screen.findByText("To hand out · 1 of 1")).toBeInTheDocument();
+    expect(
+      screen.queryByText("specific unit · waiting for a scan"),
+    ).not.toBeInTheDocument();
   });
 
   it("service blocks and buffer rules render together", async () => {
@@ -644,5 +1498,460 @@ describe("rentals screens", () => {
         /No buffer rules; bookings may follow one another immediately/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    {
+      hold: "an early hand-out",
+      until: daysFromNow(4, 16),
+      said: `V2 early, ${formatDateInZone(daysFromNow(0), "UTC")} – ${formatDateInZone(daysFromNow(4, 16), "UTC")}`,
+    },
+    {
+      hold: "a loan past its due date",
+      until: null,
+      said: `V2 early, from ${formatDateInZone(daysFromNow(0), "UTC")} until it is returned`,
+    },
+  ])(
+    "a block refused over $hold names the time the unit is held",
+    async ({ until, said }) => {
+      server.use(
+        http.post("/api/v1/rentals/blocks", () =>
+          HttpResponse.json(
+            {
+              detail: {
+                code: "RENTAL_BLOCK_CONFLICT",
+                message: "A booking holds this asset.",
+                conflicts: [
+                  {
+                    borrower_name: "V2 early",
+                    starts_at: daysFromNow(9),
+                    ends_at: daysFromNow(10, 16),
+                    held_from: daysFromNow(0),
+                    held_until: until,
+                  },
+                ],
+              },
+            },
+            { status: 409 },
+          ),
+        ),
+      );
+      const user = renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+        headerActions: true,
+      });
+      await user.click(
+        await screen.findByRole("button", { name: "New block" }),
+      );
+      await chooseBlockUnit(user);
+      await user.type(screen.getByLabelText(/^Reason/), "Service");
+      await user.click(
+        screen.getByRole("button", { name: "Create the block" }),
+      );
+      expect(await screen.findByText(said)).toBeInTheDocument();
+    },
+  );
+
+  it("a line held by an overdue loan says it is held until the return", async () => {
+    server.use(
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: false,
+          lines: [
+            {
+              index: 0,
+              ok: false,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 0,
+              conflicts: [
+                {
+                  item_id: ITEM_ID,
+                  item_name: "Projektor 4K #1",
+                  kind: "late",
+                  label: "Jan Wiśniewski",
+                  starts_at: daysFromNow(-1),
+                  ends_at: daysFromNow(0),
+                  held_from: daysFromNow(-3),
+                  held_until: null,
+                },
+              ],
+              max_quantity: 0,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await chooseModel(user);
+    expect(
+      await screen.findByText(
+        `Projektor 4K #1: Jan Wiśniewski, from ${formatDateInZone(daysFromNow(-3), "UTC")} until it is returned`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("one scan of a kit's code hands every unit of the set out", async () => {
+    const second = {
+      ...asset,
+      id: UNIT_ID,
+      name: "Projektor 4K #2",
+      serial_number: "PRJ-2",
+      barcode: "PRJ-2",
+    };
+    const kitLine = {
+      ...booking.lines[0],
+      quantity: 1,
+      kit_id: LINE_ID,
+      kit_name: "Loan kit",
+    };
+    let posted: { item_ids: string[] } | null = null;
+    server.use(
+      http.get("/api/v1/rentals/assets", () =>
+        HttpResponse.json([asset, second]),
+      ),
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({ ...calendar, groups: [] }),
+      ),
+      http.get("/api/v1/rentals/kits", () =>
+        HttpResponse.json([
+          {
+            id: LINE_ID,
+            name: "Loan kit",
+            code: "KIT-0000AB12",
+            member_count: 2,
+            summary: "",
+          },
+        ]),
+      ),
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [
+            { ...kitLine, model: null, item_id: ITEM_ID },
+            { ...kitLine, id: PARTNER_ID },
+          ],
+        }),
+      ),
+      http.post("/api/v1/rentals/bookings/:id/pickup", async ({ request }) => {
+        posted = (await request.json()) as { item_ids: string[] };
+        return HttpResponse.json(pickedBooking);
+      }),
+    );
+    const user = renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    await screen.findByText("To hand out · 0 of 2");
+    await screen.findAllByRole("option", { name: /Projektor 4K #2/ });
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan" }),
+      "kit-0000ab12{Enter}",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Confirm the hand-out" }),
+    );
+    await waitFor(() => expect(posted).not.toBeNull());
+    expect(posted!.item_ids).toEqual([ITEM_ID, UNIT_ID]);
+  });
+});
+
+describe("rentals screens with nothing in them yet", () => {
+  it("the calendar says there is no equipment, and offers to add it", async () => {
+    signInWith(["rentals:read", "rentals:write", "equipment:write"]);
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({ ...calendar, groups: [] }),
+      ),
+    );
+    const user = renderPage(<CalendarPage />);
+
+    expect(await screen.findByText("No equipment yet.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add equipment" })).toHaveAttribute(
+      "href",
+      "/equipment/add",
+    );
+
+    // With a filter set, it is the filter that came up empty.
+    await screen.findByRole("option", { name: "Projektor 4K" });
+    await user.selectOptions(screen.getByLabelText("Model"), "Projektor 4K");
+    expect(
+      await screen.findByText("No equipment matches these filters."),
+    ).toBeInTheDocument();
+  });
+
+  it("the bookings list says there are none, until a search is what is empty", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    const user = renderPage(<BookingsPage />, "/rentals/bookings");
+
+    expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
+    expect(screen.queryByText("No bookings match.")).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Search"), "tent");
+    expect(await screen.findByText("No bookings match.")).toBeInTheDocument();
+  });
+
+  it("the calendar starts a booking like the other views do", async () => {
+    renderPage(<CalendarPage />, "/rentals/calendar", undefined, {
+      headerActions: true,
+    });
+
+    expect(
+      await screen.findByRole("link", { name: "New booking" }),
+    ).toHaveAttribute("href", "/rentals/bookings/new");
+  });
+});
+
+describe("what the forms choose for the reader", () => {
+  it("a new booking has no model picked, and says what is missing", async () => {
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await screen.findByRole("option", { name: /Projektor 4K · 3 units/ });
+
+    expect(screen.getByLabelText("Model")).toHaveValue("");
+    expect(screen.getByText("Choose what is being lent")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
+  });
+
+  it("a kit line says nothing about availability before a kit is chosen", async () => {
+    server.use(
+      http.get("/api/v1/rentals/kits", () =>
+        HttpResponse.json([
+          {
+            id: LINE_ID,
+            name: "Loan kit",
+            code: "KIT-0000AB12",
+            member_count: 2,
+            summary: "",
+          },
+        ]),
+      ),
+      http.post("/api/v1/rentals/bookings/check", () =>
+        HttpResponse.json({
+          ok: true,
+          lines: [
+            {
+              index: 0,
+              ok: true,
+              label: "Projektor 4K ×1",
+              requested: 1,
+              available: 3,
+              conflicts: [],
+              max_quantity: 3,
+              nearest_window: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<NewBookingPage />);
+    await choosePartner(user);
+    await chooseModel(user);
+    await screen.findByText("3 of 3 available");
+
+    // The answer on screen is about the model line, not about this empty one.
+    await user.click(screen.getByRole("button", { name: "Kit" }));
+    expect(
+      screen.queryByText("Available", { exact: true }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a new block picks no unit and starts in the future, and the next one is empty", async () => {
+    let posted: { item_id: string; starts_at: string } | null = null;
+    server.use(
+      http.post("/api/v1/rentals/blocks", async ({ request }) => {
+        posted = (await request.json()) as typeof posted;
+        return HttpResponse.json(today.in_service[0], { status: 201 });
+      }),
+    );
+    const openedAt = Date.now();
+    const user = renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+      headerActions: true,
+    });
+    await user.click(await screen.findByRole("button", { name: "New block" }));
+    const sheet = await screen.findByRole("dialog", { name: "New block" });
+    await within(sheet).findByRole("option", { name: "Projektor 4K #1" });
+    expect(within(sheet).getByLabelText("Asset")).toHaveValue("");
+    await user.type(within(sheet).getByLabelText(/Reason/), "lamp");
+    const create = within(sheet).getByRole("button", {
+      name: "Create the block",
+    });
+    expect(create).toBeDisabled();
+
+    await chooseBlockUnit(user);
+    await user.click(create);
+    await waitFor(() => expect(posted).not.toBeNull());
+    expect(new Date(posted!.starts_at).getTime()).toBeGreaterThanOrEqual(
+      openedAt,
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("button", { name: "New block" }));
+    const again = await screen.findByRole("dialog", { name: "New block" });
+    expect(within(again).getByLabelText(/Reason/)).toHaveValue("");
+    expect(within(again).getByLabelText("Asset")).toHaveValue("");
+  });
+
+  it("the buffer form picks no model and is empty again after saving", async () => {
+    let posted: { model?: string } | null = null;
+    server.use(
+      http.put("/api/v1/rentals/buffer-rules", async ({ request }) => {
+        posted = (await request.json()) as typeof posted;
+        return HttpResponse.json({});
+      }),
+    );
+    const user = renderPage(<BlocksPage />);
+    await screen.findByRole("option", { name: "Projektor 4K" });
+    const which = screen.getByLabelText("Which");
+    const save = screen.getByRole("button", { name: "Save the rule" });
+    expect(which).toHaveValue("");
+    expect(save).toBeDisabled();
+
+    await user.selectOptions(which, "Projektor 4K");
+    await user.click(save);
+    await waitFor(() => expect(posted?.model).toBe("Projektor 4K"));
+    await waitFor(() => expect(which).toHaveValue(""));
+  });
+});
+
+describe("deleting on the blocks page", () => {
+  it.each([
+    {
+      what: "block",
+      trigger: "Delete the block on Wiertarka udarowa #2",
+      confirm: "Delete block",
+      url: "/api/v1/rentals/blocks/:id",
+    },
+    {
+      what: "buffer rule",
+      trigger: "Delete the rule for Projektor 4K",
+      confirm: "Delete rule",
+      url: "/api/v1/rentals/buffer-rules/:id",
+    },
+  ])("a $what goes only after the question is answered", async (row) => {
+    let deletes = 0;
+    server.use(
+      http.get("/api/v1/rentals/blocks", () =>
+        HttpResponse.json(onePage(today.in_service)),
+      ),
+      http.get("/api/v1/rentals/buffer-rules", () =>
+        HttpResponse.json([
+          {
+            id: LINE_ID,
+            model: "Projektor 4K",
+            category_id: null,
+            category_code: null,
+            category_name: null,
+            hours_before: 0,
+            hours_after: 4,
+          },
+        ]),
+      ),
+      http.delete(row.url, () => {
+        deletes += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = renderPage(<BlocksPage />);
+    await user.click(await screen.findByRole("button", { name: row.trigger }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(deletes).toBe(0);
+    await user.click(within(dialog).getByRole("button", { name: row.confirm }));
+    await waitFor(() => expect(deletes).toBe(1));
+  });
+});
+
+describe("a booking's page and the calendar", () => {
+  function renderDetail(data: object) {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () => HttpResponse.json(data)),
+    );
+    return renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+  }
+
+  it("is headed by the borrower, with Hand out among the other actions", async () => {
+    renderDetail(booking);
+
+    expect(
+      await screen.findByRole("heading", { name: "Szkoła Podstawowa nr 3" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Hand out" }).parentElement,
+    ).toContainElement(screen.getByRole("button", { name: "Cancel booking" }));
+    expect(
+      screen.queryByText(/time of this reservation has passed/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says why a reservation whose time has passed cannot be handed out", async () => {
+    renderDetail({
+      ...booking,
+      starts_at: daysFromNow(-4),
+      ends_at: daysFromNow(-2),
+      can_pickup: false,
+    });
+
+    expect(
+      await screen.findByText(/time of this reservation has passed/),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for no service time before there is a service day", async () => {
+    const user = renderDetail(pickedBooking);
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Needs service — until the date given",
+      }),
+    );
+
+    expect(screen.getByLabelText("Unavailable until: time")).toHaveValue("");
+  });
+
+  it("draws a loan returned within minutes wide enough to read", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              any_unit: [],
+              units: [
+                {
+                  ...group.units[0],
+                  bars: [
+                    {
+                      kind: "returned",
+                      label: "Zofia",
+                      starts_at: daysFromNow(1, 9, 0),
+                      ends_at: daysFromNow(1, 9, 17),
+                      booking_id: BOOKING_ID,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+
+    const bar = await screen.findByText("Zofia");
+    // Over half a day of the fourteen on screen, not seventeen minutes.
+    expect(Number.parseFloat(bar.style.width)).toBeGreaterThan(4);
   });
 });

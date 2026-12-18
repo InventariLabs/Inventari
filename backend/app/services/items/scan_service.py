@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID
@@ -8,11 +7,14 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.barcode import normalize_product_code
 from app.core.contracts.dtos import UserContextDTO
 from app.core.datetimes import parse_iso_date
 from app.core.deps import require_org
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError, catalogue_refusal
+from app.core.exceptions import (
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.scan_providers import LABEL_CODE_PATTERN
 from app.models.item import Item
@@ -31,36 +33,39 @@ from app.services.items.history import log_history_async
 logger = get_logger(__name__)
 
 _LABEL_PATTERN = LABEL_CODE_PATTERN
-_BARCODE_PATTERN = re.compile(r'^\d{8,14}$')
 
 
 async def _resolve_short_code(
     db: AsyncSession, short_code: str, org_id: UUID
 ) -> tuple[LabelPool | None, str | None]:
-    """Classify ``short_code`` as a label (locked for update) or a numeric barcode.
+    """Classify ``short_code`` as a label (locked for update) or a product code.
 
-    Returns (label, None) for a label code, (None, barcode) for a barcode,
-    or raises ValueError for any other format.
+    A code a label owns is that label. Any other code is the product's own —
+    a package barcode, a printed SKU, an internal code — because the scanner
+    accepts every shape a product may be named by, and a product added from
+    an unrecognized scan saves the code it was found by. A label-shaped code
+    with no label of that name is still no label here: it stays a product
+    code, as the scan that offered to add it had already answered.
     """
-    if _LABEL_PATTERN.match(short_code):
+    code = normalize_product_code(short_code)
+    if code is None:
+        raise ServiceRejectionError('short_code_invalid_format')
+    if _LABEL_PATTERN.match(code):
         label = (
             await db.scalars(
                 select(LabelPool)
                 .where(
-                    LabelPool.short_code == short_code,
+                    LabelPool.short_code == code,
                     LabelPool.organization_id == org_id,
                 )
                 .with_for_update()
             )
         ).first()
-        if not label:
-            raise ServiceRejectionError('label_not_found')
-        if label.is_assigned:
-            raise ServiceRejectionError('label_already_assigned')
-        return label, None
-    if _BARCODE_PATTERN.match(short_code):
-        return None, short_code
-    raise ServiceRejectionError('short_code_invalid_format')
+        if label:
+            if label.is_assigned:
+                raise ServiceRejectionError('label_already_assigned')
+            return label, None
+    return None, code
 
 
 async def _validate_storage_location(
@@ -87,7 +92,7 @@ async def _validate_storage_location(
     if not location:
         raise ServiceRejectionError('storage_not_found')
     if (location.settings or {}).get('archived') is True:
-        raise catalogue_refusal('storage_archived')
+        raise ServiceRejectionError('storage_archived')
 
 
 def _parse_iso_date(value: str | None, field: str) -> date | None:

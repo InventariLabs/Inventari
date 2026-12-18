@@ -11,7 +11,8 @@
     "delete": "Delete",
     "increase": "Increase quantity",
     "decrease": "Decrease quantity",
-    "copyIds": "Copy IDs"
+    "copyIds": "Copy IDs",
+    "copyLink": "Copy link to {{name}}"
   },
   "fields": {
     "name": "Name",
@@ -30,7 +31,8 @@
     "empty": "No widgets yet. Create your first one!",
     "confirmDeleteTitle": "Delete this widget?",
     "confirmDelete": "\"{{name}}\" will be removed. This cannot be undone.",
-    "idsCopied": "The identifiers of the selected products were copied to the clipboard."
+    "idsCopied": "The identifiers of the selected products were copied to the clipboard.",
+    "linkCopied": "Link copied. Anyone who has it can see this widget without an account."
   },
   "validation": {
     "nameLooksLikeBarcode": "This looks like a product code. Enter a name here — the product code has a field of its own once the product is saved."
@@ -40,5 +42,11 @@
     "readDesc": "Can browse the widget list",
     "write": "Manage widgets",
     "writeDesc": "Can create, edit and delete widgets"
+  },
+  "public": {
+    "pageTitle": "Shared widget",
+    "notFound": "This link does not work",
+    "notFoundHint": "Ask whoever sent it to you for a new one.",
+    "loadFailed": "The page could not be loaded"
   }
 }

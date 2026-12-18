@@ -1,5 +1,6 @@
 import type { Item, Partner, ScannedTemplate, StorageType } from "@/types";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
+import type { MakerRecipe, ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
  * The approval request a target module reads for its own record and hands to
@@ -162,6 +163,23 @@ export interface SlotDataMap {
     open: boolean;
     onClose: () => void;
     recipe: { id: string; name: string; servings: number };
+  };
+  /**
+   * A trade add-on's panel on a production recipe's page, below its tabs — a
+   * calculator that derives the rest of the recipe from one base ingredient.
+   * ``recipe.meta_data`` carries the add-on's own fields under its name; it
+   * writes them through its own endpoint, which calls ``maker_api``.
+   */
+  maker_recipe_extra: {
+    recipe: MakerRecipe;
+  };
+  /**
+   * A trade add-on's section on a production batch's page, below its stock
+   * moves — the log of smoking temperatures, gravity readings, the day the
+   * batch is cured until. ``order.meta_data`` carries its fields under its name.
+   */
+  maker_batch_extra: {
+    order: ProductionOrder;
   };
   shopping_list_add_item: {
     listId: string;
@@ -433,5 +451,14 @@ export interface SlotDataMap {
    */
   document_approval_setup_notice: {
     approvalRequested: boolean;
+  };
+  /**
+   * The timeline tab of an equipment asset: the rentals the asset was part
+   * of, beside what the equipment module already records about it. The asset
+   * page knows the item; the bookings are the rentals module's.
+   */
+  asset_detail_extra: {
+    itemId: string;
+    itemName: string;
   };
 }

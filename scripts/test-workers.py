@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""How many parallel test workers this machine carries: pytest-xdist or Playwright.
+"""How many parallel workers this machine carries: pytest-xdist, Playwright or
+the gate checks run side by side.
 
     scripts/test-workers.py pytest
     scripts/test-workers.py playwright
+    scripts/test-workers.py checks
 
-The one place both counts come from. The Makefile's test targets, the CI
+The one place every count comes from. The Makefile's test targets, the CI
 workflow and `frontend/playwright.config.ts` all ask this script, so a suite
 follows the hardware it runs on instead of a number picked on one machine:
 CI once ran `pytest -n 8` and eight Playwright workers on a two-CPU, 7 GB
@@ -28,11 +30,15 @@ Each count is the smaller of a CPU budget and a memory budget:
   renders, and the backend and the dev server under test need the same CPUs;
   at most 8, the most the stack's database connections took. Each worker is
   given 1.5 GiB: a browser, and its share of the servers under test.
+- The gate checks: one per core, because each one parses the tree rather than
+  waiting on something; at most 6, past which they contend for the same files
+  and the disk. Each is given 1 GiB — an ESLint pass over the whole frontend
+  is the heaviest of them.
 
-Never fewer than one worker. `PYTEST_WORKERS=<n>` (make) and
-`PLAYWRIGHT_WORKERS=<n>` override a single run.
+Never fewer than one worker. `PYTEST_WORKERS=<n>` and
+`PLAYWRIGHT_WORKERS=<n>` (make) and `CHECK_JOBS=<n>` override a single run.
 
-`scripts/test_test_workers.py` runs both budgets against synthetic cgroup and
+`scripts/test_test_workers.py` runs every budget against synthetic cgroup and
 meminfo files (`make lint` runs it), so a change that stops either the CPU or
 the memory budget from limiting the count fails there, not on a runner.
 """
@@ -50,6 +56,10 @@ GIB = 1024**3
 BUDGETS = {
     'pytest': (4, 12, 1 * GIB),
     'playwright': (1, 8, 1.5 * GIB),
+    # The gate checks side by side (scripts/run_checks.py): one per core, which
+    # is more than the number of checks that parse the tree at once, and 1 GiB
+    # each — an ESLint pass over the whole frontend is the heaviest of them.
+    'checks': (1, 6, 1 * GIB),
 }
 
 _CGROUP = Path('/sys/fs/cgroup')

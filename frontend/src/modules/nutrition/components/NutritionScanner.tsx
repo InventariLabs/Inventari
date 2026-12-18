@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { logger } from "@/utils/logger";
-import { Camera, Loader2, X, Check, Save } from "lucide-react";
+import { Camera, Loader2, Check, Save } from "lucide-react";
 import { visionApi } from "@/lib/api/vision";
 import { itemsApi } from "@/lib/api/items";
 import { extractApiError } from "@/lib/errors";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { ProductTemplateNutritionInfo } from "@/lib/api/productTemplates";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -13,7 +14,12 @@ import {
   useAiPurposes,
 } from "@/modules/settings/hooks/useAiConnections";
 import { compressImage } from "@/lib/imageUtils";
-import { Sheet, SheetActions } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
 import {
   useUpdateNutrition,
@@ -137,30 +143,12 @@ const NutritionScanner: React.FC<Props> = ({
       className="overflow-hidden"
       aria-label={t("scanner.title")}
     >
-      <div className="p-6 border-b flex items-center justify-between bg-primary-50/50">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary-100 text-primary-600 rounded-xl">
-            <Camera size={24} />
-          </div>
-          <div>
-            <h3 className="font-semibold text-on uppercase tracking-tight">
-              {t("scanner.title")}
-            </h3>
-            <p className="text-xs text-on-secondary font-medium text-primary-700/60">
-              {t("scanner.subtitle")}
-            </p>
-          </div>
+      <SheetHeader onClose={onClose}>
+        <div className="min-w-0">
+          <SheetTitle>{t("scanner.title")}</SheetTitle>
+          <p className="text-sm text-on-secondary">{t("scanner.subtitle")}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          className="rounded-full text-on-muted hover:bg-surface-card active:bg-surface-card"
-          aria-label={t("common:a11y.close")}
-        >
-          <X size={20} />
-        </Button>
-      </div>
+      </SheetHeader>
 
       <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
         {!extractedData ? (
@@ -275,7 +263,9 @@ const NutritionScanner: React.FC<Props> = ({
                   </p>
                   <p className="text-lg font-semibold text-on">
                     {(n.value as string | number) ?? "-"}{" "}
-                    <span className="text-[10px] text-on-muted">{n.unit}</span>
+                    <span className="text-[10px] text-on-muted">
+                      {unitLabel(t, n.unit)}
+                    </span>
                   </p>
                 </div>
               ))}

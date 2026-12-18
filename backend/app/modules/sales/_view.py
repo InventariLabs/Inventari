@@ -1,0 +1,187 @@
+"""An order as the screens read it: derived states, money and its WZs, read when shown."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from uuid import UUID
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.public_api import core_api
+
+from ._customer import asked_of, same_as
+from ._invoice import order_records, record_out
+from ._promises import is_on, unreserved
+from ._reserve import (
+    DocumentRead,
+    available_for,
+    dispatch_location,
+    locked_reason,
+    read_documents,
+    reserved_by_line,
+    short_dated,
+)
+from ._state import is_late, order_money, reserve_state, shipping_state
+from .models import SalesOrder, SalesOrderLine
+from .schemas import (
+    DocumentOut,
+    LineOut,
+    MoneyOut,
+    OrderOut,
+    OrderRow,
+    PaymentOut,
+    PromiseOut,
+)
+
+ZERO = Decimal('0')
+
+
+async def partner_names(
+    db: AsyncSession, org_id: UUID, partner_ids: set[UUID | None]
+) -> dict[UUID, str]:
+    names: dict[UUID, str] = {}
+    for partner_id in partner_ids:
+        if partner_id is None:
+            continue
+        partner = await core_api.partners.get_async(db, org_id, partner_id)
+        if partner is not None:
+            names[partner_id] = partner.name
+    return names
+
+
+async def _user_name(
+    db: AsyncSession, org_id: UUID, user_id: UUID | None
+) -> str | None:
+    if user_id is None:
+        return None
+    user = await core_api.users.get_async(db, org_id, user_id)
+    return (user.full_name or user.email) if user else None
+
+
+def order_row(order: SalesOrder, today: date, partner_name: str | None) -> OrderRow:
+    money = order_money(order)
+    return OrderRow(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        urgent=order.urgent,
+        shipping_state=shipping_state(order, today),
+        payment_state=money.payment_state,
+        origin=order.origin,
+        partner_id=order.partner_id,
+        partner_name=partner_name,
+        promised_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        currency=order.currency,
+        total_gross=money.total_gross,
+        owed_now=money.owed_now,
+        late=is_late(order, today),
+        created_at=order.created_at,
+    )
+
+
+def line_promises(order: SalesOrder, line: SalesOrderLine) -> list[PromiseOut]:
+    """What the line waits for; a lost promise shows while the line still lacks goods."""
+
+    if unreserved(line) <= ZERO:
+        return []
+    return [
+        PromiseOut.model_validate(promise)
+        for promise in order.promises
+        if promise.line_id == line.id and promise.status != 'filled'
+    ]
+
+
+def _document_out(read: DocumentRead) -> DocumentOut:
+    return DocumentOut(
+        document_id=read.document_id,
+        number=read.number,
+        status=read.status,
+        held_by=read.held_by,
+        state=read.state,
+    )
+
+
+async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderOut:
+    """The order with the state of its WZs read now, so a WZ sent back from approval shows."""
+
+    today = await core_api.organizations.today_async(db, org_id)
+    documents = await read_documents(db, org_id, order)
+    partner = (
+        await core_api.partners.get_async(db, org_id, order.partner_id)
+        if order.partner_id is not None
+        else None
+    )
+    reserved = await reserved_by_line(db, org_id, order)
+    sent_back = any(doc.blocks_reserving for doc in documents)
+    place = (
+        await dispatch_location(db, org_id, order)
+        if order.status == 'CONFIRMED'
+        else None
+    )
+    lines: list[LineOut] = []
+    for line in order.lines:
+        held = reserved.get(line.id, ZERO)
+        out = LineOut.model_validate(line)
+        out.quantity_reserved = held
+        out.promises = line_promises(order, line)
+        out.reserve_state = (
+            reserve_state(line, held) if order.status == 'CONFIRMED' else None
+        )
+        if order.status == 'CONFIRMED':
+            out.locked_reason = locked_reason(line, documents, held)
+            if line.is_stock and held + line.quantity_delivered < line.quantity:
+                out.short_dated = (
+                    await short_dated(db, org_id, order, line, place, reserved=held)
+                    or None
+                )
+                if not sent_back:
+                    out.goods_available = (
+                        await available_for(
+                            db, org_id, order, line, place, reserved=held
+                        )
+                        or None
+                    )
+        lines.append(out)
+    money = order_money(order)
+    return OrderOut(
+        id=order.id,
+        number=order.number,
+        status=order.status,
+        urgent=order.urgent,
+        shipping_state=shipping_state(order, today),
+        origin=order.origin,
+        partner_id=order.partner_id,
+        partner_name=partner.name if partner else None,
+        partner_email=partner.email if partner else None,
+        partner_phone=partner.phone if partner else None,
+        promised_date=order.promised_date,
+        customer_reference=order.customer_reference,
+        delivery_address=order.delivery_address,
+        payment_terms_days=order.payment_terms_days,
+        note=order.note,
+        currency=order.currency,
+        exchange_rate=order.exchange_rate,
+        valid_until=order.valid_until,
+        dispatch_location_id=order.dispatch_location_id,
+        version=order.version,
+        ended_by=order.ended_by,
+        ended_reason=order.ended_reason,
+        ended_at=order.ended_at,
+        ended_by_name=await _user_name(db, org_id, order.ended_by_user),
+        asked=asked_of(order),
+        history=order.history or [],
+        same_as=await same_as(db, org_id, order),
+        last_shipped_on=order.last_shipped_on,
+        external_invoice_number=order.external_invoice_number,
+        confirmed_at=order.confirmed_at,
+        created_at=order.created_at,
+        late=is_late(order, today),
+        can_order_from_supplier=await is_on(db, org_id, 'purchase_orders'),
+        money=MoneyOut(**money.__dict__),
+        lines=lines,
+        documents=[_document_out(read) for read in documents],
+        payments=[PaymentOut.model_validate(p) for p in order.payments],
+        invoice_records=[record_out(r) for r in await order_records(db, order)],
+    )

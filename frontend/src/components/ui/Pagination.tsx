@@ -93,7 +93,7 @@ export default function Pagination({
     "h-11 w-11 md:h-10 md:w-10 flex items-center justify-center rounded-lg border border-border bg-surface-card hover:bg-surface-insed disabled:opacity-30 disabled:cursor-not-allowed transition-colors";
 
   return (
-    <div className="mt-6 pb-6 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl border border-border bg-surface-card">
+    <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 rounded-xl border border-border bg-surface-card">
       <div className="flex items-center gap-3">
         <span className="text-xs text-on-muted">
           {t("pagination.showing")}{" "}

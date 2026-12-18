@@ -41,6 +41,7 @@ _LABELS_EN = {
     'status': 'Status',
     'batch': 'Lot',
     'expiry': 'Exp.',
+    'held': 'Quarantined',
     'total_net': 'Net Total',
     'total_tax': 'Tax Total',
     'total_gross': 'Gross Total',
@@ -90,7 +91,7 @@ _LABELS_PL = {
     'document_date': 'Data dokumentu',
     'from_location': 'Z miejsca',
     'to_location': 'Do miejsca',
-    'partner': 'Kontrahent',
+    'partner': 'Partner',
     'name': 'Nazwa',
     'tax_id': 'NIP',
     'address': 'Adres',
@@ -106,6 +107,7 @@ _LABELS_PL = {
     'status': 'Status',
     'batch': 'Partia',
     'expiry': 'Termin',
+    'held': 'W kwarantannie',
     'total_net': 'Wartość netto',
     'total_tax': 'Kwota VAT',
     'total_gross': 'Wartość brutto',
@@ -129,7 +131,7 @@ _LABELS_PL = {
     'corrected_document': 'Korygowany dokument',
     'responsible': 'Osoba odpowiedzialna',
     'supplier': 'Dostawca',
-    'customer': 'Odbiorca',
+    'customer': 'Klient',
     'warehouse': 'Magazyn',
     'location_from': 'Z miejsca',
     'location_to': 'Do miejsca',
@@ -170,6 +172,7 @@ _LABELS_DE: dict[str, str] = {
     'status': 'Status',
     'batch': 'Charge',
     'expiry': 'Verfällt',
+    'held': 'In Quarantäne',
     'total_net': 'Nettosumme',
     'total_tax': 'MwSt.-Summe',
     'total_gross': 'Bruttosumme',
@@ -235,6 +238,7 @@ _LABELS_FR: dict[str, str] = {
     'status': 'Statut',
     'batch': 'Lot',
     'expiry': 'Péremption',
+    'held': 'En quarantaine',
     'total_net': 'Total net',
     'total_tax': 'Total TVA',
     'total_gross': 'Total brut',
@@ -300,6 +304,7 @@ _LABELS_ES: dict[str, str] = {
     'status': 'Estado',
     'batch': 'Lote',
     'expiry': 'Caducidad',
+    'held': 'En cuarentena',
     'total_net': 'Total neto',
     'total_tax': 'Total IVA',
     'total_gross': 'Total bruto',
@@ -367,6 +372,7 @@ _LABELS_PT: dict[str, str] = {
     'status': 'Status',
     'batch': 'Lote',
     'expiry': 'Val.',
+    'held': 'Em quarentena',
     'total_net': 'Total líquido',
     'total_tax': 'Total de impostos',
     'total_gross': 'Total bruto',
@@ -456,6 +462,63 @@ _LINE_STATUS_LABELS_PT: dict[str, str] = {
     'EXCEPTION': 'Exceção',
     'PENDING': 'Pendente',
 }
+
+
+# The words of the made-up document a layout is previewed on.
+_EXAMPLE_WORDS_EN = {
+    'partner': 'Acme Supplies',
+    'street': 'Cold Storage Rd 1',
+    'city': 'Warsaw',
+    'item': 'Example Item',
+    'shelf': 'Shelf A-01',
+}
+_EXAMPLE_WORDS_PL = {
+    'partner': 'Hurtownia Przykładowa',
+    'street': 'ul. Magazynowa 1',
+    'city': 'Warszawa',
+    'item': 'Przykładowy produkt',
+    'shelf': 'Regał A-01',
+}
+_EXAMPLE_WORDS_DE = {
+    'partner': 'Muster Großhandel',
+    'street': 'Lagerstraße 1',
+    'city': 'Warschau',
+    'item': 'Beispielartikel',
+    'shelf': 'Regal A-01',
+}
+_EXAMPLE_WORDS_FR = {
+    'partner': 'Fournisseur Exemple',
+    'street': '1 rue des Entrepôts',
+    'city': 'Varsovie',
+    'item': 'Article exemple',
+    'shelf': 'Étagère A-01',
+}
+_EXAMPLE_WORDS_ES = {
+    'partner': 'Proveedor Ejemplo',
+    'street': 'Calle del Almacén 1',
+    'city': 'Varsovia',
+    'item': 'Artículo de ejemplo',
+    'shelf': 'Estante A-01',
+}
+_EXAMPLE_WORDS_PT = {
+    'partner': 'Fornecedor Exemplo',
+    'street': 'Rua do Armazém 1',
+    'city': 'Varsóvia',
+    'item': 'Item de exemplo',
+    'shelf': 'Prateleira A-01',
+}
+
+
+def _get_example_words(lang: str) -> dict[str, str]:
+    return pick_by_lang(
+        lang,
+        _EXAMPLE_WORDS_EN,
+        pl=_EXAMPLE_WORDS_PL,
+        de=_EXAMPLE_WORDS_DE,
+        fr=_EXAMPLE_WORDS_FR,
+        es=_EXAMPLE_WORDS_ES,
+        pt=_EXAMPLE_WORDS_PT,
+    )
 
 
 def _get_line_status_map(lang: str) -> dict[str, str]:

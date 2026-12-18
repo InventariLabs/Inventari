@@ -1,6 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/module-sdk";
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { api, copyTextOrExplain, useAppMutation } from "@/module-sdk";
 import type {
+  PublicLink,
   Widget,
   WidgetCreateInput,
   WidgetPage,
@@ -20,39 +23,56 @@ export function useWidgets() {
 }
 
 export function useCreateWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: WidgetCreateInput) => {
+  return useAppMutation<Widget, WidgetCreateInput>(
+    async (data) => {
       const response = await api.post<Widget>("/example-widgets", data);
       return response.data;
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
 }
 
 export function useUpdateWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: WidgetUpdate }) => {
+  return useAppMutation<Widget, { id: string; data: WidgetUpdate }>(
+    async ({ id, data }) => {
       const response = await api.patch<Widget>(`/example-widgets/${id}`, data);
       return response.data;
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
 }
 
 export function useDeleteWidget() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) => {
+  return useAppMutation<void, string>(
+    async (id) => {
       await api.delete(`/example-widgets/${id}`);
     },
-    onSuccess: () => {
+    (queryClient) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     },
-  });
+  );
+}
+
+/**
+ * Makes the link that shows one widget without an account, and copies it.
+ */
+export function useCopyPublicLink() {
+  const { t } = useTranslation("example_widgets");
+  return useAppMutation<void, string>(
+    async (id) => {
+      const response = await api.post<PublicLink>(
+        `/example-widgets/${id}/public-link`,
+      );
+      const copied = await copyTextOrExplain(
+        response.data.url,
+        t("common:copy.failed"),
+      );
+      if (copied) toast.success(t("messages.linkCopied"));
+    },
+    () => {},
+  );
 }

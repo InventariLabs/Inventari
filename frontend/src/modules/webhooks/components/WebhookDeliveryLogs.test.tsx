@@ -70,6 +70,18 @@ describe("WebhookDeliveryLogs", () => {
     expect(screen.queryByText(HTML_PAGE)).not.toBeInTheDocument();
   });
 
+  it("keeps a long event name, its code and its time on the card", async () => {
+    const event = `webhook.${"n".repeat(70)}`;
+    mockDelivery({ event_type: event, status_code: 200 });
+    renderLogs();
+
+    const label = await screen.findByText(event);
+    expect(label).toHaveClass("row-name");
+    const row = label.closest("button")!;
+    expect(row).toHaveClass("flex-wrap", "max-w-full");
+    expect(row).toHaveTextContent("HTTP 200");
+  });
+
   it("still calls our own failure an error", async () => {
     // No status code means the request never got an answer — a timeout, a
     // refused connection: that one is ours.
@@ -239,7 +251,7 @@ describe("WebhookDeliveryLogs", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The circuit breaker cut this endpoint off after repeated failures.",
+        "This endpoint was switched off automatically after repeated failures.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -273,7 +285,7 @@ describe("WebhookDeliveryLogs", () => {
     expect(screen.queryByText(/never answered/)).not.toBeInTheDocument();
     expect(
       screen.getByText(
-        "The circuit breaker cut this endpoint off after repeated failures.",
+        "This endpoint was switched off automatically after repeated failures.",
       ),
     ).toBeInTheDocument();
   });

@@ -74,11 +74,15 @@ export function useWorkMeasures(refetchInterval?: number) {
 }
 
 /** Put away goods waiting in a receiving area. */
-export function usePutAwayWorkItem() {
-  return useAppMutation(documentsApi.putAwayWorkItem, (qc) => {
-    invalidation.documents(qc);
-    invalidation.storages(qc);
-  });
+export function usePutAwayWorkItem(errorFallback: string) {
+  return useAppMutation(
+    documentsApi.putAwayWorkItem,
+    (qc) => {
+      invalidation.documents(qc);
+      invalidation.storages(qc);
+    },
+    { errorFallback },
+  );
 }
 
 /** The reserve move a replenishment alert proposes, with its lines prepared. */

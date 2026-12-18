@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatQuantityLocale,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import type { TranslateFn } from "@/types/i18n";
 
@@ -53,8 +54,11 @@ const MAX_DEPTH = 4;
  * The keys a snapshot uses to say which record it is about.
  *
  * Most records are known by a name. A document and a purchase order are known
- * by their number and write it under `number`, never under `name`. Both are
- * the Target column's answer, so neither is also a change line.
+ * by their number and write it under `number`, never under `name`. The Target
+ * column takes the first one present, so that key is not also a change line. A
+ * snapshot carrying both — an order link entry names the customer and the
+ * order — keeps the other key in the Details column, where it still says
+ * which order was received or withdrawn.
  */
 const IDENTITY_KEYS = ["name", "number"] as const;
 
@@ -79,18 +83,82 @@ const FIELDS_KEY = "fields";
 const APPROVAL_TARGET_KEY = "approves";
 
 /**
+ * The acts a module writes in a snapshot's `action` beside an UPDATE row.
+ *
+ * A rental booking is one record under several acts — handed out, taken back,
+ * extended, cancelled — and the journal's Action column is where the act
+ * belongs. Written out in the Detail column as well, the reader met the code
+ * (`action: EXTEND`) instead of the word.
+ */
+const WORKFLOW_ACTIONS: ReadonlySet<string> = new Set([
+  "PICKUP",
+  "RETURN",
+  "EXTEND",
+  "CANCEL",
+]);
+
+/**
+ * The acts a sales order or price list writes in a snapshot's `act` beside an
+ * UPDATE row.
+ *
+ * The Action column words them, the way a rental booking's `action` reads
+ * there. Written out in the Detail column too, the reader met the code
+ * (`act: close`) instead of the word the screen uses.
+ */
+const SALES_ACTS: ReadonlySet<string> = new Set([
+  "create",
+  "edit",
+  "confirm",
+  "reserve",
+  "return",
+  "add_line",
+  "edit_line",
+  "remove_line",
+  "payment",
+  "send",
+  "cancel",
+  "close",
+  "refuse",
+  "promise",
+  "invoice_outcome",
+  "invoice_reopen",
+  "add_row",
+  "remove_row",
+]);
+
+/**
+ * The acts an order link writes in a snapshot's `act` beside its CREATE or
+ * UPDATE row. The Action column words them, and the Detail column hides the
+ * code the same way it hides a sales order's act.
+ */
+const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
+  "issued",
+  "replaced",
+  "switched_off",
+  "sent",
+  "order_received",
+  "order_withdrawn",
+]);
+
+/**
  * How a snapshot names its own record, or null when it does not.
  *
  * The identity is already in the record: reading it costs no query, which is
  * what a journal cannot afford per row.
  */
-export function snapshotIdentity(snapshot: unknown): string | null {
-  if (!isPlainObject(snapshot)) return null;
+function identityKey(snapshot: Record<string, unknown>): string | null {
   for (const key of IDENTITY_KEYS) {
     const value = snapshot[key];
-    if (typeof value === "string" && value.trim() !== "") return value;
+    if (typeof value === "string" && value.trim() !== "") return key;
   }
   return null;
+}
+
+export function snapshotIdentity(snapshot: unknown): string | null {
+  if (!isPlainObject(snapshot)) return null;
+  const key = identityKey(snapshot);
+  const value = key === null ? null : snapshot[key];
+  return typeof value === "string" ? value : null;
 }
 
 /** A name for an id, when the page already knows one.
@@ -196,6 +264,78 @@ function referenceNameOf(
     return unitLabel(t, recorded);
   }
   return recorded;
+}
+
+/**
+ * A price as money, when the entry carries its currency beside it. An entry
+ * written without one keeps the bare number: a currency guessed now may not
+ * be the one the price was typed in.
+ */
+function priceOf(
+  container: Record<string, unknown>,
+  key: string,
+): string | null {
+  if (key !== "purchase_price") return null;
+  const { purchase_price: amount, currency } = container;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  return formatUnitPrice(amount, currency);
+}
+
+/** What a figure is in, written beside it: read with it, never on its own. */
+const MEASURE_KEYS: ReadonlySet<string> = new Set([
+  "quantity_unit",
+  "price_unit",
+  "price_currency",
+]);
+
+const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
+  "quantity",
+  "planned_qty",
+  "qty_per_batch",
+]);
+
+const TYPED_PRICE_FIELDS: ReadonlySet<string> = new Set([
+  "typed_unit_price_before",
+  "typed_unit_price_after",
+]);
+
+/**
+ * A quantity with its unit and a typed price as money per unit, where the
+ * entry says what they are in. One written without keeps the bare number.
+ */
+function measured(
+  changes: AuditChange[],
+  snapshot: Record<string, unknown>,
+  t?: TranslateFn,
+): AuditChange[] {
+  if (!t) return changes;
+  const text = (key: string) => {
+    const value = snapshot[key];
+    return typeof value === "string" ? value : "";
+  };
+  const unit = text("quantity_unit");
+  const priceUnit = text("price_unit");
+  const currency = text("price_currency");
+  return changes.map((change) => {
+    if (unit && QUANTITY_FIELDS.has(change.path)) {
+      const withUnit = (side: string) =>
+        isEmptyValue(side) ? side : `${side} ${unitLabel(t, unit)}`;
+      return {
+        ...change,
+        from: change.from === null ? null : withUnit(change.from),
+        to: withUnit(change.to),
+      };
+    }
+    if (currency && TYPED_PRICE_FIELDS.has(change.path)) {
+      const price = formatUnitPrice(text(change.path), currency);
+      return {
+        ...change,
+        to: priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price,
+      };
+    }
+    return change;
+  });
 }
 
 /** True when `key` is a label written for a reference id beside it. */
@@ -388,6 +528,9 @@ const VALUE_RESOLVERS: Record<
   focus_module: (t, code) => auditModuleName(t, code, ""),
   // The module a copied layout belongs to: the name its card carries.
   module: (t, code) => auditModuleName(t, code, ""),
+  // A category is tagged with the module it belongs to; a tag that names no
+  // module stays as written.
+  context_tag: (t, code) => auditModuleName(t, code, ""),
   equipment_status: (t, code) =>
     t(`equipment:status.${code.toLowerCase()}`, { defaultValue: "" }),
   // The condition an asset came back in: the words the return dialog offers.
@@ -593,6 +736,8 @@ function leafText(
         .join(", ") || "—"
     );
   }
+  const returnedUnits = returnedUnitsText(leaf, value, resolveId, t);
+  if (returnedUnits) return returnedUnits;
   const orderLines = purchaseOrderLinesText(leaf, value, resolveId, t);
   if (orderLines) return orderLines;
   const text = formatAuditValue(value, resolveId, t, referenceKindOf(path));
@@ -638,9 +783,69 @@ function fieldValueWord(
   const code = typeof value === "string" ? value : text;
   if (resolver) return resolver(t, code) ?? "";
   if (typeof value !== "string") return "";
-  return t(`common:settings.audit.values.${leaf}_${value}`, {
-    defaultValue: "",
-  });
+  return (
+    t(`common:settings.audit.values.${leaf}_${value}`, { defaultValue: "" }) ||
+    stockTakeStatusWord(leaf, value, t)
+  );
+}
+
+/** The fields a stock take's entries write its status under. */
+const STATUS_FIELDS = new Set(["status", "old_status", "new_status"]);
+
+const STOCK_TAKE_STATUS_KEYS = new Map([
+  ["draft", "stock_takes:statuses.draft"],
+  ["in_progress", "stock_takes:statuses.in_progress"],
+  ["completed", "stock_takes:statuses.completed"],
+  ["cancelled", "stock_takes:statuses.cancelled"],
+]);
+
+/**
+ * A stock take's status in the words of its own screen. The journal stores it
+ * in lowercase (`in_progress`), which the capitalised codes of the catalogue
+ * never match.
+ */
+function stockTakeStatusWord(
+  leaf: string,
+  value: string,
+  t: TranslateFn,
+): string {
+  const key = STOCK_TAKE_STATUS_KEYS.get(value);
+  if (!key || !STATUS_FIELDS.has(leaf)) return "";
+  return t(key, { defaultValue: "" });
+}
+
+/**
+ * The units a return brought back, each with the condition it came in.
+ *
+ * The writer keeps them as `{name, condition, note}` so the journal can say
+ * "Łoś -10°C — Uszkodzony" instead of a map of unit ids to codes. A condition
+ * reads through the dictionary the equipment screens use, the same way a
+ * check-in's condition does everywhere else.
+ */
+function returnedUnitsText(
+  leaf: string,
+  value: unknown,
+  resolveId: IdResolver | undefined,
+  t: TranslateFn | undefined,
+): string | null {
+  if (!t || leaf !== "units" || !Array.isArray(value) || value.length === 0) {
+    return null;
+  }
+  if (!value.every(isPlainObject)) return null;
+  return value
+    .map((unit) => {
+      const name = String(unit.name ?? unit.item_name ?? "—").trim() || "—";
+      const condition =
+        typeof unit.condition === "string"
+          ? leafText("condition", unit.condition, resolveId, t)
+          : "";
+      const note =
+        typeof unit.note === "string" && unit.note.trim() !== ""
+          ? ` (${unit.note.trim()})`
+          : "";
+      return condition ? `${name} — ${condition}${note}` : `${name}${note}`;
+    })
+    .join("; ");
 }
 
 /** The `lines` of an order entry worded for the reader, or null when the
@@ -790,8 +995,8 @@ function walk(
         depth + 1,
         out,
         resolveId,
-        referenceNameOf(beforeFields, key, t),
-        referenceNameOf(afterFields, key, t),
+        referenceNameOf(beforeFields, key, t) ?? priceOf(beforeFields, key),
+        referenceNameOf(afterFields, key, t) ?? priceOf(afterFields, key),
         t,
       );
     }
@@ -828,6 +1033,15 @@ export function auditChanges(
   t?: TranslateFn,
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
+  return measured(snapshotChanges(snapshot, resolveId, t), snapshot, t);
+}
+
+/** The lines of an entry, every value as it was recorded. */
+function snapshotChanges(
+  snapshot: Record<string, unknown>,
+  resolveId?: IdResolver,
+  t?: TranslateFn,
+): AuditChange[] {
   const before = snapshot.before;
   const after = snapshot.after;
   if (isPlainObject(before) && isPlainObject(after)) {
@@ -902,6 +1116,29 @@ function purposeWord(
 }
 
 /**
+ * The fields a writer says moved, in the reader's words.
+ *
+ * The item update writes the names as a list, the sales order and terms
+ * writers as one comma-joined string; both are field names, so both read
+ * through the same catalogue. A name no catalogue knows stays raw, exactly
+ * as that field's own line would.
+ */
+function fieldsListText(value: unknown, t: TranslateFn): string | null {
+  const fields = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(",").map((field) => field.trim())
+      : null;
+  if (!fields) return null;
+  return (
+    fields
+      .filter((field) => String(field).trim() !== "")
+      .map((field) => auditFieldLabel(String(field), t))
+      .join(", ") || "—"
+  );
+}
+
+/**
  * The snapshot's own fields, minus its identity and minus the two sides.
  *
  * What an entry came with, read the same way whether it is all an entry has
@@ -914,14 +1151,29 @@ function flatFields(
   resolveId?: IdResolver,
   t?: TranslateFn,
 ): AuditChange[] {
-  const identityKeys: readonly string[] = IDENTITY_KEYS;
-  return Object.entries(snapshot)
+  const identity = identityKey(snapshot);
+  const lines = Object.entries(snapshot)
     .filter(
       ([key, value]) =>
-        !identityKeys.includes(key) &&
+        key !== identity &&
         key !== "before" &&
         key !== "after" &&
+        // The act is the row's badge; the snapshot's verb only tells the
+        // journal which word that badge carries.
+        !(
+          key === "action" &&
+          typeof value === "string" &&
+          WORKFLOW_ACTIONS.has(value)
+        ) &&
+        // The same rule for the act a sales order, price list or order link
+        // writes as `act`: the Action column names it from the same table.
+        !(
+          key === "act" &&
+          typeof value === "string" &&
+          (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
+        ) &&
         key !== OWNER_MODULE_KEY &&
+        !MEASURE_KEYS.has(key) &&
         // The purpose's own word, written beside its key: it is how
         // `purpose` reads, not a field of the record.
         key !== PURPOSE_LABEL_KEY &&
@@ -935,7 +1187,12 @@ function flatFields(
         value !== null &&
         value !== undefined &&
         value !== "" &&
-        !(typeof value === "number" && value === 0),
+        !(typeof value === "number" && value === 0) &&
+        !(
+          key === FIELD_DEFINITIONS_KEY &&
+          Array.isArray(value) &&
+          !value.length
+        ),
     )
     .map(([key, value]) => ({
       path: key,
@@ -946,13 +1203,31 @@ function flatFields(
         (key === FIELD_DEFINITIONS_KEY
           ? fieldDefinitionNames(value, t)
           : undefined) ??
-        (key === FIELDS_KEY && Array.isArray(value) && t
-          ? value
-              .map((field) => auditFieldLabel(String(field), t))
-              .join(", ") || "—"
+        (key === FIELDS_KEY &&
+        t &&
+        (Array.isArray(value) || typeof value === "string")
+          ? (fieldsListText(value, t) ?? "—")
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));
+  return asStatusMove(lines);
+}
+
+/**
+ * A status that moved, written flat as its old and new value, is one line
+ * from one to the other. As two lines the new status would sit behind "Show
+ * the whole change", leaving the row without what the record became.
+ */
+function asStatusMove(lines: AuditChange[]): AuditChange[] {
+  const was = lines.find((line) => line.path === "old_status");
+  const is = lines.find((line) => line.path === "new_status");
+  if (!was || !is) return lines;
+  return lines.flatMap((line) => {
+    if (line === is) return [];
+    return line === was
+      ? [{ path: "status", from: was.to, to: is.to }]
+      : [line];
+  });
 }
 
 /**
@@ -988,6 +1263,9 @@ function flatFields(
  */
 const NAMED_BY_THE_FORM: Record<string, string> = {
   shelf_location: "items:itemShelfLocation",
+  // Keyed by path where the same word names other records' fields too: an
+  // asset's notes read as the asset form and page call them.
+  "meta_data.equipment.notes": "equipment:form.sections.notes",
 };
 
 /**
@@ -1010,14 +1288,17 @@ export function auditFieldLabel(
   }
   return path
     .split(".")
-    .map(
-      (segment) =>
-        (NAMED_BY_THE_FORM[segment] &&
-          t(NAMED_BY_THE_FORM[segment], { defaultValue: "" })) ||
+    .map((segment, depth, segments) => {
+      const byForm =
+        NAMED_BY_THE_FORM[segments.slice(0, depth + 1).join(".")] ??
+        NAMED_BY_THE_FORM[segment];
+      return (
+        (byForm && t(byForm, { defaultValue: "" })) ||
         t(`settings.audit.fields.${segment}`, { defaultValue: "" }) ||
         seededFieldWord(segment, t) ||
-        segment,
-    )
+        segment
+      );
+    })
     .join(" › ");
 }
 
@@ -1037,6 +1318,14 @@ export function auditFieldTitles(
   snapshot?: unknown,
 ): Record<string, string> | undefined {
   if (targetType === "maker_recipe") return moduleTitles;
+  // A booking's `lines` are the equipment it promised, not the ingredients
+  // or the document lines other writers mean by the same key.
+  if (targetType === "rental_booking") {
+    return {
+      lines: "settings.audit.fields.rental_equipment",
+      ...moduleTitles,
+    };
+  }
   // A purchase order's edit holds the lines themselves; a document's count
   // holds a number. The value says which, so the label does not call a list
   // "Number of lines".

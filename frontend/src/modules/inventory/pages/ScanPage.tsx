@@ -3,7 +3,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { labelsApi } from "@/lib/api/labels";
-import { hasHistoryToPop, useLocationOffer } from "@/module-sdk";
+import {
+  hasHistoryToPop,
+  useLocationOffer,
+  useLocationsById,
+} from "@/module-sdk";
 import type { LabelScanView } from "@/types";
 import type { ItemFormData } from "@/modules/inventory/hooks/useItemForm";
 import {
@@ -30,6 +34,8 @@ import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { documentScanTarget } from "@/lib/scan/scanSubject";
 import { scanFailure } from "@/lib/scan/toastScanError";
+import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
+import type { ProductTemplateLookupResult } from "@/modules/shared/lib/productLookup";
 import type { TFunction } from "i18next";
 
 /** What a reader who may not create products is told about a scan that would
@@ -48,8 +54,32 @@ function readOnlyScanRefusal(
 }
 
 /**
+ * What a code the catalogue knows, from a lookup that answered, looks like on
+ * the quick-add form. The code itself is the product's barcode; the name is
+ * what the reader checks before saving, and the rest is filled in when the
+ * lookup carried it.
+ */
+function prefillFromLookup(
+  match: ProductTemplateLookupResult,
+  code: string,
+): Partial<ItemFormData> {
+  return {
+    name: match.name,
+    brand: match.brand ?? "",
+    description: match.description ?? "",
+    image_url: match.image_url ?? undefined,
+    uom_id: match.uom_id ?? undefined,
+    sku: match.sku ?? "",
+    barcode: code,
+  };
+}
+
+/**
  * What a scanned location label opens. It answers "what is on this shelf"
  * first; making the place the scan context is one of the sheet's actions.
+ *
+ * An archived place is named, not offered: the answer carries its identity
+ * and the sheet says it is archived, so nothing here needs a live place.
  */
 function ScannedLocationSheet({
   data,
@@ -61,7 +91,9 @@ function ScannedLocationSheet({
   const { t } = useTranslation("scan");
   const { setStorageContext } = useScanStore();
   const location = data?.location;
-  if (data?.action !== "set_storage_context" || !location) return null;
+  if (!location) return null;
+  const archived = location.archived === true;
+  if (data?.action !== "set_storage_context" && !archived) return null;
   return (
     <LocationContentsSheet
       location={location}
@@ -94,6 +126,13 @@ export default function ScanPage() {
     null,
   );
   const [showQuickAdd, setShowQuickAdd] = useState(false);
+  /** A code nothing recognized, opened in the same quick-add sheet. Kept
+   * apart from `scannedLabelData`: no label answered, so the form starts from
+   * what the catalogue lookup knows about the code instead. */
+  const [unknownProduct, setUnknownProduct] = useState<{
+    code: string;
+    initialData?: Partial<ItemFormData>;
+  } | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [showArchivedInfo, setShowArchivedInfo] = useState(false);
   const [showStockActions, setShowStockActions] = useState(false);
@@ -108,6 +147,38 @@ export default function ScanPage() {
   // disagree about whether an organization has a location.
   const { total: offeredStorages } = useLocationOffer({ purpose: "stock" });
   const hasNoStorages = offeredStorages === 0;
+
+  // The memory outlives the place it names: a shelf archived or removed after
+  // it was scanned is still stored on the device. Name the place itself —
+  // archived ones included — rather than asking a stock picker: a module's
+  // own place is a live place the quick-add form keeps, and only a place that
+  // is gone or archived is dropped.
+  const contextPlace = useLocationsById([storageContext?.id], {
+    enabled: !!storageContext?.id,
+  });
+  const contextStillLive = (() => {
+    if (!storageContext) return true;
+    // While the check is on its way, or it failed, nothing is known against
+    // the place; dropping the context is only for an answer that says so.
+    if (
+      contextPlace.isLoading ||
+      contextPlace.isPlaceholderData ||
+      contextPlace.isError
+    )
+      return true;
+    const place = contextPlace.byId.get(storageContext.id);
+    return (
+      !!place &&
+      !(place.settings as { archived?: boolean } | null | undefined)?.archived
+    );
+  })();
+  const activeStorageContext = contextStillLive ? storageContext : null;
+
+  useEffect(() => {
+    if (storageContext && !contextStillLive) {
+      setStorageContext(null);
+    }
+  }, [storageContext, contextStillLive, setStorageContext]);
 
   // Reading a label is a GET that asks for nothing beyond membership, so the
   // scanner itself stays: "what is this thing" is a fair question for an
@@ -146,10 +217,8 @@ export default function ScanPage() {
   });
 
   useEffect(() => {
-    if (storageContext?.id) {
-      setSelectedStorageId(storageContext.id);
-    }
-  }, [storageContext]);
+    setSelectedStorageId(activeStorageContext?.id ?? "");
+  }, [activeStorageContext]);
 
   useEffect(() => {
     const code = searchParams.get("code");
@@ -158,6 +227,21 @@ export default function ScanPage() {
       return () => clearTimeout(timer);
     }
   }, [searchParams]);
+
+  const openUnknownProduct = async (code: string) => {
+    // The sheet is a scanner child like every other: the camera stops while it
+    // is open, and each way out hands it back. The card stays up until the
+    // lookup answers, so the reader keeps the code in sight meanwhile.
+    await pauseCamera();
+    // The form opens with the code alone when the lookup has nothing or
+    // fails: an unknown code is still a product the reader may add.
+    const match = await lookupProductByBarcode(code).catch(() => null);
+    setLookupFailure(null);
+    setUnknownProduct({
+      code,
+      initialData: match ? prefillFromLookup(match, code) : undefined,
+    });
+  };
 
   const handleLabelScan = async (code: string) => {
     if (!code) return;
@@ -207,7 +291,9 @@ export default function ScanPage() {
       } else if (data.action === "show_quick_actions") {
         setShowQuickActions(true);
       } else if (data.action === "show_archived_info") {
-        setShowArchivedInfo(true);
+        // An archived place answers with its location and opens below, in the
+        // location sheet; the archived-item sheet is for a product.
+        if (!data.location) setShowArchivedInfo(true);
       } else if (data.action === "show_stock_actions") {
         setShowStockActions(true);
       } else {
@@ -221,8 +307,20 @@ export default function ScanPage() {
       // the API distinguishes an unrecognized code from a label-format
       // code with no label; surface its message instead of a generic one.
       // It stays on the page: a typed code that nothing matched is an answer
-      // to read, not a notification to miss.
-      setLookupFailure(scanFailure(error, code, tScan, navigate));
+      // to read, not a notification to miss. A reader who may add products is
+      // offered that first; the search stays beside it for a code the list
+      // might still know.
+      setLookupFailure(
+        scanFailure(
+          error,
+          code,
+          tScan,
+          navigate,
+          canWrite
+            ? (saveCode) => void openUnknownProduct(saveCode)
+            : undefined,
+        ),
+      );
       resumeCamera();
     }
   };
@@ -289,45 +387,57 @@ export default function ScanPage() {
   }, [scannedLabelData, addToShoppingListMutateAsync, resumeCamera, tScan]);
 
   return (
-    <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-app-bar)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:h-[calc(100dvh-2rem)] bg-black overflow-hidden lg:rounded-2xl lg:m-4 lg:shadow-lg">
-      {/* No storages warning banner */}
-      {hasNoStorages && (
-        <div className="absolute top-0 left-0 right-0 z-50 p-3">
-          <StorageRequired variant="banner" purpose="stock" />
-        </div>
-      )}
+    <>
+      {/* The scanner fills the screen between the app bar and the phone's
+          module bar, so it belongs under that bar — the More sheet grows
+          upward over the page area. At the app bar's layer it painted over the
+          sheet and a tap on More looked like it did nothing. */}
+      <div className="fixed inset-x-0 top-14 bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[calc(var(--z-module-nav)-1)] lg:relative lg:inset-auto lg:z-auto flex flex-col lg:flex-1 lg:min-h-0 bg-black overflow-hidden lg:rounded-2xl lg:shadow-lg">
+        {/* No storages warning banner. The notices stand above the camera
+            view, not over it: its full-screen states paint over anything laid
+            on top of them. */}
+        {hasNoStorages && (
+          <div className="shrink-0 bg-surface p-3">
+            <StorageRequired variant="banner" purpose="stock" />
+          </div>
+        )}
 
-      {/* Same slot, same reason: the reader has to learn before scanning that
-          this screen will not let them record anything. */}
-      {!canWrite && !hasNoStorages && (
-        <div className="absolute top-0 left-0 right-0 z-50 p-3">
-          <ReadOnlyNotice module="items" />
-        </div>
-      )}
+        {/* Same slot, same reason: the reader has to learn before scanning that
+            this screen will not let them record anything. */}
+        {!canWrite && !hasNoStorages && (
+          <div className="shrink-0 bg-surface p-3">
+            <ReadOnlyNotice module="items" />
+          </div>
+        )}
 
-      <ScanCameraView
-        isCameraActive={isCameraActive}
-        scannerError={scannerError}
-        isTorchOn={isTorchOn}
-        storageContext={storageContext}
-        onBack={() =>
-          // Opened by address, by a printed code's redirect or from a fresh
-          // tab, the scanner is the first entry of its history and popping it
-          // does nothing.
-          hasHistoryToPop(location)
-            ? navigate(-1)
-            : navigate("/", { replace: true })
-        }
-        onStartCamera={() => setIsCameraActive(true)}
-        onRestartCamera={restartCamera}
-        onToggleTorch={toggleTorch}
-        onClearStorageContext={() => setStorageContext(null)}
-        onManualCode={handleLabelScan}
-        lookupFailure={lookupFailure}
-        onDismissLookupFailure={() => setLookupFailure(null)}
-      />
+        <ScanCameraView
+          isCameraActive={isCameraActive}
+          scannerError={scannerError}
+          isTorchOn={isTorchOn}
+          storageContext={activeStorageContext}
+          onBack={() =>
+            // Opened by address, by a printed code's redirect or from a fresh
+            // tab, the scanner is the first entry of its history and popping it
+            // does nothing.
+            hasHistoryToPop(location)
+              ? navigate(-1)
+              : navigate("/", { replace: true })
+          }
+          onStartCamera={() => setIsCameraActive(true)}
+          onRestartCamera={restartCamera}
+          onToggleTorch={toggleTorch}
+          onClearStorageContext={() => setStorageContext(null)}
+          onManualCode={handleLabelScan}
+          lookupFailure={lookupFailure}
+          onDismissLookupFailure={() => setLookupFailure(null)}
+        />
+      </div>
 
-      {/* Modals & Sheets */}
+      {/* Sheets and dialogs render outside the scanner's layer. That layer
+          sits under the phone's module bar so the More sheet grows over the
+          page; a dialog left inside it is under the bar too, and the footer
+          holding Cancel and Save takes the bar's tap instead. Out here their
+          own layer is above the bar again. */}
       {showQuickAdd && scannedLabelData && (
         <QuickAddModal
           labelCode={scannedLabelData.label_code}
@@ -342,6 +452,21 @@ export default function ScanPage() {
           }}
           onSuccess={() => {
             setShowQuickAdd(false);
+            resumeCamera();
+          }}
+        />
+      )}
+      {unknownProduct && (
+        <QuickAddModal
+          labelCode={unknownProduct.code}
+          initialStorageId={selectedStorageId}
+          initialData={unknownProduct.initialData}
+          onClose={() => {
+            setUnknownProduct(null);
+            resumeCamera();
+          }}
+          onSuccess={() => {
+            setUnknownProduct(null);
             resumeCamera();
           }}
         />
@@ -409,6 +534,6 @@ export default function ScanPage() {
           }
         />
       )}
-    </div>
+    </>
   );
 }

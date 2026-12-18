@@ -328,6 +328,23 @@ class TestImportValidation:
 
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
+    def test_an_unclosed_block_is_named_in_the_readers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        """The import refuses the same half-typed block the editor does, and
+        says which tag closes it — in the reader's words."""
+        resp = _import_file(
+            client,
+            {**doc_auth_headers, 'Accept-Language': 'pl'},
+            _export_payload(body='{% for line in document.lines %}<tr>'),
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        message = _error_message(resp)
+        assert 'blok „for” nie jest zamknięty' in message
+        assert 'endfor' in message
+        assert 'innermost' not in message
+
     def test_an_include_outside_the_module_is_refused(
         self, client: TestClient, doc_auth_headers: dict[str, str]
     ) -> None:

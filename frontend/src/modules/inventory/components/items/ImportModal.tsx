@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { itemsApi } from "@/lib/api/items";
+import { storagesApi } from "@/lib/api/storages";
 import { getEveryPage } from "@/module-sdk";
 import { queryKeys } from "@/hooks/queries/keys";
 import type { ItemImportOutcome } from "@/components/import/types";
@@ -12,6 +13,7 @@ import { ImportWizardSheet } from "@/components/import/ImportWizardSheet";
 import type { MappingField } from "@/components/import/types";
 import { useImportItems } from "@/modules/inventory/hooks/useItemMutations";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import type { LabelMatchMode } from "@/lib/api/items";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
@@ -39,10 +41,11 @@ const MAPPING_FIELDS: {
   labelKey: string;
   required?: boolean;
   date?: boolean;
+  number?: boolean;
 }[] = [
   { key: "name", labelKey: "items:import.fields.name", required: true },
   { key: "sku", labelKey: "items:import.fields.sku" },
-  { key: "quantity", labelKey: "items:import.fields.quantity" },
+  { key: "quantity", labelKey: "items:import.fields.quantity", number: true },
   { key: "unit", labelKey: "items:import.fields.unit" },
   {
     key: "expiry_date",
@@ -63,8 +66,16 @@ const MAPPING_FIELDS: {
   { key: "brand", labelKey: "items:import.fields.brand" },
   { key: "barcode", labelKey: "items:import.fields.barcode" },
   { key: "serial_number", labelKey: "items:import.fields.serialNumber" },
-  { key: "purchase_price", labelKey: "items:import.fields.purchasePrice" },
-  { key: "min_quantity", labelKey: "items:import.fields.stockAlert" },
+  {
+    key: "purchase_price",
+    labelKey: "items:import.fields.purchasePrice",
+    number: true,
+  },
+  {
+    key: "min_quantity",
+    labelKey: "items:import.fields.stockAlert",
+    number: true,
+  },
   { key: "description", labelKey: "items:import.fields.description" },
   { key: "label_code", labelKey: "items:import.fields.labelCode" },
 ];
@@ -91,6 +102,19 @@ function productFields(
     ((c.field_definitions ?? []) as FieldDefinition[]).forEach(offer),
   );
   return [...byKey.values()];
+}
+
+/** Whether any location or category asks its products for this field. */
+function tracksField(
+  key: string,
+  storages: StorageLocationSummary[] | undefined,
+  categories: CategoryDTO[] | undefined,
+): boolean {
+  return [...(storages ?? []), ...(categories ?? [])].some((owner) =>
+    ((owner.field_definitions ?? []) as FieldDefinition[]).some(
+      (f) => f.key === key,
+    ),
+  );
 }
 
 /**
@@ -140,13 +164,25 @@ export default function ImportModal({ onClose }: Props) {
     countAsOne: false,
   });
 
-  // The price feeds the stock value; where that value is not shown, the
-  // item form drops the field, and the import neither offers the column nor
-  // sends it — the header suggestion would otherwise map it unseen.
+  // A product's own purchase price follows the fields its location tracks,
+  // not the "Show inventory value" switch: with the switch off the column is
+  // still offered where any location the import can reach tracks Price, and
+  // the price is sent only then — the header suggestion would otherwise map
+  // it unseen. The server is asked for one such location: the read of the
+  // fields below returns only locations with fields of their own.
   const showInventoryValue = useShowInventoryValue();
-  const offered = showInventoryValue
-    ? MAPPING_FIELDS
-    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  const {
+    data: pricePlaces,
+    error: priceError,
+    refetch: refetchPrice,
+  } = useQuery({
+    queryKey: [...queryKeys.storages.all, "import-price"],
+    queryFn: () =>
+      storagesApi.getPage({ tracks_price: true, counts: false, limit: 1 }),
+    enabled: !showInventoryValue,
+    staleTime: 60_000,
+  });
+  const priceOffered = showInventoryValue || (pricePlaces?.total ?? 0) > 0;
 
   // The product fields the locations and categories set become columns of the
   // mapping, so
@@ -174,14 +210,32 @@ export default function ImportModal({ onClose }: Props) {
   // Grocy writes no export: its tile reads Grocy's own database file and
   // reviews it in place of a sheet's columns.
   const grocy = useGrocySource(allCategories);
+  // A freeze date is a field a category or a location asks for. Where none
+  // does, it is offered only for a file that has such a column.
+  const [fileHasFreezeDate, setFileHasFreezeDate] = useState(false);
+  const freezeDateOffered =
+    fileHasFreezeDate || tracksField("freeze_date", storages, categories);
+  const priced = priceOffered
+    ? MAPPING_FIELDS
+    : MAPPING_FIELDS.filter((f) => f.key !== "purchase_price");
+  const offered = priced.filter(
+    (f) => f.key !== "freeze_date" || freezeDateOffered,
+  );
+  // A cell carries no currency: the column says which one its prices are
+  // stored in.
+  const currency = useOrganizationCurrency();
   const ownFields = productFields(storages, categories);
   const unsupported = categoriesNeedingUncarriableFields(categories);
   const fields: MappingField[] = [
     ...offered.map((f) => ({
       key: f.key,
-      label: t(f.labelKey),
+      label:
+        f.key === "purchase_price" && currency
+          ? `${t(f.labelKey)} (${currency})`
+          : t(f.labelKey),
       required: f.required,
       date: f.date,
+      number: f.number,
     })),
     // A user's field keeps the words its label was given, and a date field
     // reads its column the way the import stores it.
@@ -223,25 +277,29 @@ export default function ImportModal({ onClose }: Props) {
       requiredField="name"
       // Without the category answer the mapping lacks their fields and the
       // warning about the ones a cell cannot fill is silent: a gap is not
-      // "no categories", and processing would fail every row of them.
-      canRun={categories !== undefined}
+      // "no categories", and processing would fail every row of them. The
+      // same for the price: run before that answer, it would be left out.
+      canRun={
+        categories !== undefined &&
+        (showInventoryValue || pricePlaces !== undefined)
+      }
       analyze={(file) => {
         grocy.forget();
         return itemsApi.analyzeImport(file);
       }}
-      suggest={(headers) =>
-        suggestMapping(
+      suggest={(headers) => {
+        const mapping = suggestMapping(
           headers,
           ownFields,
-          Object.fromEntries(offered.map((f) => [f.key, t(f.labelKey)])),
-        )
-      }
+          Object.fromEntries(priced.map((f) => [f.key, t(f.labelKey)])),
+        );
+        setFileHasFreezeDate(Boolean(mapping.freeze_date));
+        return mapping;
+      }}
       run={(file, mapping, onProgress) =>
         importMutation.mutateAsync({
           file,
-          mapping: showInventoryValue
-            ? mapping
-            : { ...mapping, purchase_price: "" },
+          mapping: priceOffered ? mapping : { ...mapping, purchase_price: "" },
           createLocations: canWriteStorages && createLocations,
           createCategories: canWriteCategories && createCategories,
           onLabelMatch,
@@ -270,6 +328,13 @@ export default function ImportModal({ onClose }: Props) {
               onRetry={() => void refetchFields()}
             />
           )}
+          {priceError && (
+            <InlineQueryError
+              className="px-2"
+              error={priceError}
+              onRetry={() => void refetchPrice()}
+            />
+          )}
           {categoriesError != null && (
             <InlineQueryError
               className="px-2"
@@ -283,7 +348,9 @@ export default function ImportModal({ onClose }: Props) {
               className="px-2 text-sm text-amber-700 dark:text-amber-400"
             >
               {t("items:import.unsupportedRequiredFields", {
-                categories: unsupported.categories.join(", "),
+                categories: unsupported.categories
+                  .map((name) => t("items:import.quotedName", { name }))
+                  .join(", "),
                 fields: unsupported.fields.join(", "),
               })}
             </p>

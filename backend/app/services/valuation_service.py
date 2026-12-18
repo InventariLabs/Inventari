@@ -23,6 +23,8 @@ from uuid import UUID
 from sqlalchemy import Date, Select, distinct, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import DocumentLineCostDTO
+from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.money import quantise
@@ -35,16 +37,19 @@ from app.models.stock_valuation_layer import (
     UNIT_COST_MAX,
     CostBasis,
     StockValuationLayer,
+    layer_dated_at,
 )
+from app.schemas.validators import PRICE_SCALE
 
 logger = get_logger(__name__)
 
-#: Decimals a cost keeps. ``StockValuationLayer.unit_cost`` is
-#: ``Numeric(12, 4)``, and a rate rounded to two threw away what the column
-#: was widened to hold: a spice at 0.0234 per gram came back as 0.02, and
-#: anything under half a grosz per unit came back as zero — the one answer
-#: :class:`CostBasis` exists to keep apart from "nobody said a price".
-COST_PLACES = 4
+#: Decimals a cost keeps: the places ``StockValuationLayer.unit_cost`` holds.
+#: A cost per gram is a thousandth of the price per kilogram, so a rate
+#: rounded any coarser moves the kilogram's price: at two places a spice at
+#: 0.0234 per gram reads 0.02, anything under half a grosz per unit reads zero
+#: — the one answer :class:`CostBasis` exists to keep apart from "nobody said
+#: a price" — and at four, 6.99 a kilogram is valued at 7.00.
+COST_PLACES = PRICE_SCALE
 
 
 def _refuse_a_cost_past_its_column(
@@ -55,7 +60,7 @@ def _refuse_a_cost_past_its_column(
 ) -> None:
     """Refuse a cost or a value the layer's columns cannot hold, by name.
 
-    ``unit_cost`` is ``numeric(12, 4)`` and ``total_value`` ``numeric(14, 2)``.
+    ``unit_cost`` is ``numeric(14, 6)`` and ``total_value`` ``numeric(14, 2)``.
     A receipt of a thousand million units at a price inside the line's own
     range multiplies out past what the row keeps, and a cost known only after
     the goods arrived can outgrow the per-unit column over a tiny remainder;
@@ -290,37 +295,34 @@ class ValuationService:
         )
 
     @staticmethod
-    async def _reversed_outflow_cost(
+    async def _reversed_outflow(
         db: AsyncSession,
         template: ProductTemplate,
         organization_id: UUID,
         reverses_line_id: UUID,
-    ) -> tuple[Decimal | None, str | None] | None:
-        """What the outflow on *reverses_line_id* cost, per unit, in its currency.
+    ) -> StockValuationLayer | None:
+        """The outflow layer *reverses_line_id* posted, if it posted one.
 
         ``None`` when that line posted no outflow -- it is a receipt line, and
-        the caller's stated price stands. ``(None, None)`` when it did but the
-        books could not say what it cost: the goods are coming back, and a
-        cost nobody knows is still not the sales price.
+        the caller's stated price stands. The layer itself, rather than only
+        its cost, so the receipt that gives the goods back can also carry the
+        record and the reason they left: a report that nets a disposal against
+        its reversal reads both.
         """
-        outflow = await db.scalar(
-            select(StockValuationLayer)
-            .where(
-                StockValuationLayer.product_template_id == template.id,
-                StockValuationLayer.organization_id == organization_id,
-                StockValuationLayer.document_line_id == reverses_line_id,
-                StockValuationLayer.direction == 'OUT',
-            )
-            .order_by(StockValuationLayer.created_at.asc())
-            .limit(1)
+        return cast(
+            StockValuationLayer | None,
+            await db.scalar(
+                select(StockValuationLayer)
+                .where(
+                    StockValuationLayer.product_template_id == template.id,
+                    StockValuationLayer.organization_id == organization_id,
+                    StockValuationLayer.document_line_id == reverses_line_id,
+                    StockValuationLayer.direction == 'OUT',
+                )
+                .order_by(StockValuationLayer.created_at.asc())
+                .limit(1)
+            ),
         )
-        if outflow is None:
-            return None
-        if not outflow.carries_a_cost or outflow.quantity <= 0:
-            return None, None
-        # The exact per-unit figure, off the value the layers actually gave
-        # up; ``unit_cost`` on the row is that figure rounded.
-        return outflow.total_value / outflow.quantity, outflow.currency
 
     @staticmethod
     async def _record_receipt_async(
@@ -373,25 +375,42 @@ class ValuationService:
         being corrected upwards -- is not a reversal, and its stated price
         stands.
 
+        A receipt that reverses an outflow also takes that outflow's record
+        and reason. What came back is the same goods that left, and a report
+        that counts an outflow as a use or a disposal nets the receipt that
+        reverses it against that same record and reason instead of leaving
+        the original in the total alone.
+
         *internal* marks goods that come from the organization's own books --
-        a production run's output, ingredients put back -- so that what was
-        spent is not counted a second time. A return (*reverses_line_id*) is
-        always one.
+        a production run's output, ingredients put back -- and a receipt that
+        corrects a record rather than buying from outside (a quantity raised
+        by hand or by a count), so that what was spent is not counted a second
+        time or counted for goods nobody bought. A return
+        (*reverses_line_id*) is always one.
         """
         if quantity <= 0:
             return None
 
-        reversed_cost = (
-            await ValuationService._reversed_outflow_cost(
+        reversed_outflow = (
+            await ValuationService._reversed_outflow(
                 db, template, organization_id, reverses_line_id
             )
             if reverses_line_id is not None
             else None
         )
-        if reversed_cost is not None:
-            unit_cost, currency = reversed_cost
+        if reversed_outflow is not None:
+            if reversed_outflow.carries_a_cost and reversed_outflow.quantity > 0:
+                # The exact per-unit figure, off the value the layers actually
+                # gave up; ``unit_cost`` on the row is that figure rounded.
+                unit_cost = reversed_outflow.total_value / reversed_outflow.quantity
+                currency = reversed_outflow.currency
+            else:
+                # The goods are coming back, and a cost nobody knows is still
+                # not the sales price.
+                unit_cost = None
+                currency = None
 
-        if reversed_cost is not None and unit_cost is not None:
+        if reversed_outflow is not None and unit_cost is not None:
             # Valued at what the outflow it undoes took off the books: the
             # one formula, applied on the way back in as on the way out.
             cost_basis = CostBasis.FIFO
@@ -415,7 +434,7 @@ class ValuationService:
             else:
                 cost_basis = CostBasis.AVERAGE
 
-        if extra_unit_cost and reversed_cost is None:
+        if extra_unit_cost and reversed_outflow is None:
             unit_cost += extra_unit_cost
 
         # Resolved here rather than left NULL. A layer that does not say what
@@ -428,7 +447,7 @@ class ValuationService:
         # of an allocation — the freight spread over a delivery — carries as
         # many digits as the division produced, and the two columns hold
         # different widths. Left raw, Postgres rounded each on its own:
-        # ``unit_cost`` to four decimals and ``total_value`` to two, off the
+        # ``unit_cost`` to six decimals and ``total_value`` to two, off the
         # unrounded figure. The row then disagreed with its own arithmetic,
         # and a reconciliation reading both found a difference nothing in the
         # code had made.
@@ -452,10 +471,17 @@ class ValuationService:
             unit_cost=unit_cost,
             total_value=total_value,
             direction='IN',
+            # The goods that come back are the goods that left: a receipt
+            # reversing an outflow names the record and the reason, so the
+            # outflow value can take this layer back off that record's total.
+            reason=(reversed_outflow.reason if reversed_outflow is not None else None),
+            item_id=(
+                reversed_outflow.item_id if reversed_outflow is not None else None
+            ),
             currency=currency,
             cost_basis=cost_basis,
             document_date=document_date,
-            internal=internal or reversed_cost is not None,
+            internal=internal or reversed_outflow is not None,
         )
         batch = current_batch(db)
         if batch is not None:
@@ -811,6 +837,92 @@ class ValuationService:
                 COST_PLACES,
             )
         return rates
+
+    @staticmethod
+    async def get_last_purchase_rates_batch_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Return ``{template_id: what the latest priced purchase cost}``.
+
+        A rate for goods none of which is left: the newest receipt somebody
+        priced and paid for, whether or not any of it remains. Goods the
+        organization put on its own books (``internal``) and priceless
+        arrivals are not purchases. Only the organization's own money, as
+        :meth:`get_valuation_rates_batch_async` hands out; a product with no
+        such receipt is absent.
+        """
+        if not product_template_ids:
+            return {}
+        house = await _organization_currency(db, organization_id)
+        rows = await db.execute(
+            select(
+                StockValuationLayer.product_template_id,
+                StockValuationLayer.unit_cost,
+            )
+            .where(
+                StockValuationLayer.product_template_id.in_(set(product_template_ids)),
+                StockValuationLayer.organization_id == organization_id,
+                StockValuationLayer.direction == 'IN',
+                StockValuationLayer.cost_basis == CostBasis.STATED,
+                StockValuationLayer.internal.is_(False),
+                func.coalesce(StockValuationLayer.currency, house).is_not_distinct_from(
+                    house
+                ),
+            )
+            .distinct(StockValuationLayer.product_template_id)
+            .order_by(
+                StockValuationLayer.product_template_id,
+                layer_dated_at().desc(),
+                StockValuationLayer.created_at.desc(),
+                StockValuationLayer.id,
+            )
+        )
+        rates: dict[UUID, Decimal] = {}
+        for template_id, unit_cost in rows.all():
+            rates[template_id] = unit_cost
+        return rates
+
+    @staticmethod
+    async def get_document_line_costs_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        document_line_ids: list[UUID],
+    ) -> dict[UUID, DocumentLineCostDTO]:
+        """What each dispatched line had cost, read from the outgoing layers it wrote.
+
+        A line with no layer is absent: nothing says what its goods cost. Where
+        any layer of a line carries no cost, or two are in different money,
+        the line's cost is unknown and its value ``None``.
+        """
+        if not document_line_ids:
+            return {}
+        rows = await db.execute(
+            select(
+                StockValuationLayer.document_line_id,
+                StockValuationLayer.total_value,
+                StockValuationLayer.currency,
+                StockValuationLayer.cost_basis,
+            ).where(
+                StockValuationLayer.organization_id == organization_id,
+                StockValuationLayer.direction == 'OUT',
+                in_ids(StockValuationLayer.document_line_id, document_line_ids),
+            )
+        )
+        costs: dict[UUID, DocumentLineCostDTO] = {}
+        for line_id, value, currency, basis in rows.all():
+            known = basis != CostBasis.UNKNOWN
+            seen = costs.get(line_id)
+            if seen is not None:
+                known = known and seen.value is not None and seen.currency == currency
+                value += seen.value or Decimal('0')
+            costs[line_id] = DocumentLineCostDTO(
+                value=value if known else None,
+                currency=currency,
+                cost_basis=basis if known else CostBasis.UNKNOWN,
+            )
+        return costs
 
     @staticmethod
     async def _post_delivery_async(

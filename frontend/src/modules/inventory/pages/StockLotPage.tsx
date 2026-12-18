@@ -12,14 +12,14 @@
  * learned something a single derived number would have hidden.
  */
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { isNotFoundError } from "@/lib/errors";
 import { formatDate } from "@/utils/formatters";
@@ -88,7 +88,7 @@ export default function StockLotPage() {
     lot?.locations.map((place) => place.location_id) ?? [],
   );
 
-  const requestFailed = isError && !isNotFoundError(error);
+  const requestFailed = isError && !isNotFoundError(error) && !lot;
   // A failed request keeps the page's frame — its name and the way back.
   useEffect(() => {
     if (!requestFailed) return;
@@ -105,25 +105,9 @@ export default function StockLotPage() {
       title: lot.name,
       subtitle: lot.product_name ?? undefined,
       backTo: "/inventory/lots",
-      // The decision belongs on the card: the reader has just seen where the
-      // batch still lies and what happened to it, so the action is here, not
-      // only in the list row, and a recall needs no trip back to find it.
-      actions: canWrite ? (
-        <ActionMenu
-          label={t("inventory:lots.actionsFor", { name: lot.name })}
-          actions={STATUSES.filter((value) => value !== lot.status).map(
-            (value) => ({
-              id: value,
-              label: t(`inventory:lots.setTo.${value}`),
-              onSelect: () =>
-                setPending({ lotId: lot.id, lotName: lot.name, status: value }),
-            }),
-          )}
-        />
-      ) : undefined,
     });
     return () => setHeader({});
-  }, [lot, setHeader, t, canWrite]);
+  }, [lot, setHeader, t]);
 
   // Returns the promise: the dialog waits on it, and a refusal keeps the
   // dialog open with the reason still typed rather than losing both.
@@ -160,7 +144,23 @@ export default function StockLotPage() {
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Card className="p-6 space-y-5">
+        {/* The product is the page's subtitle only, and that subtitle is
+            hidden below `sm`: a reader who arrived from a scan or a link on a
+            phone then cannot tell what they are about to put on hold. It is
+            named here where the subtitle is absent, linking to the product's
+            own stock. */}
+        {lot.product_name && (
+          <h2 className="text-base font-semibold text-on break-words sm:hidden">
+            <Link
+              to={`/inventory/stock?template=${lot.product_template_id}`}
+              className="hover:underline"
+            >
+              {lot.product_name}
+            </Link>
+          </h2>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant={STATUS_TONE[lot.status] ?? "secondary"}>
             {t(`inventory:lot.status.${lot.status}`, {
@@ -183,11 +183,31 @@ export default function StockLotPage() {
               {quantity(lot.on_hand)}
             </span>
           </span>
+          {/* The decision belongs on the card: the reader has just seen the
+              batch's state, so changing it starts here and not only in the
+              list row. Beside that state, where the "⋯" says what it acts
+              on; in the header it floated on a line of its own on a phone. */}
+          {canWrite && (
+            <div className="ml-auto">
+              <ActionMenu
+                label={t("inventory:lots.actionsFor", { name: lot.name })}
+                actions={STATUSES.filter((value) => value !== lot.status).map(
+                  (value) => ({
+                    id: value,
+                    label: t(`inventory:lots.setTo.${value}`),
+                    onSelect: () =>
+                      setPending({
+                        lotId: lot.id,
+                        lotName: lot.name,
+                        status: value,
+                      }),
+                  }),
+                )}
+              />
+            </div>
+          )}
         </div>
 
-        {/* The product is the page's subtitle already -- repeating it as the
-            first row pushes the dates, which are the reason anyone opened
-            this screen, below the fold. */}
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-10">
           <Field
             label={t("inventory:lot.fields.expiry")}

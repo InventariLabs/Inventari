@@ -207,7 +207,7 @@ test.describe("Warehouse — replenishing from reserve under organisation rules"
 
   const carrySentence = (s: Seeded) =>
     new RegExp(
-      `Carry ${TO_CARRY}.* ${s.productName} from reserve to ${s.pickName}`,
+      `Carry ${TO_CARRY}.* ${s.productName} from reserve to .* › ${s.pickName}`,
     );
 
   async function openTheSheet(page: Page, s: Seeded) {
@@ -318,7 +318,9 @@ test.describe("Warehouse — replenishing from reserve under organisation rules"
       page.getByRole("listitem").filter({ hasText: s.productName }),
     ).toHaveCount(0);
     await page.goto("/warehouse/todo");
-    await expect(page.getByRole("heading", { name: "What are we doing?" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "What are we doing?" }),
+    ).toBeVisible();
     await expect(page.getByText(carrySentence(s))).toHaveCount(0);
 
     // An old link to the task opens nothing to carry.

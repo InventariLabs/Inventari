@@ -22,7 +22,10 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ContractViolationError, ValidationException
+from app.core.exceptions import (
+    ContractViolationError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.module_registry import module_registry
 from app.core.settings_validator import (
@@ -105,12 +108,12 @@ async def apply_profile_module_config_async(
         before = copy.deepcopy((organization.settings or {}).get(namespace, {}))
         try:
             await write_module_settings_async(db, organization.id, module_name, cleaned)
-        except ValidationException as exc:
+        except ServiceRejectionError as exc:
             logger.warning(
                 'Profile %s module_config for %s rejected (%s) — skipping',
                 profile_id,
                 module_name,
-                exc.detail,
+                exc,
             )
             continue
 

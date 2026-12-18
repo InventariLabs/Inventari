@@ -64,7 +64,7 @@ function renderSlot(
             path="/inventory/items"
             element={<BoMEntrySlot data={{ item, requestLeave }} />}
           />
-          <Route path="/maker" element={<StateProbe />} />
+          <Route path="/maker/recipes/new" element={<StateProbe />} />
           <Route
             path="/maker/recipes/:recipeId"
             element={<div data-testid="probe-recipe" />}
@@ -103,13 +103,13 @@ describe("BoMEntrySlot", () => {
     renderSlot(makeItem());
 
     const link = await screen.findByTestId("maker-bom-entry-link");
-    expect(link).toHaveTextContent("Open this product's BOM");
+    expect(link).toHaveTextContent("Open this product's recipe");
     fireEvent.click(link);
 
     expect(await screen.findByTestId("probe-recipe")).toBeInTheDocument();
   });
 
-  it("sends a product without a BOM to the catalog, not the removed editor", async () => {
+  it("sends a product without a BOM to the new recipe page, not the removed editor", async () => {
     summaryData = { items: [] };
     renderSlot(makeItem());
     fireEvent.click(screen.getByTestId("maker-bom-entry-link"));
@@ -130,7 +130,7 @@ describe("BoMEntrySlot", () => {
     expect(screen.queryByTestId("probe-state")).toBeNull();
   });
 
-  it("carries the product to the catalog so the create sheet is preselected", async () => {
+  it("carries the product to the new recipe page so it starts chosen", async () => {
     summaryData = { items: [] };
     const { getByTestId } = renderSlot(makeItem());
     fireEvent.click(getByTestId("maker-bom-entry-link"));

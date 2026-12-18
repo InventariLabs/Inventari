@@ -44,3 +44,11 @@ class TestErrorCodesPageDrift:
         page = _PAGE.read_text(encoding='utf-8')
 
         assert '| `ITEM_ALREADY_DELETED` |' in page
+
+    def test_the_edit_conflict_is_listed_with_the_refusals(self) -> None:
+        """The global handler's 409 is a code a client branches on, so it stays
+        in the generated table (the generator names it beside the raises)."""
+        page = _PAGE.read_text(encoding='utf-8')
+
+        assert '| `EDIT_CONFLICT` |' in page
+        assert '| 409 | `EDIT_CONFLICT`' in page

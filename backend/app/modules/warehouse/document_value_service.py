@@ -8,7 +8,9 @@ from .models import Document, DocumentLine
 # ``None`` here means "not known", not "zero": a line without a price has no
 # value at all — which is why these keep their own nullable shape instead of
 # calling ``money.line_amounts``, where a missing input counts as zero. The
-# rounding is the shared one. A missing *tax rate* is the one thing that is
+# rounding and the tax base are the shared ones: the net is rounded to money
+# and the tax is a percentage of that rounded net, as in ``money.line_amounts``.
+# A missing *tax rate* is the one thing that is
 # not unknown: it means no tax is charged, so the gross falls back to the net
 # (see ``compute_line_gross``) while the tax itself stays unstated.
 

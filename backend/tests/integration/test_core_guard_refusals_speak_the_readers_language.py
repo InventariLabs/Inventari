@@ -19,7 +19,11 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.exceptions import is_reader_facing_value_error, refusal_text
+from app.core.exceptions import (
+    ServiceRejectionError,
+    is_reader_facing_value_error,
+    refusal_text,
+)
 from app.core.llm.errors import LlmContractError
 from app.core.upload_validation import MAX_IMPORT_ROWS
 from app.i18n.service import get_error_message
@@ -137,4 +141,4 @@ class TestWhatAModelSentIsNeverTheReadersSentence:
             refusal_text(error)
 
     def test_a_plain_refusal_still_is(self) -> None:
-        assert is_reader_facing_value_error(ValueError('x'))
+        assert is_reader_facing_value_error(ServiceRejectionError('invalid_input'))

@@ -10,10 +10,14 @@
   "call_without_identity": "Esta llamada de herramienta no tiene un espacio de trabajo autenticado.",
   "argument_required": "Esta herramienta necesita {argument}. {description}",
   "argument_invalid": "El valor dado para {argument} no encaja con su tipo: {expected}. {description}",
+  "argument_decimal_comma": "Escribe {argument} con punto decimal, no con coma, por ejemplo 12.5. {description}",
   "item_not_found": "En este espacio de trabajo no hay ningún registro con id {item_id}.",
   "location_not_found": "En este espacio de trabajo no hay ninguna ubicación con id {location_id}.",
   "location_required": "Un registro necesita una ubicación: indica location_id. list_locations te da una.",
   "lot_not_found": "En este espacio de trabajo no hay ningún lote con id {lot_id}.",
   "reason_required": "Una corrección necesita un motivo: di por qué cambia la cantidad.",
-  "quantity_not_negative": "La cantidad en existencias no puede ser negativa."
+  "quantity_not_negative": "La cantidad en existencias no puede ser negativa.",
+  "unit_not_found": "No existe ninguna unidad con el símbolo «{unit}» en este espacio de trabajo. Usa un símbolo del catálogo de unidades, por ejemplo g, kg, ml, l o pcs.",
+  "allowed_host_invalid": "El host permitido en la línea {line}, '{value}', no es un nombre de host. Escribe solo el nombre tal como lo lleva la cabecera Host, por ejemplo magazyn.example.com.",
+  "allowed_origin_invalid": "La dirección permitida en la línea {line}, '{value}', no es una dirección. Escribe el protocolo y el host tal como los envía el cliente, por ejemplo https://example.com, sin ruta."
 }

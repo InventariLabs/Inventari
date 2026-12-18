@@ -1,0 +1,26 @@
+{
+  "name": "order_link",
+  "version": "0.1.0",
+  "inventari_min_version": "0.14.0",
+  "category": "business",
+  "display_name": "Order link",
+  "description": "Give each customer a private link: they see their own prices and what is available, send an order without an account, and you confirm it.",
+  "icon": "link",
+  "module_type": "official",
+  "capabilities": [
+    "database"
+  ],
+  "requires": [
+    "sales"
+  ],
+  "permissions": [
+    {
+      "key": "order_link:manage",
+      "label_key": "order_link:permissions.manage",
+      "description_key": "order_link:permissions.manageDesc",
+      "default_roles": [
+        "manager"
+      ]
+    }
+  ]
+}

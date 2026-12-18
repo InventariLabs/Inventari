@@ -6,9 +6,10 @@ import { queryClient } from "@/lib/queryClient";
 import i18n from "../i18n/config";
 import { takeLanguageChoice } from "../i18n/languageChoice";
 import { logger } from "@/utils/logger";
-import { isServerRefusal } from "@/lib/errors";
+import { apiErrorStatus, isServerRefusal } from "@/lib/errors";
 import { useScanStore } from "./scanStore";
 import { clearRecentItems } from "@/lib/recentItems";
+import { forgetLostAnswers } from "@/lib/api/idempotency";
 
 let _checkAuthPromise: Promise<void> | null = null;
 
@@ -26,6 +27,7 @@ async function enterSession(accessToken: string): Promise<User> {
   // Drop any cached data from a previous session before fetching as the
   // new user — otherwise guards and pages would render stale org data.
   queryClient.clear();
+  forgetLostAnswers();
   const user = await authApi.getMe();
 
   // A language picked on the sign-in screen wins over the account's stored
@@ -49,7 +51,7 @@ async function enterSession(accessToken: string): Promise<User> {
 }
 
 /** Why a session was ended on purpose, for the sign-in screen to say. */
-export type SignOutReason = "passwordChanged";
+export type SignOutReason = "passwordChanged" | "sessionEnded";
 
 export interface AuthState {
   user: User | null;
@@ -58,10 +60,11 @@ export interface AuthState {
   /** The session check got no answer — the shell owes an outage, not the sign-in form. */
   authUnavailable: boolean;
   /**
-   * Set by a sign-out the reader caused without asking for it, read by the
-   * sign-in screen, cleared by the next sign-in. A sign-out without a reason
-   * leaves it standing: the session refusals that follow a password change
-   * end the same session a second time, and must not erase why.
+   * Set by a sign-out the reader did not ask for, read by the sign-in screen,
+   * cleared by the next sign-in. Neither a sign-out without a reason nor
+   * "sessionEnded" replaces a reason already standing: the session refusals
+   * that follow a password change end the same session a second time, and
+   * must not erase why.
    */
   signOutReason: SignOutReason | null;
 
@@ -187,6 +190,7 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
     }
     tokenStore.clear();
     queryClient.clear();
+    forgetLostAnswers();
     // The scanner's remembered context is a convenience for the session's
     // owner, not a durable setting: the next identity on this device must
     // not scan into the previous one's shelf.
@@ -199,7 +203,10 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       user: null,
       isAuthenticated: false,
       authUnavailable: false,
-      signOutReason: reason ?? get().signOutReason,
+      signOutReason:
+        reason === "sessionEnded"
+          ? (get().signOutReason ?? reason)
+          : (reason ?? get().signOutReason),
     });
   },
 
@@ -262,6 +269,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
             isLoading: false,
             isAuthenticated: false,
             authUnavailable: !isServerRefusal(error),
+            // A browser with no session is answered 204 above; 401 is the
+            // answer about one that existed and was revoked or ran out.
+            ...(apiErrorStatus(error) === 401 && {
+              signOutReason: "sessionEnded" as const,
+            }),
           });
           return;
         }
@@ -270,8 +282,11 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
       try {
         const user = await authApi.getMe();
 
+        // Awaited: the application asks for the modules' translations as
+        // soon as it is signed in, and gets them in the language i18next
+        // has settled on by then.
         if (user.preferred_language) {
-          i18n.changeLanguage(user.preferred_language);
+          await i18n.changeLanguage(user.preferred_language);
         }
 
         set({
@@ -301,6 +316,9 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
           isAuthenticated: false,
           isLoading: false,
           authUnavailable: false,
+          ...(apiErrorStatus(error) === 401 && {
+            signOutReason: "sessionEnded" as const,
+          }),
         });
       }
     })();

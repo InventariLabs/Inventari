@@ -70,7 +70,7 @@
     "creating": "Criando…",
     "blindMode": "Modo cego (ocultar quantidades esperadas)",
     "toleranceLabel": "Tolerância (% da quantidade esperada, opcional)",
-    "tolerancePlaceholder": "ex.: 2.0 para ignorar diferenças de até 2%",
+    "tolerancePlaceholder": "ex.: 2 para ignorar diferenças de até 2%",
     "requireFullCount": "Exigir contagem completa (impede a conclusão até que todos os itens sejam contados)"
   },
   "validation": {
@@ -110,6 +110,9 @@
     "countedPass": "Contagem {{sequence}}: {{quantity}} ({{name}})",
     "someone": "alguém",
     "noteFor": "Observação sobre {{name}}",
+    "lineNote": "Nota da linha",
+    "lineNoteFor": "Nota da linha: {{name}}",
+    "documentReason": "Motivo da diferença: {{reason}}",
     "decreaseCountInUnit": "Um {{unit}} a menos de {{name}}",
     "increaseCountInUnit": "Um {{unit}} a mais de {{name}}",
     "lot": "Lote {{lot}}",
@@ -125,6 +128,7 @@
     "complete": {
       "title": "Concluir contagem de estoque",
       "confirmLabel": "Concluir",
+      "noDifference": "Nenhum número contado difere do sistema, portanto concluir não altera o estoque. Depois não será possível editar os itens contados.",
       "message_one": "Concluir esta contagem de estoque substitui o estoque de um produto pelo número contado. Depois disso, não será possível editar os itens contados.",
       "message_other": "Concluir esta contagem de estoque substitui o estoque de {{count}} produtos pelos números contados. Depois disso, não será possível editar os itens contados.",
       "unsaved_one": "Uma linha tem um número, um motivo ou uma nota não salvos; serão perdidos.",
@@ -139,6 +143,7 @@
     "overCap": {
       "title": "Contado muito acima do que o sistema registra",
       "row": "{{name}} — contado {{counted}}, sistema {{system}}",
+      "more": "e mais {{total}}",
       "confirmLabel": "Salvar números contados",
       "message_one": "Uma quantidade contada está muito acima do estoque do sistema: {{rows}}. Salvar o número contado mesmo assim?",
       "message_other": "{{count}} quantidades contadas estão muito acima do estoque do sistema: {{rows}}. Salvar os números contados mesmo assim?"
@@ -148,6 +153,17 @@
       "confirmLabel": "Aceitar as diferenças",
       "message_one": "Uma quantidade contada difere do estoque do sistema além do que esta contagem de estoque permite: {{rows}}. Aceitar e lançar o número contado?",
       "message_other": "{{count}} quantidades contadas diferem do estoque do sistema além do que esta contagem de estoque permite: {{rows}}. Aceitar e lançar os números contados?"
+    },
+    "outside": {
+      "title": "Registos fora do inventário",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "lote {{batch}}",
+      "noBatch": "sem lote",
+      "add": "Adicionar ao inventário",
+      "message_one": "Há um registo num local contado que não consta da lista deste inventário: {{rows}}. Adicioná-lo ao inventário e contá-lo antes de concluir?",
+      "message_other": "Há {{count}} registos em locais contados que não constam da lista deste inventário: {{rows}}. Adicioná-los ao inventário e contá-los antes de concluir?",
+      "added_one": "Um registo foi adicionado ao inventário. Conte-o e depois conclua o inventário.",
+      "added_other": "{{count}} registos foram adicionados ao inventário. Conte-os e depois conclua o inventário."
     }
   },
   "deleteAriaLabel": "Excluir contagem de estoque",
@@ -178,7 +194,7 @@
     "completed": "Concluída",
     "cancelled": "Cancelada"
   },
-  "addNewItem": "Adicionar novo item",
+  "addNewItem": "Adicionar novo produto",
   "discrepancyMissing": "Falta",
   "discrepancySurplus": "Sobra",
   "countedZero": "contado 0",
@@ -269,7 +285,7 @@
     "noMatchTitle": "Nenhum local encontrado",
     "noMatchDescription": "Tente outra parte do nome ou escaneie a etiqueta do local.",
     "blind": "Contagem cega: ocultar o que o sistema espera",
-    "start": "Contar {{location}}",
+    "start": "Contar",
     "chooseFirst": "Escolha um local para contar",
     "name": "Contagem: {{location}} — {{date}}",
     "neverCounted": "Nunca contado",

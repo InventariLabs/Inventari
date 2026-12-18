@@ -7,7 +7,6 @@ shadowed by the dynamic ``/{recipe_id}`` routes; they are still registered
 with the other static route groups (see ``router.py``).
 """
 
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -24,6 +23,7 @@ from ._schemas_linking import (
     IngredientMatchProposalsResponse,
     UnlinkedIngredientsResponse,
 )
+from ._types import UsageContext
 from .ingredient_linking_service import (
     apply_links,
     count_ingredients,
@@ -41,7 +41,7 @@ def register_ingredient_matching_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> UnlinkedIngredientsResponse:
         items = await list_unlinked_ingredients(db, org_id)
         page = UnlinkedIngredientsResponse.from_full_list(
             items, offset=offset, limit=limit
@@ -61,8 +61,8 @@ def register_ingredient_matching_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
-        usage_ctx: dict[str, Any] = {
+    ) -> IngredientMatchProposalsResponse:
+        usage_ctx: UsageContext = {
             'db': db,
             'user_id': current_user.id,
             'organization_id': org_id,
@@ -81,6 +81,6 @@ def register_ingredient_matching_routes(router: APIRouter) -> None:
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> BulkLinkIngredientsResponse:
         linked, recipe_ids = await apply_links(db, org_id, data)
         return BulkLinkIngredientsResponse(linked=linked, recipe_ids=recipe_ids)

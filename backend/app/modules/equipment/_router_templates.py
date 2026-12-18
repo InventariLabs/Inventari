@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -65,7 +64,7 @@ async def list_document_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[DocumentTemplateSchema]:
     # Without the built-ins `source_outdated` is never computed and comes back
     # False for everything, so an equipment protocol copied from a layout that
     # has since moved on never said so — the one thing a copy cannot know.
@@ -103,7 +102,7 @@ async def seed_default_templates(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> list[Any]:
+) -> list[DocumentTemplateSchema]:
     return await core_api.templates.seed_defaults_async(
         db=db,
         organization_id=org_id,
@@ -124,7 +123,7 @@ async def refresh_builtin_copy(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
     Alongside, not over: whatever the organization has edited into its own
@@ -148,7 +147,7 @@ async def reset_template_to_built_in(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
     Whatever was written into the copy is gone; its name, its place among
@@ -171,7 +170,7 @@ async def get_document_template(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentTemplateSchema:
     tpl = await core_api.templates.get_async(
         db, org_id, template_id, module='equipment'
     )
@@ -191,7 +190,7 @@ async def create_document_template(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentTemplateSchema:
     if data.module != 'equipment':
         raise catalogue_refusal('invalid_template_module', module='equipment')
     return await core_api.templates.create_async(
@@ -214,7 +213,7 @@ async def update_document_template(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ORG_SETTINGS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentTemplateSchema:
     return await core_api.templates.update_async(
         db=db,
         organization_id=org_id,

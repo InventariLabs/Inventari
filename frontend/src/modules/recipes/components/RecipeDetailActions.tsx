@@ -146,9 +146,11 @@ export function RecipeDetailActions({
       )}
 
       {/* Production/planning pair — grouped; each action names its effect.
- Below sm they live in the overflow menu instead. */}
+ Below sm they live in the overflow menu instead. The frame is a ring, not
+ a border: a bordered box with vertical padding stood 6 px taller than the
+ 40 px buttons beside it. */}
       {canWrite && (
-        <div className="hidden sm:flex items-center gap-1 border border-border rounded-lg px-1 py-0.5 bg-surface-card/60">
+        <div className="hidden sm:flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
           <span title={t("recipes:actions.cook_for_stock_hint")}>
             <CookForStockButton recipe={recipe} />
           </span>
@@ -250,6 +252,10 @@ function OverflowMenu({
   return (
     <ActionMenu
       label={t("recipes:meal_planner.more_actions")}
+      // Opens from the trigger's left edge: at 390 the trigger sits left of
+      // centre, and an end-aligned 224 px menu was pushed against the screen
+      // edge, a hand's width away from the button that opened it.
+      align="start"
       triggerClassName="hover:bg-primary-50"
       actions={[
         // From `sm` up these two have buttons of their own in the header.

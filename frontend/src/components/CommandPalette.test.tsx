@@ -61,14 +61,20 @@ const recent = vi.hoisted(() => ({
   items: [] as {
     id: string;
     title: string;
+    detail?: string;
     module: string;
     path: string;
     timestamp: number;
   }[],
 }));
 
+const account = vi.hoisted(() => ({
+  user: { id: 1, role: "user", permissions: ["items:write"] },
+}));
+
 vi.mock("@/store/authStore", () => ({
-  useAuthStore: () => ({ user: { id: 1 } }),
+  useAuthStore: (select?: (state: typeof account) => unknown) =>
+    select ? select(account) : account,
 }));
 
 vi.mock("@/lib/recentItems", () => ({
@@ -137,7 +143,12 @@ describe("CommandPalette — search relevance", () => {
     const input = await screen.findAllByLabelText(/Search or jump to/i);
     await user.type(input[0], "bread");
 
-    expect(await screen.findByText("Bread")).toBeInTheDocument();
+    const title = await screen.findByText("Bread");
+    expect(title).toBeInTheDocument();
+    // The row keeps the name whole; the subtitle moves below it on a phone
+    // instead of taking the width the name needs.
+    expect(title).toHaveClass("row-name");
+    expect(title).not.toHaveClass("truncate");
   });
 
   it("does not show navigation groups for an unrelated query", async () => {
@@ -392,7 +403,7 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     renderPalette();
     await userEvent.type(await screen.findByRole("combobox"), "add");
     expect(
-      screen.queryByRole("option", { name: "Add new item" }),
+      screen.queryByRole("option", { name: "Add new product" }),
     ).not.toBeInTheDocument();
     await userEvent.clear(screen.getByRole("combobox"));
     await userEvent.type(screen.getByRole("combobox"), "scan");
@@ -408,6 +419,48 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     const modules = mockSearch.mock.calls.at(-1)?.[1] as string[];
     expect(modules).toContain("settings");
     expect(modules).not.toContain("inventory");
+  });
+
+  it("says under a recent record what tells it from its namesake", async () => {
+    recent.items = [
+      {
+        id: "i1",
+        title: "Flour",
+        detail: "Shelf A",
+        module: "inventory",
+        path: "/inventory/items/i1",
+        timestamp: 1,
+      },
+    ];
+    renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      await screen.findByRole("option", { name: /Flour.*Shelf A/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves a recently visited page of a switched-off module out", async () => {
+    recent.items = [
+      {
+        id: "r1",
+        title: "Flour soup",
+        module: "recipes",
+        path: "/recipes/r1",
+        timestamp: 1,
+      },
+    ];
+    const off = renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      screen.queryByRole("option", { name: /Flour soup/ }),
+    ).not.toBeInTheDocument();
+    off.unmount();
+    moduleVisibility.extraEnabled = ["recipes"];
+    renderPalette();
+    await userEvent.type(await screen.findByRole("combobox"), "flour");
+    expect(
+      await screen.findByRole("option", { name: /Flour soup/ }),
+    ).toBeInTheDocument();
   });
 
   it("leaves a recently visited page of a hidden module out", async () => {
@@ -432,6 +485,88 @@ describe("CommandPalette — focus mode keeps hidden modules out", () => {
     expect(
       screen.queryByRole("option", { name: /Flour/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * A record the search already answered must not appear a second time under
+ * "Recently visited": an asset opened from the product page left a recent
+ * entry at /inventory/items/<id> beside the equipment hit at
+ * /equipment/<id>, and the palette listed the same laptop twice.
+ */
+describe("CommandPalette — a record is listed once", () => {
+  beforeEach(() => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    mockNavigate.mockClear();
+    document.body.innerHTML = "";
+    document.body.focus();
+  });
+
+  it("leaves out a recent product page the search answered as an asset", async () => {
+    recent.items = [
+      {
+        id: "laptop-1",
+        title: "Laptop",
+        module: "inventory",
+        path: "/inventory/items/laptop-1",
+        timestamp: 1,
+      },
+    ];
+    mockSearch.mockReturnValue({
+      results: [
+        {
+          id: "equipment-laptop-1",
+          title: "Laptop",
+          subtitle: "PF-3XK9",
+          path: "/equipment/laptop-1",
+          module: "equipment",
+        },
+      ],
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    renderPalette();
+
+    await user.type(await screen.findByRole("combobox"), "laptop");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(1);
+    expect(options[0]).toHaveTextContent("Laptop");
+    expect(screen.queryByText("Recently visited")).not.toBeInTheDocument();
+  });
+
+  it("keeps a recent record the search did not answer with", async () => {
+    recent.items = [
+      {
+        id: "stand-1",
+        title: "Laptop stand",
+        module: "inventory",
+        path: "/inventory/items/stand-1",
+        timestamp: 1,
+      },
+    ];
+    mockSearch.mockReturnValue({
+      results: [
+        {
+          id: "equipment-laptop-1",
+          title: "Laptop",
+          subtitle: "PF-3XK9",
+          path: "/equipment/laptop-1",
+          module: "equipment",
+        },
+      ],
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    renderPalette();
+
+    await user.type(await screen.findByRole("combobox"), "laptop");
+
+    const options = await screen.findAllByRole("option");
+    expect(options).toHaveLength(2);
+    expect(
+      screen.getByRole("option", { name: /Laptop stand/ }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -547,5 +682,34 @@ describe("CommandPalette — it opens over whatever sheet is open", () => {
 
     const question = screen.getByRole("alertdialog");
     expect(question.style.zIndex).toBe("var(--z-fullscreen)");
+  });
+});
+
+describe("CommandPalette — quick actions of a read-only account", () => {
+  beforeEach(() => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    mockSearch.mockReturnValue({ results: [], isLoading: false });
+  });
+
+  afterEach(() => {
+    account.user.permissions = ["items:write"];
+  });
+
+  it("offers adding a product to an account that may write one", async () => {
+    renderPalette();
+    expect(
+      await screen.findByRole("option", { name: "Add new product" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not offer a form that can only refuse", async () => {
+    account.user.permissions = ["items:read"];
+    renderPalette();
+    expect(
+      await screen.findByRole("option", { name: "Scan barcode" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Add new product" }),
+    ).not.toBeInTheDocument();
   });
 });

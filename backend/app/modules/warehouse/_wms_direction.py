@@ -30,7 +30,7 @@ class WmsDirection:
     #: Prefix of the advisory lock a session start takes on the document.
     lock_prefix: str
     #: Wire name of the counted quantity in a scan response.
-    quantity_key: str
+    quantity_key: Literal['picked_quantity', 'received_quantity']
     #: Wire word for a fully resolved line; the stored word is 'picked'.
     done_word: str
     #: 'pick' | 'receive' — the verb scan messages use.

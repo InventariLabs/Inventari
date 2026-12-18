@@ -11,6 +11,7 @@ from __future__ import annotations
 from app.core.module_sdk import ModuleContext, define_module
 
 from ._http import mcp_http_app
+from ._settings import check_settings
 from .router import router
 
 _SETTINGS_SCHEMA = {
@@ -47,5 +48,6 @@ module = define_module(
     on_startup_async_hook=_start_transport,
     on_shutdown_async_hook=_stop_transport,
     settings_schema=_SETTINGS_SCHEMA,
+    settings_check=check_settings,
     default_settings={'allowed_hosts': [], 'allowed_origins': []},
 )

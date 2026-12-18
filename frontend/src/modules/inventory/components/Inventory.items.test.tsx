@@ -158,6 +158,33 @@ describe("ItemsEmptyState", () => {
     );
   });
 
+  it("offers to edit a product that so far exists only as a definition", async () => {
+    vi.spyOn(productTemplatesApi, "search").mockResolvedValue([
+      {
+        id: "t1",
+        name: "Wosk sojowy",
+        created_at: "2026-11-29T08:00:00Z",
+        updated_at: "2026-11-29T08:00:00Z",
+      },
+    ]);
+    const opened = vi.spyOn(productTemplatesApi, "get");
+    opened.mockReturnValue(new Promise(() => {}));
+    vi.spyOn(productTemplatesApi, "getStock").mockReturnValue(
+      new Promise(() => {}),
+    );
+    noRecords();
+    renderSearch("sojowy");
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit the product" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Edit product" }),
+    ).toBeInTheDocument();
+    expect(opened).toHaveBeenCalledWith("t1");
+  });
+
   it("a match with a record, stocked or used up, is not called a definition", async () => {
     // The row is off the list only because a location or chip narrowed it, or
     // because its last unit was used up (a record at zero) — the product

@@ -74,7 +74,9 @@ def test_opening_and_using_a_unit_do_not_lower_what_was_spent(
 
     assert row['total_purchases_last_6_months'] == 2
     assert row['total_spent'] == 240.0
-    assert row['avg_price'] == 120.0
+    # Eight units at 30.00 cost 240.00: the average price is the unit price,
+    # not the 120.00 one purchase came to.
+    assert row['avg_price'] == 30.0
     assert row['avg_quantity'] == 4.0
 
 

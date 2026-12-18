@@ -4,7 +4,7 @@ import pytest
 from jinja2 import TemplateSyntaxError
 from jinja2.sandbox import SecurityError
 
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import EntityNotFoundError
 from app.core.testing import bearer
 from app.services.template_engine import TemplateEngine, sanitize_html
 
@@ -454,7 +454,7 @@ class TestTemplateCRUD:
 
         from app.services.template_crud import delete_template_async
 
-        with pytest.raises(NotFoundException):
+        with pytest.raises(EntityNotFoundError):
             await delete_template_async(
                 real_async_db_session, uuid4(), uuid4(), 'warehouse'
             )

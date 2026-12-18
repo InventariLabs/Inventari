@@ -437,6 +437,28 @@ class TestItemsCreate:
         assert Decimal(data['quantity']) == 3
         assert 'id' in data
 
+    def test_the_creation_row_says_what_the_record_started_with(
+        self, client, auth_headers, test_storage_location
+    ):
+        """The first history row answers "how many", later changes or not."""
+        created = client.post(
+            '/api/v1/items',
+            headers=auth_headers,
+            json={
+                'name': 'Counted from the start',
+                'quantity': 3,
+                'location_id': str(test_storage_location.id),
+            },
+        )
+        assert created.status_code == status.HTTP_201_CREATED, created.text
+
+        history = client.get(
+            f'/api/v1/items/{created.json()["id"]}/history', headers=auth_headers
+        )
+
+        (born,) = [e for e in history.json()['items'] if e['action'] == 'CREATED']
+        assert born['changes'] == {'created': True, 'initial_quantity': '3.000'}
+
     def test_create_item_minimal(self, client, auth_headers, test_storage_location):
         """Tests creating item with minimal data."""
         response = client.post(

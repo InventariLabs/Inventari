@@ -105,7 +105,9 @@ test.describe("Camera field entry — the product code", () => {
  * viewfinder the reader needs — and the camera goes back once the lot is read.
  */
 test.describe("Camera field entry — the lot code", () => {
-  test.use({ viewport: { width: 1280, height: 800 } });
+  // The receiving screen draws another tree on a phone than on a desktop, so
+  // resizing to measure the sheet would close it.
+  test.use({ viewport: { width: 1280, height: 800 }, measureDialogs: false });
 
   test("a read fills the lot, the sheet opens on its heading, and the camera is given back", async ({
     page,

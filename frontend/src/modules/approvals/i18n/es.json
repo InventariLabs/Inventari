@@ -69,13 +69,13 @@
       "approversAssigned_other": "{{count}} aprobadores asignados"
     },
     "docTypes": {
-      "IN": "Recepción de mercancías",
-      "OUT": "Salida de mercancías",
-      "INT": "Transferencia interna",
+      "IN": "Recepción",
+      "OUT": "Entrega",
+      "INT": "Transferencia",
       "INTERNAL_IN": "Recepción interna",
       "INTERNAL_OUT": "Salida interna",
-      "CORRECTION": "Corrección de stock",
-      "SCRAP": "Desguace"
+      "CORRECTION": "Corrección",
+      "SCRAP": "Desecho"
     },
     "locationRoute": "{{from}} → {{to}}",
     "emptyNoDecide": "No hay nada tuyo pendiente",
@@ -171,10 +171,12 @@
       "documentTypes": "documentos de tipo {{types}}",
       "documentsAbove": "documentos con un valor superior a {{amount}}",
       "documentsAboveOrUnpriced": "documentos con un valor superior a {{amount}} y documentos sin valor",
+      "documentsInAnotherCurrency": "documentos en una moneda distinta de {{currency}}",
       "purchaseOrdersAbove": "órdenes con un total neto superior a {{amount}}",
       "purchaseOrdersAboveOrUnpriced": "órdenes con un total neto superior a {{amount}} y órdenes sin precio completo",
       "anythingAbove": "todo lo que valga más de {{amount}}",
       "anythingAboveOrUnpriced": "todo lo que valga más de {{amount}} y todo lo que no tenga valor",
+      "anythingInAnotherCurrency": "todo en una moneda distinta de {{currency}}",
       "foreignCurrency": "órdenes en una moneda distinta de {{currency}}"
     },
     "scopeOn": "Retiene: {{scope}}",

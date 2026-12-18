@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import {
   AxiosError,
   AxiosHeaders,
@@ -13,10 +13,16 @@ import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { signInWith } from "@/test/auth";
 import { todayIso } from "@/utils/formatters";
 import { keepsUntil } from "@/module-sdk";
+import {
+  moduleRegistry,
+  slotComponent,
+  type SlotDataMap,
+} from "@/lib/moduleRegistry";
 
 const updateMutate = vi.fn();
 const duplicateMutate = vi.fn();
 const completeMutate = vi.fn();
+const startMutate = vi.fn();
 const reverseMutate = vi.fn();
 
 vi.mock("sonner", () => ({
@@ -58,6 +64,7 @@ const draftOrder: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 // Ordering what is missing has its own tests; here it is only a button.
@@ -84,7 +91,11 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
     isPending: false,
   }),
   useCancelProduction: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useStartProduction: () => ({ mutate: vi.fn(), isPending: false }),
+  useStartProduction: () => ({
+    mutate: vi.fn(),
+    mutateAsync: startMutate,
+    isPending: false,
+  }),
   useFinishProduction: () => ({ mutate: vi.fn(), isPending: false }),
   useAddPortion: () => ({ mutate: vi.fn(), isPending: false }),
   useTickStep: () => ({ mutate: vi.fn(), isPending: false }),
@@ -115,6 +126,17 @@ vi.mock("@/modules/maker/hooks/useCostBreakdown", () => ({
   useCostBreakdown: () => ({ data: currentPlanned }),
 }));
 
+// The slots a module fills are drawn for the modules that are switched on.
+const modulesOn = vi.hoisted(() => ({ list: [] as string[] }));
+vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/contexts/ModulesContext")>()),
+  useModules: () => ({
+    isModuleEnabled: () => false,
+    enabledModules: modulesOn.list,
+    isLoading: false,
+  }),
+}));
+
 // A run is acted on by an account that may write; the cases about an account
 // that may not sign in as one themselves.
 beforeEach(() => {
@@ -122,6 +144,11 @@ beforeEach(() => {
   completeMutate.mockResolvedValue({});
   reverseMutate.mockResolvedValue({});
 });
+
+/** Stands where a product's own page does, naming the product asked for. */
+function ItemPageProbe() {
+  return <div data-testid="item-page">{useParams().id}</div>;
+}
 
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -134,11 +161,19 @@ function renderPage() {
               path="/maker/production/:orderId"
               element={<ProductionDetailPage />}
             />
+            <Route path="/inventory/items/:id" element={<ItemPageProbe />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
     </PageHeaderContext.Provider>,
   );
+}
+
+/** What came out, typed into the closing dialog: it is never taken from the plan. */
+function typeWhatCameOut(qty: string) {
+  fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+    target: { value: qty },
+  });
 }
 
 describe("ProductionDetailPage — the manager's cancel", () => {
@@ -170,7 +205,7 @@ describe("ProductionDetailPage — the manager's cancel", () => {
 });
 
 describe("ProductionDetailPage — the cancel question", () => {
-  it("pairs 'Yes, cancel run' with a dismiss that does not read Cancel", () => {
+  it("pairs 'Yes, cancel batch' with a dismiss that does not read Cancel", () => {
     currentOrder = draftOrder;
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
     renderPage();
@@ -178,10 +213,10 @@ describe("ProductionDetailPage — the cancel question", () => {
 
     const dialog = screen.getByRole("alertdialog");
     expect(
-      within(dialog).getByRole("button", { name: "Yes, cancel run" }),
+      within(dialog).getByRole("button", { name: "Yes, cancel batch" }),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: "Keep run" }),
+      within(dialog).getByRole("button", { name: "Keep batch" }),
     ).toBeInTheDocument();
     expect(
       within(dialog).queryByRole("button", { name: "Cancel" }),
@@ -232,13 +267,14 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     completeMutate.mockRejectedValueOnce(shortageError(true));
     renderPage();
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
     expect(
-      await screen.findByText(/never enough for this run/i),
+      await screen.findByText(/never enough for this batch/i),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/ran out since the draft was created/i),
@@ -250,8 +286,9 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
     completeMutate.mockRejectedValueOnce(shortageError(false));
     renderPage();
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
@@ -259,8 +296,89 @@ describe("ProductionDetailPage — the refusal says which shortage happened", ()
       await screen.findByText(/ran out since the draft was created/i),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/never enough for this run/i),
+      screen.queryByText(/never enough for this batch/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("says a refused start could not start, not that it could not finish", async () => {
+    // Starting takes the ingredients off the shelf: a shortage there is a
+    // batch that cannot begin, and nothing about it was ever finished.
+    currentOrder = draftOrder;
+    startMutate.mockRejectedValueOnce(shortageError(true));
+    renderPage();
+    fireEvent.click(screen.getByTestId("maker-detail-start-button"));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Start batch",
+        }),
+      );
+    });
+
+    expect(await screen.findByText(/cannot start/i)).toBeInTheDocument();
+    expect(screen.queryByText(/cannot finish/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/created over stock/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Already made/)).not.toBeInTheDocument();
+  });
+
+  it("names the refused step as its button does, and says why", async () => {
+    // "Already made" takes a batch over the same shortage, so a refused
+    // finish has to say what makes it different.
+    currentOrder = draftOrder;
+    completeMutate.mockRejectedValueOnce(shortageError(false));
+    renderPage();
+    fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
+    const confirmButtons = screen.getAllByRole("button", {
+      name: "Finish batch",
+    });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    expect(
+      await screen.findByText("Cannot finish the batch — not enough stock"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Only “Already made” saves a batch without it/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("ProductionDetailPage — what a closed run's total holds", () => {
+  const line = {
+    id: "line-1",
+    production_order_id: "ord-1",
+    child_template_id: "tpl-2",
+    child_template_name: "Sugar",
+    consumed_qty: "2",
+    unit: "kg",
+    unit_cost_snapshot: "3.00",
+    cost_source: "fifo",
+    source_location_id: null,
+    shortfall_qty: null,
+  };
+  function closed(total: string) {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      actual_qty: "5",
+      total_cost: total,
+      lines: [line],
+    };
+    renderPage();
+  }
+
+  it("lists labour and fixed costs, so the lines add up to the total", () => {
+    closed("10.50");
+
+    const row = screen.getByTestId("maker-other-costs-row");
+    expect(row).toHaveTextContent("Labour and fixed costs");
+    expect(row).toHaveTextContent("4.50");
+  });
+
+  it("adds no row when the ingredients are the whole total", () => {
+    closed("6.00");
+
+    expect(screen.queryByTestId("maker-other-costs-row")).toBeNull();
   });
 });
 
@@ -435,14 +553,15 @@ describe("ProductionDetailPage edit + duplicate", () => {
     renderPage();
 
     fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
-      data: { made_on: todayIso() },
+      data: { actual_qty: "5", made_on: todayIso() },
     });
   });
 
@@ -471,7 +590,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
       target: { value: "6" },
     });
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
@@ -484,7 +603,7 @@ describe("ProductionDetailPage edit + duplicate", () => {
       "Overproduction is disabled in settings",
     );
     expect(screen.getByTestId("maker-complete-actual-qty-input")).toHaveValue(
-      6,
+      "6",
     );
   });
 });
@@ -521,7 +640,7 @@ describe("ProductionDetailPage header identity", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/no ingredients/i);
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     expect(confirmButtons[confirmButtons.length - 1]).toBeDisabled();
     currentRecipe = undefined;
@@ -564,6 +683,20 @@ describe("ProductionDetailPage header identity", () => {
     currentPlanned = undefined;
   });
 
+  it("opens the produced item on its own page", () => {
+    currentOrder = {
+      ...draftOrder,
+      status: "COMPLETED",
+      produced_item_id: "item-jam",
+      produced_item_name: "Jar of jam",
+    };
+    renderPage();
+
+    fireEvent.click(screen.getByTestId("maker-detail-produced-item-link"));
+
+    expect(screen.getByTestId("item-page")).toHaveTextContent("item-jam");
+  });
+
   it("names the produced item instead of linking a bare id", () => {
     currentOrder = {
       ...draftOrder,
@@ -580,7 +713,7 @@ describe("ProductionDetailPage header identity", () => {
 });
 
 describe("ProductionDetailPage — one quantity convention per screen", () => {
-  it("writes the header summary and the complete-dialog placeholder alike", async () => {
+  it("writes the header summary and the complete dialog's plan alike", async () => {
     // The header said "Planowano 10 pcs" while the field beneath it hinted
     // "10 szt." — one screen, two conventions, three lines apart. Both now
     // come from the module's one quantity formatter.
@@ -619,7 +752,9 @@ describe("ProductionDetailPage — one quantity convention per screen", () => {
 
       fireEvent.click(screen.getByTestId("maker-detail-complete-button"));
       const input = screen.getByTestId("maker-complete-actual-qty-input");
-      expect(input).toHaveAttribute("placeholder", "10 szt.");
+      // What came out is asked, never filled in from the plan.
+      expect(input).not.toHaveAttribute("placeholder");
+      expect(screen.getByText(/w planie było 10 szt\./)).toBeInTheDocument();
     });
   });
 });
@@ -708,12 +843,12 @@ describe("ProductionDetailPage — undoing a completed run", () => {
     signInWith(["maker:read", "maker:write", "maker:manage", "items:write"]);
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo finish" }));
     expect(reverseMutate).not.toHaveBeenCalled();
     expect(
       screen.getByText(/go back to the locations and batches/),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Yes, undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
     expect(reverseMutate).toHaveBeenCalledWith("ord-1");
   });
@@ -745,7 +880,7 @@ describe("ProductionDetailPage — the action row fits a phone", () => {
   it("wraps instead of running off the screen, in every state", () => {
     // The row carried the status badge and up to four buttons in one
     // unwrapped flex line: at 390 px it ran past the edge under an
-    // overflow-hidden ancestor, so "Complete run" was cut mid-label and
+    // overflow-hidden ancestor, so "Finish batch" was cut mid-label and
     // "Duplicate" was off the screen entirely — the only ways to finish or
     // duplicate a draft order. The warehouse module's action row
     // (DocumentActionButtons) wraps; this one does too now, and the pin
@@ -792,7 +927,7 @@ describe("ProductionDetailPage — the draft says when its quantities are read",
     renderPage();
 
     expect(
-      screen.getByText(/read from the BOM when the run closes/i),
+      screen.getByText(/read from the recipe when the batch closes/i),
     ).toBeInTheDocument();
     currentPlanned = undefined;
   });
@@ -845,14 +980,16 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
     const scan = await screen.findByTestId("maker-batch-scan-input");
     fireEvent.change(scan, { target: { value: "H-LATE" } });
     fireEvent.keyDown(scan, { key: "Enter" });
+    typeWhatCameOut("5");
     const confirmButtons = screen.getAllByRole("button", {
-      name: "Complete run",
+      name: "Finish batch",
     });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
 
     expect(completeMutate).toHaveBeenCalledWith({
       orderId: "ord-1",
       data: {
+        actual_qty: "5",
         made_on: todayIso(),
         best_before: keepsUntil(30, todayIso()),
         ingredient_lots: [
@@ -860,5 +997,128 @@ describe("ProductionDetailPage — closing a run dates its batch and names its i
         ],
       },
     });
+  });
+});
+
+describe("ProductionDetailPage — a batch under way", () => {
+  const underWay: ProductionOrder = {
+    ...draftOrder,
+    status: "IN_PROGRESS",
+    number: "BOCZ-0001",
+    started_on: "2026-01-04",
+    portions: [],
+  };
+
+  function renderWithHeader() {
+    const setHeader = vi.fn();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+        <QueryClientProvider client={qc}>
+          <MemoryRouter initialEntries={["/maker/production/ord-1"]}>
+            <Routes>
+              <Route
+                path="/maker/production/:orderId"
+                element={<ProductionDetailPage />}
+              />
+            </Routes>
+          </MemoryRouter>
+        </QueryClientProvider>
+      </PageHeaderContext.Provider>,
+    );
+    return setHeader;
+  }
+
+  it("names the batch in the title and says since when it is under way", () => {
+    currentOrder = underWay;
+    const setHeader = renderWithHeader();
+
+    expect(setHeader).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Jar · batch BOCZ-0001",
+        subtitle: expect.stringMatching(
+          /^In progress since .*2026.* · planned about 5/,
+        ),
+      }),
+    );
+  });
+
+  it("keeps putting a ready part aside, notes and records folded", () => {
+    currentOrder = underWay;
+    renderWithHeader();
+
+    const part = screen.getByTestId("maker-run-part");
+    expect(part).not.toHaveAttribute("open");
+    expect(part).toContainElement(
+      screen.getByTestId("maker-portion-add-button"),
+    );
+    const records = screen.getByTestId("maker-run-records");
+    expect(records).not.toHaveAttribute("open");
+    expect(records).toContainElement(
+      screen.getByRole("button", { name: /note/i }),
+    );
+  });
+
+  it("opens the ready part once a batch has put one aside", () => {
+    currentOrder = {
+      ...underWay,
+      portions: [
+        { id: "p-1", qty: "1", made_on: "2026-01-05", lot_name: null },
+      ] as ProductionOrder["portions"],
+    };
+    renderWithHeader();
+
+    expect(screen.getByTestId("maker-run-part")).toHaveAttribute("open");
+  });
+
+  it("folds nothing once the batch is closed", () => {
+    currentOrder = { ...draftOrder, status: "COMPLETED", notes: "salty" };
+    renderWithHeader();
+
+    expect(screen.queryByTestId("maker-run-records")).toBeNull();
+    expect(screen.getByText("salty")).toBeInTheDocument();
+  });
+});
+
+// What fills the slot is a trade add-on's; stood in for here so the file tests
+// the mount point and what it hands over.
+function SmokingLog({ data }: { data: SlotDataMap["maker_batch_extra"] }) {
+  const own = data.order.meta_data?.cured_meats as
+    { smoked_at_c?: number } | undefined;
+  return (
+    <p data-testid="smoking-log">
+      {data.order.status}: smoked at {own?.smoked_at_c} °C
+    </p>
+  );
+}
+
+moduleRegistry.register({
+  name: "cured_meats",
+  routes: [],
+  slots: [{ slot: "maker_batch_extra", component: slotComponent(SmokingLog) }],
+});
+
+describe("ProductionDetailPage — a trade add-on's log", () => {
+  it("draws the add-on's section with the batch and the fields it keeps on it", () => {
+    modulesOn.list = ["cured_meats"];
+    currentOrder = {
+      ...draftOrder,
+      meta_data: { cured_meats: { smoked_at_c: 68 } },
+    };
+    renderPage();
+
+    expect(screen.getByTestId("smoking-log")).toHaveTextContent(
+      "DRAFT: smoked at 68 °C",
+    );
+  });
+
+  it("draws nothing while the add-on is off for the organization", () => {
+    modulesOn.list = [];
+    currentOrder = draftOrder;
+    renderPage();
+
+    expect(screen.queryByTestId("smoking-log")).not.toBeInTheDocument();
   });
 });

@@ -45,7 +45,9 @@ export default function PickingIdlePhase({
         closeLabel={t("common:a11y.close")}
         className="px-5 py-3.5"
       >
-        <SheetTitle className="text-base truncate">{recipeName}</SheetTitle>
+        <SheetTitle className="text-base min-w-0 flex-1 break-words pr-2">
+          {recipeName}
+        </SheetTitle>
       </SheetHeader>
       <SheetBody className="px-5 py-5 space-y-4">
         <p className="text-sm text-on-secondary">

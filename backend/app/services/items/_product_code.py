@@ -73,7 +73,7 @@ async def place_product_code_async(
     template: ProductTemplate,
     *,
     card_named: bool = False,
-) -> None:
+) -> dict[str, tuple[Any, Any]]:
     """Decide which carrier keeps a scanned code, for every door that creates.
 
     A code that arrived from a scan is the *product's* code: the template
@@ -101,11 +101,15 @@ async def place_product_code_async(
     refusal below names it, exactly as the manual form answers the same
     collision. A record of the *same* product is no conflict: that is the
     code moving to where it belongs.
+
+    Returns the card's change, so the create path moves the version of the
+    records already on the card, as it does for the card's other fields.
     """
     scanned_barcode = item_data.get('barcode')
     if not scanned_barcode:
-        return
+        return {}
 
+    changes: dict[str, tuple[Any, Any]] = {}
     rides_with_the_record = code_belongs_to_the_record(item_data, card_named=card_named)
 
     if template.barcode == scanned_barcode:
@@ -121,6 +125,7 @@ async def place_product_code_async(
             template.barcode = scanned_barcode
             db.add(template)
             item_data.pop('barcode')
+            changes['barcode'] = (None, scanned_barcode)
 
     if item_data.get('barcode'):
         # The one-off case is the only one that can collide on the record
@@ -129,6 +134,7 @@ async def place_product_code_async(
         from ._create import _ensure_barcode_unique_async
 
         await _ensure_barcode_unique_async(db, org_id, item_data['barcode'])
+    return changes
 
 
 async def place_edited_product_code_async(

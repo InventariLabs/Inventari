@@ -4,7 +4,12 @@ from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_admin_user
-from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.contracts import (
+    AuditAction,
+    AuditTargetType,
+    SystemPermission,
+    UserContextDTO,
+)
 from app.core.db_utils import after_commit
 from app.core.deps import get_async_db, get_current_user_context, require_org
 from app.core.exceptions import (
@@ -22,6 +27,7 @@ from app.core.module_registry import (
 from app.core.module_safety import (
     REPO_SHIPPED_MODULES,
     VIRTUAL_TOGGLEABLE_MODULES,
+    is_withheld,
 )
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
@@ -41,14 +47,13 @@ from app.schemas.module import (
 from app.schemas.pagination import PaginatedResponse
 from app.services.focus_mode_service import (
     FocusModeApplyError,
-    FocusModeError,
     enter_focus_mode,
     exit_focus_mode,
     load_org_for_focus_async,
     preview_focus_mode,
 )
 from app.services.module_service import ModuleService
-from app.services.profile_switch_planner import ProfileSwitchError, ProfileSwitchPlan
+from app.services.profile_switch_planner import ProfileSwitchPlan
 
 logger = get_logger(__name__)
 
@@ -119,7 +124,9 @@ def _effective_always_on() -> list[str]:
     return [name for name in ALWAYS_ON_MODULES if is_always_on(name)]
 
 
-def get_available_modules_list() -> list[ModuleInfo]:
+def get_available_modules_list(
+    *, include_degraded_parts: bool = False
+) -> list[ModuleInfo]:
     # Imported inside the function on purpose: the tracking file is read at
     # call time, and the tests that describe what the store shows replace
     # this function at its source.
@@ -155,6 +162,11 @@ def get_available_modules_list() -> list[ModuleInfo]:
         # A worked example is documentation, not a product. It stays
         # registered so the scaffold and the tests can read it.
         if m.metadata.is_reference:
+            continue
+
+        # A module that is not released yet is not offered either: it
+        # cannot be switched on, so a card for it could only refuse.
+        if is_withheld(m.metadata.name):
             continue
 
         # Who stands behind a module is decided by where its CODE comes
@@ -194,6 +206,11 @@ def get_available_modules_list() -> list[ModuleInfo]:
                 safety_warnings=module_registry.get_safety_warnings(m.metadata.name),
                 requires_api_key=m.metadata.requires_api_key,
                 degraded=module_registry.is_degraded(m.metadata.name),
+                degraded_parts=(
+                    module_registry.get_degraded_parts(m.metadata.name)
+                    if include_degraded_parts
+                    else []
+                ),
                 frontend_state=_frontend_state_of(m.metadata.name, tracked),
                 **_signature_of(m.metadata.name, tracked),
             )
@@ -245,7 +262,11 @@ async def get_available_modules(
             await db.rollback()
             allowed_list = []
 
-    modules = get_available_modules_list()
+    modules = get_available_modules_list(
+        include_degraded_parts=current_user.has_permission(
+            SystemPermission.ADMIN_ACCESS
+        )
+    )
 
     # Filter premium modules that are not unlocked for this org
     if allowed_list is not None:
@@ -272,7 +293,9 @@ async def get_my_modules(
         return always_on + [
             m.metadata.name
             for m in module_registry.get_all()
-            if not m.metadata.is_premium and not m.metadata.is_reference
+            if not m.metadata.is_premium
+            and not m.metadata.is_reference
+            and not is_withheld(m.metadata.name)
         ]
 
     key = f'org:{org_id}:modules'
@@ -312,7 +335,9 @@ async def _resolve_modules(current_user: UserContextDTO, db: Any) -> list[str]:
         return always_on + [
             m.metadata.name
             for m in module_registry.get_all()
-            if not m.metadata.is_premium and not m.metadata.is_reference
+            if not m.metadata.is_premium
+            and not m.metadata.is_reference
+            and not is_withheld(m.metadata.name)
         ]
 
     legacy_map = {'statistics': 'stats'}
@@ -322,11 +347,15 @@ async def _resolve_modules(current_user: UserContextDTO, db: Any) -> list[str]:
     for m in organization.enabled_modules:
         name = legacy_map.get(m, m)
         if (
-            is_always_on(name)
-            or name in _ALWAYS_ON_FRONTEND_ONLY
-            or name in registered_names
-            or name in VIRTUAL_TOGGLEABLE_MODULES
-        ) and name not in sanitized:
+            (
+                is_always_on(name)
+                or name in _ALWAYS_ON_FRONTEND_ONLY
+                or name in registered_names
+                or name in VIRTUAL_TOGGLEABLE_MODULES
+            )
+            and not is_withheld(name)
+            and name not in sanitized
+        ):
             sanitized.append(name)
 
     for name in always_on:
@@ -409,7 +438,7 @@ async def get_enable_preview(
         raise ForbiddenException(
             message=get_error_message('module_org_required', get_current_lang()),
         )
-    if (
+    if is_withheld(module_name) or (
         module_registry.get(module_name) is None
         and module_name not in _effective_always_on() + _ALWAYS_ON_FRONTEND_ONLY
         and module_name not in VIRTUAL_TOGGLEABLE_MODULES
@@ -448,7 +477,7 @@ async def toggle_module(
     allowed_list = organization.allowed_modules or []
 
     always_on = _effective_always_on() + _ALWAYS_ON_FRONTEND_ONLY
-    if (
+    if is_withheld(module_toggle.module_name) or (
         module_instance is None
         and module_toggle.module_name not in always_on
         and module_toggle.module_name not in VIRTUAL_TOGGLEABLE_MODULES
@@ -578,12 +607,7 @@ async def preview_focus_mode_endpoint(
 ) -> Any:
     """Dry-run single-module focus mode: the diff without any writes. Admin only."""
     organization = await _load_org_for_focus(db, current_user)
-    try:
-        plan = preview_focus_mode(
-            organization=organization, focus_module=body.module_name
-        )
-    except (FocusModeError, ProfileSwitchError) as exc:
-        raise exc.conflict() from exc
+    plan = preview_focus_mode(organization=organization, focus_module=body.module_name)
     return FocusModeResponse(
         applied=False,
         focus_module=body.module_name,
@@ -607,8 +631,6 @@ async def enter_focus_mode_endpoint(
             focus_module=body.module_name,
             user=current_user,
         )
-    except (FocusModeError, ProfileSwitchError) as exc:
-        raise exc.conflict() from exc
     except FocusModeApplyError:
         logger.exception('Entering focus mode failed')
         raise AppException(
@@ -651,8 +673,6 @@ async def exit_focus_mode_endpoint(
         restored = await exit_focus_mode(
             db=db, organization=organization, user=current_user
         )
-    except FocusModeError as exc:
-        raise exc.conflict() from exc
     except FocusModeApplyError:
         logger.exception('Leaving focus mode failed')
         raise AppException(

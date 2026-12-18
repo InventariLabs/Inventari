@@ -41,7 +41,7 @@ from app.core.deps import (
 )
 from app.core.exceptions import catalogue_refusal
 from app.core.public_api import core_api
-from app.core.xlsx_export import to_xlsx_response
+from app.core.xlsx_export import xlsx_response_async
 from app.schemas.pagination import KeysetPaginatedResponse
 from app.services.analytics._common import org_timezone_async
 from app.services.stock_moves_service import (
@@ -253,7 +253,7 @@ async def export_stock_moves_xlsx(
             'stock_moves_export_too_many', total=total, limit=EXPORT_ROW_LIMIT
         )
     clock = client_timezone(tz) or await org_timezone_async(db, org_id)
-    return to_xlsx_response(
+    return await xlsx_response_async(
         rows_to_export_frame(rows, clock),
         sheet_name='Movements',
         filename_stem='inventari_stock_moves',

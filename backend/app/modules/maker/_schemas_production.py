@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -130,6 +130,12 @@ class ProductionPreviewRequest(ProductionOrderCreate):
     #: answer's ``planned_qty`` and cost per unit are read against it instead
     #: of against the estimate.
     actual_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
+    #: What each ingredient really used, where it differs from what the run
+    #: takes. The preview follows it, so the list and the cost shown before
+    #: saving name what closing the run will do.
+    used: list[UsedIngredient] = Field(default_factory=list, max_length=500)
+
+    _once = field_validator('used')(_each_used_once)
 
 
 class ProductionOrderLineRead(BaseModel):
@@ -156,13 +162,36 @@ class ProductionOrderLineRead(BaseModel):
     # Denormalised display names (None when the row they name was deleted).
     child_template_name: str | None = None
     source_location_name: str | None = None
+    #: What one unit of the line weighs, in grams, on a run in progress: the
+    #: closing form counts what went in from it. None when nothing weighs it.
+    grams_per_unit: Decimal | None = None
+
+
+class ProcessingLossRead(BaseModel):
+    """What a closed run lost by weight between going in and coming out.
+
+    ``lost_g`` and ``percent`` are of the weight put in, negative when the
+    output came out heavier. ``expected_percent`` is the loss the recipe
+    expected when the run closed (null when its batch could not be weighed),
+    and ``expected`` is false only for a loss above it by more than the
+    tolerance a batch is allowed (``processing_loss.TOLERANCE_POINTS``).
+    """
+
+    weight_in_g: Decimal
+    weight_out_g: Decimal
+    lost_g: Decimal
+    percent: Decimal
+    expected_percent: Decimal | None = None
+    expected: bool = True
 
 
 class ProductionStepRead(BaseModel):
-    """One process step of a run in progress: its text, time and the day it was done."""
+    """One process step of a run in progress: its text, its work and waiting
+    time in minutes, and the day it was done."""
 
     text: str | None = None
-    minutes: int | None = None
+    minutes: Decimal | None = None
+    wait_minutes: Decimal | None = None
     done_on: date | None = None
 
 
@@ -178,6 +207,17 @@ class ProductionPortionRead(BaseModel):
     item_id: UUID | None = None
     unit_cost: Decimal | None = None
     created_at: datetime
+
+
+class ShortageStockReading(BaseModel):
+    """A shortage's figures in the ingredient's stock unit."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    uom_symbol: str | None
+    needed: Decimal
+    available: Decimal
+    shortage: Decimal
 
 
 class ShortageItemRead(BaseModel):
@@ -200,6 +240,7 @@ class ShortageItemRead(BaseModel):
     uom_symbol: str | None
     convertible: bool = True
     available_uom_symbol: str | None = None
+    in_stock_unit: ShortageStockReading | None = None
 
 
 class ProductionOrderRead(BaseModel):
@@ -236,6 +277,10 @@ class ProductionOrderRead(BaseModel):
     #: filled in portions has one per name its portions were filed under.
     #: On the single-order read only.
     output_batches: list[RunBatchRead] = Field(default_factory=list)
+    #: The product's batches on hold, for a closing that names one of them:
+    #: names are reused, so the batch a run will file into may be one an
+    #: earlier run opened. On the single-order read of a run not yet closed.
+    held_batches: list[RunBatchRead] = Field(default_factory=list)
     #: The output product's shelf life in days: what a best-before is
     #: counted from when the run closes. On the single-order read only.
     shelf_life_days: int | None = None
@@ -254,11 +299,14 @@ class ProductionOrderRead(BaseModel):
     planned_is_estimate: bool = False
 
     cancel_reason: str | None = None
+    #: What other modules keep on this record, one key per module.
+    meta_data: dict[str, Any] = Field(default_factory=dict)
     produced_item_id: UUID | None = None
     # Name of the item this run produced — the detail page linked to a bare
     # identifier before, which told the operator nothing.
     produced_item_name: str | None = None
-    # Derived: total_cost / actual_qty (same expression as the receipt).
+    # The run's close rate: ``unit_cost_snapshot`` (six places, from the cost
+    # the layers gave up) when the run closed; otherwise total / actual.
     unit_cost: Decimal | None = None
     # Drafts only: how many ingredients the planned consumption cannot cover,
     # counted the way completion counts them when it refuses a run — at the
@@ -290,6 +338,10 @@ class ProductionOrderRead(BaseModel):
     #: How many of the ingredients the run drew carried no cost, so its total
     #: leaves them out. Read on the list, where ``lines`` is not sent.
     uncosted_ingredients: int = 0
+    #: The names behind that count, for a card that has no ``lines`` to read.
+    #: Empty when every ingredient carried a cost, or when the rows they name
+    #: were deleted.
+    uncosted_ingredient_names: list[str] = Field(default_factory=list)
     #: The day a run that is finished later was started, and what its
     #: ingredients cost — its work in progress until it closes. Null on a run
     #: completed in one step.
@@ -303,6 +355,11 @@ class ProductionOrderRead(BaseModel):
     unshelved_cost: Decimal | None = None
     #: The process steps of a run that was started, with the day each was done.
     steps: list[ProductionStepRead] = Field(default_factory=list)
+    #: What the closed run lost by weight; null when something it took or made
+    #: has no weight, and before it closed.
+    processing_loss: ProcessingLossRead | None = None
+    #: Marked as an especially good batch, one to make again the same way.
+    good_batch: bool = False
     #: The output put on the shelf so far, portion by portion.
     portions: list[ProductionPortionRead] = Field(default_factory=list)
     #: What went into a run started from its ingredients, and what it yielded;
@@ -311,6 +368,12 @@ class ProductionOrderRead(BaseModel):
     #: The recipe's rule for closing with another quantity of an ingredient
     #: than the run takes (``ALLOW``, ``WARN``, ``BLOCK``); None without one.
     consumption_rule: ConsumptionRule | None = None
+    #: On a run in progress: the loss its recipe expects, in percent (None
+    #: when it states none), and what one unit of the output weighs in grams
+    #: (None when nothing weighs it) — what the closing form reads the loss
+    #: it is about to record against.
+    expected_loss_pct: Decimal | None = None
+    output_grams_per_unit: Decimal | None = None
 
 
 class ProductionStockMoveRead(BaseModel):
@@ -374,11 +437,22 @@ class ProductionOrderComplete(UsedAtClosing):
     #: The output batch's best-before; left out, the run's day plus the
     #: product's shelf life.
     best_before: date | None = None
+    #: The batch the output goes into; left out, the one the run was planned
+    #: with, else a name of the run's day.
+    output_lot_name: str | None = Field(None, max_length=100)
     #: The batches the person chose for ingredients; an ingredient left out
     #: is taken in the product's removal order.
     ingredient_lots: list[IngredientLotChoice] = Field(
         default_factory=list, max_length=500
     )
+
+    @field_validator('output_lot_name')
+    @classmethod
+    def _blank_is_no_batch(cls, value: str | None) -> str | None:
+        """A batch name of spaces names no batch."""
+        if value is None:
+            return None
+        return value.strip() or None
 
 
 class ProductionOrderStart(BaseModel):
@@ -400,7 +474,9 @@ class ProductionOrderFinish(UsedAtClosing):
     """Optional request body for POST /orders/{id}/finish.
 
     ``actual_qty`` is what the whole run made, portions already put on the
-    shelf included; the rest of it is put on the shelf now. ``finished_on``
+    shelf included; the rest of it is put on the shelf now. Left out, it is
+    what the portions add up to, or the plan for a run with no portion.
+    ``finished_on``
     is the day it closed and ``output_lot_name`` the batch of that closing
     quantity. ``used`` is what ingredients really used where it differs from
     what the start took: the extra is taken now, the rest goes back.
@@ -460,6 +536,8 @@ class ProductionOrderUpdate(BaseModel):
     planned_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=3)
     production_date: date | None = None
     notes: str | None = Field(None, max_length=500)
+    #: Mark a closed run as an especially good batch, or take the mark back.
+    good_batch: bool | None = None
 
 
 class ProductionOrderListResponse(PaginatedResponse[ProductionOrderRead]):
@@ -474,6 +552,11 @@ class MonthlyResultItem(BaseModel):
     orders: int
     #: How many of those runs closed with more than they planned.
     overproduced_orders: int = 0
+    #: Runs priced for sale that state no result, so ``result`` leaves them
+    #: out, because an ingredient they took had no cost.
+    unpriced_orders: int = 0
+    #: The names of the ingredients that lacked a cost in those runs.
+    unpriced_ingredients: list[str] = Field(default_factory=list)
 
 
 class ProductionPreviewResponse(CostBreakdownResponse):

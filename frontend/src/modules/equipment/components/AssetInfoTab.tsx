@@ -5,7 +5,7 @@ import {
   Monitor,
   Hash,
   Calendar,
-  DollarSign,
+  Coins,
   Wrench,
   ImageOff,
   Download,
@@ -27,11 +27,14 @@ import {
   fmt,
   getCategoryLabel,
   getEquipmentMeta,
+  getFieldLabel,
+  isBuiltInCategory,
 } from "@/modules/equipment/components/assetUtils";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useAssetImage } from "@/modules/equipment/hooks/useAssetImage";
 import { useLocationLabel } from "@/modules/equipment/hooks/useLocationLabel";
+import { useAssetValuation } from "@/modules/equipment/hooks/useValuation";
 import { itemsApi } from "@/lib/api/items";
 import { toast } from "sonner";
 import { formatDate } from "@/utils/helpers";
@@ -164,6 +167,7 @@ export function InfoTab({
   } = useAllCategories();
   const meta = getEquipmentMeta(item);
   const image = useAssetImage()(item);
+  const { data: valuation } = useAssetValuation(item.id);
 
   const handleDeleteImage = async () => {
     try {
@@ -218,7 +222,11 @@ export function InfoTab({
   const extraFields = (
     (category?.field_definitions ?? []) as FieldDefinition[]
   ).filter(
-    (f: FieldDefinition) => f.visible !== false && !HARDCODED_KEYS.has(f.key),
+    (f: FieldDefinition) =>
+      f.visible !== false &&
+      !HARDCODED_KEYS.has(f.key) &&
+      // The valuation card states the life it depreciates over.
+      !(f.key === "useful_life_years" && valuation?.is_depreciable),
   );
 
   return (
@@ -357,11 +365,15 @@ export function InfoTab({
             value={fmt(meta.purchase_date)}
           />
           <InfoRow
-            icon={<DollarSign size={14} />}
+            icon={<Coins size={14} />}
             label={t("form.fields.purchasePrice", "Purchase Price")}
             value={
               item.purchase_price != null
-                ? formatMoney(item.purchase_price, currency, lang)
+                ? formatMoney(
+                    item.purchase_price,
+                    item.currency ?? currency,
+                    lang,
+                  )
                 : null
             }
           />
@@ -377,7 +389,12 @@ export function InfoTab({
 
       {meta.notes && (
         <Card>
-          <CardContent className="pt-4">
+          <CardHeader>
+            <CardTitle className="text-sm">
+              {t("form.sections.notes", "Notes")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <p className="text-sm text-on-secondary whitespace-pre-wrap">
               {meta.notes}
             </p>
@@ -415,7 +432,11 @@ export function InfoTab({
                 <InfoRow
                   key={f.key}
                   icon={<Wrench size={14} />}
-                  label={f.label ?? f.key}
+                  label={getFieldLabel(
+                    t,
+                    f,
+                    category ? isBuiltInCategory(category) : true,
+                  )}
                   value={display}
                 />
               );

@@ -58,6 +58,26 @@ describe("NutritionToolbar — the export button answers for what it hands over"
     expect(button).not.toHaveAttribute("title");
   });
 
+  it("gives the import door the same box as the buttons beside it", () => {
+    renderToolbar();
+
+    const label = screen
+      .getByText("recipes:ingredient_defaults.import")
+      .closest("label")!;
+    const add = screen
+      .getByText("recipes:ingredient_defaults.add")
+      .closest("button")!;
+    const exportButton = screen
+      .getByText("recipes:ingredient_defaults.export")
+      .closest("button")!;
+    for (const control of [label, add, exportButton]) {
+      expect(control).toHaveClass("h-11");
+      expect(control).toHaveClass("md:h-10");
+      expect(control).not.toHaveClass("h-8");
+      expect(control).not.toHaveClass("md:h-8");
+    }
+  });
+
   it("keeps only the export for an account that may not write", () => {
     // Add and import write the dictionary; export reads it. Hiding all three
     // would turn the screen into a dead end.

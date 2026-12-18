@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/Input";
+import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import type {
   LineItem,
   LineItemErrors,
@@ -30,16 +31,17 @@ export function LineItemValueFieldsDesktop({
 }: LineItemValueFieldsProps) {
   return (
     <>
-      <Input
+      <UnitPriceInput
         id={unitPriceFieldId}
-        type="number"
-        min={0}
-        step="0.01"
+        uomId={line.uom_id}
         label={labels.unitPrice}
+        // A text field, like the sheet's counts: a number field drops the
+        // decimal comma a reader in five of the six languages types.
+        type="text"
         value={line.unit_price ?? ""}
-        onChange={(e) => onUpdate({ unit_price: e.target.value })}
+        onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
-        className="h-10 px-2 text-right"
+        className="px-2 text-right"
         wrapperClassName="hidden xl:block xl:space-y-0"
         labelClassName="xl:sr-only"
       />
@@ -54,7 +56,7 @@ export function LineItemValueFieldsDesktop({
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
-          className="h-10 px-2 text-right"
+          className="px-2 text-right"
           wrapperClassName="hidden xl:block xl:space-y-0"
           labelClassName="xl:sr-only"
         />
@@ -76,20 +78,17 @@ export function LineItemValueFieldsMobile({
   error,
   onUpdate,
 }: LineItemValueFieldsProps) {
-  // Bottoms line the controls up under labels of any height; a message under
-  // one of them would push its neighbours down to it.
   return (
-    <div className="mt-3 grid grid-cols-2 items-end gap-3 has-[[role=alert]]:items-start sm:grid-cols-3 xl:hidden">
-      <Input
+    <div className="field-row mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:hidden">
+      <UnitPriceInput
         id={`${unitPriceFieldId}-mobile`}
-        type="number"
-        min={0}
-        step="0.01"
+        uomId={line.uom_id}
         label={labels.unitPrice}
+        type="text"
         value={line.unit_price ?? ""}
-        onChange={(e) => onUpdate({ unit_price: e.target.value })}
+        onChange={(unit_price) => onUpdate({ unit_price })}
         error={error?.unit_price}
-        className="h-10 px-2"
+        className="px-2"
       />
       {features.taxField && (
         <Input
@@ -102,15 +101,15 @@ export function LineItemValueFieldsMobile({
           placeholder={labels.taxRatePlaceholder}
           value={line.tax_rate ?? ""}
           onChange={(e) => onUpdate({ tax_rate: e.target.value })}
-          className="h-10 px-2"
+          className="px-2"
         />
       )}
       {lineValue && (
         <div className="space-y-1.5">
-          <span className="text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block">
+          <span className="text-xs font-medium uppercase text-on-secondary tracking-wide block">
             {labels.lineValue}
           </span>
-          <div className="h-10 flex items-center px-2 text-sm font-mono text-on">
+          <div className="h-11 md:h-10 flex items-center px-2 text-sm font-mono text-on">
             {lineValue}
           </div>
         </div>

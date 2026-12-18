@@ -41,7 +41,7 @@ and must name each key from this catalog, not from a vocabulary of its own.
 
 | Technical name | en | pl | de | fr | es | pt | One-sentence description |
 |---|---|---|---|---|---|---|---|
-| `core` (virtual) | Home & Kitchen | Dom i Kuchnia | Haus & Küche | Maison & Cuisine | Hogar y cocina | Casa e cozinha | Fridge, Pantry, and basic products. Always on; not a marketplace module. |
+| `core` (virtual) | Basics | Podstawy | Grundlagen | Bases | Fundamentos | Fundamentos | Products, places and categories every workspace starts with. Always on; not a marketplace module. |
 | `items` (always-on) | Inventory | Inwentarz | Inventar | Inventaire | Inventario | Estoque | The products domain behind the inventory screens; always on, named by the inventory launcher card. |
 | `locations` (always-on) | Locations | Miejsca | Lagerorte | Emplacements | Ubicaciones | Locais | Where stock lives; named by the journal only, no store card. |
 | `categories` (always-on) | Categories | Kategorie | Kategorien | Catégories | Categorías | Categorias | How products are grouped; named by the journal only, no store card. |
@@ -51,14 +51,16 @@ and must name each key from this catalog, not from a vocabulary of its own.
 | `warehouse` | Warehouse | Magazyn | Lager | Entrepôt | Almacén | Armazém | Scan with your phone's camera or a scanner to receive, issue, move and count stock; the numbered documents are written in the background, with putaway rules. |
 | `equipment` | Equipment Tracking | Śledzenie sprzętu | Geräteverfolgung | Suivi des équipements | Seguimiento de equipos | Controle de equipamentos | Track IT and physical assets with lifecycle management. |
 | `example_widgets` | Example Widgets | Przykładowe widżety | Beispiel-Widgets | Widgets d'exemple | Widgets de ejemplo | Widgets de exemplo | Reference module demonstrating Inventari module patterns: manage simple widgets with a name, color, and quantity. Hidden from the store. |
-| `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | Bills of materials (BOM), weekly planning, multi-day runs, batch labels, recall trace and costs. |
+| `maker` | Production | Produkcja | Produktion | Fabrication | Fabricación | Produção | You make things and want to know their cost and stock: recipes, weekly plan, batches over several days, labels, recall trace. |
 | `mcp_server` | MCP Server | Serwer MCP | MCP-Server | Serveur MCP | Servidor MCP | Servidor MCP | Let an AI agent work with this workspace over the Model Context Protocol, with a key that sees only what it may. |
 | `nutrition` | Nutrition Info | Wartości odżywcze | Nährwertinformationen | Informations nutritionnelles | Información nutricional | Informações nutricionais | Display nutritional data and ingredients from Open Food Facts. |
 | `partners` (virtual) | Partners | Partnerzy | Partner | Partenaires | Socios | Parceiros | Manage suppliers, customers, and service providers for B2B workflows. |
 | `printing` | Label Printing | Druk etykiet | Etikettendruck | Impression d'étiquettes | Impresión de etiquetas | Impressão de etiquetas | Generate and print labels for products and locations. |
 | `purchase_orders` | Purchase Orders | Zamówienia zakupu | Einkaufsbestellungen | Bons de commande | Órdenes de compra | Pedidos de compra | Create and track purchase orders with suppliers. |
 | `rentals` | Rentals | Wypożyczenia | Verleih | Locations de matériel | Alquileres | Aluguéis | Reserve equipment for a window, hand it out and take it back. The calendar shows what is free, and the today view what is late. |
-| `recipes` | Recipes | Przepisy | Rezepte | Recettes | Recetas | Receitas | Create and manage recipes with ingredient tracking. |
+| `recipes` | Recipes | Przepisy | Rezepte | Recettes | Recetas | Receitas | You cook at home and plan the shopping: recipes with ingredients from your pantry. |
+| `sales` | Sales | Sprzedaż | Verkauf | Ventes | Ventas | Vendas | Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments. |
+| `order_link` | Order link | Zamówienia przez link | Bestelllink | Commandes par lien | Pedidos por enlace | Encomendas por ligação | A private page for each customer to order from at their own prices; you confirm every order. |
 | `shopping_lists` | Shopping Lists | Listy zakupów | Einkaufslisten | Listes de courses | Listas de compras | Listas de compras | Create and manage shopping lists with automatic suggestions. |
 | `stats` | Statistics | Statystyki | Statistiken | Statistiques | Estadísticas | Estatísticas | Advanced consumption analysis and waste tracking. |
 | `stock_takes` | Stock Takes | Inwentaryzacja | Bestandsaufnahmen | Inventaires | Conteos de inventario | Contagens de estoque | Periodic inventory checks to verify stock accuracy. |
@@ -213,6 +215,7 @@ Rules:
 | A place stock is kept — the top level a user opens (`Cold Storage`, `Receiving`) and every node inside it (`Shelf A - Top`, `Bay 3`) | **Location** | Miejsce | Lagerort | Emplacement | Ubicación | Local | storage (as a name for it), place, room, zone, spot, warehouse, shelf (outside shelf life and named shelves); fr stockage; pl magazyn, lokalizacja, miejsce przechowywania; de Standort | The app had five words for one thing — Storages, storage location, target location, Locations (equipment) and Warehouse. The tree already treats the levels alike; the word does too. "Warehouse" became the name of the module that moves stock. |
 | The thing that is stocked | **Product** | Produkt | Produkt | Produit | Producto | Produto | item, article, przedmiot | The sidebar said Items over a subtitle that said products (§14.3). |
 | A product's stock row in a location, counted across modules | **Record** | Rekord | Datensatz | Enregistrement | Registro | Registro | entry, row (in prose) | Boundary with *asset* written down in "asset vs equipment vs record". |
+| One row of the Stock levels register: the records of one product that share a location, batch and owner, added up | **Stock line** | Pozycja stanu | Bestandszeile | Ligne de stock | Línea de stock | Linha de estoque | record (for this row) | The product list counts records; a register that used the same noun gave a second total for the same stock. |
 | The physical quantity | **On hand** | Na stanie | Bestand | En stock | En existencia | Em estoque | in hand, current stock (as a column) | It is the figure the ledger posts against (ADR-022). |
 | Quantity set aside for something | **Reserved** | Zarezerwowane | Reserviert | Réservé | Reservado | Reservado | spoken for, promised, committed, held | "Spoken for" appeared nowhere else, and "reserved" is the column header beside it. |
 | What may still be given away | **Available** | Dostępne | Verfügbar | Disponible | Disponible | Disponível | free, spare, left (as a column) | Always on hand minus reserved. |
@@ -261,24 +264,28 @@ What the table does not claim:
 
 ## Glossary of contested terms
 
-### recipe vs BOM (przepis vs receptura)
+### recipe vs production recipe (przepis vs receptura)
 
-Two different objects share accidental vocabulary today:
+Two different objects share a word:
 
 - **recipe / przepis** — the culinary input of the `recipes` module (kitchen).
-- **BOM / receptura** — the production input of the `maker` module (manufacturing).
+- **recipe / receptura** — the production input of the `maker` module: what goes into one
+  batch of a product, how it is made and what it loses.
 
 Rules:
 
-- The English `maker` UI uses exactly **one** term: **BOM**, expanded at first on-screen
-  use as "bills of materials (BOM)", as the launcher card and the module description do. The words "formula" and "production recipe" do not
-  appear in `maker` copy.
-- Polish `maker` UI uses **receptura**, consistently, in opposition to **przepis**
-  (`recipes`). German, French and Spanish follow the same one-term-per-module rule.
+- The English `maker` UI says **recipe** and **batch**, the words of the people who make
+  things in a kitchen or a workshop. "BOM", "bills of materials", "formula", "production
+  order" and "production run" do not appear in `maker` copy; a newcomer stopped at each of
+  them. The two modules are told apart by their names, *Production* and *Recipes*, and by the
+  workspace-mode screen that describes each, not by a second noun for the same thing.
+- Polish `maker` UI uses **receptura** and **partia**, consistently; **receptura** stays in
+  opposition to **przepis** (`recipes`). German, French and Spanish keep one term per module
+  (Formel, formule, fórmula), because there the kitchen module's word is a different one.
 - Rescue adjectives like "culinary" in `maker` copy ("Based on a culinary recipe") are a
-  smell of this collision — once the production object is called BOM, they are unnecessary.
+  smell of this collision; where a screen shows both, it names the source module instead.
 - Technical names stay: the `/maker/recipes` route, `recipe_service.py`, `RecipeCard`,
-  `useMakerRecipeCatalog`. Those are identifiers; users never read them.
+  `useMakerRecipeCatalog`, the `bom` keys. Those are identifiers; users never read them.
 
 Open caveat (recorded, not decided): Polish "receptura", like English "formula", implies
 mixing rather than assembling. If an assembly vertical (e.g. bike kits) arrives, Polish

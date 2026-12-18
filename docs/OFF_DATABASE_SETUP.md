@@ -120,9 +120,10 @@ docker compose up -d backend                               # development
 
 Run the importer in a one-off container of its own, with the file mounted
 read-only — do not `exec` it in the running backend. The one-off container
-gets the backend's memory limit (1.5 GiB in `docker-compose.prod.yml`) to itself;
-inside the backend's own container the import would share that limit with the
-application's workers, and running out of it would take a worker down with it.
+gets the backend's memory limit (2 GiB unless `BACKEND_MEM_LIMIT` says
+otherwise, in `docker-compose.prod.yml`) to itself; inside the backend's own
+container the import would share that limit with the application's workers,
+and running out of it would take a worker down with it.
 
 Production, from the directory with `docker-compose.prod.yml` and `food.parquet`:
 

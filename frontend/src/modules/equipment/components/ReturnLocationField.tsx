@@ -27,7 +27,8 @@ export function ReturnLocationField({
     <LocationCombobox
       label={t("assignments.returns_to")}
       title={t("assignments.returns_to")}
-      scope={{ moduleScope: "equipment" }}
+      scope={{ moduleScope: "equipment", includeUniversal: true }}
+      creatable
       value={value === none ? "" : value}
       onChange={(id) => onChange(id || (none ?? ""))}
       placeholder={leadingOption?.name ?? t("bulk_edit.select_location")}

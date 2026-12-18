@@ -8,9 +8,15 @@ import RecipeIngredientRow, {
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 
 // The row says the narrowing rule itself, at its own width; the picker is
-// a stub here.
+// a stub here, and it renders the hint it was handed as the real one does.
 vi.mock("@/modules/shared/components/UomSelect", () => ({
-  UomSelect: () => <div data-testid="uom-select" />,
+  UomSelect: ({ convertibleHint }: { convertibleHint?: string }) => (
+    <div data-testid="uom-select">
+      {convertibleHint && (
+        <p data-testid="uom-convertible-hint">{convertibleHint}</p>
+      )}
+    </div>
+  ),
 }));
 // The row asks the catalogue for the unit of the ingredient's stock unit, and
 // its category to tell a counted unit from a kilogram. The real `isCountedUom`
@@ -65,6 +71,7 @@ const draft: IngredientDraft = {
   uom_symbol: null,
   calories_kcal_per_100g: "",
   price: "",
+  price_uom_id: null,
   is_optional: false,
   is_spice: false,
   picking_skip: null,
@@ -122,18 +129,14 @@ describe("RecipeIngredientRow — the unit beside a number", () => {
     }
   });
 
-  it("says just 'Price' for an ingredient with no unit chosen yet", async () => {
+  it("asks only the price for an ingredient with no unit chosen yet", async () => {
     await renderExpanded();
 
-    // "Price per {{unit}}" has no unit to name, so the label is just "Price".
-    expect(screen.getByText("Price")).toBeInTheDocument();
+    // With no unit there is no amount of it to have paid for: the price
+    // alone is asked, and no raw key leaks into the row.
+    expect(screen.getByLabelText("Price")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Amount bought")).not.toBeInTheDocument();
     expect(screen.queryByText(/form\.unit/)).not.toBeInTheDocument();
-  });
-
-  it("names the unit in the price label once the ingredient has one", async () => {
-    await renderExpanded({ uom_symbol: "g" });
-
-    expect(screen.getByText("Price per g")).toBeInTheDocument();
   });
 
   it("keeps the disclosure at a 44px touch target below md", () => {
@@ -221,7 +224,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-pcs", measureUomIds: [] });
 
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "per piece on the product card",
+      "of one piece on the product card",
     );
   });
 
@@ -262,7 +265,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
 
     const hint = screen.getByTestId("uom-convertible-hint").textContent;
     expect(hint).toBe(
-      "Offered: pcs. and the units of the weight or volume per piece stated on the product card.",
+      "You can pick pcs. or a unit of weight or volume: the product card says how much one piece holds.",
     );
   });
 
@@ -282,7 +285,7 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-pack", measureUomIds: [] });
 
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "per piece on the product card",
+      "of one piece on the product card",
     );
   });
 
@@ -301,6 +304,22 @@ describe("RecipeIngredientRow — a counted unit with nothing saying what it mea
     await renderExpanded({}, { uomId: "u-cm", measureUomIds: [] });
 
     const hint = screen.getByTestId("uom-convertible-hint").textContent;
-    expect(hint).toBe("Only units convertible into cm are offered.");
+    expect(hint).toBe("You can pick any unit that converts into cm");
+  });
+});
+
+describe("RecipeIngredientRow — a line renamed over its link", () => {
+  it("names the linked product the stock and cost still read", async () => {
+    // The name is a read key, but typing another one does not unlink the
+    // line: the badge has to say which product still answers for it.
+    await renderExpanded({
+      name: "Sól morska gruboziarnista z delikatesów",
+      template_id: "tpl-rock-salt",
+      template_name: "Sól kłodawska kamienna niejodowana",
+    });
+
+    expect(
+      screen.getByText("Linked product: Sól kłodawska kamienna niejodowana"),
+    ).toBeInTheDocument();
   });
 });

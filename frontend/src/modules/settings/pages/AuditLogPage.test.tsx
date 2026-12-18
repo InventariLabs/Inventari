@@ -13,10 +13,8 @@ import { withLanguage } from "@/test/mocks/i18n";
 /**
  * Two defects this page carried that a type-checker cannot see.
  *
- * The subtitle spelled the action enum out — `CREATE / UPDATE / SOFT_DELETE /
- * PURGE` — inside a sentence every language otherwise translated, so the one
- * part naming what the log records was the one part nobody could read, and it
- * matched none of the labels on the badges directly below it.
+ * The subtitle says what the journal is; a list of every action type said the
+ * same thing as the badges below it, at length.
  *
  * The "Since" filter was a native `datetime-local`: it formatted itself from
  * the browser's locale (`dd.mm.rrrr, --:--`) beside a table formatted from the
@@ -60,7 +58,11 @@ async function captureCsv(click: () => Promise<void>): Promise<string> {
   const originalBlob = globalThis.Blob;
   class CapturingBlob extends originalBlob {
     constructor(parts: BlobPart[], options?: BlobPropertyBag) {
-      written.push(parts.map(String).join(""));
+      // The API layer builds Blobs of its own; only the file this page hands
+      // the reader is the export, and only it may answer these assertions.
+      if (options?.type?.includes("text/csv")) {
+        written.push(parts.map(String).join(""));
+      }
       super(parts, options);
     }
   }
@@ -249,7 +251,7 @@ describe("AuditLogPage", () => {
     server.use(
       http.get("/api/v1/audit-log", () => HttpResponse.json(EMPTY_PAGE)),
       http.get("/api/v1/audit-log/target-types", () => HttpResponse.json([])),
-      // Read only when a key's row is on the page; an empty catalogue leaves
+      // Read only when a row lists permissions; an empty catalogue leaves
       // the permissions to the key module's own wording.
       http.get("/api/v1/roles/permission-catalog", () =>
         HttpResponse.json({ system: [], modules: [] }),
@@ -257,12 +259,45 @@ describe("AuditLogPage", () => {
     );
   });
 
-  it("names the recorded actions with the labels the badges use", async () => {
+  it("names the key of an entry by what it was called, beside its prefix", async () => {
+    const entry = (id: string, actor: Record<string, string>) => ({
+      ...MAKER_RECIPE_ENTRY,
+      id,
+      meta_data: { actor: { type: "api_key", ...actor } },
+    });
+    server.use(
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 2,
+          items: [
+            entry("e-named", {
+              key_prefix: "inv_live_aaaaaa",
+              key_name: "Home Assistant",
+            }),
+            // An entry that recorded no name keeps the word and the prefix.
+            entry("e-bare", { key_prefix: "inv_live_bbbbbb" }),
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    const named = (await screen.findAllByText("Home Assistant"))[0];
+    expect(named.parentElement).toHaveTextContent("inv_live_aaaaaa");
+    expect(named.parentElement).toHaveTextContent("API key");
+    expect(
+      screen.getAllByText("inv_live_bbbbbb")[0].parentElement,
+    ).toHaveTextContent("API key·inv_live_bbbbbb");
+  });
+
+  it("says what the journal is instead of listing every action type", async () => {
     const header = renderPage();
 
-    expect(header.current.subtitle).toContain(
-      "Create · Update · Quantity change · Move · Use · Dispose · Restore · Soft delete · Purge · Hard delete · Revoked · Accepted · Removed · Workspace mode default",
+    expect(header.current.subtitle).toBe(
+      "Immutable record of this organization's actions.",
     );
+    expect(header.current.subtitle).not.toMatch(/Create · Update/);
     expect(
       await screen.findByText("No audit entries yet."),
     ).toBeInTheDocument();
@@ -272,7 +307,9 @@ describe("AuditLogPage", () => {
     await withLanguage("pl", async () => {
       const header = renderPage();
 
-      expect(header.current.subtitle).toContain("Archiwizacja");
+      expect(header.current.subtitle).toBe(
+        "Niezmienialny zapis akcji w tej organizacji.",
+      );
       expect(header.current.subtitle).not.toMatch(/CREATE|SOFT_DELETE|PURGE/);
       expect(
         await screen.findByText("Brak wpisów audytu."),
@@ -325,6 +362,22 @@ describe("AuditLogPage", () => {
     expect(
       screen.queryByRole("option", { name: "Purchase order" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("names a module's own records as the module catalogue does", async () => {
+    // A module journals under its own name, which printed as the key of the
+    // code. The log outlives the switch, so the module may well be off.
+    server.use(
+      http.get("/api/v1/audit-log/target-types", () =>
+        HttpResponse.json(["example_widgets"]),
+      ),
+    );
+
+    renderPage();
+
+    expect(
+      await screen.findByRole("option", { name: "Example Widgets" }),
+    ).toBeInTheDocument();
   });
 
   it("asks the API for both ends of the range", async () => {
@@ -587,7 +640,7 @@ describe("AuditLogPage", () => {
       /\b(announcements|categories|core|items|locations)\b/,
     );
     expect(text).toMatch(
-      /Announcements, Categories, Home & Kitchen, Inventory, Locations/,
+      /Announcements, Categories, Basics, Inventory, Locations/,
     );
     expect(text).toMatch(/Workspace mode:\s*—\s*→\s*Equipment/);
   });
@@ -860,6 +913,58 @@ describe("AuditLogPage", () => {
               snapshot: {
                 name: "Print agent",
                 key_prefix: "inv_live_b3be",
+                permissions: ["printing:agent"],
+              },
+              reason: null,
+              meta_data: null,
+              created_at: "2026-08-20T10:05:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText(/Act as a print agent/)).toBeInTheDocument();
+    expect(screen.queryByText(/printing:agent/)).not.toBeInTheDocument();
+  });
+
+  it("names a role's permissions on a page with no key on it", async () => {
+    server.use(
+      http.get("/api/v1/roles/permission-catalog", () =>
+        HttpResponse.json({
+          system: [],
+          modules: [
+            {
+              module: "printing",
+              permissions: [
+                {
+                  key: "printing:agent",
+                  label_key: "printing:permissions.agent",
+                  description_key: "printing:permissions.agent",
+                  default_roles: [],
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 1,
+          items: [
+            {
+              id: "r1",
+              organization_id: "o1",
+              user_id: "u1",
+              user_email: "admin@example.com",
+              action: "CREATE",
+              target_type: "role",
+              target_id: "7d6f4bf7-1111-2222-3333-444455556666",
+              snapshot: {
+                name: "Counter",
                 permissions: ["printing:agent"],
               },
               reason: null,
@@ -1594,6 +1699,52 @@ describe("AuditLogPage — a key's work", () => {
 });
 
 /**
+ * The caller's own words live in `meta_data`, beside the reason code the
+ * badge reads. The table shows them; the export the auditor takes away has
+ * to carry them too, or a correction's explanation leaves with the screen.
+ */
+describe("AuditLogPage — the export keeps the caller's words", () => {
+  it("writes a correction's reason text into the file", async () => {
+    server.use(
+      http.get("/api/v1/audit-log", () =>
+        HttpResponse.json({
+          ...EMPTY_PAGE,
+          total: 1,
+          items: [
+            {
+              id: "a12",
+              organization_id: "o1",
+              user_id: "u1",
+              user_email: "admin@example.com",
+              action: "QUANTITY_CHANGE",
+              target_type: "item",
+              target_id: "cac73194-0000-0000-0000-000000000002",
+              snapshot: {
+                name: "Merino",
+                before: { quantity: "412.500" },
+                after: { quantity: "412.123" },
+              },
+              reason: "mcp_correction",
+              meta_data: { reason_text: "Exact weight after the count" },
+              created_at: "2026-12-05T15:09:00Z",
+            },
+          ],
+        }),
+      ),
+    );
+
+    const csv = await captureCsv(async () => {
+      renderPage();
+      await screen.findByText("Merino");
+      await exportCsv();
+    });
+
+    expect(csv).toContain("reason_text");
+    expect(csv).toContain("Exact weight after the count");
+  });
+});
+
+/**
  * The export's name is a day, and it is the reader who reads it. Built
  * through `toISOString()` it named the file after the UTC day.
  */
@@ -1979,7 +2130,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
     renderPage();
 
     const reason = await screen.findAllByText(
-      "Disabled by the circuit breaker after repeated delivery failures",
+      "Switched off automatically after repeated delivery failures",
     );
     expect(reason.length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText("circuit_breaker")).not.toBeInTheDocument();
@@ -2023,7 +2174,7 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
       renderPage();
 
       const sentence = await screen.findAllByText(
-        "Wznowione po odcięciu przez bezpiecznik",
+        "Włączony ponownie po automatycznym wyłączeniu",
       );
       expect(sentence.length).toBeGreaterThanOrEqual(1);
     });
@@ -2035,6 +2186,304 @@ describe("AuditLogPage — the breaker's rows name their actor", () => {
 
     const fact = await screen.findAllByText("Signing secret");
     expect(fact.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("AuditLogPage — a sales order act reads in words", () => {
+  const closing = {
+    id: "s-close",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "UPDATE",
+    target_type: "sales_order",
+    target_id: "25d82a2b-0000-4000-8000-000000000001",
+    snapshot: {
+      act: "close",
+      number: "ZK/2026/001",
+      status: "CLOSED",
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  it("calls the act closed and keeps the raw code out of the details", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(closing);
+      renderPage();
+
+      expect(await screen.findAllByText("Zamknięto")).not.toHaveLength(0);
+      expect(screen.queryByText(/act:/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^close$/)).not.toBeInTheDocument();
+    });
+  });
+
+  const typed = {
+    id: "s-typed",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "CREATE",
+    target_type: "sales_order",
+    target_id: "25d82a2b-0000-4000-8000-000000000002",
+    snapshot: {
+      act: "create",
+      number: "ZK/2026/002",
+      origin: "typed",
+      status: "OFFER",
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  it("words the origin of an order typed by hand", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(typed);
+      renderPage();
+
+      expect(
+        await screen.findAllByText(
+          (_, element) =>
+            element?.tagName === "DIV" &&
+            element.textContent === "Źródło: Wpisane ręcznie",
+        ),
+      ).not.toHaveLength(0);
+      expect(screen.queryByText(/typed/)).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("AuditLogPage — an order link event reads in words", () => {
+  const acts = [
+    ["issued", "Wydano link"],
+    ["replaced", "Zastąpiono link"],
+    ["switched_off", "Wyłączono link"],
+    ["sent", "Wysłano link"],
+    ["order_received", "Odebrano zamówienie"],
+    ["order_withdrawn", "Wycofano zamówienie"],
+  ] as const;
+
+  it.each(acts)("calls %s %s and hides the raw act", async (act, label) => {
+    await withLanguage("pl", async () => {
+      stubAudit({
+        id: `link-${act}`,
+        organization_id: "org-1",
+        user_id: "u1",
+        user_email: "admin@example.com",
+        action: "UPDATE",
+        target_type: "order_link",
+        target_id: "25d82a2b-0000-4000-8000-000000000001",
+        snapshot: { name: "Kawiarnia Lipowa", act, number: "ZK/2026/001" },
+        reason: null,
+        meta_data: null,
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      expect(await screen.findAllByText(label)).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Kawiarnia Lipowa").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.getAllByText(/ZK\/2026\/001/).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/Działanie/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(new RegExp(`^${act}$`)),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("names the customer and says an order came through the link", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit({
+        id: "link-received",
+        organization_id: "org-1",
+        user_id: null,
+        user_email: null,
+        action: "UPDATE",
+        target_type: "order_link",
+        target_id: "25d82a2b-0000-4000-8000-000000000001",
+        snapshot: {
+          name: "Kawiarnia Lipowa",
+          act: "order_received",
+          number: "ZK/2026/001",
+        },
+        reason: null,
+        meta_data: { actor: { type: "customer_link" }, ip: "192.0.2.1" },
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      expect(
+        await screen.findAllByText("Odebrano zamówienie"),
+      ).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Kawiarnia Lipowa").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText("Link klienta").length).toBeGreaterThanOrEqual(
+        1,
+      );
+      expect(screen.queryByText("Nieznany użytkownik")).toBeNull();
+      expect(screen.queryByText(/order_received/)).toBeNull();
+    });
+  });
+
+  it("names the saved settings fields and the person who saved them", async () => {
+    await withLanguage("pl", async () => {
+      server.use(
+        http.get("/api/v1/modules/order_link/settings", () =>
+          HttpResponse.json({
+            settings: {},
+            settings_schema: { properties: {} },
+          }),
+        ),
+      );
+      stubAudit({
+        id: "link-settings",
+        organization_id: "org-1",
+        user_id: "u1",
+        user_email: "admin@example.com",
+        action: "UPDATE",
+        target_type: "module",
+        target_id: "org-1",
+        snapshot: {
+          name: "order_link",
+          before: {
+            cutoff_hour: null,
+            availability: "words",
+            contact_email: null,
+          },
+          after: {
+            cutoff_hour: 17,
+            availability: "exact",
+            contact_email: "orders@example.com",
+          },
+        },
+        reason: null,
+        meta_data: null,
+        created_at: "2025-12-07T17:20:00Z",
+      });
+      renderPage();
+
+      const line = (text: string) => (_: unknown, element: Element | null) =>
+        element?.tagName === "DIV" && element.textContent === text;
+      expect(
+        await screen.findAllByText(line("Godzina graniczna: — → 17")),
+      ).not.toHaveLength(0);
+      expect(
+        screen.getAllByText(line("Dostępność: Słownie → Dokładne ilości")),
+      ).not.toHaveLength(0);
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(
+        screen.getAllByText(line("E-mail na stronie: — → orders@example.com")),
+      ).not.toHaveLength(0);
+      expect(
+        screen.queryByText(/cutoff_hour|availability|contact_email/),
+      ).toBeNull();
+      expect(
+        screen.getAllByText("admin@example.com").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText("System")).toBeNull();
+    });
+  });
+});
+
+describe("AuditLogPage — a rental booking reads in words", () => {
+  const extension = {
+    id: "r-extend",
+    organization_id: "org-1",
+    user_id: "u1",
+    user_email: "admin@example.com",
+    action: "UPDATE",
+    target_type: "rental_booking",
+    target_id: "25d82a2b-0000-4000-8000-000000000000",
+    snapshot: {
+      name: "Szkoła Podstawowa nr 3 · Projektor 4K ×2",
+      status: "PICKED_UP",
+      borrower_name: "Szkoła Podstawowa nr 3",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
+      lines: [{ name: "Projektor 4K", quantity: 2 }],
+      action: "EXTEND",
+      before: { ends_at: "2025-12-10T16:00:00+00:00" },
+      after: { ends_at: "2025-12-12T16:00:00+00:00" },
+    },
+    reason: null,
+    meta_data: null,
+    created_at: "2025-12-07T17:20:00Z",
+  };
+
+  const partialReturn = {
+    ...extension,
+    id: "r-return",
+    snapshot: {
+      name: "Szkoła Podstawowa nr 3 · Namiot 4-osobowy",
+      status: "PICKED_UP",
+      borrower_name: "Szkoła Podstawowa nr 3",
+      starts_at: "2025-12-08T09:00:00+00:00",
+      ends_at: "2025-12-12T16:00:00+00:00",
+      lines: [{ name: "Namiot 4-osobowy", quantity: 1 }],
+      action: "RETURN",
+      units: [
+        {
+          name: "Namiot 4-osobowy",
+          condition: "DAMAGED",
+          note: "Zgięty stelaż",
+        },
+      ],
+    },
+    meta_data: { partial: true },
+    created_at: "2025-12-07T17:19:00Z",
+  };
+
+  it("calls an extension an extension and shows both ends, not a move", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(extension);
+      renderPage();
+
+      expect(await screen.findAllByText("Przedłużenie")).not.toHaveLength(0);
+      expect(
+        screen.getAllByText("Szkoła Podstawowa nr 3 · Projektor 4K ×2").length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/^Koniec:/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/12\.12\.2025/).length).toBeGreaterThanOrEqual(
+        1,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(screen.getAllByText(/^Sprzęt:/).length).toBeGreaterThanOrEqual(1);
+      expect(
+        screen.getAllByText(/Projektor 4K × 2/).length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/EXTEND/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Przeniesiono/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("names what a partial return brought back and in what condition", async () => {
+    await withLanguage("pl", async () => {
+      stubAudit(partialReturn);
+      renderPage();
+
+      expect(await screen.findAllByText("Zwrot")).not.toHaveLength(0);
+      await userEvent.click(
+        screen.getByRole("button", { name: /Pokaż całą zmianę/ }),
+      );
+      expect(
+        screen.getAllByText("Namiot 4-osobowy — Uszkodzony (Zgięty stelaż)")
+          .length,
+      ).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/^Status:/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getAllByText(/Wydane/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.queryByText(/RETURN/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/partial/)).not.toBeInTheDocument();
+    });
   });
 });
 

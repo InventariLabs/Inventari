@@ -33,6 +33,7 @@
     "noLabels": "Nenhuma etiqueta ainda",
     "scans": "Leituras de etiquetas",
     "noLabelsSubtitle": "Gere etiquetas para começar a marcar seus produtos, equipamentos e locais.",
+    "noLabelsReadOnlySubtitle": "As etiquetas marcam produtos, equipamentos e locais.",
     "generateFirst": "Gerar as primeiras etiquetas",
     "itemInUse": "Produto em uso",
     "purposeInUse": "{{purpose}} em uso",
@@ -78,12 +79,15 @@
     "labelDescriptionPlaceholder": "Descrição da etiqueta…",
     "copies": "Cópias por etiqueta",
     "copiesSuggest": "Usar a quantidade do produto",
+    "copiesCapped": "No campo cabem no máximo {{max}} cópias; este botão define esse máximo.",
     "copiesTotal": "Total de etiquetas a imprimir",
     "tipTitle": "Dica:",
     "previewFailed": "Não foi possível gerar a visualização.",
     "rerendering": "Atualizando…",
     "sheetAlt": "Visualização da folha de etiquetas",
     "labelContent": "Conteúdo da etiqueta",
+    "descriptionTooNarrow": "Este tamanho não tem espaço para uma descrição. Precisa de uma etiqueta com pelo menos {{min}} mm de largura.",
+    "tapeWidthNote": "A largura acompanha o código mais longo.",
     "content": {
       "description": "Descrição",
       "descriptionAndCode": "Descrição e código curto",
@@ -95,7 +99,9 @@
       "small": "Pequena",
       "large": "Grande",
       "narrow": "Estreita",
-      "square": "Quadrada"
+      "square": "Quadrada",
+      "tape": "Fita",
+      "tapeWithoutDescription": "Fita sem descrição"
     }
   },
   "quickAdd": {
@@ -115,7 +121,6 @@
     "noLocations": "Nenhum local",
     "noLocationsHint": "Antes de adicionar um produto, crie pelo menos um local.",
     "configureStorages": "Configurar locais",
-    "successTotal": "Produto adicionado — {{total}} no total",
     "scannedCode": "Código escaneado",
     "visionHelpNoAi": "Nenhuma conexão de IA foi configurada ainda, então nada é preenchido automaticamente — configure uma e o nome, a marca e a validade poderão ser lidos da sua foto.",
     "visionSettingsLink": "Configurar nas Configurações",
@@ -134,7 +139,7 @@
   },
   "stockActions": {
     "inStock": "Em estoque",
-    "consume": "Retirar 1 (o primeiro a vencer)",
+    "consume": "Retirar {{amount}} (embalagem aberta primeiro)",
     "viewDetails": "Ver todos os detalhes",
     "firstExpiry": "Primeira validade: {{date}}",
     "outOfStock": "Sem estoque",
@@ -158,8 +163,8 @@
     "save": "Salvar",
     "markOpened": "Marcar como aberto",
     "finished": "Acabou",
-    "consume1Named": "Retirar 1 de {{location}}",
-    "add1Named": "Adicionar 1 a {{location}}"
+    "consume1Named": "Retirar {{amount}} de {{location}}",
+    "add1Named": "Adicionar {{amount}} a {{location}}"
   },
   "assignLabel": "Atribuir etiqueta",
   "attachToItem": {
@@ -179,8 +184,8 @@
     "title": "Etiquetas de produtos",
     "details": "Lote e validade",
     "noDetails": "Os produtos escolhidos não têm lote nem validade, então não há nada a adicionar.",
-    "withoutCode_one": "{{count}} dos produtos escolhidos não tem código e ficou de fora. Gere um no formulário dele.",
-    "withoutCode_other": "{{count}} dos produtos escolhidos não têm código e ficaram de fora. Gere um no formulário de cada um.",
+    "withoutCode_one": "{{count}} dos produtos escolhidos não tem código e ficou de fora: {{names}}. Gere um no formulário dele.",
+    "withoutCode_other": "{{count}} dos produtos escolhidos não têm código e ficaram de fora: {{names}}. Gere um no formulário de cada um.",
     "previewAlt": "Visualização das etiquetas de produtos"
   },
   "batchLabel": {
@@ -202,6 +207,7 @@
   "openScanActions": "Abrir ações de leitura",
   "scanNotFound": "Etiqueta não encontrada",
   "scanNotFoundDesc": "Nenhuma etiqueta corresponde a este código. Tente outro código ou crie uma nova etiqueta.",
+  "scanNotFoundReadOnlyDesc": "Nenhuma etiqueta corresponde a este código. Tente outro código.",
   "statusAssigned": "Atribuída",
   "statusUnassigned": "Não atribuída",
   "viewPool": "Ver conjunto de etiquetas",
@@ -209,6 +215,15 @@
   "deleteOne": "Excluir a etiqueta {{code}}? Um adesivo já impresso com este código deixa de ser reconhecido ao escanear.",
   "deleteMany_one": "Excluir {{count}} etiqueta? Um adesivo já impresso com o código dela deixa de ser reconhecido ao escanear.",
   "deleteMany_other": "Excluir {{count}} etiquetas? Adesivos já impressos com esses códigos deixam de ser reconhecidos ao escanear.",
+  "deleteManySkipped_one": "{{count}} etiqueta em uso fica de fora: {{codes}}. Libere a etiqueta primeiro se quiser excluí-la.",
+  "deleteManySkipped_other": "{{count}} etiquetas em uso ficam de fora: {{codes}}. Libere as etiquetas primeiro se quiser excluí-las.",
+  "deleteAssignedOnly_one": "Nada para excluir: a etiqueta escolhida está em uso ({{codes}}). Libere a etiqueta primeiro — o produto permanece.",
+  "deleteAssignedOnly_other": "Nada para excluir: as {{count}} etiquetas escolhidas estão em uso ({{codes}}). Libere as etiquetas primeiro — o produto permanece.",
+  "deleteManySkippedArchived_one": "{{count}} etiqueta de um produto arquivado fica de fora: {{codes}}. Libere a etiqueta primeiro se quiser excluí-la.",
+  "deleteManySkippedArchived_other": "{{count}} etiquetas de produtos arquivados ficam de fora: {{codes}}. Libere as etiquetas primeiro se quiser excluí-las.",
+  "deleteAssignedOnlyArchived_one": "Nada para excluir: a etiqueta escolhida pertence a um produto arquivado ({{codes}}). Libere a etiqueta primeiro — o produto arquivado permanece.",
+  "deleteAssignedOnlyArchived_other": "Nada para excluir: as {{count}} etiquetas escolhidas pertencem a produtos arquivados ({{codes}}). Libere as etiquetas primeiro — os produtos arquivados permanecem.",
+  "bulkDeleteResult": "Excluídas: {{deleted}}. Não excluídas: {{failed}} — {{details}}",
   "printQueue": {
     "send": "Enviar para a impressora",
     "choose": "Escolha uma impressora",

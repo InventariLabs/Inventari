@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import NotificationDedupKey
+from app.core.datetimes import format_date_for
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 
@@ -112,16 +113,22 @@ async def run_equipment_notification_check_async(db: AsyncSession) -> None:
             continue
         try:
             warranty_days, maintenance_days = await _get_warning_windows(db, org.id)
-            await _check_warranty_async(db, org.id, days=warranty_days)
+            await _check_warranty_async(
+                db, org.id, days=warranty_days, country=org.country
+            )
             await _check_overdue(db, org.id)
-            await _check_maintenance(db, org.id, days=maintenance_days)
+            await _check_maintenance(
+                db, org.id, days=maintenance_days, country=org.country
+            )
             await db.commit()
         except Exception:  # worker loop must never crash
             await db.rollback()
             logger.exception('[equipment] notification check failed for org %s', org.id)
 
 
-async def _check_warranty_async(db: AsyncSession, org_id: UUID, days: int) -> None:
+async def _check_warranty_async(
+    db: AsyncSession, org_id: UUID, days: int, *, country: str | None = None
+) -> None:
     from .dashboard_service import get_warranty_alerts
 
     alerts = await get_warranty_alerts(db, org_id, days=days)
@@ -142,19 +149,22 @@ async def _check_warranty_async(db: AsyncSession, org_id: UUID, days: int) -> No
             title=core_api.notifications.localize(
                 _labels.WARRANTY_TITLE, item=alert.item_name
             ),
-            # The serial-number fallback is part of the sentence, so it is
-            # chosen in the same language the sentence is written in.
             content={
                 lang: text.format(
                     item=alert.item_name,
-                    serial=alert.serial_number or _labels.NO_SERIAL[lang],
-                    days=alert.days_remaining,
-                    date=alert.warranty_until.isoformat(),
+                    # An asset with no serial number is not said to lack one.
+                    serial=(
+                        _labels.WARRANTY_SERIAL[lang].format(serial=alert.serial_number)
+                        if alert.serial_number
+                        else ''
+                    ),
+                    days=_labels.counted_days(alert.days_remaining, lang),
+                    date=format_date_for(lang, alert.warranty_until, country=country),
                 )
                 for lang, text in _labels.WARRANTY_CONTENT.items()
             },
             notification_type='warning',
-            link=f'/equipment?highlight={alert.item_id}',
+            link=f'/equipment/{alert.item_id}',
             meta_data={
                 'type': 'equipment_warranty',
                 'item_id': str(alert.item_id),
@@ -220,7 +230,7 @@ async def _check_overdue(db: AsyncSession, org_id: UUID) -> None:
                             if holder is not None
                             else _labels.UNKNOWN_HOLDER[lang]
                         ),
-                        days=days_overdue,
+                        days=_labels.counted_days(days_overdue, lang),
                     )
                     for lang in templates
                 },
@@ -251,7 +261,9 @@ async def _get_equipment_item_ids(db: AsyncSession, org_id: UUID) -> set[UUID]:
     return {item.id for item in items}
 
 
-async def _check_maintenance(db: AsyncSession, org_id: UUID, days: int) -> None:
+async def _check_maintenance(
+    db: AsyncSession, org_id: UUID, days: int, *, country: str | None = None
+) -> None:
     today = await core_api.organizations.today_async(db, org_id)
     window = today + timedelta(days=days)
 
@@ -299,8 +311,8 @@ async def _check_maintenance(db: AsyncSession, org_id: UUID, days: int) -> None:
                     lang: text.format(
                         item=names[lang],
                         kind=log.maintenance_type.lower(),
-                        days=days_until,
-                        date=next_date.isoformat(),
+                        days=_labels.counted_days(days_until, lang),
+                        date=format_date_for(lang, next_date, country=country),
                     )
                     for lang, text in _labels.MAINTENANCE_CONTENT.items()
                 },

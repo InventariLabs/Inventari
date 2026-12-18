@@ -250,6 +250,13 @@ describe("ShoppingListItemCard — row actions name their row", () => {
   // Every line had a "Toggle purchased" and a "Delete" with nothing telling
   // them apart: a screen reader listing the buttons heard the same two
   // names once per line.
+  it("keeps a long line name readable beside its tick", () => {
+    const long = "N".repeat(80);
+    renderCard({ ...baseItem, name: long });
+
+    expect(screen.getByText(long)).toHaveClass("row-name");
+  });
+
   it("names the line in its tick and its delete button", () => {
     renderCard(baseItem);
 

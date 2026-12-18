@@ -3,7 +3,8 @@ import { Building2, Power, PowerOff, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/utils";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { Table, Th } from "@/module-sdk";
+import { TableOrCards } from "@/module-sdk";
 import { formatDate } from "@/utils/formatters";
 import { usePartnerTurnover } from "@/modules/partners/hooks/usePartnerTurnover";
 import type { Partner, PartnerType } from "@/types";
@@ -30,8 +31,12 @@ interface Props {
  * stack on a phone, where a row is a touch target rather than a line to scan.
  */
 export function PartnerList(props: Props) {
-  const isPhone = useMediaQuery("(max-width: 767px)");
-  return isPhone ? <PartnerCards {...props} /> : <PartnerTable {...props} />;
+  return (
+    <TableOrCards
+      table={<PartnerTable {...props} />}
+      cards={<PartnerCards {...props} />}
+    />
+  );
 }
 
 function useLastActivity() {
@@ -115,37 +120,26 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
   const { t } = useTranslation("partners");
   const turnover = usePartnerTurnover();
   const lastActivity = useLastActivity();
-  const heading = "px-3 py-2.5 font-medium text-on-secondary";
   return (
     <div className="relative overflow-x-auto rounded-lg border border-border bg-surface-card">
-      <table className="w-full text-sm min-w-[720px]">
+      {/* Narrower cells than the default, so the actions stay on a laptop. */}
+      <Table
+        caption={t("title")}
+        className="min-w-[720px] [&_td]:px-3 [&_th]:px-3"
+      >
         <thead>
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide">
-            <th scope="col" className={heading}>
-              {t("columns.name")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.type")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.taxId")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("columns.contact")}
-            </th>
-            <th scope="col" className={cn(heading, "text-right")}>
-              {t("columns.documents")}
-            </th>
-            <th scope="col" className={cn(heading, "text-right")}>
-              {t("stats.total")}
-            </th>
-            <th scope="col" className={heading}>
-              {t("stats.lastActivity")}
-            </th>
+          <tr>
+            <Th>{t("columns.name")}</Th>
+            <Th>{t("columns.type")}</Th>
+            <Th>{t("columns.taxId")}</Th>
+            <Th>{t("columns.contact")}</Th>
+            <Th className="text-right">{t("columns.documents")}</Th>
+            <Th className="text-right">{t("stats.total")}</Th>
+            <Th className="whitespace-nowrap">{t("columns.lastActivity")}</Th>
             {canWrite && (
-              <th scope="col" className={heading}>
+              <Th>
                 <span className="sr-only">{t("columns.actions")}</span>
-              </th>
+              </Th>
             )}
           </tr>
         </thead>
@@ -159,48 +153,50 @@ function PartnerTable({ partners, canWrite, onOpen, ...actions }: Props) {
               )}
               onClick={() => onOpen(partner)}
             >
-              <td className="px-3 py-2.5">
-                <div className="flex items-center gap-2 min-w-0">
+              <td className="px-4 py-2.5">
+                <div className="flex items-center gap-2 min-w-[12rem]">
                   <Building2 size={16} className="shrink-0 text-primary-600" />
-                  <span className="font-semibold text-on truncate">
+                  <span className="font-semibold text-on break-words min-w-0">
                     {partner.name}
                   </span>
                   {!partner.is_active && <InactiveBadge />}
                 </div>
               </td>
-              <td className="px-3 py-2.5">
+              <td className="px-4 py-2.5">
                 <TypeBadge partner={partner} />
               </td>
-              <td className="px-3 py-2.5 text-on-secondary">
+              <td className="px-4 py-2.5 text-on-secondary">
                 {partner.tax_id ?? "—"}
               </td>
-              <td className="px-3 py-2.5 text-xs text-on-secondary">
+              <td className="px-4 py-2.5 text-xs text-on-secondary">
                 <div className="flex flex-col">
                   {[partner.contact_person, partner.email, partner.phone]
                     .filter(Boolean)
                     .map((value) => (
-                      <span key={value}>{value}</span>
+                      <span key={value} className="break-words">
+                        {value}
+                      </span>
                     ))}
                 </div>
               </td>
-              <td className="px-3 py-2.5 text-right tabular-nums">
+              <td className="px-4 py-2.5 text-right tabular-nums">
                 {partner.document_count ?? 0}
               </td>
-              <td className="px-3 py-2.5 text-right tabular-nums">
+              <td className="px-4 py-2.5 text-right tabular-nums">
                 {turnover(partner)}
               </td>
-              <td className="px-3 py-2.5 text-on-secondary">
+              <td className="px-4 py-2.5 text-on-secondary">
                 {lastActivity(partner)}
               </td>
               {canWrite && (
-                <td className="px-3 py-2.5">
+                <td className="px-4 py-2.5">
                   <PartnerActions partner={partner} {...actions} />
                 </td>
               )}
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </div>
   );
 }
@@ -216,19 +212,19 @@ function PartnerCards({ partners, canWrite, onOpen, ...actions }: Props) {
           key={partner.id}
           data-testid="partner-card"
           className={cn(
-            "flex items-center gap-4 p-4 cursor-pointer transition-colors hover:border-primary-200",
+            "flex items-center gap-3 p-3 sm:gap-4 sm:p-4 cursor-pointer transition-colors hover:border-primary-200",
             !partner.is_active && "opacity-60",
           )}
           onClick={() => onOpen(partner)}
         >
-          <div className="shrink-0 w-10 h-10 rounded-full bg-primary-50 flex items-center justify-center">
+          <div className="hidden sm:flex shrink-0 w-10 h-10 rounded-full bg-primary-50 items-center justify-center">
             <Building2 size={18} className="text-primary-600" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               {/* Each row is the first level of content under the page
                   title, so it takes h2 (UI_GUIDELINES §2.11). */}
-              <h2 className="text-sm font-semibold text-on truncate">
+              <h2 className="min-w-0 break-words text-sm font-semibold text-on">
                 {partner.name}
               </h2>
               <TypeBadge partner={partner} />
@@ -236,7 +232,9 @@ function PartnerCards({ partners, canWrite, onOpen, ...actions }: Props) {
             </div>
             <div className="flex gap-3 text-xs text-on-secondary mt-0.5 flex-wrap">
               {partner.tax_id && <span>{partner.tax_id}</span>}
-              {partner.email && <span>{partner.email}</span>}
+              {partner.email && (
+                <span className="min-w-0 break-all">{partner.email}</span>
+              )}
               {partner.phone && <span>{partner.phone}</span>}
               {partner.contact_person && <span>{partner.contact_person}</span>}
             </div>

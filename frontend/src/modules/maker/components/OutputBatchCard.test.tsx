@@ -97,7 +97,7 @@ describe("OutputBatchCard", () => {
     fireEvent.change(screen.getByTestId("maker-hold-reason"), {
       target: { value: "Cloudy" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Quarantine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hold" }));
 
     expect(mocks.hold).toHaveBeenCalledWith("Cloudy");
     await waitFor(() =>
@@ -113,7 +113,7 @@ describe("OutputBatchCard", () => {
     fireEvent.change(screen.getByTestId("maker-hold-reason"), {
       target: { value: "Cloudy" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Quarantine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hold" }));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByTestId("maker-hold-reason")).toHaveValue("Cloudy");
@@ -140,7 +140,7 @@ describe("OutputBatchCard", () => {
     );
 
     expect(screen.getByTestId("maker-batch-hold-note")).toHaveTextContent(
-      "Quarantined: Mould on the crust",
+      "On hold: Mould on the crust",
     );
   });
 
@@ -149,7 +149,7 @@ describe("OutputBatchCard", () => {
 
     fireEvent.click(screen.getByTestId("maker-hold-batch"));
 
-    expect(screen.getByText("Quarantine this batch?")).toBeInTheDocument();
+    expect(screen.getByText("Put this batch on hold?")).toBeInTheDocument();
   });
 
   it("offers a release for a batch on hold, and no second hold", () => {
@@ -158,7 +158,7 @@ describe("OutputBatchCard", () => {
     );
 
     // The word the Batches list uses for the state.
-    expect(screen.getByText("Quarantined")).toBeInTheDocument();
+    expect(screen.getByText("On hold")).toBeInTheDocument();
     expect(screen.queryByTestId("maker-hold-batch")).toBeNull();
     fireEvent.click(screen.getByTestId("maker-release-batch"));
     expect(mocks.release).toHaveBeenCalled();
@@ -168,7 +168,7 @@ describe("OutputBatchCard", () => {
     profile.seed_profile = "food_home";
     render(<OutputBatchCard order={run} />);
 
-    expect(screen.getByText("Jars from this run")).toBeInTheDocument();
+    expect(screen.getByText("Jars from this batch")).toBeInTheDocument();
     expect(screen.getByTestId("maker-output-batch-code")).toHaveTextContent(
       "Batch code 20261102-1",
     );
@@ -257,7 +257,7 @@ describe("OutputBatchCard for a run filled in portions", () => {
 
     fireEvent.click(screen.getByTestId("maker-hold-batch"));
 
-    expect(screen.getByText("Quarantine these batches?")).toBeInTheDocument();
+    expect(screen.getByText("Put these batches on hold?")).toBeInTheDocument();
   });
 
   it("says the batches are quarantined once it is done", async () => {
@@ -266,11 +266,11 @@ describe("OutputBatchCard for a run filled in portions", () => {
     fireEvent.change(screen.getByTestId("maker-hold-reason"), {
       target: { value: "Cloudy" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Quarantine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hold" }));
 
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith(
-        expect.stringMatching(/^The batches are quarantined/),
+        expect.stringMatching(/^The batches are on hold/),
       ),
     );
   });

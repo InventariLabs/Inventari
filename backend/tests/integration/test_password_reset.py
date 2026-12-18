@@ -16,6 +16,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.testing import bearer
+from app.models.organization import Organization
 from app.services.email_service import EmailService
 from app.services.token_service import create_password_reset_token
 from tests.integration._fake_token_store import FakeTokenStore
@@ -74,6 +75,7 @@ class TestPasswordReset:
         )
         assert response.status_code == 202
         assert response.json()['email_delivery_configured'] is False
+        assert response.json()['email_delivery_coverage'] == 'none'
 
     def test_the_reset_mail_is_sent_with_the_organizations_mail_server(
         self,
@@ -117,6 +119,7 @@ class TestPasswordReset:
             json={'email': 'nobody@nowhere.example'},
         )
         assert before.json()['email_delivery_configured'] is False
+        assert before.json()['email_delivery_coverage'] == 'none'
 
         test_household.settings = {
             'smtp': {'host': 'relay.example.test', 'port': 25, 'encryption': 'none'}
@@ -127,6 +130,30 @@ class TestPasswordReset:
             json={'email': 'nobody@nowhere.example'},
         )
         assert after.json()['email_delivery_configured'] is True
+        assert after.json()['email_delivery_coverage'] == 'all'
+
+    def test_delivery_coverage_says_when_only_some_organizations_can_send(
+        self,
+        client: TestClient,
+        test_household,
+        db_session,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Another organization's mail server does not reach this one's people."""
+        monkeypatch.setattr('app.services.email_service.settings.SMTP_HOST', None)
+        test_household.settings = {
+            'smtp': {'host': 'relay.example.test', 'port': 25, 'encryption': 'none'}
+        }
+        db_session.add(Organization(name='No Mail', enabled_modules=[]))
+        db_session.commit()
+
+        response = client.post(
+            '/api/v1/auth/password-reset/request',
+            json={'email': 'nobody@nowhere.example'},
+        )
+        assert response.status_code == 202
+        assert response.json()['email_delivery_configured'] is True
+        assert response.json()['email_delivery_coverage'] == 'some'
 
     def test_delivery_flag_does_not_depend_on_the_address(
         self,
@@ -180,6 +207,45 @@ class TestPasswordReset:
             data={'username': test_user.email, 'password': new_password},
         )
         assert new_login.status_code == 200
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_confirming_a_reset_clears_the_lockout(
+        self,
+        client: TestClient,
+        test_user,
+        db_session,
+    ) -> None:
+        """A reset is the way out of a lock, not another way into it.
+
+        The failed count survived the reset, so the first wrong password after
+        it locked the account again and the new password was no way back in.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        from app.services.auth_service import MAX_FAILED_ATTEMPTS
+
+        test_user.failed_login_count = MAX_FAILED_ATTEMPTS
+        test_user.locked_until = datetime.now(UTC) + timedelta(minutes=30)
+        db_session.commit()
+
+        token = create_password_reset_token(test_user.id)
+        new_password = 'NewStrong123'
+        response = client.post(
+            '/api/v1/auth/password-reset/confirm',
+            json={'token': token, 'new_password': new_password},
+        )
+        assert response.status_code == 200, response.text
+
+        db_session.expire_all()
+        db_session.refresh(test_user)
+        assert test_user.failed_login_count == 0
+        assert test_user.locked_until is None
+
+        login = client.post(
+            '/api/v1/auth/login',
+            data={'username': test_user.email, 'password': new_password},
+        )
+        assert login.status_code == 200, login.text
 
     def test_confirm_with_invalid_token_returns_400(
         self, client: TestClient, test_user

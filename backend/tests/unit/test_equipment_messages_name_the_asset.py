@@ -42,3 +42,22 @@ def test_a_mailbox_less_account_in_german_has_no_english_word() -> None:
     text = get_error_message('user_email_required', 'de')
     assert 'Assets' not in text
     assert 'Geräte' in text
+
+
+# The refusal names the way to the return: the asset's page, where the
+# control is offered.
+PAGE_WORDS = {
+    'en': ('asset', 'page'),
+    'pl': ('zasób', 'stronie'),
+    'de': ('gerät', 'seite'),
+    'fr': ('actif', 'page'),
+    'es': ('activo', 'página'),
+    'pt': ('ativo', 'página'),
+}
+
+
+@pytest.mark.parametrize('lang', sorted(PAGE_WORDS))
+def test_a_checked_out_asset_says_where_to_return_it(lang: str) -> None:
+    text = get_error_message('equipment_still_assigned', lang).lower()
+    for word in PAGE_WORDS[lang]:
+        assert word in text

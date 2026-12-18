@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import i18n from "i18next";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -259,6 +260,33 @@ describe("InvitationsSection", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("says why a resend is unavailable", async () => {
+    // A greyed-out "Send again" with no word on it left the administrator
+    // guessing whether the mail server, the invitation or the address was
+    // the missing piece.
+    server.use(
+      http.get("*/organizations/my/invitations", () =>
+        HttpResponse.json(onePage([PENDING_INVITATION])),
+      ),
+    );
+
+    renderSection();
+
+    const table = await screen.findByTestId("invitations-table");
+    await userEvent.click(
+      within(table).getByRole("button", {
+        name: "Actions for the invitation to anna@example.com",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /send again/i }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText("Email is not set up — copy the link and pass it on."),
+    ).toBeInTheDocument();
+  });
+
   it("hands over the link when a resend is not queued", async () => {
     // Extending the invitation is not a delivery: when nothing was queued the
     // administrator has to carry the link over themselves, as on creation.
@@ -318,6 +346,28 @@ describe("InvitationsSection", () => {
     const row = within(table).getByTestId("invitation-row");
     expect(within(row).getByText("anna@example.com")).toBeInTheDocument();
     expect(within(row).getByText("Waiting")).toBeInTheDocument();
+  });
+
+  it("writes when an invitation lapses as the other dates are written", async () => {
+    server.use(
+      http.get("*/organizations/my/invitations", () =>
+        HttpResponse.json(
+          onePage([
+            { ...PENDING_INVITATION, expires_at: "2099-12-13T12:00:00Z" },
+          ]),
+        ),
+      ),
+    );
+
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      renderSection();
+
+      const table = await screen.findByTestId("invitations-table");
+      expect(within(table).getByText("13.12.2099")).toBeInTheDocument();
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("separates an invitation whose mail was lost from one merely waiting", async () => {

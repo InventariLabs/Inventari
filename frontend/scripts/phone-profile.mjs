@@ -35,6 +35,20 @@ export const PHONE_CONTEXT = {
   locale: "en-US",
 };
 
+/**
+ * Whether one timing settles a screen's budget check.
+ *
+ * The budget already sits 1.5x over the recorded median, so a first run at 75%
+ * of it would have to be a third faster than the screen really is to hide a
+ * regression. A run near or over the budget earns the median of three, which
+ * is what tells a slow host from a slower screen.
+ */
+export const ONE_RUN_MARGIN = 0.75;
+
+export function oneRunSettles(limitMs, firstMs) {
+  return firstMs <= limitMs * ONE_RUN_MARGIN;
+}
+
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -95,10 +109,14 @@ export function serve(dist, api) {
 /**
  * Sign in and return the refresh cookie for `origin`, plus the access token.
  *
- * A freshly reset database has not finished onboarding, and every route then
- * redirects to the workflow wizard; this posts the warehouse setup
- * (equipment_wms). 409 means it was done already, which is the state to leave
- * alone.
+ * The measurement opens warehouse screens, so the organization has to run the
+ * warehouse profile. A freshly reset database has not finished onboarding, and
+ * every route then redirects to the workflow wizard; this posts the warehouse
+ * setup (equipment_wms). A stack shared with other work may already be
+ * onboarded on another profile, where the same POST answers 409: the warehouse
+ * screens are then not mounted at all, so the profile is switched to
+ * equipment_wms instead of leaving every screen to time out on a missing
+ * heading.
  */
 export async function login({ api, origin, email, password }) {
   const response = await fetch(`${api}/api/v1/auth/login`, {
@@ -115,7 +133,9 @@ export async function login({ api, origin, email, password }) {
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
     body: JSON.stringify({ profile_id: "equipment_wms" }),
   });
-  if (!setup.ok && setup.status !== 409) {
+  if (setup.status === 409) {
+    await switchToWarehouse({ api, token });
+  } else if (!setup.ok) {
     throw new Error(`onboarding failed: ${setup.status} ${await setup.text()}`);
   }
   const cookie = response.headers
@@ -127,6 +147,68 @@ export async function login({ api, origin, email, password }) {
     token,
     cookie: { name: "refresh_token", value: cookie[1], url: origin, httpOnly: true, sameSite: "Lax" },
   };
+}
+
+/**
+ * Put an already-onboarded organization on the warehouse profile.
+ *
+ * The setup call refuses with 409 when onboarding is done, whatever profile it
+ * completed on. The measurement needs the warehouse screens, which another
+ * profile does not mount, so the organization is read and switched only when
+ * it is not already there. The switch runs the same route Settings uses, so
+ * the module set and the seed follow the profile.
+ */
+async function switchToWarehouse({ api, token }) {
+  const headers = { authorization: `Bearer ${token}` };
+  const organization = await fetch(`${api}/api/v1/organizations/my`, { headers });
+  if (!organization.ok) {
+    throw new Error(
+      `organization read failed: ${organization.status} ${await organization.text()}`,
+    );
+  }
+  const { active_profile_id: activeProfile } = await organization.json();
+  if (activeProfile === "equipment_wms") return;
+  const switched = await fetch(`${api}/api/v1/onboarding/switch-profile`, {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({ profile_id: "equipment_wms", dry_run: false }),
+  });
+  if (!switched.ok) {
+    throw new Error(`profile switch failed: ${switched.status} ${await switched.text()}`);
+  }
+}
+
+/**
+ * The fragment of a customer's order link on the stack at `api`: the page a
+ * customer opens from a link with no account. The module and its customer are
+ * made if they are not there, and a fresh link is issued, so each run holds
+ * one that works. The fragment is the token; it is never sent to the server.
+ */
+export async function orderLinkFragment({ api, token }) {
+  const headers = { authorization: `Bearer ${token}`, "content-type": "application/json" };
+  const call = async (method, path, body) => {
+    const response = await fetch(`${api}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(`${method} ${path} failed: ${response.status} ${await response.text()}`);
+    }
+    return response.json();
+  };
+  for (const name of ["partners", "sales", "order_link"]) {
+    await call("POST", "/api/v1/modules/toggle", { module_name: name, enabled: true });
+  }
+  const name = "Phone budget customer";
+  const found = await call("GET", `/api/v1/partners?search=${encodeURIComponent(name)}`);
+  const partner =
+    found.items.find((one) => one.name === name) ??
+    (await call("POST", "/api/v1/partners", { name, type: "customer" }));
+  const issued = await call("POST", `/api/v1/order-link/partners/${partner.id}/link`, {
+    send: false,
+  });
+  return new URL(issued.url).hash;
 }
 
 /** Put `page` on the phone: no cache, slow 4G, the CPU slowed. */

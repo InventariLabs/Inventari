@@ -32,6 +32,14 @@ const LEGACY_ENDPOINT: WebhookEndpoint = {
   updated_at: "2026-08-01T10:00:00Z",
 };
 
+const SAVED_ENDPOINT: WebhookEndpoint = {
+  ...LEGACY_ENDPOINT,
+  id: "wh-saved",
+  name: "Home Assistant",
+  event_types: ["item.created"],
+  events_unknown: false,
+};
+
 function renderForm(
   webhook?: WebhookEndpoint,
   onSave = vi.fn(),
@@ -121,7 +129,7 @@ describe("WebhookForm — every control says what it is", () => {
         HttpResponse.json([
           {
             event_type: "document.shipped",
-            description: "API sentence that must not be shown",
+            description: "A dispatch was completed with its carrier",
             available: false,
             source_module: "warehouse",
           },
@@ -140,13 +148,13 @@ describe("WebhookForm — every control says what it is", () => {
       name: /modules this organization has not enabled/i,
     });
     // The event that fires sits outside the group; the silent one inside it,
-    // described from the catalogue and not by the API's English fallback.
+    // described by the sentence the catalogue sent.
     expect(group).toHaveTextContent("document.shipped");
-    expect(group).toHaveTextContent(/dispatch was completed/i);
+    expect(group).toHaveTextContent(/dispatch was completed with its carrier/i);
     expect(group).not.toHaveTextContent("item.created");
   });
 
-  it("lets an event row wrap inside its list and keeps the box its size", async () => {
+  it("stacks an event's words beside a box that keeps its size", async () => {
     server.use(
       http.get("*/webhooks/events", () =>
         HttpResponse.json([
@@ -164,10 +172,14 @@ describe("WebhookForm — every control says what it is", () => {
     const box = await screen.findByRole("checkbox", {
       name: /document.shipped/,
     });
-    // A phone row with the needs-module badge is wider than the list: it
-    // wraps onto a second line, and the checkbox is not squeezed to make room.
-    expect(box.closest("label")).toHaveClass("flex-wrap");
+    // On a phone the words and the needs-module badge take lines of their own
+    // in a column that may shrink, and the checkbox is not squeezed for them.
+    expect(box.nextElementSibling).toHaveClass("min-w-0");
     expect(box).toHaveClass("shrink-0");
+    // The sentence is what the reader picks by; the name stands under it.
+    expect(box.nextElementSibling?.firstElementChild).toHaveTextContent(
+      "A dispatch was completed",
+    );
   });
 
   it("keeps a withdrawn subscription visible and removable", async () => {
@@ -368,5 +380,137 @@ describe("WebhookForm — warnings and failures", () => {
     fireEvent.click(await screen.findByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: /save/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Quota reached");
+  });
+
+  it("brings a refused address and its reason into view, and focuses it", async () => {
+    const onSave = vi.fn().mockRejectedValue(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: "Unprocessable Content",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: {
+              field: "url",
+              code: "WEBHOOK_URL_PRIVATE",
+              message: "Private network addresses are not allowed",
+            },
+          },
+        },
+      ),
+    );
+    renderForm(undefined, onSave);
+    const url = await screen.findByLabelText(/target url/i);
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: "Home Assistant" },
+    });
+    fireEvent.change(url, {
+      target: { value: "http://192.168.1.20:8123/api/webhook" },
+    });
+    fireEvent.click(await screen.findByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    // The message appears under the field, which sits above the sheet's
+    // scroll area on a phone; without scrolling to it and focusing the
+    // field, Save looks like it did nothing.
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Private network addresses are not allowed",
+    );
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("brings a refused address into view in the edit sheet too", async () => {
+    const onSave = vi.fn().mockRejectedValue(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: "Unprocessable Content",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: {
+              field: "url",
+              code: "WEBHOOK_URL_PRIVATE",
+              message: "Private network addresses are not allowed",
+            },
+          },
+        },
+      ),
+    );
+    renderForm(SAVED_ENDPOINT, onSave);
+    const url = await screen.findByLabelText(/target url/i);
+    fireEvent.change(url, {
+      target: { value: "http://192.168.1.20:8123/api/webhook" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Private network addresses are not allowed",
+    );
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url.scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("shows the sentence the catalogue sends for an event, whatever the module", async () => {
+    server.use(
+      http.get("*/webhooks/events", () =>
+        HttpResponse.json([
+          {
+            event_type: "item.used",
+            description:
+              "Stock was taken from a product, part or all; the record's quantity in the payload is what is left",
+            available: true,
+            source_module: null,
+          },
+        ]),
+      ),
+    );
+    renderForm();
+
+    expect(
+      await screen.findByText(
+        /part or all; the record's quantity in the payload is what is left/i,
+      ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("WebhookForm — the signing secret need not be invented", () => {
+  it("fills in a random one, shows it and saves it", async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderForm(undefined, onSave);
+    const field = screen.getByLabelText(/^secret/i);
+    expect(field).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Generate a secret" }));
+
+    // Shown, because the receiver has to be given the same value.
+    expect(field).toHaveAttribute("type", "text");
+    const secret = (field as HTMLInputElement).value;
+    expect(secret).toMatch(/^[0-9a-f]{64}$/);
+    expect(
+      screen.getByRole("button", { name: "Copy the secret" }),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/name/i), {
+      target: { value: "Hook" },
+    });
+    fireEvent.change(screen.getByLabelText(/target url/i), {
+      target: { value: "https://example.test/hook" },
+    });
+    fireEvent.submit(field.closest("form") as HTMLFormElement);
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ secret })),
+    );
   });
 });

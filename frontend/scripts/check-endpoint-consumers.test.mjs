@@ -44,6 +44,12 @@ describe("callsIn", () => {
     ).toEqual([]);
   });
 
+  it("reads a write sent under an idempotency key as a call", () => {
+    expect(
+      callsIn("writeOnce.patch<Item>(`/items/${id}/consume`, { quantity })"),
+    ).toEqual(["/items/${id}/consume"]);
+  });
+
   it("ignores a call whose path is built elsewhere", () => {
     expect(callsIn("api.get(url)")).toEqual([]);
   });

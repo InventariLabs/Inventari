@@ -1,0 +1,31 @@
+{
+  "calculator": {
+    "title": "Curing salt",
+    "base": "Meat on the scale",
+    "saltPerKg": "Curing salt per kg of meat (g)",
+    "meatKg": "Meat (kg)",
+    "result": "{{salt}} g of curing salt for {{kg}} kg of meat",
+    "save": "Save",
+    "saved": "Saved on the recipe.",
+    "saveFailed": "The settings were not saved. Try again.",
+    "limit": "At most {{limit}} g per kg keeps the added nitrite within the EU limit."
+  },
+  "log": {
+    "title": "Curing log",
+    "empty": "Nothing logged yet.",
+    "temperature": "Temperature (°C)",
+    "note": "Note",
+    "add": "Add reading",
+    "addFailed": "The reading was not saved. Try again.",
+    "portion_added": "Portion added: {{qty}}",
+    "batch_finished": "Finished: {{out}} came out",
+    "batch_started": "Started",
+    "reading": "Reading: {{temperature}} °C"
+  },
+  "permissions": {
+    "read": "View curing data",
+    "readDesc": "See the curing settings of recipes and the log of a batch.",
+    "write": "Change curing data",
+    "writeDesc": "Set the curing salt on a recipe and write readings in a batch's log."
+  }
+}

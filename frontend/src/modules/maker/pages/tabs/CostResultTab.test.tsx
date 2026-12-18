@@ -67,17 +67,17 @@ const recipe: MakerRecipe = {
   estimated_unit_cost: null,
 };
 
-function renderTab() {
+function renderTab(onAddPrices?: () => void) {
   render(
     <QueryWrapper>
-      <CostResultTab recipe={recipe} />
+      <CostResultTab recipe={recipe} onAddPrices={onAddPrices} />
     </QueryWrapper>,
   );
 }
 
 describe("CostResultTab when nobody has priced the ingredients", () => {
   beforeEach(() => {
-    signInWith(["maker:read", "maker:write"]);
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
     breakdown = {
       output_template_id: "tpl-1",
       planned_qty: "1",
@@ -117,7 +117,7 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
 
     expect(
       screen.getAllByText(
-        "No rate for any of the 2 ingredients — there is nothing to add up.",
+        "None of the 2 ingredients has a price — there is nothing to add up.",
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -129,9 +129,60 @@ describe("CostResultTab when nobody has priced the ingredients", () => {
   });
 });
 
+describe("CostResultTab's typed price", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+  });
+
+  afterEach(() => {
+    signOut();
+  });
+
+  it("is named for the reference direction and says what it is for", () => {
+    renderTab();
+
+    expect(screen.getByText("Shop price")).toBeInTheDocument();
+    expect(
+      screen.getByText(/costs in a shop\. The savings are worked out from it/),
+    ).toBeInTheDocument();
+  });
+
+  it("offers the price editor to an account whose save the server accepts", () => {
+    renderTab();
+
+    expect(screen.getByTestId("maker-ref-price-edit")).toBeInTheDocument();
+  });
+
+  it("gives the price field and its buttons one height", () => {
+    renderTab();
+    fireEvent.click(screen.getByTestId("maker-ref-price-edit"));
+
+    const input = screen.getByTestId("maker-ref-price-input");
+    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).not.toHaveClass("h-8");
+    for (const name of ["Save", "Cancel"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).not.toHaveClass("md:h-8");
+    }
+  });
+
+  it("does not offer the price editor to a member who may not save it", () => {
+    // The recipe PATCH asks maker:manage. Under maker:write alone the member
+    // got the pencil, typed 7,50 and met a 403 on save.
+    signInWith(["maker:read", "maker:write"]);
+    renderTab();
+
+    expect(
+      screen.queryByTestId("maker-ref-price-edit"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Shop price")).toBeInTheDocument();
+  });
+});
+
 describe("CostResultTab when some ingredients are priced", () => {
   beforeEach(() => {
-    signInWith(["maker:read", "maker:write"]);
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
     breakdown = {
       output_template_id: "tpl-1",
       planned_qty: "1",
@@ -153,15 +204,88 @@ describe("CostResultTab when some ingredients are priced", () => {
     signOut();
   });
 
+  it("says which ingredient is priced from the last purchase", () => {
+    breakdown = {
+      ...breakdown!,
+      entries: [{ ...breakdown!.entries[0], cost_source: "last_purchase" }],
+    };
+    renderTab();
+
+    expect(
+      screen.getByText("price from the last purchase"),
+    ).toBeInTheDocument();
+  });
+
+  it("states no unit cost from part of the recipe, naming what has no price", () => {
+    const onAddPrices = vi.fn();
+    renderTab(onAddPrices);
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toContain("—");
+    expect(tile?.textContent).not.toMatch(/2[.,]00/);
+    expect(
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "No price yet: Oats",
+    );
+    fireEvent.click(screen.getByTestId("maker-cost-add-prices"));
+    expect(onAddPrices).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a read-only account", ["maker:read"]],
+    [
+      "an account that runs production but may not change the formula",
+      ["maker:read", "maker:write"],
+    ],
+  ])("does not offer a price to fill in to %s", (_case, permissions) => {
+    signInWith(permissions);
+    renderTab(vi.fn());
+
+    // The names are still information the reader may have; only the way to
+    // change them is hidden, because the composition has no editor for it.
+    expect(screen.getByTestId("maker-cost-missing-prices")).toHaveTextContent(
+      "No price yet: Oats",
+    );
+    expect(
+      screen.queryByTestId("maker-cost-add-prices"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("writes a small amount in grams, as the recipe does", () => {
+    breakdown = {
+      ...breakdown!,
+      entries: [
+        {
+          ...entry,
+          child_template_name: "Curing salt",
+          consumed_qty: "0.018000",
+          unit: "kg",
+          unit_cost: "4.00",
+          cost: "0.07",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    renderTab();
+
+    expect(screen.getByText("18 g")).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]018/)).toBeNull();
+  });
+
   it("keeps the partial total and marks what it leaves out", () => {
     renderTab();
 
     expect(screen.getAllByText(/10[.,]00/).length).toBeGreaterThan(0);
     expect(
-      screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
-      ).length,
-    ).toBeGreaterThan(0);
+      screen.getByText(
+        "1 ingredient has no price yet: there is no cost per unit, and the total leaves it out.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("reads the unit cost from the estimate's total, which already carries the fixed lines and the labour", () => {
@@ -203,11 +327,163 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/14[.,]00/);
   });
 
+  it("keeps a gram product's unit cost at the places the server computed", () => {
+    // The total is stored to grosze: 0.01 zł over a 2 g batch divides to
+    // 0.005 a gram, while the same batch's unrounded total says 0.0075 —
+    // the figure the recipe card shows.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.01",
+      ingredients_cost: "0.01",
+      unit_cost: "0.0075",
+      entries: [
+        {
+          ...entry,
+          unit_cost: "0.007",
+          cost: "0.01",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            batch_yield_qty: "2",
+            output_template_name: "Seasoning 2 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/0[.,]0075/);
+    expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
+  });
+
+  it("reads the unit cost at the yield a run plans, not the stored four places", () => {
+    // 56.1614 over the stored 0.8043 kg is 69.8263; a run plans 0.804 kg,
+    // and the cost is the batch over that quantity: 69.85.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "56.16",
+      unit_cost: "69.8263",
+      ingredients_cost: "56.16",
+      entries: [
+        { ...entry, unit_cost: "23.6614", cost: "23.66", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, batch_yield_qty: "0.8043" }} />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/69[.,]85/);
+    expect(tile?.textContent).not.toMatch(/69[.,]8263/);
+  });
+
+  it("names the unit and the planned yield under one cost per unit", () => {
+    // The cost tab, the recipe header and the new-batch sheet quote the same
+    // batch: 39.65 over the 1.356 kg a run plans is 29.24 a kilogram.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "39.65",
+      unit_cost: "29.233945",
+      ingredients_cost: "39.65",
+      entries: [
+        { ...entry, unit_cost: "23.90", cost: "35.85", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            batch_yield_qty: "1.3563",
+            batch_yield_uom_symbol: "kg",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/29[.,]24/);
+    expect(tile?.textContent).toContain("per kg — a batch makes 1.356 kg");
+  });
+
   it("still states the savings, because the cost is a figure", () => {
     renderTab();
 
     // 9.00 reference − 10.00/5 unit cost = 7.00 saved per unit.
     expect(screen.getByText(/Savings vs shop price:/)).toBeInTheDocument();
+  });
+
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 9.00 reference − 8.9907 a gram = 0.0093 saved on each gram; the
+    // currency's two places read that as 0.01, a tenth more than it is.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "44.9535",
+      ingredients_cost: "44.9535",
+      unit_cost: "8.9907",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "8.9907",
+          cost: "44.9535",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    renderTab();
+
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0093/);
+    expect(line.textContent).not.toMatch(/0[.,]01\b/);
+  });
+
+  it("shows a reference price below a grosz at the rate it was typed", () => {
+    // A product kept in grams is sold by the gram, so 0.001 zł a gram is a
+    // price. The currency's two places read it as 0.00 — as if it were free
+    // — while the result beside it is measured against 0.001.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "0.4725",
+      ingredients_cost: "0.4725",
+      unit_cost: "0.0007",
+      entries: [
+        {
+          ...breakdown!.entries[0],
+          unit_cost: "0.0007",
+          cost: "0.4725",
+          cost_source: "avco",
+        },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab
+          recipe={{
+            ...recipe,
+            reference_price: "0.001",
+            batch_yield_qty: "675",
+            output_template_name: "Seasoning 675 g",
+          }}
+        />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("0.001 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/0[.,]0003/);
   });
 
   it("names ingredient amounts in the reader's unit language", async () => {

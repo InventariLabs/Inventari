@@ -41,6 +41,31 @@ describe("lineAmounts", () => {
     expect(lineAmounts(2, null, null)).toEqual({ net: 0, tax: 0, gross: 0 });
     expect(lineAmounts("4", "2.50", null).net).toBe(10);
   });
+
+  it("charges the tax on the rounded net, as a document does", () => {
+    // 1 x 0.022: the net is 0.02, and 23% of it is 0.00 — the raw 0.00506
+    // would round to a grosz the printed net was never charged on.
+    expect(lineAmounts(1, "0.022", "23")).toEqual({
+      net: 0.02,
+      tax: 0,
+      gross: 0.02,
+    });
+  });
+
+  it("uses the full unit price, not one rounded to grosz first", () => {
+    // 200 g at 0.125 and 6000 ml at 0.01998: rounding either price to two
+    // places first would book 26.00 and 120.00.
+    expect(lineAmounts(200, "0.125", "23")).toEqual({
+      net: 25,
+      tax: 5.75,
+      gross: 30.75,
+    });
+    expect(lineAmounts(6000, "0.01998", "23")).toEqual({
+      net: 119.88,
+      tax: 27.57,
+      gross: 147.45,
+    });
+  });
 });
 
 describe("totalAmounts", () => {
@@ -52,6 +77,16 @@ describe("totalAmounts", () => {
     expect(totals.net).toBe(10.0);
     expect(totals.tax).toBe(2.3);
     expect(totals.gross).toBe(12.3);
+  });
+
+  it("prints a footer the order's four lines add up to", () => {
+    const totals = totalAmounts([
+      { quantity: 5, unit_price: "78.90", tax_rate: "23" },
+      { quantity: 3, unit_price: "64.50", tax_rate: "23" },
+      { quantity: 6, unit_price: "23.50", tax_rate: "23" },
+      { quantity: 500, unit_price: "0.09", tax_rate: "23" },
+    ]);
+    expect(totals).toEqual({ net: 774, tax: 178.03, gross: 952.03 });
   });
 
   it("ignores nothing and adds an unpriced line as zero", () => {

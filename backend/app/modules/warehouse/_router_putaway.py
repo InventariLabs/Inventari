@@ -210,7 +210,7 @@ async def list_putaway_rules(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[PutawayRuleOut]:
     org_id = require_org(current_user)
     rules = list(
         (
@@ -236,7 +236,7 @@ async def create_putaway_rule(
     data: PutawayRuleCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayRuleOut:
     org_id = require_org(current_user)
     await _validate_match_keys(
         db,
@@ -306,7 +306,7 @@ async def get_putaway_rule(
     rule_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayRuleOut:
     org_id = require_org(current_user)
     rule = await get_org_owned_or_404_async(
         db, PutawayRule, rule_id, org_id, resource='putaway_rule'
@@ -320,7 +320,7 @@ async def update_putaway_rule(
     data: PutawayRuleUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PutawayRuleOut:
     org_id = require_org(current_user)
     rule = await _rule_for_update(db, org_id, rule_id)
     before = (await _resolve_display_names(db, org_id, [rule]))[0]

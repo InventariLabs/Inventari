@@ -98,20 +98,10 @@ interface SheetProps {
   dismissible?: boolean;
 }
 
-const maxWidthClasses: Record<NonNullable<SheetProps["maxWidth"]>, string> = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
-  xl: "max-w-xl",
-  "2xl": "max-w-2xl",
-  "3xl": "max-w-3xl",
-  "4xl": "max-w-4xl",
-  "5xl": "max-w-5xl",
-  "6xl": "max-w-6xl",
-};
-
 // Spelled out rather than built from a template — Tailwind only extracts
-// class names it can see statically.
+// class names it can see statically. A bottom sheet is full width on a phone
+// and only capped once it is centred from `sm:` up: a `max-w-sm` cap at 390px
+// leaves a 3px sliver of backdrop on each side.
 const maxWidthSmClasses: Record<NonNullable<SheetProps["maxWidth"]>, string> = {
   sm: "sm:max-w-sm",
   md: "sm:max-w-md",
@@ -305,7 +295,7 @@ export function Sheet({
                 ]
               : [
                   "bg-surface-card border border-border rounded-t-3xl sm:rounded-2xl shadow-xl",
-                  maxWidthClasses[maxWidth],
+                  maxWidthSmClasses[maxWidth],
                   "max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom sm:zoom-in-95 duration-300",
                 ],
           className,
@@ -338,7 +328,10 @@ export function SheetTitle({
   ...props
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h2 className={cn("text-lg font-semibold text-on", className)} {...props} />
+    <h2
+      className={cn("row-name text-lg font-semibold text-on", className)}
+      {...props}
+    />
   );
 }
 
@@ -386,7 +379,7 @@ export function SheetFooter({
     <div
       className={cn(
         "shrink-0 border-t border-border bg-surface-card",
-        "px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] sm:px-5",
+        "px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
         className,
       )}
       {...props}
@@ -475,7 +468,7 @@ export function SheetHeader({
           size="icon"
           onClick={onClose}
           aria-label={closeLabel ?? t("a11y.close")}
-          className="rounded-full text-on-muted"
+          className="shrink-0 rounded-full text-on-muted"
         >
           <X size={20} />
         </Button>

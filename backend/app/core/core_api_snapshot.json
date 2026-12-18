@@ -1115,6 +1115,24 @@
             }
           ]
         },
+        "event_description": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "event_name",
+              "required": true
+            }
+          ]
+        },
+        "event_source_module": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "event_name",
+              "required": true
+            }
+          ]
+        },
         "flush_pending_async": {
           "params": [
             {
@@ -1135,6 +1153,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "model",
               "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "description_key",
+              "required": false
             }
           ]
         },
@@ -1457,6 +1480,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "unit_confirmed_over_template",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "currency_carried_from_record",
+              "required": false
             }
           ]
         },
@@ -1634,6 +1662,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "item_id",
+              "required": true
+            }
+          ]
+        },
+        "get_many_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "item_ids",
               "required": true
             }
           ]
@@ -4154,6 +4201,25 @@
             }
           ]
         },
+        "issuer_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lang",
+              "required": false
+            }
+          ]
+        },
         "printed_codes": {
           "params": [
             {
@@ -4168,6 +4234,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "env",
+              "required": true
+            }
+          ]
+        },
+        "render_document_pdf_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "html",
               "required": true
             }
           ]
@@ -4238,6 +4323,25 @@
     "product_templates": {
       "class": "CoreProductTemplatesAPI",
       "methods": {
+        "category_names_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "org_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "template_ids",
+              "required": true
+            }
+          ]
+        },
         "count_for_org_async": {
           "params": [
             {
@@ -5007,6 +5111,30 @@
               "required": true
             }
           ]
+        },
+        "list_often_used_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "days",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "min_uses",
+              "required": false
+            }
+          ]
         }
       }
     },
@@ -5517,6 +5645,9 @@
             }
           ]
         },
+        "public_address": {
+          "params": []
+        },
         "set_bulk_async": {
           "params": [
             {
@@ -5538,6 +5669,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "values",
               "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "user",
+              "required": false
             }
           ]
         },
@@ -5618,6 +5754,49 @@
             }
           ]
         },
+        "get_lot_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_id",
+              "required": true
+            }
+          ]
+        },
+        "get_lot_by_name_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "product_template_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "name",
+              "required": true
+            }
+          ]
+        },
         "get_lot_detail_async": {
           "params": [
             {
@@ -5633,6 +5812,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "lot_id",
+              "required": true
+            }
+          ]
+        },
+        "get_lots_by_ids_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_ids",
               "required": true
             }
           ]
@@ -5946,6 +6144,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "among_shelves",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "expires_from",
+              "required": false
             }
           ]
         },
@@ -6249,6 +6452,45 @@
             }
           ]
         },
+        "set_lot_expiry_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "lot_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "expiry_date",
+              "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "rejected_expiry_date",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "document_number",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "user_id",
+              "required": false
+            }
+          ]
+        },
         "set_lot_status_async": {
           "params": [
             {
@@ -6382,6 +6624,11 @@
             {
               "kind": "KEYWORD_ONLY",
               "name": "file_when_emptied",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "expires_from",
               "required": false
             }
           ]
@@ -7273,6 +7520,35 @@
     "uoms": {
       "class": "CoreUomsAPI",
       "methods": {
+        "convert_for_product": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "qty",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "source",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "target",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "product",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "uoms_by_id",
+              "required": true
+            }
+          ]
+        },
         "convert_quantity": {
           "params": [
             {
@@ -7502,6 +7778,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "organization_id",
               "required": true
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "allow_open_remainder",
+              "required": false
             }
           ]
         }
@@ -7825,6 +8106,25 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "product_template_id",
+              "required": true
+            }
+          ]
+        },
+        "get_document_line_costs_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "document_line_ids",
               "required": true
             }
           ]

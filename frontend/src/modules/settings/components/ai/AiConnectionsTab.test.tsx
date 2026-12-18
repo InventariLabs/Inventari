@@ -202,6 +202,31 @@ describe("AiConnectionsTab", () => {
     ).toBeInTheDocument();
   });
 
+  it("spaces the Add connection icon with the button's own gap", async () => {
+    renderTab();
+    await screen.findAllByText(/Vision pool/i);
+    const button = screen.getByRole("button", { name: /Add connection/i });
+    const icon = button.querySelector("svg") as SVGElement;
+
+    // The button already declares gap-2; an icon margin doubled the gap to
+    // 16px against the 8px every other icon button uses.
+    expect(icon.getAttribute("class")).not.toContain("mr-2");
+  });
+
+  it("spaces the empty state's Add connection icon the same way", async () => {
+    noConnections.on = true;
+    try {
+      renderTab();
+      const button = await screen.findByRole("button", {
+        name: /Add connection/i,
+      });
+      const icon = button.querySelector("svg") as SVGElement;
+      expect(icon.getAttribute("class")).not.toContain("mr-2");
+    } finally {
+      noConnections.on = false;
+    }
+  });
+
   it("opens modal on Add connection click", async () => {
     renderTab();
     const user = userEvent.setup();
@@ -230,6 +255,44 @@ describe("AiConnectionsTab", () => {
         screen.queryByRole("heading", { name: /Add connection/i }),
       ).toBeNull();
     });
+  });
+
+  it("asks before Escape throws away a typed connection, and closes on Discard", async () => {
+    renderTab();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await user.type(await screen.findByLabelText(/^Name/i), "Pool B");
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    // Still there, behind the question (which hides it from the tree).
+    expect(
+      screen.getByRole("heading", { name: /Add connection/i, hidden: true }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: /Add connection/i }),
+      ).toBeNull();
+    });
+  });
+
+  it("closes an untouched form on Escape without asking", async () => {
+    renderTab();
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await screen.findByRole("heading", { name: /Add connection/i });
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: /Add connection/i }),
+      ).toBeNull();
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("refuses delete when connection is bound to a purpose", async () => {

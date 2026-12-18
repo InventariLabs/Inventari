@@ -7,27 +7,33 @@ as ``catalogue_refusal('<key>')`` where it must not be a ``ValueError``, and as
 with the upper-cased key in ``detail.code``. The keys a client can meet are
 therefore the first arguments of those raises — a literal, or the literals a
 key chosen at run time is picked from — and their English
-sentences are the catalogue's (``app.i18n``) — one source for both, so the
-page cannot drift from what the API answers.
+sentences are the catalogue's (``app.i18n``) or, for a key only a module's
+own catalogue holds, that module's ``i18n/en.json`` — one source in each
+case, so the page cannot drift from what the API answers.
 
 A ``CodedRejectionError`` (the focus-mode and profile-switch refusals) is the
 exception: it keeps the lowercase machine code it was raised with
 (``code='unknown_module'``), and that — not the upper-cased key — is what the
 page lists for it.
 
+A refusal the global handler builds without a raise (the edit conflict) is not
+in the tree this reader walks; ``_BUILT_OUTSIDE_A_BUILDER`` names it, and the
+page builder adds it to the table beside the keys the raises contribute.
+
 The table sits between two markers in ``ERRORS.md``; everything around it is
 hand-written. The script prints the whole page with the table refreshed.
 
 Usage:
-    docker compose exec -T backend python scripts/generate_error_codes.py > /tmp/ERRORS.md \
-        && mv /tmp/ERRORS.md docs/api/ERRORS.md
-    docker compose exec -T backend python scripts/generate_error_codes.py --check
+    docker compose exec -T backend uv run python scripts/generate_error_codes.py \
+        > /tmp/ERRORS.md && mv /tmp/ERRORS.md docs/api/ERRORS.md
+    docker compose exec -T backend uv run python scripts/generate_error_codes.py --check
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import json
 import os
 import sys
 from pathlib import Path
@@ -50,6 +56,14 @@ _REFUSAL_BUILDERS = {
     'catalogue_refusal',
     'catalogue_status_refusal',
 }
+
+#: Refusals the application builds without one of the builders above, as
+#: ``(catalogue key, wire code)``. The global handler answers an edit made on a
+#: copy the record has moved past (``app.main``, through
+#: ``app.core.edit_version``) with the catalogue's ``edit_conflict`` key, so the
+#: page lists it like the raises; the page builder adds it beside them and a
+#: regeneration keeps it.
+_BUILT_OUTSIDE_A_BUILDER = (('edit_conflict', 'EDIT_CONFLICT'),)
 
 
 def _called_name(call: ast.Call) -> str | None:
@@ -327,17 +341,36 @@ def raised_refusals(app_root: Path) -> set[tuple[str, str | None]]:
     return refusals
 
 
+def _module_sentence(key: str) -> str | None:
+    """The English sentence a module's own catalogue holds for *key*, if any.
+
+    A module may keep its refusals in its ``i18n/<lang>.json`` instead of the
+    core catalogue; the page asks the module after the core catalogue misses.
+    """
+    for catalogue in sorted((_BACKEND_DIR / 'app' / 'modules').glob('*/i18n/en.json')):
+        try:
+            messages = json.loads(catalogue.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            continue
+        sentence = messages.get(key)
+        if isinstance(sentence, str):
+            return sentence
+    return None
+
+
 def build_block() -> str:
     from app.core.exceptions import rejection_code
+    from app.i18n import ERRORS
     from app.i18n.service import get_error_message
 
-    wire = sorted(
-        (code or rejection_code(key), key)
-        for key, code in raised_refusals(_BACKEND_DIR / 'app')
-    )
+    refusals = raised_refusals(_BACKEND_DIR / 'app') | set(_BUILT_OUTSIDE_A_BUILDER)
+    wire = sorted((code or rejection_code(key), key) for key, code in refusals)
     rows = []
     for code, key in wire:
-        sentence = get_error_message(key, 'en').replace('|', '\\|')
+        sentence = get_error_message(key, 'en') if key in ERRORS['en'] else None
+        if sentence is None:
+            sentence = _module_sentence(key) or key
+        sentence = sentence.replace('|', '\\|')
         rows.append(f'| `{code}` | {sentence} |')
     return '\n'.join(
         [
@@ -369,7 +402,12 @@ def main() -> int:
     fresh = replace_block(page, build_block())
     if args.check:
         if fresh != page:
-            print(f'CHECK FAILED: {DEFAULT_OUTPUT} is out of sync — regenerate it.')
+            print(
+                f'CHECK FAILED: {DEFAULT_OUTPUT} is out of sync — regenerate it with:\n'
+                '  docker compose exec -T backend uv run python '
+                'scripts/generate_error_codes.py > /tmp/ERRORS.md '
+                '&& mv /tmp/ERRORS.md docs/api/ERRORS.md'
+            )
             return 1
         print('CHECK OK: refusal codes are in sync.')
         return 0

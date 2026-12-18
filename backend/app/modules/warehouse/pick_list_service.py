@@ -9,7 +9,7 @@ session was opened, and a dispatch not yet picked is walked through
 
 from __future__ import annotations
 
-from typing import Any
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -26,6 +26,7 @@ from ._picking_helpers import (
     walk_order_async,
 )
 from ._print_template_pick import pick_pick_list_html
+from ._types import PickListRow
 from ._wms_line_utils import (
     _resolve_lot_name,
     _resolve_product_name,
@@ -43,11 +44,11 @@ def _row(
     line: DocumentLine,
     doc: Document,
     *,
-    quantity: Any,
+    quantity: Decimal,
     unit: str | None,
     name: str | None,
     lot: str | None,
-) -> dict[str, Any]:
+) -> PickListRow:
     return {
         'shelf_code': (shelf.short_code or shelf.name) if shelf else None,
         'shelf_name': shelf.name if shelf and shelf.short_code else None,
@@ -75,7 +76,7 @@ async def _shelf_async(
 
 async def _dispatch_rows_async(
     db: AsyncSession, org_id: UUID, doc: Document
-) -> list[dict[str, Any]]:
+) -> list[PickListRow]:
     """The lines of a dispatch nobody has started picking, in walk order.
 
     Each line is planned exactly as opening a session would plan it (its
@@ -116,7 +117,7 @@ async def _dispatch_rows_async(
 
 async def _session_rows_async(
     db: AsyncSession, org_id: UUID, session: WmsPickSession
-) -> list[dict[str, Any]]:
+) -> list[PickListRow]:
     """The session's lines in the order its screen shows them."""
     result = await db.execute(
         select(WmsPickLine, DocumentLine, Document)
@@ -144,7 +145,7 @@ async def _pdf_async(
     db: AsyncSession,
     org_id: UUID,
     documents: list[Document],
-    rows: list[dict[str, Any]],
+    rows: list[PickListRow],
     lang: str,
 ) -> bytes:
     return await generate_pick_list_pdf_async(

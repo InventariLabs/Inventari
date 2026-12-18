@@ -40,7 +40,23 @@ export function MakerResultWidget() {
   // "including zero months for chart continuity" — so `months.length` is
   // always six, so the length never decides the empty state. What makes a
   // month empty is that no run closed in it.
-  const hasResults = months.some((month) => month.orders > 0);
+  // A run a missing price keeps out of the result is still a run: the card
+  // names what lacks the price rather than reading as nothing made.
+  const unpricedRuns = months.reduce(
+    (runs, month) => runs + (month.unpriced_orders ?? 0),
+    0,
+  );
+  const unpricedNames = [
+    ...new Set(months.flatMap((month) => month.unpriced_ingredients ?? [])),
+  ].sort((a, b) => a.localeCompare(b, i18n.language));
+  const hasResults =
+    months.some((month) => month.orders > 0) || unpricedRuns > 0;
+
+  /** A month whose every run is left out states no figure, not zero. */
+  const figureOf = (month: (typeof months)[number]) =>
+    month.orders === 0 && month.unpriced_orders
+      ? "—"
+      : formatMoney(month.result, currency, i18n.language);
 
   const monthLabel = (month: string) => {
     const [year, m] = month.split("-").map(Number);
@@ -51,7 +67,7 @@ export function MakerResultWidget() {
   const resultTone = (result: string) => {
     const value = Number(result);
     if (value === 0) return "text-on";
-    return value > 0 ? "text-accent-600" : "text-red-500";
+    return value > 0 ? "text-accent-600" : "text-on-danger";
   };
 
   // The name is the production module's own setting, kept on a screen of
@@ -90,6 +106,18 @@ export function MakerResultWidget() {
         <p className="text-xs text-on-muted">{t("widget.empty")}</p>
       )}
 
+      {unpricedRuns > 0 && (
+        <p
+          className="mb-3 text-xs text-on-warning"
+          data-testid="maker-result-unpriced"
+        >
+          {t("widget.unpriced", {
+            count: unpricedRuns,
+            names: unpricedNames.join(", "),
+          })}
+        </p>
+      )}
+
       {hasResults && latest && (
         <div className="rounded-lg bg-surface-raised border border-border p-3">
           <div className="text-[10px] uppercase tracking-widest text-on-secondary font-medium">
@@ -97,8 +125,9 @@ export function MakerResultWidget() {
           </div>
           <div
             className={`text-2xl font-semibold mt-0.5 ${resultTone(latest.result)}`}
+            data-testid="maker-result-headline"
           >
-            {formatMoney(latest.result, currency, i18n.language)}
+            {figureOf(latest)}
           </div>
           {latest.orders > 0 && (
             <div className="text-[10px] text-on-secondary mt-0.5">
@@ -107,7 +136,7 @@ export function MakerResultWidget() {
           )}
           {latest.overproduced_orders > 0 && (
             <div
-              className="text-[10px] text-amber-700 mt-0.5"
+              className="text-[10px] text-on-warning mt-0.5"
               data-testid="maker-result-overproduced"
             >
               {t("widget.overproduced", { count: latest.overproduced_orders })}
@@ -129,10 +158,10 @@ export function MakerResultWidget() {
               <span
                 className={`font-medium shrink-0 ${resultTone(month.result)}`}
               >
-                {formatMoney(month.result, currency, i18n.language)}
+                {figureOf(month)}
                 {month.overproduced_orders > 0 && (
                   <span
-                    className="ml-1 text-[10px] font-normal text-amber-700"
+                    className="ml-1 text-[10px] font-normal text-on-warning"
                     role="img"
                     aria-label={t("widget.overproduced", {
                       count: month.overproduced_orders,

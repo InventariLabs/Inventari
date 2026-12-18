@@ -21,6 +21,7 @@ const ELSEWHERE_KEY: Record<ScanSubjectKind, string> = {
   blankLabel: "elsewhere.blankLabel",
   archived: "elsewhere.archived",
   storage: "elsewhere.storage",
+  archivedLocation: "elsewhere.archivedLocation",
   document: "elsewhere.document",
 };
 
@@ -37,7 +38,7 @@ interface UseScanResolverOptions {
    * looks records up does not, and gets the backend's SCAN_UNRECOGNIZED
    * message instead.
    */
-  acceptUnrecognized?: (code: string) => boolean;
+  acceptUnrecognized?: (code: string, error: unknown) => boolean;
   /**
    * Set where each read is one piece: the code still waiting, read again, is
    * then answered too. The camera reports a code it holds in view once, so its
@@ -108,7 +109,7 @@ export function useScanResolver({
       } catch (error) {
         if (
           extractApiErrorCode(error) === "SCAN_UNRECOGNIZED" &&
-          screen.current.acceptUnrecognized?.(code)
+          screen.current.acceptUnrecognized?.(code, error)
         ) {
           return;
         }

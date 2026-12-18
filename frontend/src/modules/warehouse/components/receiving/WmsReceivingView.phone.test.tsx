@@ -37,16 +37,29 @@ vi.mock("@/hooks/useScanCamera", () => ({
 const DOC = "doc-1";
 const BASE = `/api/v1/warehouse/documents/${DOC}/receiving`;
 
+/** Turns the phone into a wide window, telling whoever watches the query. */
+let widen: () => void = () => undefined;
+
 beforeEach(() => {
   // A phone: the session is worked one item at a time.
+  let phone = true;
+  const listeners = new Set<() => void>();
+  widen = () => {
+    phone = false;
+    listeners.forEach((listener) => listener());
+  };
   window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-    matches: query === "(max-width: 639px)",
+    get matches() {
+      return phone && query === "(max-width: 639px)";
+    },
     media: query,
     onchange: null,
     addListener: vi.fn(),
     removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) =>
+      listeners.delete(listener),
     dispatchEvent: vi.fn(),
   }));
 });
@@ -64,6 +77,7 @@ function line(
     received_quantity: 0,
     product_name: name,
     lot_name: null,
+    parts: [],
     expected_quantity: 10,
     uom_symbol: "pcs",
     from_order: true,
@@ -224,6 +238,26 @@ describe("WmsReceivingView on a phone", () => {
     expect(held).not.toHaveClass("truncate");
   });
 
+  it("keeps a name's number on the line of its unit", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([line("curd", "Cottage cheese 200 g, 4 in a tray")]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", {
+      name: "Cottage cheese 200 g, 4 in a tray",
+    });
+    expect(within(card).getByRole("heading").textContent).toBe(
+      "Cottage cheese 200\u00a0g, 4\u00a0in a tray",
+    );
+  });
+
   it("records the count set with the buttons as the line's total and moves to the next item", async () => {
     serveDocument();
     let body: Record<string, unknown> | null = null;
@@ -372,6 +406,10 @@ describe("WmsReceivingView on a phone", () => {
     const card = await screen.findByRole("region", { name: "Yoghurt" });
 
     expect(within(card).queryByText(/Expected/)).not.toBeInTheDocument();
+    // Nothing was awaited, so there is no rest to have stayed behind.
+    expect(
+      screen.queryByRole("button", { name: /The rest did not come/ }),
+    ).not.toBeInTheDocument();
     await user.click(within(card).getByRole("button", { name: "Increase" }));
     await user.click(within(card).getByRole("button", { name: "Decrease" }));
     await user.click(within(card).getByRole("button", { name: "Decrease" }));
@@ -526,7 +564,7 @@ describe("WmsReceivingView on a phone", () => {
     scanIntoField(
       "8710000000001",
       screen.getByRole("textbox", {
-        name: "Scan the next product, in any order",
+        name: "Scan any product",
       }) as HTMLInputElement,
     );
 
@@ -599,7 +637,7 @@ describe("WmsReceivingView on a phone", () => {
     scanIntoField(
       "RV-NUT",
       screen.getByRole("textbox", {
-        name: "Scan the next product, in any order",
+        name: "Scan any product",
       }) as HTMLInputElement,
     );
 
@@ -615,6 +653,16 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("heading", { name: "Received 1 line" }),
     ).toBeInTheDocument();
     expect(shortReceived).toBe(true);
+
+    // The phone is turned, or the window widened: the document is completed,
+    // so no summary comes back offering to complete it.
+    act(() => widen());
+    expect(
+      screen.getByRole("heading", { name: "Received 1 line" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Complete and post stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it("names the shelf by its code, and offers one when the plan is the whole warehouse", async () => {
@@ -826,6 +874,50 @@ describe("WmsReceivingView on a phone", () => {
     await waitFor(() => expect(targeted).toEqual(["doc-plums"]));
   });
 
+  it("says a scanned shelf label is archived, not that it is not a location", async () => {
+    serveDocument();
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+    ]);
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(reopened())),
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(reopened())),
+      http.get("/api/v1/labels/scan/:code", () =>
+        HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "shelf",
+            archived: true,
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await user.click(
+      within(card).getByRole("button", { name: "I'm putting it elsewhere" }),
+    );
+    await user.type(
+      within(card).getByPlaceholderText("Scan the location label"),
+      "LOC-KIG9{Enter}",
+    );
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "This location is archived: Hala B",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(
+      "That is not a location label",
+    );
+  });
+
   it("asks for a shelf when nothing names one, without the plan's jargon", async () => {
     serveDocument();
     serveLocations([
@@ -857,7 +949,10 @@ describe("WmsReceivingView on a phone", () => {
     const choose = await within(card).findByRole("button", {
       name: "Choose a location",
     });
-    expect(within(card).queryByText(/Main Warehouse/)).not.toBeInTheDocument();
+    // The destination chosen on the document is where the line is booked.
+    expect(
+      within(card).getByText("→ Main Warehouse · destination"),
+    ).toBeInTheDocument();
 
     await user.click(choose);
     const picker = within(card).getByRole("combobox");
@@ -869,9 +964,7 @@ describe("WmsReceivingView on a phone", () => {
       await screen.findByRole("button", { name: /Aisle A, shelf 2/ }),
     ).toBeInTheDocument();
 
-    expect(
-      within(card).queryByText("Follow the plan (rule / document)"),
-    ).not.toBeInTheDocument();
+    expect(within(card).queryByText("Follow the plan")).not.toBeInTheDocument();
   });
 
   it("finishes without the rest with nothing counted: posts nothing and says so", async () => {
@@ -1022,9 +1115,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   /**
-   * A delivery whose only line was skipped on the desktop: the phone opens the
-   * finished session, posts the completion at once, and a refusal of it still
-   * offers a way to undo the skip or say what became of it.
+   * A delivery whose lines were skipped on the desktop: the phone opens the
+   * finished session on the summary. An answer says what a skipped line
+   * became; the document is completed and the stock booked only by the
+   * summary's own button.
    */
   async function answerSkippedLines(
     skipped: Array<{
@@ -1062,7 +1156,9 @@ describe("WmsReceivingView on a phone", () => {
         answered.push({ line_id: body.line_id, code: body.discrepancy_code });
         return HttpResponse.json({
           status: "short_receive_confirmed",
-          session_complete: answered.length === skipped.length,
+          // The server counts a skipped line as resolved: answering one of
+          // several leaves the finished session finished.
+          session_complete: true,
         });
       }),
       http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
@@ -1084,61 +1180,178 @@ describe("WmsReceivingView on a phone", () => {
       }),
     );
     const user = userEvent.setup();
+    const onClose = vi.fn();
 
-    let view = render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={onClose} />,
+    );
     expect(
       (await screen.findAllByRole("button", { name: /undo skip/i })).length,
     ).toBe(skipped.length);
     expect(completions).toBe(0);
 
     for (const [i, sk] of skipped.entries()) {
-      if (i > 0) {
-        // An answer takes the worker off the summary: the next line is
-        // reached by opening the receipt again, where only it is left.
-        view.unmount();
-        view = render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
-        await screen.findAllByRole("button", { name: /undo skip/i });
-      }
       await user.click(
         screen.getAllByRole("button", {
           name: sk.answer === "SHORTAGE" ? /backorder/i : /not coming/i,
         })[0],
       );
       await waitFor(() => expect(answered).toHaveLength(i + 1));
-      expect(answered[i]).toEqual({
-        line_id: sk.id,
-        code: sk.answer,
-      });
+      expect(answered[i]).toEqual({ line_id: sk.id, code: sk.answer });
+      // An answer is a decision about the line, not one to book the stock:
+      // the summary stays and nothing is completed by the answer.
+      expect(
+        screen.getByText("Check and post the receipt"),
+      ).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(completions).toBe(0);
     }
-    await waitFor(() => expect(completions).toBe(1));
+
+    return { onClose, completions, user, first };
   }
 
-  const answerSkippedLine = (opts: {
-    fromOrder: boolean;
-    backorder?: { id: string; number: string };
-  }) =>
-    answerSkippedLines(
-      [
-        {
-          id: "plums",
-          fromOrder: opts.fromOrder,
-          answer: opts.backorder ? "SHORTAGE" : "OTHER",
-        },
-      ],
-      opts.backorder,
-    );
-
-  it("hands a delivery finished with a skipped line to the answers, not to a dead end", async () => {
-    await answerSkippedLine({ fromOrder: true });
-    expect(
-      await screen.findByText(
-        "0 of 1 lines arrived and are in stock. What did not come stays expected on the order.",
+  /**
+   * A phone session with its lines already counted short and no skip: the
+   * worker's own Complete finishes it on this screen, the phone posts the
+   * document at once, and says what became of what did not arrive.
+   */
+  async function finishShortPhoneSession(
+    short: Array<{ id: string; fromOrder: boolean; code: string }>,
+    backorder?: { id: string; number: string },
+  ) {
+    serveDocument();
+    let completions = 0;
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session(
+            short.map((sk) =>
+              line(sk.id, sk.id, {
+                status: "short",
+                from_order: sk.fromOrder,
+              }),
+            ),
+          ),
+        ),
       ),
+      http.post(`${BASE}/session-1/complete`, () =>
+        HttpResponse.json(session([], "completed")),
+      ),
+      http.patch(`/api/v1/warehouse/documents/${DOC}/complete`, () => {
+        completions += 1;
+        return HttpResponse.json({
+          id: DOC,
+          number: "PZ/2026/015",
+          type: "IN",
+          status: "COMPLETED",
+          reversed_by_id: null,
+          generated_backorder_id: backorder?.id ?? null,
+          generated_backorder_number: backorder?.number ?? null,
+          lines: short.map((sk) => ({
+            id: `doc-${sk.id}`,
+            discrepancy_code: sk.code,
+          })),
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<WmsReceivingView documentId={DOC} onClose={onClose} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Complete receiving" }),
+    );
+    await waitFor(() => expect(completions).toBe(1));
+    return { onClose, user };
+  }
+
+  it("keeps the summary after a skipped line is answered, and books nothing until its button", async () => {
+    const { onClose, completions, user } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+    ]);
+
+    // The answer is behind the worker, and the summary is still the screen.
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+    // Completing the document is the page's step, reached through onClose;
+    // this screen posts nothing by itself.
+    expect(completions).toBe(0);
+  });
+
+  it("stays on the summary while several skipped lines are answered", async () => {
+    const { onClose, completions, user } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+      { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+    ]);
+
+    expect(
+      screen.queryAllByRole("button", { name: /undo skip/i }),
+    ).toHaveLength(0);
+    expect(screen.getByText("Check and post the receipt")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it("opens the summary again after it was left without its button, and posts nothing", async () => {
+    // The summary says every other way out keeps the document open. Leaving
+    // it and scanning the receipt again hands back the finished session;
+    // that is the summary's own screen, not the phone's automatic ending,
+    // so nothing is completed behind it.
+    const { completions, user, first, onClose } = await answerSkippedLines([
+      { id: "plums", fromOrder: true, answer: "OTHER" },
+    ]);
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(false);
+    first.unmount();
+
+    const onCloseAgain = vi.fn();
+    render(<WmsReceivingView documentId={DOC} onClose={onCloseAgain} />);
+
+    expect(
+      await screen.findByText("Check and post the receipt"),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /Received 0 lines/ })).toBe(
+      null,
+    );
+    expect(completions).toBe(0);
+
+    await user.click(
+      screen.getByRole("button", { name: "Complete and post stock" }),
+    );
+    expect(onCloseAgain).toHaveBeenCalledExactlyOnceWith(true);
+    expect(completions).toBe(0);
+  });
+
+  it("shows the document when the number on the ending sheet is tapped", async () => {
+    // The sheet lies over the document it names, so following the number
+    // landed on the page already underneath it and the sheet stayed.
+    const { onClose, user } = await finishShortPhoneSession([
+      { id: "plums", fromOrder: false, code: "OTHER" },
+    ]);
+    const number = await screen.findByRole("link", { name: "PZ/2026/015" });
+    expect(number).toHaveAttribute("href", "/warehouse/documents/doc-1");
+
+    await user.click(number);
+
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("does not say the missing goods stay expected when no order stands behind them", async () => {
-    await answerSkippedLine({ fromOrder: false });
+    await finishShortPhoneSession([
+      { id: "plums", fromOrder: false, code: "OTHER" },
+    ]);
     expect(
       await screen.findByText(
         "0 of 1 lines arrived and are in stock. What did not come is closed: nothing is left expected.",
@@ -1148,10 +1361,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   it("names the backorder opened for goods that came without an order", async () => {
-    await answerSkippedLine({
-      fromOrder: false,
-      backorder: { id: "bo-1", number: "PZ/2026/016" },
-    });
+    await finishShortPhoneSession(
+      [{ id: "plums", fromOrder: false, code: "SHORTAGE" }],
+      { id: "bo-1", number: "PZ/2026/016" },
+    );
     expect(
       await screen.findByText(
         "0 of 1 lines arrived and are in stock. What did not come waits on backorder PZ/2026/016.",
@@ -1159,11 +1372,22 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("names a backorder still in draft by its kind, not by its raw identifier", async () => {
+    await finishShortPhoneSession(
+      [{ id: "plums", fromOrder: false, code: "SHORTAGE" }],
+      { id: "bo-1", number: "DRAFT-7FFC907ABBAB" },
+    );
+    expect(
+      await screen.findByText(/waits on backorder .+ – draft BBAB\.$/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
   it("does not attribute one line's backorder to a line that was closed", async () => {
-    await answerSkippedLines(
+    await finishShortPhoneSession(
       [
-        { id: "plums", fromOrder: false, answer: "OTHER" },
-        { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+        { id: "plums", fromOrder: false, code: "OTHER" },
+        { id: "gouda", fromOrder: false, code: "SHORTAGE" },
       ],
       { id: "bo-1", number: "PZ/2026/016" },
     );
@@ -1176,10 +1400,10 @@ describe("WmsReceivingView on a phone", () => {
   });
 
   it("does not call goods closed when one line stays on the order and the other is on a backorder", async () => {
-    await answerSkippedLines(
+    await finishShortPhoneSession(
       [
-        { id: "plums", fromOrder: true, answer: "OTHER" },
-        { id: "gouda", fromOrder: false, answer: "SHORTAGE" },
+        { id: "plums", fromOrder: true, code: "OTHER" },
+        { id: "gouda", fromOrder: false, code: "SHORTAGE" },
       ],
       { id: "bo-1", number: "PZ/2026/016" },
     );
@@ -1208,7 +1432,7 @@ describe("a burst of scans on a phone", () => {
     session(PRODUCTS.map((product) => line(product.id, product.name)));
   const field = () =>
     screen.getByRole("textbox", {
-      name: "Scan the next product, in any order",
+      name: "Scan any product",
     }) as HTMLInputElement;
 
   /** The server holds the counts; a scan that only identifies adds none. */
@@ -1323,7 +1547,7 @@ describe("a burst of scans on a phone", () => {
 describe("a scan the delivery does not take, on a phone", () => {
   const field = () =>
     screen.getByRole("textbox", {
-      name: "Scan the next product, in any order",
+      name: "Scan any product",
     }) as HTMLInputElement;
 
   function serveAnswer(answer: Record<string, unknown>) {
@@ -1433,5 +1657,285 @@ describe("a scan the delivery does not take, on a phone", () => {
       "No product has the code 0000000000000",
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("a line that arrived in several lots", () => {
+  const delivery = () => session([line("plums", "Damson Plums")]);
+
+  function serve(bodies: Record<string, unknown>[], conflict = false) {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(delivery())),
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(delivery())),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({
+          status:
+            conflict && bodies.length === 1
+              ? "lot_expiry_conflict"
+              : "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: "L-2",
+          expiry_date: null,
+          known_expiry_date: "2020-03-01",
+          received_quantity: 10,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          session_complete: false,
+          message: "",
+        });
+      }),
+    );
+  }
+
+  async function shareOut() {
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(sheet).getAllByRole("group");
+    const count = (group: HTMLElement) =>
+      within(group).getByRole("spinbutton", { name: /Quantity/ });
+    await userEvent.type(within(first).getByLabelText("Lot"), "L-1");
+    await userEvent.clear(count(first));
+    await userEvent.type(count(first), "6");
+    await userEvent.type(within(second).getByLabelText("Lot"), "L-2");
+    return { sheet, second: count(second) };
+  }
+
+  it("sends each lot with its quantity, and their sum as the count", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies);
+
+    const { sheet, second } = await shareOut();
+    await userEvent.type(second, "4");
+    expect(within(sheet).getByRole("status")).toHaveTextContent(
+      "In total: 10 pcs.",
+    );
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      received_quantity: 10,
+      replace_scans: true,
+      parts: [
+        { batch_number: "L-1", quantity: "6" },
+        { batch_number: "L-2", quantity: "4" },
+      ],
+    });
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
+  });
+
+  it("sends nothing while a lot has no quantity", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies);
+
+    const { sheet } = await shareOut();
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+
+    expect(within(sheet).getByRole("alert")).toHaveTextContent(
+      "Enter how many arrived in each lot.",
+    );
+    expect(bodies).toHaveLength(0);
+  });
+
+  it("puts the chosen date on the one lot that was asked about", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    serve(bodies, true);
+
+    const { sheet, second } = await shareOut();
+    await userEvent.type(second, "4");
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Receive" }),
+    );
+    const question = await screen.findByRole("dialog", {
+      name: "Which expiry date is right?",
+    });
+    await userEvent.click(
+      within(question).getByRole("button", { name: /^Keep / }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    const [first, other] = bodies[1].parts as Record<string, unknown>[];
+    expect(first.rejected_expiry_date).toBeNull();
+    expect(other).toMatchObject({
+      batch_number: "L-2",
+      expiry_date: "2020-03-01",
+    });
+  });
+});
+
+describe("the lots a line is in", () => {
+  it("are listed on its card with their dates and quantities", async () => {
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums", {
+              received_quantity: 7,
+              parts: [
+                { batch_number: "L-1", quantity: "4" },
+                {
+                  batch_number: "L-2",
+                  expiry_date: "2020-03-01",
+                  quantity: "3",
+                },
+              ],
+            }),
+          ]),
+        ),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const lots = await screen.findByRole("list", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(lots).getAllByRole("listitem");
+    expect(first).toHaveTextContent("L-1 · 4 pcs.");
+    expect(second).toHaveTextContent(/L-2 · expires .*2020.* · 3 pcs\./);
+  });
+});
+
+// The year after this one, so that the date read is never a past one.
+const EXPIRY = `${new Date().getFullYear() + 1}-12-31`;
+
+describe("a supplier's GS1 code on a phone", () => {
+  function serve() {
+    const booked: Record<string, unknown>[] = [];
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: "LOT-7",
+          expiry_date: EXPIRY,
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        booked.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          received_quantity: 10,
+          expected_quantity: 10,
+          session_complete: false,
+        });
+      }),
+    );
+    return booked;
+  }
+
+  async function scanned() {
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    scanIntoField(
+      "0109506000134352",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+    expect(await within(card).findByLabelText("Lot")).toHaveValue("LOT-7");
+    return card;
+  }
+
+  beforeEach(() => sessionStorage.clear());
+
+  it("fills the card, and books what the fields say on confirming", async () => {
+    const booked = serve();
+    const card = await scanned();
+    expect(booked).toHaveLength(0);
+    await userEvent.type(within(card).getByLabelText("Lot"), "-B");
+
+    await userEvent.click(screen.getByRole("button", { name: /^Correct, / }));
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({
+      received_quantity: 10,
+      batch_number: "LOT-7-B",
+      expiry_date: EXPIRY,
+    });
+  });
+
+  it("starts the lots sheet from the scanned lot", async () => {
+    serve();
+    const card = await scanned();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first] = within(sheet).getAllByRole("group");
+    expect(within(first).getByLabelText("Lot")).toHaveValue("LOT-7");
+  });
+
+  it("keeps the lot when part of the count is reported as held", async () => {
+    const booked = serve();
+    const card = await scanned();
+
+    await userEvent.click(
+      within(card).getByRole("button", { name: /damaged or on hold/ }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await userEvent.click(
+      within(sheet).getByRole("button", { name: "Confirm" }),
+    );
+
+    await waitFor(() => expect(booked).toHaveLength(1));
+    expect(booked[0]).toMatchObject({ batch_number: "LOT-7" });
+  });
+
+  it("says on the card why the lot is empty", async () => {
+    serve();
+    server.use(
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          lot_name: null,
+          expiry_date: null,
+          lot_unclear: true,
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+    );
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    scanIntoField(
+      "010950600013435210ABC12317261231",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+
+    expect(
+      await within(card).findByText(/does not show where the lot number ends/),
+    ).toBeInTheDocument();
+    expect(within(card).getByLabelText("Lot")).toHaveValue("");
   });
 });

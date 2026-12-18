@@ -644,8 +644,11 @@ class EventBus:
         )
         if not pending or not settings.TESTING:
             return
-        for event, payload in pending:
-            await self.emit(event, payload)
+        # As the relay publishes: from the core, whatever request is running.
+        # Whose event it may be was checked when it was buffered.
+        with module_scope(None):
+            for event, payload in pending:
+                await self.emit(event, payload)
 
     async def listen(self) -> None:
         """Main loop: Listen for Stream events."""

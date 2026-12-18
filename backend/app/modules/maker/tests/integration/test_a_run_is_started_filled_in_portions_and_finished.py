@@ -227,6 +227,24 @@ def test_starting_a_run_takes_its_ingredients_and_holds_their_cost(
     assert body['actual_qty'] is None
 
 
+@pytest.mark.usefixtures('frozen_clock')
+def test_a_run_starts_with_a_step_timed_in_fractional_minutes(
+    winery: _Winery,
+) -> None:
+    """A step may take part of a minute, as the formula accepts it."""
+    recipe = winery.db.scalars(select(MakerRecipe)).one()
+    recipe.process_steps = [{'text': 'Cure', 'minutes': '163.65'}]
+    winery.db.commit()
+    order_id = winery.draft()
+
+    started = winery.post(order_id, 'start')
+
+    assert started.status_code == 200, started.text
+    assert [Decimal(str(step['minutes'])) for step in started.json()['steps']] == [
+        Decimal('163.65')
+    ]
+
+
 def test_a_started_run_does_not_make_the_warehouse_worth_less(
     client: TestClient, winery: _Winery
 ) -> None:
@@ -247,6 +265,17 @@ def test_a_started_run_does_not_make_the_warehouse_worth_less(
     assert on_a_day.status_code == 200, on_a_day.text
     assert Decimal(str(on_a_day.json()['total_value'])) == Decimal('30.00')
     assert Decimal(str(on_a_day.json()['work_in_progress_value'])) == Decimal('12.00')
+
+    # The overview and the product list footer say the same total, and state
+    # the part no record holds.
+    overview = client.get('/api/v1/stats/overview', headers=winery.headers)
+    assert overview.status_code == 200, overview.text
+    assert Decimal(str(overview.json()['total_value'])) == Decimal('30.00')
+    assert Decimal(str(overview.json()['work_in_progress_value'])) == Decimal('12.00')
+    footer = client.get('/api/v1/items/aggregates', headers=winery.headers)
+    assert footer.status_code == 200, footer.text
+    assert Decimal(str(footer.json()['total_value'])) == Decimal('30.00')
+    assert Decimal(str(footer.json()['work_in_progress_value'])) == Decimal('12.00')
 
     # A portion carries its share of the cost into the layers: the total stays.
     winery.post(order_id, 'portions', {'qty': '1'})
@@ -356,12 +385,12 @@ def test_a_run_filled_to_its_plan_carries_its_fixed_costs_on_its_last_portion(
     assert winery.stock_value() == 31.0
 
 
-def test_a_cost_that_does_not_divide_to_four_places_still_adds_up_at_the_finish(
+def test_a_cost_that_does_not_divide_to_six_places_still_adds_up_at_the_finish(
     winery: _Winery,
 ) -> None:
-    # One grape (3.00) for 700 bottles is 0.00428... a bottle, which the
-    # portions store at four places: the portions add up to 3.01 and the
-    # finish puts the cent right instead of refusing.
+    # One grape (3.00) for 700 bottles is 0.004285... a bottle, which the
+    # portions store at six places: the portions still leave a fraction of a
+    # grosz over, and the finish puts the cent right instead of refusing.
     winery.set_yield('700')
     order_id = winery.draft('700')
     winery.post(order_id, 'start')
@@ -653,6 +682,60 @@ def test_every_batch_a_run_filled_belongs_to_the_run(winery: _Winery) -> None:
 
     assert released.status_code == 200, released.text
     assert set(winery.batches(winery.wine).values()) == {'active'}
+
+
+def test_a_run_planned_for_a_held_batch_reads_the_hold_before_it_files_output(
+    winery: _Winery, db_session: Session
+) -> None:
+    # Names are reused on purpose: an earlier run's batch may be on hold when
+    # another run is planned with the same name. The read names the hold
+    # before the run files anything into it.
+    db_session.add_all(
+        [
+            StockLot(
+                organization_id=winery.wine.organization_id,
+                product_template_id=winery.wine.id,
+                name='B1',
+                status='quarantined',
+                meta_data={'quarantine': {'reason': 'Cloudy'}},
+            ),
+            # Another run's held batch, which this run may still type in.
+            StockLot(
+                organization_id=winery.wine.organization_id,
+                product_template_id=winery.wine.id,
+                name='B2',
+                status='quarantined',
+            ),
+        ]
+    )
+    db_session.commit()
+
+    created = winery.client.post(
+        f'{API}/orders',
+        headers=winery.headers,
+        json={
+            'output_template_id': str(winery.wine.id),
+            'planned_qty': '4',
+            'output_location_id': str(winery.cellar.id),
+            'output_lot_name': 'B1',
+            'confirm_shortage': True,
+        },
+    )
+    assert created.status_code == 201, created.text
+    draft = created.json()
+    assert draft['output_lot_id'] is None
+    assert draft['output_lot_status'] == 'quarantined'
+    held = {batch['lot_name']: batch for batch in draft['held_batches']}
+    assert set(held) == {'B1', 'B2'}
+    assert held['B1']['status'] == 'quarantined'
+    assert held['B1']['status_reason'] == 'Cloudy'
+
+    started = winery.post(draft['id'], 'start')
+
+    assert started.status_code == 200, started.text
+    running = started.json()
+    assert running['output_lot_id'] is None
+    assert {batch['lot_name'] for batch in running['held_batches']} == {'B1', 'B2'}
 
 
 def test_a_run_whose_portions_name_no_batch_files_them_under_its_own(

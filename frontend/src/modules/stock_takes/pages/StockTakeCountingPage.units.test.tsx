@@ -266,6 +266,55 @@ describe("StockTakeCountingPage — counting in the row's own unit", () => {
     expect(Math.abs(Math.trunc(sent) - expected)).toBeGreaterThan(tolerance);
   });
 
+  it("saves the fraction an opened pack holds", async () => {
+    // A bag opened by cooking holds what is left of one piece: 0.8 pcs. The
+    // row's step is still a whole piece, so a rule read off the step alone
+    // would refuse the only number the shelf can honestly report.
+    server.use(
+      http.get("/api/v1/stock-takes/1", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Stock Take 1",
+          location_id: "1",
+          location_name: "Fridge",
+          status: "in_progress",
+          items_count: 1,
+          items: [
+            {
+              id: "sti-3",
+              item_id: "3",
+              item_name: "Opened sugar",
+              uom_symbol: "pcs",
+              uom_rounding: "1.000000",
+              system_quantity: "0.800",
+              counted_quantity: null,
+              is_discrepancy: 0,
+              counts: [],
+            },
+          ],
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await waitFor(() =>
+      expect(screen.getByText("Opened sugar")).toBeInTheDocument(),
+    );
+
+    const card = cardFor("Opened sugar");
+    await user.clear(fieldOn("Opened sugar"));
+    await user.type(fieldOn("Opened sugar"), "0.8");
+    await user.click(
+      within(card).getByRole("button", { name: /save the count/i }),
+    );
+
+    await waitFor(() => expect(counted).toHaveLength(1));
+    expect(Number(counted[0].counted_quantity)).toBe(0.8);
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("refuses a fraction of something counted in pieces, and names the unit", async () => {
     const user = userEvent.setup();
     renderPage();

@@ -14,7 +14,9 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 
+import AssetDetailPage from "../pages/AssetDetailPage";
 import AssetListPage from "../pages/AssetListPage";
+import CampaignDetailPage from "../pages/CampaignDetailPage";
 import MyAssetsPage from "../pages/MyAssetsPage";
 import AuditCampaignsPage from "../pages/AuditCampaignsPage";
 import EquipmentCategoriesPage from "../pages/EquipmentCategoriesPage";
@@ -52,7 +54,11 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderAt(path: string, element: React.ReactNode) {
+function renderAt(
+  path: string,
+  element: React.ReactNode,
+  routePattern: string = path,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -62,7 +68,7 @@ function renderAt(path: string, element: React.ReactNode) {
         <MemoryRouter initialEntries={[path]}>
           <PageHeaderHost>
             <Routes>
-              <Route path={path} element={element} />
+              <Route path={routePattern} element={element} />
             </Routes>
           </PageHeaderHost>
         </MemoryRouter>
@@ -141,8 +147,65 @@ describe("Equipment — a failed list is a failure, not an empty list", () => {
 
     await expectFailureShown();
     expect(
+      await screen.findByRole("heading", {
+        name: "Could not load your equipment",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The server did not answer the request for the equipment assigned to you.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to list" })).toHaveAttribute(
+      "href",
+      "/equipment/assets",
+    );
+    expect(
       screen.queryByText(/no assets assigned to you/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("names what failed on the asset page and keeps a way back", async () => {
+    server.use(fails("/api/v1/items/asset-1"));
+    renderAt("/equipment/asset-1", <AssetDetailPage />, "/equipment/:id");
+
+    await expectFailureShown();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Could not load the asset",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The server did not answer the request for this asset."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to list" })).toHaveAttribute(
+      "href",
+      "/equipment/assets",
+    );
+  });
+
+  it("names what failed on the attestation page and keeps a way back", async () => {
+    server.use(fails("/api/v1/equipment/campaigns/campaign-1"));
+    renderAt(
+      "/equipment/campaigns/campaign-1",
+      <CampaignDetailPage />,
+      "/equipment/campaigns/:id",
+    );
+
+    await expectFailureShown();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Could not load the attestation",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The server did not answer the request for this attestation.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to attestations" }),
+    ).toHaveAttribute("href", "/equipment/campaigns");
   });
 
   it("says the campaigns could not be read", async () => {

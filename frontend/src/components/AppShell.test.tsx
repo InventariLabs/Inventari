@@ -18,6 +18,7 @@ import { act } from "@testing-library/react";
 import { toast } from "sonner";
 
 import AppShell from "./AppShell";
+import ModuleShell from "./ModuleShell";
 import "@/modules/warehouse/module";
 import "@/modules/inventory/module";
 import "@/modules/spaces/module";
@@ -58,7 +59,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   }),
 }));
 
-const authState = { role: "user" };
+const authState = { role: "user", logout: vi.fn() };
 
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (select?: (state: unknown) => unknown) => {
@@ -71,7 +72,7 @@ vi.mock("@/store/authStore", () => ({
         organization_id: "org-1",
         is_superuser: false,
       },
-      logout: vi.fn(),
+      logout: authState.logout,
     };
     return select ? select(state) : state;
   },
@@ -177,6 +178,17 @@ describe("AppShell — a session that ends under a form holding work says so", (
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("tells the sign-in screen that the server ended the session", () => {
+    authState.logout.mockClear();
+    renderShell();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("auth:logout"));
+    });
+
+    expect(authState.logout).toHaveBeenCalledWith("sessionEnded");
   });
 
   it("says the work was not kept when no toast carried the news", () => {
@@ -603,6 +615,15 @@ describe("AppShell — the sticky bars below the strip stack under it", () => {
     expect(root.style.getPropertyValue("--app-notice-height")).toBe("40px");
     vi.restoreAllMocks();
   });
+
+  it("marks the root for the scroll padding only while the shell is mounted", () => {
+    const { unmount } = renderShell();
+    const root = document.documentElement;
+
+    expect(root.classList.contains("app-shell")).toBe(true);
+    unmount();
+    expect(root.classList.contains("app-shell")).toBe(false);
+  });
 });
 
 describe("AppShell — work mode narrows the header's identity", () => {
@@ -670,6 +691,21 @@ describe("AppShell — the phone Back in a workspace that shows one module", () 
   });
 });
 
+describe("AppShell — the phone bar on a tab the reader is not shown", () => {
+  afterEach(() => {
+    modulesState.enabledModules = [];
+  });
+
+  it("marks no other tab as the current page", () => {
+    modulesState.enabledModules = ["equipment"];
+    renderShell("/equipment/settings");
+
+    const bar = screen.getByRole("navigation", { name: /module/i });
+    expect(within(bar).getAllByRole("link").length).toBeGreaterThan(1);
+    expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+});
+
 describe("AppShell — the header says the workspace shows one module", () => {
   beforeEach(() => {
     modulesState.enabledModules = [];
@@ -733,13 +769,14 @@ describe("AppShell — the phone's bar is the module's three working tabs", () =
     await userEvent.click(within(bar()).getByRole("button", { name: "More" }));
   }
 
-  it("shows Start, Scan document and History in the bar and Configuration under More", async () => {
+  it("shows Start, Document and History in the bar and Configuration under More", async () => {
     modulesState.enabledModules = ["warehouse"];
     renderShell("/warehouse/todo");
     const labels = within(bar())
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(labels).toEqual(["Start", "Scan document", "History"]);
+    // The document scan under its phone name, short enough not to be cut.
+    expect(labels).toEqual(["Start", "Document", "History"]);
     await openMore();
     expect(within(bar()).getByText("Configuration")).toBeInTheDocument();
     // Desk views are not phone tabs.
@@ -761,6 +798,25 @@ describe("AppShell — the phone's bar is the module's three working tabs", () =
     );
     await openMore();
     expect(within(bar()).queryByText("Approvals")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * The phone's module bar carries the same answer as the desktop tabs: the
+ * add form lives outside the assets list's path and is still the list's work,
+ * so the bar names Assets rather than leaving the section unmarked.
+ */
+describe("AppShell — the phone's module bar names the section", () => {
+  it("keeps Assets active on the add form", () => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    modulesState.enabledModules = ["equipment"];
+    modulesState.focusModule = null;
+    renderShell("/equipment/add");
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });
 
@@ -814,5 +870,96 @@ describe("AppShell — a new screen opens at its top", () => {
 
     expect(screen.getByTestId("path")).toHaveTextContent("/equipment/assets");
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The shell and the module shell above the scanner hand it a definite height:
+ * the panel takes what the app bar, the module tabs and the page title leave,
+ * so at 1920x1080 it ends at the fold. jsdom has no layout, so this pins the
+ * chain that gives it the room left — the measurement comes from a real
+ * window.
+ */
+describe("AppShell — the scanner takes the room left under the page title", () => {
+  const realObserver = globalThis.ResizeObserver;
+
+  beforeEach(() => {
+    // The module tabs measure their scroller; jsdom has no ResizeObserver.
+    globalThis.ResizeObserver = class implements ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+    modulesState.enabledModules = ["inventory"];
+    modulesState.focusModule = null;
+    modulesState.focusStatus = "ready";
+  });
+
+  afterEach(() => {
+    globalThis.ResizeObserver = realObserver;
+  });
+
+  function renderScanRoute() {
+    return render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/inventory/scan"]}>
+          <Routes>
+            <Route path="*" element={<AppShell />}>
+              <Route path="*" element={<ModuleShell moduleName="inventory" />}>
+                <Route path="*" element={<div data-testid="scan-page" />} />
+              </Route>
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  it("sizes the page from the window minus the app bar and the notice strip", () => {
+    const { container } = renderScanRoute();
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain(
+      "lg:h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))]",
+    );
+    expect(shellContent?.className).toContain("lg:flex");
+    expect(shellContent?.className).toContain("lg:flex-col");
+  });
+
+  it("lets the module's content grow into what is left, without shrinking", () => {
+    renderScanRoute();
+
+    const moduleContent = screen.getByTestId("scan-page").parentElement;
+    expect(moduleContent?.className).toContain("lg:flex-1");
+    expect(moduleContent?.className).toContain("lg:min-h-0");
+    expect(moduleContent?.className).toContain("lg:w-full");
+  });
+
+  it("leaves another page on its viewport minimum", () => {
+    modulesState.enabledModules = ["equipment"];
+    const { container } = renderShell("/equipment/assets");
+
+    const shellContent = container.querySelector("main > div:last-child");
+    expect(shellContent?.className).toContain("md:min-h-[calc(100dvh-3.5rem)]");
+    expect(shellContent?.className).not.toContain("lg:h-[calc(100dvh-3.5rem");
+  });
+});
+
+/**
+ * The phone's module bar carries the same answer as the desktop tabs: an
+ * asset card lives at /equipment/:id, outside the assets list's path, and the
+ * bar still names Assets rather than leaving the section unmarked.
+ */
+describe("AppShell — the phone's module bar names the section", () => {
+  it("keeps Assets active on an asset card", () => {
+    useFormGuardStore.getState().setDirtyForm(null);
+    modulesState.enabledModules = ["equipment"];
+    modulesState.focusModule = null;
+    renderShell("/equipment/unknown-id");
+
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   });
 });

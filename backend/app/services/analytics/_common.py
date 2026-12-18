@@ -13,9 +13,22 @@ from typing import Any, cast
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import ColumnElement, Numeric, func, or_, select, true
+from sqlalchemy import (
+    ColumnElement,
+    Numeric,
+    Subquery,
+    and_,
+    case,
+    column,
+    func,
+    or_,
+    select,
+    table,
+    true,
+)
 from sqlalchemy import cast as sql_cast
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
@@ -23,10 +36,15 @@ from app.core.logging import get_logger
 from app.core.module_ownership import general_rows, outside_module_products
 from app.core.money import quantise
 from app.core.work_in_progress import work_in_progress_value_async
-from app.models import Item, Organization, StorageLocation
+from app.models import Item, ItemHistory, Organization, StorageLocation
 from app.models.audit_log import AuditAction, AuditLog, AuditTargetType
+from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 
 logger = get_logger(__name__)
+
+#: What a report calls the bucket of records with no category. It is a bucket,
+#: not a category of the catalogue: the screens say it in the reader's language.
+UNCATEGORIZED = 'Uncategorized'
 
 
 def rounded(value: Decimal | float | None, places: int = 2) -> float:
@@ -92,6 +110,106 @@ def off_hidden_places(
     )
 
 
+def delivered_by_a_receipt() -> ColumnElement[bool]:
+    """True for a history row of goods a receipt brought in from a supplier.
+
+    A customer's return is a receipt by type and buys nothing; the receipt
+    marks the rows it writes for one as ``returned``.
+    """
+    changes = ItemHistory.changes
+    return and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
+    )
+
+
+def declared_as_a_purchase() -> ColumnElement[bool]:
+    """True for a history row whose inflow a module declared a purchase.
+
+    A module brings stock in through the same doors as every other writer:
+    ``history_changes`` on ``core_api.items.create_async`` for a record the
+    inflow opens, ``history_changes`` on ``core_api.items.update_quantity_async``
+    or the ``history`` of a ``RecordPostDTO`` for a record it tops up. The
+    key ``purchase`` with a true value is the declaration; the other keys
+    say how the goods arrived, which does not decide whether they were
+    bought.
+
+    Compared as text, and never NULL: the history is the module's to write,
+    so another value under the key declares nothing, where a cast to a
+    boolean would fail every report that reads the row.
+    """
+    return func.coalesce(ItemHistory.changes['purchase'].as_string(), '') == 'true'
+
+
+def declares_a_purchase(history_changes: dict[str, Any] | None) -> bool:
+    """:func:`declared_as_a_purchase`, asked of a history about to be written."""
+    value = (history_changes or {}).get('purchase')
+    return value is True or value == 'true'
+
+
+def born_as_a_purchase(org_id: UUID) -> ColumnElement[bool]:
+    """True for a record whose birth was a purchase, not a move of goods.
+
+    A purchase is positively recognisable: it is entered by hand, imported,
+    scanned, added by an AI agent, or received on a warehouse receipt
+    (:func:`delivered_by_a_receipt`). Entered by hand, imported and scanned
+    births say nothing about why in their history; the agent's add and the
+    receipt say so and are let through by name, and so is the note that a unit
+    other than the card's was chosen, which says how the quantity was typed,
+    not why the record exists. A module's own inflow says it was bought by
+    carrying ``purchase: true`` (:func:`declared_as_a_purchase`), whatever
+    reason it gives beside it. Every other way a record comes to exist (a
+    production run's output, the remainder of a split transfer, a stock
+    count's surplus, an opened package, a reversed run's ingredient, a
+    customer's return) carries some other reason or mark, so it leaves the
+    record out and a new kind of birth stays out without being listed here.
+    """
+    reason = ItemHistory.changes['reason'].as_string()
+    return (
+        ~select(ItemHistory.id)
+        .where(
+            ItemHistory.organization_id == org_id,
+            ItemHistory.item_id == Item.id,
+            ItemHistory.action == ItemAction.CREATED.value,
+            reason.isnot(None),
+            reason.notin_(('mcp_create', 'unit_chosen_over_template')),
+            ~delivered_by_a_receipt(),
+            ~declared_as_a_purchase(),
+        )
+        .exists()
+    )
+
+
+def _converted_since(
+    org_id: UUID, item_id: Any, recorded_at: Any = None
+) -> ColumnElement[Any]:
+    """What a quantity recorded for a record is multiplied by to read today.
+
+    The product of the factors (:data:`CARD_UNITS_PER_PREVIOUS_UNIT`) of the
+    record's conversions into a card's unit written after *recorded_at*, or of
+    all of them when it is not given; 1 when there is none. A report that
+    multiplies a recorded quantity by the record's present unit price needs
+    both in one unit.
+    """
+    conversion = aliased(ItemHistory)
+    factor = conversion.changes[CARD_UNITS_PER_PREVIOUS_UNIT].as_string()
+    conditions = [
+        conversion.organization_id == org_id,
+        conversion.item_id == item_id,
+        conversion.action == ItemAction.UPDATED.value,
+        factor.isnot(None),
+    ]
+    if recorded_at is not None:
+        conditions.append(conversion.created_at > recorded_at)
+    # SQL has no aggregate for a product; the rounding takes off what the way
+    # through the logarithms leaves in the last places.
+    product = func.exp(func.sum(func.ln(sql_cast(factor, Numeric))))
+    return func.coalesce(
+        select(func.round(product, 12)).where(*conditions).scalar_subquery(), 1
+    )
+
+
 def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     """The quantity a record was born with: what its purchase brought in.
 
@@ -99,7 +217,8 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
     is opened, some of it is used or part of it moves to another shelf, and
     nothing once it is used up. Every record is born through one door
     (``services/items/_create.py``), whose journal entry names the quantity
-    it came into the world with; a record whose entry names none is read at
+    it came into the world with, read in the unit the record is kept in now
+    (:func:`_converted_since`); a record whose entry names none is read at
     what it holds.
     """
     born_with = (
@@ -114,7 +233,184 @@ def quantity_born_with(org_id: UUID) -> ColumnElement[Any]:
         .limit(1)
         .scalar_subquery()
     )
-    return func.coalesce(born_with, Item.quantity, 0)
+    return func.coalesce(
+        born_with * _converted_since(org_id, Item.id), Item.quantity, 0
+    )
+
+
+#: The warehouse's document-line table, reached through the cost ledger's
+#: ``document_line_id``. Core cannot import the module's model, and this read
+#: needs only the three columns that tie a receipt's layer back to the
+#: delivery that posted it: the document, and the record the line landed on.
+_RECEIPT_LINES = table(
+    'document_lines',
+    column('id'),
+    column('document_id'),
+    column('item_id'),
+)
+
+
+def _receipt_value_by_line(organization_id: UUID, org_currency: str | None) -> Subquery:
+    """``(document_id, item_id, value, quantity)`` per delivered line.
+
+    A receipt posts one cost layer per document line, at what that line
+    cost. A top-up reads that layer's value rather than the record's price:
+    the record keeps the price its first delivery opened it at, so a second
+    delivery at another price would otherwise be valued at the first one's.
+
+    More than one line of the same product may land on the same record in
+    one document; their values and quantities are summed here, and the
+    caller apportions the total by the quantity each history row brought.
+    That keeps the delivered value exact however the document split its
+    lines, without pretending a line can be matched to a history row no
+    column names.
+
+    The layer's own currency is the supplier's, so a receipt in another
+    currency is left out as the reports leave it out of the total; an
+    unpriced layer carries no value and is read as such.
+    """
+    from app.models.stock_valuation_layer import StockValuationLayer
+
+    lines = _RECEIPT_LINES
+    return (
+        select(
+            lines.c.document_id,
+            lines.c.item_id,
+            func.sum(StockValuationLayer.total_value).label('value'),
+            func.sum(StockValuationLayer.quantity).label('quantity'),
+        )
+        .select_from(lines)
+        .join(
+            StockValuationLayer,
+            StockValuationLayer.document_line_id == lines.c.id,
+        )
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.direction == 'IN',
+            StockValuationLayer.internal.is_(False),
+            lines.c.item_id.isnot(None),
+            or_(
+                StockValuationLayer.currency == org_currency,
+                StockValuationLayer.currency.is_(None),
+            ),
+        )
+        .group_by(lines.c.document_id, lines.c.item_id)
+        .subquery()
+    )
+
+
+def purchases_onto_standing_records(
+    organization_id: UUID, date_from: datetime, org_currency: str | None
+) -> Subquery:
+    """One row per purchase the window added to a record already standing.
+
+    The row is ``(item_id, quantity, purchased_at, value)`` — what the
+    top-up brought, in the unit the record is kept in now
+    (:func:`_converted_since`), when it happened, and what it cost. A report
+    that sums what was spent reads the value; one that counts purchases or
+    measures how often a product is bought also needs the date of each
+    delivery.
+
+    A receipt into a place that already holds the product tops its record up,
+    a correction raises a receipt afterwards, and a rescan adds to the record
+    it finds. A number typed over a record's quantity is not a purchase, and
+    neither is a customer's return. A module's inflow is one when the history
+    it writes says ``purchase: true``
+    (:func:`declared_as_a_purchase`), which is how a module declares goods it
+    bought as opposed to goods it merely moved or made.
+
+    A delivery a document posted is valued at what its receipt layer cost:
+    the record keeps the price its first delivery opened it at, so a second
+    delivery at another price must not be read at that price. A raise with
+    no document line behind it — a rescan, or a module's declared purchase —
+    falls back to the record's price, which is what those doors value it at.
+
+    Each part is windowed on its own date: the birth on ``Item.created_at``,
+    a top-up on ``ItemHistory.created_at``. A record born before the window
+    and topped up inside it is the window's spend for the top-up alone.
+    """
+    changes = ItemHistory.changes
+    scanned = ItemHistory.action == ItemAction.QUANTITY_INCREASED_VIA_SCAN.value
+    receipt_corrected = and_(
+        changes['reason'].as_string() == 'document_execution',
+        changes['document_type'].as_string() == 'CORRECTION',
+        changes['corrects_document_type'].as_string() == 'IN',
+        changes['returned'].as_string().is_(None),
+    )
+    received = and_(
+        ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
+        or_(delivered_by_a_receipt(), receipt_corrected),
+    )
+    declared = and_(
+        ItemHistory.action == ItemAction.QUANTITY_CHANGED.value,
+        declared_as_a_purchase(),
+    )
+    # A CASE, so a number is only read off the rows that hold one: an edit's
+    # history keeps whole objects under ``old`` and ``new``, and the database
+    # promises no order between the conditions of a WHERE.
+    added = case(
+        (scanned, sql_cast(changes['increment'].as_string(), Numeric)),
+        (
+            or_(received, declared),
+            sql_cast(changes['new'].as_string(), Numeric)
+            - sql_cast(changes['old'].as_string(), Numeric),
+        ),
+    )
+    converted = added * _converted_since(
+        organization_id, ItemHistory.item_id, ItemHistory.created_at
+    )
+    receipt = _receipt_value_by_line(organization_id, org_currency)
+    # The record is aliased: the report that joins this subquery has the
+    # same table in its own FROM, and an unaliased price would be read from
+    # the outer row instead of the record this history row belongs to.
+    priced_item = aliased(Item)
+    value = func.coalesce(
+        receipt.c.value * added / func.nullif(receipt.c.quantity, 0),
+        converted * func.coalesce(priced_item.purchase_price, 0),
+    )
+    return (
+        select(
+            ItemHistory.item_id,
+            converted.label('quantity'),
+            ItemHistory.created_at.label('purchased_at'),
+            value.label('value'),
+        )
+        .outerjoin(
+            receipt,
+            and_(
+                receipt.c.document_id == ItemHistory.source_document_id,
+                receipt.c.item_id == ItemHistory.item_id,
+            ),
+        )
+        .outerjoin(priced_item, priced_item.id == ItemHistory.item_id)
+        .where(
+            ItemHistory.organization_id == organization_id,
+            ItemHistory.created_at >= date_from,
+            or_(scanned, received, declared),
+            added > 0,
+        )
+        .subquery()
+    )
+
+
+def bought_onto_standing_records(
+    organization_id: UUID, date_from: datetime, org_currency: str | None
+) -> Subquery:
+    """``(item_id, quantity, value)`` — what the window's purchases added.
+
+    The per-record sum of :func:`purchases_onto_standing_records`, in the unit
+    the record is kept in now and at what each delivery cost.
+    """
+    added = purchases_onto_standing_records(organization_id, date_from, org_currency)
+    return (
+        select(
+            added.c.item_id,
+            func.sum(added.c.quantity).label('quantity'),
+            func.sum(added.c.value).label('value'),
+        )
+        .group_by(added.c.item_id)
+        .subquery()
+    )
 
 
 async def get_org_currency_async(db: AsyncSession, org_id: UUID) -> str:
@@ -246,8 +542,9 @@ async def stock_value_async(
     org_id: UUID,
     storage_ids: list[UUID],
     hidden_tags: set[str] | None = None,
-) -> tuple[float, str, int, str]:
-    """``(value, source, excluded, scope)`` — what the stock on hand is worth.
+) -> tuple[float, str, int, str, float]:
+    """``(value, source, excluded, scope, in_production)`` — what the stock on
+    hand is worth.
 
     From the valuation layers where the organization keeps them: a receipt
     posts a layer at what it cost, and the remaining quantity times that cost
@@ -269,22 +566,30 @@ async def stock_value_async(
     it answers for the whole organization and says so, rather than taking the
     filter and dropping it: a count of records in the internal locations
     would otherwise sit beside a value for every location there is.
+
+    *in_production* is the part of *value* that belongs to no record: what a
+    production run under way took off the shelves and has not put back. A
+    screen that shows the figure without it cannot be reconciled with the
+    rows beside it.
     """
     from app.models.stock_valuation_layer import StockValuationLayer
 
     org_currency = await get_org_currency_async(db, org_id)
 
     if await org_uses_valuation_layers_async(db, org_id):
-        value = await db.scalar(
+        # Each product to the grosz and then the sum, as the stock-on-a-date
+        # report adds the rows it prints: the two screens state one total.
+        by_product = (
             select(
-                func.coalesce(
+                func.round(
                     func.sum(
                         StockValuationLayer.remaining_qty
                         * StockValuationLayer.unit_cost
                     ),
-                    0,
-                )
-            ).where(
+                    2,
+                ).label('value')
+            )
+            .where(
                 StockValuationLayer.organization_id == org_id,
                 StockValuationLayer.direction == 'IN',
                 StockValuationLayer.remaining_qty > 0,
@@ -293,7 +598,10 @@ async def stock_value_async(
                     StockValuationLayer.product_template_id, org_id, hidden_tags
                 ),
             )
+            .group_by(StockValuationLayer.product_template_id)
+            .subquery()
         )
+        value = await db.scalar(select(func.coalesce(func.sum(by_product.c.value), 0)))
         excluded = await db.scalar(
             select(func.count()).where(
                 StockValuationLayer.organization_id == org_id,
@@ -315,6 +623,7 @@ async def stock_value_async(
             VALUE_FROM_LAYERS,
             int(excluded or 0),
             VALUE_SCOPE_ORGANIZATION,
+            float(in_production),
         )
 
     value = await db.scalar(
@@ -344,6 +653,7 @@ async def stock_value_async(
         VALUE_FROM_PURCHASE_PRICE,
         int(excluded or 0),
         VALUE_SCOPE_LOCATIONS,
+        0.0,
     )
 
 

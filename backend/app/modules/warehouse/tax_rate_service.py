@@ -9,6 +9,7 @@ from app.core.db_utils import acquire_advisory_lock
 from app.core.module_sdk import journal_config_change, record_settings
 from app.core.money import quantise
 
+from ._types import TaxSummaryLine
 from .models import TaxRate
 
 
@@ -17,8 +18,8 @@ async def _journal_rate(
     org_id: UUID,
     user_id: UUID | None,
     name: str,
-    before: Any,
-    after: Any,
+    before: dict[str, object] | None,
+    after: TaxRate | None,
 ) -> None:
     """A rate is what every line naming it is taxed at: its changes are journalled,
     in the transaction of the request that changed it."""
@@ -166,7 +167,7 @@ async def delete_tax_rate(
     return True
 
 
-async def compute_tax_summary(db: AsyncSession, org_id: UUID) -> list[dict[str, Any]]:
+async def compute_tax_summary(db: AsyncSession, org_id: UUID) -> list[TaxSummaryLine]:
     from sqlalchemy import func
 
     from .models import Document, DocumentLine
@@ -191,7 +192,7 @@ async def compute_tax_summary(db: AsyncSession, org_id: UUID) -> list[dict[str, 
     )
     rows = result.all()
 
-    summary = []
+    summary: list[TaxSummaryLine] = []
     for tax_rate, total_net, total_tax, total_gross, line_count in rows:
         summary.append(
             {

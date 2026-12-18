@@ -9,7 +9,8 @@
     "today": "Dziś",
     "calendar": "Kalendarz",
     "bookings": "Rezerwacje",
-    "blocks": "Blokady serwisowe"
+    "blocks": "Blokady serwisowe",
+    "kits": "Zestawy"
   },
   "status": {
     "reserved": "Zarezerwowane",
@@ -17,10 +18,19 @@
     "returned": "Zwrócone",
     "cancelled": "Anulowane",
     "late": "Spóźnione",
-    "lateDays_one": "{{count}} dzień po terminie",
-    "lateDays_few": "{{count}} dni po terminie",
-    "lateDays_many": "{{count}} dni po terminie",
-    "lateDays_other": "{{count}} dnia po terminie"
+    "lateMinutes_one": "{{count}} minuta",
+    "lateMinutes_few": "{{count}} minuty",
+    "lateMinutes_many": "{{count}} minut",
+    "lateMinutes_other": "{{count}} minuty",
+    "lateHours_one": "{{count}} godz.",
+    "lateHours_few": "{{count}} godz.",
+    "lateHours_many": "{{count}} godz.",
+    "lateHours_other": "{{count}} godz.",
+    "lateDays_one": "{{count}} dzień",
+    "lateDays_few": "{{count}} dni",
+    "lateDays_many": "{{count}} dni",
+    "lateDays_other": "{{count}} dni",
+    "lateFor": "{{duration}} po terminie"
   },
   "today": {
     "newBooking": "Nowa rezerwacja",
@@ -29,29 +39,42 @@
     "lateCount": "Spóźnione",
     "lateTitle": "Spóźnione",
     "noLate": "Nic nie jest spóźnione.",
+    "noLateHint": "Tu pojawi się wypożyczenie, które nie wróciło na czas.",
     "extend": "Przedłuż",
     "takeBack": "Przyjmij zwrot",
     "pickupsTitle": "Do wydania dziś",
     "noPickups": "Dziś nie ma wydań.",
+    "noPickupsHint": "Tu pojawią się rezerwacje, które zaczynają się dziś.",
     "handOut": "Wydaj",
     "returnsTitle": "Do zwrotu dziś",
     "noReturns": "Dziś nie ma zwrotów.",
+    "noReturnsHint": "Tu pojawią się wypożyczenia, które mają wrócić dziś.",
     "inServiceTitle": "W serwisie",
     "noService": "Nic nie jest w serwisie.",
+    "noServiceHint": "Tu widać sprzęt oddany do serwisu, dopóki nie wróci.",
     "until": "do {{date}}",
     "untilShort": "do {{date}}",
     "wasDue": "termin minął {{date}}",
-    "serviceNote": "Sprzętu w serwisie nie da się zarezerwować na czas blokady.",
+    "serviceNote": "Sprzętu w serwisie nie da się zarezerwować, dopóki nie wróci.",
     "guide": "Jak to działa",
     "extendNamed": "Przedłuż wypożyczenie: {{name}}",
     "takeBackNamed": "Przyjmij zwrot: {{name}}",
-    "handOutNamed": "Wydaj: {{name}}"
+    "handOutNamed": "Wydaj: {{name}}",
+    "expiredTitle": "Rezerwacje po terminie",
+    "expiredHint": "Nie można ich już wydać. Przedłuż jedną na nowe okno, jeśli sprzęt jest wolny.",
+    "repairNoDate": "W naprawie, bez daty powrotu"
   },
   "bookings": {
     "search": "Szukaj",
     "status": "Status",
     "all": "Wszystkie",
-    "empty": "Żadna rezerwacja nie pasuje."
+    "empty": "Żadna rezerwacja nie pasuje.",
+    "emptyHint": "Zmień wyszukiwanie lub status albo utwórz nową rezerwację.",
+    "partnerFilter": "Rezerwacje tego partnera",
+    "itemFilter": "Rezerwacje tego zasobu",
+    "clearFilter": "Pokaż wszystkie rezerwacje",
+    "nothingYet": "Nie ma jeszcze rezerwacji.",
+    "nothingYetHint": "Najpierw dodaj sprzęt, potem naciśnij „Nowa rezerwacja”."
   },
   "calendar": {
     "previous": "Poprzednie dwa tygodnie",
@@ -67,11 +90,13 @@
       "late": "Spóźnione",
       "returned": "Zwrócone",
       "block": "Serwis (blokada)",
+      "maintenance": "W serwisie (bez daty)",
       "buffer": "Czas buforowy",
       "now": "Teraz"
     },
     "equipment": "Sprzęt",
     "empty": "Żaden sprzęt nie pasuje do filtrów.",
+    "emptyHint": "Zmień filtr modelu lub kategorii powyżej.",
     "anyUnitNote": "Wiersz „dowolna sztuka” to rezerwacja na model: system pilnuje, żeby starczyło wolnych sztuk, a konkretną sztukę wybiera skan przy wydaniu.",
     "noModel": "Bez modelu",
     "units_one": "{{count}} szt.",
@@ -86,7 +111,9 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} szt.",
     "anyUnitLabel_few": "{{name}} · {{quantity}} szt.",
     "anyUnitLabel_many": "{{name}} · {{quantity}} szt.",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} szt."
+    "anyUnitLabel_other": "{{name}} · {{quantity}} szt.",
+    "nothingYet": "Nie ma jeszcze sprzętu.",
+    "nothingYetHint": "Dodaj pierwszy sprzęt, a pojawi się tutaj."
   },
   "form": {
     "newTitle": "Nowa rezerwacja",
@@ -98,6 +125,10 @@
     },
     "partner": "Kontrahent",
     "choosePartner": "Wybierz kontrahenta",
+    "createNewPartner": "Utwórz nowego partnera",
+    "searchPartner": "Szukaj kontrahenta",
+    "noPartnersFound": "Nie znaleziono kontrahentów",
+    "cannotCreatePartner": "Twoje konto nie może dodawać kontrahentów. Poproś administratora o dodanie tego kontrahenta.",
     "member": "Pracownik",
     "chooseMember": "Wybierz pracownika",
     "name": "Imię i nazwisko",
@@ -108,6 +139,10 @@
     "windowOrder": "Zwrot jest po odbiorze",
     "bufferHint": "Między wypożyczeniami tego samego modelu system zostawia godziny bufora ustawione dla modelu albo jego kategorii.",
     "what": "Co",
+    "noEquipment": "Nie ma jeszcze sprzętu do rezerwacji",
+    "noEquipmentHint": "Najpierw dodaj sprzęt — potem pojawi się tutaj wraz ze swoimi egzemplarzami.",
+    "addEquipment": "Dodaj sprzęt",
+    "needEquipment": "Najpierw dodaj sprzęt — nie ma jeszcze czego rezerwować.",
     "modelLine": "Model",
     "assetLine": "Sztuka",
     "model": "Model",
@@ -125,13 +160,15 @@
     "removeLine": "Usuń pozycję",
     "doesNotFit": "W tym czasie wolne są tylko {{available}} z {{requested}}",
     "blocked": "W serwisie do {{date}} · {{reason}}",
+    "inMaintenance": "W naprawie, bez daty powrotu",
+    "heldOpen": "{{name}}, od {{from}} do czasu zwrotu",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Zmniejsz do {{count}} sztuki",
     "reduceTo_few": "Zmniejsz do {{count}} sztuk",
     "reduceTo_many": "Zmniejsz do {{count}} sztuk",
     "reduceTo_other": "Zmniejsz do {{count}} sztuki",
     "moveTo": "Przesuń na {{from}} – {{to}}, gdy wolne są wszystkie",
-    "addLine": "Dodaj sprzęt (model albo konkretną sztukę)",
+    "addLine": "Dodaj sprzęt (model, konkretną sztukę lub zestaw)",
     "note": "Notatka (opcjonalnie)",
     "notePlaceholder": "np. odbierze pan Nowak",
     "needBorrower": "Wybierz, kto bierze",
@@ -146,7 +183,14 @@
     "heldBy_few": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
     "heldBy_many": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
     "heldBy_other": "Zajęte przez rezerwację modelu: {{name}} ({{count}} szt.)",
-    "modelWithCount": "{{model}} × {{quantity}}"
+    "kitLine": "Zestaw",
+    "chooseKit": "Wybierz zestaw",
+    "kitHint": "Zestaw to jedna pozycja; jeden skan przy wydaniu zabiera całość.",
+    "duplicateUnit": "Ten zasób jest już na innej pozycji. Usuń jedną z dwóch.",
+    "bookAgainHint": "Skopiowano z rezerwacji {{name}}. Wybierz nowe daty i sprawdź pozycje przed zapisaniem.",
+    "openRepair": "Otwórz naprawę",
+    "openRepairNamed": "Otwórz naprawę: {{name}}",
+    "needLine": "Wybierz, co jest wypożyczane"
   },
   "detail": {
     "title": "Rezerwacja",
@@ -158,16 +202,19 @@
     "extendBlocked": "Inna rezerwacja albo blokada zajmuje sztukę w dodatkowym czasie. Wybierz wcześniejszy zwrot.",
     "extendSave": "Zapisz nowy zwrot",
     "returnTitle": "Zwrot",
+    "guardName": "Formularz zwrotu",
     "blockConflict": "Ta blokada zabiera sprzęt rezerwacji {{name}} ({{from}} – {{to}})",
     "moveBooking": "Przepnij rezerwację {{name}} na inną sztukę tego modelu",
     "moveTo": "Przepnij na",
     "noFreeUnit": "Żadna sztuka tego modelu nie jest wolna dla tej rezerwacji.",
     "endBlockBefore": "Zakończ blokadę przed tą rezerwacją ({{date}})",
+    "repairConflict": "Sztuka zwrócona jako uszkodzona zostaje w naprawie bez daty powrotu, a ma ją rezerwacja {{name}} ({{from}} – {{to}})",
+    "returnAnyway": "Przyjmij zwrot mimo to: rezerwacji zostawionych na tej sztuce nie da się wydać, dopóki jej naprawa nie zostanie zamknięta",
     "confirmReturn": "Zatwierdź zwrot",
     "condition": {
-      "good": "Sprawny",
-      "damaged": "Uszkodzony, działa",
-      "needs_repair": "Do serwisu"
+      "good": "Sprawny — wraca do wypożyczeń",
+      "damaged": "Uszkodzony — do naprawy bez daty",
+      "needs_repair": "Do serwisu — do podanej daty"
     },
     "whatHappened": "Co się stało",
     "unavailableUntil": "Niedostępny do",
@@ -181,17 +228,37 @@
     "reserved": "Zarezerwowane",
     "handedOut": "Wydane",
     "returned": "Zwrócone",
+    "returnedPartly": "Zwrócone częściowo",
+    "extended": "Przedłużone do {{date}}",
+    "previousEnd": "Poprzednio do {{date}}",
     "notHandedOut": "Nic jeszcze nie wydano.",
-    "notFound": "Nie znaleziono rezerwacji"
+    "notFound": "Nie znaleziono rezerwacji",
+    "printPickList": "Drukuj listę do spakowania",
+    "printHandover": "Drukuj protokół wydania",
+    "printFailed": "Nie udało się utworzyć dokumentu. Spróbuj ponownie.",
+    "bookAgain": "Zarezerwuj ponownie",
+    "alreadyReturned": "Już zwrócone",
+    "selectAll": "Zaznacz wszystko",
+    "returnSelected_one": "Zwróć {{count}} sztukę",
+    "returnSelected_few": "Zwróć {{count}} sztuki",
+    "returnSelected_many": "Zwróć {{count}} sztuk",
+    "returnSelected_other": "Zwróć {{count}} sztuki",
+    "staysOut": "Zostaje na zewnątrz — nie wraca teraz",
+    "partlyReturned": "Dotychczas zwrócone",
+    "returnedOf": "{{returned}} z {{total}} sztuk",
+    "windowPassed": "Termin tej rezerwacji minął, więc nie można jej wydać. Przedłuż ją albo anuluj.",
+    "keepBooking": "Zostaw rezerwację"
   },
   "pickup": {
     "title": "Wydanie",
-    "back": "Wróć do rezerwacji",
+    "guardName": "Formularz wydania",
+    "returnBy": "{{name}} · zwrot do {{date}}",
     "toHandOut_one": "Do wydania · {{picked}} z {{total}}",
     "toHandOut_few": "Do wydania · {{picked}} z {{total}}",
     "toHandOut_many": "Do wydania · {{picked}} z {{total}}",
     "toHandOut_other": "Do wydania · {{picked}} z {{total}}",
     "specificUnit": "konkretna sztuka · czeka na skan",
+    "specificUnitReady": "konkretna sztuka · gotowa",
     "anyUnitLine": "dowolna sztuka",
     "choose": "Wybierz {{name}}",
     "chooseUnit": "Wybierz sztukę",
@@ -211,11 +278,16 @@
     "notOnThisBooking": "{{name}} nie należy do tej rezerwacji.",
     "busyUnit": "{{name}} nie jest wolny do końca tej rezerwacji: {{reason}}.",
     "assetTaken": "{{name}} jest zajęty: {{reason}}. Wybierz inną sztukę.",
-    "anyUnit": "dowolna sztuka"
+    "anyUnit": "dowolna sztuka",
+    "kitScanHint": "Zeskanowanie kodu zestawu zabiera wszystkie jego elementy naraz.",
+    "kitScanned": "Zestaw {{name}} jest gotowy do wydania.",
+    "kitUnitsMissing": "Za mało wolnych sztuk, aby wydać zestaw {{name}}.",
+    "kitPart": "zestaw {{name}}"
   },
   "blocks": {
     "title": "Blokady serwisowe",
     "empty": "Nie ma jeszcze blokad.",
+    "emptyHint": "Blokada wyłącza sprzęt z rezerwacji na pewien czas, np. na naprawę.",
     "newBlock": "Nowa blokada",
     "asset": "Sprzęt",
     "from": "Od",
@@ -227,7 +299,9 @@
       "service": "Serwis"
     },
     "bookingInTheWay": "Ta rezerwacja zajmuje sprzęt w tym czasie:",
-    "deleteNamed": "Usuń blokadę: {{name}}"
+    "deleteNamed": "Usuń blokadę: {{name}}",
+    "delete": "Usuń blokadę",
+    "deleteConfirmMessage": "Sprzęt {{name}} będzie można znów zarezerwować na ten czas."
   },
   "buffers": {
     "title": "Czas buforowy",
@@ -241,16 +315,18 @@
     "before": "Godziny przed",
     "after": "Godziny po",
     "save": "Zapisz regułę",
-    "deleteNamed": "Usuń regułę bufora: {{name}}"
+    "deleteNamed": "Usuń regułę bufora: {{name}}",
+    "delete": "Usuń regułę",
+    "deleteConfirmMessage": "Rezerwacje: {{name}} będą mogły następować po sobie bez tej przerwy.",
+    "chooseCategory": "Wybierz kategorię"
   },
   "guide": {
-    "title": "Przewodnik",
     "heading": "Jak wypożyczać sprzęt",
-    "intro": "Rezerwacja obiecuje sztuki na termin; wydanie i zwrot to dwa skany wokół niej.",
+    "intro": "Zarezerwuj sprzęt, wydaj go i przyjmij z powrotem.",
     "steps": {
       "book": {
         "title": "Zarezerwuj",
-        "body": "Nowa rezerwacja: wybierz, kto bierze, odbiór i zwrot, potem model z liczbą sztuk albo konkretną sztukę. Formularz odmawia pozycji, która się nie mieści, i proponuje mniej sztuk albo najbliższy wolny termin."
+        "body": "Naciśnij „Nowa rezerwacja”. Wybierz, kto bierze, kiedy i co: model i liczbę sztuk albo konkretną sztukę. Jeśli nie jest wolne, weź mniej albo zmień termin."
       },
       "handOut": {
         "title": "Wydaj",
@@ -258,31 +334,88 @@
       },
       "takeBack": {
         "title": "Przyjmij zwrot",
-        "body": "Zapisz stan każdej sztuki. „Do serwisu” pyta, co się stało i do kiedy, i blokuje sztukę na ten czas; jeśli późniejsza rezerwacja straciłaby sztukę, ekran proponuje jej przepięcie albo zakończenie blokady przed nią."
+        "body": "Zapisz stan każdej sztuki. „Uszkodzony” oddaje ją do naprawy aż do jej zamknięcia, „Do serwisu” do podanej daty. Jeśli ucierpi na tym późniejsza rezerwacja, możesz ją przenieść albo skrócić blokadę."
       },
       "late": {
         "title": "Pilnuj spóźnień",
-        "body": "Dziś pokazuje dzisiejsze wydania i zwroty oraz każde wypożyczenie po terminie. Spóźnienie wynika z terminu; nie ma statusu, który mógłby się z nim rozjechać."
+        "body": "„Dziś” pokazuje, co wydać, co przyjąć i co jest spóźnione. Spóźniony sprzęt przyjmij albo przedłuż."
+      },
+      "kits": {
+        "title": "Zestawy",
+        "body": "Zestaw to komplet wypożyczany razem, np. namiot z kuchenką. Wybierz go przy rezerwacji, a przy wydaniu zeskanuj jego kod, żeby wydać całość."
+      },
+      "borrower": {
+        "title": "Biorący bez konta",
+        "body": "Rezerwację można zrobić na kontrahenta, członka organizacji albo inną osobę. Imię z adresem e-mail zapisuje się jako kontrahent, jeśli możesz ich dodawać, i zbiera jej historię."
       }
     },
     "rulesTitle": "Zasady, których moduł pilnuje",
     "rules": {
-      "buffer": "Godziny bufora wokół rezerwacji należą do modelu albo jego kategorii i w tym czasie sztuki nie można zarezerwować.",
-      "block": "Blokada ręczna ani serwisowa nie może objąć istniejącej rezerwacji, a rezerwacji nie można zrobić w blokadzie.",
-      "overdue": "Spóźnienie czyta się z terminu i statusu, nigdy nie jest zapisywane; przedłużenie przesuwa też oczekiwany zwrot wydania.",
-      "noPartial": "Bez częściowego wydania i zwrotu: każda pozycja jest zeskanowana albo wybrana, każda sztuka wraca."
+      "buffer": "Bufor, ustawiony dla modelu albo kategorii, zostawia przerwę wokół rezerwacji.",
+      "block": "Blokada i rezerwacja nie mogą się nakładać.",
+      "overdue": "Przedłużenie rezerwacji przesuwa też termin zwrotu sprzętu.",
+      "partial": "Rezerwacja może wracać częściami: to, co wróciło, jest od razu wolne.",
+      "kits": "Zestawu nie zarezerwujesz, gdy coś z niego jest zajęte. Sztuki mogą wrócić razem albo pojedynczo.",
+      "reminders": "Biorący dostaje e-mail przed terminem zwrotu, a przy spóźnieniu codziennie.",
+      "bookAgain": "„Zarezerwuj ponownie” kopiuje zakończoną rezerwację do nowego szkicu. Zapisuje go dopiero „Zarezerwuj”."
     },
     "back": "Wróć do dziś"
   },
   "errors": {
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "loadChoices": "Nie udało się wczytać części list. Spróbuj ponownie.",
-    "checkFailed": "Sprawdzenie dostępności nie powiodło się. Spróbuj ponownie."
+    "checkFailed": "Sprawdzenie dostępności nie powiodło się. Spróbuj ponownie.",
+    "noWrite": "Twoje konto może przeglądać wypożyczenia, ale nie może ich zmieniać."
   },
   "permissions": {
     "read": "Przeglądanie wypożyczeń",
     "readDesc": "Może otworzyć moduł wypożyczeń i czytać rezerwacje oraz blokady",
     "write": "Zarządzanie wypożyczeniami",
     "writeDesc": "Może rezerwować sprzęt, wydawać go, przyjmować zwroty, przedłużać rezerwacje i blokować sztuki"
+  },
+  "history": {
+    "title": "Wypożyczenia",
+    "partnerTitle": "Historia wypożyczeń",
+    "assetTitle": "Rezerwacje tego zasobu",
+    "emptyPartner": "Ten partner nie ma jeszcze wypożyczeń.",
+    "emptyAsset": "Ten zasób nie ma jeszcze rezerwacji.",
+    "viewAll": "Pokaż wszystkie rezerwacje",
+    "inProgress": "W trakcie",
+    "upcoming": "Nadchodzące",
+    "past": "Minione"
+  },
+  "kits": {
+    "new": "Nowy zestaw",
+    "edit": "Edytuj zestaw",
+    "empty": "Nie ma jeszcze zestawów.",
+    "emptyHint": "Zestaw to nazwany komplet sprzętu wydawany razem.",
+    "name": "Nazwa",
+    "note": "Uwagi (opcjonalnie)",
+    "members": "Elementy",
+    "addMember": "Dodaj element",
+    "memberKind": {
+      "asset": "Zasób",
+      "model": "Model"
+    },
+    "chooseAsset": "Wybierz zasób",
+    "chooseModel": "Wybierz model",
+    "quantity": "Ilość",
+    "save": "Zapisz zestaw",
+    "cancel": "Anuluj",
+    "delete": "Usuń zestaw",
+    "deleteConfirmTitle": "Usuń zestaw",
+    "deleteConfirmMessage": "Utworzone rezerwacje zachowają swój sprzęt; zestaw nie będzie już proponowany.",
+    "code": "Kod",
+    "codeHint": "Zeskanuj ten kod przy wydaniu, aby zabrać cały zestaw naraz.",
+    "memberCount_one": "{{count}} element",
+    "memberCount_few": "{{count}} elementy",
+    "memberCount_many": "{{count}} elementów",
+    "memberCount_other": "{{count}} elementu",
+    "needName": "Nadaj zestawowi nazwę",
+    "needMembers": "Zestaw potrzebuje co najmniej jednego elementu",
+    "saveFailed": "Nie udało się zapisać zestawu",
+    "removeMember": "Usuń element",
+    "editNamed": "Edytuj zestaw {{name}}",
+    "deleteNamed": "Usuń zestaw {{name}}"
   }
 }

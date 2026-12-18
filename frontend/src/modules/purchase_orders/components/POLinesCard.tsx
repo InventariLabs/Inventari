@@ -1,11 +1,13 @@
 import { Card } from "@/components/ui/Card";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import type { POLine } from "@/modules/purchase_orders/types/purchase-orders";
 import {
   formatMoney,
   formatPercentLocale,
   formatQuantityValue,
 } from "@/utils/formatters";
+import { lineAmounts } from "@/utils/money";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -38,11 +40,13 @@ interface LineFigures {
 function figuresOf(line: POLine): LineFigures {
   const qty = Number(line.quantity_ordered) || 0;
   const received = Number(line.quantity_received) || 0;
-  const price = Number(line.unit_price) || 0;
   const taxRate = Number(line.tax_rate) || 0;
-  const net = qty * price;
-  const tax = (net * taxRate) / 100;
-  return { line, qty, received, taxRate, net, tax, gross: net + tax };
+  const { net, tax, gross } = lineAmounts(
+    line.quantity_ordered,
+    line.unit_price,
+    line.tax_rate,
+  );
+  return { line, qty, received, taxRate, net, tax, gross };
 }
 
 /**
@@ -99,11 +103,13 @@ const th = "px-4 py-2.5 text-xs font-medium text-on-muted";
 function LinesTable({
   rows,
   showReceived,
+  currency,
   money,
   t,
 }: {
   rows: LineFigures[];
   showReceived: boolean;
+  currency?: string | null;
   money: (value: number) => string;
   t: Translate;
 }) {
@@ -172,7 +178,16 @@ function LinesTable({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
-                  {line.unit_price ? money(Number(line.unit_price)) : "—"}
+                  {line.unit_price ? (
+                    <UnitPriceText
+                      amount={line.unit_price}
+                      currency={currency}
+                      uomId={line.uom_id}
+                      uomSymbol={line.uom_symbol}
+                    />
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
                   {line.unit_price ? money(figures.net) : "—"}
@@ -186,7 +201,7 @@ function LinesTable({
                           the digits a fractional rate carries ("20,8%" for
                           20.75). */}
                       <div className="text-xs text-on-secondary">
-                        {formatPercentLocale(line.tax_rate, 1)}
+                        {formatPercentLocale(line.tax_rate)}
                       </div>
                     </>
                   ) : (
@@ -214,11 +229,13 @@ function LinesTable({
 function LinesList({
   rows,
   showReceived,
+  currency,
   money,
   t,
 }: {
   rows: LineFigures[];
   showReceived: boolean;
+  currency?: string | null;
   money: (value: number) => string;
   t: Translate;
 }) {
@@ -243,7 +260,16 @@ function LinesList({
                       })}
                   </span>
                   {line.unit_price && (
-                    <> &times; {money(Number(line.unit_price))}</>
+                    <>
+                      {" "}
+                      &times;{" "}
+                      <UnitPriceText
+                        amount={line.unit_price}
+                        currency={currency}
+                        uomId={line.uom_id}
+                        uomSymbol={line.uom_symbol}
+                      />
+                    </>
                   )}
                 </div>
               </div>
@@ -255,7 +281,7 @@ function LinesList({
               <div className="text-xs text-on-secondary tabular-nums">
                 {t("form.net", { ns: "purchase_orders" })} {money(figures.net)}{" "}
                 &middot; {t("form.taxAmount", { ns: "purchase_orders" })}{" "}
-                {formatPercentLocale(line.tax_rate, 1)} {money(figures.tax)}
+                {formatPercentLocale(line.tax_rate)} {money(figures.tax)}
               </div>
             )}
             {showReceived && <ReceivedProgress figures={figures} t={t} />}
@@ -293,7 +319,13 @@ export function POLinesCard({
           {t("linesTitle", { ns: "purchase_orders", count: lines.length })}
         </h2>
       </div>
-      <Lines rows={rows} showReceived={showReceived} money={money} t={t} />
+      <Lines
+        rows={rows}
+        showReceived={showReceived}
+        currency={currency}
+        money={money}
+        t={t}
+      />
       {/* reading order matches understanding — totals come after
           the lines they summarize, separated like on a paper document. */}
       {!totalKnown && (

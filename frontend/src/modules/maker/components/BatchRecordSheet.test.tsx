@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@/test/utils";
 import { BatchRecordSheet } from "@/modules/maker/components/BatchRecordSheet";
 import type { BatchRecord } from "@/modules/maker/types/maker";
+
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "PLN",
+}));
 
 const record: BatchRecord = {
   order_id: "ord-1",
@@ -91,7 +95,7 @@ describe("BatchRecordSheet for a run filled in portions", () => {
     expect(screen.getAllByText(/WB/).length).toBeGreaterThanOrEqual(2);
     // The hold and its reason are on the record.
     expect(screen.getByTestId("maker-batch-hold-note")).toHaveTextContent(
-      "WB — Quarantined: Cloudy",
+      "WB — On hold: Cloudy",
     );
   });
 });
@@ -163,6 +167,128 @@ describe("BatchRecordSheet", () => {
     const fact = screen.getByText(/per unit/i).closest("div");
     expect(fact).toHaveTextContent("—");
     expect(fact).not.toHaveTextContent("0.00");
+  });
+
+  it("states every cost unknown and names the ingredient when none was priced", () => {
+    const flour = record.ingredients?.[0];
+    if (!flour) throw new Error("the fixture names one ingredient");
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [{ ...flour, unit_cost: null, cost: null }],
+          uncosted_ingredients: 1,
+          material_cost: "0.00",
+          total_cost: "0.00",
+          estimated_total_cost: "0.00",
+          unit_cost: "0.00",
+        }}
+      />,
+    );
+
+    const costs = screen.getByText("Costs").closest("section")!;
+    // Three figures built from an unpriced draw are unknown, not zero, and
+    // the one ingredient is named so it can be priced.
+    expect(within(costs).queryByText(/0\.00/)).toBeNull();
+    expect(within(costs).getAllByText("—").length).toBeGreaterThanOrEqual(3);
+    // Both the draw's totals and its estimate leave the flour out, each
+    // naming what it is missing.
+    expect(
+      within(costs).getAllByText("No price yet: Rye flour").length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it("keeps the formula's estimate when the draw carried no rate", () => {
+    const flour = record.ingredients?.[0];
+    if (!flour) throw new Error("the fixture names one ingredient");
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [
+            {
+              ...flour,
+              consumed_qty: "5",
+              unit_cost: null,
+              cost: null,
+              estimated_unit_cost_snapshot: "3",
+            },
+          ],
+          uncosted_ingredients: 1,
+          material_cost: "0.00",
+          total_cost: "0.00",
+          estimated_total_cost: "15.00",
+          unit_cost: "0.00",
+        }}
+      />,
+    );
+
+    const costs = screen.getByText("Costs").closest("section")!;
+    // The stock had no cost, but the formula priced the flour at 3.00: the
+    // estimate is a measurement and is not missing that ingredient.
+    const estimate = within(costs)
+      .getByText("Estimated at completion")
+      .closest("div")!;
+    expect(estimate).toHaveTextContent("15.00");
+    expect(estimate).not.toHaveTextContent("—");
+    // The draw itself still names the ingredient that needs a cost.
+    expect(
+      within(costs).getByText("No price yet: Rye flour"),
+    ).toBeInTheDocument();
+  });
+
+  it("states the estimate unknown when the formula gave an ingredient no rate", () => {
+    const flour = record.ingredients?.[0];
+    if (!flour) throw new Error("the fixture names one ingredient");
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [
+            {
+              ...flour,
+              unit_cost: "2",
+              cost: "10.00",
+              estimated_unit_cost_snapshot: null,
+            },
+          ],
+          uncosted_ingredients: 0,
+          material_cost: "10.00",
+          total_cost: "10.00",
+          estimated_total_cost: "0.00",
+          unit_cost: "5.00",
+        }}
+      />,
+    );
+
+    const costs = screen.getByText("Costs").closest("section")!;
+    // The draw cost money, but the estimate never had a rate for it: the
+    // zero the sum leaves is no answer, and the ingredient is named.
+    const estimate = within(costs)
+      .getByText("Estimated at completion")
+      .closest("div")!;
+    expect(estimate).toHaveTextContent("—");
+    expect(estimate).not.toHaveTextContent("0.00");
+    expect(
+      within(costs).getByText("No price yet: Rye flour"),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps a gram run's unit cost at the places it was recorded with", () => {
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          output_uom_symbol: "g",
+          actual_qty: "675",
+          unit_cost: "0.007",
+        }}
+      />,
+    );
+
+    const fact = screen.getByText("Per unit").closest("div");
+    expect(fact).toHaveTextContent("PLN 0.007");
+    expect(fact).not.toHaveTextContent("PLN 0.01");
   });
 
   it("is the part of the page that prints", () => {

@@ -161,8 +161,10 @@ class Organization(Base):
         Shared by the ORM method and the CoreAPI column getter so the
         logic lives in exactly one place.
         """
-        from app.core.module_safety import is_always_on
+        from app.core.module_safety import is_always_on, is_withheld
 
+        if is_withheld(module_name):
+            return False
         if is_always_on(module_name):
             return True
         if not enabled_modules:

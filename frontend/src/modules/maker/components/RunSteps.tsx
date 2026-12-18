@@ -4,13 +4,16 @@ import { Checkbox } from "@/module-sdk";
 import { DateInput } from "@/components/ui/DateInput";
 import { extractApiError } from "@/lib/errors";
 import { todayIso } from "@/utils/formatters";
+import { MarkdownView } from "@/modules/shared/components/MarkdownView";
 import { useTickStep } from "@/modules/maker/hooks/useProduction";
+import { formatDuration } from "@/modules/maker/lib/duration";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 
 /**
  * The formula's process steps on a run that takes days: each is ticked with
  * the day it was done (racked on this day, filtered on that), and the day can
- * be corrected after.
+ * be corrected after. A step reads as its formula writes it: Markdown
+ * rendered, and the box named by the step's words.
  */
 export function RunSteps({
   order,
@@ -47,7 +50,7 @@ export function RunSteps({
           >
             <Checkbox
               touchTarget
-              label={step.text}
+              label={<MarkdownView text={step.text ?? ""} />}
               checked={Boolean(step.done_on)}
               disabled={!canWrite || tick.isPending}
               onChange={(e) =>
@@ -55,6 +58,16 @@ export function RunSteps({
               }
               data-testid={`maker-step-${index}-checkbox`}
             />
+            {step.wait_minutes != null && (
+              <span
+                className="text-xs text-on-muted tabular-nums"
+                data-testid={`maker-step-${index}-wait`}
+              >
+                {t("steps.waits", {
+                  duration: formatDuration(t, step.wait_minutes),
+                })}
+              </span>
+            )}
             {step.done_on && (
               <DateInput
                 aria-label={t("progress.stepDay", { step: step.text })}

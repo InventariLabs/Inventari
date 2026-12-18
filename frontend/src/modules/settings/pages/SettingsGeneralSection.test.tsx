@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Link, MemoryRouter } from "react-router-dom";
@@ -28,7 +28,7 @@ function renderSection(entry: string) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  const view = render(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[entry]}>
@@ -37,6 +37,7 @@ function renderSection(entry: string) {
       </QueryClientProvider>
     </PageHeaderContext.Provider>,
   );
+  return { ...view, queryClient };
 }
 
 describe("SettingsGeneralSection", () => {
@@ -112,5 +113,53 @@ describe("SettingsGeneralSection", () => {
 
     expect(await screen.findByTestId("module-data-toggle")).toBeInTheDocument();
     expect(scrollSpy).not.toHaveBeenCalled();
+  });
+
+  it("offers one retry, not one per card, when the organization cannot be read", async () => {
+    const down = () => new HttpResponse(null, { status: 500 });
+    server.use(
+      http.get("*/organizations/my", down),
+      http.get("*/organizations/my/members", down),
+      http.get("*/auth/registration-requests", down),
+      http.get("*/organizations/my/invitations", down),
+    );
+
+    renderSection("/settings");
+
+    expect(
+      await screen.findByText("Could not load the organization"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("module-data-toggle")).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.getAllByRole("button", { name: /try again|retry/i }),
+      ).toHaveLength(1),
+    );
+  });
+
+  it("keeps its switches away when a later organization read fails", async () => {
+    const down = () => new HttpResponse(null, { status: 500 });
+    const { queryClient } = renderSection("/settings");
+    expect(await screen.findByTestId("module-data-toggle")).toBeInTheDocument();
+
+    server.use(
+      http.get("*/organizations/my", down),
+      http.get("*/organizations/my/members", down),
+      http.get("*/auth/registration-requests", down),
+      http.get("*/organizations/my/invitations", down),
+    );
+    await act(async () => {
+      await queryClient.invalidateQueries();
+    });
+
+    expect(
+      await screen.findByText(
+        "The organization could not be refreshed. What you see may be out of date.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("module-data-toggle")).toBeNull();
+    expect(
+      screen.getAllByRole("button", { name: /try again|retry/i }),
+    ).toHaveLength(1);
   });
 });

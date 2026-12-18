@@ -7,16 +7,16 @@ import type { ProductOption } from "@/modules/maker/api/products";
 
 interface MissingRecipeNoticeProps {
   /**
-   * The output product the formula is missing for. Given, the notice opens
-   * the catalog's create sheet already pointed at it; without it, it goes
-   * to the catalog and the reader picks the product there.
+   * The product the recipe is missing for. Given, the new recipe page opens
+   * with it already chosen; without it, the reader picks it there.
    */
   product?: ProductOption | null;
   className?: string;
 }
 
 /**
- * "This product has no formula."
+ * "This product has no recipe yet": the cause, and the way out — add one, or
+ * pick another product.
  *
  * The cost preview and the pricing calculator draw the empty-BOM notice here,
  * not a sentence claiming a recipe exists and waits for ingredients, since the
@@ -41,10 +41,19 @@ export function MissingRecipeNotice({
     >
       <BookOpen size={18} className="mt-0.5 shrink-0" />
       <div>
-        <p>{t("detail.noBom")}</p>
+        {product ? (
+          <>
+            <p className="font-semibold">
+              {t("detail.noRecipeTitle", { name: product.name })}
+            </p>
+            <p>{t("detail.noRecipeWayOut")}</p>
+          </>
+        ) : (
+          <p>{t("detail.noBom")}</p>
+        )}
         {canManage && (
           <Link
-            to="/maker"
+            to="/maker/recipes/new"
             state={product ? { createRecipeFor: product } : undefined}
             className="mt-1 inline-block font-semibold underline"
             data-testid="missing-recipe-create-link"

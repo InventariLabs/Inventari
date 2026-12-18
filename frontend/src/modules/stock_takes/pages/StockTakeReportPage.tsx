@@ -9,10 +9,10 @@ import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { StatStrip, StaleRecordNotice } from "@/module-sdk";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { isNotFoundError } from "@/lib/errors";
-import { cn } from "@/lib/utils";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useStockTakeReport } from "../hooks/useStockTakes";
 import StockTakeClosedLocations from "../components/StockTakeClosedLocations";
@@ -194,7 +194,7 @@ export default function StockTakeReportPage() {
     return <LoadingSpinner />;
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !report) {
     return <QueryError error={error} onRetry={refetch} />;
   }
 
@@ -214,43 +214,40 @@ export default function StockTakeReportPage() {
     {
       key: "perfectMatches",
       value: report.perfect_matches,
-      tone: "text-accent-600",
+      tone: "success",
     },
     {
       key: "toleratedDifferences",
       value: report.tolerated_differences,
-      tone: "text-on",
+      tone: "default",
     },
-    { key: "overstock", value: report.overstock, tone: "text-on-info" },
-    { key: "understock", value: report.understock, tone: "text-on-warning" },
-    { key: "notCounted", value: report.not_counted, tone: "text-on-muted" },
+    { key: "overstock", value: report.overstock, tone: "info" },
+    { key: "understock", value: report.understock, tone: "warning" },
+    { key: "notCounted", value: report.not_counted, tone: "muted" },
   ] as const;
 
   return (
     <div className="space-y-6">
+      <StaleRecordNotice error={error} onRetry={refetch} />
       {/* Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {summaryCards.map((card) => (
-          <Card key={card.key} className="p-4 flex flex-col gap-1">
-            <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide">
-              {tDyn(`report.${card.key}`)}
-            </p>
-            <p className={cn("text-2xl font-semibold", card.tone)}>
-              {card.value}
-            </p>
-          </Card>
-        ))}
-        <Card className="p-4 flex flex-col gap-1">
-          <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide">
-            {t("report.duration")}
-          </p>
-          <p className="text-2xl font-semibold text-on">
-            {durationMinutes !== null
-              ? t("report.durationValue", { minutes: durationMinutes })
-              : "—"}
-          </p>
-        </Card>
-      </div>
+      <StatStrip
+        items={[
+          ...summaryCards.map((card) => ({
+            key: card.key,
+            label: tDyn(`report.${card.key}`),
+            value: card.value,
+            tone: card.tone,
+          })),
+          {
+            key: "duration",
+            label: t("report.duration"),
+            value:
+              durationMinutes !== null
+                ? t("report.durationValue", { minutes: durationMinutes })
+                : "—",
+          },
+        ]}
+      />
 
       <StockTakePostingNote report={report} />
 
@@ -297,7 +294,9 @@ export default function StockTakeReportPage() {
               className="p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4"
             >
               <div className="flex-1 min-w-0">
-                <p className="font-medium text-on truncate">{item.item_name}</p>
+                <p className="font-medium text-on break-words">
+                  {item.item_name}
+                </p>
                 {item.shelf_location && (
                   <p className="text-xs text-on-muted">
                     {t("report.location")}: {item.shelf_location}
@@ -342,8 +341,10 @@ export default function StockTakeReportPage() {
                   </p>
                 )}
               </div>
-              <div className="flex items-center gap-3 text-sm shrink-0">
-                <span className="text-on-secondary">
+              {/* A phone takes the figures on two lines, never a number on
+                  one and its unit on the next. */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:shrink-0">
+                <span className="text-on-secondary whitespace-nowrap">
                   {t("item.expected")}:{" "}
                   <strong>
                     {withUnit(
@@ -354,7 +355,7 @@ export default function StockTakeReportPage() {
                     )}
                   </strong>
                 </span>
-                <span className="text-on-secondary">
+                <span className="text-on-secondary whitespace-nowrap">
                   {t("item.counted")}:{" "}
                   <strong>
                     {withUnit(
@@ -382,9 +383,10 @@ export default function StockTakeReportPage() {
                           ? "info"
                           : "warning"
                       }
-                      className="text-[10px]"
+                      className="text-[10px] whitespace-nowrap"
                     >
-                      {item.is_discrepancy === 0 && t("report.withinTolerance")}
+                      {item.is_discrepancy === 0 &&
+                        `${t("report.withinTolerance")} `}
                       {difference > 0 ? "+" : ""}
                       {withUnit(t, difference, unit, item.uom_rounding)}
                     </Badge>

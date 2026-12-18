@@ -5,7 +5,12 @@ Single source of truth for AST safety validation rules shared between
 """
 
 from collections.abc import Collection
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+from app.config import settings
+
+if TYPE_CHECKING:
+    from app.core.modules import BaseModule
 
 TRUSTED_CORE_MODULES = {
     'core',
@@ -41,7 +46,9 @@ REPO_SHIPPED_MODULES = {
     'api_keys',
     'approvals',
     'mcp_server',
+    'order_link',
     'rentals',
+    'sales',
     'warehouse',
     'equipment',
     'example_widgets',
@@ -100,6 +107,31 @@ ALWAYS_ON_MODULES = {
 ALWAYS_ON_SHIPPED_MODULES = frozenset(ALWAYS_ON_MODULES & REPO_SHIPPED_MODULES)
 
 
+def _registered_module(module_name: str) -> 'BaseModule | None':
+    """The registry's entry for *module_name*, or ``None``.
+
+    The registry imports this file, so it is read at call time.
+    """
+    from app.core.module_registry import module_registry
+
+    return module_registry.get(module_name)
+
+
+def is_withheld(module_name: str) -> bool:
+    """Whether *module_name* is a module this instance keeps off.
+
+    A module whose manifest says ``not_released`` is withheld unless the
+    instance sets ``ALLOW_UNRELEASED_MODULES``. A withheld module is hidden
+    from the module list, refused by every path that switches a module on,
+    and off wherever enablement is read, whatever an organization stored.
+    Its data stays where it is.
+    """
+    if settings.ALLOW_UNRELEASED_MODULES:
+        return False
+    registered = _registered_module(module_name)
+    return registered is not None and registered.metadata.not_released
+
+
 def is_always_on(module_name: str) -> bool:
     """Whether *module_name* is effectively always-on.
 
@@ -113,13 +145,11 @@ def is_always_on(module_name: str) -> bool:
     alone. (A shipped name cannot be impersonated by a drop — the
     repository's own directory already stands on that path.)
     """
-    if module_name not in ALWAYS_ON_MODULES:
+    if module_name not in ALWAYS_ON_MODULES or is_withheld(module_name):
         return False
     if module_name in ALWAYS_ON_SHIPPED_MODULES:
         return True
-    from app.core.module_registry import module_registry
-
-    return module_registry.get(module_name) is None
+    return _registered_module(module_name) is None
 
 
 # Virtual toggleable modules: core features exposed in Settings → Modules and
@@ -359,7 +389,15 @@ CORE_EXEMPTIONS: dict[str, list[str]] = {
     # Each entry grants an import the scan would refuse without it — no
     # standing allowance for one a module might make later
     # (tests/unit/test_the_scan_names_what_it_bans.py).
-    'equipment': ['app.models.item'],
+    'equipment': [
+        'app.models.item',
+        # Type-only imports in models.py, under `if TYPE_CHECKING:`, for the
+        # holder and checkout-location relationships. They never execute, and
+        # the import surface check refuses either one outside that block.
+        # Owner: equipment module maintainers.
+        'app.models.partner',
+        'app.models.storage_location',
+    ],
     'approvals': ['app.models.user'],
     # Maker: batched read of the records' view for the recipe catalog (escape
     # hatch in stock_consumption.py — CoreAPI stock.list_quants_async is

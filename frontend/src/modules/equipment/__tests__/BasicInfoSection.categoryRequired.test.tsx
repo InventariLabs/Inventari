@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@/test/utils";
+import { fireEvent, render, screen, waitFor } from "@/test/utils";
 import { serveLocations } from "@/test/serveLocations";
 import { BasicInfoSection } from "../components/BasicInfoSection";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
@@ -111,5 +111,18 @@ describe("BasicInfoSection — every control reports under its own key", () => {
     renderSection({ onShowAddLocation });
     fireEvent.click(screen.getByRole("button", { name: "Add Location" }));
     expect(onShowAddLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks for the shared warehouse places a refused document names", async () => {
+    // An asset on an equipment place cannot be issued by a warehouse
+    // document. The advice is to move it to a warehouse shelf, so the form
+    // must offer the untagged places every module shares, even where no
+    // asset stands yet.
+    const requests = serveLocations([{ id: "loc-1", name: "Main Warehouse" }]);
+    renderSection();
+
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    expect(requests[0].get("module_scope")).toBe("equipment");
+    expect(requests[0].get("include_universal")).toBe("true");
   });
 });

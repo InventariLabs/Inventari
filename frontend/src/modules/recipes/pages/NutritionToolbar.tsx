@@ -1,7 +1,8 @@
 import { Download, Plus, Upload } from "lucide-react";
 import type { Ref } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { ListControlBar } from "@/components/ui/ListControlBar";
+import { cn } from "@/lib/utils";
 
 interface NutritionToolbarProps {
   q: string;
@@ -57,16 +58,20 @@ export function NutritionToolbar({
         <>
           {canWrite && (
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onToggleAdd}
-                className="gap-1"
-              >
+              <Button variant="outline" onClick={onToggleAdd} className="gap-1">
                 <Plus size={16} />
                 {t("recipes:ingredient_defaults.add")}
               </Button>
-              <label className="inline-flex items-center justify-center gap-1 cursor-pointer h-8 px-3 text-xs font-medium rounded-lg border border-border bg-surface-card hover:bg-surface text-on-secondary transition-colors duration-200 select-none">
+              {/* The import door is a file input behind a label, but its box
+                  is the same outline button as the two beside it: a fixed
+                  `h-8` left it 27 px tall beside neighbours of 43 px on a
+                  phone. */}
+              <label
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "inline-flex gap-1 cursor-pointer",
+                )}
+              >
                 <Upload size={15} />
                 {t("recipes:ingredient_defaults.import")}
                 <input
@@ -81,7 +86,6 @@ export function NutritionToolbar({
           )}
           <Button
             variant="outline"
-            size="sm"
             onClick={onExport}
             disabled={!canExport}
             title={exportHint}

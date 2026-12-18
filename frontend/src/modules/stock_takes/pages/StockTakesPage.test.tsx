@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import StockTakesPage from "./StockTakesPage";
 import { useAuthStore } from "@/store/authStore";
 import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -217,6 +218,41 @@ describe("StockTakesPage", () => {
     const place = await screen.findByRole("combobox", { name: /Location/ });
     await waitFor(() => expect(place).toHaveTextContent("Rack"));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("names each count's place by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    server.use(
+      http.get("/api/v1/stock-takes", () =>
+        HttpResponse.json(
+          onePage(
+            ["shelf-1", "shelf-2"].map((location_id) => ({
+              id: `count-${location_id}`,
+              name: `Count ${location_id}`,
+              status: "in_progress",
+              started_at: new Date().toISOString(),
+              location_id,
+              location_name: "Shelf A",
+              items_count: 1,
+              counted_items_count: 0,
+              discrepancies_count: 0,
+            })),
+          ),
+        ),
+      ),
+    );
+    render(
+      <Wrapper>
+        <StockTakesPage />
+      </Wrapper>,
+    );
+
+    expect(
+      await screen.findByText("Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
   });
 
   // when the API omits progress_percent the page must compute it

@@ -125,7 +125,9 @@ stamps the version without validating the payload or encrypting secret values;
 callers using it must ensure their values satisfy the schema and encrypt
 secrets with `core_api.settings.encrypt_secret(module_name, value)` before writing them.
 A `set_bulk_async` write that changes a value leaves an entry in the audit
-journal, as saving the settings screen does.
+journal, as saving the settings screen does. Pass `user=current_user` when a
+signed-in person saves the settings so the entry names them; with no user the
+entry says the system acted.
 
 ### The settings schema version
 
@@ -175,7 +177,8 @@ A blob written before versioning existed has no stamp and reads as `0`.
 `on_upgrade` runs once per installation, but settings are saved once per
 organization — so a shape change needs a pass over every organization's
 copy, each migrated from the version *it* was saved against. That pass is
-`context.migrate_settings`, called from `on_upgrade_async`:
+`context.migrate_settings`, called from `on_upgrade_async`
+(`on_upgrade_async_hook=` in `define_module()` for a declarative module):
 
 ```python
 class MyModule(BaseModule):
@@ -227,6 +230,7 @@ The root schema must be `{"type": "object"}`. Supported keywords:
 | `additionalProperties` | object | `False` (default) refuses unknown keys, `True` lets them through |
 | `enum` | any (when no `type`) | the value must be one of the listed ones |
 | `minimum` / `maximum` | integer, number | inclusive numeric bounds |
+| `nullable` | any typed field | `True` means an empty value (`null`) is valid and is a value of its own, not a missing key; the form lets a number box stay blank |
 | `minLength` / `maxLength` | string | length bounds |
 | `items` | array | schema every element is validated against |
 | `format: "secret"` | string | the module-settings write path encrypts the value; reads mask it |
@@ -280,6 +284,18 @@ class MyModule(BaseModule):
 **Available system events** (the `SystemEvent` members, imported from `app.core.module_sdk`): `ITEM_CREATED`, `ITEM_UPDATED`, `ITEM_DELETED`, `ITEM_MOVED`, `ITEM_USED`, `ITEM_DISPOSED`, `ITEM_TRANSFERRED`, `ITEM_DEACTIVATED`, `ITEM_STATUS_CHANGED`, `CATEGORY_CREATED`, `CATEGORY_UPDATED`, `CATEGORY_DELETED`, `STORAGE_CREATED`, `STORAGE_UPDATED`, `STORAGE_DELETED`, `ORGANIZATION_CREATED`, `ORGANIZATION_UPDATED`, `USER_REGISTERED`, `USER_JOINED_ORG`, `USER_LEFT_ORG`, `MODULE_ENABLED`, `MODULE_DISABLED`, `LABEL_SCANNED`, `LABEL_ASSIGNED`, `LABEL_BATCH_GENERATED`, `LABEL_BATCH_EXPORTED`, `PARTNER_ACTIVATED`, `PARTNER_DEACTIVATED`.
 
 Module-owned events are **not** in that enum. For example, `equipment.checkout` and `equipment.checkin` live in `app.modules.equipment.events`, `document.*` in `app.modules.warehouse.events`, and `purchase_order.*` and `receipt.created_from_po` in `app.modules.purchase_orders.events`; each module registers its payload contract in its `on_startup` (`core_api.events.register_payload`). A subscriber names another module's event by its string and never imports that module's enum.
+
+**An event becomes a webhook event with its description.** `register_payload(name, Payload, description_key)` takes the key of a sentence in the module's own backend catalog (`i18n/<lang>.json`), saying what the event is:
+
+```python
+core_api.events.register_payload(
+    "rental.reservation_created", ReservationCreated, "event.rental.reservation_created"
+)
+```
+
+The webhook catalog and its form read that sentence in the reader's language (ship it in every language the module has), and mark the event unavailable in an organization where the registering module is off, so an endpoint listening only to it shows as silent. An event registered without a description still shows its name and can still be subscribed to. Register inside `on_startup`: the module that registers is the event's source module.
+
+**An API key carries a module's permissions.** The permissions a module declares in its `manifest.json` are what an API key can be given: a key holding `<module>:read` reads through the module's routes the way a session with that permission does, with no change to the module. A route that asks for more than the module's own permissions (an administrator role, a core permission) refuses a key that holds only those.
 
 ---
 

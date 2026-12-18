@@ -38,6 +38,29 @@ describe("scanSubjectKind", () => {
     ).toBe("storage");
   });
 
+  it("separates an archived location from an archived product", () => {
+    expect(
+      scanSubjectKind({
+        ...base,
+        status: "archived",
+        action: "show_archived_info",
+        location: {
+          id: "hala",
+          name: "Hala B",
+          icon: "📦",
+          archived: true,
+        },
+      }),
+    ).toBe("archivedLocation");
+    expect(
+      scanSubjectKind({
+        ...base,
+        status: "archived",
+        action: "show_archived_info",
+      }),
+    ).toBe("archived");
+  });
+
   it("separates a blank label from a known product", () => {
     expect(
       scanSubjectKind({
@@ -124,6 +147,28 @@ describe("scanSubject", () => {
     );
     expect(subject.name).toBe("Flour");
     expect(subject.target).toBe("/scan?code=5901234123457");
+  });
+
+  it("names an archived location by its name, not its sticker code", () => {
+    const subject = scanSubject(
+      {
+        ...base,
+        status: "archived",
+        action: "show_archived_info",
+        location: {
+          id: "hala",
+          name: "Hala B",
+          icon: "📦",
+          archived: true,
+        },
+      },
+      "LOC-KIG9",
+    );
+    expect(subject).toEqual({
+      kind: "archivedLocation",
+      name: "Hala B",
+      target: "/inventory/locations/hala",
+    });
   });
 
   it("escapes a code that would otherwise break the query string", () => {

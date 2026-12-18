@@ -4,6 +4,7 @@ import { Check, Plus, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { Badge } from "./Badge";
 import { DynamicIcon } from "./DynamicIcon";
 import { Sheet, type SheetZTier } from "./Sheet";
@@ -42,7 +43,19 @@ export interface SearchableComboboxProps {
    * way out — a link to the setting that is hiding the options.
    */
   emptyMessage?: React.ReactNode;
+  /**
+   * A sentence under the options, for when the list is a partial answer —
+   * e.g. the places it matched but does not offer, and why. Shown only
+   * beside rows: an empty list already has `emptyMessage` to explain it.
+   */
+  listNote?: React.ReactNode;
   createLabel?: string;
+  /**
+   * Offer the create door at the end of the list even before anything is
+   * typed. Off by default: in a register long enough to search, the door
+   * belongs under the answer the reader has narrowed to.
+   */
+  alwaysOfferCreate?: boolean;
   /**
    * The options are still on their way. An empty list is then not an answer:
    * the panel says it is loading, and offers no "create new" door — the one
@@ -58,6 +71,14 @@ export interface SearchableComboboxProps {
    */
   trigger?: React.ReactElement;
   onClose?: () => void;
+  /**
+   * Where the focus goes once a pick has closed the panel, in place of the
+   * trigger. A caller whose next field follows the choice — an order line
+   * sending it to the quantity — names it here: the panel is gone when this
+   * runs, and the trigger's hand-back is skipped, so the caller's move and
+   * the panel's cannot race. Absent, the trigger takes the focus.
+   */
+  onAfterSelect?: () => void;
   onCreateNew?: (query: string) => void;
   /**
    * Hands the typed query to the caller, who looks it up on the server. The
@@ -109,6 +130,8 @@ export interface SearchableComboboxProps {
   layer?: SheetZTier;
   /** The trigger cannot be opened — a field the reader may not change. */
   disabled?: boolean;
+  /** Takes the focus as it mounts: the first field of a sheet. */
+  focusOnMount?: boolean;
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
 }
@@ -153,6 +176,7 @@ interface ComboboxPanelProps {
   visibleOptions: ComboboxOption[];
   value: string;
   emptyMessage?: React.ReactNode;
+  listNote?: React.ReactNode;
   clearable?: boolean;
   clearLabel?: string;
   handleSelect: (id: string) => void;
@@ -164,6 +188,7 @@ interface ComboboxPanelProps {
   setOpen: (next: boolean) => void;
   onCreateNew?: (query: string) => void;
   createLabel?: string;
+  alwaysOfferCreate?: boolean;
   loading?: boolean;
 }
 
@@ -184,6 +209,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   visibleOptions,
   value,
   emptyMessage,
+  listNote,
   clearable,
   clearLabel,
   handleSelect,
@@ -191,10 +217,31 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   setOpen,
   onCreateNew,
   createLabel,
+  alwaysOfferCreate,
   loading,
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
+  // A scan ends with Enter before the server's answer is back. The rows on
+  // screen are not the answer to this query yet, so the pick waits: the query
+  // is remembered and the first row of its answer is taken when it lands. A
+  // query typed past it drops the pending pick.
+  const pendingPick = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (loading || pendingPick.current === null) return;
+    if (pendingPick.current !== searchQuery) {
+      pendingPick.current = null;
+      return;
+    }
+    pendingPick.current = null;
+    if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
+  }, [loading, searchQuery, visibleOptions, handleSelect]);
+  // One column of names: a row without an icon keeps the icon's room beside
+  // rows that have one, and beside the "none of these" row, which always does.
+  // The branch's rule — some rows carry an icon, so the rest keep its room —
+  // is the `some` half of this; the clear row widens it.
+  const iconColumn =
+    (clearable && Boolean(value)) || visibleOptions.some((o) => o.icon);
   return (
     <>
       <div className="flex items-center justify-between p-3 border-b border-border shrink-0">
@@ -226,11 +273,17 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
               // The sheet renders inside the form it belongs to, so a bare
               // Enter here would submit that form with the field still
               // unanswered. Enter takes the first match instead — what the
-              // phone keyboard's "Go" key is asking for anyway.
+              // phone keyboard's "Go" key is asking for anyway. While the
+              // answer is still on its way it is remembered and taken when
+              // it arrives: a scanner ends the code with Enter before the
+              // search has answered.
               if (e.key !== "Enter") return;
               e.preventDefault();
-              if (!loading && visibleOptions.length > 0)
-                handleSelect(visibleOptions[0].id);
+              if (loading) {
+                pendingPick.current = searchQuery;
+                return;
+              }
+              if (visibleOptions.length > 0) handleSelect(visibleOptions[0].id);
             }}
             placeholder={searchPlaceholder}
             className="w-full h-11 md:h-10 pl-9 pr-9 bg-surface border border-border rounded-lg outline-none focus:border-primary-500 focus:bg-surface-card transition-all text-sm"
@@ -248,6 +301,12 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           )}
         </div>
       </div>
+
+      {visibleOptions.length > 0 && listNote && (
+        <p className="px-3 py-2 text-xs text-on-muted border-b border-border">
+          {listNote}
+        </p>
+      )}
 
       <div className="flex-1 min-h-0 overflow-y-auto p-1">
         <ClearOption
@@ -284,6 +343,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                       : "hover:bg-surface-raised text-on-secondary",
                   )}
                 >
+                  {iconColumn && !option.icon && (
+                    <span aria-hidden="true" className="w-8 shrink-0" />
+                  )}
                   {option.icon && (
                     <div
                       className={cn(
@@ -301,11 +363,11 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                     </div>
                   )}
                   <span className="flex-1 min-w-0">
-                    <span className="block font-medium text-sm truncate">
+                    <span className="row-name block font-medium text-sm">
                       {option.name}
                     </span>
                     {option.path && (
-                      <span className="block text-xs text-on-muted truncate">
+                      <span className="row-name block text-xs text-on-muted">
                         {option.path}
                       </span>
                     )}
@@ -336,7 +398,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
         {onCreateNew &&
           createLabel &&
           !loading &&
-          (searchQuery.trim() || visibleOptions.length === 0) && (
+          (alwaysOfferCreate ||
+            searchQuery.trim() ||
+            visibleOptions.length === 0) && (
             <button
               type="button"
               onClick={() => {
@@ -363,13 +427,15 @@ function useComboboxText(given: {
   searchPlaceholder?: string;
   emptyMessage?: React.ReactNode;
   title?: string;
+  label?: string;
 }) {
   const { t } = useTranslation("common");
   return {
     placeholderText: given.placeholder ?? t("actions.select"),
     searchPlaceholderText: given.searchPlaceholder ?? t("actions.search"),
     emptyText: given.emptyMessage ?? t("noResults"),
-    titleText: given.title ?? t("actions.select"),
+    // The open list says which field it answers: "Select…" alone does not.
+    titleText: given.title ?? given.label ?? t("actions.select"),
   };
 }
 
@@ -380,11 +446,14 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   placeholder,
   searchPlaceholder,
   emptyMessage,
+  listNote,
   createLabel,
+  alwaysOfferCreate,
   loading,
   title,
   trigger,
   onClose,
+  onAfterSelect,
   onCreateNew,
   onSearchChange,
   error,
@@ -397,6 +466,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   labelClassName,
   wrapperClassName,
   disabled,
+  focusOnMount,
   "aria-label": ariaLabel,
 }) => {
   // Below `sm:` the panel is a bottom sheet, not a popover (UI_GUIDELINES
@@ -405,7 +475,13 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // parameter is English in every language, and a caller that wants its own
   // wording still passes one.
   const { placeholderText, searchPlaceholderText, emptyText, titleText } =
-    useComboboxText({ placeholder, searchPlaceholder, emptyMessage, title });
+    useComboboxText({
+      placeholder,
+      searchPlaceholder,
+      emptyMessage,
+      title,
+      label,
+    });
 
   const isDesktop = useMediaQuery("(min-width: 640px)");
   const [open, setOpen] = React.useState(false);
@@ -413,8 +489,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   // closed through "create new" and the layer that door opens has taken
   // focus into its name field, the hand-back took it away again. A door
   // that opens nothing focusable (a handler that only sets a value) leaves
-  // focus nowhere, so the trigger gets it back then.
+  // focus nowhere, so the trigger gets it back then. A pick whose caller
+  // moves the focus itself is the same case: the hand-back would come after
+  // the caller's move and take it away.
   const keepFocusOnClose = React.useRef(false);
+  const afterSelect = React.useRef<(() => void) | null>(null);
   const [searchQuery, setQuery] = React.useState("");
   const setSearchQuery = (next: string) => {
     setQuery(next);
@@ -438,11 +517,33 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     : NO_OPTIONS;
 
   const handleSelect = (id: string) => {
+    if (onAfterSelect) {
+      afterSelect.current = onAfterSelect;
+      // The caller places the focus when the panel is gone; the hand-back to
+      // the trigger would land after that and take it away.
+      keepFocusOnClose.current = true;
+    }
     onChange(id);
     setOpen(false);
     setSearchQuery("");
     if (onClose) onClose();
   };
+
+  // A close is done before this runs — the phone's sheet has already handed
+  // the focus back to its trigger, which is why the caller's move comes
+  // after it. On a wide screen the popover's own hand-back is a task of its
+  // own; `keepFocusOnClose` stops it from undoing this move.
+  React.useEffect(() => {
+    if (open) {
+      // A hand-back belongs to one close; the next close decides again.
+      keepFocusOnClose.current = false;
+      return;
+    }
+    const move = afterSelect.current;
+    if (!move) return;
+    afterSelect.current = null;
+    move();
+  }, [open]);
 
   const handleCreateNew = onCreateNew
     ? (query: string) => {
@@ -470,8 +571,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     }
   };
 
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  useFocusOnMount(triggerRef, focusOnMount);
   const defaultTrigger = (
     <button
+      ref={triggerRef}
       type="button"
       // A button that opens a list of values to pick one from: what Radix
       // makes the trigger of `Select`. It is also the role that carries
@@ -481,6 +585,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       id={triggerId}
       onClick={() => setOpen(true)}
       disabled={disabled}
+      // The trigger shortens a name that does not fit; the title carries the
+      // whole of it, as the list rows do.
+      title={selectedOption?.name}
       aria-label={ariaLabel}
       aria-invalid={error ? true : undefined}
       aria-required={required || undefined}
@@ -499,7 +606,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         // Filled is not a state: having a value never recolors the border or
         // the weight — only error and focus do — so the trigger reads the
         // same as the Input beside it (§2.10).
-        "w-full h-11 md:h-10 px-3 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
+        //
+        // A minimum height, not a height: the name of the chosen record
+        // wraps so a phone can read which place the field holds, and the
+        // trigger grows by a line instead of clipping it.
+        "w-full min-h-11 md:min-h-10 px-3 py-1.5 bg-surface-card border rounded-lg transition-all outline-none text-sm text-left flex items-center justify-between gap-3",
         // The other half of that sentence: `outline-none` alone left the
         // trigger with no focus indicator at all, and once `filled` stopped
         // tinting the border there was nothing left to see. Same ring as
@@ -523,10 +634,10 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
               />
             </div>
           )}
-          <span className="min-w-0">
-            <span className="block truncate">{selectedOption.name}</span>
+          <span className="flex-1 min-w-0">
+            <span className="row-name block">{selectedOption.name}</span>
             {selectedOption.path && (
-              <span className="block truncate text-xs text-on-muted">
+              <span className="row-name block text-xs text-on-muted">
                 {selectedOption.path}
               </span>
             )}
@@ -582,6 +693,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       visibleOptions={visibleOptions}
       value={value}
       emptyMessage={emptyText}
+      listNote={listNote}
       clearable={clearable}
       clearLabel={clearLabel}
       handleSelect={handleSelect}
@@ -589,19 +701,20 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       setOpen={setOpen}
       onCreateNew={handleCreateNew}
       createLabel={createLabel}
+      alwaysOfferCreate={alwaysOfferCreate}
       loading={loading}
     />
   );
 
   const field = (control: React.ReactNode) => (
-    <div className={cn("w-full space-y-1.5", wrapperClassName)}>
+    <div className={cn("w-full min-w-0 space-y-1.5", wrapperClassName)}>
       {label && (
         <label
           htmlFor={triggerId}
           className={cn(
             // Same label geometry as Input: block, uppercase, 6px stack
             // owned by this wrapper (UI_GUIDELINES §2.10).
-            "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+            "block text-xs font-medium uppercase text-on-secondary tracking-wide",
             labelClassName,
           )}
         >
@@ -614,7 +727,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         <p
           id={errorId}
           role="alert"
-          className="text-xs text-red-600 font-medium ml-1"
+          className="text-xs text-red-600 font-medium"
         >
           {error}
         </p>

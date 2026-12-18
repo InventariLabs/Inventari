@@ -1,6 +1,6 @@
 """Equipment model (template) listing and CRUD."""
 
-from typing import Any
+from collections.abc import Mapping
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,7 +20,7 @@ from .schemas import EquipmentModelSchema
 _CATEGORY_KEY = 'category_id'
 
 
-def _category_of(meta: dict[str, Any] | None) -> UUID | None:
+def _category_of(meta: Mapping[str, object] | None) -> UUID | None:
     """The category a model's equipment metadata names, if it names one."""
     raw = (meta or {}).get(_CATEGORY_KEY)
     if not raw:
@@ -32,8 +32,8 @@ def _category_of(meta: dict[str, Any] | None) -> UUID | None:
 
 
 def _with_category(
-    equipment_meta: dict[str, Any] | None, category_id: UUID | None
-) -> dict[str, Any]:
+    equipment_meta: Mapping[str, object] | None, category_id: UUID | None
+) -> dict[str, object]:
     """The module's metadata with the category written into it."""
     meta = dict(equipment_meta or {})
     if category_id is None:
@@ -94,7 +94,7 @@ async def create_equipment_model(
     description: str | None = None,
     image_url: str | None = None,
     category_id: UUID | None = None,
-    equipment_meta: dict[str, Any] | None = None,
+    equipment_meta: dict[str, object] | None = None,
     *,
     user_id: UUID,
 ) -> EquipmentModelSchema:
@@ -137,7 +137,7 @@ async def update_equipment_model(
     description: str | None = None,
     image_url: str | None = None,
     category_id: UUID | None = None,
-    equipment_meta: dict[str, Any] | None = None,
+    equipment_meta: dict[str, object] | None = None,
     *,
     user_id: UUID,
 ) -> EquipmentModelSchema:

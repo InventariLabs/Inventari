@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { categoriesApi } from "@/lib/api/categories";
 import type { CategoryDTO } from "@/types";
@@ -170,6 +171,7 @@ export function useHiddenCategoryCount(
 }
 
 export function useCreateCategory() {
+  const { t } = useTranslation("categories");
   return useAppMutation(
     (data: Partial<CategoryDTO>) => categoriesApi.create(data),
     (qc) => {
@@ -178,7 +180,7 @@ export function useCreateCategory() {
     // surface duplicate/validation errors instead of failing silently.
     // extractApiError returns the server message (e.g. duplicate name) when
     // present; this fallback only shows if extraction fails.
-    { errorFallback: "Failed to create category" },
+    { errorFallback: t("messages.createError") },
   );
 }
 

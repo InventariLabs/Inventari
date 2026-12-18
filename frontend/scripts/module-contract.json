@@ -903,6 +903,17 @@
                       "optional": false,
                       "type": "string"
                     },
+                    "matchPaths": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "undefined",
+                          {
+                            "array": "string"
+                          }
+                        ]
+                      }
+                    },
                     "mobileBar": {
                       "optional": true,
                       "type": {
@@ -1260,6 +1271,9 @@
                       "literal": "approval_status_badge"
                     },
                     {
+                      "literal": "asset_detail_extra"
+                    },
+                    {
                       "literal": "dashboard_activity_aside"
                     },
                     {
@@ -1297,6 +1311,12 @@
                     },
                     {
                       "literal": "items_page_header_extra"
+                    },
+                    {
+                      "literal": "maker_batch_extra"
+                    },
+                    {
+                      "literal": "maker_recipe_extra"
                     },
                     {
                       "literal": "partner_goods_extra"
@@ -1751,6 +1771,9 @@
               "literal": "approval_status_badge"
             },
             {
+              "literal": "asset_detail_extra"
+            },
+            {
               "literal": "dashboard_activity_aside"
             },
             {
@@ -1788,6 +1811,12 @@
             },
             {
               "literal": "items_page_header_extra"
+            },
+            {
+              "literal": "maker_batch_extra"
+            },
+            {
+              "literal": "maker_recipe_extra"
             },
             {
               "literal": "partner_goods_extra"
@@ -2698,6 +2727,18 @@
           }
         }
       },
+      "asset_detail_extra": {
+        "obj": {
+          "itemId": {
+            "optional": false,
+            "type": "string"
+          },
+          "itemName": {
+            "optional": false,
+            "type": "string"
+          }
+        }
+      },
       "dashboard_activity_aside": {
         "args": [
           "string",
@@ -3445,6 +3486,26 @@
         ],
         "ext": "Record"
       },
+      "maker_batch_extra": {
+        "obj": {
+          "order": {
+            "optional": false,
+            "type": {
+              "schema": "ProductionOrderRead"
+            }
+          }
+        }
+      },
+      "maker_recipe_extra": {
+        "obj": {
+          "recipe": {
+            "optional": false,
+            "type": {
+              "schema": "RecipeRead"
+            }
+          }
+        }
+      },
       "partner_goods_extra": {
         "obj": {
           "partnerId": {
@@ -3704,6 +3765,16 @@
                     "name": {
                       "optional": false,
                       "type": "string"
+                    },
+                    "opened_shelf_life_days": {
+                      "optional": true,
+                      "type": {
+                        "union": [
+                          "null",
+                          "number",
+                          "undefined"
+                        ]
+                      }
                     },
                     "sku": {
                       "optional": true,

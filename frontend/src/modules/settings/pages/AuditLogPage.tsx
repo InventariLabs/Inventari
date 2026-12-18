@@ -55,6 +55,7 @@ import {
   AuditLogEntryCard,
   AuditTarget,
   apiKeyActor,
+  reasonTextOf,
   removedCollectionNames,
   targetTypeLabel,
 } from "@/modules/settings/components/AuditLogEntry";
@@ -62,42 +63,6 @@ import { useModuleSettingTitles } from "@/modules/settings/hooks/useModuleSettin
 import type { AuditActorFilter } from "@/lib/api/auditLog";
 
 const PAGE_SIZE = 100;
-
-/**
- * The actions the log records, in the order a record meets them.
- *
- * The subtitle names them with the same labels the Action column puts on its
- * badges, and never the raw enum (`CREATE / UPDATE / SOFT_DELETE / PURGE`),
- * which no language translates and which names nothing the reader can find in
- * the table.
- */
-const LOGGED_ACTIONS = [
-  "CREATE",
-  "UPDATE",
-  "QUANTITY_CHANGE",
-  "MOVE",
-  "USE",
-  "DISPOSE",
-  "RESTORE",
-  "SOFT_DELETE",
-  "PURGE",
-  "HARD_DELETE",
-];
-
-type ActionVariant = NonNullable<BadgeProps["variant"]>;
-
-const ACTION_VARIANT: Record<string, ActionVariant> = {
-  CREATE: "success",
-  UPDATE: "secondary",
-  QUANTITY_CHANGE: "secondary",
-  MOVE: "secondary",
-  USE: "secondary",
-  DISPOSE: "warning",
-  RESTORE: "success",
-  SOFT_DELETE: "warning",
-  PURGE: "danger",
-  HARD_DELETE: "danger",
-};
 
 /**
  * An act can have a word of its own for one kind of record. The log files a
@@ -125,27 +90,89 @@ const TARGET_ACTION_LABELS: Record<
 };
 
 /**
- * Every word the Action column can show: the stock verbs, then the words a
- * record kind has of its own, so the subtitle lists what the log contains.
+ * The act a rental booking journal row carries, in the words its own screen
+ * uses. The row's audit action is UPDATE; the snapshot's `action` is what
+ * says whether it was a hand-out, a return, an extension or a cancellation.
  */
-function loggedActionLabels(t: (key: string) => string): string[] {
-  const own = Object.values(TARGET_ACTION_LABELS).flatMap((byAction) =>
-    Object.values(byAction).map((label) => label(t)),
-  );
-  return [
-    ...new Set([
-      ...LOGGED_ACTIONS.map((action) => actionLabel(action, t)),
-      ...own,
-      t("settings.audit.profileDefault"),
-    ]),
-  ];
-}
+const RENTAL_ACTION_LABELS: Record<string, string> = {
+  PICKUP: "settings.audit.rentalActions.PICKUP",
+  RETURN: "settings.audit.rentalActions.RETURN",
+  EXTEND: "settings.audit.rentalActions.EXTEND",
+  CANCEL: "settings.audit.rentalActions.CANCEL",
+};
+
+/**
+ * What a sales order or price list row's `act` says happened, in the words
+ * its own screen uses. The row's audit action is CREATE or UPDATE; the act
+ * is the verb the person performed — "Close", "Payment", "Add price".
+ */
+const SALES_ACTION_LABELS: Record<string, string> = {
+  create: "settings.audit.salesActions.create",
+  edit: "settings.audit.salesActions.edit",
+  confirm: "settings.audit.salesActions.confirm",
+  reserve: "settings.audit.salesActions.reserve",
+  return: "settings.audit.salesActions.return",
+  add_line: "settings.audit.salesActions.add_line",
+  edit_line: "settings.audit.salesActions.edit_line",
+  remove_line: "settings.audit.salesActions.remove_line",
+  payment: "settings.audit.salesActions.payment",
+  send: "settings.audit.salesActions.send",
+  cancel: "settings.audit.salesActions.cancel",
+  close: "settings.audit.salesActions.close",
+  refuse: "settings.audit.salesActions.refuse",
+  promise: "settings.audit.salesActions.promise",
+  invoice_outcome: "settings.audit.salesActions.invoice_outcome",
+  invoice_reopen: "settings.audit.salesActions.invoice_reopen",
+  add_row: "settings.audit.salesActions.add_row",
+  remove_row: "settings.audit.salesActions.remove_row",
+};
+
+/**
+ * What an order link row's `act` says happened, in the words its owner's
+ * screen uses. The row's audit action is CREATE or UPDATE; the act is the
+ * event the link recorded — issued, replaced, sent, switched off, or an
+ * order the customer sent or withdrew through it.
+ */
+const ORDER_LINK_ACTION_LABELS: Record<string, string> = {
+  issued: "settings.audit.orderLinkActions.issued",
+  replaced: "settings.audit.orderLinkActions.replaced",
+  switched_off: "settings.audit.orderLinkActions.switched_off",
+  sent: "settings.audit.orderLinkActions.sent",
+  order_received: "settings.audit.orderLinkActions.order_received",
+  order_withdrawn: "settings.audit.orderLinkActions.order_withdrawn",
+};
+
+type ActionVariant = NonNullable<BadgeProps["variant"]>;
+
+const ACTION_VARIANT: Record<string, ActionVariant> = {
+  CREATE: "success",
+  UPDATE: "secondary",
+  QUANTITY_CHANGE: "secondary",
+  MOVE: "secondary",
+  USE: "secondary",
+  DISPOSE: "warning",
+  RESTORE: "success",
+  SOFT_DELETE: "warning",
+  PURGE: "danger",
+  HARD_DELETE: "danger",
+};
 
 function actionLabel(
   action: string,
   t: (key: string) => string,
   row?: Pick<AuditLogEntry, "target_type" | "snapshot">,
 ): string {
+  if (row?.target_type === "rental_booking") {
+    const verb = row.snapshot?.action;
+    if (typeof verb === "string" && RENTAL_ACTION_LABELS[verb]) {
+      return t(RENTAL_ACTION_LABELS[verb]);
+    }
+  }
+  const act = row?.snapshot?.act;
+  if (typeof act === "string") {
+    const labelKey = SALES_ACTION_LABELS[act] ?? ORDER_LINK_ACTION_LABELS[act];
+    if (labelKey) return t(labelKey);
+  }
   const own = row && TARGET_ACTION_LABELS[row.target_type]?.[action];
   if (own) return own(t);
   // A profile writes its module settings when it is applied (onboarding, a
@@ -195,6 +222,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     "target_id",
     "target_label",
     "reason",
+    "reason_text",
     "snapshot",
     "removed_collections",
   ];
@@ -211,6 +239,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     r.target_id,
     pickName(r),
     r.reason ?? "",
+    reasonTextOf(r) ?? "",
     r.snapshot ? JSON.stringify(r.snapshot) : "",
     removedCollectionNames(r).join("; "),
   ]);
@@ -257,9 +286,7 @@ export default function AuditLogPage() {
   useEffect(() => {
     setHeader({
       title: t("settings.audit.title"),
-      subtitle: t("settings.audit.subtitle", {
-        actions: loggedActionLabels(t).join(" · "),
-      }),
+      subtitle: t("settings.audit.subtitle"),
     });
   }, [setHeader, t]);
 
@@ -333,11 +360,12 @@ export default function AuditLogPage() {
    *
    * Anything else is an id this page has no name for, and it says so.
    */
-  // The catalogue is read only when a key's row is on the page: a reader who
-  // cannot issue keys would otherwise meet a refused request for a screen
-  // that has no key on it.
-  const showsApiKey = rows.some((row) => row.target_type === "api_key");
-  const permissionLabel = useListedPermissionLabel(showsApiKey);
+  // A key's row and a role's row both list permissions; the catalogue that
+  // names them is read only when such a row is on the page.
+  const showsPermissions = rows.some(
+    (row) => row.target_type === "api_key" || row.target_type === "role",
+  );
+  const permissionLabel = useListedPermissionLabel(showsPermissions);
   const resolveId = useMemo(() => {
     const namesByKind = new Map<string, Map<string, string>>();
     for (const row of rows) {
@@ -479,7 +507,7 @@ export default function AuditLogPage() {
             </Button>
             <Button
               variant="outline"
-              className="flex-1 sm:flex-none"
+              className="flex-1 whitespace-nowrap sm:flex-none"
               onClick={onExport}
               disabled={rows.length === 0}
               leftIcon={<Download size={16} />}

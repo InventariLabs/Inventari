@@ -6,9 +6,11 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.module_sdk import is_open_remainder
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._order_side import order_side_async
 from .models import DocumentLine
 from .schemas import DocumentLineCreate
 
@@ -50,6 +52,21 @@ async def build_document_line(
     org_id: UUID | None = None,
     document_type: str | None = None,
 ) -> DocumentLine:
+    # ``source_po_line_id`` is an id from the request body: the scoped
+    # session filters the tables it selects, not the foreign keys a line
+    # stores. Every document line is built here, so the order line is asked
+    # whose it is at this door — an unknown id and another organization's
+    # answer one refusal, and the caller learns nothing about the latter.
+    if (
+        db is not None
+        and org_id is not None
+        and line_data.source_po_line_id is not None
+    ):
+        orders = await order_side_async(db, org_id)
+        if orders is not None:
+            await orders.ensure_lines_visible_async(
+                db, org_id, [line_data.source_po_line_id]
+            )
     product_snapshot = None
     if db is not None:
         product_snapshot = await _build_product_snapshot(db, line_data, org_id=org_id)
@@ -57,20 +74,26 @@ async def build_document_line(
     if uom_id is None and product_snapshot is not None:
         snapshot_uom_id = product_snapshot.get('uom_id')
         uom_id = UUID(snapshot_uom_id) if snapshot_uom_id else None
+    item = None
     item_name = None
+    # A line that names a record on a shelf takes that record's unit when
+    # nothing else named one. Otherwise the quantity travels alone all the
+    # way to the picker's row, where "3" says nothing — three pieces,
+    # three packs and three kilograms are three different picks. Stock
+    # standing outside the catalogue has no other source for the unit.
+    # The same record names the line when the caller sent no name, so a
+    # draft written through the API reads as the item on every screen.
+    # The record also answers whether a fraction below one is an opened
+    # package's remainder — stock the whole-number rule cannot refuse — so a
+    # fractional line is read even when it names its own unit and name.
+    needs_the_items_unit = uom_id is None or not line_data.name
+    may_be_a_remainder = line_data.expected_quantity < Decimal('1')
     if (
         db is not None
         and org_id
         and line_data.item_id
-        and (uom_id is None or not line_data.name)
+        and (needs_the_items_unit or may_be_a_remainder)
     ):
-        # A line that names a record on a shelf takes that record's unit when
-        # nothing else named one. Otherwise the quantity travels alone all the
-        # way to the picker's row, where "3" says nothing — three pieces,
-        # three packs and three kilograms are three different picks. Stock
-        # standing outside the catalogue has no other source for the unit.
-        # The same record names the line when the caller sent no name, so a
-        # draft written through the API reads as the item on every screen.
         item = await core_api.items.get_async(db, org_id, line_data.item_id)
         if item is not None:
             item_name = item.name
@@ -78,7 +101,13 @@ async def build_document_line(
                 uom_id = item.uom_id
     if db is not None and uom_id is not None and org_id is not None:
         await core_api.uoms.validate_quantity_precision_async(
-            db, uom_id, line_data.expected_quantity, org_id
+            db,
+            uom_id,
+            line_data.expected_quantity,
+            org_id,
+            allow_open_remainder=(
+                item is not None and is_open_remainder(item.quantity)
+            ),
         )
     # when a product template is linked and resolved, the line name
     # is the template's authoritative name — never a stale search query. Free-text

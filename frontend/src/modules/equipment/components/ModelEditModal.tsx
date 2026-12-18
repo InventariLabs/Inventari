@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { SheetActions } from "@/components/ui/Sheet";
+import { useEffect, useId, useMemo, useState } from "react";
+import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useTranslation } from "react-i18next";
 import { Package, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import {
   DialogDescription,
 } from "@/components/ui/Dialog";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
 import type { CategoryDTO } from "@/types";
@@ -71,6 +72,7 @@ export default function ModelEditModal({
 }: ModelEditModalProps) {
   const { t } = useTranslation(["equipment", "common"]);
   const isEdit = Boolean(model);
+  const formId = useId();
 
   const {
     data: allCategories = [],
@@ -117,6 +119,33 @@ export default function ModelEditModal({
     );
   }, [isOpen, model]);
 
+  // What the fields hold when the dialog opens — the record, or nothing. An
+  // edit starts filled in, so "dirty" means changed from this, not non-empty.
+  const opening = useMemo(() => {
+    const saved = (model?.equipment_meta ?? {}) as Record<string, unknown>;
+    return {
+      name: model?.name ?? "",
+      brand: model?.brand ?? "",
+      description: model?.description ?? "",
+      categoryId: model?.category_id ?? "",
+      meta: model
+        ? {
+            model: String(saved.model ?? ""),
+            group_tag: String(saved.group_tag ?? ""),
+          }
+        : EMPTY_META,
+    };
+  }, [model]);
+  const discard = useDiscardGuard(
+    isOpen &&
+      JSON.stringify({ name, brand, description, categoryId, meta }) !==
+        JSON.stringify(opening),
+    onClose,
+    isEdit
+      ? t("models.edit", "Edit Model")
+      : t("models.create", "Create Model"),
+  );
+
   if (!isOpen) return null;
 
   const setMetaField = (key: string, value: string) => {
@@ -145,9 +174,12 @@ export default function ModelEditModal({
   // the modal participates in the focus-trap + z-index token system used
   // by the rest of the module.
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => !open && discard.requestClose()}
+    >
       <DialogContent className="w-full max-w-lg mx-0 sm:mx-4 gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden">
-        <DialogHeader className="p-4 border-b border-border shrink-0">
+        <DialogHeader className="p-5 border-b border-border shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <div className="p-2 rounded-lg bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-500">
               <Package size={18} />
@@ -167,8 +199,9 @@ export default function ModelEditModal({
         </DialogHeader>
 
         <form
+          id={formId}
           onSubmit={handleSubmit}
-          className="p-4 space-y-4 min-h-0 flex-1 overflow-y-auto"
+          className="p-5 space-y-4 min-h-0 flex-1 overflow-y-auto"
         >
           <div>
             <Input
@@ -230,7 +263,7 @@ export default function ModelEditModal({
             {t("models.metadataSection", "Equipment Metadata")}
           </p>
 
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="field-row grid grid-cols-2 gap-3">
             <div>
               <Input
                 label={t("models.model", "Model number")}
@@ -248,17 +281,23 @@ export default function ModelEditModal({
           </div>
 
           <p className="text-xs text-on-muted">{t("models.perUnitHint")}</p>
+        </form>
 
-          <SheetActions className="pt-2">
+        <SheetFooter>
+          <SheetActions>
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={discard.requestClose}
               disabled={isSubmitting}
             >
               {t("common:form.cancel", "Cancel")}
             </Button>
-            <Button type="submit" disabled={!name.trim() || isSubmitting}>
+            <Button
+              type="submit"
+              form={formId}
+              disabled={!name.trim() || isSubmitting}
+            >
               {isSubmitting ? (
                 <Loader2 size={16} className="animate-spin mr-2" />
               ) : null}
@@ -267,7 +306,8 @@ export default function ModelEditModal({
                 : t("models.create", "Create")}
             </Button>
           </SheetActions>
-        </form>
+        </SheetFooter>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

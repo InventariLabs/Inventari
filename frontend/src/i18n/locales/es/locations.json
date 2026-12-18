@@ -11,11 +11,15 @@
     "description": "Los almacenes que pertenecen a un módulo no aparecen en estas listas mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
     "inlineCount_one": "{{count}} ubicación está oculta: activa «Datos de módulos en las listas generales» en Ajustes para verla.",
     "inlineCount_other": "{{count}} ubicaciones están ocultas: activa «Datos de módulos en las listas generales» en Ajustes para verlas.",
+    "inlineCountNamed_one": "{{count}} ubicación está oculta: {{places}}; activa «Datos de módulos en las listas generales» en Ajustes para verla.",
+    "inlineCountNamed_other": "{{count}} ubicaciones están ocultas: {{places}}; activa «Datos de módulos en las listas generales» en Ajustes para verlas.",
     "fieldHint": "Tus almacenes pertenecen a un módulo y no aparecen en las listas generales. Crea uno nuevo aquí o activa \"Datos de módulos en las listas generales\" en Ajustes para elegir uno existente.",
     "openSettings": "Abrir ajustes"
   },
   "picker": {
-    "moduleBadge": "Módulo: {{module}}"
+    "moduleBadge": "Módulo: {{module}}",
+    "keptOut": "No disponible en este campo (ubicaciones del módulo {{module}}): {{names}}",
+    "topLevel": "Nivel superior"
   },
   "form": {
     "location": "Cómo llegar (opcional)",
@@ -196,7 +200,8 @@
     "newLocation": "Nueva ubicación",
     "typeOrSelect": "Escribe o selecciona",
     "trackingFieldsLabel": "Seguirás",
-    "onlyLocation": "Solo ubicación — sin campos de seguimiento",
+    "onlyLocation": "qué hay aquí y cuánto",
+    "sameNameAtTop": "Ya existe una ubicación con este nombre en el nivel superior. «Hecho» crea otra.",
     "customize": "personalizar →",
     "customFields": "Campos personalizados",
     "advancedOptions": "Opciones avanzadas",
@@ -232,7 +237,7 @@
     "generateCodeLabel": "Generar código",
     "noCodeWarning": "Sin código definido: el escaneo no funcionará para esta ubicación.",
     "archive": "Archivar",
-    "archiveTitle": "Archivar ubicación",
+    "archiveTitle": "Archivar la ubicación «{{name}}»",
     "archiveConfirmEmpty": "La ubicación se ocultará de listas y selectores. Los productos no se eliminan.",
     "archiveConfirmItems": "Esta ubicación contiene productos. Elige adónde moverlos: al archivar se trasladan allí.",
     "archiveConfirmUnknown": "No se pudo comprobar qué contiene esta ubicación. Si contiene algo, elige adónde moverlo; de lo contrario, se rechazará el archivado.",
@@ -268,7 +273,7 @@
     "noMoveTargets": "No hay dónde mover esta ubicación",
     "moveTo": "Mover a…",
     "moveToTop": "Nivel superior",
-    "archiveOrDelete": "Archivar o eliminar…"
+    "archive": "Archivar…"
   },
   "card": {
     "unit_one": "registro",
@@ -399,6 +404,7 @@
     "titleOne": "Mover a…",
     "searchPlaceholder": "Buscar el destino",
     "scanNotTarget": "«{{code}}» se está moviendo o está dentro de algo que se mueve, así que no puede ser el destino.",
+    "scanArchived": "«{{code}}» está archivado, así que no puede ser el destino.",
     "targetsLabel": "Ubicaciones de destino",
     "moved_one": "Ubicación movida",
     "moved_other": "{{count}} ubicaciones movidas",
@@ -416,15 +422,16 @@
   "moveQuestion": {
     "title": "¿Se trasladó físicamente?",
     "description": "Los productos de dentro siguen en su sitio dentro de la ubicación. Indica si la propia ubicación se llevó a otro lugar o si el árbol solo la tenía en el sitio equivocado.",
-    "scope": "Estás moviendo {{name}} con {{inside}} y {{products}} a {{destination}}.",
-    "scopeNoInside": "Estás moviendo {{name}} con {{products}} a {{destination}}.",
+    "scope": "Estás moviendo {{name}} con {{inside}} y {{products}} {{destination}}.",
+    "scopeNoInside": "Estás moviendo {{name}} con {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} ubicación dentro",
     "locationsInside_many": "{{count}} ubicaciones dentro",
     "locationsInside_other": "{{count}} ubicaciones dentro",
     "products_one": "{{count}} producto",
     "products_many": "{{count}} productos",
     "products_other": "{{count}} productos",
-    "topLevel": "el nivel superior",
+    "toPlace": "a «{{path}}»",
+    "toTopLevel": "al nivel superior",
     "choiceLabel": "Qué pasó con {{name}}",
     "correction": "Solo estoy corrigiendo la organización",
     "physical": "Se trasladó físicamente",

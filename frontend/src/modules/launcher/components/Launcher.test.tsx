@@ -405,6 +405,67 @@ describe("Launcher recently visited", () => {
     const link = await screen.findByRole("link", { name: /Oat milk/ });
     expect(link).toHaveTextContent("Inventory");
     expect(link).not.toHaveTextContent("inventory");
+    // A name of several words keeps the casing its tile has.
+    expect(within(link).getByText("Inventory")).not.toHaveClass("capitalize");
+  });
+});
+
+describe("Launcher recently visited — a module since switched off", () => {
+  it("leaves its pages out", async () => {
+    moduleRegistry.getVisibleModules = vi.fn(() => [
+      mod("inventory", "core", "inventory:launcher.title"),
+    ]);
+    for (const [id, title, module] of [
+      ["r1", "Oat milk", "inventory"],
+      ["r2", "Pancakes", "recipes"],
+    ]) {
+      addRecentItem(
+        { id, title, module, path: `/${module}/${id}`, timestamp: 0 },
+        "user-1",
+        "default",
+      );
+    }
+    renderLauncher();
+
+    expect(
+      await screen.findByRole("link", { name: /Oat milk/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Pancakes/ }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("Launcher recently visited — records of one name", () => {
+  it("says under the name what tells them apart", async () => {
+    moduleRegistry.getVisibleModules = vi.fn(() => [
+      mod("inventory", "core", "inventory:launcher.title"),
+    ]);
+    for (const [id, detail] of [
+      ["r1", "Shelf A"],
+      ["r2", "Cold Storage"],
+    ]) {
+      addRecentItem(
+        {
+          id,
+          title: "Oat milk",
+          detail,
+          module: "inventory",
+          path: `/inventory/items/${id}`,
+          timestamp: 0,
+        },
+        "user-1",
+        "default",
+      );
+    }
+    renderLauncher();
+
+    expect(
+      await screen.findByRole("link", { name: /Oat milk.*Shelf A/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Oat milk.*Cold Storage/ }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -441,6 +502,36 @@ describe("Launcher greeting", () => {
       await screen.findByText(/You set up Acme Pantry/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/You have joined/)).not.toBeInTheDocument();
+  });
+
+  it("greets a demo visitor one way, first visit or not", async () => {
+    server.use(
+      http.get("*/api/v1/organizations/my", () =>
+        HttpResponse.json({ ...joined, created_by: "user-1" }),
+      ),
+      http.get("*/api/v1/auth/init-status", () =>
+        HttpResponse.json({
+          is_initialized: true,
+          is_demo: true,
+          demo_inbox_url: null,
+        }),
+      ),
+    );
+    for (const visit of ["first", "second"]) {
+      const view = renderLauncher();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("heading", { level: 1 }),
+          visit,
+        ).toHaveTextContent(/^Welcome, Test$/),
+      );
+      expect(
+        await screen.findByText("Your workspace overview"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/You set up/)).not.toBeInTheDocument();
+      view.unmount();
+      forgetFirstVisits(); // the next page load
+    }
   });
 
   it("says welcome back from the second visit on", async () => {

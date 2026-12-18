@@ -28,8 +28,8 @@ const SEVERITY_DOT: Record<AttentionSeverity, string> = {
   info: "bg-gray-500",
 };
 
-// The row sits on the amber tint, so its coloured text uses the `text-on-*`
-// half of each pair (UI_GUIDELINES §1.1) and needs no `dark:` override.
+// Coloured row text uses the `text-on-*` half of each pair (UI_GUIDELINES
+// §1.1) and needs no `dark:` override.
 const SEVERITY_TEXT: Record<AttentionSeverity, string> = {
   expired: "text-on-danger",
   expiring: "text-on-warning",
@@ -106,6 +106,13 @@ interface AttentionCardProps {
    * shows the rest here. Without it the rest is the link's to show.
    */
   showAllLabel?: string;
+  /**
+   * How many records the heading counts. A capped list, or a product whose
+   * records fell outside it, can leave the card holding fewer rows than the
+   * heading names; the card then says so instead of leaving the number to
+   * speak for rows that are not under it.
+   */
+  totalCount?: number;
 }
 
 /**
@@ -124,6 +131,7 @@ export function AttentionCard({
   actions,
   maxItems = 5,
   showAllLabel,
+  totalCount,
 }: AttentionCardProps) {
   const { t } = useTranslation("common");
   const [showAll, setShowAll] = useState(false);
@@ -164,7 +172,7 @@ export function AttentionCard({
   }
 
   return (
-    <Card className={cn("p-4 sm:px-5", busy && "border-amber-100 bg-amber-50")}>
+    <Card className="p-4 sm:px-5">
       {busy && (
         <StatusLine
           icon={
@@ -175,7 +183,7 @@ export function AttentionCard({
             />
           }
           heading={unavailable?.partialLabel ?? attentionLabel}
-          headingClassName="text-on-warning"
+          headingClassName="text-on"
           summary={summary}
           link={{ label: linkLabel, href: linkHref }}
           actions={actions}
@@ -205,7 +213,9 @@ export function AttentionCard({
         </div>
       )}
       {busy && (
-        <ul className="mt-2 divide-y divide-amber-100">
+        // Above `sm` the rows share their columns: the name takes the width
+        // its longest one asks for, and reason and place line up beside it.
+        <ul className="mt-3 divide-y divide-border border-t border-border sm:grid sm:grid-cols-[auto_fit-content(60%)_minmax(0,1fr)] sm:gap-x-3">
           {rows.map((item) => (
             <AttentionRow key={item.id} item={item} />
           ))}
@@ -220,6 +230,14 @@ export function AttentionCard({
         >
           {showAllLabel}
         </Button>
+      )}
+      {busy && totalCount != null && sorted.length < totalCount && (
+        <p className="mt-1 text-xs text-on-secondary">
+          {t("dashboard.attention.cardShown", {
+            shown: sorted.length,
+            count: totalCount,
+          })}
+        </p>
       )}
     </Card>
   );
@@ -240,20 +258,16 @@ function StatusLine({
   link: { label: string; href: string };
   actions?: ReactNode;
 }) {
-  // A card with an action beside the link wraps: the heading keeps at least
-  // 12rem and the actions fall under it, where they would otherwise leave it
-  // ~60px on a phone, one word per line. A card with only the link keeps the
-  // single row -- the link beside a two-line heading, not under it.
+  // The row wraps rather than squeeze the heading on a phone. With only the
+  // link, it drops under as soon as heading and totals would not fit beside
+  // it at their own width. With actions too, the heading keeps at least 12rem
+  // and they fall under it, where they would otherwise leave it ~60px, one
+  // word per line.
   return (
-    <div
-      className={cn(
-        "flex items-center",
-        actions ? "flex-wrap gap-x-3 gap-y-2" : "gap-3",
-      )}
-    >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       <div
         className={cn(
-          "flex min-w-0 flex-1 items-center gap-3",
+          "flex min-w-0 grow items-center gap-3",
           actions && "basis-48",
         )}
       >
@@ -279,25 +293,23 @@ function StatusLine({
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li className="flex items-start gap-3 py-2.5 sm:col-span-3 sm:grid sm:grid-cols-subgrid sm:items-baseline">
       <span
         aria-hidden="true"
         className={cn(
-          "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+          "mt-1.5 h-2 w-2 shrink-0 rounded-full sm:self-start",
           SEVERITY_DOT[item.severity],
         )}
       />
       {/* Below `sm` the reason and the place drop under the name; above it
-          they share one line with the name in a fixed column. Nothing is
-          hidden at either width. */}
-      <div className="min-w-0 flex-1 sm:flex sm:items-baseline sm:gap-4">
+          they sit in a column beside it. Nothing is hidden at either
+          width. */}
+      <div className="min-w-0 flex-1 sm:contents">
         <Link
           to={item.href}
-          // A unit's title is its name and its serial; at 224px the serial
-          // was cut while half the row stood empty, so the column widens
-          // where the row has the room. A cut title still reads in full on hover.
-          title={item.title}
-          className="block truncate text-sm font-semibold text-on hover:underline py-3 md:py-1 sm:w-56 lg:w-80 sm:shrink-0"
+          // A unit's title is its name and its serial, the part that tells two
+          // of a kind apart: it wraps inside its column and is never cut.
+          className="block min-w-0 break-words text-sm font-semibold text-on hover:underline py-3 md:py-1"
         >
           {item.title}
         </Link>

@@ -9,7 +9,7 @@ insert a duplicate.
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -21,7 +21,10 @@ from app.models.item import Item
 from app.models.organization import Organization
 from app.models.storage_location import StorageLocation
 from app.models.user import User
-from app.modules.equipment.models import EquipmentMaintenanceLog
+from app.modules.equipment.models import (
+    EquipmentAssignment,
+    EquipmentMaintenanceLog,
+)
 from app.modules.equipment.notification_worker import (
     run_equipment_notification_check_async,
 )
@@ -193,3 +196,94 @@ class TestNotificationWorkerPersistence:
                 )
             ).scalar() or 0
         assert count == 1
+
+    async def test_every_equipment_notification_opens_the_asset(
+        self, session_factory: SessionFactory
+    ) -> None:
+        """Each notice's Details link names the asset's own page.
+
+        The tray follows the stored link as it is. The overview reads no
+        query parameter and leaves the reader on a list that may not even
+        show the asset, so every notice of an asset has to name its page.
+        """
+        async with session_factory() as db:
+            org = Organization(
+                name=f'notif-links-{uuid.uuid4().hex[:6]}',
+                enabled_modules=['core', 'items', 'equipment'],
+            )
+            db.add(org)
+            await db.flush()
+            admin = User(
+                email=f'admin-{uuid.uuid4().hex[:6]}@example.com',
+                hashed_password=get_password_hash('x'),
+                organization_id=org.id,
+                role='admin',
+                is_active=True,
+            )
+            db.add(admin)
+            await db.flush()  # populate admin.id before it is used as created_by
+            cat = Category(
+                name='Drills', organization_id=org.id, context_tag='equipment'
+            )
+            loc = StorageLocation(
+                name='Site C', organization_id=org.id, created_by=admin.id
+            )
+            db.add_all([cat, loc])
+            await db.flush()
+            item = Item(
+                name='Hammer Drill',
+                organization_id=org.id,
+                storage_location_id=loc.id,
+                category_id=cat.id,
+                meta_data={
+                    'equipment': {
+                        'warranty_until': str(date.today() + timedelta(days=10))
+                    }
+                },
+            )
+            db.add(item)
+            await db.flush()
+            db.add(
+                EquipmentAssignment(
+                    organization_id=org.id,
+                    item_id=item.id,
+                    assigned_to_name='John',
+                    checked_out_at=datetime.now(UTC) - timedelta(days=10),
+                    expected_return_at=datetime.now(UTC) - timedelta(days=2),
+                    checked_out_by=admin.id,
+                )
+            )
+            db.add(
+                EquipmentMaintenanceLog(
+                    organization_id=org.id,
+                    item_id=item.id,
+                    created_by=admin.id,
+                    maintenance_type='INSPECTION',
+                    title='Annual inspection',
+                    performed_at=date.today() - timedelta(days=362),
+                    next_maintenance_at=date.today() + timedelta(days=3),
+                )
+            )
+            await db.commit()
+            org_id, item_id = org.id, item.id
+
+        async with session_factory() as db:
+            await run_equipment_notification_check_async(db)
+
+        async with session_factory() as db:
+            rows = (
+                await db.execute(
+                    text(
+                        "SELECT DISTINCT n.meta_data->>'type' AS type, n.link AS link "
+                        'FROM notifications n JOIN users u ON u.id = n.user_id '
+                        "WHERE u.organization_id = :org AND n.meta_data->>'type' LIKE 'equipment_%'"
+                    ),
+                    {'org': org_id},
+                )
+            ).all()
+
+        assert {row.type: row.link for row in rows} == {
+            'equipment_warranty': f'/equipment/{item_id}',
+            'equipment_overdue': f'/equipment/{item_id}',
+            'equipment_maintenance': f'/equipment/{item_id}',
+        }

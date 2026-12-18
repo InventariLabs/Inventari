@@ -94,11 +94,16 @@ describe("PrivacyPage", () => {
     expect(
       screen.getByRole("link", { name: "privacy@example.com" }),
     ).toHaveAttribute("href", "mailto:privacy@example.com");
-    // Configured, so the administrator's hint has nothing left to ask for.
-    expect(screen.queryByText(/OPERATOR_NAME/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Ask the operator of this installation \(see above\)/),
+    ).toBeInTheDocument();
+    // Configured, so no server setting is named anywhere.
+    expect(
+      screen.queryByText(/OPERATOR_NAME|OPERATOR_CONTACT/),
+    ).not.toBeInTheDocument();
   });
 
-  it("says plainly that an unconfigured install names nobody", async () => {
+  it("says plainly that an unconfigured install names nobody and still says who to ask", async () => {
     serveStatus({ operator_name: null, operator_contact: null });
 
     renderPage();
@@ -107,10 +112,35 @@ describe("PrivacyPage", () => {
       await screen.findByText("Its operator has not published their name."),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/No contact has been published/),
+      screen.getByText(
+        "No contact has been published — ask whoever gave you access to it.",
+      ),
+    ).toBeInTheDocument();
+    // The page is public: the server settings behind the missing name are
+    // the administrator's business, not a visitor's.
+    expect(
+      screen.queryByText(/OPERATOR_NAME|OPERATOR_CONTACT/),
+    ).not.toBeInTheDocument();
+    // The request section points at the person the reader can actually ask,
+    // not at an operator named above that the page never names.
+    expect(
+      screen.getByText(/Ask whoever gave you access to this installation/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Set OPERATOR_NAME and OPERATOR_CONTACT/),
+      screen.queryByText(/Ask the operator of this installation \(see above\)/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("points at whoever gave access when a name is published without a contact", async () => {
+    serveStatus({ operator_name: "Example Foods Ltd", operator_contact: null });
+
+    renderPage();
+
+    expect(
+      await screen.findByText("It is run by Example Foods Ltd."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ask whoever gave you access to this installation/),
     ).toBeInTheDocument();
   });
 

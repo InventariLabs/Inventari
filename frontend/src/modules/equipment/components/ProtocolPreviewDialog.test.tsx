@@ -38,6 +38,22 @@ describe("ProtocolPreviewDialog", () => {
     expect(frame.getAttribute("src")).toBeNull();
   });
 
+  it("narrows the sheet's margins on a phone screen, never on paper", () => {
+    render(
+      <ProtocolPreviewDialog
+        html="<style>body { padding: 2cm; }</style><p>Handover</p>"
+        onClose={vi.fn()}
+        onDownloadPdf={vi.fn()}
+      />,
+    );
+
+    const srcdoc = screen.getByTitle("Print preview").getAttribute("srcdoc")!;
+    const narrow = srcdoc.indexOf("@media screen and (max-width: 600px)");
+    // After the layout's own rule, so that it is the one that applies.
+    expect(narrow).toBeGreaterThan(srcdoc.indexOf("padding: 2cm"));
+    expect(srcdoc.slice(narrow)).toContain("padding: 12px");
+  });
+
   it("stays closed until there is something to show", () => {
     render(
       <ProtocolPreviewDialog

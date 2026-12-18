@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { Camera } from "lucide-react";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import "../module";
+import "@/modules/inventory/module";
 import warehouseEn from "../i18n/en.json";
 import inventoryEn from "@/modules/inventory/i18n/en.json";
 import warehousePl from "../i18n/pl.json";
@@ -24,7 +26,7 @@ const byMobileOrder = (a: (typeof items)[number], b: (typeof items)[number]) =>
 // keeps the three it works from in the bottom bar; configuration and the
 // desk's board sit behind it / wait for a wider screen.
 describe("the warehouse module's navigation", () => {
-  it("has Start, Board, History, Codes and labels and Configuration on a desktop, in that order", () => {
+  it("has Start, Board, History, Places, Codes and labels and Configuration on a desktop, in that order", () => {
     expect(
       items
         .filter((item) => item.showOnDesktop !== false)
@@ -34,6 +36,7 @@ describe("the warehouse module's navigation", () => {
       "/warehouse/todo",
       "/warehouse/board",
       "/warehouse/history",
+      "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
@@ -48,18 +51,41 @@ describe("the warehouse module's navigation", () => {
     ).toEqual(["/warehouse/todo", "/warehouse/scan", "/warehouse/history"]);
   });
 
-  it("keeps the shelf codes and Configuration in the phone's module menu and the board off it", () => {
+  it("keeps Places, the shelf codes and Configuration in the phone's module menu and the board off it", () => {
     const more = items
       .filter((item) => item.showOnMobile !== false && !item.mobileBar)
       .sort(byMobileOrder)
       .map((item) => item.path);
     expect(more).toEqual([
+      "/inventory/locations",
       "/warehouse/location-settings",
       "/warehouse/settings",
     ]);
     expect(
       items.find((item) => item.path === "/warehouse/board")?.showOnMobile,
     ).toBe(false);
+    expect(
+      items.find((item) => item.path === "/inventory/locations")?.labelKey,
+    ).toBe("inventory:nav.storages");
+  });
+
+  it("shows Places once in focus mode, where the kept core nav already offers it", () => {
+    const warehouse = moduleRegistry.getModule("warehouse")!;
+    const shellItems = moduleRegistry.getShellNavItems(warehouse, "warehouse");
+    const places = shellItems.filter(
+      (item) => item.labelKey === "inventory:nav.storages",
+    );
+    expect(places).toHaveLength(1);
+    expect(places[0].path).toBe("/inventory/locations");
+
+    const desktopPlaces = shellItems
+      .filter((item) => item.showOnDesktop !== false)
+      .filter((item) => item.labelKey === "inventory:nav.storages");
+    expect(desktopPlaces).toHaveLength(1);
+    const morePlaces = shellItems
+      .filter((item) => item.showOnMobile !== false && !item.mobileBar)
+      .filter((item) => item.labelKey === "inventory:nav.storages");
+    expect(morePlaces).toHaveLength(1);
   });
 
   it("counts the approvals waiting on Start, where they are tasks", () => {
@@ -113,6 +139,22 @@ describe("the two scan tabs of a one-module phone", () => {
     es: inventoryEs,
     pt: inventoryPt,
   };
+
+  it("draws the document scan unlike the camera of the product scan", () => {
+    const tab = items.find((item) => item.path === "/warehouse/scan");
+    expect(tab?.icon).not.toBe(Camera);
+    expect(tab?.mobileLabelKey).toBe("warehouse:navigation.scanShort");
+  });
+
+  // Six tabs share 390 px, which leaves each about ten characters.
+  it.each(Object.keys(warehouse) as (keyof typeof warehouse)[])(
+    "%s: the document scan tab's phone label fits its place",
+    (language) => {
+      const label = warehouse[language].navigation.scanShort;
+      expect(label.length).toBeLessThanOrEqual(10);
+      expect(label).not.toBe(inventory[language].nav.scan);
+    },
+  );
 
   it.each(Object.keys(warehouse) as (keyof typeof warehouse)[])(
     "%s: the document scan tab is not labelled like the product scan tab",

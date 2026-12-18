@@ -210,6 +210,20 @@ class DocumentShippedPayload(TenantEventPayload):
     lines: list[dict[str, Any]] = Field(default_factory=list)
 
 
+class DocumentReturnedPayload(TenantEventPayload):
+    """Module-owned (warehouse) — lives here until the planned move.
+
+    A return of a completed document was written; the goods have not moved yet.
+    They move when the return itself completes (``document.completed``).
+    """
+
+    #: The return.
+    document_id: str
+    document_type: str
+    #: The document whose goods it gives back.
+    original_document_id: str
+
+
 # ── Purchase orders module ───────────────────────────────────────────────────
 
 
@@ -270,7 +284,139 @@ class RecipeMealPlanGeneratedPayload(TenantEventPayload):
     to_buy_count: int
 
 
+# ── Rentals module ───────────────────────────────────────────────────────────
+
+
+class RentalBookingPayload(TenantEventPayload):
+    """Module-owned (rentals) — lives here until the planned move.
+
+    What every rentals event says about its booking: the window, the borrower
+    (never the e-mail) and the lines, each naming an asset or a model.
+    """
+
+    booking_id: str
+    status: str
+    starts_at: str
+    ends_at: str
+    borrower_name: str = ''
+    borrower_partner_id: str | None = None
+    borrower_user_id: str | None = None
+    lines: list[dict[str, Any]] = Field(default_factory=list)
+    user_id: str | None = None
+
+
+class RentalBookingExtendedPayload(RentalBookingPayload):
+    """Module-owned (rentals) — ``ends_at`` is the new end."""
+
+    previous_ends_at: str
+
+
+class RentalUnitsPayload(RentalBookingPayload):
+    """Module-owned (rentals) — the units a hand-out or a return moved.
+
+    Each unit names its ``item_id``; on a return it carries its ``condition``.
+    """
+
+    units: list[dict[str, Any]] = Field(default_factory=list)
+
+
+# ── Production module ────────────────────────────────────────────────────────
+
+
+class BatchStartedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run was started: its ingredients left the records and it is under way.
+    ``went_in`` has one object per ingredient line — ``template_id``,
+    ``qty`` and ``unit`` as the run took them. Quantities are strings.
+    """
+
+    batch_id: str
+    number: str | None = None
+    recipe_id: str | None = None
+    output_template_id: str
+    planned_qty: str
+    went_in: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class BatchPortionAddedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    One portion of an in-progress run's output was put on the shelf.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+    portion_id: str
+    qty: str
+    made_on: str
+    lot_name: str | None = None
+
+
+class BatchFinishedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run closed, whether it was finished after a start or completed in one
+    step. ``went_in`` is what its ingredient lines took (``template_id``,
+    ``qty``, ``unit``); ``came_out`` is the quantity of the product it made,
+    portions included. ``loss`` is the processing loss the run kept —
+    ``weight_in_g``, ``weight_out_g``, ``lost_g`` and ``percent`` — or None
+    when something it took or made cannot be weighed.
+    """
+
+    batch_id: str
+    number: str | None = None
+    recipe_id: str | None = None
+    output_template_id: str
+    planned_qty: str
+    went_in: list[dict[str, Any]] = Field(default_factory=list)
+    came_out: str
+    loss: dict[str, Any] | None = None
+
+
+class BatchMovedPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A planned run was given another day or another size. ``production_date``
+    is the day it is planned for now (empty when it has none) and
+    ``planned_qty`` what it plans to make.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+    planned_qty: str
+    production_date: str | None = None
+
+
+class BatchCancelledPayload(TenantEventPayload):
+    """Module-owned (maker) — lives here until the planned move.
+
+    A run was called off and will make nothing.
+    """
+
+    batch_id: str
+    number: str | None = None
+    output_template_id: str
+
+
+class PurchaseOrderReceivedShortPayload(TenantEventPayload):
+    """Module-owned (purchase_orders) — lives here until the planned move.
+
+    A receipt of the order was completed and the order still waits for goods.
+    """
+
+    po_id: str
+    po_number: str
+
+
 __all__ = [
+    'BatchCancelledPayload',
+    'BatchFinishedPayload',
+    'BatchMovedPayload',
+    'BatchPortionAddedPayload',
+    'BatchStartedPayload',
     'CategoryCreatedPayload',
     'CategoryDeletedPayload',
     'CategoryUpdatedPayload',
@@ -293,13 +439,36 @@ __all__ = [
     'PurchaseOrderCancelledPayload',
     'PurchaseOrderCompletedPayload',
     'PurchaseOrderConfirmedPayload',
+    'PurchaseOrderReceivedShortPayload',
     'ReceiptCreatedFromPOPayload',
     'RecipeCreatedPayload',
     'RecipeMealPlanGeneratedPayload',
     'RecipePickingCompletedPayload',
+    'RentalBookingExtendedPayload',
+    'RentalBookingPayload',
+    'RentalUnitsPayload',
     'StorageCreatedPayload',
     'StorageDeletedPayload',
     'StorageUpdatedPayload',
     'UserJoinedOrgPayload',
     'UserLeftOrgPayload',
 ]
+
+
+# ── Sales module ─────────────────────────────────────────────────────────────
+
+
+class SalesOrderConfirmedPayload(TenantEventPayload):
+    """Module-owned (sales) — lives here until the planned move."""
+
+    order_id: str
+    order_number: str
+
+
+class SalesOrderCancelledPayload(TenantEventPayload):
+    """Module-owned (sales) — lives here until the planned move."""
+
+    order_id: str
+    order_number: str
+    #: ``seller`` or ``customer``.
+    ended_by: str

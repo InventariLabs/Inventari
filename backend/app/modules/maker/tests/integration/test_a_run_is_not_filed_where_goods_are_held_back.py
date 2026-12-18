@@ -164,7 +164,7 @@ class TestARunIsNotFiledWhereGoodsAreHeldBack:
 
         assert resp.status_code == 400, resp.text
         assert resp.json()['detail']['message'].startswith(
-            'A quarantine location cannot take what a production run makes'
+            'A quarantine location cannot take what a batch makes'
         )
 
     @pytest.mark.parametrize('made', [False, True])
@@ -181,7 +181,7 @@ class TestARunIsNotFiledWhereGoodsAreHeldBack:
 
         assert resp.status_code == 400, resp.text
         assert resp.json()['detail']['message'].startswith(
-            'A receiving area cannot take what a production run makes'
+            'A receiving area cannot take what a batch makes'
         )
 
     def test_a_shelf_passes_on_to_the_next_question(
@@ -198,7 +198,7 @@ class TestARunIsNotFiledWhereGoodsAreHeldBack:
         # The product has no recipe: the refusal is the next one, so the
         # location itself was accepted.
         assert resp.status_code == 400, resp.text
-        assert resp.json()['detail']['message'].startswith('No BOM for this product')
+        assert resp.json()['detail']['message'].startswith('No recipe for this product')
 
 
 class TestThePickerListIsKeptClean:
@@ -278,5 +278,5 @@ class TestADraftThatPredatesTheSetting:
 
         assert completed.status_code == 400, completed.text
         assert completed.json()['detail']['message'].startswith(
-            'A quarantine location cannot take what a production run makes'
+            'A quarantine location cannot take what a batch makes'
         )

@@ -13,6 +13,9 @@ import {
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import { server } from "@/test/mocks/server";
+import { serveLocations } from "@/test/serveLocations";
+import { onePage } from "@/test/mocks/page";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { PutawaySheet } from "./PutawaySheet";
 
@@ -26,6 +29,15 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: () => true,
+}));
+
+vi.mock("@/contexts/ModulesContext", () => ({
+  useModules: () => ({
+    enabledModules: ["warehouse"],
+    isModuleEnabled: () => true,
+    isLoading: false,
+    refreshModules: vi.fn(),
+  }),
 }));
 
 // The camera is a live device; the card is what these tests read.
@@ -59,7 +71,6 @@ vi.mock("@/hooks/useScanCamera", () => ({
     };
   },
 }));
-
 const TREE_PATH = "/api/v1/locations/tree";
 const POST_PATH = "/api/v1/warehouse/work-items/putaway/:lineId";
 const SCAN_PATH = "/api/v1/labels/scan/:code";
@@ -199,6 +210,153 @@ describe("PutawaySheet", () => {
       body: { location_id: "shelf-a", scanned_code: "A-01-01" },
     });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it("says a scanned shelf label is archived, not that it is not a location", async () => {
+    server.use(
+      http.get(SCAN_PATH, () =>
+        HttpResponse.json({
+          status: "archived",
+          label_code: "LOC-KIG9",
+          action: "show_archived_info",
+          location: {
+            id: "hala",
+            name: "Hala B",
+            icon: "shelf",
+            archived: true,
+          },
+        }),
+      ),
+    );
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+      place_source: "rule",
+      shelf_scan_required: true,
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    act(() => cameraMock.onCodeScanned("LOC-KIG9"));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "This location is archived: Hala B",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith(
+      "That is not a location label",
+    );
+  });
+
+  // Goods are carried from the receiving area, so naming it as the shelf
+  // they go to was always refused.
+  it("does not offer the receiving area as a shelf to carry to", async () => {
+    serveLocations([
+      { id: "shelf-a", name: "Shelf A - Top" },
+      { id: "dock", name: "Receiving area" },
+    ]);
+    server.use(
+      http.get("/api/v1/warehouse/putaway/receiving-modes", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              warehouse_id: "wh-1",
+              two_step: true,
+              free_placement: false,
+              receiving_location_id: "dock",
+            },
+          ]),
+        ),
+      ),
+    );
+    const rice = task({ place: null, place_id: null, place_code: null });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /choose|location/i }),
+    );
+    await userEvent.click(screen.getByRole("combobox"));
+
+    // Both places come from one answer, so the dock would be listed by now.
+    expect(await screen.findByText("Shelf A - Top")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Receiving area")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("says what failed, and what to do, when the move is not recorded", async () => {
+    server.use(
+      http.post(POST_PATH, () => HttpResponse.json({}, { status: 500 })),
+    );
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Put away" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Could not record the put-away. The task stays on the list: try again.",
+      ),
+    );
+  });
+
+  it("names the shelf on the phone's card by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    const rice = task({
+      place: "Shelf A",
+      place_id: "shelf-2",
+      place_code: "A-02",
+    });
+
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+
+    expect(
+      await screen.findByText("Main Store › Room 2 › Shelf A"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("A-02")).toBeInTheDocument();
+  });
+
+  it("names the shelf chosen instead, with one Cancel on the screen", async () => {
+    serveLocations([
+      { id: "shelf-a", name: "Shelf A - Top" },
+      { id: "shelf-b", name: "Shelf B" },
+    ]);
+    const rice = task({
+      place: "Shelf A - Top",
+      place_id: "shelf-a",
+      place_code: "A-01-01",
+    });
+    render(<PutawaySheet item={rice} queue={[rice]} onClose={vi.fn()} />);
+    const dialog = screen.getByRole("dialog", { name: "Put away" });
+    expect(
+      within(dialog).getByText("Put away 40 kg Jasmine Rice to Shelf A - Top"),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "I'm putting it elsewhere" }),
+    );
+    // The footer's closes the task; the chooser's only steps back.
+    expect(
+      within(dialog).getAllByRole("button", { name: "Cancel" }),
+    ).toHaveLength(1);
+    expect(
+      within(dialog).getByRole("button", { name: "Back" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(within(dialog).getByRole("combobox"));
+    await userEvent.click(await screen.findByText("Shelf B"));
+
+    expect(
+      await within(dialog).findByText(
+        /^Put away 40 kg Jasmine Rice to .*Shelf B$/,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("carries the shelf the previous task just filled to the next step", async () => {
@@ -397,6 +555,8 @@ describe("PutawaySheet", () => {
       product_name: "Jasmine Rice",
       location_id: "shelf-b",
       location_name: "Shelf B",
+      usual_location_id: "shelf-a",
+      usual_location_name: "Shelf A - Top",
       ...overrides,
     });
 
@@ -446,7 +606,7 @@ describe("PutawaySheet", () => {
       const ask = await screen.findByRole("dialog", { name: "Home location" });
       expect(
         within(ask).getByText(
-          "Jasmine Rice usually goes elsewhere. Make Shelf B its home location from now on?",
+          "Jasmine Rice's home location is Shelf A - Top. Make Shelf B its home location from now on?",
         ),
       ).toBeInTheDocument();
       // The question holds the walk: nothing closes until it is answered.

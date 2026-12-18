@@ -12,6 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
+import { serveLocations } from "@/test/serveLocations";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { StorageLocationNode } from "@/types";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
@@ -97,6 +98,28 @@ describe("DashboardStorages", () => {
       );
     expect(segments("Basement freezer")).toEqual(["warn", "low", "ok"]);
     expect(segments("Laundry shelf")).toEqual(["ok"]);
+  });
+
+  it("names two places of one name by their paths", async () => {
+    serveLocations([
+      { id: "cellar", name: "Cellar", parent_id: null },
+      { id: "garage", name: "Garage", parent_id: null },
+      { id: "r1", name: "Rack R-1", parent_id: "cellar" },
+      { id: "r2", name: "Rack R-1", parent_id: "garage" },
+    ]);
+    renderCard(
+      [comp("r1", 4), comp("r2", 2), comp("shelf", 6)],
+      [
+        zone("r1", "Rack R-1", 4),
+        zone("r2", "Rack R-1", 2),
+        zone("shelf", "Laundry shelf", 6),
+      ],
+    );
+
+    expect(await screen.findByText("Cellar › Rack R-1")).toBeInTheDocument();
+    expect(screen.getByText("Garage › Rack R-1")).toBeInTheDocument();
+    // A name only one place has is said as it is.
+    expect(screen.getByText("Laundry shelf")).toBeInTheDocument();
   });
 
   it("opens the place a row names", () => {

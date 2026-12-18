@@ -9,10 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.context import build_module_context
 from app.core.contracts import UserContextDTO
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.money import quantise
-from app.i18n.service import get_current_lang
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
 from app.models.item_history import ItemAction
@@ -205,7 +207,7 @@ async def move_item(
     target_storage = result.first()
 
     if not target_storage:
-        raise NotFoundException('storage', get_current_lang())
+        raise EntityNotFoundError('storage')
 
     old_storage_id = item.storage_location_id
 

@@ -86,8 +86,13 @@ export function StorageMovePicker({
   const excluded = new Set(movingIds);
   const targets = pruneTree(nodes, excluded);
 
+  const isArchived = (row: StorageLocationSummary) =>
+    (row.settings as { archived?: boolean } | null | undefined)?.archived ===
+    true;
+
   const isDestination = (row: StorageLocationSummary) =>
     !excluded.has(row.id) &&
+    !isArchived(row) &&
     !isVirtualUsage(row.usage) &&
     !movingPaths.some((path) => isInsidePath(row.full_path, path));
 
@@ -118,7 +123,11 @@ export function StorageMovePicker({
       .then((page) => {
         const row = page.items[0];
         if (!row || !isDestination(row)) {
-          toast.error(t("locations:move.scanNotTarget", { code }));
+          toast.error(
+            row && isArchived(row)
+              ? t("locations:move.scanArchived", { code })
+              : t("locations:move.scanNotTarget", { code }),
+          );
           return;
         }
         onPick(id);
@@ -150,7 +159,7 @@ export function StorageMovePicker({
       <SheetHeader>
         <SheetTitle>{title}</SheetTitle>
       </SheetHeader>
-      <SheetBody className="space-y-3">
+      <SheetBody className="space-y-3 p-5">
         <Input
           placeholder={t("locations:move.searchPlaceholder")}
           aria-label={t("locations:move.searchPlaceholder")}
@@ -180,10 +189,10 @@ export function StorageMovePicker({
                   className="justify-start"
                 >
                   <span className="min-w-0">
-                    <span className="block truncate text-sm text-on">
+                    <span className="row-name block text-sm text-on">
                       {row.name}
                     </span>
-                    <span className="block truncate text-xs text-on-muted">
+                    <span className="row-name block text-xs text-on-muted">
                       {row.full_path}
                     </span>
                   </span>
@@ -219,7 +228,7 @@ export function StorageMovePicker({
               onSelect={(id) => onPick(id)}
               canWrite={false}
               onMoveTo={() => undefined}
-              onOpenSettings={() => undefined}
+              onArchive={() => undefined}
               onDragMove={() => undefined}
               label={t("locations:move.targetsLabel")}
             />

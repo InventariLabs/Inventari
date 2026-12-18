@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import {
   PartnerBadges,
   PartnerDetailRows,
@@ -50,7 +50,9 @@ export function PartnerDetailSheet({
           <Building2 size={20} className="text-primary-600" />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-semibold text-on truncate">{p.name}</h2>
+          <h2 className="text-lg font-semibold text-on break-words">
+            {p.name}
+          </h2>
           <div className="mt-0.5">
             <PartnerBadges partner={p} />
           </div>
@@ -66,14 +68,14 @@ export function PartnerDetailSheet({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-5">
+      <SheetBody className="p-5" data-testid="partner-detail-body">
         <PartnerDetailRows partner={p} />
         <div className="mt-5">
           <PartnerStats partner={p} />
         </div>
         <PartnerGoodsSection partnerId={p.id} partnerName={p.name} />
         <PartnerPageLinks partner={p} />
-      </div>
+      </SheetBody>
 
       {canWrite && (
         <PartnerSheetFooter

@@ -16,15 +16,23 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { queryKeys } from "@/hooks/queries/keys";
+import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { stockQuantsApi } from "@/module-sdk";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
-import { formatDecimalQty, typedDecimal } from "@/utils/formatters";
+import {
+  currencySymbol,
+  formatDecimalQty,
+  formatMoney,
+  typedDecimal,
+} from "@/utils/formatters";
+import { totalAmounts } from "@/utils/money";
 import {
   partnerSettlementsApi,
   type PartnerSettlementCreate,
 } from "@/modules/warehouse/api/partnerSettlements";
+import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 
 type Mode = "left" | "sold";
 
@@ -83,6 +91,18 @@ function useProductsAtPlace(placeId: string, partnerPlaces: Set<string>) {
   return { query, products };
 }
 
+/** How many of the product the entry says sold; null while it names no sale. */
+function soldQuantity(
+  product: ProductAtPlace,
+  mode: Mode,
+  entered: string | undefined,
+): number | null {
+  const typed = (entered ?? "").trim();
+  const value = typed === "" ? Number.NaN : Number(typedDecimal(typed));
+  if (!(value >= 0 && value <= product.onHand)) return null;
+  return mode === "sold" ? value : product.onHand - value;
+}
+
 /**
  * What the records hold of the product, and — when the reader enters what is
  * left — what that leaves sold, so the sale is seen before it is booked. A
@@ -106,13 +126,29 @@ function recordLine(
       : t("warehouse:partnerSettlement.onRecord", {
           quantity: amount(product.onHand),
         });
-  const typed = (left ?? "").trim();
-  const remaining = typed === "" ? Number.NaN : Number(typedDecimal(typed));
-  if (!(remaining >= 0 && remaining <= product.onHand)) return onRecord;
+  const sold = soldQuantity(product, "left", left);
+  if (sold === null) return onRecord;
   return t("warehouse:partnerSettlement.onRecordSold", {
     onRecord,
-    quantity: amount(product.onHand - remaining),
+    quantity: amount(sold),
   });
+}
+
+/** The net value of the priced sales entered; null while there is none. */
+function pricedSalesTotal(
+  products: ProductAtPlace[],
+  mode: Mode,
+  quantities: Record<string, string>,
+  prices: Record<string, string>,
+): number | null {
+  const priced = products.flatMap((product) => {
+    const quantity = soldQuantity(product, mode, quantities[product.id]);
+    const price = (prices[product.id] ?? "").trim();
+    return quantity && price
+      ? [{ quantity, unit_price: typedDecimal(price), tax_rate: null }]
+      : [];
+  });
+  return priced.length > 0 ? totalAmounts(priced).net : null;
 }
 
 /**
@@ -127,7 +163,11 @@ export function PartnerSettlementSheet({
   places,
   onClose,
 }: PartnerSettlementSheetProps) {
-  const { t } = useTranslation(["warehouse", "common"]);
+  const { t, i18n } = useTranslation(["warehouse", "common"]);
+  // What the dispatch this books is priced in, so a figure typed here is not
+  // read as another money.
+  const { data: profile } = useDocumentProfile();
+  const currency = useDocumentCurrency(profile?.default_currency);
   const [placeId, setPlaceId] = useState(places[0]?.id ?? "");
   const [mode, setMode] = useState<Mode>("left");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
@@ -182,6 +222,7 @@ export function PartnerSettlementSheet({
       },
     );
 
+  const total = pricedSalesTotal(products, mode, quantities, prices);
   const title = t("warehouse:partnerSettlement.title", {
     partner: partnerName,
   });
@@ -235,8 +276,8 @@ export function PartnerSettlementSheet({
             <ul className="space-y-3">
               {products.map((product) => (
                 <li key={product.id} className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate text-on">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                    <span className="min-w-0 break-words text-on">
                       {product.name}
                     </span>
                     <span className="shrink-0 text-xs text-on-muted">
@@ -247,7 +288,7 @@ export function PartnerSettlementSheet({
                       )}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 items-end gap-2">
+                  <div className="field-row grid grid-cols-2 gap-2">
                     <Input
                       id={`partner-settlement-qty-${product.id}`}
                       label={
@@ -268,6 +309,9 @@ export function PartnerSettlementSheet({
                       id={`partner-settlement-price-${product.id}`}
                       label={t("warehouse:partnerSettlement.unitPrice")}
                       inputMode="decimal"
+                      suffix={
+                        currencySymbol(currency, i18n.language) || undefined
+                      }
                       value={prices[product.id] ?? ""}
                       onChange={(event) =>
                         setPrices({
@@ -280,6 +324,14 @@ export function PartnerSettlementSheet({
                 </li>
               ))}
             </ul>
+          )}
+          {total !== null && (
+            <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-sm text-on">
+              <span>{t("warehouse:value.totalNet")}</span>
+              <span className="font-semibold tabular-nums">
+                {formatMoney(total, currency, i18n.language)}
+              </span>
+            </p>
           )}
         </div>
       </SheetBody>

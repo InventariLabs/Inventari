@@ -29,6 +29,7 @@
   "moves": {
     "title": "Mouvements de stock",
     "subtitle": "Ce qui est entré, ce qui est sorti et ce qui a changé d'emplacement",
+    "staleNotice": "Ces mouvements n’ont pas pu être actualisés. Les données affichées peuvent être obsolètes.",
     "outsideFrom": "de l'extérieur",
     "expires": "À consommer avant le {{date}}",
     "outsideTo": "vers l'extérieur",
@@ -54,8 +55,11 @@
       "maker_production": "Production",
       "item_history": "Écriture historique",
       "opening_balance": "Solde d’ouverture",
+      "import": "Importation",
       "recipe_picking": "Cuisine",
-      "location_relocation": "Déplacé avec l'emplacement"
+      "location_relocation": "Déplacé avec l'emplacement",
+      "item_deletion": "Suppression",
+      "item_restore": "Restauration"
     },
     "filters": {
       "location": "Emplacement",
@@ -86,7 +90,9 @@
       "locationDescription": "Un mouvement est enregistré quand des marchandises entrent, sortent ou transitent par cet emplacement.",
       "documentTitle": "Ce document n'a rien déplacé",
       "documentDescription": "Ses lignes n'ont pas été exécutées sur le stock, donc aucun mouvement ne porte son nom.",
-      "documentRecordOnlyDescription": "Le stock a déjà été modifié lors de l'étape que ce document enregistre. Le document ne fait que l'enregistrer, donc aucun mouvement ne porte son nom."
+      "documentRecordOnlyDescription": "Le stock a déjà été modifié lors de l'étape que ce document enregistre. Le document ne fait que l'enregistrer, donc aucun mouvement ne porte son nom.",
+      "productTitleEverywhere": "Ce produit n’a pas bougé",
+      "productDescriptionEverywhere": "Les réceptions, sorties et transferts de ce produit apparaîtront ici, où qu’ils aient eu lieu."
     },
     "tab": "Mouvements",
     "itemCaption": "Mouvements de ce produit dans {{location}}. Deux enregistrements du même produit au même emplacement partagent ces lignes.",
@@ -100,7 +106,8 @@
     "movements_one": "mouvement",
     "movements_other": "mouvements",
     "movedWith": "Déplacé avec {{name}}",
-    "topLevel": "Niveau supérieur"
+    "topLevel": "Niveau supérieur",
+    "itemCaptionEverywhere": "Mouvements de ce produit dans tous les emplacements. L’enregistrement se trouve dans un emplacement système, qui n’a pas de mouvements propres."
   },
   "lot": {
     "pageTitle": "Lot",
@@ -134,6 +141,7 @@
     "trace": {
       "heading": "Traçabilité pour un rappel",
       "caption": "Qui a fourni ce lot et à qui il est parti, avec dates et quantités. Les déplacements entre vos propres emplacements sont omis ; un ordre de production mène au lot qu'il a fabriqué.",
+      "staleNotice": "Cette traçabilité n’a pas pu être actualisée. Les données affichées peuvent être obsolètes.",
       "cameIn": "Entré",
       "wentOut": "Sorti",
       "nothingCameIn": "Rien n'est entré de l'extérieur sous ce lot.",
@@ -178,11 +186,9 @@
         "search": "recherche : {{value}}"
       }
     },
-    "whereItLies": "Où il se trouve",
-    "seeForProduct": "Dans tous les emplacements",
     "seeForLocation": "Niveaux de stock de cet emplacement",
-    "rows_one": "enregistrement",
-    "rows_other": "enregistrements",
+    "rows_one": "ligne de stock",
+    "rows_other": "lignes de stock",
     "atPartner": "chez {{partner}}"
   },
   "lots": {
@@ -197,7 +203,13 @@
     },
     "statusChanged": "Lot marqué comme {{status}}",
     "reasonDialog": {
-      "title": "Marquer le lot {{name}} comme {{status}} ?",
+      "title": {
+        "active": "Marquer le lot {{name}} comme actif ?",
+        "quarantined": "Mettre le lot {{name}} en quarantaine ?",
+        "held": "Marquer le lot {{name}} comme bloqué ?",
+        "expired": "Marquer le lot {{name}} comme périmé ?",
+        "recalled": "Marquer le lot {{name}} comme rappelé ?"
+      },
       "message": "La raison reste attachée au lot et apparaît à côté de son statut.",
       "label": "Pourquoi",
       "placeholder": "Avis fournisseur 41/26 — verre trouvé dans le pot 12",
@@ -239,11 +251,14 @@
     "searchPlaceholder": "Rechercher un produit…",
     "print": "Imprimer",
     "total": "Total",
+    "workInProgress": "Production en cours",
     "caption": "Stock de {{organization}} au {{date}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
     "noValueSource": "Aucun historique des coûts n'est tenu, donc aucune valeur n'est indiquée. Un prix d'achat est un champ de formulaire aujourd'hui ; il ne peut pas dire ce qu'un rayon valait le mois dernier.",
-    "excludedCurrency_one": "{{count}} ligne exclue du total : sa devise n'est pas celle de l'organisation.",
-    "excludedCurrency_other": "{{count}} lignes exclues du total : leur devise n'est pas celle de l'organisation.",
+    "excludedCurrency_one": "{{count}} ligne exclue du total : valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
+    "excludedCurrency_other": "{{count}} lignes exclues du total : valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
+    "formerCurrency_one": "{{count}} produit est valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont ni convertis ni ajoutés au total.",
+    "formerCurrency_other": "{{count}} produits sont valorisés en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont ni convertis ni ajoutés au total.",
     "cannotAnswer": "Impossible de répondre pour cette date.",
     "empty": {
       "title": "Rien n'était en stock",
@@ -272,15 +287,19 @@
     "noValueSource": "Aucun historique des coûts n'est tenu, donc il n'y a pas de valeur à indiquer. L'état est construit à partir de l'historique des coûts des entrées et des sorties.",
     "valueHidden": "Le mode d’espace de travail n’affiche pas la valeur du stock : il n’y a donc pas d’état à lire ici.",
     "cannotAnswer": "Impossible de répondre pour cette période.",
-    "excludedCurrency_one": "{{count}} réception écartée : sa devise n'est pas celle de l'organisation.",
-    "excludedCurrency_other": "{{count}} réceptions écartées : leur devise n'est pas celle de l'organisation.",
+    "excludedCurrency_one": "{{count}} mouvement écarté : valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
+    "excludedCurrency_other": "{{count}} mouvements écartés : valorisés en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
+    "formerCurrency_one": "{{count}} mouvement de cette période est valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas convertis, l’état n’a donc pas de chiffres.",
+    "formerCurrency_other": "{{count}} mouvements de cette période sont valorisés en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas convertis, l’état n’a donc pas de chiffres.",
+    "formerCurrencyProducts_one": "{{count}} produit en stock est valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas convertis, l’état n’a donc pas de chiffres.",
+    "formerCurrencyProducts_other": "{{count}} produits en stock sont valorisés en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas convertis, l’état n’a donc pas de chiffres.",
     "columns": {
       "line": "Ligne",
       "value": "Valeur"
     },
     "lines": {
       "receipts": "Réceptions",
-      "internal_receipts": "Produit et remis en stock",
+      "internal_receipts": "Production, retours et corrections",
       "used": "Consommation",
       "disposed": "Mise au rebut",
       "dispatched": "Expéditions",

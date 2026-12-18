@@ -7,6 +7,7 @@ from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.core.barcode import is_carton_gtin, normalize_product_code
 from app.core.contracts import (
     LabelPoolCreateDTO,
     LabelScanDTO,
@@ -14,8 +15,10 @@ from app.core.contracts import (
     UserContextDTO,
 )
 from app.core.deps import (
+    Idempotency,
     get_async_db,
     get_current_user_context,
+    idempotency,
     module_scopes_held,
     require_any_permission,
     require_org,
@@ -24,17 +27,14 @@ from app.core.deps import (
 from app.core.events import SystemEvent
 from app.core.exceptions import (
     AppException,
-    ConflictException,
     ForbiddenException,
     NotFoundException,
     catalogue_refusal,
     map_service_errors,
-    refusal_code,
-    refusal_text,
 )
 from app.core.limiter import limiter
 from app.core.public_api import core_api
-from app.core.scan_registry import scan_registry
+from app.core.scan_registry import extract_scan_code, scan_registry
 from app.i18n.service import get_current_lang, get_error_message
 from app.schemas._common import LabelUnassignResponse
 from app.schemas.item import Item as ItemSchema
@@ -120,18 +120,13 @@ async def create_labels_from_codes(
     from app.core.contracts import LabelCodeItemDTO
 
     code_dtos = [LabelCodeItemDTO(**c.model_dump()) for c in request.codes]
-    try:
-        labels = await core_api.labels.create_from_codes_async(
-            db,
-            code_dtos,
-            current_user,
-            label_type=request.label_type,
-            context_tag=request.context_tag,
-        )
-    except ValueError as exc:
-        raise ConflictException(
-            refusal_code(exc, 'LABEL_CODE_CONFLICT'), message=refusal_text(exc)
-        ) from exc
+    labels = await core_api.labels.create_from_codes_async(
+        db,
+        code_dtos,
+        current_user,
+        label_type=request.label_type,
+        context_tag=request.context_tag,
+    )
     await core_api.events.emit_transactional_async(
         db,
         SystemEvent.LABEL_BATCH_GENERATED,
@@ -264,10 +259,23 @@ async def scan_label(
     # Nothing resolved the code. The product provider tries every code as a
     # barcode or SKU, so even a label-shaped miss is "nothing matched" rather
     # than "a label that does not exist" — and the screens offer the search.
+    # `product_code` answers what a product would save this as, or null when
+    # no product can carry it (a long web address, a character the scanner
+    # refuses): the add offer reads it, so it is never made for a save that
+    # would then refuse the code. A carton's GTIN is no product's barcode
+    # either; `carton` lets the screen lead to the product instead.
+    scanned = extract_scan_code(input_code)
+    carton = is_carton_gtin(scanned)
     raise AppException(
         status_code=404,
         code='SCAN_UNRECOGNIZED',
-        message=get_error_message('scan_unrecognized', get_current_lang()),
+        message=get_error_message(
+            'scan_carton_code' if carton else 'scan_unrecognized', get_current_lang()
+        ),
+        extra={
+            'product_code': None if carton else normalize_product_code(scanned),
+            'carton': carton,
+        },
     )
 
 
@@ -326,7 +334,7 @@ async def assign_label_to_existing_item(
     return assigned
 
 
-@router.post('/scan/{short_code}/assign', response_model=ItemSchema)
+@router.post('/scan/{short_code:path}/assign', response_model=ItemSchema)
 @map_service_errors
 async def assign_label_to_item(
     short_code: str,
@@ -334,13 +342,19 @@ async def assign_label_to_item(
     _: object = _ITEMS_WRITE,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
+    once: Idempotency = Depends(idempotency),
 ) -> Any:
     """Assigns a label to a newly created product OR creates a product with a barcode.
 
     The canonical mapping answers its refusals, the item limit included, in
     the shapes the form door (``POST /items``) answers them with.
+
+    ``Idempotency-Key`` names the save: sent again, it is answered with the
+    record the first save made or added to instead of writing a second time.
     """
-    return await assign_label_or_barcode(db, short_code, data, current_user)
+    return await once.run(
+        lambda: assign_label_or_barcode(db, short_code, data, current_user)
+    )
 
 
 @router.get('/pool/export/png', response_model=None)

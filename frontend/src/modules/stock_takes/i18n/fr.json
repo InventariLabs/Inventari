@@ -70,7 +70,7 @@
     "creating": "Création…",
     "blindMode": "Mode aveugle (masquer les quantités attendues)",
     "toleranceLabel": "Tolérance (% de la quantité attendue, facultatif)",
-    "tolerancePlaceholder": "ex. 2,0 pour ignorer les écarts jusqu'à 2 %",
+    "tolerancePlaceholder": "ex. 2 pour ignorer les écarts jusqu'à 2 %",
     "requireFullCount": "Comptage complet requis (bloque la finalisation jusqu'à ce que tous les articles soient comptés)"
   },
   "validation": {
@@ -110,6 +110,9 @@
     "countedPass": "Comptage {{sequence}} : {{quantity}} ({{name}})",
     "someone": "quelqu’un",
     "noteFor": "Note sur {{name}}",
+    "lineNote": "Note de ligne",
+    "lineNoteFor": "Note de ligne : {{name}}",
+    "documentReason": "Motif de l’écart : {{reason}}",
     "decreaseCountInUnit": "Un {{unit}} de moins : {{name}}",
     "increaseCountInUnit": "Un {{unit}} de plus : {{name}}",
     "lot": "Lot {{lot}}",
@@ -125,6 +128,7 @@
     "complete": {
       "title": "Terminer l'inventaire",
       "confirmLabel": "Terminer",
+      "noDifference": "Aucun nombre compté ne diffère du système : clôturer ne modifie aucun stock. Vous ne pourrez plus modifier les articles comptés ensuite.",
       "message_one": "Terminer cet inventaire remplace le stock d'un produit par le nombre compté. Les lignes comptées ne pourront plus être modifiées.",
       "message_other": "Terminer cet inventaire remplace le stock de {{count}} produits par les nombres comptés. Les lignes comptées ne pourront plus être modifiées.",
       "unsaved_one": "Une ligne a une quantité, un motif ou une note non enregistrés ; ils seront perdus.",
@@ -139,6 +143,7 @@
     "overCap": {
       "title": "Quantité comptée bien supérieure au système",
       "row": "{{name}} — compté {{counted}}, système {{system}}",
+      "more": "et {{total}} de plus",
       "confirmLabel": "Enregistrer les quantités comptées",
       "message_one": "Une quantité comptée dépasse largement le stock du système : {{rows}}. Enregistrer quand même le nombre compté ?",
       "message_other": "{{count}} quantités comptées dépassent largement le stock du système : {{rows}}. Enregistrer quand même les nombres comptés ?"
@@ -148,6 +153,17 @@
       "confirmLabel": "Accepter les écarts",
       "message_one": "Une quantité comptée s'écarte du stock du système plus que cet inventaire ne l'autorise : {{rows}}. L'accepter et enregistrer le nombre compté ?",
       "message_other": "{{count}} quantités comptées s'écartent du stock du système plus que cet inventaire ne l'autorise : {{rows}}. Les accepter et enregistrer les nombres comptés ?"
+    },
+    "outside": {
+      "title": "Enregistrements hors inventaire",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "lot {{batch}}",
+      "noBatch": "sans lot",
+      "add": "Ajouter à l'inventaire",
+      "message_one": "Un enregistrement se trouve dans un emplacement compté sans figurer sur la liste de cet inventaire : {{rows}}. L'ajouter à l'inventaire et le compter avant de clôturer ?",
+      "message_other": "{{count}} enregistrements se trouvent dans des emplacements comptés sans figurer sur la liste de cet inventaire : {{rows}}. Les ajouter à l'inventaire et les compter avant de clôturer ?",
+      "added_one": "Un enregistrement a été ajouté à l'inventaire. Comptez-le, puis clôturez l'inventaire.",
+      "added_other": "{{count}} enregistrements ont été ajoutés à l'inventaire. Comptez-les, puis clôturez l'inventaire."
     }
   },
   "deleteAriaLabel": "Supprimer l'inventaire",
@@ -178,7 +194,7 @@
     "completed": "Terminé",
     "cancelled": "Annulé"
   },
-  "addNewItem": "Ajouter un nouvel article",
+  "addNewItem": "Ajouter un nouveau produit",
   "discrepancyMissing": "Manquant",
   "discrepancySurplus": "Surplus",
   "countedZero": "compté 0",
@@ -269,7 +285,7 @@
     "noMatchTitle": "Aucun emplacement ne correspond",
     "noMatchDescription": "Essayez une autre partie du nom ou scannez l’étiquette de l’emplacement.",
     "blind": "Comptage à l’aveugle : masquer les quantités attendues",
-    "start": "Compter {{location}}",
+    "start": "Compter",
     "chooseFirst": "Choisissez un emplacement à compter",
     "name": "Comptage : {{location}} — {{date}}",
     "neverCounted": "Jamais compté",

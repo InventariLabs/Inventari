@@ -1,9 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { PricelistEntriesTable } from "./PricelistEntriesTable";
 import type { PartnerPricelist } from "../api/pricelist";
+
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock("@/hooks/useMediaQuery", () => ({
+  useMediaQuery: () => phone.value,
+}));
 
 /**
  * The validity column printed what the API sent and spelled the open end
@@ -64,6 +69,62 @@ describe("the pricelist's validity column", () => {
   });
 });
 
+describe("the pricelist's price column", () => {
+  it("keeps two offers whose prices differ in the fourth place apart", async () => {
+    await withLanguage("pl", async () => {
+      renderTable([
+        entry({
+          id: "price-a",
+          unit_price: "0.0789",
+          uom_id: "1",
+          uom_symbol: "g",
+        }),
+        entry({
+          id: "price-b",
+          unit_price: "0.0781",
+          uom_id: "1",
+          uom_symbol: "g",
+        }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/78,10\s*zł/)).toBeInTheDocument();
+    });
+  });
+
+  it.each(["en", "pl", "de", "fr", "es", "pt"] as const)(
+    "keeps the fourth place in %s's number format",
+    async (language) => {
+      await withLanguage(language, async () => {
+        renderTable([
+          entry({
+            id: "price-a",
+            unit_price: "0.0789",
+            uom_id: "3",
+            uom_symbol: "pcs",
+          }),
+          entry({
+            id: "price-b",
+            unit_price: "0.0781",
+            uom_id: "3",
+            uom_symbol: "pcs",
+          }),
+        ]);
+
+        // English is the one maintained language that writes a decimal point;
+        // the other five write a comma.
+        const mark = language === "en" ? "\\." : ",";
+        expect(
+          await screen.findByText(new RegExp(`0${mark}0789`)),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByText(new RegExp(`0${mark}0781`)),
+        ).toBeInTheDocument();
+      });
+    },
+  );
+});
+
 describe("the pricelist's unit and quantity columns", () => {
   it("prints the unit the entry stores beside the price and the minimum quantity", () => {
     renderTable([entry({ uom_symbol: "l", min_quantity: "5.000" })]);
@@ -76,5 +137,35 @@ describe("the pricelist's unit and quantity columns", () => {
     renderTable([entry({ uom_symbol: "l" })]);
 
     expect(screen.getByText("Any quantity")).toBeInTheDocument();
+  });
+
+  it("shows a gram entry's price per kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderTable([
+        entry({ unit_price: "0.0789", uom_id: "1", uom_symbol: "g" }),
+      ]);
+
+      expect(await screen.findByText(/78,90\s*zł/)).toBeInTheDocument();
+      expect(screen.getByText(/\/\s*kg/)).toBeInTheDocument();
+    });
+  });
+});
+
+describe("the pricelist on a phone", () => {
+  afterEach(() => {
+    phone.value = false;
+  });
+
+  it("gives each price a card with its minimum and both actions", () => {
+    phone.value = true;
+    renderTable([entry({ min_quantity: "10" })]);
+
+    const card = screen.getByRole("listitem");
+    expect(card).toHaveTextContent("Mleko");
+    expect(card).toHaveTextContent(/From 10/);
+    expect(
+      within(card).getByRole("button", { name: "Delete Mleko" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

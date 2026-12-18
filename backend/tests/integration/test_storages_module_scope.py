@@ -56,6 +56,26 @@ class TestStorageModuleScope:
         assert 'Server Room' in names
         assert 'Walk-in Cooler' not in names
 
+    def test_module_owned_only_lists_the_places_the_general_list_hides(
+        self, client, auth_headers
+    ):
+        _location(client, auth_headers, 'Server Room', context_tag='equipment')
+        _location(client, auth_headers, 'Chest Freezer', context_tag='food')
+        _location(client, auth_headers, 'Main Warehouse')
+
+        hidden = client.get(
+            '/api/v1/locations?module_owned_only=true', headers=auth_headers
+        )
+        general = client.get(
+            '/api/v1/locations?exclude_module_contexts=true', headers=auth_headers
+        )
+
+        assert hidden.status_code == status.HTTP_200_OK
+        assert _names(hidden) == {'Server Room'}
+        assert hidden.json()['total'] == 1
+        assert 'Server Room' not in _names(general)
+        assert {'Chest Freezer', 'Main Warehouse'} <= _names(general)
+
     def test_scope_keeps_an_untagged_location_holding_the_module_s_records(
         self, client, auth_headers
     ):
@@ -100,6 +120,35 @@ class TestStorageModuleScope:
         )
 
         assert 'Beverage Rack 2' not in _names(response)
+
+    def test_the_shared_places_join_the_scope_only_when_asked(
+        self, client, auth_headers
+    ):
+        """A record can be moved onto a shared warehouse shelf.
+
+        A warehouse document cannot take from a place a module keeps for
+        itself, so the advice sends the record to an untagged place. The
+        module's picker must offer those even before one of its records
+        stands there — and still leave another module's places out.
+        """
+        _location(client, auth_headers, 'Server Room', context_tag='equipment')
+        _location(client, auth_headers, 'Main Warehouse')
+        _location(client, auth_headers, 'Chest Freezer', context_tag='food')
+
+        narrow = client.get(
+            '/api/v1/locations?module_scope=equipment', headers=auth_headers
+        )
+        assert 'Main Warehouse' not in _names(narrow)
+
+        widened = client.get(
+            '/api/v1/locations?module_scope=equipment&include_universal=true',
+            headers=auth_headers,
+        )
+
+        assert widened.status_code == status.HTTP_200_OK
+        names = _names(widened)
+        assert {'Server Room', 'Main Warehouse'} <= names
+        assert 'Chest Freezer' not in names
 
     def test_without_the_parameter_nothing_narrows(self, client, auth_headers):
         _location(client, auth_headers, 'Server Room', context_tag='equipment')

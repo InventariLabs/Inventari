@@ -11,11 +11,15 @@
     "description": "Lagerorte, die zu einem Modul gehören, erscheinen nicht in diesen Listen, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "inlineCount_one": "{{count}} Lagerort ist ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
     "inlineCount_other": "{{count}} Lagerorte sind ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
+    "inlineCountNamed_one": "{{count}} Lagerort ist ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
+    "inlineCountNamed_other": "{{count}} Lagerorte sind ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
     "fieldHint": "Ihre Lagerorte gehören zu einem Modul und erscheinen nicht in allgemeinen Listen. Erstellen Sie hier einen neuen oder aktivieren Sie „Moduldaten in allgemeinen Listen“ in den Einstellungen, um einen vorhandenen zu wählen.",
     "openSettings": "Einstellungen öffnen"
   },
   "picker": {
-    "moduleBadge": "Modul: {{module}}"
+    "moduleBadge": "Modul: {{module}}",
+    "keptOut": "In diesem Feld nicht wählbar (Lagerorte des Moduls {{module}}): {{names}}",
+    "topLevel": "Oberste Ebene"
   },
   "form": {
     "location": "Wegbeschreibung (optional)",
@@ -184,7 +188,8 @@
     "newLocation": "Neuer Lagerort",
     "typeOrSelect": "Eingeben oder auswählen",
     "trackingFieldsLabel": "Sie verfolgen",
-    "onlyLocation": "Nur Ort – keine Verfolgungsfelder",
+    "onlyLocation": "was hier liegt und wie viel",
+    "sameNameAtTop": "Ein Lagerort mit diesem Namen besteht bereits auf der obersten Ebene. „Fertig“ legt einen zweiten an.",
     "customize": "anpassen →",
     "customFields": "Benutzerdefinierte Felder",
     "advancedOptions": "Erweiterte Optionen",
@@ -220,7 +225,7 @@
     "generateCodeLabel": "Code generieren",
     "noCodeWarning": "Kein Lagerortcode festgelegt — Scannen funktioniert für diesen Lagerort nicht.",
     "archive": "Archivieren",
-    "archiveTitle": "Lagerort archivieren",
+    "archiveTitle": "Lagerort „{{name}}“ archivieren",
     "archiveConfirmEmpty": "Der Lagerort wird aus Listen und Auswahlen ausgeblendet. Produkte werden nicht gelöscht.",
     "archiveConfirmItems": "An diesem Lagerort liegen Produkte. Wählen Sie, wohin sie verschoben werden sollen — beim Archivieren werden sie dorthin umgelagert.",
     "archiveConfirmUnknown": "Der Inhalt dieses Lagerorts konnte nicht geprüft werden. Falls er etwas enthält, wählen Sie ein Ziel — sonst wird das Archivieren abgelehnt.",
@@ -256,7 +261,7 @@
     "noMoveTargets": "Kein Ziel zum Verschieben dieses Lagerorts",
     "moveTo": "Verschieben nach…",
     "moveToTop": "Oberste Ebene",
-    "archiveOrDelete": "Archivieren oder löschen…"
+    "archive": "Archivieren…"
   },
   "card": {
     "unit_one": "Datensatz",
@@ -387,6 +392,7 @@
     "titleOne": "Verschieben nach…",
     "searchPlaceholder": "Ziel suchen",
     "scanNotTarget": "„{{code}}“ wird verschoben oder liegt in einem verschobenen Lagerort und kann daher kein Ziel sein.",
+    "scanArchived": "„{{code}}“ ist archiviert und kann daher kein Ziel sein.",
     "targetsLabel": "Ziellagerorte",
     "moved_one": "Lagerort verschoben",
     "moved_other": "{{count}} Lagerorte verschoben",
@@ -404,13 +410,14 @@
   "moveQuestion": {
     "title": "Wurde es physisch umgezogen?",
     "description": "Die Produkte darin bleiben an ihrem Platz im Lagerort. Geben Sie an, ob der Lagerort selbst woanders hingebracht wurde oder ob er im Baum nur an der falschen Stelle stand.",
-    "scope": "Sie verschieben {{name}} mit {{inside}} und {{products}} nach {{destination}}.",
-    "scopeNoInside": "Sie verschieben {{name}} mit {{products}} nach {{destination}}.",
+    "scope": "Sie verschieben {{name}} mit {{inside}} und {{products}} {{destination}}.",
+    "scopeNoInside": "Sie verschieben {{name}} mit {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} Lagerort darin",
     "locationsInside_other": "{{count}} Lagerorten darin",
     "products_one": "{{count}} Produkt",
     "products_other": "{{count}} Produkten",
-    "topLevel": "die oberste Ebene",
+    "toPlace": "nach „{{path}}“",
+    "toTopLevel": "auf die oberste Ebene",
     "choiceLabel": "Was ist mit {{name}} passiert",
     "correction": "Ich korrigiere nur die Struktur",
     "physical": "Es wurde physisch umgezogen",

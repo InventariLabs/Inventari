@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -25,6 +24,7 @@ from ._line_reversals import (
 )
 from ._over_receipt import assert_over_receipt_allowed_async
 from ._po_receipt_guard import order_line_remaining_async
+from ._types import CorrectionDelta
 from .document_numbering_service import generate_number, temporary_number
 from .document_profile_service import get_or_create_profile, resolve_document_currency
 from .document_type_config_service import get_type_config
@@ -59,17 +59,32 @@ _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
         'document_correction_would_go_negative',
         'document_insufficient_stock',
         'document_insufficient_stock_record_elsewhere',
+        'document_insufficient_stock_record_on_a_module_place',
         'document_return_quantity_exceeds_left',
         'transfer_more_than_the_record_holds',
     }
 )
 
 
-def _line_number_of(delta: dict[str, Any]) -> int:
+def _line_number_of(delta: CorrectionDelta) -> int:
     """The number of the original line a correction delta restates."""
     number = delta.get('original_line_number') or delta.get('line_number')
     assert number is not None
     return int(number)
+
+
+def _corrected_place(original: Document, lines: list[DocumentLine]) -> UUID | None:
+    """The place a correction names at the top.
+
+    A putaway rule can send a delivery elsewhere than its document asked, so a
+    correction of a receipt names where the corrected goods landed. Lines that
+    landed in several places leave the original's own target standing.
+    """
+    if dt.is_receipt(original.type):
+        landed = {line.executed_location_id for line in lines} - {None}
+        if len(landed) == 1:
+            return landed.pop()
+    return original.target_location_id
 
 
 async def _read_correction_back(db: AsyncSession, correction_id: UUID) -> Document:
@@ -100,7 +115,7 @@ async def _read_correction_back(db: AsyncSession, correction_id: UUID) -> Docume
 async def create_correction(
     db: AsyncSession,
     corrects_document_id: UUID,
-    correction_lines: list[dict[str, Any]],
+    correction_lines: list[CorrectionDelta],
     org_id: UUID,
     user_id: UUID,
     notes: str | None = None,
@@ -113,7 +128,9 @@ async def create_correction(
     # field to move it, so one born into a closed month could never be
     # applied, edited or cancelled. The guard stands at the door, where the
     # message can still be acted on — by reopening the month.
-    await check_period_for_a_correction_async(db, org_id, datetime.now(UTC).date())
+    await check_period_for_a_correction_async(
+        db, org_id, await core_api.organizations.today_async(db, org_id)
+    )
     await acquire_advisory_lock(db, f'document_correction:{corrects_document_id}')
     result = await db.execute(
         select(Document).where(
@@ -181,7 +198,7 @@ async def create_correction(
             await core_api.uoms.validate_quantity_precision_async(
                 db, original_line.uom_id, abs(qty_delta), org_id
             )
-        left = left_on_line[original_line.id]
+        left = left_on_line[original_line.id].quantity
         if left + qty_delta < 0:
             raise ServiceRejectionError(
                 'document_correction_below_zero',
@@ -244,7 +261,13 @@ async def create_correction(
         corrects_document_id=corrects_document_id,
         partner_id=original.partner_id,
         source_location_id=original.source_location_id,
-        target_location_id=original.target_location_id,
+        target_location_id=_corrected_place(
+            original,
+            [
+                original_lines_by_number[_line_number_of(delta)]
+                for delta in correction_lines
+            ],
+        ),
         external_reference=original.number,
         notes=notes,
         reason_code=reason_code,
@@ -353,7 +376,7 @@ async def get_corrections_for_document(
 async def _create_reversing_return(
     db: AsyncSession,
     original: Document,
-    correction_lines: list[dict[str, Any]],
+    correction_lines: list[CorrectionDelta],
     org_id: UUID,
     user_id: UUID,
 ) -> Document:
@@ -499,7 +522,7 @@ async def _undo_document(
     if dt.is_transfer(original.type):
         await acquire_advisory_lock(db, f'document_return:{doc_id}')
 
-    correction_lines: list[dict[str, Any]] = []
+    correction_lines: list[CorrectionDelta] = []
     reversible = await reversible_quantities_async(db, org_id, original.lines)
     for line in original.lines:
         left = reversible[line.id]
@@ -646,7 +669,9 @@ async def record_count_differences(
                 done_quantity=difference.quantity_delta,
                 uom_id=difference.uom_id,
                 batch_number=difference.batch_number,
+                expiry_date=difference.expiry_date,
                 notes=difference.notes,
+                meta_data=difference.meta_data,
                 line_number=number,
                 target_location_id=difference.location_id or location_id,
             )
@@ -673,7 +698,9 @@ async def record_count_differences(
             'type': doc.type,
             'new_status': doc.status,
             'lines': len(differences),
-            'external_reference': reference,
+            # The reference is a count's or a tool's machine key
+            # (``stock_take:<id>``, ``mcp:<id>``) and says nothing a journal
+            # reader can follow; the document page names its source in words.
         },
         reason='document_completed',
     )

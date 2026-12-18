@@ -1,7 +1,13 @@
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { Link } from "react-router-dom";
-import { useState, useCallback, useMemo, useEffect } from "react";
+import {
+  useState,
+  useCallback,
+  useMemo,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { downloadBlob } from "@/utils/helpers";
 import {
@@ -30,17 +36,28 @@ import { DOCUMENT_TYPES } from "@/modules/warehouse/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
+import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
-import { formatMoney, formatDate, todayIso } from "@/utils/formatters";
+import {
+  formatMoney,
+  formatNumberLocale,
+  currencyPlaces,
+  formatDate,
+  todayIso,
+} from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import type {
   RegisterCurrencyTotal,
+  RegisterDirectionTotal,
   RegisterGroup,
   RegisterDocumentRow,
   RegisterParams,
+  RegisterResponse,
 } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
 import { TrackingLink } from "@/modules/warehouse/components/shipping/TrackingLink";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 type GroupByOption = "type" | "partner" | "location" | "month";
 
@@ -85,6 +102,30 @@ function fmt(
   return formatMoney(val, currency, locale);
 }
 
+/**
+ * An amount whose currency is printed once beside it, not inside it.
+ *
+ * `fmt` writes the currency the way the language writes money, which in
+ * English is the code itself for PLN ("PLN 1,500,000.00"). A mixed-currency
+ * line that prefixes that code printed it twice, so the line names the
+ * currency once and this writes the figure alone. The currency's own decimal
+ * places stay: yen keeps none.
+ */
+function fmtAmount(
+  val: string | null | undefined,
+  currency: string | null | undefined,
+  locale?: string,
+): string {
+  if (val == null || !currency) return "—";
+  try {
+    return formatNumberLocale(val, currencyPlaces(currency, locale), locale);
+  } catch {
+    // A code the runtime does not know still has to print a figure; two
+    // places are the ordinary money shape and never hide the amount.
+    return formatNumberLocale(val, 2, locale);
+  }
+}
+
 /** One currency line in a mixed-currency total. */
 function CurrencyTotalRow({
   total,
@@ -95,17 +136,17 @@ function CurrencyTotalRow({
 }) {
   return (
     <div className="flex items-center gap-3 font-mono whitespace-nowrap justify-end">
-      <span className="text-[10px] font-medium uppercase text-on-muted w-8 text-left">
+      <span className="text-[10px] font-medium uppercase text-on-secondary w-8 text-left">
         {total.currency ?? "—"}
       </span>
       <span className="min-w-[5rem] text-right text-on-secondary tabular-nums">
-        {fmt(total.total_net, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_net, total.currency, lang)}
       </span>
       <span className="min-w-[4rem] text-right text-on-secondary tabular-nums">
-        {fmt(total.total_tax, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_tax, total.currency, lang)}
       </span>
       <span className="min-w-[6rem] text-right font-semibold text-accent-700 tabular-nums">
-        {fmt(total.total_gross, total.currency ?? undefined, lang)}
+        {fmtAmount(total.total_gross, total.currency, lang)}
       </span>
     </div>
   );
@@ -138,6 +179,260 @@ function soleValuedBucket(
   return valued.length === 1 ? valued[0] : null;
 }
 
+/** The sides of a group that carry a figure; one side needs no split. */
+function groupDirections(group: RegisterGroup): RegisterDirectionTotal[] {
+  return (group.totals_by_direction ?? []).filter(
+    (direction) => valuedBuckets(direction.totals_by_currency).length > 0,
+  );
+}
+
+/** Whether a group prints one line per currency under its total.
+ *
+ *  A group's currency buckets add both directions, so a group that both
+ *  received and issued would print a figure describing neither side; its
+ *  direction split already names each side's currency. */
+function showsCurrencyLines(group: RegisterGroup): boolean {
+  return (
+    valuedBuckets(group.totals_by_currency).length > 1 &&
+    groupDirections(group).length <= 1
+  );
+}
+
+/** The name of one side of the window's money. */
+function directionName(
+  direction: RegisterDirectionTotal["direction"],
+  scrap: number,
+  t: (key: string) => string,
+): string {
+  if (direction === "in") return t("register.directionIn");
+  if (direction === "out") {
+    // A write-off leaves stock, so it sits in this line; say so rather than
+    // let the line read as what was sold.
+    return scrap > 0
+      ? t("register.directionOutWithScrap")
+      : t("register.directionOut");
+  }
+  return t("register.directionOther");
+}
+
+/**
+ * One summary card's money, split by the side the goods moved.
+ *
+ * A window over every type adds receipts and issues into one figure, and
+ * that figure describes neither. Each side gets its own line under the
+ * card's name; a side with no figure is not a line.
+ */
+function SummaryMoney({
+  field,
+  directions,
+  lang,
+  scrap,
+  align = "center",
+  compact = false,
+}: {
+  field: "total_net" | "total_tax" | "total_gross";
+  directions: RegisterDirectionTotal[];
+  lang: string;
+  /** Write-offs in the window; they sit in the issues line. */
+  scrap: number;
+  /** A card centres its lines; a table column lines them up to the right. */
+  align?: "center" | "end";
+  /** A group header is smaller than a summary card. */
+  compact?: boolean;
+}) {
+  const { t } = useTranslation("warehouse");
+  const rows = directions
+    .map((direction) => ({
+      direction: direction.direction,
+      buckets: valuedBuckets(direction.totals_by_currency),
+    }))
+    .filter((row) => row.buckets.length > 0);
+  const manyCurrencies =
+    new Set(rows.flatMap((row) => row.buckets.map((bucket) => bucket.currency)))
+      .size > 1;
+  return (
+    <span
+      className={cn("flex flex-col gap-0.5", compact ? "text-xs" : "text-sm")}
+    >
+      {rows.map(({ direction, buckets }) => (
+        <span
+          key={direction}
+          className={cn(
+            "flex flex-wrap items-baseline gap-2",
+            align === "end" ? "justify-end" : "justify-center",
+          )}
+        >
+          <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
+            {directionName(direction, scrap, t)}
+          </span>
+          <span className="flex flex-col items-end font-semibold tabular-nums">
+            {buckets.map((bucket) => (
+              <span key={bucket.currency ?? "none"}>
+                {manyCurrencies && bucket.currency ? (
+                  <>
+                    <span className="text-[10px] font-normal text-on-secondary">
+                      {bucket.currency}
+                    </span>{" "}
+                    {fmtAmount(bucket[field], bucket.currency, lang)}
+                  </>
+                ) : (
+                  fmt(bucket[field], bucket.currency ?? undefined, lang)
+                )}
+              </span>
+            ))}
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * One group's money in one column: its single figure, or one line per side
+ * when both sides are present.
+ */
+function GroupMoneyValue({
+  group,
+  field,
+  lang,
+}: {
+  group: RegisterGroup;
+  field: "total_net" | "total_tax" | "total_gross";
+  lang: string;
+}) {
+  const directions = groupDirections(group);
+  if (directions.length > 1) {
+    return (
+      <SummaryMoney
+        field={field}
+        directions={directions}
+        lang={lang}
+        scrap={0}
+        align="end"
+        compact
+      />
+    );
+  }
+  const sole = soleValuedBucket(group.totals_by_currency);
+  const currency = sole?.currency ?? group.currency ?? undefined;
+  return <>{fmt(sole ? sole[field] : group[field], currency, lang)}</>;
+}
+
+/**
+ * The four tiles above the register.
+ *
+ * One size across the row: a fit for a short string is not a rank. The three
+ * money tiles show one line per side of the register when both are present;
+ * a chosen type (or a window with only one side) keeps its single figure.
+ */
+function SummaryCards({
+  summary,
+  summarySole,
+  summaryCurrency,
+  directions,
+  showDirections,
+  lang,
+}: {
+  summary: RegisterResponse["summary"];
+  summarySole: RegisterCurrencyTotal | null;
+  summaryCurrency: string | undefined;
+  directions: RegisterDirectionTotal[];
+  showDirections: boolean;
+  lang: string;
+}) {
+  const { t } = useTranslation("warehouse");
+
+  /** Flat total, or a stacked per-currency list for mixed-currency data.
+   *  Documents with no value form a bucket with a null currency and no
+   *  amounts; printed as a line of its own it was a lone em dash hanging
+   *  over every figure. A bucket that sums to nothing is not a line. */
+  const renderTotal = (
+    flat: string | null,
+    field: "total_net" | "total_tax" | "total_gross",
+  ) => {
+    const buckets = valuedBuckets(summary.totals_by_currency);
+    if (buckets.length > 1) {
+      return (
+        <span className="flex flex-col gap-1 text-sm">
+          {buckets.map((ct) => (
+            <span key={ct.currency ?? "none"}>
+              {fmt(ct[field], ct.currency ?? undefined, lang)}
+            </span>
+          ))}
+        </span>
+      );
+    }
+    // A register over no documents totals zero — it is not an unknown. The
+    // em dash beside a "0" document count read as two answers to the same
+    // question. Without a currency the zero has nothing to be denominated
+    // in, so `fmt` falls back to the em dash instead of a "0.00 ?" marker.
+    return fmt(
+      summarySole ? summarySole[field] : (flat ?? "0"),
+      summaryCurrency,
+      lang,
+    );
+  };
+
+  const money = (
+    field: "total_net" | "total_tax" | "total_gross",
+    flat: string | null,
+  ) =>
+    showDirections ? (
+      <SummaryMoney
+        field={field}
+        directions={directions}
+        lang={lang}
+        scrap={summary.scrap_documents}
+      />
+    ) : (
+      renderTotal(flat, field)
+    );
+
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalDocuments")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {summary.total_documents}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        {/* A write-off is in this sum at what it cost (it is a document of
+            the window with a value, and the sum has to equal the rows under
+            it), so the label says so rather than leave "Net" to be read as
+            receipts less what went out. The split line says it in the issues
+            row instead. */}
+        <p className="text-xs text-on-secondary mb-1">
+          {summary.scrap_documents > 0 && !showDirections
+            ? t("register.totalNetWithScrap")
+            : t("register.totalNet")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_net", summary.total_net)}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalTax")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_tax", summary.total_tax)}
+        </p>
+      </Card>
+      <Card className="p-4 text-center">
+        <p className="text-xs text-on-secondary mb-1">
+          {t("register.totalGross")}
+        </p>
+        <p className="text-xl font-semibold text-on tabular-nums">
+          {money("total_gross", summary.total_gross)}
+        </p>
+      </Card>
+    </div>
+  );
+}
+
 /**
  * The first day of the reader's own month, as a calendar day.
  *
@@ -150,12 +445,66 @@ function firstOfMonth(): string {
   return `${d.getFullYear()}-${month}-01`;
 }
 
+/** The place a row is named by: where the goods went, else where they left. */
+function rowPlace(doc: RegisterDocumentRow) {
+  return doc.target_location_name
+    ? { id: doc.target_location_id, name: doc.target_location_name }
+    : { id: doc.source_location_id, name: doc.source_location_name };
+}
+
+/**
+ * What names a row beside its number: the partner, else the place by its path.
+ * Only the places of the rows no partner names are looked up.
+ */
+function useRowSubject(rows: RegisterDocumentRow[]) {
+  const placeName = useStorageLocationLabels(
+    rows.map((doc) => (doc.partner_name ? null : rowPlace(doc).id)),
+  );
+  return (doc: RegisterDocumentRow) => {
+    const place = rowPlace(doc);
+    return doc.partner_name || placeName(place.id, place.name) || "—";
+  };
+}
+
+/**
+ * What each group is called. A location group is keyed by its place and named
+ * by that place's path, looked up for all the groups at once.
+ *
+ * The grouping is read off the response, not the picker, so a name describes
+ * the data on screen and not a grouping still in flight.
+ */
+function useGroupLabel(data: RegisterResponse | undefined) {
+  const { t } = useTranslation("warehouse");
+  const { data: profile } = useDocumentProfile();
+  const byLocation = data?.group_by === "location";
+  const placeName = useStorageLocationLabels(
+    byLocation ? data.groups.map((group) => group.key) : [],
+  );
+  return (group: RegisterGroup) => {
+    // A group with no label is the bucket for documents that have nothing to
+    // group by; only partner and location can produce one, and each names its
+    // own absence. Each key gets its own literal t() call: passing the choice
+    // as an argument hides both from the i18n key scanner, which then reports
+    // them as orphans.
+    if (!group.label) {
+      return byLocation
+        ? t("register.noLocationGroup")
+        : t("register.noPartnerGroup");
+    }
+    if (byLocation) return placeName(group.key, group.label);
+    // one type dictionary — profile override → translated short label →
+    // raw code. Group labels are raw type codes when grouped by type.
+    return (
+      profile?.type_labels?.[group.label] ??
+      t(`typesShort.${group.label}`, { defaultValue: group.label })
+    );
+  };
+}
+
 interface GroupRowProps {
   group: RegisterGroup;
-  /** What the rendered rows are grouped by — read off the response, not the
-   * picker, so the label describes the data on screen and not a grouping
-   * still in flight. */
-  groupBy: string;
+  /** The group's name as the reader sees it. */
+  label: ReactNode;
   /** The window the group was computed over — rows are paged inside it. */
   window: RegisterParams;
   /** Something in the window was handed to a carrier: rows show carrier
@@ -165,43 +514,59 @@ interface GroupRowProps {
 }
 
 /**
+ * One group amount under its own name.
+ *
+ * The stacked branch has no column headings to tell net from tax and gross,
+ * and three bare numbers in a row read as three versions of the same sum.
+ * The label is a micro label, not a heading of its own.
+ */
+function GroupMoney({
+  label,
+  value,
+  minWidth,
+  strong = false,
+}: {
+  label: string;
+  value: ReactNode;
+  /** Keeps the three columns lined up between the group header and footer,
+   *  as the fixed column widths do on the desktop table. */
+  minWidth: string;
+  strong?: boolean;
+}) {
+  return (
+    <span className={cn("flex flex-col items-end gap-0.5", minWidth)}>
+      <span className="text-[10px] font-sans font-medium uppercase tracking-wide text-on-secondary">
+        {label}
+      </span>
+      <span
+        className={cn(
+          "tabular-nums",
+          strong ? "font-semibold text-accent-700" : "text-on-secondary",
+        )}
+      >
+        {value}
+      </span>
+    </span>
+  );
+}
+
+/**
  * One group as a collapsed card (mobile) — sums in the header, rows paged
  * under them once the reader opens it.
  */
 function GroupRow({
   group,
-  groupBy,
+  label,
   window: windowParams,
   shipping,
 }: GroupRowProps) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const { t, i18n } = useTranslation("warehouse");
-  const { data: profile } = useDocumentProfile();
   // group totals are signed with the currency of the documents
   // they sum — never the organization currency.
   const groupBuckets = valuedBuckets(group.totals_by_currency);
-  const multiCurrency = groupBuckets.length > 1;
-  const groupSole = soleValuedBucket(group.totals_by_currency);
-  const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
-  const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
-    groupSole ? groupSole[field] : group[field];
-  // one type dictionary — profile override → translated short label →
-  // raw code. Group labels are raw type codes when grouped by type.
-  // A group with no label is the bucket for documents that have nothing to
-  // group by; only partner and location can produce one, and each names its
-  // own absence.
-  // Each key gets its own literal t() call: passing the choice as an argument
-  // hides both from the i18n key scanner, which then reports them as orphans.
-  const emptyGroupLabel =
-    groupBy === "location"
-      ? t("register.noLocationGroup")
-      : t("register.noPartnerGroup");
-  const groupLabel = !group.label
-    ? emptyGroupLabel
-    : (profile?.type_labels?.[group.label] ??
-      t(`typesShort.${group.label}`, { defaultValue: group.label }));
-
+  const showCurrencies = showsCurrencyLines(group);
   const {
     data: rowsPage,
     isError: rowsFailed,
@@ -229,6 +594,7 @@ function GroupRow({
   );
   // Only fetch when open — a closed group needs no rows.
   const rows = open ? (rowsPage?.items ?? []) : [];
+  const rowSubject = useRowSubject(rows);
 
   return (
     <div className="rounded-lg border border-border overflow-hidden">
@@ -237,31 +603,61 @@ function GroupRow({
       <Button
         type="button"
         variant="ghost"
+        // As tall as its name needs: a path takes a second line on a phone.
+        size="content"
         data-testid={`register-group-${group.key}`}
         onClick={() => setOpen((v) => !v)}
         className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
           {open ? (
             <ChevronDown size={16} className="text-on-secondary shrink-0" />
           ) : (
             <ChevronRight size={16} className="text-on-secondary shrink-0" />
           )}
-          <span className="font-medium text-on text-sm">{groupLabel}</span>
+          {/* Wraps: a path ends with the place's own name. */}
+          <span className="font-medium text-on text-sm break-words min-w-0">
+            {label}
+          </span>
           <Badge variant="outline" className="text-xs">
             {group.document_count}
           </Badge>
         </div>
         <div className="flex items-center gap-3 text-xs text-on-secondary sm:pr-1 font-mono whitespace-nowrap w-full justify-end sm:w-auto">
-          <span className="min-w-[5rem] text-right tabular-nums">
-            {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
-          </span>
-          <span className="min-w-[4rem] text-right tabular-nums">
-            {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
-          </span>
-          <span className="min-w-[6rem] text-right font-medium text-on tabular-nums">
-            {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
-          </span>
+          <GroupMoney
+            label={t("register.totalNet")}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_net"
+                lang={i18n.language}
+              />
+            }
+            minWidth="min-w-[5rem]"
+          />
+          <GroupMoney
+            label={t("register.totalTax")}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_tax"
+                lang={i18n.language}
+              />
+            }
+            minWidth="min-w-[4rem]"
+          />
+          <GroupMoney
+            label={t("register.totalGross")}
+            value={
+              <GroupMoneyValue
+                group={group}
+                field="total_gross"
+                lang={i18n.language}
+              />
+            }
+            minWidth="min-w-[6rem]"
+            strong
+          />
         </div>
       </Button>
 
@@ -292,11 +688,9 @@ function GroupRow({
               <span className="font-mono text-xs text-on-secondary sm:w-36 shrink-0 truncate">
                 {doc.number}
               </span>
-              <span className="text-sm text-on basis-full order-5 truncate min-w-0 sm:order-none sm:basis-auto sm:flex-1">
-                {doc.partner_name ||
-                  doc.target_location_name ||
-                  doc.source_location_name ||
-                  "—"}
+              {/* Wraps: a path ends with the shelf's own name. */}
+              <span className="text-sm text-on basis-full order-5 break-words min-w-0 sm:order-none sm:basis-auto sm:flex-1">
+                {rowSubject(doc)}
               </span>
               <span className="text-xs text-on-secondary shrink-0 ml-auto sm:ml-0">
                 {formatDate(doc.date)}
@@ -376,17 +770,42 @@ function GroupRow({
             </span>
             <span className="text-on-secondary">{group.document_count}</span>
             <div className="ml-auto flex items-center gap-3 font-mono whitespace-nowrap basis-full justify-end sm:basis-auto">
-              <span className="min-w-[5rem] text-right text-on-secondary tabular-nums">
-                {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
-              </span>
-              <span className="min-w-[4rem] text-right text-on-secondary tabular-nums">
-                {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
-              </span>
-              <span className="min-w-[6rem] text-right font-semibold text-accent-700 tabular-nums">
-                {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
-              </span>
+              <GroupMoney
+                label={t("register.totalNet")}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_net"
+                    lang={i18n.language}
+                  />
+                }
+                minWidth="min-w-[5rem]"
+              />
+              <GroupMoney
+                label={t("register.totalTax")}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_tax"
+                    lang={i18n.language}
+                  />
+                }
+                minWidth="min-w-[4rem]"
+              />
+              <GroupMoney
+                label={t("register.totalGross")}
+                value={
+                  <GroupMoneyValue
+                    group={group}
+                    field="total_gross"
+                    lang={i18n.language}
+                  />
+                }
+                minWidth="min-w-[6rem]"
+                strong
+              />
             </div>
-            {multiCurrency && (
+            {showCurrencies && (
               <div className="basis-full flex flex-col gap-1 mt-1">
                 {groupBuckets.map((total) => (
                   <CurrencyTotalRow
@@ -437,30 +856,16 @@ const MONEY_COL = {
  */
 function GroupTableBody({
   group,
-  groupBy,
+  label,
   window: windowParams,
   shipping,
 }: GroupRowProps) {
   const { t, i18n } = useTranslation("warehouse");
-  const { data: profile } = useDocumentProfile();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
 
   const groupBuckets = valuedBuckets(group.totals_by_currency);
-  const multiCurrency = groupBuckets.length > 1;
-  const groupSole = soleValuedBucket(group.totals_by_currency);
-  const groupCurrency = groupSole?.currency ?? group.currency ?? undefined;
-  const groupAmount = (field: "total_net" | "total_tax" | "total_gross") =>
-    groupSole ? groupSole[field] : group[field];
-
-  const groupLabel = !group.label
-    ? t(
-        groupBy === "location"
-          ? "register.noLocationGroup"
-          : "register.noPartnerGroup",
-      )
-    : (profile?.type_labels?.[group.label] ??
-      t(`typesShort.${group.label}`, { defaultValue: group.label }));
+  const showCurrencies = showsCurrencyLines(group);
 
   const {
     data: rowsPage,
@@ -489,6 +894,7 @@ function GroupTableBody({
   );
   // A closed group needs no rows; only an open one shows what arrived.
   const rows = open ? (rowsPage?.items ?? []) : [];
+  const rowSubject = useRowSubject(rows);
   const pageCount = Math.max(
     1,
     Math.ceil(group.document_count / ROWS_PER_PAGE),
@@ -517,20 +923,32 @@ function GroupTableBody({
             ) : (
               <ChevronRight size={16} className="text-on-secondary shrink-0" />
             )}
-            <span className="text-sm font-semibold text-on">{groupLabel}</span>
+            <span className="text-sm font-semibold text-on">{label}</span>
             <Badge variant="outline">{group.document_count}</Badge>
           </button>
         </th>
         <td className={`${MONEY_COL.net} px-4 py-2 text-xs text-on-secondary`}>
-          {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_net"
+            lang={i18n.language}
+          />
         </td>
         <td className={`${MONEY_COL.tax} px-4 py-2 text-xs text-on-secondary`}>
-          {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_tax"
+            lang={i18n.language}
+          />
         </td>
         <td
           className={`${MONEY_COL.gross} px-4 py-2 text-xs font-medium text-on`}
         >
-          {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
+          <GroupMoneyValue
+            group={group}
+            field="total_gross"
+            lang={i18n.language}
+          />
         </td>
       </tr>
 
@@ -565,12 +983,7 @@ function GroupTableBody({
                 {doc.number}
               </Link>
             </td>
-            <td className={`${cell} text-sm text-on`}>
-              {doc.partner_name ||
-                doc.target_location_name ||
-                doc.source_location_name ||
-                "—"}
-            </td>
+            <td className={`${cell} text-sm text-on`}>{rowSubject(doc)}</td>
             <td
               className={`${cell} text-xs text-on-secondary whitespace-nowrap`}
             >
@@ -648,47 +1061,55 @@ function GroupTableBody({
             {t("register.groupSum")} · {group.document_count}
           </td>
           <td className={`${cell} ${MONEY_COL.net} text-xs text-on-secondary`}>
-            {fmt(groupAmount("total_net"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_net"
+              lang={i18n.language}
+            />
           </td>
           <td className={`${cell} ${MONEY_COL.tax} text-xs text-on-secondary`}>
-            {fmt(groupAmount("total_tax"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_tax"
+              lang={i18n.language}
+            />
           </td>
           <td
             className={`${cell} ${MONEY_COL.gross} text-xs font-medium text-accent-700`}
           >
-            {fmt(groupAmount("total_gross"), groupCurrency, i18n.language)}
+            <GroupMoneyValue
+              group={group}
+              field="total_gross"
+              lang={i18n.language}
+            />
           </td>
         </tr>
       )}
 
       {open &&
-        multiCurrency &&
+        showCurrencies &&
         groupBuckets.map((total) => (
           <tr key={total.currency ?? "none"} className="bg-surface-raised/50">
             <td
               colSpan={leading}
-              className={`${cell} text-[10px] text-on-muted`}
+              className={`${cell} text-[10px] text-on-secondary`}
             >
               {total.currency ?? "—"}
             </td>
             <td
               className={`${cell} ${MONEY_COL.net} text-xs text-on-secondary`}
             >
-              {fmt(total.total_net, total.currency ?? undefined, i18n.language)}
+              {fmtAmount(total.total_net, total.currency, i18n.language)}
             </td>
             <td
               className={`${cell} ${MONEY_COL.tax} text-xs text-on-secondary`}
             >
-              {fmt(total.total_tax, total.currency ?? undefined, i18n.language)}
+              {fmtAmount(total.total_tax, total.currency, i18n.language)}
             </td>
             <td
               className={`${cell} ${MONEY_COL.gross} text-xs font-medium text-accent-700`}
             >
-              {fmt(
-                total.total_gross,
-                total.currency ?? undefined,
-                i18n.language,
-              )}
+              {fmtAmount(total.total_gross, total.currency, i18n.language)}
             </td>
           </tr>
         ))}
@@ -768,41 +1189,17 @@ export default function DocumentRegisterPage() {
   const { data, isLoading, isError, error, refetch } =
     useDocumentRegister(params);
   const shipping = Boolean(data?.summary.has_shipments);
+  const groupLabel = useGroupLabel(data);
   const summarySole = soleValuedBucket(data?.summary.totals_by_currency);
   // the summary is signed by the currency of the documents it sums.
   const summaryCurrency =
     summarySole?.currency ?? data?.summary.currency ?? undefined;
-
-  /** Flat total, or a stacked per-currency list for mixed-currency data.
-   *  Documents with no value form a bucket with a null currency and no
-   *  amounts; printed as a line of its own it was a lone em dash hanging
-   *  over every figure. A bucket that sums to nothing is not a line. */
-  const renderTotal = (
-    flat: string | null,
-    field: "total_net" | "total_tax" | "total_gross",
-  ) => {
-    const buckets = valuedBuckets(data?.summary.totals_by_currency);
-    if (buckets.length > 1) {
-      return (
-        <span className="flex flex-col gap-1 text-sm">
-          {buckets.map((ct) => (
-            <span key={ct.currency ?? "none"}>
-              {fmt(ct[field], ct.currency ?? undefined, lang)}
-            </span>
-          ))}
-        </span>
-      );
-    }
-    // A register over no documents totals zero — it is not an unknown. The
-    // em dash beside a "0" document count read as two answers to the same
-    // question. Without a currency the zero has nothing to be denominated
-    // in, so `fmt` falls back to the em dash instead of a "0.00 ?" marker.
-    return fmt(
-      summarySole ? summarySole[field] : (flat ?? "0"),
-      summaryCurrency,
-      lang,
-    );
-  };
+  // What came in and what went out are two different answers; their split
+  // appears only when the window holds both and no type narrows it to one.
+  const summaryDirections = (data?.summary.totals_by_direction ?? []).filter(
+    (direction) => valuedBuckets(direction.totals_by_currency).length > 0,
+  );
+  const showDirections = typeFilter === "ALL" && summaryDirections.length > 1;
 
   const handleCsvExport = useCallback(async () => {
     try {
@@ -845,7 +1242,7 @@ export default function DocumentRegisterPage() {
 
           {/* Type chips */}
           <div>
-            <p className="block text-xs text-on-secondary mb-1">
+            <p className={cn(FIELD_LABEL_CLASS, "mb-1.5")}>
               {t("register.docType")}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -858,7 +1255,9 @@ export default function DocumentRegisterPage() {
                   size="sm"
                   onClick={() => setTypeFilter(t_opt)}
                   className={cn(
-                    "px-2.5 rounded-md font-medium transition-colors",
+                    // One control height with the date fields beside them on
+                    // a desktop, where `sm` alone is a 32 px chip.
+                    "px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     typeFilter === t_opt && "border border-primary-600",
                   )}
                 >
@@ -873,7 +1272,7 @@ export default function DocumentRegisterPage() {
 
           {/* Group by */}
           <div>
-            <p className="block text-xs text-on-secondary mb-1">
+            <p className={cn(FIELD_LABEL_CLASS, "mb-1.5")}>
               {t("register.groupBy")}
             </p>
             <div className="flex gap-1">
@@ -886,7 +1285,7 @@ export default function DocumentRegisterPage() {
                   size="sm"
                   onClick={() => setGroupBy(opt)}
                   className={cn(
-                    "px-2.5 rounded-md font-medium transition-colors",
+                    "px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     groupBy === opt && "border border-primary-600",
                   )}
                 >
@@ -910,56 +1309,25 @@ export default function DocumentRegisterPage() {
         </div>
       </Card>
 
-      {/* Summary cards.
-          One size across the row. The odd one out was 24px on "54" while the
-          three money tiles beside it sat at 20px — a fit for the short string,
-          not a rank, and it read as one tile shouting over its neighbours.
-          `tabular-nums` is the part that does the visible work: without fixed
-          digit widths the four amounts do not line up under each other. */}
       {data && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalDocuments")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {data.summary.total_documents}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            {/* A write-off is in this sum at what it cost (it is a document of
-                the window with a value, and the sum has to equal the rows
-                under it), so the label says so rather than leave "Net" to be
-                read as receipts less what went out. */}
-            <p className="text-xs text-on-secondary mb-1">
-              {data.summary.scrap_documents > 0
-                ? t("register.totalNetWithScrap")
-                : t("register.totalNet")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {renderTotal(data.summary.total_net, "total_net")}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalTax")}
-            </p>
-            <p className="text-xl font-semibold text-on tabular-nums">
-              {renderTotal(data.summary.total_tax, "total_tax")}
-            </p>
-          </Card>
-          <Card className="p-4 text-center">
-            <p className="text-xs text-on-secondary mb-1">
-              {t("register.totalGross")}
-            </p>
-            <p className="text-xl font-semibold text-accent-700 tabular-nums">
-              {renderTotal(data.summary.total_gross, "total_gross")}
-            </p>
-          </Card>
-        </div>
+        <SummaryCards
+          summary={data.summary}
+          summarySole={summarySole}
+          summaryCurrency={summaryCurrency}
+          directions={summaryDirections}
+          showDirections={showDirections}
+          lang={lang}
+        />
       )}
 
       {data && <TotalsNotes summary={data.summary} />}
+      {data && (
+        <OtherCurrencyNote
+          currencies={valuedBuckets(data.summary.totals_by_currency).map(
+            (total) => total.currency,
+          )}
+        />
+      )}
 
       {/* Groups */}
       {isLoading && (
@@ -980,7 +1348,7 @@ export default function DocumentRegisterPage() {
           {/* A ledger of nothing left the reader on a dead end: no way to the
               documents it would have listed. */}
           <Link
-            to="/warehouse/history"
+            to="/warehouse/all"
             className="text-sm font-medium text-on-primary hover:underline"
           >
             {t("register.emptyGoToDocuments")}
@@ -1034,7 +1402,7 @@ export default function DocumentRegisterPage() {
                   <GroupTableBody
                     key={group.key}
                     group={group}
-                    groupBy={data.group_by}
+                    label={groupLabel(group)}
                     window={params}
                     shipping={shipping}
                   />
@@ -1047,7 +1415,7 @@ export default function DocumentRegisterPage() {
                 <GroupRow
                   key={group.key}
                   group={group}
-                  groupBy={data.group_by}
+                  label={groupLabel(group)}
                   window={params}
                   shipping={shipping}
                 />

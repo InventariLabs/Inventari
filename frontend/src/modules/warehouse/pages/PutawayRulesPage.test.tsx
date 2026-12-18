@@ -65,6 +65,7 @@ interface DialogStubProps {
   onSubmit: (data: unknown) => void;
   isPending: boolean;
   serverError?: string | null;
+  onDraftChange?: () => void;
 }
 
 vi.mock("@/modules/warehouse/components/PutawayRuleEditorDialog", () => ({
@@ -73,6 +74,9 @@ vi.mock("@/modules/warehouse/components/PutawayRuleEditorDialog", () => ({
     return props.open ? (
       <div data-testid="putaway-dialog">
         {props.serverError ?? "no-server-error"}
+        <button type="button" onClick={props.onDraftChange}>
+          change the form
+        </button>
       </div>
     ) : null;
   },
@@ -153,6 +157,28 @@ describe("PutawayRulesPage server error surfacing", () => {
     );
   });
 
+  it("drops the backend's refusal when the form changes", async () => {
+    createMutateMock.mockImplementation(
+      (_data: unknown, opts: { onError?: (e: unknown) => void }) => {
+        opts.onError?.(structuredError);
+      },
+    );
+
+    await renderWithHeader(<PutawayRulesPage />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    await act(async () => {
+      dialogSubmitRef.current?.(validPayload);
+    });
+    expect(screen.getByText(/Unknown context tag 'nope'/)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "change the form" }),
+    );
+
+    expect(screen.queryByText(/Unknown context tag/)).not.toBeInTheDocument();
+  });
+
   it("closes the dialog and clears the error on a successful save", async () => {
     createMutateMock.mockImplementation(
       (_data: unknown, opts: { onSuccess?: () => void }) => {
@@ -206,6 +232,25 @@ describe("PutawayRulesPage server error surfacing", () => {
     expect(
       await screen.findByText("Some locations are hidden"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("PutawayRulesPage with no rules", () => {
+  it("does not tell an account that only reads to add one", async () => {
+    signInWith(["warehouse:read"]);
+    putawayRulesFixture.data = [];
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json(onePage([{ id: "loc-1", name: "Shelf" }])),
+      ),
+    );
+
+    await renderWithHeader(<PutawayRulesPage />);
+
+    expect(
+      await screen.findByText("Nothing is routed automatically yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Add a rule/)).toBeNull();
   });
 });
 

@@ -11,11 +11,15 @@
     "description": "Locations that belong to a module stay out of these lists while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "inlineCount_one": "{{count}} location is hidden — turn on Module data in Settings to see it.",
     "inlineCount_other": "{{count}} locations are hidden — turn on Module data in Settings to see them.",
+    "inlineCountNamed_one": "{{count}} location is hidden: {{places}} — turn on Module data in Settings to see it.",
+    "inlineCountNamed_other": "{{count}} locations are hidden: {{places}} — turn on Module data in Settings to see them.",
     "fieldHint": "Your locations belong to a module and stay out of general lists. Create a new one here, or turn on \"Module data in general lists\" in Settings to pick an existing one.",
     "openSettings": "Open settings"
   },
   "picker": {
-    "moduleBadge": "Module: {{module}}"
+    "moduleBadge": "Module: {{module}}",
+    "keptOut": "Not available in this field ({{module}} locations): {{names}}",
+    "topLevel": "Top level"
   },
   "form": {
     "location": "How to get there (optional)",
@@ -190,7 +194,8 @@
     "newLocation": "New location",
     "typeOrSelect": "Type or select",
     "trackingFieldsLabel": "You will track",
-    "onlyLocation": "Location only — no tracking fields",
+    "onlyLocation": "what is here and how much",
+    "sameNameAtTop": "A location with this name already exists at the top level. Done creates a second one.",
     "customize": "customize →",
     "customFields": "Custom fields",
     "advancedOptions": "Advanced options",
@@ -226,7 +231,7 @@
     "generateCodeLabel": "Generate code",
     "noCodeWarning": "No location code set — scanning will not work for this location.",
     "archive": "Archive",
-    "archiveTitle": "Archive location",
+    "archiveTitle": "Archive “{{name}}”",
     "archiveConfirmEmpty": "This will hide the location from lists and pickers. Products are not deleted.",
     "archiveConfirmItems": "This location holds products. Choose where to move them — archiving relocates them there.",
     "archiveConfirmUnknown": "Could not check what this location holds. If it holds anything, choose where to move it — otherwise archiving will be refused.",
@@ -262,7 +267,7 @@
     "noMoveTargets": "Nowhere to move this location",
     "moveTo": "Move to…",
     "moveToTop": "Top level",
-    "archiveOrDelete": "Archive or delete…"
+    "archive": "Archive…"
   },
   "card": {
     "unit_one": "record",
@@ -393,6 +398,7 @@
     "titleOne": "Move to…",
     "searchPlaceholder": "Search the destination",
     "scanNotTarget": "“{{code}}” is being moved, or lies inside something that is, so it cannot be the destination.",
+    "scanArchived": "“{{code}}” is archived, so it cannot be the destination.",
     "targetsLabel": "Destination locations",
     "moved_one": "Location moved",
     "moved_other": "{{count}} locations moved",
@@ -410,13 +416,14 @@
   "moveQuestion": {
     "title": "Did it physically move?",
     "description": "The products inside stay where they are within the location. Say whether the location itself was carried somewhere else, or whether the tree only had it under the wrong parent.",
-    "scope": "You are moving {{name}} with {{inside}} and {{products}} to {{destination}}.",
-    "scopeNoInside": "You are moving {{name}} with {{products}} to {{destination}}.",
+    "scope": "You are moving {{name}} with {{inside}} and {{products}} {{destination}}.",
+    "scopeNoInside": "You are moving {{name}} with {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} location inside",
     "locationsInside_other": "{{count}} locations inside",
     "products_one": "{{count}} product",
     "products_other": "{{count}} products",
-    "topLevel": "the top level",
+    "toPlace": "to “{{path}}”",
+    "toTopLevel": "to the top level",
     "choiceLabel": "What happened to {{name}}",
     "correction": "I am only correcting the layout",
     "physical": "It physically moved",

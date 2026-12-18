@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -44,7 +43,7 @@ async def get_approval_status(
     item_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> EquipmentApprovalStatus:
     org_id = require_org(current_user)
     await _require_item(db, org_id, item_id, include_archived=True)
 
@@ -84,7 +83,7 @@ async def request_approval(
     ask: CheckoutApprovalAsk | None = None,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> ApprovalActionResponse:
     """Ask for one checkout of the asset.
 
     ``ask`` is the checkout the approval is for — who gets the asset and

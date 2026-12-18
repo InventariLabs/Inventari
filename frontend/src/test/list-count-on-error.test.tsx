@@ -50,8 +50,11 @@ vi.mock("@/modules/purchase_orders/hooks/usePurchaseOrders", () => ({
   useCancelPurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-vi.mock("@/modules/purchase_orders/hooks/usePOConfirmMessage", () => ({
-  usePOConfirmMessage: () => "Confirm this order?",
+vi.mock("@/modules/purchase_orders/hooks/usePOConfirmOffer", () => ({
+  usePOConfirmOffer: () => ({
+    message: "Confirm this order?",
+    refused: false,
+  }),
 }));
 
 function renderPage(page: React.ReactElement) {

@@ -9,13 +9,43 @@ import { equipmentApi } from "@/modules/equipment/api/equipment";
 import { queryKeys } from "@/hooks/queries/keys";
 import { invalidation } from "@/lib/api/invalidation";
 import { downloadBlob } from "@/utils/helpers";
-import type { BulkEquipmentEntry } from "@/modules/equipment/api/equipment";
+import type {
+  BulkEquipmentEntry,
+  BulkEquipmentError,
+} from "@/modules/equipment/api/equipment";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
 
 /**
+ * Category-declared inventory number. One number names one unit, so a batch
+ * may not share a value typed once — it takes each unit's own, or none.
+ */
+export const ASSET_TAG_KEY = "asset_tag";
+
+/** Labels a batch registered, ready for the combined PNG download. */
+export interface BulkLabelDownload {
+  labelIds: string[];
+  count: number;
+  qrOnly: boolean;
+}
+
+/**
+ * What a batch that did not finish cleanly leaves on the screen: the rows to
+ * correct, each refused serial with its reason, the labels that did get
+ * assigned, and the created assets that asked for one and got none.
+ */
+export interface BulkCreateFailure {
+  created: number;
+  failed: number;
+  errors: BulkEquipmentError[];
+  retryEntries: BulkEquipmentEntry[];
+  labelsMissing: string[];
+  labels: BulkLabelDownload | null;
+}
+
+/**
  * Batch-create flow: creates N assets from serial-number entries, optionally
- * registers one QR label per asset, and offers a combined PNG download of
- * the generated labels before navigating away.
+ * registers one QR label per created asset, and offers a combined PNG download
+ * of the generated labels before navigating away.
  */
 export function useEquipmentBulkCreate(
   form: EquipmentFormData,
@@ -30,11 +60,11 @@ export function useEquipmentBulkCreate(
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
   // After a batch is created with QR labels, holds the generated label IDs so
   // the UI can offer a combined PNG download before navigating away.
-  const [bulkLabelResult, setBulkLabelResult] = useState<{
-    labelIds: string[];
-    count: number;
-    qrOnly: boolean;
-  } | null>(null);
+  const [bulkLabelResult, setBulkLabelResult] =
+    useState<BulkLabelDownload | null>(null);
+  const [bulkFailure, setBulkFailure] = useState<BulkCreateFailure | null>(
+    null,
+  );
   const [isDownloadingLabels, setIsDownloadingLabels] = useState(false);
 
   const handleBulkSubmit = async (
@@ -44,8 +74,16 @@ export function useEquipmentBulkCreate(
     if (!validate()) return;
 
     const equipmentMeta = buildMeta();
+    // The shared form cannot name one unit's inventory number: a value left
+    // from the single tab would land on every unit of the batch. Each unit's
+    // own number comes from its entries.
+    delete equipmentMeta[ASSET_TAG_KEY];
     const assetName = form.name.trim() || t("bulk.defaultName", "Asset");
 
+    // A new attempt must not show the previous attempt's outcome while it is
+    // in flight.
+    setBulkFailure(null);
+    setBulkLabelResult(null);
     setIsBulkSubmitting(true);
     try {
       const result = await equipmentApi.bulkCreateItems({
@@ -67,67 +105,93 @@ export function useEquipmentBulkCreate(
       // chart owe the new assets — with or without labels.
       invalidation.equipment(queryClient);
 
-      if (result.failed === 0) {
-        toast.success(
-          t("bulk.success", "Created {{count}} items", {
-            count: result.created,
-          }),
-        );
-      } else {
-        toast.success(
-          t("bulk.partial", "Created {{created}}, failed {{failed}}", {
-            created: result.created,
-            failed: result.failed,
-          }),
-        );
-      }
+      // The response names each refusal by its index in the request, and
+      // items holds the created ids in creation order. That is enough to
+      // keep the refused rows and to pair a label with the asset it names.
+      const failedIndexes = new Set(result.errors.map((error) => error.index));
+      const createdEntries = entries.filter(
+        (_, index) => !failedIndexes.has(index),
+      );
+      const retryEntries = entries.filter((_, index) =>
+        failedIndexes.has(index),
+      );
 
-      // Optionally register one QR label per asset whose short_code IS the
-      // serial number (so the sticker is meaningful and scannable). Only when
-      // every item was created — otherwise the serial↔item index mapping is
-      // ambiguous. Labels come from the shared LabelPool (no duplicates).
-      if (
-        options?.assignLabels &&
-        result.failed === 0 &&
-        result.items.length > 0
-      ) {
-        try {
-          const codes = entries
-            .map((e) => e.serial_number.trim())
-            .filter(Boolean)
-            .map((shortCode) => ({
-              short_code: shortCode,
-              description: options.qrOnly ? undefined : assetName,
-            }));
-          const labels = await labelsApi.createFromCodes({
-            codes,
-            label_type: "EQUIPMENT",
-          });
-          await Promise.all(
-            labels.map((lbl, index) =>
-              labelsApi.assignToExistingItem(
-                lbl.short_code,
+      let labelsMissing: string[] = [];
+      let assignedLabels: BulkLabelDownload | null = null;
+      if (options?.assignLabels && result.items.length > 0) {
+        const createdSerials = createdEntries
+          .map((entry) => entry.serial_number.trim())
+          .filter(Boolean);
+
+        if (createdSerials.length > 0) {
+          try {
+            const labels = await labelsApi.createFromCodes({
+              codes: createdSerials.map((shortCode) => ({
+                short_code: shortCode,
+                description: options.qrOnly ? undefined : assetName,
+              })),
+              label_type: "EQUIPMENT",
+            });
+            const itemIdBySerial = new Map(
+              createdEntries.map((entry, index) => [
+                entry.serial_number.trim(),
                 result.items[index],
-              ),
-            ),
-          );
-          queryClient.invalidateQueries({ queryKey: queryKeys.labels.all });
-          setBulkLabelResult({
-            labelIds: labels.map((l) => l.id),
-            count: labels.length,
-            qrOnly: Boolean(options.qrOnly),
-          });
-          return;
-        } catch {
-          toast.error(
-            t(
-              "bulk.labelAssignFailed",
-              "Items created, but QR labels could not be assigned",
-            ),
-          );
+              ]),
+            );
+            const assigned: typeof labels = [];
+            for (const label of labels) {
+              const itemId = itemIdBySerial.get(label.short_code);
+              if (!itemId) continue;
+              try {
+                await labelsApi.assignToExistingItem(label.short_code, itemId);
+                assigned.push(label);
+              } catch {
+                // One refused assignment leaves the rest of the labels
+                // usable; its serial is named below.
+              }
+            }
+            const assignedSerials = new Set(
+              assigned.map((label) => label.short_code),
+            );
+            labelsMissing = createdSerials.filter(
+              (serial) => !assignedSerials.has(serial),
+            );
+            if (assigned.length > 0) {
+              assignedLabels = {
+                labelIds: assigned.map((label) => label.id),
+                count: assigned.length,
+                qrOnly: Boolean(options.qrOnly),
+              };
+              queryClient.invalidateQueries({ queryKey: queryKeys.labels.all });
+            }
+          } catch {
+            labelsMissing = createdSerials;
+          }
         }
       }
 
+      if (result.failed > 0 || labelsMissing.length > 0) {
+        setBulkFailure({
+          created: result.created,
+          failed: result.failed,
+          errors: result.errors,
+          retryEntries,
+          labelsMissing,
+          labels: assignedLabels,
+        });
+        return;
+      }
+
+      if (assignedLabels) {
+        setBulkLabelResult(assignedLabels);
+        return;
+      }
+
+      toast.success(
+        t("bulk.success", "Created {{count}} items", {
+          count: result.created,
+        }),
+      );
       navigate("/equipment/assets", { replace: true });
     } catch (error) {
       toast.error(
@@ -141,18 +205,17 @@ export function useEquipmentBulkCreate(
     }
   };
 
-  const downloadBulkLabels = async () => {
-    if (!bulkLabelResult) return;
+  const downloadLabels = async (labels: BulkLabelDownload) => {
     setIsDownloadingLabels(true);
     try {
       const blob = await labelsApi.exportPng({
-        count: bulkLabelResult.count,
-        labelIds: bulkLabelResult.labelIds,
+        count: labels.count,
+        labelIds: labels.labelIds,
         width: 50,
         height: 24,
-        qrOnly: bulkLabelResult.qrOnly || undefined,
+        qrOnly: labels.qrOnly || undefined,
       });
-      downloadBlob(blob, `equipment_labels_${bulkLabelResult.count}pcs.png`);
+      downloadBlob(blob, `equipment_labels_${labels.count}pcs.png`);
     } catch (error) {
       toast.error(
         extractApiError(
@@ -165,14 +228,21 @@ export function useEquipmentBulkCreate(
     }
   };
 
+  const downloadBulkLabels = () => {
+    if (!bulkLabelResult) return;
+    return downloadLabels(bulkLabelResult);
+  };
+
   const clearBulkLabelResult = () => setBulkLabelResult(null);
 
   return {
     handleBulkSubmit,
     downloadBulkLabels,
+    downloadLabels,
     clearBulkLabelResult,
     isBulkSubmitting,
     isDownloadingLabels,
     bulkLabelResult,
+    bulkFailure,
   };
 }

@@ -26,6 +26,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityValue } from "@/utils/formatters";
 
 const CATEGORY_ORDER = ["dry", "liquid", "fat", "other"] as const;
 
@@ -91,6 +92,22 @@ export default function UnitConversionsPage() {
     [grouped],
   );
 
+  // A refused save leads with the name the form gives the field.
+  const fieldNames = {
+    ingredient_key: t("unit_conversions.field_key"),
+    ingredient_name: t("unit_conversions.field_name"),
+    source_unit: t("unit_conversions.field_unit"),
+    metric_quantity: t("unit_conversions.field_metric_qty"),
+    metric_unit: t("unit_conversions.field_metric_unit"),
+    category: t("unit_conversions.field_category"),
+  };
+  const refuseEmpty = (field: keyof typeof fieldNames) =>
+    toast.error(`${fieldNames[field]}: ${t("common:labels.required")}`);
+  const refuseSave = (error: unknown) =>
+    toast.error(
+      extractApiError(error, t("unit_conversions.error_save"), fieldNames),
+    );
+
   const startEdit = (row: UnitConversion) => {
     setEditingId(row.id);
     setEditDraft({
@@ -106,7 +123,11 @@ export default function UnitConversionsPage() {
   };
 
   const saveEdit = async (row: UnitConversion) => {
-    if (!editDraft || !editDraft.metric_quantity) return;
+    if (!editDraft) return;
+    if (!editDraft.metric_quantity) {
+      refuseEmpty("metric_quantity");
+      return;
+    }
     try {
       await updateMutation.mutateAsync({
         id: row.id,
@@ -119,7 +140,7 @@ export default function UnitConversionsPage() {
       toast.success(t("unit_conversions.updated"));
       cancelEdit();
     } catch (error) {
-      toast.error(extractApiError(error, t("unit_conversions.error_save")));
+      refuseSave(error);
     }
   };
 
@@ -143,20 +164,17 @@ export default function UnitConversionsPage() {
   };
 
   const handleAdd = async () => {
-    if (
-      !form.ingredient_key ||
-      !form.ingredient_name ||
-      !form.source_unit ||
-      !form.metric_quantity
-    ) {
-      toast.error(t("unit_conversions.error_required"));
+    const empty = (
+      ["ingredient_name", "source_unit", "metric_quantity"] as const
+    ).find((field) => form[field] === undefined || form[field] === "");
+    if (empty) {
+      refuseEmpty(empty);
       return;
     }
     try {
       await createMutation.mutateAsync({
-        ingredient_key: form.ingredient_key,
-        ingredient_name: form.ingredient_name,
-        source_unit: form.source_unit,
+        ingredient_name: form.ingredient_name!,
+        source_unit: form.source_unit!,
         metric_quantity: Number(form.metric_quantity),
         metric_unit: form.metric_unit || "g",
         category: form.category || "other",
@@ -166,7 +184,7 @@ export default function UnitConversionsPage() {
       setShowAdd(false);
       setForm({ metric_unit: "g", category: "dry", lang });
     } catch (error) {
-      toast.error(extractApiError(error, t("unit_conversions.error_save")));
+      refuseSave(error);
     }
   };
 
@@ -205,32 +223,48 @@ export default function UnitConversionsPage() {
               {categoryLabel(t, cat)}
             </h3>
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
+              {/* One set of column widths for every category: each group
+                  sized by its own contents put the same column in five
+                  places down the page. The name takes what is left; on a
+                  phone the unit and badges columns fold into the name cell,
+                  so the value field, its unit select and the row's actions
+                  share the screen without a sideways scroll. */}
+              <table className="w-full table-fixed text-sm [overflow-wrap:anywhere]">
+                <colgroup>
+                  <col />
+                  <col className="hidden w-12 sm:table-column sm:w-[20%]" />
+                  <col className="w-36 sm:w-44" />
+                  <col className="hidden w-24 sm:table-column sm:w-[15%]" />
+                  {canWrite && <col className="w-[6.75rem] sm:w-28" />}
+                </colgroup>
                 <thead>
                   <tr className="bg-surface-raised text-left text-xs font-medium text-on-secondary">
-                    <th className="px-3 py-2">
+                    <th className="px-1.5 py-2 sm:px-3">
                       {t("unit_conversions.col_ingredient")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="hidden px-1.5 py-2 sm:table-cell sm:px-3">
                       {t("unit_conversions.col_unit")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="px-1.5 py-2 sm:px-3">
                       {t("unit_conversions.col_metric")}
                     </th>
-                    <th className="px-3 py-2">
+                    <th className="hidden px-1.5 py-2 sm:table-cell sm:px-3">
                       {t("unit_conversions.col_source")}
                     </th>
-                    {canWrite && <th className="px-3 py-2 w-24" />}
+                    {canWrite && <th className="px-1.5 py-2 sm:px-3" />}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {grouped[cat]!.map((row) => {
                     const isEditing = editingId === row.id;
                     return (
-                      <tr key={row.id} className="hover:bg-surface-inset/50">
+                      <tr
+                        key={row.id}
+                        className="align-top hover:bg-surface-inset/50"
+                      >
                         {isEditing ? (
                           <>
-                            <td className="px-3 py-1.5">
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <Input
                                 aria-label={t("form.ingredient_name")}
                                 value={editDraft?.ingredient_name || ""}
@@ -244,16 +278,19 @@ export default function UnitConversionsPage() {
                                       : d,
                                   )
                                 }
-                                className="h-7 text-xs"
+                                className="text-xs"
                               />
+                              <span className="mt-1 block text-xs text-on-secondary sm:hidden">
+                                {unitLabel(t, row.source_unit)}
+                              </span>
                             </td>
-                            <td className="px-3 py-1.5 text-on-secondary">
+                            <td className="hidden px-1.5 py-1.5 text-on-secondary sm:table-cell sm:px-3">
                               {unitLabel(t, row.source_unit)}
                             </td>
-                            <td className="px-3 py-1.5">
-                              <div className="flex items-center gap-1">
+                            <td className="px-1.5 py-1.5 sm:px-3">
+                              <div className="flex flex-nowrap items-center gap-1">
                                 <Input
-                                  wrapperClassName="w-20"
+                                  wrapperClassName="w-[4.125rem] sm:w-20"
                                   type="number"
                                   aria-label={t("unit_conversions.col_metric")}
                                   value={editDraft?.metric_quantity || ""}
@@ -267,10 +304,11 @@ export default function UnitConversionsPage() {
                                         : d,
                                     )
                                   }
-                                  className="h-7 text-xs"
+                                  className="px-2 text-xs sm:px-3"
                                 />
                                 <NativeSelect
-                                  className="text-xs"
+                                  wrapperClassName="w-[3.625rem] sm:w-16"
+                                  className="pl-2 pr-8 text-xs"
                                   aria-label={t("unit_conversions.col_metric")}
                                   value={editDraft?.metric_unit || "g"}
                                   onChange={(e) =>
@@ -289,12 +327,12 @@ export default function UnitConversionsPage() {
                                 </NativeSelect>
                               </div>
                             </td>
-                            <td className="px-3 py-1.5" />
-                            <td className="px-3 py-1.5">
+                            <td className="hidden px-1.5 py-1.5 sm:table-cell sm:px-3" />
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <div className="flex gap-1">
                                 <Button
                                   type="button"
-                                  size="iconSm"
+                                  size="icon"
                                   variant="ghost"
                                   onClick={() => saveEdit(row)}
                                   className="rounded text-accent-700"
@@ -305,7 +343,7 @@ export default function UnitConversionsPage() {
                                 </Button>
                                 <Button
                                   type="button"
-                                  size="iconSm"
+                                  size="icon"
                                   variant="ghost"
                                   onClick={cancelEdit}
                                   className="rounded text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
@@ -319,27 +357,22 @@ export default function UnitConversionsPage() {
                           </>
                         ) : (
                           <>
-                            <td className="px-3 py-1.5">
+                            <td className="px-1.5 py-1.5 sm:px-3">
                               <span className="font-medium text-on">
                                 {row.ingredient_name}
                               </span>
-                              {/* system rows already carry a localized
-                                  name — the raw key would show "Dried fruit
-                                  (dried_fruit)". Custom rows keep it, the user
-                                  typed it on purpose. */}
-                              {!row.is_system && (
-                                <span className="ml-1.5 text-xs text-on-muted">
-                                  ({row.ingredient_key})
-                                </span>
-                              )}
+                              <span className="mt-0.5 block text-xs text-on-secondary sm:hidden">
+                                {unitLabel(t, row.source_unit)}
+                              </span>
                             </td>
-                            <td className="px-3 py-1.5 text-on-secondary">
+                            <td className="hidden px-1.5 py-1.5 text-on-secondary sm:table-cell sm:px-3">
                               {unitLabel(t, row.source_unit)}
                             </td>
-                            <td className="px-3 py-1.5 font-mono text-on-secondary">
-                              {Number(row.metric_quantity)} {row.metric_unit}
+                            <td className="px-1.5 py-1.5 tabular-nums text-on-secondary sm:px-3">
+                              {formatQuantityValue(row.metric_quantity)}{" "}
+                              {row.metric_unit}
                             </td>
-                            <td className="px-3 py-1.5">
+                            <td className="hidden px-1.5 py-1.5 sm:table-cell sm:px-3">
                               <Badge
                                 variant={
                                   row.is_system ? "secondary" : "default"
@@ -351,7 +384,7 @@ export default function UnitConversionsPage() {
                               </Badge>
                             </td>
                             {canWrite && (
-                              <td className="px-3 py-1.5">
+                              <td className="px-1.5 py-1.5 sm:px-3">
                                 <div className="flex gap-1">
                                   <Button
                                     type="button"

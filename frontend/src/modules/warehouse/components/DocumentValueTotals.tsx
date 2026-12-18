@@ -2,8 +2,10 @@ import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
+import { linePrintsPlannedValue } from "@/modules/warehouse/lineStatus";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { formatMoney, formatPercentLocale } from "@/utils/formatters";
+import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
 import { amountsByRate } from "@/utils/money";
 
 interface DocumentValueTotalsProps {
@@ -59,12 +61,18 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
   // Goods at a reduced rate next to goods at the standard one: the tax per
   // rate, which the totals alone do not say. One rate would repeat them.
   const byRate = amountsByRate(document.lines ?? []);
+  // A line printed short of its plan still carries the plan's amount in the
+  // totals, so the card names the figures as planned rather than quoting them
+  // as the value of what was picked.
+  const plannedValues = (document.lines ?? []).some((line) =>
+    linePrintsPlannedValue(document, line),
+  );
 
   return (
     <Card className="overflow-hidden">
       <div className="px-4 sm:px-6 py-3 border-b border-border">
         <h2 className="font-medium text-on text-sm">
-          {t("value.totalsTitle")}
+          {t(plannedValues ? "value.totalsTitlePlanned" : "value.totalsTitle")}
         </h2>
       </div>
       <div className="px-4 sm:px-6 py-4">
@@ -90,6 +98,10 @@ export function DocumentValueTotals({ document }: DocumentValueTotalsProps) {
             </dd>
           </div>
         </dl>
+        <OtherCurrencyNote
+          currencies={[currency]}
+          className="mt-3 text-sm text-on-secondary"
+        />
         {unpriced && (
           <p className="mt-3 text-sm text-on-secondary">
             {t("value.unpricedLines")}

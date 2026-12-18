@@ -73,7 +73,9 @@ describe("SettingsMyModulesSection", () => {
 
     // Module visibility: the module set a profile switches on.
     expect(
-      await screen.findByRole("heading", { name: "Modules you see" }),
+      await screen.findByRole("heading", {
+        name: "Modules the organization sees",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: "Equipment & Warehouse" }),
@@ -91,7 +93,9 @@ describe("SettingsMyModulesSection", () => {
   it("says it in plain words — never the old jargon", async () => {
     mockEndpoints();
     renderSection();
-    await screen.findByRole("heading", { name: "Modules you see" });
+    await screen.findByRole("heading", {
+      name: "Modules the organization sees",
+    });
 
     expect(document.body).not.toHaveTextContent(/work mode/i);
     expect(document.body).not.toHaveTextContent(/tryb pracy/i);

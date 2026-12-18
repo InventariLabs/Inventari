@@ -13,6 +13,17 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // A module's catalog is a chunk of its own per language, so a page
+        // without an account asks for none of them. Left unnamed it would be
+        // `<language>-<hash>.js`; check-bundle-budget.mjs finds it by this.
+        chunkFileNames: (chunk) => {
+          const catalog = chunk.facadeModuleId?.match(
+            /modules\/([^/]+)\/i18n\/(\w+)\.json$/,
+          );
+          return catalog
+            ? `assets/i18n-module-${catalog[2]}-${catalog[1]}-[hash].js`
+            : "assets/[name]-[hash].js";
+        },
         // Group rules rather than a name function over every module, because
         // the default capture is recursive: with dependencies pulled in, the
         // react-markdown group took React with it, and every chunk holding
@@ -23,16 +34,13 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             {
-              // The translations, one chunk per language: two requests
-              // before the first render (the reader's language plus English
-              // behind it), however many namespaces ship. A name function
-              // rather than a list, because the set of languages is data in
-              // src/i18n, not config.
+              // The core's translations, one chunk per language: one request
+              // before the first render, however many namespaces the core
+              // has. A name function rather than a list, because the set of
+              // languages is data in src/i18n, not config.
               name: (id) => {
-                const locale =
-                  id.match(/i18n\/locales\/(\w+)\/[\w-]+\.json$/) ??
-                  id.match(/modules\/[^/]+\/i18n\/(\w+)\.json$/);
-                return locale ? `i18n-${locale[1]}` : null;
+                const core = id.match(/i18n\/locales\/(\w+)\/[\w-]+\.json$/);
+                return core ? `i18n-core-${core[1]}` : null;
               },
             },
             {
@@ -75,6 +83,19 @@ export default defineConfig({
     testTimeout: 15000,
     hookTimeout: 10000,
     // Each test file runs in its own forked process (full isolation).
+    //
+    // Measured on the full suite (1362 files, 14174 tests) on a quiet machine
+    // (2026-12-06): 249 s, the median of three runs (257, 247, 249). The same
+    // run takes 246 s on `pool: "threads"` and 222 s on threads with the
+    // catalogs loaded lazily (English and Polish come with the setup, the
+    // other four arrive with the switch that reads them). Threads alone bought
+    // nothing, and three calendar tests set `process.env.TZ` per case — a
+    // worker thread keeps the process's timezone, so they failed, and the
+    // pool would need a project of its own for them. `isolate: false` is no
+    // way out either: it failed across hundreds of files, and Vitest's import
+    // diagnostic puts its whole upside at about 3% of the run. Neither
+    // reached the 20% a change has to save to be worth the risk, so the fork
+    // stays. The per-phase table is in the commit that added this note.
     pool: "forks",
     exclude: [
       "node_modules",

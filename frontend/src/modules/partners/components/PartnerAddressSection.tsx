@@ -54,7 +54,7 @@ export function PartnerAddressSection({
             onChange={(e) => onChange("street", e.target.value)}
             placeholder={t("form.street_placeholder")}
           />
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="field-row grid grid-cols-2 gap-3">
             <Input
               label={t("address.postalCode")}
               value={address?.postal_code ?? ""}

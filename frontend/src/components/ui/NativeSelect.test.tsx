@@ -75,3 +75,17 @@ describe("NativeSelect", () => {
     );
   });
 });
+
+describe("NativeSelect in a row of fields", () => {
+  it("marks its hint as a note, so the row lines up by the tops", () => {
+    render(
+      <NativeSelect label="Unit" description="Used on every line">
+        <option value="pcs">pcs</option>
+      </NativeSelect>,
+    );
+
+    expect(screen.getByText("Used on every line")).toHaveAttribute(
+      "data-field-note",
+    );
+  });
+});

@@ -20,6 +20,8 @@ interface Props {
   uomId?: string | null;
   /** Names the field, and the two buttons through it. */
   label: string;
+  /** The unit's name inside the field, where nothing beside it says one. */
+  unit?: string;
   /** Tone applied to the number, decided by the caller's own arithmetic. */
   className?: string;
   /** A sentence for a number the field holds but the window will not accept. */
@@ -55,6 +57,7 @@ export function LineQuantityStepper({
   max,
   uomId,
   label,
+  unit,
   className,
   error,
 }: Props) {
@@ -75,7 +78,10 @@ export function LineQuantityStepper({
   };
 
   return (
-    <div className="flex items-center gap-1">
+    // Top-aligned, and the sentence under the field takes the field's width:
+    // an error then neither moves the buttons off the field's line nor pushes
+    // them apart.
+    <div className="flex items-start gap-1">
       <Button
         type="button"
         variant="outline"
@@ -94,8 +100,13 @@ export function LineQuantityStepper({
         value={value}
         onQuantityChange={onChange}
         aria-label={label}
+        suffix={unit}
         error={error}
-        className={`w-24 text-center ${className ?? ""}`}
+        className={`text-center ${className ?? ""}`}
+        // The unit is drawn at the field's right edge, so a field with one
+        // fills the space between the buttons. Without one the field is
+        // narrow, and its wrapper with it, so that "+" stays beside it.
+        wrapperClassName={`${unit ? "" : "w-24"} [&>[role=alert]]:w-0 [&>[role=alert]]:min-w-full`}
       />
       <Button
         type="button"

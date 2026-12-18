@@ -73,12 +73,18 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
    * screen. On by default — see the comment on the class below.
    */
   scrollable?: boolean;
+  /**
+   * Tabs that do not fit one line break onto the next, so every label is read
+   * whole and the selected one is on screen without a swipe. For a page's own
+   * handful of sections; a bar inside a tight header keeps scrolling.
+   */
+  wrap?: boolean;
 }
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, scrollable = true, ...props }, ref) => (
+>(({ className, scrollable = true, wrap = false, ...props }, ref) => (
   <TabsPrimitive.List
     ref={ref}
     className={cn(
@@ -86,14 +92,16 @@ const TabsList = React.forwardRef<
       // every width. Pinning it to 40px above `md:` would leave 28px between
       // the paddings — the height of a `size="sm"` tab exactly, and 12px short of
       // a default one. An oversized tab overfills the padding it sits inside, and
-      // the ring that marks it active is
-      // drawn just outside its box, so the top and bottom of that ring fell
-      // outside the scrollport and were clipped away. Sides survived, because
-      // sideways there was room.
+      // the ring that marks it active is drawn outside its box, where the
+      // scrollport clipped its top and bottom away.
       //
       // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
       // padding is the 40px it always was.
-      "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 p-1.5 text-on-secondary",
+      // On a phone the strip is the height of its 44px tabs, matching the
+      // buttons beside it; the vertical inset returns from `md:` where the
+      // tabs are compact. With no inset there, the tabs draw their active and
+      // focus rings inset below `md:` so the scrollport has nothing to clip.
+      "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
       // `safe center` is `center` until the row overflows and `start` after —
       // a plain `justify-center` in a scroll container puts the first tab at
       // negative scroll offset, where no gesture can reach it.
@@ -110,6 +118,7 @@ const TabsList = React.forwardRef<
       // `ScrollRow` on a bare row has to draw for itself.
       scrollable &&
         "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      wrap && "flex-wrap",
       className,
     )}
     {...props}
@@ -152,6 +161,10 @@ const TabsTrigger = React.forwardRef<
           ? "px-3 md:py-1.5 text-xs gap-1 rounded-lg data-[state=active]:ring-1 data-[state=active]:ring-border/60"
           : "px-3 sm:px-6 md:py-2.5 text-xs sm:text-sm data-[state=active]:ring-1 data-[state=active]:ring-gray-200 dark:data-[state=active]:ring-border",
         "flex-none",
+        // Below `md:` the strip has no vertical padding, so the tab fills the
+        // scrollport from edge to edge; an outer ring would be clipped at the
+        // top and bottom. Inset rings stay inside the tab's own box.
+        "max-md:ring-inset",
         className,
       )}
       {...props}
@@ -185,7 +198,7 @@ const TabsContent = React.forwardRef<
     ref={ref}
     forceMount={stacked ? true : undefined}
     className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
+      "mt-2 min-w-0 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2",
       // `block` outranks the `hidden` attribute Radix puts on a force-mounted
       // inactive panel; `invisible` is what actually hides it.
       stacked &&
@@ -202,7 +215,7 @@ const TabsPanels = ({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("grid", className)} {...props} />
+  <div className={cn("grid min-w-0", className)} {...props} />
 );
 
 export { Tabs, TabsList, TabsTrigger, TabsContent, TabsPanels };

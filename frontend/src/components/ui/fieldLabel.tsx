@@ -8,7 +8,7 @@
  * one form ended up with two label styles and two label-to-field gaps.
  */
 export const FIELD_LABEL_CLASS =
-  "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide";
+  "block text-xs font-medium uppercase text-on-secondary tracking-wide";
 
 /**
  * The required-field star. Rendered inside the label but hidden from the

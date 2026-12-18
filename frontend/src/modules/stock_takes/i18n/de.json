@@ -70,7 +70,7 @@
     "creating": "Wird erstellt…",
     "blindMode": "Blindmodus (erwartete Mengen ausblenden)",
     "toleranceLabel": "Toleranz (% der erwarteten Menge, optional)",
-    "tolerancePlaceholder": "z.B. 2,0 um Abweichungen bis 2 % zu ignorieren",
+    "tolerancePlaceholder": "z.B. 2 um Abweichungen bis 2 % zu ignorieren",
     "requireFullCount": "Vollzählung erforderlich (Abschluss blockiert, bis alle Artikel gezählt sind)"
   },
   "validation": {
@@ -110,6 +110,9 @@
     "countedPass": "Zählung {{sequence}}: {{quantity}} ({{name}})",
     "someone": "jemand",
     "noteFor": "Notiz zu {{name}}",
+    "lineNote": "Notiz zur Position",
+    "lineNoteFor": "Notiz zur Position: {{name}}",
+    "documentReason": "Grund der Differenz: {{reason}}",
     "decreaseCountInUnit": "Ein {{unit}} weniger: {{name}}",
     "increaseCountInUnit": "Ein {{unit}} mehr: {{name}}",
     "lot": "Charge {{lot}}",
@@ -125,6 +128,7 @@
     "complete": {
       "title": "Inventur abschließen",
       "confirmLabel": "Abschließen",
+      "noDifference": "Keine gezählte Zahl weicht vom System ab, daher ändert der Abschluss keinen Bestand. Gezählte Positionen lassen sich danach nicht mehr bearbeiten.",
       "message_one": "Der Abschluss dieser Inventur überschreibt den Bestand eines Produkts mit der gezählten Zahl. Gezählte Positionen lassen sich danach nicht mehr ändern.",
       "message_other": "Der Abschluss dieser Inventur überschreibt den Bestand von {{count}} Produkten mit den gezählten Zahlen. Gezählte Positionen lassen sich danach nicht mehr ändern.",
       "unsaved_one": "Bei einer Zeile wurden Zahl, Grund oder Notiz nicht gespeichert; sie gehen verloren.",
@@ -139,6 +143,7 @@
     "overCap": {
       "title": "Deutlich mehr gezählt als im System",
       "row": "{{name}} — gezählt {{counted}}, System {{system}}",
+      "more": "und {{total}} weitere",
       "confirmLabel": "Gezählte Mengen speichern",
       "message_one": "Eine gezählte Menge liegt weit über dem Systembestand: {{rows}}. Die gezählte Zahl trotzdem speichern?",
       "message_other": "{{count}} gezählte Mengen liegen weit über dem Systembestand: {{rows}}. Die gezählten Zahlen trotzdem speichern?"
@@ -148,6 +153,17 @@
       "confirmLabel": "Abweichungen annehmen",
       "message_one": "Eine gezählte Menge weicht stärker vom Systembestand ab, als diese Inventur zulässt: {{rows}}. Annehmen und die gezählte Zahl buchen?",
       "message_other": "{{count}} gezählte Mengen weichen stärker vom Systembestand ab, als diese Inventur zulässt: {{rows}}. Annehmen und die gezählten Zahlen buchen?"
+    },
+    "outside": {
+      "title": "Datensätze außerhalb der Inventur",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "Charge {{batch}}",
+      "noBatch": "ohne Charge",
+      "add": "Zur Inventur hinzufügen",
+      "message_one": "Ein Datensatz steht an einem gezählten Ort, ist aber nicht auf der Liste dieser Inventur: {{rows}}. Vor dem Abschluss zur Inventur hinzufügen und zählen?",
+      "message_other": "{{count}} Datensätze stehen an gezählten Orten, sind aber nicht auf der Liste dieser Inventur: {{rows}}. Vor dem Abschluss zur Inventur hinzufügen und zählen?",
+      "added_one": "Ein Datensatz wurde zur Inventur hinzugefügt. Zählen Sie ihn und schließen Sie dann die Inventur ab.",
+      "added_other": "{{count}} Datensätze wurden zur Inventur hinzugefügt. Zählen Sie sie und schließen Sie dann die Inventur ab."
     }
   },
   "deleteAriaLabel": "Inventur löschen",
@@ -178,7 +194,7 @@
     "completed": "Abgeschlossen",
     "cancelled": "Abgebrochen"
   },
-  "addNewItem": "Neuen Artikel hinzufügen",
+  "addNewItem": "Neues Produkt anlegen",
   "discrepancyMissing": "Fehlt",
   "discrepancySurplus": "Überschuss",
   "countedZero": "0 gezählt",
@@ -269,7 +285,7 @@
     "noMatchTitle": "Kein Lagerplatz passt",
     "noMatchDescription": "Versuchen Sie einen anderen Teil des Namens oder scannen Sie das Etikett des Lagerplatzes.",
     "blind": "Blindzählung: erwartete Mengen ausblenden",
-    "start": "{{location}} zählen",
+    "start": "Zählen",
     "chooseFirst": "Wählen Sie einen Lagerplatz zum Zählen",
     "name": "Zählung: {{location}} — {{date}}",
     "neverCounted": "Nie gezählt",

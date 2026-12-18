@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { serveLocations } from "@/test/serveLocations";
 import { useDocumentScanner } from "./useDocumentScanner";
 
@@ -63,6 +64,62 @@ describe("useDocumentScanner — a product's own label", () => {
       name: "Lean Quark",
       barcode: "5901234123457",
     });
+  });
+});
+
+describe("useDocumentScanner — a supplier's code no product has", () => {
+  it("opens the new product on the GTIN, not on the whole code", async () => {
+    scan.mockResolvedValue({
+      status: "unassigned",
+      label_code: "5901234123457",
+      action: "show_quick_add",
+    });
+    const onOpenQuickAdd = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({ onAddOrIncrementLine: vi.fn(), onOpenQuickAdd }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("(01)05901234123457(10)LOT-7");
+    });
+
+    await waitFor(() => expect(onOpenQuickAdd).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.scanLoading).toBe(false));
+    expect(onOpenQuickAdd.mock.calls[0][0].barcode).toBe("5901234123457");
+  });
+});
+
+describe("useDocumentScanner — a shelf label", () => {
+  it("does not treat an archived place as a shelf that can take goods", async () => {
+    scan.mockResolvedValue({
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: { id: "hala", name: "Hala B", icon: "📦", archived: true },
+    });
+    const onLocationScanned = vi.fn();
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        onLocationScanned,
+      }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("LOC-KIG9");
+    });
+
+    // The resolver names the archived place and opens its page instead.
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        'elsewhere.archivedLocation {"name":"Hala B"}',
+        expect.anything(),
+      ),
+    );
+    expect(onLocationScanned).not.toHaveBeenCalled();
+    expect(onAddOrIncrementLine).not.toHaveBeenCalled();
   });
 });
 
@@ -191,6 +248,38 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd.mock.calls[0][0].item_id).toBe("soon");
+  });
+
+  it("takes the opened record before a sealed one that expires sooner", async () => {
+    const onAdd = await scanStock(
+      [
+        record("sealed", "loc-a", { expiry_date: "2026-11-01" }),
+        record("opened", "loc-a", {
+          expiry_date: "2027-06-01",
+          opened_at: "2026-10-15T10:00:00",
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FEFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].item_id).toBe("opened");
+  });
+
+  it("takes the opened record first in first in, first out too", async () => {
+    const onAdd = await scanStock(
+      [
+        record("sealed", "loc-a", { created_at: "2026-01-01" }),
+        record("opened", "loc-a", {
+          created_at: "2026-02-01",
+          opened_at: "2026-02-15T10:00:00",
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FIFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].item_id).toBe("opened");
   });
 
   it("says so and adds nothing when the source location has none, naming where there is stock", async () => {

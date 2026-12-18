@@ -25,6 +25,8 @@ export const queryKeys = {
     bookings: (params: Record<string, unknown>) =>
       ["rentals", "bookings", params] as const,
     booking: (id: string) => ["rentals", "booking", id] as const,
+    kits: () => ["rentals", "kits"] as const,
+    kit: (id: string) => ["rentals", "kit", id] as const,
     blocks: (params: Record<string, unknown>) =>
       ["rentals", "blocks", params] as const,
     bufferRules: () => ["rentals", "buffer-rules"] as const,
@@ -32,7 +34,6 @@ export const queryKeys = {
       ["rentals", "assets", search, category ?? ""] as const,
     models: () => ["rentals", "models"] as const,
     categories: () => ["rentals", "categories"] as const,
-    partners: () => ["rentals", "partners"] as const,
     members: () => ["rentals", "members"] as const,
   },
 };

@@ -350,10 +350,13 @@ class TestBuildSnapshot:
             'on_install_async_hook',
             'on_uninstall_hook',
             'on_upgrade_hook',
+            'on_upgrade_async_hook',
             'consumes_stock_quant',
             'settings_schema',
             'default_settings',
             'settings_check',
+            'public_router',
+            'secret_columns',
         ]
 
     def test_a_registry_singleton_records_the_methods_a_module_calls(self):

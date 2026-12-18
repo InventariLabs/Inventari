@@ -20,7 +20,6 @@ from app.core.deps import (
 )
 from app.core.exceptions import (
     NotFoundException,
-    refusal_exception,
 )
 from app.core.public_api import core_api
 from app.schemas.category import CategoryGroupRename, CategoryGroupRenameResult
@@ -98,10 +97,7 @@ async def create_category(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> Any:
     """Add custom category."""
-    try:
-        return await core_api.categories.create_async(db, category_in, current_user)
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await core_api.categories.create_async(db, category_in, current_user)
 
 
 @router.patch('/groups', response_model=CategoryGroupRenameResult)
@@ -178,12 +174,9 @@ async def delete_category(
 ) -> None:
     """Delete category."""
     org_id = require_org(current_user)
-    try:
-        deleted = await core_api.categories.delete_async(
-            db, org_id, category_id, current_user
-        )
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    deleted = await core_api.categories.delete_async(
+        db, org_id, category_id, current_user
+    )
     if not deleted:
         raise NotFoundException('category')
     return None

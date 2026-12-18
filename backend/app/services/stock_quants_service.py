@@ -49,6 +49,7 @@ from app.models.stock_lot import (
 from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
+from app.services.analytics._common import org_today_async
 from app.services.storage._partners import places_at_partners
 from app.services.storage._queries import descendant_ids_async
 
@@ -296,6 +297,7 @@ async def list_rows_for_org_async(
         .scalar_subquery()
     )
 
+    today = await org_today_async(db, organization_id)
     at_partners = places_at_partners(organization_id)
     stmt = (
         select(
@@ -319,7 +321,7 @@ async def list_rows_for_org_async(
             Uom.symbol.label('uom_symbol'),
             StorageLocation.name.label('location_name'),
             StockLot.name.label('lot_name'),
-            effective_status_expression().label('lot_status'),
+            effective_status_expression(today).label('lot_status'),
             Partner.name.label('at_partner_name'),
         )
         .select_from(StorageLocation)

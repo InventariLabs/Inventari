@@ -106,7 +106,7 @@ vi.mock("@/modules/warehouse/hooks/useDocumentPartnerOptions", () => ({
   }),
 }));
 vi.mock("@/modules/warehouse/hooks/useDocumentPlaces", () => ({
-  useDocumentPlaceNames: () => ({}),
+  useDocumentByPath: () => (doc: unknown) => doc,
 }));
 
 // Every child the page hands a callback to is a stub that records its
@@ -637,12 +637,14 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
     renderPage();
 
     expect(
-      screen.getByText(/can manage documents can delete this draft/),
+      screen.getByText(
+        /Only the person who wrote this draft or someone who manages documents can delete it/,
+      ),
     ).toBeVisible();
   });
 
   it("says in words why Cancel is disabled on a confirmed document", () => {
-    givenDocument({ status: "CONFIRMED" });
+    givenDocument({ type: "OUT", status: "CONFIRMED" });
     renderPage();
 
     expect(
@@ -655,6 +657,6 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
     givenDocument({ type: "CORRECTION", status: "DRAFT" });
     renderPage();
 
-    expect(screen.queryByText(/can manage documents/)).toBeNull();
+    expect(screen.queryByText(/someone who manages documents/)).toBeNull();
   });
 });

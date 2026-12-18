@@ -93,7 +93,7 @@ function NodeRow({
             type="button"
             onClick={() => toggleCollapse(line.id)}
             className="p-0.5 text-on-muted hover:text-on"
-            aria-label={isCollapsed ? "Expand" : "Collapse"}
+            aria-label={isCollapsed ? t("tree.expand") : t("tree.collapse")}
           >
             {isCollapsed ? (
               <ChevronRight size={14} />
@@ -108,7 +108,11 @@ function NodeRow({
           {line.child_template_name ?? shortId(line.child_template_id)}
         </span>
         <span className="text-on-secondary">
-          {formatQuantityLocalized(t, line.qty_per_batch, line.unit)}
+          {formatQuantityLocalized(
+            t,
+            line.qty_taken ?? line.qty_per_batch,
+            line.unit,
+          )}
         </span>
         {line.unit_mismatch && (
           <span

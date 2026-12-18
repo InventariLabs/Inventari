@@ -104,9 +104,15 @@ a threshold that never worked.
 
 | Target | When the target needs approval |
 |---|---|
-| `document` | the document profile asks (`approval_required_for_types`, `approval_threshold`) — and when the profile names neither, an active `document` workflow asks for every document |
+| `document` | the document profile asks (`approval_required_for_types`, `approval_threshold`, foreign currency) — and when the profile names neither, an active `document` workflow asks for every document |
 | `equipment_checkout` | an active workflow exists; the module asks approvals to enforce it |
 | `purchase_order` | the purchase-order settings ask (`approval_required` for all, threshold, foreign currency) — the workflow then has to exist to carry it out |
+
+A document priced in a currency other than the limit's is held rather than
+weighed: the limit is written in one currency and nothing here converts, so
+the rule the purchase-order settings state applies to receipts, issues and
+write-offs alike. A row carrying no currency is read in the limit's own, the
+one its prices were written in.
 
 Each module keeps one place that answers this, and every caller asks it. For
 documents it is the approvals module's own gate,
@@ -115,9 +121,11 @@ half through `warehouse_api.document_sign_off_async` and asks the workflow
 only when the profile named nothing. The warehouse does not call it: the gate
 is a pre-post check the approvals module registers with the warehouse
 (`CROSS_MODULE_EXTENSION.md` Pattern 6), asked by `confirm_document` and
-`complete_document` alike, and the screen that names the consequence before
-the button (`GET /approvals/documents/{id}/approval-requirement`, which weighs
-a draft as the confirmed document it is about to become) asks the same
+`complete_document` alike and again when a module changes a confirmed
+document's lines (`warehouse_api.change_document_lines_async`), while the
+screen that names the consequence before the button
+(`GET /approvals/documents/{id}/approval-requirement`, which weighs a draft
+as the confirmed document it is about to become) asks the same
 `document_needs_approval_async`.
 
 Confirming a document that needs approval raises the request and the check
@@ -138,6 +146,13 @@ waited on (`on_withdrawn`), so a module switched back on does not ask about
 work already under way. A document nobody touches is left as it is, and
 switching the module back on finds it in the queue. Cancelling or deleting
 a document withdraws its open request (`on_withdrawn`) too.
+
+A module that changes the lines of a confirmed document it created asks the
+same check again. A changed document that needs a sign-off is parked for a
+fresh request, and the approval given for the lines it had before is spent:
+withdrawing the new request leaves it unapproved instead of putting the old
+approval back in force. A change that stays under the limit keeps the
+document confirmed and leaves any approval already given in force.
 
 ## Whose submissions a workflow holds
 

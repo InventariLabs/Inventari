@@ -18,6 +18,9 @@ interface ItemDetailActionsProps {
   onDeleted: () => void;
 }
 
+/** A label that does not fit half a phone takes a second line in its button. */
+const PHONE_CELL = "max-sm:h-auto max-sm:min-h-11 max-sm:px-3 max-sm:py-2";
+
 /**
  * The product page's actions, in the page header: the stock actions the sheet
  * over the list offers, then Edit, the page's main action, and the
@@ -53,10 +56,13 @@ export function ItemDetailActions({
   const destructive = actions.filter((action) => action.danger);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // Two even columns on a phone: left to wrap by their own widths, the
+    // longer languages broke the buttons into ragged rows.
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
       {regular.map((action) => (
         <Button
           key={action.id}
+          className={PHONE_CELL}
           variant="outline"
           leftIcon={<action.icon size={16} />}
           onClick={action.onClick}
@@ -66,12 +72,22 @@ export function ItemDetailActions({
           {action.label}
         </Button>
       ))}
-      <Button variant="primary" leftIcon={<Edit2 size={16} />} onClick={onEdit}>
+      <Button
+        className={PHONE_CELL}
+        variant="primary"
+        leftIcon={<Edit2 size={16} />}
+        onClick={onEdit}
+      >
         {t("common:actions.edit")}
       </Button>
       {destructive.length > 0 && (
-        <>
-          <span aria-hidden="true" className="w-px h-5 shrink-0 bg-border" />
+        // On a phone the row wraps, and a divider alone left Delete a thumb's
+        // width from Edit: it takes a line of its own, at the far end.
+        <div className="col-span-2 flex basis-full justify-end gap-2 sm:basis-auto sm:items-center">
+          <span
+            aria-hidden="true"
+            className="hidden sm:block w-px h-5 shrink-0 bg-border"
+          />
           {destructive.map((action) => (
             <Button
               key={action.id}
@@ -84,7 +100,7 @@ export function ItemDetailActions({
               {action.label}
             </Button>
           ))}
-        </>
+        </div>
       )}
 
       <ConsumeDialog

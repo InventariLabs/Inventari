@@ -313,10 +313,8 @@ describe("WmsPickingSummary", () => {
 
       expect(
         screen.getByText(
-          "A skipped line is not picked. Undo the skip to pick it, or say " +
-            "what it becomes when the document is completed: Backorder " +
-            "records it short under Shortage and creates a backorder draft " +
-            "for it; Not sent records it under Other and closes the gap.",
+          "Skipped is not picked. Undo the skip, or choose: Backorder " +
+            "drafts a delivery for it, Not sent closes it.",
         ),
       ).toBeInTheDocument();
     });

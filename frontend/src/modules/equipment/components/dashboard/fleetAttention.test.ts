@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import i18n from "@/test/mocks/i18n";
+import { sortBySeverity } from "@/components/ui/AttentionCard";
 import type { EquipmentAssetItem } from "@/modules/equipment/api/equipment_assets";
 import type { OverdueAssignmentItem } from "@/modules/equipment/api/equipment_assignments";
 import type { WarrantyAlert } from "@/modules/equipment/api/equipment_dashboard";
@@ -157,19 +158,24 @@ describe("toFleetAttention", () => {
     expect(rows[0].reason).toBe("return overdue");
   });
 
-  it("lists an expired warranty as a note, with the date it ended", () => {
-    const rows = toFleetAttention(
-      {
-        ...empty,
-        warrantyExpired: [
-          warranty("old", -30, { warranty_until: "2026-08-23" }),
-        ],
-      },
-      t,
+  it("lists an expired warranty above one about to end, with its date", () => {
+    const rows = sortBySeverity(
+      toFleetAttention(
+        {
+          ...empty,
+          warrantyEnding: [warranty("soon", 12)],
+          warrantyExpired: [
+            warranty("old", -30, { warranty_until: "2026-08-23" }),
+          ],
+        },
+        t,
+      ),
     );
-    expect(rows[0]).toEqual(
-      expect.objectContaining({ severity: "info", href: "/equipment/old" }),
-    );
+    expect(rows.map((r) => r.href)).toEqual([
+      "/equipment/old",
+      "/equipment/soon",
+    ]);
+    expect(rows[0].severity).toBe("expired");
     expect(rows[0].reason).toMatch(/^warranty ended /);
   });
 

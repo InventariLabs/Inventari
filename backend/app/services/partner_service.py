@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db_utils import escape_ilike, hit_constraint, paginate_async
 from app.core.events import SystemEvent, emit_safe
 from app.core.exceptions import (
+    ConflictRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
 from app.i18n.service import get_partner_type_label
@@ -135,11 +135,11 @@ async def _flush_partner_async(
             await db.flush()
     except IntegrityError as exc:
         if hit_constraint(exc, 'uq_partner_org_name_type'):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'partner_name_exists', name=name, partner_type=partner_type
             ) from exc
         if hit_constraint(exc, 'uq_partner_org_code'):
-            raise ServiceRejectionError('partner_code_exists', code=code) from exc
+            raise ConflictRejectionError('partner_code_exists', code=code) from exc
         raise
 
 
@@ -158,7 +158,7 @@ async def _check_unique_async(
     if exclude_id is not None:
         q = q.where(Partner.id != exclude_id)
     if await db.scalar(q) is not None:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'partner_name_exists',
             name=name,
             partner_type=get_partner_type_label(partner_type),
@@ -178,7 +178,7 @@ async def _check_code_unique_async(
     if exclude_id is not None:
         q = q.where(Partner.id != exclude_id)
     if await db.scalar(q) is not None:
-        raise ServiceRejectionError('partner_code_exists', code=code)
+        raise ConflictRejectionError('partner_code_exists', code=code)
 
 
 async def get_async(
@@ -322,22 +322,45 @@ async def _attach_document_stats_async(
     """Attach per-partner document collaboration stats.
 
        One grouped query over ``documents`` for the page's partner ids.
-       All three numbers now share the same ``status <> 'DRAFT'`` set, so a
-       partner with only drafts reports zero documents and no last activity
-       together. Turnover is summed per ``currency`` and never mixes currencies:
-       ``total_amount`` carries a total only when the partner's non-draft
+       Turnover and last activity count only COMPLETED documents — one whose
+       goods actually arrived or left: a document waiting for approval, a
+       confirmed one or a draft adds nothing, so an ordered but undelivered
+       document never reads as business already done. The document count
+       beside them lists every document that has left draft and was not
+       cancelled, the same set the Documents tab shows, so the number above
+       the tab matches its rows.
+
+       Turnover is the net of the partner's business, not a sum of
+       magnitudes. A document with no relation behind it — a receipt from a
+       supplier or a delivery to a customer — adds its total. The direction
+       then follows the chain: a return reverses the direction of the
+       document it returns, so a return to a supplier or from a customer
+       takes its total away and a return of that return adds it back. A
+       correction — an undo included, whether its relation says ``corrects``
+       or ``reverses`` — keeps the direction of the document it corrects,
+       and its own total already carries the sign of the difference it
+       records: correcting part of a receipt takes that part away, while
+       correcting a return puts the same part back. Cancelling a document
+       drops it from the count and the total without changing what its
+       returns and corrections were worth.
+
+       Turnover is summed per ``currency`` and never mixes currencies:
+       ``total_amount`` carries a total only when the partner's completed
        documents fall under exactly one currency (an unknown/NULL currency
-       counts as a single group); a partner whose documents carry no value has
-       a total of zero; otherwise it stays ``None`` so the UI can
-       say "multiple currencies" instead of labelling a mixed sum with the
-       organization's currency. ``turnover_currency`` names the currency of a
-    shown total so the UI labels the amount correctly.
+       counts as a single group); a partner whose completed documents are
+       absent or carry no value has a total of zero; otherwise it stays
+       ``None`` so the UI can say "multiple currencies" instead of labelling
+       a mixed sum with the organization's currency. A confirmed document's
+       sum is NULL and is left out of this check, so its currency cannot make
+       a single-currency total read as mixed. ``turnover_currency`` names the
+       currency of a shown total so the UI labels the amount correctly.
 
     A second grouped query counts the partner's purchase orders. It counts
     EVERY order — all statuses, DRAFT and CANCELLED included — because the
     link this number backs opens the purchase-order list, whose status filter
     defaults to ALL. The documents count beside it deliberately excludes
-    DRAFT; the difference between the two is intended, not accidental.
+    DRAFT and CANCELLED; the difference between the two is intended, not
+    accidental.
     """
     items: list[PartnerListItem] = [
         PartnerListItem.model_validate(p, from_attributes=True) for p in partners
@@ -349,18 +372,83 @@ async def _attach_document_stats_async(
         await db.execute(
             text(
                 """
-                SELECT partner_id,
-                       currency,
-                       COUNT(*) FILTER (WHERE status <> 'DRAFT') AS document_count,
-                       SUM(total_gross) FILTER (WHERE status <> 'DRAFT')
-                           AS total_amount,
-                       MAX(created_at) FILTER (WHERE status <> 'DRAFT')
-                           AS last_activity_at
+                WITH RECURSIVE
+                -- Each relation as an edge that carries a factor from one
+                -- document's direction to the other's. A return reverses
+                -- the direction of the document it returns; a correction
+                -- (an undo included) keeps the direction of the one it
+                -- corrects.
+                edges (from_id, to_id, factor) AS (
+                    SELECT source_document_id, target_document_id, -1
+                    FROM document_relations
+                    WHERE relation_type = 'returns'
+                    UNION ALL
+                    SELECT target_document_id, source_document_id, -1
+                    FROM document_relations
+                    WHERE relation_type = 'returns'
+                    UNION ALL
+                    SELECT source_document_id, target_document_id, 1
+                    FROM document_relations
+                    WHERE relation_type IN ('corrects', 'reverses')
+                    UNION ALL
+                    SELECT target_document_id, source_document_id, 1
+                    FROM document_relations
+                    WHERE relation_type IN ('corrects', 'reverses')
+                ),
+                -- A document with no relation behind it starts the chain
+                -- adding its total. Documents a chain reaches follow it.
+                directions (document_id, sign) AS (
+                    SELECT documents.id, 1
+                    FROM documents
+                    WHERE documents.organization_id = :org
+                      AND documents.partner_id = ANY(:ids)
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM document_relations
+                          WHERE document_relations.target_document_id
+                                = documents.id
+                            AND document_relations.relation_type = 'returns'
+                      )
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM document_relations
+                          WHERE document_relations.source_document_id
+                                = documents.id
+                            AND document_relations.relation_type
+                                IN ('corrects', 'reverses')
+                      )
+                    UNION
+                    SELECT edges.to_id, directions.sign * edges.factor
+                    FROM directions
+                    JOIN edges ON edges.from_id = directions.document_id
+                ),
+                -- A contradicted chain would give one document two signs;
+                -- keep one row per document so it still counts once. A
+                -- document no chain reaches (relations that only form a
+                -- cycle) keeps the plain adding direction, as a document
+                -- without a relation does.
+                signed AS (
+                    SELECT document_id, MAX(sign) AS sign
+                    FROM directions
+                    GROUP BY document_id
+                )
+                SELECT documents.partner_id,
+                       documents.currency,
+                       COUNT(*) AS document_count,
+                       SUM(
+                           documents.total_gross * COALESCE(signed.sign, 1)
+                       ) FILTER (
+                           WHERE documents.status = 'COMPLETED'
+                       ) AS total_amount,
+                       MAX(documents.created_at) FILTER (
+                           WHERE documents.status = 'COMPLETED'
+                       ) AS last_activity_at
                 FROM documents
-                WHERE organization_id = :org
-                  AND partner_id = ANY(:ids)
-                GROUP BY partner_id, currency
-                HAVING COUNT(*) FILTER (WHERE status <> 'DRAFT') > 0
+                LEFT JOIN signed ON signed.document_id = documents.id
+                WHERE documents.organization_id = :org
+                  AND documents.partner_id = ANY(:ids)
+                  AND documents.status NOT IN ('DRAFT', 'CANCELLED')
+                GROUP BY documents.partner_id, documents.currency
                 """
             ),
             {'org': org_id, 'ids': [p.id for p in partners]},
@@ -447,7 +535,9 @@ async def update_async(
     # refused by name (backend/AGENTS.md §2b) instead of reaching setattr.
     cleared = sorted(f for f in _NOT_CLEARABLE & updates.keys() if updates[f] is None)
     if cleared:
-        raise catalogue_refusal('field_cannot_be_cleared', fields=', '.join(cleared))
+        raise ServiceRejectionError(
+            'field_cannot_be_cleared', fields=', '.join(cleared)
+        )
     new_name = updates.get('name', partner.name)
     new_type = updates.get('type', partner.type)
     new_code = updates.get('code', partner.code)
@@ -529,7 +619,7 @@ async def delete_async(
         {'pid': partner_id, 'oid': org_id},
     )
     if open_po_count:
-        raise ServiceRejectionError(
+        raise ConflictRejectionError(
             'partner_delete_open_purchase_orders',
             plural=open_po_count,
             count=open_po_count,

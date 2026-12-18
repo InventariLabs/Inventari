@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetBody } from "@/components/ui/Sheet";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -23,7 +23,9 @@ interface Props {
   /** Takes a skip back: the line returns to the list to be received. */
   onUndoSkip?: (line: WmsReceiveLine) => void;
   /** Answers a skipped line as nothing received, under the code the person
-   * chose: SHORTAGE owes the rest on a backorder, OTHER closes the gap. */
+   * chose: SHORTAGE records it as missing, OTHER as other. An order behind the
+   * line keeps the quantity either way; otherwise the rest is owed on a
+   * backorder or closed. */
   onAnswerSkip?: (line: WmsReceiveLine, code: SkipOutcome) => void;
   /** Disables the answers while one is on its way. */
   isLoading?: boolean;
@@ -65,25 +67,37 @@ export default function WmsReceivingSummary({
   // Every line the document expected stays on the list, skipped ones
   // included: the counter above sums all expected units, so a line absent
   // from the list would be a hole in exactly the record a stockkeeper
-  // files a claim from. The counter keeps one sentence per unit — pieces
-  // and kilograms added together are a number in no unit at all — and a
-  // line with no unit recorded counts under the generic word.
-  const totals = groupLinesByUnit(lines, (ln) => ln.uom_symbol).map(
-    (group) => ({
-      unit: group.unit,
-      received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
-      // A typed count that was raised never was a plan: what arrived is
-      // the whole of it, as the closed receipt reads it.
-      expected: group.lines.reduce(
-        (sum, ln) =>
-          sum +
-          (isRaisedTypedCount(ln, ln.received_quantity, ln.expected_quantity)
-            ? ln.received_quantity
-            : ln.expected_quantity),
-        0,
-      ),
-    }),
-  );
+  // files a claim from. A quantity is only that line's own measure: when
+  // several products share one unit, their sum says "80 of 76 pieces" about
+  // no product, so that unit names the finished positions instead. A unit
+  // whose lines all belong to one product keeps its sum — two batches of it
+  // are still that product's own quantity. The line list below keeps each
+  // line's own quantity.
+  const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
+  // The same rule the documents list and the detail screen read as DONE: a
+  // line fully received with no discrepancy. A line closed short is not
+  // finished, though its session has nothing left to scan.
+  const doneLines = lines.filter(
+    (ln) =>
+      !ln.discrepancy_code && ln.received_quantity >= ln.expected_quantity,
+  ).length;
+  const totals = groups.map((group) => ({
+    unit: group.unit,
+    productCount: new Set(
+      group.lines.map((ln) => ln.product_name ?? ln.document_line_id),
+    ).size,
+    received: group.lines.reduce((sum, ln) => sum + ln.received_quantity, 0),
+    // A typed count that was raised never was a plan: what arrived is
+    // the whole of it, as the closed receipt reads it.
+    expected: group.lines.reduce(
+      (sum, ln) =>
+        sum +
+        (isRaisedTypedCount(ln, ln.received_quantity, ln.expected_quantity)
+          ? ln.received_quantity
+          : ln.expected_quantity),
+      0,
+    ),
+  }));
 
   return (
     <Sheet
@@ -95,7 +109,9 @@ export default function WmsReceivingSummary({
       maxWidth="md"
       aria-label={t("receiving.summary.title")}
     >
-      <div className="p-6">
+      {/* The sheet scrolls as one: a list with a scroll box of its own cut a
+          skipped line's answers in half on a phone. */}
+      <SheetBody className="p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={22} className="text-success-600" />
@@ -106,40 +122,35 @@ export default function WmsReceivingSummary({
         </div>
 
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
-          {totals.map((total) => (
-            <p key={total.unit ?? ""}>
-              {t("receiving.summary.total", {
-                received: formatQuantityValue(total.received),
-                expected: formatQuantityValue(total.expected),
-                unit: total.unit
-                  ? unitLabel(t, total.unit)
-                  : t("common:unitsLabel", { defaultValue: "units" }),
+          {totals.some((total) => total.productCount > 1) && (
+            <p>
+              {t("detail.executionSummaryLines", {
+                doneLines,
+                totalLines: lines.length,
               })}
             </p>
-          ))}
+          )}
+          {totals
+            .filter((total) => total.productCount <= 1)
+            .map((total) => (
+              <p key={total.unit ?? ""}>
+                {t("receiving.summary.total", {
+                  received: formatQuantityValue(total.received),
+                  expected: formatQuantityValue(total.expected),
+                  unit: total.unit
+                    ? unitLabel(t, total.unit)
+                    : t("common:unitsLabel", { defaultValue: "units" }),
+                })}
+              </p>
+            ))}
         </div>
 
-        <div className="mt-4 max-h-64 space-y-1 overflow-y-auto">
+        <div className="mt-4 space-y-1">
           {lines.map((ln) => (
             <div key={ln.id} className="rounded-lg bg-surface-inset px-3 py-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="font-medium text-on [overflow-wrap:anywhere]">
-                    {ln.product_name ?? ln.document_line_id}
-                  </span>
-                  {ln.status === "skipped" && (
-                    <Badge variant="warning">
-                      {t("receiving.line.skipped")}
-                    </Badge>
-                  )}
-                  {Number(ln.held_quantity ?? 0) > 0 && (
-                    <Badge variant="warning">
-                      {t("detail.heldQuantitySummary", {
-                        quantity: formatQuantityValue(ln.held_quantity),
-                        unit: unitLabel(t, ln.uom_symbol),
-                      })}
-                    </Badge>
-                  )}
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 font-medium text-on [overflow-wrap:anywhere]">
+                  {ln.product_name ?? ln.document_line_id}
                 </span>
                 <span className="shrink-0 text-on-secondary">
                   {formatQuantityValue(ln.received_quantity)}
@@ -153,8 +164,28 @@ export default function WmsReceivingSummary({
                   {unitLabel(t, ln.uom_symbol)}
                 </span>
               </div>
+              {/* Chips under the name: beside it they were squeezed into three
+                  lines on a phone. */}
+              {(ln.status === "skipped" ||
+                Number(ln.held_quantity ?? 0) > 0) && (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {ln.status === "skipped" && (
+                    <Badge variant="warning">
+                      {t("receiving.line.skipped")}
+                    </Badge>
+                  )}
+                  {Number(ln.held_quantity ?? 0) > 0 && (
+                    <Badge variant="warning">
+                      {t("detail.heldQuantitySummary", {
+                        quantity: formatQuantityValue(ln.held_quantity),
+                        unit: unitLabel(t, ln.uom_symbol),
+                      })}
+                    </Badge>
+                  )}
+                </div>
+              )}
               {answersSkips && ln.status === "skipped" && (
-                <div className="mt-2">
+                <div className="mt-2 space-y-2">
                   <SkippedLineAnswers
                     labels={{
                       undo: t("receiving.summary.skippedUndo"),
@@ -168,17 +199,19 @@ export default function WmsReceivingSummary({
                     }}
                     isLoading={isLoading}
                   />
+                  {/* What each answer does depends on whose the missing
+                      quantity is: an order keeps it expected, a line with no
+                      order gets a backorder draft or a closed gap. */}
+                  <p className="text-sm text-on-secondary">
+                    {ln.from_order
+                      ? t("receiving.summary.skippedNoteOrder")
+                      : t("receiving.summary.skippedNote")}
+                  </p>
                 </div>
               )}
             </div>
           ))}
         </div>
-
-        {answersSkips && skipped.length > 0 && (
-          <p className="mt-4 text-sm text-on-secondary">
-            {t("receiving.summary.skippedNote")}
-          </p>
-        )}
 
         {(skipFault ?? error) && (
           <p role="alert" className="mt-2 text-sm text-on-danger">
@@ -198,7 +231,7 @@ export default function WmsReceivingSummary({
         <Button onClick={close} className="mt-5 w-full">
           {t("receiving.summary.backToDocument")}
         </Button>
-      </div>
+      </SheetBody>
     </Sheet>
   );
 }

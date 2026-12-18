@@ -47,10 +47,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import RecordPostDTO
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
 from app.core.txn_memo import transaction_memo
-from app.i18n.service import get_current_lang, get_error_message
+from app.i18n.service import (
+    get_current_lang,
+    get_error_message,
+    get_unit_label,
+    stated_quantity,
+)
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.services._stock_draw import (
     DrawPlan,
     Grain,
@@ -62,25 +68,45 @@ from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.stock_strategy import resolve_removal_strategy
 
 
+async def _as_read(
+    db: AsyncSession, product_template_id: UUID, numbers: dict[str, Decimal]
+) -> tuple[str, dict[str, str]]:
+    """The product's name, and *numbers* of it as a refusal states them.
+
+    In the product's stock unit, under the label and with the decimal
+    separator of the reader's language.
+    """
+    name, symbol = (
+        await db.execute(
+            select(ProductTemplate.name, Uom.symbol)
+            .outerjoin(Uom, Uom.id == ProductTemplate.uom_id)
+            .where(ProductTemplate.id == product_template_id)
+        )
+    ).one()
+    unit = f' {get_unit_label(symbol)}' if symbol else ''
+    return name, {
+        key: f'{stated_quantity(value)}{unit}' for key, value in numbers.items()
+    }
+
+
 async def _refuse(
     db: AsyncSession,
     code: str,
     key: str,
     product_template_id: UUID,
     storage_location_id: UUID,
-    **numbers: object,
+    **numbers: Decimal,
 ) -> StockUnavailableError:
     """The refusal, named the way the person looking at it knows the two things.
 
     These sentences reach the screen unchanged — a toast on a bulk edit, a
     toast on a single move — and they carry the names, not two UUIDs with
-    no translation. The names cost two selects on a path that is already
-    refusing, and they are what makes the message actionable: on a bulk edit
-    the product name is which of the selected rows blocked the batch.
+    no translation, and the amounts as the screens write them. The reads cost
+    on a path that is already refusing, and they are what makes the message
+    actionable: on a bulk edit the product name is which of the selected rows
+    blocked the batch.
     """
-    product = await db.scalar(
-        select(ProductTemplate.name).where(ProductTemplate.id == product_template_id)
-    )
+    product, amounts = await _as_read(db, product_template_id, numbers)
     location = await db.scalar(
         select(StorageLocation.name).where(StorageLocation.id == storage_location_id)
     )
@@ -89,9 +115,9 @@ async def _refuse(
         get_error_message(
             key,
             get_current_lang(),
-            product=product or product_template_id,
+            product=product,
             location=location or storage_location_id,
-            **numbers,
+            **amounts,
         ),
         product_template_id=product_template_id,
         storage_location_id=storage_location_id,
@@ -437,6 +463,7 @@ async def _plan_under_the_anchors_async(
     lot_id: UUID | None = None,
     require_active_lot: bool = True,
     file_when_emptied: bool = False,
+    expires_from: date | None = None,
 ) -> DrawPlan:
     """Lock the groups a draw may take from, then plan it from their records.
 
@@ -469,6 +496,7 @@ async def _plan_under_the_anchors_async(
             any_owner=any_owner,
             lot_id=lot_id,
             require_active_lot=require_active_lot,
+            expires_from=expires_from,
         )
         unheld = {
             (product_template_id, draw.storage_location_id) for draw in plan.draws
@@ -541,6 +569,7 @@ async def take_from_the_records_async(
     reference_type: str | None = None,
     reference_id: UUID | None = None,
     file_when_emptied: bool = False,
+    expires_from: date | None = None,
 ) -> list[QuantConsumption]:
     """Take ``quantity`` off the records the draw plan names, one write each.
 
@@ -572,6 +601,9 @@ async def take_from_the_records_async(
     terms: a dispatch may not consume a held batch, a scrap of the batch the
     operator confirmed is how the recall leaves the building.
 
+    *expires_from* takes only records that last to that day, as
+    :func:`plan_draw_async` reads it.
+
     *file_when_emptied* is for a door that uses stock up (a production run):
     a record the draw takes to nothing is filed under the Consumed place and
     leaves the products list, like one used up by hand.
@@ -601,14 +633,20 @@ async def take_from_the_records_async(
         lot_id=lot_id,
         require_active_lot=require_active_lot,
         file_when_emptied=file_when_emptied,
+        expires_from=expires_from,
     )
     if storage_location_id is None:
         if plan.free < quantity:
+            product, amounts = await _as_read(
+                db,
+                product_template_id,
+                {'requested': quantity, 'available': plan.free},
+            )
             raise ServiceRejectionError(
                 'stock_insufficient_for_template',
-                template_id=product_template_id,
-                requested=quantity,
-                available=plan.free,
+                product=product,
+                requested=amounts['requested'],
+                available=amounts['available'],
             )
     elif not plan.draws:
         raise await _refuse(

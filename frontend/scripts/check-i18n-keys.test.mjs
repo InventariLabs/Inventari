@@ -605,6 +605,90 @@ describe("a plural family whose sentence changed in some forms only", () => {
   });
 });
 
+describe("a plural family missing one of its language's forms", () => {
+  // Russian counts use four categories: one (1, 21, 31…), few (2-4),
+  // many (0, 5-20) and other (fractions). A catalogue that carries only the
+  // two English categories leaves `_few` and `_many` to i18next's fallback,
+  // so a Russian reader meets English for most counts in the module. The
+  // catalogues here are fixtures, not the tree's own Russian translation.
+  const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_plural_forms_fixture__");
+
+  function writeCatalog(lang, catalog) {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    writeFileSync(
+      join(MODULE_DIR, `i18n/${lang}.json`),
+      `${JSON.stringify(catalog, null, 2)}\n`,
+    );
+  }
+
+  afterEach(() => {
+    rmSync(MODULE_DIR, { recursive: true, force: true });
+    rmSync(resolve(SANDBOX, "i18n"), { recursive: true, force: true });
+  });
+
+  it("fails a Russian family with _one and _other only, and names it", () => {
+    writeCatalog("ru", {
+      lines_one: "Строк: {{count}}",
+      lines_other: "Строк: {{count}}",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL __i18n_plural_forms_fixture__:lines");
+    expect(out).toMatch(/__i18n_plural_forms_fixture__\/i18n\/ru\.json/);
+    expect(out).toContain("ru missing: _few,_many");
+    expect(code).toBe(1);
+  });
+
+  it("reports a family in a core catalogue as well", () => {
+    const coreDir = resolve(SANDBOX, "i18n/locales/ru");
+    mkdirSync(coreDir, { recursive: true });
+    writeFileSync(
+      join(coreDir, "plural_fixture.json"),
+      `${JSON.stringify({
+        metrics: {
+          rows_one: "Строк: {{count}}",
+          rows_other: "Строк: {{count}}",
+        },
+      })}\n`,
+    );
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL plural_fixture:metrics.rows");
+    expect(out).toMatch(/i18n\/locales\/ru\/plural_fixture\.json/);
+    expect(out).toContain("ru missing: _few,_many");
+    expect(code).toBe(1);
+  });
+
+  it("passes once every form Russian needs is present", () => {
+    writeCatalog("ru", {
+      lines_one: "Строк: {{count}}",
+      lines_few: "Строк: {{count}}",
+      lines_many: "Строк: {{count}}",
+      lines_other: "Строк: {{count}}",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).not.toContain("PLURAL __i18n_plural_forms_fixture__");
+    expect(code).toBe(0);
+  });
+
+  it("reports a catalogue language the required-forms table does not name", () => {
+    writeCatalog("xx", {
+      lines_one: "{{count}} line",
+      lines_other: "{{count}} lines",
+    });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PLURAL-LANGUAGE xx");
+    expect(out).toContain("not named in REQUIRED_PLURAL_FORMS");
+    expect(code).toBe(1);
+  });
+});
+
 describe("three dots in a catalogue string", () => {
   const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_ellipsis_fixture__");
   const CATALOG = resolve(MODULE_DIR, "i18n/pl.json");
@@ -715,6 +799,80 @@ describe("a screen name left in English", () => {
 
     const { code } = runGate();
 
+    expect(code).toBe(0);
+  });
+});
+
+/**
+ * Every key in English is a key every maintained language must answer.
+ *
+ * The call-site check only sees keys a static t() names; a key reached through
+ * a template or a generic renderer can be missing from one language while the
+ * gate reports no missing call. The catalogues themselves are the other half:
+ * a key added to en and not to its siblings is a reader who meets English in
+ * the middle of their language, whether or not this tree calls it statically.
+ */
+describe("a catalogue key missing from another language", () => {
+  const MODULE_DIR = resolve(SANDBOX, "modules/__i18n_parity_fixture__");
+  const LANGS = ["en", "pl", "de", "fr", "es", "pt"];
+
+  function writeCatalogs({ skip } = {}) {
+    mkdirSync(join(MODULE_DIR, "i18n"), { recursive: true });
+    for (const lang of LANGS) {
+      const panel = { title: "Shipment" };
+      if (lang !== skip) panel.deliveryNote = "Delivered by courier";
+      writeFileSync(
+        join(MODULE_DIR, `i18n/${lang}.json`),
+        `${JSON.stringify({ panel }, null, 2)}\n`,
+      );
+    }
+  }
+
+  afterEach(() => {
+    rmSync(MODULE_DIR, { recursive: true, force: true });
+  });
+
+  it("reports a key no code calls, missing from one language", () => {
+    writeCatalogs({ skip: "pl" });
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__:panel.deliveryNote");
+    expect(out).toContain("missing from pl");
+    expect(code).toBe(1);
+  });
+
+  it("reports a language with no catalogue at all", () => {
+    writeCatalogs();
+    rmSync(join(MODULE_DIR, "i18n/pt.json"));
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__");
+    expect(out).toContain("no pt catalogue");
+    expect(code).toBe(1);
+  });
+
+  it("reports a key only one language carries", () => {
+    writeCatalogs();
+    const pl = join(MODULE_DIR, "i18n/pl.json");
+    const catalog = JSON.parse(readFileSync(pl, "utf8"));
+    catalog.panel.onlyInPolish = "Tylko po polsku";
+    writeFileSync(pl, `${JSON.stringify(catalog, null, 2)}\n`);
+
+    const { code, out } = runGate();
+
+    expect(out).toContain("PARITY __i18n_parity_fixture__:panel.onlyInPolish");
+    expect(out).toContain("not in en");
+    expect(code).toBe(1);
+  });
+
+  it("passes once every language carries the key", () => {
+    writeCatalogs();
+
+    const { code, out } = runGate();
+
+    expect(out).not.toContain("PARITY __i18n_parity_fixture__");
     expect(code).toBe(0);
   });
 });

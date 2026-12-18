@@ -16,7 +16,16 @@ import i18n from "./config";
  * all.
  */
 export function dismissToastsOnLanguageChange(): () => void {
-  const clear = () => toast.dismiss();
+  let shown = i18n.language;
+  const clear = (language?: string) => {
+    const current = language ?? i18n.language;
+    // Loading the English fallback after a miss re-renders the screens through
+    // `languageChanged`, but the language on screen did not change: the
+    // notification was composed in the one still shown, so it is not stale.
+    if (current === shown) return;
+    shown = current;
+    toast.dismiss();
+  };
   i18n.on("languageChanged", clear);
   return () => i18n.off("languageChanged", clear);
 }

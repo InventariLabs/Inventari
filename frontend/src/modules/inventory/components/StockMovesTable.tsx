@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { Table, Th } from "@/module-sdk";
 import { formatDateTime } from "@/utils/helpers";
 import { formatDateMedium, formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -56,32 +57,21 @@ export function StockMovesTable({
   return (
     <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <Table
+          caption={t("inventory:moves.title")}
+          className="text-left border-collapse"
+        >
           <thead>
-            <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
-              <th scope="col" className="px-4 py-3" aria-sort="descending">
-                {t("inventory:moves.columns.when")}
-              </th>
-              {showProduct && (
-                <th scope="col" className="px-4 py-3">
-                  {t("inventory:moves.columns.product")}
-                </th>
-              )}
-              <th scope="col" className="px-4 py-3 text-right">
+            <tr>
+              <Th sort="desc">{t("inventory:moves.columns.when")}</Th>
+              {showProduct && <Th>{t("inventory:moves.columns.product")}</Th>}
+              <Th className="text-right">
                 {t("inventory:moves.columns.quantity")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:moves.columns.route")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:moves.columns.batch")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:moves.columns.source")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:moves.columns.who")}
-              </th>
+              </Th>
+              <Th>{t("inventory:moves.columns.route")}</Th>
+              <Th>{t("inventory:moves.columns.batch")}</Th>
+              <Th>{t("inventory:moves.columns.source")}</Th>
+              <Th>{t("inventory:moves.columns.who")}</Th>
             </tr>
           </thead>
           <tbody>
@@ -199,7 +189,7 @@ export function StockMovesTable({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </div>
   );

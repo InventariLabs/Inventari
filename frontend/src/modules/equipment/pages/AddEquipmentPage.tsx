@@ -17,6 +17,7 @@ import { isNotFoundError } from "@/lib/errors";
 import { isLabelCode, scanSubjectKind } from "@/lib/scan/scanSubject";
 import QuickAddLocationModal from "@/modules/equipment/components/QuickAddLocationModal";
 import BulkAddPanel from "@/modules/equipment/components/BulkAddPanel";
+import { BulkAddOutcome } from "@/modules/equipment/components/BulkAddOutcome";
 import { BatchLabelsSuccess } from "@/modules/equipment/components/BatchLabelsSuccess";
 import EquipmentImageUpload from "@/modules/equipment/components/EquipmentImageUpload";
 import { BasicInfoSection } from "@/modules/equipment/components/BasicInfoSection";
@@ -31,6 +32,11 @@ import {
   DEDICATED_KEYS,
   SERIAL_KEY,
 } from "@/modules/equipment/hooks/useEquipmentForm";
+import {
+  ASSET_TAG_KEY,
+  type BulkCreateFailure,
+  type BulkLabelDownload,
+} from "@/modules/equipment/hooks/useEquipmentBulkCreate";
 import type { CategoryDTO, FieldDefinition, LabelScanView } from "@/types";
 import LoadingSpinner from "@/components/LoadingSpinner";
 
@@ -75,7 +81,12 @@ export type BarcodeScanTarget =
  */
 export function barcodeScanTarget(result: LabelScanView): BarcodeScanTarget {
   const kind = scanSubjectKind(result);
-  if (kind === "storage" || kind === "document" || kind === "archived") {
+  if (
+    kind === "storage" ||
+    kind === "archivedLocation" ||
+    kind === "document" ||
+    kind === "archived"
+  ) {
     return { place: "elsewhere" };
   }
   // `show_quick_actions` is the label provider's answer for a sticker bound
@@ -136,6 +147,10 @@ export interface EquipmentFormData {
   barcode: string;
   label_code: string;
   purchase_price: string;
+  /** The currency the stored price was written in, as the record carries it.
+   *  It is not an input: a price entered in the form is saved in the
+   *  organization's currency, and the note beside the field names both. */
+  currency?: string;
   purchase_date: string;
   warranty_until: string;
   notes: string;
@@ -174,8 +189,9 @@ interface ScanPrefill {
  * notes are owned by the dedicated cards, so category-declared duplicates are
  * dropped and each field renders exactly once; both the visibility and the
  * duplicate conditions must survive — taking either side silently kills the
- * other fix. A batch takes each unit's serial from its own list, so a shared
- * serial typed on the card would be dropped without a word.
+ * other fix. A batch takes each unit's serial from its own list, and its
+ * inventory number names one unit, so neither shared field is offered there:
+ * a value typed on the card would land on every unit.
  */
 function categoryFields(
   category: CategoryDTO | undefined,
@@ -186,7 +202,42 @@ function categoryFields(
   return filterVisibleFields(
     (category?.field_definitions ?? []) as FieldDefinition[],
   ).filter(
-    (f) => !DEDICATED_KEYS.has(f.key) && !(batch && f.key === SERIAL_KEY),
+    (f) =>
+      !DEDICATED_KEYS.has(f.key) &&
+      !(batch && (f.key === SERIAL_KEY || f.key === ASSET_TAG_KEY)),
+  );
+}
+
+interface BatchAddOutcomeProps {
+  failure: BulkCreateFailure | null;
+  onDownloadLabels: (labels: BulkLabelDownload) => void;
+  isDownloadingLabels: boolean;
+  onDone: () => void;
+}
+
+/**
+ * The outcome a batch add has to show, when it has one. Its absence is not a
+ * state the page below it has to branch on.
+ */
+function BatchAddOutcome({
+  failure,
+  onDownloadLabels,
+  isDownloadingLabels,
+  onDone,
+}: BatchAddOutcomeProps) {
+  if (!failure) return null;
+  const labels = failure.labels;
+  return (
+    <BulkAddOutcome
+      created={failure.created}
+      failed={failure.failed}
+      errors={failure.errors}
+      labelsMissing={failure.labelsMissing}
+      labelCount={labels?.count ?? 0}
+      onDownloadLabels={labels ? () => onDownloadLabels(labels) : undefined}
+      isDownloadingLabels={isDownloadingLabels}
+      onDone={failure.retryEntries.length === 0 ? onDone : undefined}
+    />
   );
 }
 
@@ -209,6 +260,7 @@ export default function AddEquipmentPage() {
     handleSubmit,
     handleBulkSubmit,
     downloadBulkLabels,
+    downloadLabels,
     clearBulkLabelResult,
     isSubmitting,
     isBulkSubmitting,
@@ -217,9 +269,11 @@ export default function AddEquipmentPage() {
     retryLoad,
     isDownloadingLabels,
     isEditMode,
+    handedOut,
     selectedModelId,
     currentImageUrl,
     bulkLabelResult,
+    bulkFailure,
     imageFile,
     setImageFile,
     deleteImageFlag,
@@ -491,18 +545,29 @@ export default function AddEquipmentPage() {
           activeCategory={activeCategory}
           formDynamic={form.dynamic}
           onSetDynamic={setDynamic}
+          handedOut={handedOut}
+          errors={fieldErrors}
           t={t}
         />
 
         <PurchaseNotesSection form={form} onSet={set} />
 
         {!isEditMode && mode === "batch" ? (
-          <BulkAddPanel
-            assetName={form.name}
-            onSubmit={handleBulkSubmit}
-            onCancel={handleCancel}
-            isSubmitting={isBulkSubmitting}
-          />
+          <>
+            <BatchAddOutcome
+              failure={bulkFailure}
+              onDownloadLabels={downloadLabels}
+              isDownloadingLabels={isDownloadingLabels}
+              onDone={() => navigate("/equipment/assets", { replace: true })}
+            />
+            <BulkAddPanel
+              assetName={form.name}
+              onSubmit={handleBulkSubmit}
+              onCancel={handleCancel}
+              isSubmitting={isBulkSubmitting}
+              retryEntries={bulkFailure?.retryEntries}
+            />
+          </>
         ) : (
           <div className="flex items-center justify-end gap-2 pt-2 pb-8">
             <Button

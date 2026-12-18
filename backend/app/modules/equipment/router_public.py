@@ -1,33 +1,36 @@
 """Public attestation router — zero-login token-based confirm/dispute flow.
 
 These endpoints are intentionally unauthenticated: each unique token
-grants access to exactly one assignment response.
+grants access to exactly one assignment response, and names the organization
+whose module switch the endpoint honours.
 """
 
-from typing import Any, NoReturn
+from typing import NoReturn
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_async_db
-from app.core.exceptions import catalogue_status_refusal
-from app.core.limiter import limiter
-from app.core.logging import get_logger
-from app.i18n import Language
-from app.i18n.service import get_current_lang
+from app.core.module_sdk import (
+    catalogue_status_refusal,
+    get_async_db,
+    get_logger,
+    limiter,
+)
+from app.core.public_api import core_api
 
 from .attestation_service import (
     confirm_response,
     dispute_response,
     get_public_response,
+    get_response_by_token,
 )
 from .schemas import AuditResponseSchema, DisputeForm
 
 logger = get_logger(__name__)
 
-router_public = APIRouter(
-    prefix='/public/attestation', tags=['Asset Attestation (Public)']
-)
+# Mounted under ``/public/equipment/``; the page that calls it keeps the
+# address the e-mails carry, ``/public/attestation/<token>``.
+router_public = APIRouter(prefix='/attestation', tags=['Asset Attestation (Public)'])
 
 
 def _client_ip(request: Request) -> str | None:
@@ -61,7 +64,7 @@ _STATUSES: dict[str, int] = {
 }
 
 
-def _refuse(exc: ValueError, lang: Language) -> NoReturn:
+def _refuse(exc: ValueError) -> NoReturn:
     """Turn a service reason into an HTTP refusal that speaks the catalogue.
 
     An unmapped reason is a bug in the service vocabulary, not a message to
@@ -72,7 +75,31 @@ def _refuse(exc: ValueError, lang: Language) -> NoReturn:
     if key is None:
         logger.warning('Unmapped attestation refusal: %r', reason)
         key = 'attestation_refused'
-    raise catalogue_status_refusal(key, _STATUSES.get(reason, 400), lang=lang) from exc
+    raise catalogue_status_refusal(key, _STATUSES.get(reason, 400)) from exc
+
+
+async def _require_equipment(db: AsyncSession, token: str) -> None:
+    """Answer "not found" where the token's organization has equipment off.
+
+    The same answer as for a token nobody was issued, so a switched-off module
+    says nothing about who once asked. A token that names no response goes on
+    to the lookup that refuses it.
+    """
+    response = await get_response_by_token(db, token)
+    if (
+        response is not None
+        and not await core_api.organizations.is_module_enabled_async(
+            db, response.organization_id, 'equipment'
+        )
+    ):
+        raise catalogue_status_refusal('attestation_not_found', 404)
+
+
+async def _public_response(db: AsyncSession, token: str) -> AuditResponseSchema:
+    response = await get_public_response(db, token)
+    if not response:
+        raise catalogue_status_refusal('attestation_not_found', 404)
+    return response
 
 
 @router_public.get('/{token}', response_model=AuditResponseSchema)
@@ -81,11 +108,9 @@ async def get_attestation(
     token: str,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
-    response = await get_public_response(db, token)
-    if not response:
-        raise catalogue_status_refusal('attestation_not_found', 404)
-    return response
+) -> AuditResponseSchema:
+    await _require_equipment(db, token)
+    return await _public_response(db, token)
 
 
 @router_public.post('/{token}/confirm', response_model=AuditResponseSchema)
@@ -94,15 +119,15 @@ async def confirm_attestation(
     token: str,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
-    lang = get_current_lang()
+) -> AuditResponseSchema:
+    await _require_equipment(db, token)
     ip = _client_ip(request)
     ua = request.headers.get('User-Agent', '')[:500]
     try:
         await confirm_response(db, token, ip=ip, user_agent=ua)
     except ValueError as exc:
-        _refuse(exc, lang)
-    return await get_public_response(db, token)
+        _refuse(exc)
+    return await _public_response(db, token)
 
 
 @router_public.post('/{token}/dispute', response_model=AuditResponseSchema)
@@ -112,8 +137,8 @@ async def dispute_attestation(
     data: DisputeForm,
     request: Request,
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
-    lang = get_current_lang()
+) -> AuditResponseSchema:
+    await _require_equipment(db, token)
     ip = _client_ip(request)
     ua = request.headers.get('User-Agent', '')[:500]
     try:
@@ -127,5 +152,5 @@ async def dispute_attestation(
             assignment_id=data.assignment_id,
         )
     except ValueError as exc:
-        _refuse(exc, lang)
-    return await get_public_response(db, token)
+        _refuse(exc)
+    return await _public_response(db, token)

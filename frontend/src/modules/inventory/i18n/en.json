@@ -29,6 +29,7 @@
   "moves": {
     "title": "Stock movements",
     "subtitle": "What came in, what left, and what moved between your own locations",
+    "staleNotice": "These movements could not be refreshed. What you see may be out of date.",
     "outsideFrom": "outside",
     "expires": "Expires {{date}}",
     "outsideTo": "outside",
@@ -54,8 +55,11 @@
       "maker_production": "Production",
       "item_history": "Historical record",
       "opening_balance": "Opening balance",
+      "import": "Import",
       "recipe_picking": "Cooking",
-      "location_relocation": "Moved with location"
+      "location_relocation": "Moved with location",
+      "item_deletion": "Deletion",
+      "item_restore": "Restore"
     },
     "filters": {
       "location": "Location",
@@ -86,7 +90,9 @@
       "locationDescription": "Movements are recorded when goods are received into, issued from or moved through this location.",
       "documentTitle": "This document moved nothing",
       "documentDescription": "Its lines have not been executed against stock, so no movement carries its name.",
-      "documentRecordOnlyDescription": "The stock was already changed by the step this document records. The document only records it, so no movement carries its name."
+      "documentRecordOnlyDescription": "The stock was already changed by the step this document records. The document only records it, so no movement carries its name.",
+      "productTitleEverywhere": "This product has not moved",
+      "productDescriptionEverywhere": "Receipts, issues and transfers of this product will show up here, wherever they happened."
     },
     "tab": "Movements",
     "itemCaption": "Movements of this product in {{location}}. Two records of the same product in one location share these rows.",
@@ -100,7 +106,8 @@
     "movements_one": "movement",
     "movements_other": "movements",
     "movedWith": "Moved with {{name}}",
-    "topLevel": "Top level"
+    "topLevel": "Top level",
+    "itemCaptionEverywhere": "Movements of this product in every location. The record stands in a system location, which holds no moves of its own."
   },
   "lot": {
     "pageTitle": "Batch",
@@ -134,6 +141,7 @@
     "trace": {
       "heading": "Trace for a recall",
       "caption": "Who supplied this batch and who it went to, with dates and quantities. Moves between your own locations are left out; a production run leads to the batch it made.",
+      "staleNotice": "This trace could not be refreshed. What you see may be out of date.",
       "cameIn": "Came in",
       "wentOut": "Went out",
       "nothingCameIn": "Nothing came in under this batch from outside.",
@@ -178,11 +186,9 @@
         "search": "search: {{value}}"
       }
     },
-    "whereItLies": "Where it lies",
-    "seeForProduct": "In every location",
     "seeForLocation": "Stock levels for this location",
-    "rows_one": "record",
-    "rows_other": "records",
+    "rows_one": "stock line",
+    "rows_other": "stock lines",
     "atPartner": "at {{partner}}"
   },
   "lots": {
@@ -197,7 +203,13 @@
     },
     "statusChanged": "Batch marked as {{status}}",
     "reasonDialog": {
-      "title": "Mark {{name}} as {{status}}?",
+      "title": {
+        "active": "Mark {{name}} as active?",
+        "quarantined": "Mark {{name}} as quarantined?",
+        "held": "Mark {{name}} as held?",
+        "expired": "Mark {{name}} as expired?",
+        "recalled": "Mark {{name}} as recalled?"
+      },
       "message": "The reason is kept with the batch and shown beside its status.",
       "label": "Why",
       "placeholder": "Supplier notice 41/26 — glass found in jar 12",
@@ -239,11 +251,14 @@
     "searchPlaceholder": "Search a product…",
     "print": "Print",
     "total": "Total",
+    "workInProgress": "Production in progress",
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
     "noValueSource": "No cost history is kept, so no value is stated. A purchase price is a field on a form today; it cannot say what a shelf was worth last month.",
-    "excludedCurrency_one": "{{count}} row left out of the total: its currency is not the organization's.",
-    "excludedCurrency_other": "{{count}} rows left out of the total: their currency is not the organization's.",
+    "excludedCurrency_one": "{{count}} row left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "excludedCurrency_other": "{{count}} rows left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "formerCurrency_one": "{{count}} product is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted and are left out of the total.",
+    "formerCurrency_other": "{{count}} products are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted and are left out of the total.",
     "cannotAnswer": "This date cannot be answered for.",
     "empty": {
       "title": "Nothing was on the shelf",
@@ -272,15 +287,19 @@
     "noValueSource": "No cost history is kept, so there is no value to state. The statement is built from the cost history of what came in and went out.",
     "valueHidden": "The workspace mode does not show what the stock is worth, so there is no statement to read here.",
     "cannotAnswer": "This period cannot be answered for.",
-    "excludedCurrency_one": "{{count}} receipt left out: its currency is not the organization's.",
-    "excludedCurrency_other": "{{count}} receipts left out: their currency is not the organization's.",
+    "excludedCurrency_one": "{{count}} movement left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "excludedCurrency_other": "{{count}} movements left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
+    "formerCurrency_one": "{{count}} movement in this period is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrency_other": "{{count}} movements in this period are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrencyProducts_one": "{{count}} product on hand is priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
+    "formerCurrencyProducts_other": "{{count}} products on hand are priced in {{currencies}}, not in the organization's currency ({{currency}}); amounts in another currency are not converted, so the statement has no figures.",
     "columns": {
       "line": "Line",
       "value": "Value"
     },
     "lines": {
       "receipts": "Receipts",
-      "internal_receipts": "Produced and returned to stock",
+      "internal_receipts": "Production, returns and corrections",
       "used": "Used",
       "disposed": "Disposed of",
       "dispatched": "Dispatched",

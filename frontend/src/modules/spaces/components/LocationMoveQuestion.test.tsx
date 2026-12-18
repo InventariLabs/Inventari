@@ -7,6 +7,7 @@ import {
   type StorageMoveScope,
   type StorageReorgOperation,
 } from "@/lib/api/storages";
+import { ReadableError } from "@/lib/errors";
 import { LocationMoveQuestion } from "./LocationMoveQuestion";
 import { useMoveQuestion } from "@/modules/spaces/hooks/useMoveQuestion";
 
@@ -44,16 +45,25 @@ const preview = (moves: StorageMoveScope[]) => ({
   moves,
 });
 
-/** Asks about *operations* on a click and shows what `ask` resolved to. */
+const commit = vi.fn<(operations: StorageReorgOperation[]) => Promise<void>>();
+
+/**
+ * Asks about *operations* on a click and shows what was handed to the save,
+ * or "null" when nothing was saved.
+ */
 function Harness({ operations }: { operations: StorageReorgOperation[] }) {
   const question = useMoveQuestion();
   const [answer, setAnswer] = useState<string>("pending");
   return (
     <>
       <button
-        onClick={async () =>
-          setAnswer(JSON.stringify(await question.ask(operations)))
-        }
+        onClick={async () => {
+          const saved = await question.ask(operations, async (answered) => {
+            await commit(answered);
+            setAnswer(JSON.stringify(answered));
+          });
+          if (!saved) setAnswer("null");
+        }}
       >
         Save
       </button>
@@ -68,10 +78,14 @@ async function save(operations: StorageReorgOperation[] = [MOVE]) {
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
 }
 
-const answered = () => screen.getByRole("status").textContent;
+// An open question hides the page under it from assistive technology.
+const answered = () => screen.getByRole("status", { hidden: true }).textContent;
 
 describe("a moved location that holds stock asks whether it physically moved", () => {
-  beforeEach(() => reorg.mockReset());
+  beforeEach(() => {
+    reorg.mockReset();
+    commit.mockReset().mockResolvedValue(undefined);
+  });
 
   it("states the scope and starts on a physical move when the warehouse changes", async () => {
     reorg.mockResolvedValue(preview([scope()]));
@@ -81,7 +95,7 @@ describe("a moved location that holds stock asks whether it physically moved", (
     expect(reorg).toHaveBeenCalledWith([MOVE], { dryRun: true });
     expect(
       await screen.findByText(
-        "You are moving Cold Storage with 9 locations inside and 165 products to Pantry Building.",
+        "You are moving Cold Storage with 9 locations inside and 165 products to “Pantry Building”.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -113,7 +127,7 @@ describe("a moved location that holds stock asks whether it physically moved", (
 
     expect(
       await screen.findByText(
-        "You are moving Cold Storage with 1 product to Main Warehouse / Zone B.",
+        "You are moving Cold Storage with 1 product to “Main Warehouse / Zone B”.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -149,6 +163,33 @@ describe("a moved location that holds stock asks whether it physically moved", (
     );
 
     await waitFor(() => expect(answered()).toBe("null"));
+  });
+
+  it("keeps the question open, with the answer and the reason, when the save fails", async () => {
+    reorg.mockResolvedValue(
+      preview([scope({ to_path: null, warehouse_changes: false })]),
+    );
+    commit.mockRejectedValueOnce(new ReadableError("The shelf is locked."));
+
+    await save();
+    expect(await screen.findByText(/to the top level\.$/)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("radio", { name: "It physically moved" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Move" }));
+
+    expect(await screen.findByText("The shelf is locked.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "It physically moved" }),
+    ).toBeChecked();
+    expect(answered()).toBe("pending");
+
+    await userEvent.click(screen.getByRole("button", { name: "Move" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(JSON.parse(answered() ?? "")[0].relocation).toBe("physical");
   });
 
   it("does not ask the server about a batch with no move", async () => {

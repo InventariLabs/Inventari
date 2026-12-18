@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { RefreshCw, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {
@@ -18,6 +19,8 @@ interface AssetStatusMenuProps {
   onChangeStatus: (status: EquipmentStatus) => void;
   /** Disables interaction (e.g. while a request is in flight). */
   disabled?: boolean;
+  /** An open checkout: the status waits for the return, so none is offered. */
+  handedOut?: boolean;
   /** The viewer holds the checked-out asset: the hint speaks of handing it
    *  back, not of receiving it. */
   heldByViewer?: boolean;
@@ -31,11 +34,10 @@ interface AssetStatusMenuProps {
  * deployed with nobody holding it, and a retirement one click away with no
  * confirmation — the same operation the bulk bar guards with a dialog.
  *
- * MAINTENANCE on a checked-out asset is the third such case: the
- * holder still has the thing and the overview deliberately keeps counting it
- * as deployed (dashboard_service rewrites the count), so the menu must not
- * hand out a status that two screens believe and the planner screen ignores.
- * The way into maintenance is checkin → AVAILABLE → MAINTENANCE.
+ * An open checkout leaves nothing to choose. The server refuses AVAILABLE
+ * until the return, and MAINTENANCE would be a status two screens believe
+ * while the overview keeps counting the asset as deployed (dashboard_service
+ * rewrites the count). The way into either is the checkin.
  */
 
 const VARIANT_DOT: Record<
@@ -54,25 +56,20 @@ const VARIANT_DOT: Record<
  * A ghost icon-button (RefreshCw, matching the list-page bulk "Status" action)
  * opens a small dropdown and passes the selected status to the parent. The
  * current status is always listed, even when it is one the menu cannot set,
- * so the reader can see where they stand.
+ * so the reader can see where they stand. The dropdown is a popover so that
+ * it stays on screen wherever the header wraps its button to.
  */
 export function AssetStatusMenu({
   currentStatus,
   onChangeStatus,
   disabled,
+  handedOut,
   heldByViewer,
 }: AssetStatusMenuProps) {
   const { t } = useTranslation("equipment");
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
-  // On a checked-out asset MAINTENANCE is not offered (see the comment
-  // above the component): it is a status the overview refuses to
-  // count while someone holds the thing.
-  const selectable =
-    currentStatus === "DEPLOYED"
-      ? SELECTABLE_STATUSES.filter((s) => s !== "MAINTENANCE")
-      : SELECTABLE_STATUSES;
+  const selectable = handedOut ? [] : SELECTABLE_STATUSES;
 
   // The current status is always listed, even when it is one the menu
   // cannot set, so the reader can see where they stand — unless there is
@@ -84,45 +81,37 @@ export function AssetStatusMenu({
         ? selectable
         : [currentStatus, ...selectable];
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
-
+  // A popover, not a box hung from the button's right edge: on a phone the
+  // button can sit near the left of the screen, and a menu has to move to
+  // stay inside it.
   return (
-    <div className="relative" ref={containerRef}>
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
-        title={t("actions.change_status", "Change status")}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={t("actions.change_status", "Change status")}
-      >
-        <RefreshCw size={16} />
-      </Button>
-      {open && (
-        <div
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <PopoverPrimitive.Trigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="w-auto px-3 text-xs md:w-10 md:px-2"
+          disabled={disabled}
+          title={t("actions.change_status", "Change status")}
+          aria-haspopup="menu"
+          aria-label={t("actions.change_status", "Change status")}
+        >
+          <RefreshCw size={16} />
+          {/* A thumb gets no tooltip, so a phone reads the word. */}
+          <span className="md:hidden">
+            {t("actions.change_status", "Change status")}
+          </span>
+        </Button>
+      </PopoverPrimitive.Trigger>
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
           role="menu"
-          className="absolute right-0 top-full z-[var(--z-confirm)] mt-1 w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
+          aria-label={t("actions.change_status", "Change status")}
+          align="end"
+          sideOffset={4}
+          collisionPadding={8}
+          style={{ zIndex: "var(--z-popover)" }}
+          className="w-44 overflow-hidden rounded-xl border border-border bg-surface-card py-1 shadow-lg"
         >
           {options.map((status) => {
             const isActive = status === currentStatus;
@@ -161,18 +150,17 @@ export function AssetStatusMenu({
               </Button>
             );
           })}
-          {/* The missing row explains itself, the way the retire action does:
-              without it, Maintenance simply absent from the menu read as a
-              status nobody can set, not as one waiting on the return. */}
-          {currentStatus === "DEPLOYED" && (
+          {/* The missing rows explain themselves, the way the retire action
+              does: they wait on the return. */}
+          {handedOut && (
             <p className="mt-1 border-t border-border px-3 pb-1 pt-2 text-xs text-on-muted">
               {heldByViewer
-                ? t("detail.cannot_maintain_deployed_holder")
-                : t("detail.cannot_maintain_deployed")}
+                ? t("detail.cannot_change_status_deployed_holder")
+                : t("detail.cannot_change_status_deployed")}
             </p>
           )}
-        </div>
-      )}
-    </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
   );
 }

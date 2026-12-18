@@ -71,6 +71,45 @@ describe("TemplatePreviewFrame — a failed render says why", () => {
       expect(frame.getAttribute("srcdoc")).toContain("<html>ok</html>");
     });
   });
+
+  it("lays the sheet out at paper width and scales it down to the frame", async () => {
+    vi.mocked(templatesApi.preview).mockResolvedValue("<html>ok</html>");
+    renderFrame();
+
+    const frame = (await screen.findByTitle(/template/i)) as HTMLIFrameElement;
+    // Millimetre-sized codes cannot shrink inside a 390 px viewport; the
+    // whole sheet keeps A4's layout width and is transformed to fit.
+    expect(frame).toHaveStyle({ width: "794px" });
+    expect(frame.parentElement).toHaveClass("overflow-hidden");
+  });
+
+  it("scales by the frame's own width", async () => {
+    vi.mocked(templatesApi.preview).mockResolvedValue("<html>ok</html>");
+    const clientWidth = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "clientWidth",
+    );
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get: () => 397,
+    });
+    try {
+      renderFrame();
+
+      const frame = (await screen.findByTitle(
+        /template/i,
+      )) as HTMLIFrameElement;
+      await vi.waitFor(() => expect(frame.style.transform).toBe("scale(0.5)"));
+      expect(frame.style.height).toBe("200%");
+    } finally {
+      if (clientWidth)
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "clientWidth",
+          clientWidth,
+        );
+    }
+  });
 });
 
 describe("TemplatePreviewFrame — the UI language is part of the answer", () => {

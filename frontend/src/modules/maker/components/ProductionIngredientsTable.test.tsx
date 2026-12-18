@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { productionOrderLine } from "@/test/factories/maker";
 import type { ReactElement } from "react";
 import {
   render as renderPlain,
@@ -63,6 +64,8 @@ const t = (key: string, opts?: Record<string, unknown>) => {
   // Unit symbols resolve through common:units.<symbol> with the symbol as
   // the default; a stub that echoed the key would corrupt every quantity.
   if (key.startsWith("common:units.")) return String(opts?.defaultValue ?? key);
+  if (key === "common:priceForAmount.perUnit")
+    return `${opts?.price} / ${opts?.unit}`;
   return key;
 };
 
@@ -120,7 +123,70 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
   });
 });
 
+describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
+  it("says a planned figure comes from the last purchase", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            child_template_id: "t1",
+            child_template_name: "Plums",
+            consumed_qty: "2",
+            unit: "kg",
+            unit_cost: "5",
+            cost: "10",
+            percentage_of_total: "100",
+            cost_source: "last_purchase",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(t("costSource.last_purchase"))).toBeInTheDocument();
+  });
+});
+
 describe("ProductionIngredientsTable — one header, one meaning", () => {
+  // The shortage is the ingredient's, over both its rows: beside each of them
+  // it would read as twice as much missing.
+  it("states an ingredient's shortage once, where its last row runs out", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry, consumed_qty: "7" }]}
+        shortages={new Map([["tpl-wax", short("194")]])}
+      />,
+    );
+
+    const [first, second] = screen.getAllByTestId("maker-ingredient-row");
+    expect(within(first).queryByTestId("maker-planned-short")).toBeNull();
+    expect(within(second).getByTestId("maker-planned-short")).toHaveTextContent(
+      "194",
+    );
+  });
+
+  // One ingredient on its own line and inside a sub-recipe is two rows of a
+  // draft; rows sharing a key are left behind when the closed run replaces them.
+  it("keys each planned row of one ingredient apart", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[entry, { ...entry }]}
+        shortages={new Map()}
+      />,
+    );
+
+    expect(screen.getAllByTestId("maker-ingredient-row")).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it("shows rate and line amount under their own named columns in a draft", () => {
     render(
       <ProductionIngredientsTable
@@ -133,7 +199,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     // The rate and the amount are both present and both named.
     expect(screen.getAllByText(t(UNIT_HEADER))[0]).toBeInTheDocument();
     expect(screen.getAllByText(t(LINE_HEADER))[0]).toBeInTheDocument();
-    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$45.00 / kg")).toBeInTheDocument();
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
   });
 
@@ -141,10 +207,18 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     render(<ProductionIngredientsTable lines={[line]} isPlanned={false} />);
     expect(screen.getAllByText(t(UNIT_HEADER))[0]).toBeInTheDocument();
     expect(screen.getAllByText(t(LINE_HEADER))[0]).toBeInTheDocument();
-    expect(screen.getByText("$45.00")).toBeInTheDocument();
+    expect(screen.getByText("$45.00 / kg")).toBeInTheDocument();
     // 200 kg at $45 — the line amount, not a rate in its place.
     expect(screen.getByText("$9,000.00")).toBeInTheDocument();
-    expect(screen.getByText(t("costSource.avco"))).toBeInTheDocument();
+  });
+
+  // A word under every rate about how it was averaged says nothing a cook
+  // can act on: only a rate that is not the stock's own cost is explained.
+  it.each(["avco", "fifo"])("puts no word under a %s rate", (source) => {
+    const priced = { ...line, cost_source: source } as ProductionOrderLine;
+    render(<ProductionIngredientsTable lines={[priced]} isPlanned={false} />);
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(row.textContent).not.toMatch(/avco|fifo|costSource/i);
   });
 
   it("never prints the raw cost-source word for a line with no cost", () => {
@@ -171,7 +245,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     );
     const draftHead = screen.getAllByText(t(UNIT_HEADER))[0].textContent;
     const draftValues = [
-      screen.getByText("$45.00"),
+      screen.getByText("$45.00 / kg"),
       screen.getByText("$9,000.00"),
     ];
     draft.unmount();
@@ -179,7 +253,7 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
     render(<ProductionIngredientsTable lines={[line]} isPlanned={false} />);
     // Same headers, same values under them.
     expect(screen.getAllByText(t(UNIT_HEADER))[0].textContent).toBe(draftHead);
-    expect(screen.getByText("$45.00").textContent).toBe(
+    expect(screen.getByText("$45.00 / kg").textContent).toBe(
       draftValues[0].textContent,
     );
     expect(screen.getByText("$9,000.00").textContent).toBe(
@@ -203,6 +277,44 @@ describe("ProductionIngredientsTable — one header, one meaning", () => {
       screen.getByText(/planned consumption exceeds stock/i),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["2.4", "2400", "short 2.4 kg"],
+    ["0.018", "18", "short 18 g"],
+  ])(
+    "reads a shortage as the run reads the ingredient: %s kg",
+    (kilograms, grams, expected) => {
+      // The line is written in grams, the run lists the ingredient as it
+      // is kept.
+      render(
+        <ProductionIngredientsTable
+          lines={[]}
+          isPlanned
+          planned={[{ ...entry, consumed_qty: kilograms }]}
+          shortages={
+            new Map([
+              [
+                "tpl-wax",
+                {
+                  ...short(grams),
+                  uom_symbol: "g",
+                  in_stock_unit: {
+                    uom_symbol: "kg",
+                    needed: kilograms,
+                    available: "0",
+                    shortage: kilograms,
+                  },
+                },
+              ],
+            ])
+          }
+        />,
+      );
+      expect(screen.getByTestId("maker-planned-short")).toHaveTextContent(
+        expected,
+      );
+    },
+  );
 
   it("says so when the units cannot be compared", () => {
     render(
@@ -329,9 +441,82 @@ describe("ProductionIngredientsTable — the estimate beside each ingredient", (
     );
   });
 
+  it("repeats no planned figure that is the cost itself", () => {
+    const asPlanned = productionOrderLine({
+      id: "line-same",
+      production_order_id: "order-1",
+      child_template_id: "tpl-wax",
+      child_template_name: "Soy wax",
+      consumed_qty: "10",
+      unit: "kg",
+      unit_cost_snapshot: "5",
+      cost_source: "fifo",
+      estimated_qty: "10",
+      estimated_unit_cost_snapshot: "5",
+    });
+
+    render(<ProductionIngredientsTable lines={[asPlanned]} />);
+
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+  });
+
+  it("does not call a sub-milligram difference a quantity variance", () => {
+    // The standard is 2.3004 kg and the draw 2.3000: the ledger keeps three
+    // places, so the same amount written twice is no difference to charge.
+    const estimated: ProductionOrderLine = {
+      ...line,
+      id: "line-est",
+      production_order_id: "order-1",
+      child_template_id: "tpl-pork",
+      child_template_name: "Pork",
+      consumed_qty: "2.3000",
+      unit_cost_snapshot: "30",
+      estimated_qty: "2.3004",
+      estimated_unit_cost_snapshot: "30",
+    };
+
+    render(<ProductionIngredientsTable lines={[estimated]} />);
+
+    expect(screen.getByTestId("maker-line-estimate")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("maker-line-qty-effect"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows no estimate on a run that closed before one was kept", () => {
     render(<ProductionIngredientsTable lines={[line]} />);
     expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionIngredientsTable — a line cost landing on half a grosz", () => {
+  it("rounds the line and its estimate up, as the run's own total does", () => {
+    // Estimate and cost are the same here, so the table says the cost once;
+    // an estimate rounded down would differ by a grosz and show up as $1.21.
+    const gramLine: ProductionOrderLine = {
+      id: "line-salt",
+      production_order_id: "order-1",
+      child_template_id: "tpl-salt",
+      child_template_name: "Salt",
+      consumed_qty: "67.5",
+      unit: "g",
+      source_location_id: null,
+      unit_cost_snapshot: "0.018",
+      cost_source: "fifo",
+      estimated_qty: "67.5",
+      estimated_unit_cost_snapshot: "0.018",
+    };
+
+    render(<ProductionIngredientsTable lines={[gramLine]} />);
+
+    // 67.5 g at 0.018 is exactly 1.215, which the server rounds to 1.22 —
+    // the figure the run's header, estimate tile and batch record show. In
+    // floats the product is 1.2149999…, and the table printed 1.21 beside
+    // that header.
+    const row = screen.getByTestId("maker-ingredient-row");
+    expect(within(row).getByText("$1.22")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-line-estimate")).not.toBeInTheDocument();
+    expect(screen.queryByText(/1\.21/)).not.toBeInTheDocument();
   });
 });
 
@@ -376,5 +561,119 @@ describe("ProductionIngredientsTable — where an ingredient came from", () => {
     await waitFor(() =>
       expect(screen.getByText(/Workshop.*Shelf 1/)).toBeInTheDocument(),
     );
+  });
+});
+
+describe("ProductionIngredientsTable — a small amount reads as a cook says it", () => {
+  it("writes it in grams, its rate per the unit it is kept in", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Salt",
+            consumed_qty: "0.0720",
+            unit_cost_snapshot: "2",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("72 g")).toBeInTheDocument();
+    expect(screen.getByText(/\$2\.00 \/ kg/)).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]072/)).toBeNull();
+  });
+
+  it("keeps a gram-priced ingredient's rate at the places it was stored with", () => {
+    // Salt at 0.007 a gram: the currency's two places turned the rate into
+    // 0.01, which beside the 67.5 g line and its 0.47 total is a different
+    // price from the one the line was costed at.
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Salt",
+            consumed_qty: "67.5",
+            unit: "g",
+            unit_cost_snapshot: "0.007",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("$0.007 / g")).toBeInTheDocument();
+    expect(screen.getByText("$0.47")).toBeInTheDocument();
+    expect(screen.queryByText("$0.01")).toBeNull();
+  });
+
+  it("keeps a four-place gram rate from reading as a whole grosz", () => {
+    // 600 g of cure at 0.0152 a gram costs 9.12; two places would show 0.02,
+    // which reads as 12.00 beside the line's own amount.
+    render(
+      <ProductionIngredientsTable
+        lines={[
+          {
+            ...line,
+            child_template_name: "Cure",
+            consumed_qty: "600",
+            unit: "g",
+            unit_cost_snapshot: "0.0152",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("$0.0152 / g")).toBeInTheDocument();
+    expect(screen.getByText("$9.12")).toBeInTheDocument();
+    expect(screen.queryByText("$0.02")).toBeNull();
+  });
+
+  it("keeps a planned gram-priced row's rate below a grosz too", () => {
+    // The draft's table takes the rate from the breakdown, so the browser
+    // shows the same four places the server kept.
+    render(
+      <ProductionIngredientsTable
+        lines={[]}
+        isPlanned
+        planned={[
+          {
+            ...entry,
+            child_template_name: "Salt",
+            consumed_qty: "67.5",
+            unit: "g",
+            unit_cost: "0.007",
+            cost: "0.47",
+          },
+        ]}
+        shortages={new Map()}
+      />,
+    );
+
+    expect(screen.getByText("$0.007 / g")).toBeInTheDocument();
+    expect(screen.getByText("$0.47")).toBeInTheDocument();
+    expect(screen.queryByText("$0.01")).toBeNull();
+  });
+});
+
+describe("ProductionIngredientsTable — one consumption, one figure", () => {
+  it("reads a small amount as the stock movement holds it", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[{ ...line, consumed_qty: "0.9583" }]}
+      />,
+    );
+
+    expect(screen.getByText("958 g")).toBeInTheDocument();
+  });
+
+  it("keeps an amount too small for a movement to show", () => {
+    render(
+      <ProductionIngredientsTable
+        lines={[{ ...line, consumed_qty: "0.0004" }]}
+      />,
+    );
+
+    expect(screen.getByText("0.4 g")).toBeInTheDocument();
   });
 });

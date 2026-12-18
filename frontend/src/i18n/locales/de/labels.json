@@ -33,6 +33,7 @@
     "noLabels": "Noch keine Etiketten",
     "scans": "Etikettenscans",
     "noLabelsSubtitle": "Erzeugen Sie Etiketten, um Ihre Produkte, Geräte und Lagerorte zu kennzeichnen.",
+    "noLabelsReadOnlySubtitle": "Etiketten kennzeichnen Produkte, Geräte und Lagerorte.",
     "generateFirst": "Erste Etiketten erzeugen",
     "itemInUse": "Produkt in Verwendung",
     "purposeInUse": "{{purpose}} in Verwendung",
@@ -78,12 +79,15 @@
     "labelDescriptionPlaceholder": "Etikettenbeschreibung…",
     "copies": "Kopien pro Etikett",
     "copiesSuggest": "Auf Produktmenge setzen",
+    "copiesCapped": "In das Feld passen höchstens {{max}} Kopien; dieser Knopf setzt diesen Höchstwert.",
     "copiesTotal": "Zu druckende Etiketten gesamt",
     "tipTitle": "Tipp:",
     "previewFailed": "Die Vorschau konnte nicht erzeugt werden.",
     "rerendering": "Wird aktualisiert…",
     "sheetAlt": "Vorschau des Etikettenbogens",
     "labelContent": "Etiketteninhalt",
+    "descriptionTooNarrow": "Diese Größe hat keinen Platz für eine Beschreibung. Sie braucht ein Etikett von mindestens {{min}} mm Breite.",
+    "tapeWidthNote": "Die Breite richtet sich nach dem längsten Code.",
     "content": {
       "description": "Beschreibung",
       "descriptionAndCode": "Beschreibung und Kurzcode",
@@ -95,7 +99,9 @@
       "small": "Klein",
       "large": "Groß",
       "narrow": "Schmal",
-      "square": "Quadratisch"
+      "square": "Quadratisch",
+      "tape": "Band",
+      "tapeWithoutDescription": "Band ohne Beschreibung"
     }
   },
   "quickAdd": {
@@ -115,7 +121,6 @@
     "noLocations": "Keine Orte",
     "noLocationsHint": "Erstellen Sie vor dem Hinzufügen eines Produkts mindestens einen Lagerort.",
     "configureStorages": "Lagerorte konfigurieren",
-    "successTotal": "Produkt hinzugefügt — insgesamt {{total}}",
     "scannedCode": "Gescannter Code",
     "visionHelpNoAi": "Noch ist keine KI-Verbindung eingerichtet, daher wird nichts automatisch ergänzt. Richten Sie eine ein — dann lassen sich Name, Marke und Ablaufdatum aus dem Foto lesen.",
     "visionSettingsLink": "In den Einstellungen einrichten",
@@ -134,7 +139,7 @@
   },
   "stockActions": {
     "inStock": "Auf Lager",
-    "consume": "1 entfernen (läuft zuerst ab)",
+    "consume": "{{amount}} entfernen (geöffnete Packung zuerst)",
     "viewDetails": "Alle Details anzeigen",
     "firstExpiry": "Erstes Ablaufdatum: {{date}}",
     "outOfStock": "Nicht auf Lager",
@@ -153,13 +158,13 @@
     "quarter1": "1/4",
     "empty": "Leer",
     "amountLabel": "Übrig ({{unit}})",
-    "useByLabel": "Verbrauchen bis nach dem Öffnen (optional)",
+    "useByLabel": "Nach dem Öffnen verbrauchen bis (optional)",
     "useByProposed": "Vorgeschlagen aus der Haltbarkeit nach dem Öffnen.",
     "save": "Speichern",
     "markOpened": "Als geöffnet markieren",
     "finished": "Aufgebraucht",
-    "consume1Named": "1 aus {{location}} entfernen",
-    "add1Named": "1 zu {{location}} hinzufügen"
+    "consume1Named": "{{amount}} aus {{location}} entfernen",
+    "add1Named": "{{amount}} zu {{location}} hinzufügen"
   },
   "assignLabel": "Etikett zuweisen",
   "attachToItem": {
@@ -179,8 +184,8 @@
     "title": "Produktetiketten",
     "details": "Charge und Ablaufdatum",
     "noDetails": "Die gewählten Produkte haben weder Charge noch Ablaufdatum, es gibt also nichts hinzuzufügen.",
-    "withoutCode_one": "{{count}} der gewählten Produkte hat keinen Code und wird ausgelassen. Erzeugen Sie einen im Produktformular.",
-    "withoutCode_other": "{{count}} der gewählten Produkte haben keinen Code und werden ausgelassen. Erzeugen Sie einen im Produktformular.",
+    "withoutCode_one": "{{count}} der gewählten Produkte hat keinen Code und wird ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
+    "withoutCode_other": "{{count}} der gewählten Produkte haben keinen Code und werden ausgelassen: {{names}}. Erzeugen Sie einen im Produktformular.",
     "previewAlt": "Vorschau der Produktetiketten"
   },
   "batchLabel": {
@@ -202,6 +207,7 @@
   "openScanActions": "Scan-Aktionen öffnen",
   "scanNotFound": "Etikett nicht gefunden",
   "scanNotFoundDesc": "Kein Etikett passt zu diesem Code. Versuchen Sie einen anderen Code oder erstellen Sie ein neues Etikett.",
+  "scanNotFoundReadOnlyDesc": "Kein Etikett passt zu diesem Code. Versuchen Sie einen anderen Code.",
   "statusAssigned": "Zugewiesen",
   "statusUnassigned": "Nicht zugewiesen",
   "viewPool": "Etikettenpool anzeigen",
@@ -209,6 +215,15 @@
   "deleteOne": "Etikett {{code}} löschen? Ein bereits gedruckter Aufkleber mit diesem Code wird beim Scannen nicht mehr erkannt.",
   "deleteMany_one": "{{count}} Etikett löschen? Ein bereits gedruckter Aufkleber mit seinem Code wird beim Scannen nicht mehr erkannt.",
   "deleteMany_other": "{{count}} Etiketten löschen? Bereits gedruckte Aufkleber mit diesen Codes werden beim Scannen nicht mehr erkannt.",
+  "deleteManySkipped_one": "{{count}} Etikett in Verwendung wird ausgelassen: {{codes}}. Geben Sie es zuerst frei, wenn Sie es löschen wollen.",
+  "deleteManySkipped_other": "{{count}} Etiketten in Verwendung werden ausgelassen: {{codes}}. Geben Sie sie zuerst frei, wenn Sie sie löschen wollen.",
+  "deleteAssignedOnly_one": "Nichts zu löschen: Das gewählte Etikett ist in Verwendung ({{codes}}). Geben Sie es zuerst frei — das Produkt bleibt.",
+  "deleteAssignedOnly_other": "Nichts zu löschen: Alle {{count}} gewählten Etiketten sind in Verwendung ({{codes}}). Geben Sie sie zuerst frei — das Produkt bleibt.",
+  "deleteManySkippedArchived_one": "{{count}} Etikett an einem archivierten Produkt wird ausgelassen: {{codes}}. Geben Sie es zuerst frei, wenn Sie es löschen wollen.",
+  "deleteManySkippedArchived_other": "{{count}} Etiketten an archivierten Produkten werden ausgelassen: {{codes}}. Geben Sie sie zuerst frei, wenn Sie sie löschen wollen.",
+  "deleteAssignedOnlyArchived_one": "Nichts zu löschen: Das gewählte Etikett gehört zu einem archivierten Produkt ({{codes}}). Geben Sie es zuerst frei — das archivierte Produkt bleibt.",
+  "deleteAssignedOnlyArchived_other": "Nichts zu löschen: Alle {{count}} gewählten Etiketten gehören zu archivierten Produkten ({{codes}}). Geben Sie sie zuerst frei — die archivierten Produkte bleiben.",
+  "bulkDeleteResult": "Gelöscht: {{deleted}}. Nicht gelöscht: {{failed}} — {{details}}",
   "printQueue": {
     "send": "An Drucker senden",
     "choose": "Drucker wählen",

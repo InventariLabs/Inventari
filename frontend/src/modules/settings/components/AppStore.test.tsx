@@ -216,6 +216,25 @@ describe("AppStore trust badges", () => {
     });
   });
 
+  it("gives an always-on module one status badge, saying so", async () => {
+    // Two badges, "Enabled" and "Always on", wrapped the second onto a line
+    // of its own, out of step with the status on the neighbouring cards.
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["webhooks"],
+      isModuleEnabled: (name: string) => name === "webhooks",
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    await withLanguage("en", async () => {
+      render(<AppStore />, { wrapper: Wrapper });
+
+      expect(await screen.findByText("Always on")).toBeInTheDocument();
+      expect(screen.queryByText("Enabled")).not.toBeInTheDocument();
+    });
+  });
+
   it("draws Deactivate as a button on the tinted card of a module that is on", async () => {
     // The raised fill all but vanished on that tint: the word sat on the card
     // like plain text beside a solid Activate on the cards that are off.
@@ -322,6 +341,54 @@ describe("AppStore refusals", () => {
   });
 });
 
+describe("AppStore order", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthState.user = { role: "admin", is_superuser: false };
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: [],
+      isModuleEnabled: () => false,
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+    server.use(
+      http.get("/api/v1/modules/available", () =>
+        HttpResponse.json(
+          onePage(
+            ["maker", "warehouse"].map((name) => ({
+              name,
+              display_name: name,
+              description: "x",
+              icon: "box",
+              category: "business",
+              requires: [],
+              version: "1.0.0",
+              requires_api_key: false,
+            })),
+          ),
+        ),
+      ),
+    );
+  });
+
+  it("lists the modules by the names the reader's language shows", async () => {
+    await withLanguage("pl", async () => {
+      render(<AppStore />, { wrapper: Wrapper });
+      const mt = tFor("modules");
+      const production = await screen.findByText(mt("modules.maker.name"));
+      const warehouse = screen.getByText(mt("modules.warehouse.name"));
+
+      // "Magazyn" comes before "Produkcja", whatever order the server sent.
+      expect(
+        warehouse.compareDocumentPosition(production) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+});
+
 describe("AppStore taxonomy", () => {
   const t = tFor("common");
 
@@ -368,6 +435,7 @@ describe("AppStore taxonomy", () => {
     version: "1.0.0",
     requires_api_key: true,
     degraded: true,
+    degraded_parts: ["startup"],
   };
 
   // The filter set renders twice — a scrolling row on a phone, a sidebar
@@ -444,16 +512,31 @@ describe("AppStore taxonomy", () => {
     expect(screen.getByText(t("appStore.alwaysOnHint"))).toBeInTheDocument();
   });
 
-  it("says a module will run short before it is switched on", async () => {
+  it("names the part that did not start to the reader who can act on it", async () => {
     // `nutrition` comes back `degraded: true` and its card looked like every
-    // other one.
+    // other one. The server names the failed step only to an administrator.
     withCatalog([visionModule]);
+    render(<AppStore />, { wrapper: Wrapper });
+
+    expect(
+      await screen.findByText(
+        t("appStore.degradedHintAdmin", {
+          parts: t("appStore.degradedPartStartup"),
+        }),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(t("appStore.needsApiKeyHint"))).toBeInTheDocument();
+  });
+
+  it("keeps the general warning when the server withholds the part", async () => {
+    // A reader who cannot act on a technical step gets the general sentence,
+    // not an empty "did not start: " line.
+    withCatalog([{ ...visionModule, degraded_parts: [] }]);
     render(<AppStore />, { wrapper: Wrapper });
 
     expect(
       await screen.findByText(t("appStore.degradedHint")),
     ).toBeInTheDocument();
-    expect(screen.getByText(t("appStore.needsApiKeyHint"))).toBeInTheDocument();
   });
 });
 
@@ -529,19 +612,16 @@ describe("AppStore optional companions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("names the switched-off companion on a module that is already on", async () => {
-    // A module running without its companion is where the gap matters most:
-    // the card says why part of it is missing, in the present tense.
+  it("says the same of a module that is on as of one that is off", async () => {
+    // The module works without its companion either way: a second sentence
+    // calling the integration unavailable would contradict the first.
     withEnabled(["recipes"]);
     render(<AppStore />, { wrapper: Wrapper });
 
-    const names = mt("modules.shopping_lists.name");
     expect(
-      await screen.findByText(
-        t("appStore.optionalCompanionsOffHint", { names }),
-      ),
+      await screen.findByText(hintWith(mt("modules.shopping_lists.name"))),
     ).toBeInTheDocument();
-    expect(screen.queryByText(hintWith(names))).not.toBeInTheDocument();
+    expect(screen.queryByText(/unavailable/i)).not.toBeInTheDocument();
   });
 
   it("lists several switched-off companions without agreeing with them", async () => {
@@ -582,9 +662,9 @@ describe("AppStore optional companions", () => {
     render(<AppStore />, { wrapper: Wrapper });
 
     const names = `${mt("modules.approvals.name")}, ${mt("modules.purchase_orders.name")}`;
-    const hint = t("appStore.optionalCompanionsOffHint", { names });
+    const hint = hintWith(names);
     expect(await screen.findByText(hint)).toBeInTheDocument();
-    // In English the old wording read "Approvals, Purchase Orders is not …".
+    // No verb or pronoun agrees with the names, which may be two.
     expect(hint).not.toMatch(/\{\{|\bis not\b|\bwith it\b/);
   });
 
@@ -594,11 +674,7 @@ describe("AppStore optional companions", () => {
 
     await screen.findByText(mt("modules.recipes.name"));
     expect(
-      screen.queryByText(
-        t("appStore.optionalCompanionsOffHint", {
-          names: mt("modules.shopping_lists.name"),
-        }),
-      ),
+      screen.queryByText(hintWith(mt("modules.shopping_lists.name"))),
     ).not.toBeInTheDocument();
   });
 
@@ -686,9 +762,18 @@ describe("AppStore required modules", () => {
       render(<AppStore />, { wrapper: Wrapper });
 
       // "Magazyn": the card's own name for it, in the reader's language.
-      expect(
-        await screen.findByText(requiresWith(mt("modules.warehouse.name"))),
-      ).toBeInTheDocument();
+      const hint = await screen.findByText(
+        requiresWith(mt("modules.warehouse.name")),
+      );
+      expect(hint).toBeInTheDocument();
+      // Beside the button that cannot work without it, not only in a toast
+      // after the press and not only somewhere above in a tall card.
+      const card = hint.closest("div[class*='rounded']")!;
+      expect(hint.parentElement).toContainElement(
+        within(card as HTMLElement).getByRole("button", {
+          name: /^Aktywuj /,
+        }),
+      );
       expect(screen.queryByText(/warehouse/)).not.toBeInTheDocument();
     });
   });

@@ -164,7 +164,7 @@ export default function SettingsEmailTab() {
         },
       },
       {
-        onSuccess: () => toast.success(t("messages.success")),
+        onSuccess: () => toast.success(t("settings.smtp.saved")),
         onError: (err: unknown) =>
           toast.error(extractApiError(err, t("messages.error"))),
       },
@@ -245,39 +245,44 @@ export default function SettingsEmailTab() {
         onClick={() => setIsOpen(!isOpen)}
         className="min-h-11 md:min-h-0 min-w-11 md:min-w-0 w-full px-0 justify-between gap-4 text-left"
       >
-        {/* min-w-0: the text yields to the badge and the chevron, which are
-            the only controls and must stay on a phone screen. */}
-        <div className="flex items-center gap-4 min-w-0">
+        {/* min-w-0: the text yields to the chevron, which must stay on a
+            phone screen. */}
+        <div className="flex items-center gap-4 min-w-0 flex-1">
           <div className="w-10 h-10 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-500 rounded-xl flex items-center justify-center shrink-0">
             <Mail size={20} strokeWidth={2.5} />
           </div>
-          <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-on leading-tight">
-              {t("settings.smtp.title")}
-            </h2>
-            <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
-              {t("settings.smtp.subtitle")}
-            </p>
+          {/* On a phone the status stands under the title: beside it, it
+              squeezes the title into a narrow column. */}
+          <div className="min-w-0 flex-1 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-3 sm:space-y-0">
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-on leading-tight">
+                {t("settings.smtp.title")}
+              </h2>
+              <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
+                {t("settings.smtp.subtitle")}
+              </p>
+            </div>
+            {/* Whether this installation can send mail at all is the first
+                thing the page is opened to find out. The fields shown in the
+                accordion are the organization's own, so an installation-wide
+                server leaves them empty while mail goes out fine. */}
+            <Badge
+              variant={canSendEmail ? "success" : "secondary"}
+              className="shrink-0"
+            >
+              {canSendEmail
+                ? t("settings.smtp.statusConfigured")
+                : t("settings.smtp.statusNotConfigured")}
+            </Badge>
           </div>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Whether this installation can send mail at all is the first
-              thing the page is opened to find out. The fields shown in the
-              accordion are the organization's own, so an installation-wide
-              server leaves them empty while mail goes out fine. */}
-          <Badge variant={canSendEmail ? "success" : "secondary"}>
-            {canSendEmail
-              ? t("settings.smtp.statusConfigured")
-              : t("settings.smtp.statusNotConfigured")}
-          </Badge>
-          <ChevronDown
-            size={18}
-            className={cn(
-              "text-on-muted transition-transform duration-200 shrink-0",
-              isOpen && "rotate-180",
-            )}
-          />
-        </div>
+        <ChevronDown
+          size={18}
+          className={cn(
+            "text-on-muted transition-transform duration-200 shrink-0",
+            isOpen && "rotate-180",
+          )}
+        />
       </Button>
       {isOpen && (
         <div className="mt-6 pt-6 border-t border-border space-y-5">
@@ -288,7 +293,7 @@ export default function SettingsEmailTab() {
             {t("settings.smtp.help")}
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 items-end lg:grid-cols-3 gap-5">
+          <div className="field-row grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             <Input
               label={t("settings.smtp.host")}
               type="text"

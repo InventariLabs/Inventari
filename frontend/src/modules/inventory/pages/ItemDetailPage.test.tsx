@@ -183,6 +183,8 @@ describe("ItemDetailPage", () => {
         title: "Rack 42U Open Frame",
         module: "inventory",
         path: "/inventory/items/item-1",
+        // Another record of the same product shares the name, not this.
+        detail: expect.stringContaining("SN-483699"),
       }),
     ]);
   });
@@ -239,6 +241,9 @@ describe("ItemDetailPage", () => {
     await user.click(screen.getByRole("tab", { name: /history/i }));
 
     expect(await screen.findByText(/Administrator/)).toBeInTheDocument();
+    expect(
+      screen.getByText("What was changed on this record, when and by whom."),
+    ).toBeInTheDocument();
   });
 
   it("says so when the record is gone", async () => {
@@ -311,6 +316,31 @@ describe("ItemDetailPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/no longer exists/i)).not.toBeInTheDocument();
   });
+  it("says which product the archive holds", async () => {
+    server.use(
+      http.get("*/items/item-1", ({ request }) =>
+        new URL(request.url).searchParams.get("include_archived") === "true"
+          ? HttpResponse.json(item)
+          : HttpResponse.json(
+              {
+                detail: { code: "ITEM_ARCHIVED", message: "Item is archived" },
+              },
+              { status: 404 },
+            ),
+      ),
+    );
+
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemDetailPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    expect(
+      await screen.findByText("“Rack 42U Open Frame” is in the archive."),
+    ).toBeInTheDocument();
+  });
+
   it("carries the fields the edit form asks about", async () => {
     // The page showed six values while the edit modal of the same record
     // offered more than fifteen — a reader who wanted to know the threshold
@@ -328,6 +358,13 @@ describe("ItemDetailPage", () => {
   });
 
   it("offers the actions the sheet over the list offers, in the header beside Edit", async () => {
+    // A record without a serial number may take another unit; one that
+    // carries a serial number is one unit and is not offered a second.
+    server.use(
+      http.get("*/items/item-1", () =>
+        HttpResponse.json({ ...item, serial_number: null }),
+      ),
+    );
     render(<PageHeaderHost />);
 
     await screen.findByText("Digitus");
@@ -337,13 +374,7 @@ describe("ItemDetailPage", () => {
     const names = within(header)
       .getAllByRole("button")
       .map((button) => button.textContent?.trim());
-    expect(names).toEqual([
-      "Remove 1 unit",
-      "Add 1 unit",
-      "Move",
-      "Edit",
-      "Delete",
-    ]);
+    expect(names).toEqual(["Remove 1", "Add 1", "Move", "Edit", "Delete"]);
     const remove = within(header).getByRole("button", {
       name: "Delete",
     });
@@ -357,7 +388,8 @@ describe("ItemDetailPage", () => {
   it("gives an uncategorized record the register lists the asset's verbs and says why", async () => {
     // The register lists a record carrying the equipment namespace under no
     // category. Its own page gives it the asset's verbs, the ones a record
-    // that is returned and disposed of is offered, and says why.
+    // that is returned and disposed of is offered, and says why. It carries a
+    // serial number, so it is one unit and no "Return" adds a second.
     server.use(
       http.get("*/items/item-1", () =>
         HttpResponse.json({
@@ -376,7 +408,7 @@ describe("ItemDetailPage", () => {
       within(header)
         .getAllByRole("button")
         .map((button) => button.textContent?.trim()),
-    ).toEqual(["Return", "Move", "Edit", "Dispose"]);
+    ).toEqual(["Move", "Edit", "Dispose"]);
     expect(
       screen.getByText(/returned and disposed of rather than consumed/i),
     ).toBeInTheDocument();
@@ -467,13 +499,95 @@ describe("ItemDetailPage", () => {
     await screen.findByText("Digitus");
     await user.click(screen.getByRole("tab", { name: /movements/i }));
 
-    // Both renderings sit in the DOM under jsdom -- the desktop/phone split
-    // is a media query -- so this asks the table.
     const table = await screen.findByRole("table");
     expect(within(table).getByText(/Hanna Kowal/)).toBeInTheDocument();
     // Not "this record's history": one place can hold two records of the
     // same product, and a movement names the product, not the row.
     expect(within(table).getByText(/Server Rack B/)).toBeInTheDocument();
+  });
+
+  it("shows the moves of a record emptied into a system place", async () => {
+    // Emptying the record moved its location into the virtual place, which
+    // holds no moves; the ledger still remembers the shelf the goods left.
+    // Filtered by the record's new location it answered "did not move here".
+    enabledModules = ["warehouse"];
+    const emptied = {
+      ...item,
+      quantity: 0,
+      template_id: "tpl-1",
+      location_id: "loc-loss",
+    };
+    const removal = {
+      id: "m2",
+      organization_id: "org-1",
+      product_template_id: "tpl-1",
+      from_location_id: rack.id,
+      to_location_id: null,
+      quantity: "1.000",
+      lot_id: null,
+      state: "done",
+      reference_type: "item",
+      reference_id: "item-1",
+      created_by: "u1",
+      created_at: "2026-08-03T09:00:00Z",
+      updated_at: null,
+      completed_at: "2026-08-03T09:00:00Z",
+      product_name: "Rack 42U Open Frame",
+      uom_symbol: "pcs",
+      from_location_name: "Server Rack B",
+      to_location_name: null,
+      lot_name: null,
+      user_name: "Hanna Kowal",
+    };
+    server.use(
+      http.get("*/items/item-1", () => HttpResponse.json(emptied)),
+      http.get("*/items/product-templates/tpl-1/stock", () =>
+        HttpResponse.json({
+          product_template_id: "tpl-1",
+          total_quantity: "0",
+          uom_symbol: null,
+        }),
+      ),
+      http.get("*/locations", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...rack,
+              id: "loc-loss",
+              name: "Inventory Loss (Virtual)",
+              full_path: "Inventory Loss (Virtual)",
+              usage: "inventory",
+            },
+          ]),
+        ),
+      ),
+      http.get("*/stock-moves", ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        // The real ledger answers nothing for a virtual place; the shelf
+        // the record left is where its receipt and removal are.
+        const moves = params.has("location_id") ? [] : [removal];
+        return HttpResponse.json({
+          items: moves,
+          total: moves.length,
+          limit: 20,
+          offset: 0,
+          has_more: false,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemDetailPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await screen.findByText("Digitus");
+    await user.click(screen.getByRole("tab", { name: /movements/i }));
+
+    const table = await screen.findByRole("table");
+    expect(within(table).getByText(/Hanna Kowal/)).toBeInTheDocument();
+    expect(screen.queryByText("This product has not moved here")).toBeNull();
   });
 
   it("hides the movements tab where nothing records movements", async () => {

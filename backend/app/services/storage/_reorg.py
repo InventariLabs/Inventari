@@ -67,6 +67,7 @@ class _Plan:
         name_by_id: dict[UUID, str],
         parent_by_id: dict[UUID, UUID | None],
         usage_by_id: dict[UUID, str],
+        archived_ids: set[UUID],
     ) -> None:
         self.name_by_id = dict(name_by_id)
         self.parent_map = dict(parent_by_id)
@@ -75,6 +76,7 @@ class _Plan:
         # as it read before the batch.
         self.original_parent_by_id = dict(parent_by_id)
         self.usage_by_id = dict(usage_by_id)
+        self.archived_ids = set(archived_ids)
         self.deleted_ids: list[UUID] = []
         self.creates: list[tuple[str, dict[str, Any]]] = []  # (temporary_id, data)
         self.moves: list[tuple[UUID, UUID | None]] = []
@@ -120,12 +122,14 @@ def _find_cycle(
 
 async def _load_snapshot(
     db: AsyncSession, org_id: UUID
-) -> tuple[dict[UUID, str], dict[UUID, UUID | None], dict[UUID, str]]:
-    """Return (name_by_id, parent_by_id, usage_by_id) for the org's locations.
+) -> tuple[dict[UUID, str], dict[UUID, UUID | None], dict[UUID, str], set[UUID]]:
+    """Return (name_by_id, parent_by_id, usage_by_id, archived_ids) for the org.
 
     The usage and the names ride along for the journal: a delete entry names
     what the location held and where it sat, and the row is gone by the time
-    the entry is written.
+    the entry is written. The archived flag rides along for the move and
+    create rules: an archived place is off the lists and cannot take a live
+    place below it.
     """
     rows = (
         await db.execute(
@@ -134,13 +138,15 @@ async def _load_snapshot(
                 StorageLocation.name,
                 StorageLocation.parent_id,
                 StorageLocation.usage,
+                StorageLocation.settings,
             ).where(StorageLocation.organization_id == org_id)
         )
     ).all()
     name_by_id = {row[0]: row[1] for row in rows}
     parent_by_id = {row[0]: row[2] for row in rows}
     usage_by_id = {row[0]: row[3] for row in rows}
-    return name_by_id, parent_by_id, usage_by_id
+    archived_ids = {row[0] for row in rows if (row[4] or {}).get('archived') is True}
+    return name_by_id, parent_by_id, usage_by_id, archived_ids
 
 
 def _reject(plan: _Plan, index: int, op: StorageReorgOperation, reason: str) -> None:
@@ -164,6 +170,14 @@ def _resolve_parent(
         parsed = None
     if parsed is not None:
         if parsed in plan.parent_map and parsed not in plan.deleted_ids:
+            if parsed in plan.archived_ids:
+                _reject(
+                    plan,
+                    index,
+                    op,
+                    get_error_message('storage_parent_archived', get_current_lang()),
+                )
+                return None, False
             return parsed, True
         _reject(plan, index, op, 'Parent location does not exist in this organization.')
         return None, False
@@ -804,8 +818,10 @@ async def execute_storage_reorg(
     if user.organization_id is None:
         raise ServiceRejectionError('organization_required')
     org_id: UUID = user.organization_id
-    name_by_id, parent_by_id, usage_by_id = await _load_snapshot(db, org_id)
-    plan = _Plan(name_by_id, parent_by_id, usage_by_id)
+    name_by_id, parent_by_id, usage_by_id, archived_ids = await _load_snapshot(
+        db, org_id
+    )
+    plan = _Plan(name_by_id, parent_by_id, usage_by_id, archived_ids)
 
     _resolve_operations(plan, data)
     if plan.rejected:

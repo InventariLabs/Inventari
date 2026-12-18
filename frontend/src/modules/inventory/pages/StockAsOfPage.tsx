@@ -85,6 +85,15 @@ function StockAsOfResult({
   // out of" it either. The count is the server's, over every page.
   const unpriced =
     showInventoryValue && report.value_source != null ? report.unpriced : 0;
+  // The money the withheld rows are priced in. It is a list because an
+  // imported receipt may carry a supplier's currency beside the one the
+  // organization used before a change in Settings.
+  const excludedCurrencies = report.excluded_currencies ?? [];
+  const excludedCurrenciesText = excludedCurrencies.join(", ");
+  // What a production run under way holds has no record and so no row of its
+  // own; it is the difference between the rows above and the total. Shown as
+  // a line whenever the total includes some, so the two add up on screen.
+  const workInProgress = Number(report.work_in_progress_value ?? 0);
 
   return (
     <>
@@ -135,6 +144,17 @@ function StockAsOfResult({
                   )}
                 </tr>
               ))}
+              {showInventoryValue && workInProgress > 0 && (
+                <tr className="border-b border-border text-sm">
+                  <td className="px-4 py-2.5 text-on-secondary">
+                    {t("inventory:asOf.workInProgress")}
+                  </td>
+                  <td className="px-4 py-2.5" />
+                  <td className="px-4 py-2.5 text-right tabular-nums text-on-secondary whitespace-nowrap">
+                    {money(workInProgress)}
+                  </td>
+                </tr>
+              )}
               {showInventoryValue && report.total_value != null && (
                 <tr className="text-sm font-semibold bg-surface-raised">
                   <td className="px-4 py-3 text-on">
@@ -160,16 +180,31 @@ function StockAsOfResult({
         {unpriced > 0 && (
           <p>{t("inventory:asOf.unpriced", { count: unpriced })}</p>
         )}
-        {showInventoryValue && report.value_source == null && (
-          // Not a zero dressed as a valuation: `purchase_price` is a
-          // field on a form today and cannot say what a shelf was worth
-          // last month (decision D2 of the standards audit).
-          <p>{t("inventory:asOf.noValueSource")}</p>
+        {showInventoryValue &&
+          report.value_source == null &&
+          excludedCurrencies.length === 0 && (
+            // Not a zero dressed as a valuation: `purchase_price` is a
+            // field on a form today and cannot say what a shelf was worth
+            // last month (decision D2 of the standards audit).
+            <p>{t("inventory:asOf.noValueSource")}</p>
+          )}
+        {showInventoryValue && Boolean(report.excluded_currency_products) && (
+          // The history is there, in money this total cannot add. Saying
+          // "no cost history" here would deny the ledger's own rows.
+          <p>
+            {t("inventory:asOf.formerCurrency", {
+              count: report.excluded_currency_products ?? 0,
+              currencies: excludedCurrenciesText,
+              currency: report.currency ?? "",
+            })}
+          </p>
         )}
         {showInventoryValue && Boolean(report.excluded_currency_rows) && (
           <p>
             {t("inventory:asOf.excludedCurrency", {
               count: report.excluded_currency_rows ?? 0,
+              currencies: excludedCurrenciesText,
+              currency: report.currency ?? "",
             })}
           </p>
         )}
@@ -202,13 +237,9 @@ export default function StockAsOfPage() {
       day: { default: today, urlKey: "date" },
       location: { default: "", urlKey: "location" },
     },
-    {
-      limit: PAGE_SIZE,
-      syncToUrl: true,
-      // The stock list links here with what it was narrowed to, so the
-      // reader keeps the product they were looking at.
-      urlSearchKey: "search",
-    },
+    // The stock list links here with what it was narrowed to (`?search=`),
+    // so the reader keeps the product they were looking at.
+    { limit: PAGE_SIZE },
   );
   // A day typed into the address, or a cleared field, must not take the
   // page down with it: the report cannot end a day that does not exist.
@@ -283,6 +314,7 @@ export default function StockAsOfPage() {
           <LocationCombobox
             label={t("inventory:asOf.location")}
             title={t("inventory:asOf.location")}
+            creatable={false}
             wrapperClassName="w-full sm:w-64"
             value={locationId}
             onChange={(value) => filters.setFilter("location", value)}
@@ -381,10 +413,7 @@ export default function StockAsOfPage() {
             onPrev={() => setOffset(Math.max(0, offset - limit))}
             onNext={() => setOffset(offset + limit)}
             onPageChange={(page) => setOffset((page - 1) * limit)}
-            onLimitChange={(next) => {
-              setLimit(next);
-              setOffset(0);
-            }}
+            onLimitChange={setLimit}
           />
         </>
       )}

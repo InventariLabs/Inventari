@@ -9,17 +9,38 @@ data) so consumer modules don't need to guard every call.
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
-from sqlalchemy import and_
+from sqlalchemy import ColumnElement, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO, WorkItemDTO, WorkItemQueryDTO
+from app.core.contracts import (
+    BatchInputDTO,
+    IncomingSupplyDTO,
+    RecipeInputDTO,
+    UserContextDTO,
+    WorkItemDTO,
+    WorkItemQueryDTO,
+)
+from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
-from . import bom_service, cost_breakdown, labelling, production_service
+from . import (
+    bom_service,
+    cost_breakdown,
+    ingredient_run,
+    labelling,
+    module_data,
+    production_service,
+    recipe_service,
+)
 from ._schemas_breakdown import CostBreakdownResponse
-from .models import BoMLine, ProductionOrder, ProductionOrderLine
+from ._schemas_production import ProductionOrderCreate
+from ._schemas_recipes import BoMLineCreateForRecipe, RecipeCreate
+from .demand import DemandProvider, register_demand_provider
+from .label_rules import LabelRulesProvider, register_label_rules
+from .models import BoMLine, ProductionOrder, ProductionOrderLine, ProductionPortion
 
 
 class MakerAPI:
@@ -73,34 +94,55 @@ class MakerAPI:
         or completed run answers nothing. In the unit the run plans in, the
         product's stock unit.
         """
-        from sqlalchemy import func, select
-
-        from .models import ProductionPortion
-
-        if not template_ids:
-            return {}
-        made = (
-            select(func.coalesce(func.sum(ProductionPortion.qty), 0))
-            .where(ProductionPortion.production_order_id == ProductionOrder.id)
-            .scalar_subquery()
-        )
-        rows = await db.execute(
-            select(
-                ProductionOrder.output_template_id, ProductionOrder.planned_qty, made
-            )
-            .where(
-                ProductionOrder.organization_id == organization_id,
-                ProductionOrder.status.in_(('DRAFT', 'IN_PROGRESS')),
-                ProductionOrder.output_template_id.in_(template_ids),
-            )
-            .order_by(ProductionOrder.id)
-        )
         planned: dict[UUID, Decimal] = {}
-        for template_id, planned_qty, made_qty in rows.all():
-            rest = Decimal(str(planned_qty)) - Decimal(str(made_qty or 0))
-            if rest > 0:
-                planned[template_id] = planned.get(template_id, Decimal('0')) + rest
+        for run in await self.planned_output_by_day_async(
+            db, organization_id, template_ids
+        ):
+            if run.expected > 0:
+                template_id = run.product_template_id
+                planned[template_id] = (
+                    planned.get(template_id, Decimal('0')) + run.expected
+                )
         return planned
+
+    async def planned_output_by_day_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        template_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """The runs not yet finished that make these products, by product and day.
+
+        One entry per draft or started run: the day it is planned for (empty
+        when nobody gave one), what it plans to make and what of that already
+        stands on the shelf as portions. Undated runs come after the dated
+        ones of their product.
+        """
+        if not template_ids:
+            return []
+        return await _runs(
+            db,
+            organization_id,
+            ProductionOrder.status.in_(('DRAFT', 'IN_PROGRESS')),
+            ProductionOrder.output_template_id.in_(template_ids),
+        )
+
+    async def batch_outputs_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        batch_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """What became of these runs, in any state.
+
+        For a module that counts on a run's output and heard it moved, was
+        cancelled or finished (``maker.batch_moved``, ``maker.batch_cancelled``,
+        ``maker.batch_finished``): a finished run states what it made as
+        ``arrived``. A run that is not the organization's is absent.
+        """
+        if not batch_ids:
+            return []
+        return await _runs(db, organization_id, ProductionOrder.id.in_(batch_ids))
 
     async def explode_bom_async(
         self,
@@ -180,7 +222,7 @@ class MakerAPI:
         After them, the counts the runs recorded after the fact asked for:
         see ``_shortfall_counts``.
         """
-        from sqlalchemy import func, or_, select
+        from sqlalchemy import or_
 
         planned = and_(
             ProductionOrder.status == 'DRAFT',
@@ -274,6 +316,177 @@ class MakerAPI:
             db, organization_id, order_id, user, actual_qty=actual_qty
         )
 
+    def register_label_rules(self, module: str, provider: LabelRulesProvider) -> None:
+        """Say how your module's products are labelled.
+
+        *provider* receives the session, the organization and a made
+        product's template id, and answers a ``LabelRulesDTO`` — the order of
+        the ingredient list, the recipe lines left off it, the statements
+        added after it — or None for a product that is not yours. Production
+        composes the label with it everywhere a label is composed: the recipe
+        page, the printed label, ``label_text_async``. The provider is asked
+        only while *module* is enabled for the organization; registering the
+        same name again replaces it.
+        """
+        register_label_rules(module, provider)
+
+    def register_demand_provider(self, module: str, provider: DemandProvider) -> None:
+        """Tell production what *module* expects to be asked for on coming days.
+
+        The planning screen lists it beside the planned runs. The provider is asked
+        only while its module is enabled for the organization.
+        """
+        register_demand_provider(module, provider)
+
+    async def create_recipe_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        user: UserContextDTO,
+        recipe: RecipeInputDTO,
+    ) -> UUID:
+        """Create a recipe with its ingredient lines; the id of the recipe.
+
+        The same service the recipe screen uses, so a line is refused on the
+        same grounds (a product that is not the organization's, a unit that
+        does not convert, an ingredient listed twice, a loop) and a refusal
+        leaves no recipe behind. The module's own fields in each
+        ``meta_data`` are kept under its name (:meth:`set_module_data_async`).
+        Flushes; the caller's transaction commits.
+        """
+        created = await recipe_service.create_recipe(
+            db,
+            organization_id,
+            RecipeCreate(
+                output_template_id=recipe.output_template_id,
+                name=recipe.name,
+                batch_yield_qty=recipe.batch_yield_qty,
+                batch_yield_uom_id=recipe.batch_yield_uom_id,
+                expected_loss_pct=recipe.expected_loss_pct,
+                is_default=recipe.is_default,
+                lines=[
+                    BoMLineCreateForRecipe(
+                        **line.model_dump(exclude={'meta_data'}),
+                    )
+                    for line in recipe.lines
+                ],
+            ),
+            user,
+        )
+        for module, values in recipe.meta_data.items():
+            await module_data.set_module_data_async(
+                db, organization_id, 'recipe', created.id, module, values
+            )
+        written = {line.child_template_id: line.id for line in created.lines}
+        for line in recipe.lines:
+            for module, values in line.meta_data.items():
+                await module_data.set_module_data_async(
+                    db,
+                    organization_id,
+                    'recipe_line',
+                    written[line.child_template_id],
+                    module,
+                    values,
+                )
+        return created.id
+
+    async def create_batch_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        user: UserContextDTO,
+        batch: BatchInputDTO,
+    ) -> UUID:
+        """Create a batch (a draft production run); the id of the batch.
+
+        Sized by ``planned_qty`` of the product, or by ``base``: the recipe
+        is scaled so that ingredient is as much as stated and the other lines
+        follow (``ingredient_run.stated_from_base``). Checked as the screen
+        checks a draft, the organization's shortage strategy included: a
+        shortage the strategy warns about is raised as the screen's warning
+        unless ``confirm_shortage`` answers it. Starting and finishing the
+        batch stay production's — a module never posts stock itself.
+        Flushes; the caller's transaction commits.
+        """
+        from_ingredients = None
+        if batch.base is not None:
+            recipe = (
+                await recipe_service.get_recipe(db, organization_id, batch.recipe_id)
+                if batch.recipe_id is not None
+                else await bom_service.find_default_recipe(
+                    db, organization_id, batch.output_template_id
+                )
+            )
+            if recipe is None:
+                raise ServiceRejectionError('production_no_recipe')
+            from_ingredients = await ingredient_run.stated_from_base(
+                db,
+                organization_id,
+                recipe,
+                batch.base.template_id,
+                batch.base.qty,
+                batch.base.uom_id,
+            )
+        created = await production_service.create_order(
+            db,
+            organization_id,
+            ProductionOrderCreate(
+                output_template_id=batch.output_template_id,
+                recipe_id=batch.recipe_id,
+                planned_qty=batch.planned_qty,
+                from_ingredients=from_ingredients,
+                output_location_id=batch.output_location_id,
+                production_date=batch.production_date,
+                notes=batch.notes,
+                output_lot_name=batch.output_lot_name,
+                confirm_shortage=batch.confirm_shortage,
+            ),
+            user,
+        )
+        for module, values in batch.meta_data.items():
+            await module_data.set_module_data_async(
+                db, organization_id, 'batch', created.id, module, values
+            )
+        return created.id
+
+    async def set_module_data_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        kind: module_data.DataKind,
+        record_id: UUID,
+        module: str,
+        values: dict[str, object],
+    ) -> None:
+        """Keep your module's own fields on a recipe, a recipe line or a batch.
+
+        *kind* is ``'recipe'``, ``'recipe_line'`` or ``'batch'``. The fields
+        are stored under *module* in the record's ``meta_data``, replacing
+        what the module kept there before; empty *values* remove the key.
+        Other modules' keys stay as they are, and production gains no table.
+        Flushes; the caller's transaction commits.
+        """
+        await module_data.set_module_data_async(
+            db, organization_id, kind, record_id, module, values
+        )
+
+    async def get_module_data_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        kind: module_data.DataKind,
+        record_id: UUID,
+        module: str,
+    ) -> dict[str, object]:
+        """What your module kept on the record; empty when it kept nothing.
+
+        The recipe, line and batch reads of the REST API carry every module's
+        fields in ``meta_data`` too.
+        """
+        return await module_data.get_module_data_async(
+            db, organization_id, kind, record_id, module
+        )
+
     async def label_text_async(
         self,
         db: AsyncSession,
@@ -301,6 +514,63 @@ class MakerAPI:
         return None if composition is None else labelling.label_text(composition, lang)
 
 
+_RUN_STATES: dict[str, Literal['open', 'done']] = {
+    'DRAFT': 'open',
+    'IN_PROGRESS': 'open',
+    'COMPLETED': 'done',
+}
+
+
+async def _runs(
+    db: AsyncSession, organization_id: UUID, *conditions: ColumnElement[bool]
+) -> list[IncomingSupplyDTO]:
+    made = (
+        select(func.coalesce(func.sum(ProductionPortion.qty), 0))
+        .where(ProductionPortion.production_order_id == ProductionOrder.id)
+        .scalar_subquery()
+    )
+    rows = await db.execute(
+        select(
+            ProductionOrder.id,
+            ProductionOrder.number,
+            ProductionOrder.output_template_id,
+            ProductionOrder.production_date,
+            ProductionOrder.status,
+            ProductionOrder.planned_qty,
+            ProductionOrder.actual_qty,
+            ProductionOrder.output_storage_location_id,
+            made,
+        )
+        .where(ProductionOrder.organization_id == organization_id, *conditions)
+        .order_by(
+            ProductionOrder.output_template_id,
+            ProductionOrder.production_date.asc().nulls_last(),
+            ProductionOrder.number,
+            ProductionOrder.id,
+        )
+    )
+    runs = []
+    for row in rows.all():
+        state = _RUN_STATES.get(row.status, 'cancelled')
+        arrived = row[-1]
+        if state == 'done' and row.actual_qty is not None:
+            arrived = row.actual_qty
+        runs.append(
+            IncomingSupplyDTO(
+                source_id=row.id,
+                group_id=row.id,
+                number=row.number,
+                product_template_id=row.output_template_id,
+                day=row.production_date,
+                state=state,
+                planned=Decimal(str(row.planned_qty)),
+                arrived=Decimal(str(arrived or 0)),
+                location_id=row.output_storage_location_id,
+            )
+        )
+    return runs
+
+
 async def _shortfall_counts(
     db: AsyncSession,
     organization_id: UUID,
@@ -316,8 +586,6 @@ async def _shortfall_counts(
     while the stock takes module is on: without it there is nowhere to count.
     ``subject`` is the ingredient, ``number`` the run, ``count`` the shortfall.
     """
-    from sqlalchemy import select
-
     from app.core.public_api import core_api
 
     if not await core_api.organizations.is_module_enabled_async(
@@ -398,6 +666,7 @@ async def _shortfall_counts(
                 number=order.number,
                 subject=template.name if template else None,
                 place=storage.name if storage else None,
+                place_id=location_id,
                 count=line.shortfall_qty,
                 next_action=None if recounted else 'count',
                 action_href=None

@@ -40,6 +40,8 @@ interface LineItemRowProps {
   rowTestId?: string;
   optionalPanelTestId?: string;
   error?: LineItemErrors;
+  /** The line may name an opened package, so its quantity takes the remainder. */
+  allowOpenRemainder?: boolean;
   /** What the host draws under the row, if anything (a module's own field). */
   extra?: ReactNode;
 }
@@ -209,6 +211,13 @@ function useLineItemPicker({
   };
 }
 
+/** The unit a picked product holds the line to; none for a typed one. */
+function productUnit(line: LineItem): string | null {
+  return line.item_id || line.product_template_id
+    ? (line.uom_id ?? null)
+    : null;
+}
+
 /** What a line keeps of a product once it is unpicked. */
 const CLEARED_PRODUCT = {
   item_id: null,
@@ -274,6 +283,7 @@ export const LineItemRow = memo(function LineItemRow({
   rowTestId,
   optionalPanelTestId,
   error,
+  allowOpenRemainder,
   extra,
 }: LineItemRowProps) {
   const [expiryFieldOpen, setExpiryFieldOpen] = useState(
@@ -332,7 +342,7 @@ export const LineItemRow = memo(function LineItemRow({
                         {[line.sku, line.barcode].filter(Boolean).join(" / ")}
                       </span>
                     )}
-                    <span className="text-sm font-medium text-on block truncate">
+                    <span className="row-name text-sm font-medium text-on block">
                       {line.name}
                     </span>
                     {line.brand && (
@@ -368,70 +378,70 @@ export const LineItemRow = memo(function LineItemRow({
                 )}
               </div>
             ) : (
-              <div className="relative">
-                {(line.sku || line.barcode || labels.adHocBadge) && (
-                  <div className="absolute -top-[22px] right-2 z-10 flex items-center gap-1.5">
-                    {(line.sku || line.barcode) && (
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  {(line.sku || line.barcode) && (
+                    <div className="absolute -top-[22px] right-2 z-10 flex items-center gap-1.5">
                       <span className="rounded border border-border bg-surface-raised px-1 py-px text-[10px] font-mono font-bold text-on-secondary tracking-tight">
                         {[line.sku, line.barcode].filter(Boolean).join(" / ")}
                       </span>
-                    )}
-                    {labels.adHocBadge && (
-                      <Badge
-                        variant="warning"
-                        data-testid={`line-item-adhoc-badge-${index}`}
-                        title={labels.adHocBadgeTooltip}
-                        aria-label={labels.adHocBadgeTooltip}
-                        className="cursor-default"
-                      >
-                        {labels.adHocBadge}
-                      </Badge>
-                    )}
-                  </div>
-                )}
-                <Input
-                  id={ids.nameFieldId}
-                  type="text"
-                  role="combobox"
-                  // The name outlives the placeholder: after the first
-                  // keystroke the placeholder is gone, the name is not.
-                  aria-label={labels.item}
-                  aria-autocomplete="list"
-                  aria-expanded={picker.suggestionsOpen}
-                  aria-controls={
-                    picker.suggestionsOpen ? ids.listboxId : undefined
-                  }
-                  aria-activedescendant={
-                    picker.suggestionsOpen && picker.selectedIndex >= 0
-                      ? optionId(picker.selectedIndex)
-                      : undefined
-                  }
-                  required
-                  value={line.name}
-                  onChange={(event) =>
-                    picker.handleSearchChange(event.target.value)
-                  }
-                  onKeyDown={picker.handleKeyDown}
-                  onFocus={picker.handleFocus}
-                  onBlur={picker.handleBlur}
-                  placeholder={labels.item}
-                  className="h-10 px-2 font-medium"
-                  error={error?.name}
-                />
-
-                {picker.panelOpen && (
-                  <LineItemSearchDropdown
-                    {...picker.dropdown}
-                    noResultsLabel={labels.noResults}
-                    adHocLabel={labels.noResultsAdHoc}
-                    inStockLabel={labels.inStock}
-                    expiryLabel={labels.expiryLabel}
-                    storageLabel={labels.storageLabel}
-                    addedLabel={labels.addedLabel}
-                    anchorId={ids.nameFieldId}
-                    listboxId={ids.listboxId}
-                    optionId={optionId}
+                    </div>
+                  )}
+                  <Input
+                    id={ids.nameFieldId}
+                    type="text"
+                    role="combobox"
+                    // The name outlives the placeholder: after the first
+                    // keystroke the placeholder is gone, the name is not.
+                    aria-label={labels.item}
+                    aria-autocomplete="list"
+                    aria-expanded={picker.suggestionsOpen}
+                    aria-controls={
+                      picker.suggestionsOpen ? ids.listboxId : undefined
+                    }
+                    aria-activedescendant={
+                      picker.suggestionsOpen && picker.selectedIndex >= 0
+                        ? optionId(picker.selectedIndex)
+                        : undefined
+                    }
+                    required
+                    value={line.name}
+                    onChange={(event) =>
+                      picker.handleSearchChange(event.target.value)
+                    }
+                    onKeyDown={picker.handleKeyDown}
+                    onFocus={picker.handleFocus}
+                    onBlur={picker.handleBlur}
+                    placeholder={labels.item}
+                    className="px-2 font-medium"
+                    error={error?.name}
                   />
+
+                  {picker.panelOpen && (
+                    <LineItemSearchDropdown
+                      {...picker.dropdown}
+                      noResultsLabel={labels.noResults}
+                      adHocLabel={labels.noResultsAdHoc}
+                      inStockLabel={labels.inStock}
+                      expiryLabel={labels.expiryLabel}
+                      storageLabel={labels.storageLabel}
+                      addedLabel={labels.addedLabel}
+                      anchorId={ids.nameFieldId}
+                      listboxId={ids.listboxId}
+                      optionId={optionId}
+                    />
+                  )}
+                </div>
+                {labels.adHocBadge && line.name.trim() !== "" && (
+                  <Badge
+                    variant="warning"
+                    data-testid={`line-item-adhoc-badge-${index}`}
+                    title={labels.adHocBadgeTooltip}
+                    aria-label={labels.adHocBadgeTooltip}
+                    className="shrink-0 cursor-default whitespace-nowrap"
+                  >
+                    {labels.adHocBadge}
+                  </Badge>
                 )}
               </div>
             )}
@@ -458,10 +468,11 @@ export const LineItemRow = memo(function LineItemRow({
             onQuantityChange={(quantity) => {
               if (quantity !== null) onUpdate({ quantity });
             }}
-            className="h-10 px-2 text-center"
+            className="px-2 text-center"
             wrapperClassName="xl:space-y-0"
             labelClassName="xl:sr-only"
             error={error?.quantity}
+            allowOpenRemainder={allowOpenRemainder}
           />
           <div className="space-y-1.5 xl:space-y-0 xl:self-center">
             {/* A `<span>` and not a `<label>`, because the control beside it
@@ -472,11 +483,13 @@ export const LineItemRow = memo(function LineItemRow({
                 its grid row — the field's own label is `block`.
                 `xl:sr-only` is deliberate: from `xl` up the row flattens into
                 the table grid, which prints its own column headers. */}
-            <span className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide xl:sr-only">
-              {labels.unit}
+            <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide xl:sr-only">
+              {labels.unitColumn}
             </span>
-            {renderUomSelect(line.uom_id ?? null, (uomId) =>
-              onUpdate({ uom_id: uomId }),
+            {renderUomSelect(
+              line.uom_id ?? null,
+              (uomId) => onUpdate({ uom_id: uomId }),
+              productUnit(line),
             )}
           </div>
         </div>

@@ -206,7 +206,7 @@ describe("TemplateEditorModal", () => {
       ).toBeGreaterThanOrEqual(1);
     });
 
-    const closeBtn = screen.getByText("×");
+    const closeBtn = screen.getByRole("button", { name: "Close" });
     await user.click(closeBtn);
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -404,6 +404,38 @@ describe("TemplateEditorModal", () => {
     });
   });
 
+  it("wraps a placeholder description inside the panel's narrow column", async () => {
+    // The panel is a quarter of the sheet on a wide screen. A description
+    // with one long unbroken token ("(GOOD/DAMAGED/NEEDS_REPAIR)") widened the
+    // scrolling panel instead of wrapping, so its tail was cut off. The
+    // description wraps anywhere it must; the key already breaks.
+    server.use(
+      http.get("*/api/v1/equipment/templates/placeholders", () =>
+        HttpResponse.json([
+          {
+            key: "{{checkin_condition}}",
+            description: "Stan przy zwrocie (GOOD/DAMAGED/NEEDS_REPAIR)",
+          },
+        ]),
+      ),
+    );
+    render(
+      <TemplateEditorModal
+        module="equipment"
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={onClose}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    const description = await screen.findByText(
+      "Stan przy zwrocie (GOOD/DAMAGED/NEEDS_REPAIR)",
+    );
+    expect(description).toHaveClass("break-words");
+    expect(description.closest("button")).toHaveClass("min-w-0");
+  });
+
   it("documents can preview its draft render", async () => {
     render(
       <TemplateEditorModal
@@ -419,5 +451,75 @@ describe("TemplateEditorModal", () => {
     await waitFor(() => {
       expect(screen.getByText("Show preview")).toBeInTheDocument();
     });
+  });
+});
+
+describe("TemplateEditorModal — leaving with unsaved edits", () => {
+  const saved = {
+    id: "tpl-1",
+    module: "warehouse",
+    name: "My Template",
+    document_type: "STANDARD",
+    body_html: "<p>Hello</p>",
+    version: 1,
+    is_default: false,
+    created_by: null,
+    created_at: "2024-01-01T00:00:00Z",
+    updated_at: "2024-01-01T00:00:00Z",
+    source_outdated: false,
+    source_modified: false,
+  };
+
+  function open(withTemplate: boolean) {
+    const onClose = vi.fn();
+    server.use(
+      http.get("/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(mockPlaceholders),
+      ),
+    );
+    render(
+      <TemplateEditorModal
+        module="warehouse"
+        template={withTemplate ? saved : undefined}
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={onClose}
+      />,
+      { wrapper: createWrapper() },
+    );
+    return { onClose, user: userEvent.setup() };
+  }
+
+  it("closes at once on a template that was not changed", async () => {
+    const { onClose, user } = open(true);
+    await screen.findByDisplayValue("My Template");
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away an edited body, and closes on Discard", async () => {
+    const { onClose, user } = open(true);
+    await user.type(await screen.findByDisplayValue("<p>Hello</p>"), "x");
+
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws away a typed name on a new template", async () => {
+    const { onClose, user } = open(false);
+    await user.type(await screen.findByLabelText(/name/i), "Delivery note");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

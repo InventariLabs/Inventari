@@ -16,6 +16,7 @@ interface Props {
     string,
     { code: StockTakeDiscrepancyCode | ""; note: string }
   >;
+  saveErrors?: Record<string, string>;
   triedToSave: Record<string, boolean>;
   reasonRequired: boolean;
   stockTakeStatus: string;
@@ -46,6 +47,7 @@ export default function StockTakeItemsList({
   countedQuantities,
   notes,
   reasons,
+  saveErrors = {},
   triedToSave,
   reasonRequired,
   stockTakeStatus,
@@ -167,6 +169,7 @@ export default function StockTakeItemsList({
             isUpdatePending={isUpdatePending}
             isInProgress={stockTakeStatus === "in_progress"}
             blindMode={blindMode}
+            saveError={saveErrors[itemId] ?? null}
             note={notes[itemId] || ""}
             reasonCode={reasons[itemId]?.code ?? ""}
             reasonNote={reasons[itemId]?.note ?? ""}

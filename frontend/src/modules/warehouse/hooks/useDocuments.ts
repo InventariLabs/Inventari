@@ -98,8 +98,16 @@ export function usePostNewDocument() {
 
 export function useUpdateDocument() {
   return useAppMutation(
-    ({ id, data }: { id: string; data: DocumentUpdate }) =>
-      documentsApi.update(id, data),
+    ({
+      id,
+      data,
+      version,
+    }: {
+      id: string;
+      data: DocumentUpdate;
+      /** The copy the edit was made on; a newer one refuses it (409). */
+      version?: number;
+    }) => documentsApi.update(id, data, version),
     (qc, _data, { id }) => {
       // With the id, the document's own approval answer goes too: an edit can
       // move a draft across the approval threshold, and the confirm dialog

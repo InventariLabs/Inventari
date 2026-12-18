@@ -1,47 +1,41 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import {
-  Scale,
-  TrendingUp,
-  AlertTriangle,
-  Coins,
-  Calendar,
-  Target,
-} from "lucide-react";
+import { Scale, TrendingUp, Coins, Calendar, Target } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import {
   formatDecimalQty,
   formatMoney,
   formatQuantityValue,
+  formatUnitPrice,
 } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { formatDate, formatDateTime } from "@/utils/helpers";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { CostFigure } from "@/modules/maker/components/CostFigure";
+import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
+import { weight } from "@/modules/maker/lib/weight";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
 }
 
 /**
- * One "label / big value / optional note" tile.
- *
- * Six of these were copy-pasted in this file, differing only in label, value,
- * icon, tone and an optional note. Kept local rather than promoted to
- * `components/ui`: `StatsOverviewCards` looks like the same idea but is a
- * structurally different component (an icon chip beside the value), so a
- * shared one would need a layout variant per caller to say less than the
- * markup does.
+ * One "label / value / optional note" tile, set like a `StatStrip` cell: the
+ * label above in sentence case, the figure below it, both left-aligned. Kept
+ * local rather than folded into `StatStrip`: a tile here carries an icon, a
+ * tone chosen at the call site and a note of its own, and the tiles sit in
+ * grids that show only the ones the run has.
  */
 function StatTile({
   label,
   children,
   icon,
   valueClass = "text-on",
-  valueSize = "text-2xl",
+  valueSize = "text-xl",
   note,
   className,
 }: {
@@ -53,14 +47,11 @@ function StatTile({
   note?: React.ReactNode;
   className?: string;
 }) {
+  const valueClasses = `${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`;
   return (
     <Card className={`p-4${className ? ` ${className}` : ""}`}>
-      <div className="text-xs uppercase tracking-widest text-on-muted font-medium">
-        {label}
-      </div>
-      <div
-        className={`${valueSize} font-semibold ${valueClass} mt-1 flex items-center gap-2`}
-      >
+      <div className="text-xs text-on-muted">{label}</div>
+      <div className={valueClasses}>
         {icon}
         {children}
       </div>
@@ -96,10 +87,73 @@ function totalCostLabel(status: string, t: TFunction): string {
   }
   if (status === "REVERSED") {
     return t("detail.card.totalCostUndone", {
-      defaultValue: "Cost before the run was undone",
+      defaultValue: "Cost before the batch was undone",
     });
   }
   return t("detail.card.totalCost", { defaultValue: "Total cost" });
+}
+
+/**
+ * The lines that took stock with no recorded cost: the run's total leaves
+ * them out. A draft has consumed nothing, so it has none.
+ */
+function unpricedLinesOf(order: ProductionOrder) {
+  if (order.status === "DRAFT") return [];
+  return (order.lines ?? []).filter(
+    (line) =>
+      line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
+  );
+}
+
+/**
+ * A run that has stopped taking stock. Its cost is what it recorded, so a
+ * price set on the recipe afterwards belongs to the next run, not this one.
+ */
+function isClosedRun(status: string) {
+  return (
+    status === "COMPLETED" || status === "CANCELLED" || status === "REVERSED"
+  );
+}
+
+/**
+ * The lines the formula's estimate left out.
+ *
+ * The estimate carries its own rate for each ingredient — typed on the
+ * formula, taken from the supplier or the last purchase — which need not be
+ * what the stock the run drew happened to cost. It is judged by that rate:
+ * an unpriced draw with a typed price is still estimated, and a priced draw
+ * whose formula had no rate is not.
+ */
+function estimatedUnpricedLinesOf(order: ProductionOrder) {
+  if (order.status === "DRAFT") return [];
+  return (order.lines ?? []).filter(
+    (line) =>
+      (line.estimated_unit_cost_snapshot === null ||
+        line.estimated_unit_cost_snapshot === undefined) &&
+      (line.estimated_qty === null ||
+        line.estimated_qty === undefined ||
+        Number(line.estimated_qty) !== 0),
+  );
+}
+
+/**
+ * The gap between what the run cost and what the formula predicted, from the
+ * lines' own six-place rates and the same effects the ingredient rows show.
+ * The stored totals are each rounded to grosz, so their difference can be a
+ * grosz off; the fixed costs and labour both sides share cancel. Null when a
+ * line carries no rate on either side — a run from before the estimate was
+ * kept falls back to the stored totals.
+ */
+function unroundedCostGap(order: ProductionOrder): number | null {
+  const lines = order.lines ?? [];
+  if (lines.length === 0) return null;
+  let gap = 0;
+  for (const line of lines) {
+    const effects = effectsOf(line);
+    if (effects.priceEffect === null || effects.qtyEffect === null) return null;
+    gap += effects.priceEffect + effects.qtyEffect;
+  }
+  return gap;
 }
 
 /**
@@ -118,10 +172,18 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
   ) {
     return null;
   }
+  const unpricedLines = estimatedUnpricedLinesOf(order);
+  const unpriced = unpricedLines.length;
+  // A total that leaves lines out is no measure against the estimate, on
+  // either side: the gap would read as money saved or overspent.
   const difference =
-    order.total_cost === null || order.total_cost === undefined
+    order.total_cost === null ||
+    order.total_cost === undefined ||
+    unpricedLinesOf(order).length > 0 ||
+    unpriced > 0
       ? null
-      : Number(order.total_cost) - Number(order.estimated_total_cost);
+      : (unroundedCostGap(order) ??
+        Number(order.total_cost) - Number(order.estimated_total_cost));
   // Said in words, which way: a bare amount does not tell a cost above its
   // estimate from one below it.
   const differenceSentence = (amount: number): string => {
@@ -131,15 +193,47 @@ function EstimatedCostTile({ order }: { order: ProductionOrder }) {
       ? t("detail.card.estimatedOver", { amount: money })
       : t("detail.card.estimatedUnder", { amount: money });
   };
+  // An estimate built from no priced ingredient and no other cost is
+  // unknown, not zero. Other costs can make it a number worth showing even
+  // when every ingredient lacks a rate.
+  const priced = Math.max(
+    (order.lines ?? []).length - unpriced,
+    Number(order.estimated_total_cost) > 0 ? 1 : 0,
+  );
+  const gapId = "production-estimate-gap";
+  const names = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter((name): name is string => Boolean(name));
   return (
     <StatTile
       label={t("detail.card.estimatedAtCompletion", {
         defaultValue: "Estimated at completion",
       })}
       icon={<Target size={18} />}
-      note={difference === null ? undefined : differenceSentence(difference)}
+      note={
+        difference === null ? (
+          <CostGapNote
+            priced={priced}
+            unpriced={unpriced}
+            names={names}
+            id={gapId}
+          />
+        ) : (
+          differenceSentence(difference)
+        )
+      }
     >
-      {formatMoney(order.estimated_total_cost, currency, i18n.language)}
+      {unpriced > 0 ? (
+        <CostFigure
+          value={order.estimated_total_cost}
+          priced={priced}
+          unpriced={unpriced}
+          announce={false}
+          describedBy={gapId}
+        />
+      ) : (
+        formatMoney(order.estimated_total_cost, currency, i18n.language)
+      )}
     </StatTile>
   );
 }
@@ -183,21 +277,63 @@ function RunDayTile({ order }: { order: ProductionOrder }) {
 }
 
 /**
- * The per-unit cost as text. A total built from nothing but unknown rates is
- * no answer, so the per-unit figure beside it is none either — a zero would
- * read as a product that costs nothing to make.
+ * The per-unit cost as text: complete or no answer. A cost per kilogram built
+ * from part of the recipe reads as the product's cost and is set a margin
+ * against, so any ingredient without a rate leaves it at "—"; the line under
+ * it names what has none.
  */
-function unitCostAmount(
-  unpriced: number,
-  priced: number,
-  formatted: string,
-): string {
-  return unpriced > 0 && priced === 0 ? "—" : formatted;
+function unitCostAmount(unpriced: number, formatted: string): string {
+  return unpriced > 0 ? "—" : formatted;
+}
+
+/**
+ * The weight a closed run lost between what went in and what came out,
+ * beside the loss its recipe expects. Losing weight is what curing, smoking
+ * and cooking do, so the tile says it in plain numbers and turns amber only
+ * past the range the recipe expects.
+ */
+function ProcessingLossTile({ order }: { order: ProductionOrder }) {
+  const { t } = useTranslation("maker");
+  const loss = order.processing_loss;
+  if (!loss) return null;
+  const expected =
+    loss.expected_percent == null
+      ? null
+      : formatQuantityValue(formatDecimalQty(loss.expected_percent, 1));
+  let expectedNote: string | null = null;
+  if (expected !== null) {
+    expectedNote = loss.expected
+      ? t("processingLoss.expected", { percent: expected })
+      : t("processingLoss.aboveExpected", { percent: expected });
+  }
+  return (
+    <StatTile
+      label={t("processingLoss.label")}
+      icon={<Scale size={18} />}
+      valueClass={loss.expected ? "text-on" : "text-amber-600"}
+      note={
+        <>
+          <span className="block">
+            {t("processingLoss.weights", {
+              in: weight(t, loss.weight_in_g),
+              out: weight(t, loss.weight_out_g),
+            })}
+          </span>
+          {expectedNote && <span className="block">{expectedNote}</span>}
+        </>
+      }
+    >
+      {t("fromIngredients.percent", {
+        value: formatQuantityValue(formatDecimalQty(loss.percent, 1)),
+      })}
+    </StatTile>
+  );
 }
 
 /**
  * What a closed run from ingredients gave: this batch's yield beside the
- * recipe's, and what fell short of the estimate in percent and in money.
+ * recipe's, and — when the run was weighed — the weight it lost; otherwise
+ * how far it came below or above the estimate, in percent and in money.
  */
 function RunYieldTiles({ order }: { order: ProductionOrder }) {
   const { t, i18n } = useTranslation("maker");
@@ -206,13 +342,10 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
   if (!run || run.batch_yield_qty == null || run.loss_percent == null) {
     return null;
   }
-  // Two places say a measured yield, as the recipe's card does.
+  // The quantity a batch is quoted at everywhere: three places, as a run's
+  // planned amount and the recipe's header keep.
   const perBatch = (qty: string) =>
-    formatQuantityLocalized(
-      t,
-      formatDecimalQty(qty, 2),
-      order.output_uom_symbol,
-    );
+    formatQuantityLocalized(t, plannedYieldQty(qty), order.output_uom_symbol);
   const above = Number(run.loss_percent) < 0;
   const percent = formatQuantityValue(
     String(Math.abs(Number(run.loss_percent))),
@@ -238,28 +371,35 @@ function RunYieldTiles({ order }: { order: ProductionOrder }) {
       >
         {t("fromIngredients.perBatch", { qty: perBatch(run.batch_yield_qty) })}
       </StatTile>
-      <StatTile
-        label={
-          above ? t("fromIngredients.aboveYield") : t("fromIngredients.loss")
-        }
-        icon={above ? <TrendingUp size={18} /> : <AlertTriangle size={18} />}
-        valueClass={above ? "text-accent-600" : "text-amber-600"}
-        note={amountNote}
-      >
-        {t("fromIngredients.percent", { value: percent })}
-      </StatTile>
+      {order.processing_loss ? (
+        <ProcessingLossTile order={order} />
+      ) : (
+        <StatTile
+          label={
+            above
+              ? t("fromIngredients.aboveYield")
+              : t("fromIngredients.belowYield")
+          }
+          icon={above ? <TrendingUp size={18} /> : <Scale size={18} />}
+          valueClass={above ? "text-accent-600" : "text-on"}
+          note={amountNote}
+        >
+          {t("fromIngredients.percent", { value: percent })}
+        </StatTile>
+      )}
     </>
   );
 }
 
 /**
  * How a closed run's output differed from its plan: a run from ingredients
- * reads its yield and loss; a run sized by its output what was scrapped or
- * made on top.
+ * reads its yield; a weighed run the weight it lost; any other run what came
+ * out below or above the plan.
  */
 function VarianceTiles({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
   if (order.from_ingredients) return <RunYieldTiles order={order} />;
+  if (order.processing_loss) return <ProcessingLossTile order={order} />;
   // Backend stores the overproduction delta as a negative number; the card
   // always shows it as a positive "+N" delta.
   const scrapQty =
@@ -284,12 +424,7 @@ function VarianceTiles({ order }: { order: ProductionOrder }) {
   }
   if (!order.scrap_qty || Number(order.scrap_qty) <= 0) return null;
   return (
-    <StatTile
-      label={t("detail.card.scrap", { defaultValue: "Scrap" })}
-      icon={<AlertTriangle size={18} />}
-      valueClass="text-amber-600"
-      className="border-amber-200 bg-amber-50/50"
-    >
+    <StatTile label={t("detail.card.belowPlan")} icon={<Scale size={18} />}>
       {formatQuantityLocalized(t, order.scrap_qty, order.output_uom_symbol)}
     </StatTile>
   );
@@ -323,10 +458,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   // so a closed run's figure is a floor until the page says which lines it
   // leaves out. A draft has consumed nothing, so it has nothing to count.
   const closedLines = order.status === "DRAFT" ? [] : (order.lines ?? []);
-  const unpricedLines = closedLines.filter(
-    (line) =>
-      line.unit_cost_snapshot === null && Number(line.consumed_qty) !== 0,
-  );
+  const unpricedLines = unpricedLinesOf(order);
   const unpriced = unpricedLines.length;
   // A total above zero with no priced ingredient was built from the run's
   // other costs (labour, overhead): the figure is still a number worth
@@ -334,6 +466,11 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
   const hasOtherCosts = Number(order.total_cost) > 0;
   const priced = Math.max(closedLines.length - unpriced, hasOtherCosts ? 1 : 0);
   const gapId = "production-total-gap";
+  const unpricedNames = unpricedLines
+    .map((line) => line.child_template_name)
+    .filter(Boolean)
+    .join(", ");
+  const closed = isClosedRun(order.status);
   // A run in progress has no total yet: what its ingredients cost is the
   // figure it holds until it closes.
   const shownCost =
@@ -346,8 +483,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
             {t("detail.card.unitCost", {
               amount: unitCostAmount(
                 unpriced,
-                priced,
-                formatMoney(order.unit_cost, currency, i18n.language),
+                formatUnitPrice(order.unit_cost, currency, i18n.language),
               ),
               // The number is the total divided by the run's output, whatever
               // that is counted in: a kilogram run costs so much per kilogram.
@@ -357,13 +493,15 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
         )}
         {unpriced > 0 && (
           <span id={gapId} className="block text-amber-700 dark:text-amber-400">
-            {t("detail.card.totalCostGap", {
-              count: unpriced,
-              names: unpricedLines
-                .map((line) => line.child_template_name)
-                .filter(Boolean)
-                .join(", "),
-            })}
+            {closed
+              ? t("detail.card.closedRunCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })
+              : t("detail.card.totalCostGap", {
+                  count: unpriced,
+                  names: unpricedNames,
+                })}
           </span>
         )}
       </>
@@ -434,7 +572,7 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
                   {
                     defaultValue: "({{amount}} per {{unit}})",
                     unit: outputUnitName(t, order.output_uom_symbol),
-                    amount: formatMoney(
+                    amount: formatUnitPrice(
                       order.result_per_unit,
                       currency,
                       i18n.language,

@@ -37,6 +37,7 @@ const moduleCatalog: ModuleInfo[] = [
     is_configured: true,
     is_premium: false,
     degraded: false,
+    degraded_parts: [],
     frontend_state: "present",
     name: "equipment",
     display_name: "Equipment Tracking",
@@ -57,6 +58,7 @@ const moduleCatalog: ModuleInfo[] = [
     is_configured: true,
     is_premium: false,
     degraded: false,
+    degraded_parts: [],
     frontend_state: "present",
     name: "items",
     display_name: "Items",
@@ -77,6 +79,7 @@ const moduleCatalog: ModuleInfo[] = [
     is_configured: true,
     is_premium: false,
     degraded: false,
+    degraded_parts: [],
     frontend_state: "present",
     name: "shopping_lists",
     display_name: "Shopping Lists",
@@ -97,6 +100,7 @@ const moduleCatalog: ModuleInfo[] = [
     is_configured: true,
     is_premium: false,
     degraded: false,
+    degraded_parts: [],
     frontend_state: "present",
     name: "nutrition",
     display_name: "Nutrition",
@@ -184,6 +188,21 @@ describe("FocusModeSettings", () => {
     expect(
       screen.queryByRole("checkbox", { name: /Nutrition/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps each module's description with its tick instead of below the row", async () => {
+    mockBaseEndpoints();
+    renderFocus();
+
+    const toggle = await screen.findByRole("checkbox", {
+      name: "Show only Equipment Tracking",
+    });
+    // The description belongs inside the label the tick belongs to; as a
+    // separate paragraph under it, it leaves a tall empty band in the row
+    // at phone width.
+    expect(toggle.closest("label")).toHaveTextContent(
+      "Track IT and physical assets with lifecycle management.",
+    );
   });
 
   it("asks what will change before showing one module, and confirms with POST /modules/focus", async () => {
@@ -276,6 +295,11 @@ describe("FocusModeSettings", () => {
     const note = await screen.findByTestId("focus-preview-failed");
     expect(note).toHaveTextContent(
       /preview of this change could not be loaded/,
+    );
+    // The reason appears in the row whose tick raised it, not after the
+    // whole list where a phone reader has to scroll to find it.
+    expect(note.closest("li")).toContainElement(
+      screen.getByRole("checkbox", { name: "Show only Equipment Tracking" }),
     );
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });

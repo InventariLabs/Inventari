@@ -93,6 +93,13 @@ async def get_storages(
         False,
         description='Hide locations whose context_tag belongs to a vertical module',
     ),
+    module_owned_only: bool = Query(
+        False,
+        description=(
+            'Only locations whose context_tag belongs to a vertical module: '
+            'what exclude_module_contexts leaves out'
+        ),
+    ),
     module_scope: str | None = Query(
         None,
         description=(
@@ -100,6 +107,15 @@ async def get_storages(
             'holding its records. A module screen wants this rather than '
             'context_tag, which alone loses the untagged locations its records '
             'actually stand in.'
+        ),
+    ),
+    include_universal: bool = Query(
+        False,
+        description=(
+            'With module_scope, also list the untagged (universal) locations: '
+            'the places every module shares, such as the main warehouse. A '
+            'module picker needs them where a record must be moved onto a '
+            'shelf a warehouse document can take from.'
         ),
     ),
     q: str | None = Query(
@@ -135,6 +151,12 @@ async def get_storages(
         description='Only locations that set product fields of their own: '
         'what the import dialog offers as columns.',
     ),
+    tracks_price: bool = Query(
+        False,
+        description='Only locations that track Price, themselves or from a '
+        'level above: how the import dialog asks whether to offer the '
+        'purchase price.',
+    ),
     exclude_held_back: bool = Query(
         False,
         description='Hide the locations goods are not kept in (a receiving '
@@ -160,7 +182,7 @@ async def get_storages(
     locations the organization has.
     """
     assert current_user.organization_id is not None, 'Organization required'
-    claimed_tags = _resolve_claimed_tags(exclude_module_contexts)
+    claimed_tags = _resolve_claimed_tags(exclude_module_contexts or module_owned_only)
     held_back = (
         set(await core_api.locations.held_back_async(db, current_user.organization_id))
         if exclude_held_back
@@ -172,7 +194,9 @@ async def get_storages(
         None if usage == 'all' else usage,
         context_tag=context_tag,
         claimed_tags=claimed_tags,
+        module_owned_only=module_owned_only,
         module_scope=module_scope,
+        include_universal=include_universal,
         include_archived=include_archived,
         query=q,
         ids=ids,
@@ -181,6 +205,7 @@ async def get_storages(
         top_level=top_level,
         type_ids=type_ids,
         with_fields=with_fields,
+        tracks_price=tracks_price,
         with_counts=counts,
         exclude_ids=held_back,
         offset=offset,

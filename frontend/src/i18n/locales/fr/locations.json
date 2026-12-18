@@ -11,11 +11,15 @@
     "description": "Les emplacements qui appartiennent à un module n'apparaissent pas dans ces listes tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
     "inlineCount_one": "{{count}} emplacement est masqué — activez « Données des modules dans les listes générales » dans les paramètres pour le voir.",
     "inlineCount_other": "{{count}} emplacements sont masqués — activez « Données des modules dans les listes générales » dans les paramètres pour les voir.",
+    "inlineCountNamed_one": "{{count}} emplacement est masqué : {{places}} — activez « Données des modules dans les listes générales » dans les paramètres pour le voir.",
+    "inlineCountNamed_other": "{{count}} emplacements sont masqués : {{places}} — activez « Données des modules dans les listes générales » dans les paramètres pour les voir.",
     "fieldHint": "Vos emplacements appartiennent à un module et n'apparaissent pas dans les listes générales. Créez-en un nouveau ici, ou activez « Données des modules dans les listes générales » dans les paramètres pour en choisir un existant.",
     "openSettings": "Ouvrir les paramètres"
   },
   "picker": {
-    "moduleBadge": "Module : {{module}}"
+    "moduleBadge": "Module : {{module}}",
+    "keptOut": "Indisponible dans ce champ (emplacements du module {{module}}) : {{names}}",
+    "topLevel": "Premier niveau"
   },
   "form": {
     "location": "Comment s'y rendre (facultatif)",
@@ -190,7 +194,8 @@
     "newLocation": "Nouvel emplacement",
     "typeOrSelect": "Saisir ou sélectionner",
     "trackingFieldsLabel": "Vous suivrez",
-    "onlyLocation": "Emplacement seul — aucun champ de suivi",
+    "onlyLocation": "ce qui s’y trouve et en quelle quantité",
+    "sameNameAtTop": "Un emplacement portant ce nom existe déjà au premier niveau. « Terminé » en crée un second.",
     "customize": "personnaliser →",
     "customFields": "Champs personnalisés",
     "advancedOptions": "Options avancées",
@@ -226,7 +231,7 @@
     "generateCodeLabel": "Générer le code",
     "noCodeWarning": "Aucun code défini — le scan ne fonctionnera pas pour cet emplacement.",
     "archive": "Archiver",
-    "archiveTitle": "Archiver l'emplacement",
+    "archiveTitle": "Archiver l'emplacement « {{name}} »",
     "archiveConfirmEmpty": "L'emplacement sera masqué des listes et sélecteurs. Les produits ne sont pas supprimés.",
     "archiveConfirmItems": "Cet emplacement contient des produits. Choisissez où les déplacer — l'archivage les y transfère.",
     "archiveConfirmUnknown": "Impossible de vérifier le contenu de cet emplacement. S'il contient quelque chose, choisissez où le déplacer — sinon l'archivage sera refusé.",
@@ -262,7 +267,7 @@
     "noMoveTargets": "Nulle part où déplacer cet emplacement",
     "moveTo": "Déplacer vers…",
     "moveToTop": "Premier niveau",
-    "archiveOrDelete": "Archiver ou supprimer…"
+    "archive": "Archiver…"
   },
   "card": {
     "unit_one": "enregistrement",
@@ -393,6 +398,7 @@
     "titleOne": "Déplacer vers…",
     "searchPlaceholder": "Rechercher la destination",
     "scanNotTarget": "« {{code}} » est déplacé ou se trouve à l’intérieur de ce qui est déplacé ; il ne peut donc pas être la destination.",
+    "scanArchived": "« {{code}} » est archivé ; il ne peut donc pas être la destination.",
     "targetsLabel": "Emplacements de destination",
     "moved_one": "Emplacement déplacé",
     "moved_other": "{{count}} emplacements déplacés",
@@ -410,15 +416,16 @@
   "moveQuestion": {
     "title": "A-t-il été déplacé physiquement ?",
     "description": "Les produits à l'intérieur restent à leur place dans l'emplacement. Indiquez si l'emplacement lui-même a été transporté ailleurs, ou si l'arborescence le plaçait seulement au mauvais endroit.",
-    "scope": "Vous déplacez {{name}} avec {{inside}} et {{products}} vers {{destination}}.",
-    "scopeNoInside": "Vous déplacez {{name}} avec {{products}} vers {{destination}}.",
+    "scope": "Vous déplacez {{name}} avec {{inside}} et {{products}} {{destination}}.",
+    "scopeNoInside": "Vous déplacez {{name}} avec {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} emplacement à l'intérieur",
     "locationsInside_many": "{{count}} emplacements à l'intérieur",
     "locationsInside_other": "{{count}} emplacements à l'intérieur",
     "products_one": "{{count}} produit",
     "products_many": "{{count}} produits",
     "products_other": "{{count}} produits",
-    "topLevel": "le niveau supérieur",
+    "toPlace": "vers « {{path}} »",
+    "toTopLevel": "vers le niveau supérieur",
     "choiceLabel": "Ce qui est arrivé à {{name}}",
     "correction": "Je corrige seulement l'organisation",
     "physical": "Il a été déplacé physiquement",

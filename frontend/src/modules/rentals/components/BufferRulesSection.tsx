@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 
-import { Button, Input, NativeSelect, categoryLabel } from "@/module-sdk";
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  NativeSelect,
+  categoryLabel,
+} from "@/module-sdk";
 
 import type { BufferRule, CategoryOption, ModelOption } from "../api/rentals";
+import { useDeleteBufferRule } from "../hooks/useRentals";
 
 /** The hours an asset needs around a booking, set per model or category. */
 export function BufferRulesSection({
@@ -13,46 +20,47 @@ export function BufferRulesSection({
   categories,
   canWrite,
   onSave,
-  onDelete,
 }: {
   rules: BufferRule[] | undefined;
   models: ModelOption[];
   categories: CategoryOption[];
   canWrite: boolean;
-  onSave: (data: {
-    model?: string;
-    category_id?: string;
-    hours_before: number;
-    hours_after: number;
-  }) => void;
-  onDelete: (id: string) => void;
+  onSave: (
+    data: {
+      model?: string;
+      category_id?: string;
+      hours_before: number;
+      hours_after: number;
+    },
+    onSaved: () => void,
+  ) => void;
 }) {
   const { t } = useTranslation("rentals");
   const [target, setTarget] = useState<"model" | "category">("model");
   const [value, setValue] = useState("");
   const [before, setBefore] = useState(0);
   const [after, setAfter] = useState(4);
+  const deleteRule = useDeleteBufferRule();
+  const [toDelete, setToDelete] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
-  useEffect(() => {
-    if (target === "model" && !value && models.length) {
-      setValue(models[0]?.model ?? "");
-    }
-  }, [target, value, models]);
-
-  useEffect(() => {
-    if (target === "category" && categories.length) {
-      setValue(categories[0]?.id ?? "");
-    }
-  }, [target, categories]);
+  function emptyForm() {
+    setTarget("model");
+    setValue("");
+    setBefore(0);
+    setAfter(4);
+  }
 
   return (
-    <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <h2 className="border-b border-zinc-200 px-4 py-3.5 text-base font-semibold">
+    <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
         {t("buffers.title")}
       </h2>
-      <p className="px-4 py-2 text-sm text-zinc-500">{t("buffers.help")}</p>
+      <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.help")}</p>
       {(rules ?? []).length === 0 ? (
-        <p className="px-4 py-2 text-sm text-zinc-500">{t("buffers.empty")}</p>
+        <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.empty")}</p>
       ) : (
         (rules ?? []).map((rule) => {
           const ruleName =
@@ -61,10 +69,10 @@ export function BufferRulesSection({
           return (
             <div
               key={rule.id}
-              className="flex flex-wrap items-center gap-3 border-t border-zinc-100 px-4 py-2.5"
+              className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2.5"
             >
               <span className="min-w-0 flex-1 text-sm">{ruleName}</span>
-              <span className="text-sm text-zinc-600">
+              <span className="text-sm text-on-secondary">
                 {t("buffers.hours", {
                   before: rule.hours_before,
                   after: rule.hours_after,
@@ -76,7 +84,7 @@ export function BufferRulesSection({
                 size="icon"
                 aria-label={t("buffers.deleteNamed", { name: ruleName })}
                 disabled={!canWrite}
-                onClick={() => onDelete(rule.id)}
+                onClick={() => setToDelete({ id: rule.id, name: ruleName })}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -84,7 +92,7 @@ export function BufferRulesSection({
           );
         })
       )}
-      <div className="flex flex-wrap items-end gap-2 border-t border-zinc-100 px-4 py-3">
+      <div className="flex flex-wrap items-end gap-2 border-t border-border px-4 py-3">
         <div className="w-36">
           <NativeSelect
             label={t("buffers.target")}
@@ -104,6 +112,11 @@ export function BufferRulesSection({
             value={value}
             onChange={(event) => setValue(event.target.value)}
           >
+            <option value="">
+              {target === "model"
+                ? t("form.chooseModel")
+                : t("buffers.chooseCategory")}
+            </option>
             {target === "model"
               ? models.map((entry) => (
                   <option key={entry.model} value={entry.model}>
@@ -142,17 +155,37 @@ export function BufferRulesSection({
           variant="outline"
           disabled={!canWrite || !value}
           onClick={() =>
-            onSave({
-              model: target === "model" ? value : undefined,
-              category_id: target === "category" ? value : undefined,
-              hours_before: before,
-              hours_after: after,
-            })
+            onSave(
+              {
+                model: target === "model" ? value : undefined,
+                category_id: target === "category" ? value : undefined,
+                hours_before: before,
+                hours_after: after,
+              },
+              emptyForm,
+            )
           }
         >
           {t("buffers.save")}
         </Button>
       </div>
+      <ConfirmDialog
+        open={toDelete !== null}
+        title={t("buffers.delete")}
+        message={t("buffers.deleteConfirmMessage", {
+          name: toDelete?.name ?? "",
+        })}
+        confirmLabel={t("buffers.delete")}
+        cancelLabel={t("form.cancel")}
+        variant="danger"
+        errorFallback={t("errors.generic")}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          await deleteRule.mutateAsync(toDelete.id);
+          setToDelete(null);
+        }}
+        onCancel={() => setToDelete(null)}
+      />
     </section>
   );
 }

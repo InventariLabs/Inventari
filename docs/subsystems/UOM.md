@@ -150,6 +150,12 @@ date filled in.
   a fraction of a counted unit (an opened package is stock too), so the
   rounding rule gates what a person types into the quantity, consume and
   discard doors, not the picking paths that take part of a package.
+- The fraction below one is the one exception a counted unit takes: it is
+  what is left of an opened package, and the count, an issue, a transfer and
+  the record's own edit accept it in the quantity the record holds. The
+  caller that holds the record says so with `allow_open_remainder`; a new
+  record, a sealed one and a whole piece plus a fraction (1.5 pcs) keep the
+  whole-number rule.
 
 ### A computed quantity takes the step of its unit
 

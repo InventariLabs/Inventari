@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useNavigate } from "react-router-dom";
@@ -12,6 +12,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
 import { Textarea } from "@/components/ui/Textarea";
+import { Table, Th } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
 import {
   useRestoreItem,
@@ -23,7 +24,6 @@ import { PurgeOffHint } from "@/modules/shared/components/PurgeOffHint";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useFilteredList } from "@/hooks/useFilteredList";
-import { useKeysetPaging } from "@/hooks/useKeysetPaging";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { formatDate } from "@/utils/helpers";
@@ -33,12 +33,11 @@ const PAGE_SIZE = 50;
 
 /** The product list's own cell geometry, so the two tables read as one table
  *  showing the same records in two states. */
-const headerCell = "bg-surface px-4 py-2 border-b border-border";
 const bodyCell = "px-4 py-2 align-middle border-b border-border";
 
 /** Columns that give way below `sm`: five columns of a table are wider than
  *  a phone, and the way back (Restore) sat in the one that fell off the right
- *  edge. The reason stays; the date moves under the name. */
+ *  edge. The reason and the date move under the name. */
 const wideOnly = "hidden sm:table-cell";
 
 const REASON_COLORS: Record<string, string> = {
@@ -61,17 +60,36 @@ function reasonKey(reason: string): string {
   return reason.toUpperCase();
 }
 
+/** Why the record was archived: a chip, or the plain word when nothing was
+ *  stored. */
+function ArchivedReason({ reason }: { reason?: string | null }) {
+  const { t } = useTranslation("items");
+  if (!reason) {
+    return (
+      <span className="text-on-muted">{archivedReasonLabel(t, null)}</span>
+    );
+  }
+  return (
+    <Badge className={REASON_COLORS[reasonKey(reason)] ?? REASON_COLORS.OTHER}>
+      {archivedReasonLabel(t, reason)}
+    </Badge>
+  );
+}
+
 /** The product's name and, under it, what was written when it was deleted.
  *  The archive is where restoring or purging is decided, so the note from the
- *  delete dialog is read here. Below `sm` the date also lives under the name,
- *  since its own column is hidden there. */
+ *  delete dialog is read here. Below `sm` the reason and the date also live
+ *  under the name, since their own columns are hidden there: a reason chip
+ *  beside the name left the name a few letters wide. */
 function ArchivedNameCell({
   name,
   note,
+  reason,
   deletedAt,
 }: {
   name: string;
   note?: string | null;
+  reason?: string | null;
   deletedAt?: string | null;
 }) {
   const { t } = useTranslation("items");
@@ -85,6 +103,9 @@ function ArchivedNameCell({
           <span className="font-medium">{t("archivedNoteLabel")}:</span> {note}
         </span>
       )}
+      <span className="mt-1 block text-xs sm:hidden">
+        <ArchivedReason reason={reason} />
+      </span>
       {deletedAt && (
         <span className="mt-0.5 block text-xs text-on-secondary tabular-nums sm:hidden">
           {formatDate(deletedAt)}
@@ -98,17 +119,13 @@ function ArchivedNameCell({
  *  so the server pages it by the last row seen: the next page is asked for
  *  with the cursor the page on screen carried, and a new question (the
  *  phrase, the module-data policy) starts again from its first page. */
-function useArchivePage(search: string, excludeModuleContexts: boolean) {
-  const question = useMemo(
-    () => ({
-      search: search || undefined,
-      exclude_module_contexts: excludeModuleContexts,
-    }),
-    [search, excludeModuleContexts],
-  );
-  const paging = useKeysetPaging(question);
+function useArchivePage(
+  paging: ReturnType<typeof useFilteredList>,
+  excludeModuleContexts: boolean,
+) {
   const archivedQuery = useArchivedItems({
-    ...question,
+    search: paging.search || undefined,
+    exclude_module_contexts: excludeModuleContexts,
     limit: PAGE_SIZE,
     cursor: paging.cursor,
   });
@@ -142,13 +159,13 @@ export default function ArchivedItemsPage() {
   const { setHeader } = useModulePageHeader();
   // The same debounced search the active list runs on — the phrase goes to
   // the server, so a match on a later page answers.
-  const f = useFilteredList({}, { searchDebounceMs: 400 });
+  const f = useFilteredList({}, { searchDebounceMs: 400, limit: PAGE_SIZE });
   // The archive is the active list in another state, so it follows the same
   // module-data policy — a restore is confirmed on the tab the row reappears
   // on, and two tabs of one screen must describe one population.
   const excludeModuleContexts = !useShowModuleData();
   const { archivedQuery, pagination } = useArchivePage(
-    f.search,
+    f,
     excludeModuleContexts,
   );
   const items = archivedQuery.data?.items ?? [];
@@ -282,31 +299,19 @@ export default function ArchivedItemsPage() {
              on any list in the product. */
           return (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <Table caption={t("items:archivedItems")}>
                 <thead>
-                  <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
-                    <th scope="col" className={headerCell + " text-left"}>
-                      {t("items:table.product")}
-                    </th>
-                    <th
-                      scope="col"
-                      className={cn(headerCell, "text-left", wideOnly)}
-                    >
-                      {t("items:table.category")}
-                    </th>
-                    <th scope="col" className={headerCell + " text-left"}>
+                  <tr>
+                    <Th>{t("items:table.product")}</Th>
+                    <Th className={wideOnly}>{t("items:table.category")}</Th>
+                    <Th className={wideOnly}>
                       {t("items:archivedReasonLabel")}
-                    </th>
-                    <th
-                      scope="col"
-                      className={cn(headerCell, "text-left", wideOnly)}
-                    >
+                    </Th>
+                    <Th className={wideOnly}>
                       {t("items:archivedDeletedAtLabel")}
-                    </th>
+                    </Th>
                     {showActions && (
-                      <th scope="col" className={headerCell + " text-right"}>
-                        {t("items:table.actions")}
-                      </th>
+                      <Th className="text-right">{t("items:table.actions")}</Th>
                     )}
                   </tr>
                 </thead>
@@ -317,6 +322,7 @@ export default function ArchivedItemsPage() {
                         <ArchivedNameCell
                           name={item.name}
                           note={item.deletion_notes}
+                          reason={item.deletion_reason}
                           deletedAt={item.deleted_at}
                         />
                       </td>
@@ -331,21 +337,8 @@ export default function ArchivedItemsPage() {
                             )
                           : "—"}
                       </td>
-                      <td className={bodyCell}>
-                        {item.deletion_reason ? (
-                          <Badge
-                            className={
-                              REASON_COLORS[reasonKey(item.deletion_reason)] ??
-                              REASON_COLORS.OTHER
-                            }
-                          >
-                            {archivedReasonLabel(t, item.deletion_reason)}
-                          </Badge>
-                        ) : (
-                          <span className="text-on-muted">
-                            {archivedReasonLabel(t, null)}
-                          </span>
-                        )}
+                      <td className={cn(bodyCell, wideOnly)}>
+                        <ArchivedReason reason={item.deletion_reason} />
                       </td>
                       <td
                         className={cn(
@@ -415,7 +408,7 @@ export default function ArchivedItemsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </div>
           );
         }}

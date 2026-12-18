@@ -3,6 +3,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
@@ -17,8 +18,10 @@ import { CompleteRunDialog } from "./CompleteRunDialog";
 import {
   useProductionForm,
   useProductionSave,
+  type PreselectedProduct,
 } from "@/modules/maker/hooks/useProductionSheet";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
+import { useIngredientRun } from "@/modules/maker/hooks/useIngredientRun";
 import { productionApi } from "@/modules/maker/api/production";
 import { batchesApi } from "@/modules/maker/api/batches";
 import { recipeApi } from "@/modules/maker/api/recipes";
@@ -109,6 +112,7 @@ const closed: ProductionOrder = {
   created_at: AT,
   completed_at: AT,
   uncosted_ingredients: 0,
+  good_batch: false,
   lines: [],
   from_ingredients: {
     method: "WEIGHT",
@@ -181,8 +185,14 @@ function withProviders(children: ReactNode) {
   );
 }
 
-function Sheet({ mode }: { mode: "made" | "planned" }) {
-  const form = useProductionForm(true, OFFER, PRODUCT, mode);
+function Sheet({
+  mode,
+  product = PRODUCT,
+}: {
+  mode: "made" | "planned";
+  product?: PreselectedProduct;
+}) {
+  const form = useProductionForm(true, OFFER, product, mode);
   const { save } = useProductionSave(form, { onClose: vi.fn() });
   return (
     <>
@@ -245,7 +255,7 @@ describe("a run from ingredients in the production form", () => {
       () => expect(estimateBox().textContent).toContain("Estimated output: 8"),
       { timeout: 3000 },
     );
-    expect(estimateBox().textContent).toContain("Tomatoes limits it");
+    expect(estimateBox().textContent).toContain("Tomatoes runs out first");
   });
 
   it("follows the typing and plans what went in, not a quantity", async () => {
@@ -268,13 +278,56 @@ describe("a run from ingredients in the production form", () => {
     });
     const sent = vi.mocked(productionApi.create).mock.calls[0][0];
     expect(sent.planned_qty).toBeUndefined();
+    // Tomatoes are the base: twice a batch of them takes twice the onions.
     expect(sent.from_ingredients).toEqual({
       method: "LIMITING",
       ingredients: [
         { template_id: "tomatoes", qty: "10", uom_id: "kg" },
-        { template_id: "onions", qty: "5", uom_id: "pcs" },
+        { template_id: "onions", qty: "10", uom_id: "pcs" },
       ],
     });
+  });
+
+  it("makes an earlier batch again, scaled to the meat on hand", async () => {
+    // That batch put in 10 kg of tomatoes and 4 onions.
+    withProviders(
+      <Sheet
+        mode="planned"
+        product={{
+          ...PRODUCT,
+          like: {
+            tomatoes: { qty: 10, uomId: "kg" },
+            onions: { qty: 4, uomId: "pcs" },
+          },
+        }}
+      />,
+    );
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+    const onions = screen.getByLabelText("Onions");
+
+    expect(tomatoes).toHaveValue(10);
+    expect(onions).toHaveValue(4);
+    fireEvent.change(tomatoes, { target: { value: "5" } });
+    expect(onions).toHaveValue(2);
+  });
+
+  it("keeps a line typed by hand and lets it follow the base again", async () => {
+    withProviders(<Sheet mode="planned" />);
+    const tomatoes = await startFromIngredients();
+    const onions = screen.getByLabelText("Onions");
+
+    fireEvent.change(onions, { target: { value: "7" } });
+    fireEvent.change(tomatoes, { target: { value: "15" } });
+
+    expect(onions).toHaveValue(7);
+    fireEvent.click(screen.getByTestId("maker-ingredient-follow-onions"));
+    expect(onions).toHaveValue(15);
+    // The base itself has nothing to follow.
+    expect(screen.queryByTestId("maker-ingredient-follow-tomatoes")).toBeNull();
   });
 
   it("does not carry the batch's number into another unit", async () => {
@@ -335,20 +388,87 @@ describe("a run from ingredients in the production form", () => {
   });
 });
 
+describe("a new batch of something measured by weight", () => {
+  function weighedOutput() {
+    vi.mocked(productionApi.estimate).mockImplementation(async (request) => {
+      const answer = estimateOf({ ...request, method: "LIMITING" });
+      const [tomatoes, onions] = answer.ingredients ?? [];
+      return {
+        ...answer,
+        output_uom_symbol: "kg",
+        ingredients: [
+          { ...tomatoes, grams_per_unit: "1000" },
+          { ...onions, grams_per_unit: "100" },
+        ],
+      };
+    });
+  }
+
+  it("starts from what is on the scale", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+
+    const tomatoes = await screen.findByLabelText(
+      "Tomatoes",
+      {},
+      { timeout: 3000 },
+    );
+
+    expect(tomatoes).toHaveValue(5);
+    expect(screen.getByRole("radio", { name: "What goes in" })).toBeChecked();
+  });
+
+  it("stays sized by what comes out once the person asks for that", async () => {
+    weighedOutput();
+    withProviders(<Sheet mode="planned" />);
+    await screen.findByLabelText("Tomatoes", {}, { timeout: 3000 });
+
+    fireEvent.click(screen.getByRole("radio", { name: "The output" }));
+
+    expect(screen.getByTestId("maker-create-qty-input")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("starts from what comes out for something counted in pieces", async () => {
+    withProviders(<Sheet mode="planned" />);
+
+    await waitFor(() => expect(productionApi.estimate).toHaveBeenCalled());
+
+    expect(screen.getByRole("radio", { name: "The output" })).toBeChecked();
+    expect(screen.queryByLabelText("Tomatoes")).toBeNull();
+  });
+
+  it("keeps the batch number and the note folded until wanted", () => {
+    withProviders(<Sheet mode="planned" />);
+
+    const more = screen.getByTestId("maker-create-more");
+    expect(more).not.toHaveAttribute("open");
+    expect(more).toHaveTextContent("Batch number and notes");
+    expect(more).toContainElement(
+      screen.getByTestId("maker-create-output-lot-input"),
+    );
+    expect(more).toContainElement(
+      screen.getByRole("textbox", { name: /note/i }),
+    );
+  });
+});
+
 describe("a closed run from ingredients", () => {
   it("shows the batch yield beside the recipe's and the loss in percent and money", () => {
     withProviders(<ProductionOrderStats order={closed} />);
 
-    expect(screen.getByText("Yield of this run")).toBeInTheDocument();
+    expect(screen.getByText("Yield of this batch")).toBeInTheDocument();
     expect(screen.getByText(/6 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 8 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/Recipe: 8 pcs\.? per batch/)).toBeInTheDocument();
     expect(screen.getByText("25%")).toBeInTheDocument();
     expect(screen.getByText(/3\.13/)).toBeInTheDocument();
     expect(screen.getByText(/estimated: 8/)).toBeInTheDocument();
-    expect(screen.queryByText("Scrap")).toBeNull();
+    // Not weighed: what fell short of the estimate, in neutral words.
+    expect(screen.getByText("Below the estimate")).toBeInTheDocument();
+    expect(screen.queryByText("Below the plan")).toBeNull();
   });
 
-  it("says a measured yield in two places, as the recipe's card does", () => {
+  it("says a measured yield on the quantity column's step, as the recipe does", () => {
     const order: ProductionOrder = {
       ...closed,
       from_ingredients: {
@@ -359,8 +479,10 @@ describe("a closed run from ingredients", () => {
     };
     withProviders(<ProductionOrderStats order={order} />);
 
-    expect(screen.getByText(/9\.35 pcs\.? per batch/)).toBeInTheDocument();
-    expect(screen.getByText(/BOM: 9\.33 pcs\.? per batch/)).toBeInTheDocument();
+    expect(screen.getByText(/9\.351 pcs\.? per batch/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Recipe: 9\.333 pcs\.? per batch/),
+    ).toBeInTheDocument();
   });
 });
 
@@ -375,12 +497,13 @@ function Closing({ order }: { order: ProductionOrder }) {
 }
 
 describe("closing a run from ingredients", () => {
-  it("asks no question above the estimate and plans batches from the draft", async () => {
-    const draft: ProductionOrder = {
-      ...closed,
-      status: "DRAFT",
-      actual_qty: null,
-    };
+  const draft: ProductionOrder = {
+    ...closed,
+    status: "DRAFT",
+    actual_qty: null,
+  };
+
+  it("asks before closing far above the estimate, and plans batches from the draft", async () => {
     withProviders(<Closing order={draft} />);
     fireEvent.click(screen.getByText("open"));
 
@@ -388,7 +511,17 @@ describe("closing a run from ingredients", () => {
       target: { value: "20" },
     });
 
-    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("12");
+    expect(notice.textContent).toContain("estimated from the ingredients");
+    const complete = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish batch" },
+    ) as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(complete.disabled).toBe(false);
     expect(
       screen.getByText(/taken from stock, whatever came out/),
     ).toBeTruthy();
@@ -397,6 +530,171 @@ describe("closing a run from ingredients", () => {
         vi.mocked(batchesApi.ingredientBatches).mock.calls[0]?.[0].order_id,
       ).toBe("ord-1"),
     );
+  });
+
+  it("asks when the output is above what went in, even below the estimate", () => {
+    const poured: ProductionOrder = {
+      ...draft,
+      planned_qty: "20",
+      output_uom_symbol: "kg",
+      from_ingredients: { ...draft.from_ingredients!, put_in_qty: "5" },
+    };
+    withProviders(<Closing order={poured} />);
+    fireEvent.click(screen.getByText("open"));
+
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "10" },
+    });
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this batch");
+    expect(notice.textContent).not.toContain("estimated from the ingredients");
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish batch",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(
+      (
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Finish batch",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+  });
+
+  it("asks against the ingredients the closing says were used, not the run's first figure", async () => {
+    const spent: ProductionOrder = {
+      ...draft,
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    };
+    vi.mocked(batchesApi.ingredientBatches).mockResolvedValue({
+      ingredients: [
+        {
+          template_id: "pork",
+          template_name: "Pork belly",
+          uom_symbol: "kg",
+          needed: "2.36",
+          removal_strategy: "FIFO",
+          plan: [],
+          batches: [],
+        },
+      ],
+    });
+    withProviders(<Closing order={spent} />);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "1.5" },
+    });
+    fireEvent.change(await screen.findByTestId("maker-used-pork"), {
+      target: { value: "1" },
+    });
+    // The used difference asks its own question first.
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    const notice = screen.getByTestId("maker-overproduction-notice");
+    expect(notice.textContent).toContain("went into this batch");
+    expect(notice.textContent).toContain("1 kg");
+    const complete = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "Finish batch" },
+    ) as HTMLButtonElement;
+    expect(complete.disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+    expect(complete.disabled).toBe(false);
+
+    // Another used amount moves the bound, so the same output asks again.
+    fireEvent.change(screen.getByTestId("maker-used-pork"), {
+      target: { value: "0.5" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+    expect(complete.disabled).toBe(true);
+  });
+
+  it("asks nothing when the output equals the ingredients the closing says were used", async () => {
+    const spent: ProductionOrder = {
+      ...draft,
+      planned_qty: "1.89",
+      output_uom_symbol: "kg",
+      from_ingredients: {
+        method: "WEIGHT",
+        batches: "1",
+        ingredients: [
+          {
+            template_id: "pork",
+            name: "Pork belly",
+            qty: "2.36",
+            uom_id: "kg",
+            uom_symbol: "kg",
+            put_in_qty: "2.36",
+          },
+        ],
+        recipe_yield_qty: "1.89",
+        put_in_qty: "2.36",
+      },
+    };
+    vi.mocked(batchesApi.ingredientBatches).mockResolvedValue({
+      ingredients: [
+        {
+          template_id: "pork",
+          template_name: "Pork belly",
+          uom_symbol: "kg",
+          needed: "2.36",
+          removal_strategy: "FIFO",
+          plan: [],
+          batches: [],
+        },
+      ],
+    });
+    withProviders(<Closing order={spent} />);
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.change(await screen.findByTestId("maker-used-pork"), {
+      target: { value: "0.8" },
+    });
+    fireEvent.click(screen.getByTestId("maker-used-confirm"));
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
+  });
+
+  it("asks nothing within the estimate and within what went in", () => {
+    const withinIt: ProductionOrder = {
+      ...draft,
+      planned_qty: "8",
+      from_ingredients: { ...draft.from_ingredients!, put_in_qty: "10" },
+    };
+    withProviders(<Closing order={withinIt} />);
+    fireEvent.click(screen.getByText("open"));
+
+    fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+      target: { value: "9" },
+    });
+
+    expect(screen.queryByTestId("maker-overproduction-notice")).toBeNull();
   });
 });
 
@@ -446,5 +744,57 @@ describe("the recipe's yields", () => {
     expect(update).toHaveBeenCalledWith("recipe-1", {
       batch_yield_qty: "7.5000",
     });
+  });
+});
+
+describe("one cut filling two classes", () => {
+  it("is stated once for each class it fills", async () => {
+    const meat = (id: string, name: string, group: string) => ({
+      template_id: id,
+      name,
+      batch_qty: "1",
+      uom_id: "kg",
+      uom_symbol: "kg",
+      group_name: group,
+    });
+    vi.spyOn(productionApi, "estimate").mockResolvedValue({
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "2",
+      ingredients: [
+        meat("shoulder", "Pork shoulder", "Class I"),
+        meat("belly", "Pork belly", "Class II"),
+      ],
+      planned_qty: "2",
+      batches: "1",
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { result } = renderHook(
+      () => useIngredientRun({ templateId: "sausage", recipeId: null }, true),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.rows).toHaveLength(2));
+
+    act(() =>
+      result.current.setProduct("belly", {
+        id: "shoulder",
+        name: "Pork shoulder",
+      }),
+    );
+
+    await waitFor(
+      () =>
+        expect(result.current.input?.ingredients).toEqual([
+          { template_id: "shoulder", qty: "1", uom_id: "kg" },
+          { template_id: "shoulder", qty: "1", uom_id: "kg", fills: "belly" },
+        ]),
+      { timeout: 3000 },
+    );
   });
 });

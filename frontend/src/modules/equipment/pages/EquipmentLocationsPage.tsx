@@ -34,7 +34,7 @@ import type { StorageLocationSummary } from "@/types";
 // ---------------------------------------------------------------------------
 
 interface LocationFormProps {
-  initial?: { name: string; description: string };
+  initial?: { name: string; description: string; parentId?: string | null };
   onSave: (name: string, description: string, parentId: string) => void;
   onCancel: () => void;
   isSaving: boolean;
@@ -46,18 +46,22 @@ interface LocationFormProps {
  * The list endpoint answers with `StorageLocationSummary`, which carries no
  * `description` (see the type) — so this form opened empty for every location
  * that had one, and the row beneath it rendered a description block that could
- * never appear. `GET /locations/{id}` is where the backend sends it.
+ * never appear. `GET /locations/{id}` is where the backend sends it. The
+ * parent is carried by the row already, and the detail keeps it right when
+ * the list is a little behind.
  */
 function EditingLocationForm({
   id,
   name,
+  parentId,
   onSave,
   onCancel,
   isSaving,
 }: {
   id: string;
   name: string;
-  onSave: (name: string, description: string) => void;
+  parentId?: string | null;
+  onSave: (name: string, description: string, parentId: string) => void;
   onCancel: () => void;
   isSaving: boolean;
 }) {
@@ -66,7 +70,11 @@ function EditingLocationForm({
     <LocationForm
       // Remount once the detail lands, so the form's own state picks it up.
       key={data ? "loaded" : "pending"}
-      initial={{ name, description: data?.description ?? "" }}
+      initial={{
+        name,
+        description: data?.description ?? "",
+        parentId: data ? (data.parent_id ?? "") : (parentId ?? ""),
+      }}
       onSave={onSave}
       onCancel={onCancel}
       isSaving={isSaving}
@@ -83,7 +91,7 @@ function LocationForm({
   const { t } = useTranslation(["equipment", "common"]);
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [parentId, setParentId] = useState("");
+  const [parentId, setParentId] = useState(initial?.parentId ?? "");
 
   return (
     <Card className="p-4 border-primary-200 dark:border-primary-800">
@@ -107,7 +115,10 @@ function LocationForm({
           />
         </div>
         <LocationCombobox
-          scope={{ moduleScope: "equipment" }}
+          // A place may sit under a shared warehouse place as well as under
+          // one of the module's own.
+          scope={{ moduleScope: "equipment", includeUniversal: true }}
+          creatable={false}
           value={parentId}
           onChange={setParentId}
           id="equipment-location-parent"
@@ -185,11 +196,15 @@ function LocationActions({
       >
         <Pencil size={16} />
       </Button>
+      {/* A refused Delete still takes the tap: a finger has no hover to
+          read the reason by, and a disabled button answers nothing. */}
       <Button
         variant="ghostDanger"
         size="icon"
-        onClick={onDelete}
-        disabled={deleting || blocking > 0}
+        onClick={blocking > 0 ? () => toast.info(refusal) : onDelete}
+        disabled={deleting}
+        aria-disabled={blocking > 0 || undefined}
+        className={blocking > 0 ? "opacity-50" : undefined}
         title={blocking > 0 ? refusal : undefined}
         aria-label={
           blocking > 0 ? refusal : t("common:a11y.deleteNamed", { name })
@@ -213,7 +228,7 @@ function ArchivedLocationsLink() {
   return (
     <div className="flex justify-center">
       <Link
-        to="/inventory/locations/archived?module=equipment"
+        to="/equipment/locations/archived?module=equipment"
         state={{ backTo: "/equipment/locations" }}
         className="inline-flex min-h-6 items-center text-sm text-on-primary hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
       >
@@ -358,7 +373,7 @@ export default function EquipmentLocationsPage() {
   // says to move them first.
   const handleArchive = async (loc: StorageLocationSummary) => {
     const ok = await confirm({
-      title: t("locations:edit.archiveTitle"),
+      title: t("locations:edit.archiveTitle", { name: loc.name }),
       // Not the core "Products are not deleted": nothing stands here to be
       // asked about. The places inside stay, as the spaces dialog says.
       message: [
@@ -462,11 +477,16 @@ export default function EquipmentLocationsPage() {
                 key={loc.id}
                 id={loc.id}
                 name={loc.name}
-                onSave={(name, description) =>
+                parentId={loc.parent_id}
+                onSave={(name, description, parentId) =>
                   updateMutation.mutate(
                     {
                       id: loc.id,
-                      data: { name, description: description || null },
+                      data: {
+                        name,
+                        description: description || null,
+                        parent_id: parentId || null,
+                      },
                     },
                     {
                       onSuccess: () => {
@@ -483,7 +503,11 @@ export default function EquipmentLocationsPage() {
             ) : (
               // tighter rows on phones (85 px → ~69 px) so more
               // locations fit the first screen; desktop keeps p-4.
-              <Card key={loc.id} className="p-3 sm:p-4">
+              <Card
+                key={loc.id}
+                data-testid="location-row"
+                className="p-3 sm:p-4"
+              >
                 <CardContent className="p-0">
                   <div className="flex items-center gap-4">
                     <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center">
@@ -508,11 +532,13 @@ export default function EquipmentLocationsPage() {
                           {loc.name}
                         </Link>
                       ) : (
-                        <span className="font-medium text-sm text-on">
+                        <span className="flex items-center min-h-11 md:min-h-8 font-medium text-sm text-on">
                           {loc.name}
                         </span>
                       )}
-                      <span className="flex items-center gap-2 flex-wrap">
+                      {/* One per line on a phone, so a long count does not
+                          move on one card and stay put on the next. */}
+                      <span className="flex flex-col items-start gap-x-2 sm:flex-row sm:flex-wrap sm:items-center">
                         {loc.context_tag === "equipment" && (
                           <span className="inline-flex items-center px-1.5 py-px rounded-md bg-accent-50 text-accent-700 border border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800 text-[10px] font-medium uppercase tracking-wide">
                             {t("locationsPage.equipmentTag", "Equipment")}
@@ -545,16 +571,6 @@ export default function EquipmentLocationsPage() {
                           </span>
                         )}
                       </span>
-                      {locationPathBelowName(loc) && (
-                        <p className="text-xs text-on-muted mt-0.5 truncate">
-                          {locationPathBelowName(loc)}
-                        </p>
-                      )}
-                      {loc.short_code && (
-                        <span className="text-xs font-mono text-on-muted">
-                          {loc.short_code}
-                        </span>
-                      )}
                     </div>
                     {canWrite && (
                       <LocationActions
@@ -566,6 +582,20 @@ export default function EquipmentLocationsPage() {
                         onArchive={() => handleArchive(loc)}
                         onDelete={() => handleDelete(loc)}
                       />
+                    )}
+                  </div>
+                  {/* Under the whole row, indented to the name: beside the
+                      buttons a phone has room for half a path. */}
+                  <div className="flex flex-col pl-[3.25rem]">
+                    {locationPathBelowName(loc) && (
+                      <p className="row-name text-xs text-on-muted mt-0.5">
+                        {locationPathBelowName(loc)}
+                      </p>
+                    )}
+                    {loc.short_code && (
+                      <span className="text-xs font-mono text-on-muted">
+                        {loc.short_code}
+                      </span>
                     )}
                   </div>
                 </CardContent>

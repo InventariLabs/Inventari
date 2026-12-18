@@ -148,32 +148,38 @@ class TestWorkers(Machine):
         self.container(cpus=2, memory=7 * GIB, used=GIB // 2)
         self.assertEqual(tw.workers('pytest'), 6)
         self.assertEqual(tw.workers('playwright'), 2)
+        self.assertEqual(tw.workers('checks'), 2)
 
     def test_one_gib_available_leaves_one_worker_each(self) -> None:
         self.container(cpus=2, memory=7 * GIB, used=6 * GIB)
         self.assertEqual(tw.workers('pytest'), 1)
         self.assertEqual(tw.workers('playwright'), 1)
+        self.assertEqual(tw.workers('checks'), 1)
 
     def test_cpu_alone_limits_when_memory_is_plentiful(self) -> None:
         self.container(cpus=1, memory=64 * GIB, used=0)
         self.assertEqual(tw.workers('pytest'), 4)
         self.assertEqual(tw.workers('playwright'), 1)
+        self.assertEqual(tw.workers('checks'), 1)
 
     def test_memory_alone_limits_when_cpus_are_plentiful(self) -> None:
         self.host_free = 3 * GIB
         self.write_meminfo()
         self.assertEqual(tw.workers('pytest'), 3)
         self.assertEqual(tw.workers('playwright'), 2)
+        self.assertEqual(tw.workers('checks'), 3)
 
     def test_the_ceilings_hold_on_a_large_machine(self) -> None:
         self.assertEqual(tw.workers('pytest'), 12)
         self.assertEqual(tw.workers('playwright'), 8)
+        self.assertEqual(tw.workers('checks'), 6)
 
     def test_a_starved_machine_still_gets_one_worker(self) -> None:
         self.host_free = 0
         self.write_meminfo()
         self.assertEqual(tw.workers('pytest'), 1)
         self.assertEqual(tw.workers('playwright'), 1)
+        self.assertEqual(tw.workers('checks'), 1)
 
 
 if __name__ == '__main__':

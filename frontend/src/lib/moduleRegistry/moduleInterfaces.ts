@@ -138,6 +138,15 @@ export interface ModuleNavItem {
   mobileBar?: boolean;
   /** Sort order. Lower = first. Default: 100. */
   order?: number;
+  /**
+   * Extra route patterns whose screens belong to this tab although their
+   * address sits outside `path`. An asset's card, its edit form and the add
+   * form live at `/equipment/:id`, `/equipment/:id/edit` and
+   * `/equipment/add` while the list is `/equipment/assets`, and all still
+   * read as that list's tab. A path under another tab's own prefix wins, so
+   * a pattern cannot take a deeper section's screens.
+   */
+  matchPaths?: string[];
   /** Position on the phone (bar and More panel) when it differs from `order`. */
   mobileOrder?: number;
   /**
@@ -155,6 +164,12 @@ export interface ModuleNavItem {
    * still handle the refusal — a hidden nav entry is not access control.
    */
   roles?: string[];
+  /**
+   * Permission key that opens this entry, e.g. `sales:margin`. For a screen
+   * whose API is gated by a permission a role may be given or denied, where
+   * `roles` could not follow. Hides the entry only, like `roles`.
+   */
+  permission?: string;
   /**
    * Modules that make this entry worth offering. Omitted means always.
    *

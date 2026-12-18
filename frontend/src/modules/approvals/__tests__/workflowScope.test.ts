@@ -61,7 +61,7 @@ describe("describeWorkflowScope", () => {
       ],
     };
     const sentence = describeWorkflowScope(t, "document", scope);
-    expect(sentence).toContain("Goods Issue, Scrap");
+    expect(sentence).toContain("Delivery, Scrap");
     expect(sentence).toContain("€100.00");
     expect(sentence).toContain("documents with no value");
   });
@@ -89,5 +89,30 @@ describe("describeWorkflowScope", () => {
     });
     expect(sentence).toContain("500");
     expect(sentence).toContain("in a currency other than PLN");
+  });
+
+  it("names the foreign-currency rule of a document threshold as documents", () => {
+    const sentence = describeWorkflowScope(t, "document", {
+      holds: "some",
+      conditions: [
+        {
+          kind: "value_above",
+          document_types: [],
+          amount: "500.00",
+          currency: "PLN",
+          unpriced_included: true,
+        },
+        {
+          kind: "foreign_currency",
+          document_types: [],
+          amount: null,
+          currency: "PLN",
+          unpriced_included: false,
+        },
+      ],
+      required_by_settings: ["approval_threshold"],
+    });
+    expect(sentence).toContain("documents in a currency other than PLN");
+    expect(sentence).not.toContain("orders in a currency");
   });
 });

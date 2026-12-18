@@ -1,8 +1,9 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { render, screen, waitFor } from "@/test/utils";
-import { within } from "@testing-library/react";
+import { act, within } from "@testing-library/react";
+import i18n from "@/i18n/config";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
 
@@ -294,14 +295,48 @@ describe("PutawayRuleEditorDialog", () => {
     const submit = screen.getByRole("button", { name: "Create rule" });
     expect(submit).toBeDisabled();
     expect(
-      screen.getByText("At least one match key is required"),
+      screen.getByText("At least one match condition is required"),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("combobox", { name: /Category$/i }));
     await user.click(await screen.findByText("Dairy"));
 
     expect(submit).toBeEnabled();
-    expect(screen.queryByText("At least one match key is required")).toBeNull();
+    expect(
+      screen.queryByText("At least one match condition is required"),
+    ).toBeNull();
+  });
+
+  it("leaves out the places the save would refuse as a target", async () => {
+    // A receiving area and the quarantine were offered and then refused.
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole("combobox", { name: /To location/i }));
+    await screen.findByText("Rack C-2");
+
+    expect(locationRequests.at(-1)?.get("exclude_held_back")).toBe("true");
+  });
+
+  it("takes a refusal away once the form says something else", async () => {
+    const user = userEvent.setup();
+    const onDraftChange = vi.fn();
+    servePutawayState({ capacity: [], cells: [] });
+    renderDialog({ onDraftChange });
+
+    await user.click(screen.getByRole("combobox", { name: /Category$/i }));
+    await user.click(await screen.findByText("Dairy"));
+    await user.click(screen.getByRole("button", { name: "Create rule" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "To location is required",
+    );
+    onDraftChange.mockClear();
+
+    await user.click(screen.getByRole("combobox", { name: /To location/i }));
+    await user.click(await screen.findByText("Rack C-2"));
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(onDraftChange).toHaveBeenCalled();
   });
 
   it("offers locations inside a warehouse, not just the warehouses", async () => {
@@ -711,6 +746,44 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
     });
   });
 
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("writes the limit's unit the way the reader's language does", async () => {
+    // The symbol on the limit is the catalogue's ("pcs"); the Polish screen
+    // must not print it beside two Polish numbers.
+    await act(() => i18n.changeLanguage("pl"));
+    servePutawayState({
+      capacity: [capRow("cap-1", "loc-1", "prod-1", "10", "pcs")],
+      cells: [
+        cell({
+          location_id: "loc-1",
+          entries: [
+            {
+              product_template_id: "prod-1",
+              product_template_name: "Damson Plums",
+              quantity: "3",
+              max_quantity: "10",
+              share: 30,
+            },
+          ],
+          status: "ok",
+          fill: 30,
+          capped_products: 1,
+        }),
+        cell({ location_id: "loc-2" }),
+      ],
+    });
+    renderDialog({ rule: ruleFixture() });
+
+    const items = within(await screen.findByRole("list")).getAllByRole(
+      "listitem",
+    );
+    await waitFor(() => expect(items[0]).toHaveTextContent("3 / 10 szt."));
+    expect(items[0]).not.toHaveTextContent("pcs");
+  });
+
   it("shows the rule's product limit and fill on each target", async () => {
     servePutawayState({
       capacity: [capRow("cap-1", "loc-1", "prod-1", "50")],
@@ -971,7 +1044,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
     await user.click(setLimit);
 
     const panel = await screen.findByRole("dialog", {
-      name: "Location settings",
+      name: /^Location settings/,
     });
     // Over the rule editor, not instead of it.
     expect(screen.getAllByRole("dialog")).toHaveLength(2);
@@ -1016,7 +1089,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
       }),
     );
     const panel = await screen.findByRole("dialog", {
-      name: "Location settings",
+      name: /^Location settings/,
     });
     const limitField = within(panel).getByRole("spinbutton", {
       name: "Limit for Damson Plums",
@@ -1029,7 +1102,7 @@ describe("PutawayRuleEditorDialog on the rule's targets", () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Location settings" }),
+        screen.queryByRole("dialog", { name: /^Location settings/ }),
       ).not.toBeInTheDocument(),
     );
     // The pair and its state come from the read the save refreshed: 46 of

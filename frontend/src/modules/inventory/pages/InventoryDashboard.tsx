@@ -91,6 +91,13 @@ export default function InventoryDashboard() {
   const placeLabel = useStorageLocationLabels(
     attention.groups.map((group) => group.items[0].location_id),
   );
+  const attentionItems = toAttentionItems(
+    attention.groups,
+    (id) => placeLabel(id, attention.locations.get(id)?.name) ?? undefined,
+    attention.lowProducts,
+    t,
+    partialOf,
+  );
   const [isReplenishOpen, setIsReplenishOpen] = useState(false);
 
   // A count that did not arrive is left out of the sentence, never read as
@@ -101,11 +108,18 @@ export default function InventoryDashboard() {
       ? t("common:dashboard.recordCountMore", { count: productPage.total })
       : t("common:dashboard.recordCount", { count: productPage.total })
     : null;
+  // "6 records in 5 places" says where the records are, so an empty place is
+  // not one of them; with no record count the sentence is about the places.
+  const holding = storageZones.filter(
+    (zone) => zone.subtree_items_count > 0,
+  ).length;
   const places = !storageTree
     ? null
-    : products
-      ? t("common:dashboard.inPlaces", { count: storageZones.length })
-      : t("common:dashboard.placeCount", { count: storageZones.length });
+    : !products
+      ? t("common:dashboard.placeCount", { count: storageZones.length })
+      : holding > 0
+        ? t("common:dashboard.inPlaces", { count: holding })
+        : null;
   const holdings = [products, places].filter(Boolean).join(" ");
   // Beside "17 records need attention" a bare "592 records" read as part of
   // the same number, so it says it is about everything.
@@ -116,14 +130,7 @@ export default function InventoryDashboard() {
   return (
     <div className="space-y-6">
       <AttentionCard
-        items={toAttentionItems(
-          attention.groups,
-          (id) =>
-            placeLabel(id, attention.locations.get(id)?.name) ?? undefined,
-          attention.lowProducts,
-          t,
-          partialOf,
-        )}
+        items={attentionItems}
         attentionLabel={t("common:dashboard.attention.heading", {
           count: attention.count,
         })}
@@ -131,6 +138,31 @@ export default function InventoryDashboard() {
         linkLabel={t("common:dashboard.viewAll")}
         // Every record the heading counts, not every record there is.
         linkHref="/inventory/items?filter=needs-attention"
+        // The link opens the list, not the rows above it. The card offers
+        // the rows past the fifth itself, and says when even those stop
+        // short of the heading's count (a capped read, or a product the
+        // lists hand over in fewer rows than the records it is counted by).
+        // A count built while a read is still coming, or after one failed,
+        // is not the whole set, so both wait for each read to answer: the
+        // attention lists and the location tree the zones come from.
+        showAllLabel={
+          isTreePending ||
+          isTreeError ||
+          attention.isLoading ||
+          attention.isError
+            ? undefined
+            : t("common:dashboard.attention.showAll", {
+                count: attentionItems.length,
+              })
+        }
+        totalCount={
+          isTreePending ||
+          isTreeError ||
+          attention.isLoading ||
+          attention.isError
+            ? undefined
+            : attention.count
+        }
         quiet={{
           okText: t("common:dashboard.attention.quiet"),
           linkLabel: t("common:dashboard.products"),

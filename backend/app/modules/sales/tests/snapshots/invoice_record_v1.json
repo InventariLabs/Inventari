@@ -1,0 +1,363 @@
+{
+  "record": {
+    "$defs": {
+      "InvoiceCustomer": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tax_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "street": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postal_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_private_person": {
+            "type": "boolean"
+          },
+          "delivery_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "tax_id",
+          "email",
+          "street",
+          "postal_code",
+          "city",
+          "country",
+          "is_private_person",
+          "delivery_address"
+        ],
+        "type": "object"
+      },
+      "InvoiceLine": {
+        "properties": {
+          "order_line_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "line_number": {
+            "type": "integer"
+          },
+          "shipment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "is_service": {
+            "type": "boolean"
+          },
+          "product_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_price_net": {
+            "type": "string"
+          },
+          "tax_rate_percent": {
+            "type": "string"
+          },
+          "tax_zero_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_charged",
+                  "zero_rate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "net": {
+            "type": "string"
+          },
+          "tax": {
+            "type": "string"
+          },
+          "gross": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_line_id",
+          "line_number",
+          "shipment",
+          "is_service",
+          "product_code",
+          "name",
+          "quantity",
+          "unit",
+          "unit_price_net",
+          "tax_rate_percent",
+          "tax_zero_reason",
+          "net",
+          "tax",
+          "gross"
+        ],
+        "type": "object"
+      }
+    },
+    "properties": {
+      "version": {
+        "type": "integer"
+      },
+      "order_number": {
+        "type": "string"
+      },
+      "customer_order_number": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "shipment": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "shipment_document_id": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "shipment_date": {
+        "format": "date",
+        "type": "string"
+      },
+      "currency": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "exchange_rate": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "payment_terms_days": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "customer": {
+        "$ref": "#/$defs/InvoiceCustomer"
+      },
+      "lines": {
+        "items": {
+          "$ref": "#/$defs/InvoiceLine"
+        },
+        "type": "array"
+      },
+      "total_net": {
+        "type": "string"
+      },
+      "total_tax": {
+        "type": "string"
+      },
+      "total_gross": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "version",
+      "order_number",
+      "customer_order_number",
+      "shipment",
+      "shipment_document_id",
+      "shipment_date",
+      "currency",
+      "exchange_rate",
+      "payment_terms_days",
+      "customer",
+      "lines",
+      "total_net",
+      "total_tax",
+      "total_gross"
+    ],
+    "type": "object"
+  },
+  "event": {
+    "additionalProperties": true,
+    "properties": {
+      "organization_id": {
+        "type": "string"
+      },
+      "record_id": {
+        "type": "string"
+      },
+      "order_id": {
+        "type": "string"
+      },
+      "order_number": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "organization_id",
+      "record_id",
+      "order_id",
+      "order_number"
+    ],
+    "type": "object"
+  },
+  "csv_columns": [
+    "order_number",
+    "customer_order_number",
+    "shipment",
+    "shipment_date",
+    "payment_terms_days",
+    "currency",
+    "exchange_rate",
+    "customer_name",
+    "customer_tax_id",
+    "customer_email",
+    "customer_street",
+    "customer_postal_code",
+    "customer_city",
+    "customer_country",
+    "customer_private_person",
+    "delivery_address",
+    "line",
+    "product_code",
+    "description",
+    "is_service",
+    "quantity",
+    "unit",
+    "unit_price_net",
+    "tax_rate_percent",
+    "tax_zero_reason",
+    "line_net",
+    "line_tax",
+    "line_gross"
+  ]
+}

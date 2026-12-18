@@ -7,7 +7,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
 import { useScanCounting } from "../hooks/useScanCounting";
@@ -25,11 +25,11 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 function CompleteButton({
   onClick,
   completing,
-  saving,
+  failed,
 }: {
   onClick: () => void;
   completing: boolean;
-  saving: boolean;
+  failed: boolean;
 }) {
   const { t } = useTranslation(["stock_takes"]);
   return (
@@ -39,7 +39,7 @@ function CompleteButton({
       variant="primary"
       data-testid="stock-take-complete-btn"
       onClick={onClick}
-      disabled={completing || saving}
+      disabled={completing || failed}
       className="px-4 py-2"
     >
       <CheckCircle size={18} />
@@ -84,13 +84,13 @@ export default function StockTakeCountingPage() {
     locationLevels,
     countedQuantities,
     notes,
-    setNotes,
+    handleNoteChange,
     reasons,
-    setReasons,
+    saveErrors,
+    handleReasonChange,
     triedToSave,
     countMutation,
     completeMutation,
-    isSavingCounts,
     handleQuantityChange,
     handleQuantityStep,
     handleAddItem,
@@ -119,6 +119,8 @@ export default function StockTakeCountingPage() {
     searchElsewhere,
     searchNote,
   } = useStockTakeCounting(id);
+
+  const hasSaveErrors = Object.keys(saveErrors).length > 0;
 
   // choosing a fuzzy search hit must not silently add +1 to the
   // wrong product — it scrolls to the card and highlights it; only an
@@ -219,7 +221,7 @@ export default function StockTakeCountingPage() {
           key="complete"
           onClick={handleComplete}
           completing={completeMutation.isPending}
-          saving={isSavingCounts}
+          failed={hasSaveErrors}
         />,
       );
     }
@@ -236,7 +238,7 @@ export default function StockTakeCountingPage() {
     handleCancel,
     handleComplete,
     completeMutation.isPending,
-    isSavingCounts,
+    hasSaveErrors,
     t,
   ]);
 
@@ -244,7 +246,7 @@ export default function StockTakeCountingPage() {
 
   // A failed request is not a deleted stock take: telling someone halfway
   // through counting a bay that their count does not exist reads as work lost.
-  if (isError && !isNotFound)
+  if (isError && !isNotFound && !stockTake)
     return <QueryError error={error} onRetry={refetch} />;
 
   if (!stockTake) {
@@ -262,19 +264,23 @@ export default function StockTakeCountingPage() {
   // anybody can type, so the counting screen itself refuses such an account.
   if (!canWrite) {
     return (
-      <StockTakeReadOnlyView
-        stockTakeId={stockTake.id}
-        completed={stockTake.status === "completed"}
-        countedCount={countedCount}
-        totalCount={totalCount}
-        progress={progress}
-        discrepanciesCount={discrepanciesCount}
-      />
+      <>
+        <StaleRecordNotice className="mb-4" error={error} onRetry={refetch} />
+        <StockTakeReadOnlyView
+          stockTakeId={stockTake.id}
+          completed={stockTake.status === "completed"}
+          countedCount={countedCount}
+          totalCount={totalCount}
+          progress={progress}
+          discrepanciesCount={discrepanciesCount}
+        />
+      </>
     );
   }
 
   return (
     <div className="space-y-4">
+      <StaleRecordNotice error={error} onRetry={refetch} />
       {stockTake.blind_mode && (
         // blind mode silently removed the expected quantities —
         // make the mode visible so the counter understands why.
@@ -305,6 +311,7 @@ export default function StockTakeCountingPage() {
         onSearchChange={setSearchQuery}
         searchHere={searchHere}
         searchElsewhere={searchElsewhere}
+        lines={stockTake.items ?? []}
         searchNote={searchNote}
         onSubmitCode={(code) => void scanCounting.countByCode(code)}
         isAddingNewItem={isAddingNewItem}
@@ -355,6 +362,7 @@ export default function StockTakeCountingPage() {
         countedQuantities={countedQuantities}
         notes={notes}
         reasons={reasons}
+        saveErrors={saveErrors}
         triedToSave={triedToSave}
         reasonRequired={stockTake.tolerance_percent != null}
         stockTakeStatus={stockTake.status}
@@ -367,12 +375,8 @@ export default function StockTakeCountingPage() {
         hasDiscrepancy={hasDiscrepancy}
         getDiscrepancyType={getDiscrepancyType}
         isUnsaved={isUnsaved}
-        onNoteChange={(itemId, value) =>
-          setNotes((prev) => ({ ...prev, [itemId]: value }))
-        }
-        onReasonChange={(itemId, reason) =>
-          setReasons((prev) => ({ ...prev, [itemId]: reason }))
-        }
+        onNoteChange={handleNoteChange}
+        onReasonChange={handleReasonChange}
         onQuantityChange={handleQuantityChange}
         onQuantityStep={handleQuantityStep}
         onSave={handleSaveItem}

@@ -1,12 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { decodeQrFallback } from "./useScanCamera";
-
-// The camera hook imports the library the app's camera screens use; this
-// test exercises only the second decoder on a frame it is handed.
-vi.mock("html5-qrcode", () => ({
-  Html5Qrcode: class {},
-  Html5QrcodeSupportedFormats: {},
-}));
+import { describe, expect, it } from "vitest";
+import { decodeQrFallback } from "./qrFallback";
 
 /**
  * One printed label's QR, as python-qrcode drew it: error correction M, a

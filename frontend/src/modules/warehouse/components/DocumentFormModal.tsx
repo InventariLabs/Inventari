@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -10,6 +12,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useFormGuard } from "@/hooks/useFormGuard";
+import { partnerRoleOf } from "@/hooks/partnerRoles";
 import { toast } from "sonner";
 import { TriangleAlert } from "lucide-react";
 import axios from "axios";
@@ -25,7 +28,6 @@ import {
   FIELD_IDS,
 } from "@/modules/warehouse/components/DocumentFormFields";
 import { DocumentFormHeader } from "@/modules/warehouse/components/DocumentFormHeader";
-import { DocumentImportModal } from "@/modules/warehouse/components/DocumentImportModal";
 import { DocumentLinesEditor } from "@/modules/warehouse/components/DocumentLinesEditor";
 import {
   WorkspaceFormExtra,
@@ -34,10 +36,8 @@ import {
 import { documentTypeName } from "@/modules/warehouse/lib/documentTypeName";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
-import {
-  useCreateDocument,
-  useUpdateDocument,
-} from "@/modules/warehouse/hooks/useDocuments";
+import { useCreateDocument } from "@/modules/warehouse/hooks/useDocuments";
+import { useDocumentEdit } from "@/modules/warehouse/hooks/useDocumentEdit";
 import { useDocumentWorkspaceState } from "@/modules/warehouse/hooks/useDocumentWorkspaceState";
 import type {
   DocumentInitialLine,
@@ -57,6 +57,7 @@ import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentV
 import { useQuickAddLine } from "@/modules/warehouse/hooks/useQuickAddLine";
 import {
   lineFieldErrors,
+  partnerRequiredErrorKey,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import type {
@@ -80,6 +81,15 @@ interface Props {
    */
   onCreated?: (created: WarehouseDocument) => void;
 }
+
+// Pasting rows is opened on request: its own chunk keeps the paste panels and
+// the column mapping off the form a phone opens, even where that form is the
+// way into a quarantine decision on the start screen.
+const DocumentImportModal = lazy(() =>
+  import("@/modules/warehouse/components/DocumentImportModal").then(
+    (module) => ({ default: module.DocumentImportModal }),
+  ),
+);
 
 /** Opens the source location list, for a search that found nothing there. */
 function openSourceField() {
@@ -136,6 +146,22 @@ function initialLineSignatures(
   return new Set((initialLines ?? []).map(lineSignature));
 }
 
+/** Whether a line says what it is about; the empty row the form opens with
+ * does not, so it is neither counted nor missed a price on. */
+function namesSomething(line: {
+  item_id?: string | null;
+  product_template_id?: string | null;
+  name: string;
+  barcode?: string;
+}): boolean {
+  return (
+    !!line.item_id ||
+    !!line.product_template_id ||
+    !!line.name.trim() ||
+    !!line.barcode?.trim()
+  );
+}
+
 /** Whether any line on screen is the user's work rather than a handed-in one. */
 function hasUserFilledLine(
   lines: Array<{
@@ -147,11 +173,9 @@ function hasUserFilledLine(
   }>,
   prefilled: ReadonlySet<string>,
 ): boolean {
-  return lines.some((line) => {
-    const filled =
-      !!line.item_id || !!line.name.trim() || !!line.barcode?.trim();
-    return filled && !prefilled.has(lineSignature(line));
-  });
+  return lines.some(
+    (line) => namesSomething(line) && !prefilled.has(lineSignature(line)),
+  );
 }
 
 /**
@@ -233,13 +257,9 @@ function isUnpriced(line: { unit_price?: string | null }): boolean {
  * the document only: what the price sources answered differs from line to
  * line, so that answer stands under the line it is about.
  */
-function MissingValueWarning({
-  lines,
-}: {
-  lines: Array<{ unit_price?: string }>;
-}) {
+function MissingValueWarning({ lines }: { lines: ReceiptDraftLine[] }) {
   const { t } = useTranslation("warehouse");
-  if (!lines.some(isUnpriced)) return null;
+  if (!lines.filter(namesSomething).some(isUnpriced)) return null;
   return (
     <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
       <TriangleAlert size={14} className="mt-0.5 shrink-0" />
@@ -455,6 +475,7 @@ export default function DocumentFormModal({
     partnerFieldDoc(docType, document),
     partnerId,
   );
+  const partnerRole = partnerRoleOf(picker.partnerTypes);
   // The picker folds shelf-total rows only where the executor can spend
   // them — one executor truth, mirrored from document_types.py.
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false);
@@ -471,8 +492,8 @@ export default function DocumentFormModal({
   const prefilledLocations = useRef(openedAt(initialSourceLocationId));
 
   const createMutation = useCreateDocument();
-  const updateMutation = useUpdateDocument();
-  const isLoading = createMutation.isPending || updateMutation.isPending;
+  const edit = useDocumentEdit(document, onClose);
+  const isLoading = createMutation.isPending || edit.isPending;
 
   // Live validation is derived in render (see `errors` below): once the
   // user has attempted submit, client errors add and clear as fields are
@@ -582,16 +603,7 @@ export default function DocumentFormModal({
 
   const save = () => {
     if (isEdit && document) {
-      updateMutation.mutate(
-        { id: document.id, data: toUpdatePayload() },
-        {
-          onSuccess: () => {
-            toast.success(t("toast.updated"));
-            onClose();
-          },
-          onError: handleApiError,
-        },
-      );
+      edit.save(document.id, toUpdatePayload(), handleApiError);
       return;
     }
 
@@ -619,8 +631,12 @@ export default function DocumentFormModal({
     const validationErrors = validateForm(picker.selectedPartnerOffered);
 
     if (Object.keys(validationErrors).length > 0) {
-      const firstKey = Object.values(validationErrors)[0];
-      toast.error(t(firstKey));
+      const [firstField, firstKey] = Object.entries(validationErrors)[0];
+      const messageKey =
+        firstField === "partner_id" && firstKey === "errors.partnerRequired"
+          ? partnerRequiredErrorKey(partnerRole, docType)
+          : firstKey;
+      toast.error(t(messageKey));
       // Focus follows the first problem. Leaving it on the submit button
       // means a keyboard or screen-reader user gets no route to the field
       // that stopped the save.
@@ -684,11 +700,12 @@ export default function DocumentFormModal({
             isEdit={isEdit}
             docType={docType}
             onClose={handleSheetClose}
+            conflict={edit.conflict}
           />
 
           <form
             onSubmit={handleSubmit}
-            className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-4 sm:p-5"
+            className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-5"
           >
             <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
               <div className="mb-4 space-y-1">
@@ -702,6 +719,7 @@ export default function DocumentFormModal({
 
               <DocumentFormFields
                 docType={docType}
+                partnerRole={partnerRole}
                 partnerId={partnerId}
                 sourceLocationId={sourceLocationId}
                 targetLocationId={targetLocationId}
@@ -815,8 +833,10 @@ export default function DocumentFormModal({
 
           <FormSheetFooter
             isPending={isLoading}
-            lineCount={lines.length}
-            lineCountText={t("picker.lineCount", { count: lines.length })}
+            lineCount={lines.filter(namesSomething).length}
+            lineCountText={t("picker.lineCount", {
+              count: lines.filter(namesSomething).length,
+            })}
             cancelText={t("common:form.cancel")}
             submitText={submitLabel}
             onCancel={handleSheetClose}
@@ -826,7 +846,9 @@ export default function DocumentFormModal({
       </Sheet>
 
       {lineImport.importOpen && (
-        <DocumentImportModal {...lineImport.modalProps} />
+        <Suspense fallback={null}>
+          <DocumentImportModal {...lineImport.modalProps} />
+        </Suspense>
       )}
 
       <ConfirmDialog

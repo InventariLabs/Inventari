@@ -6,7 +6,7 @@ import type { OpenPurchaseOrderLine } from "@/hooks/useOpenPurchaseOrders";
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import { sentMetaData } from "@/modules/warehouse/components/documentFormShared";
 import type { DocumentCreate, DocumentType } from "@/modules/warehouse/types";
-import { typedDecimal } from "@/utils/formatters";
+import { decimalForInput, typedDecimal } from "@/utils/formatters";
 
 export type ImportedLine = components["schemas"]["DocumentImportLineResponse"];
 
@@ -50,6 +50,17 @@ export interface ReceiveDraftLine {
   targetLocationId: string | null;
   batchNumber: string;
   expiryDate: string;
+  /** The date turned down when the lot was on record with another one. */
+  rejectedExpiryDate?: string;
+  /** Added under a row for another lot of the same goods: its lot and date
+   *  are what it is there for, so they start open. */
+  anotherLot?: boolean;
+  /** A code carried a lot that could not be read off it: the person types
+   *  it from the pack. */
+  lotUnclear?: boolean;
+  /** A carton's code set this row's count: a repeat scan leaves the count
+   *  the person typed. */
+  cartonApplied?: boolean;
   unitPrice: string;
   taxRate: string;
   sourcePoLineId: string | null;
@@ -142,9 +153,11 @@ export function lineFromOrderLine(
     uomId: open.uomId,
     uomSymbol: open.uomSymbol,
     ordered: open.outstanding,
-    quantity: open.outstanding,
+    // The boxes are text boxes: they open in the reader's own writing, which
+    // `typedDecimal` reads back. The price box writes its own.
+    quantity: decimalForInput(open.outstanding),
     unitPrice: open.unitPrice ?? "",
-    taxRate: open.taxRate ?? "",
+    taxRate: decimalForInput(open.taxRate),
     sourcePoLineId: open.poLineId,
   };
 }
@@ -156,13 +169,25 @@ function lineFromImport(imported: ImportedLine): ReceiveDraftLine {
     itemId: imported.item_id ?? null,
     productTemplateId: imported.product_template_id ?? null,
     barcode: imported.barcode ?? null,
-    quantity: String(Number(imported.quantity) || 0),
+    quantity: decimalForInput(String(Number(imported.quantity) || 0)),
     uomId: imported.uom_id ?? null,
     batchNumber: imported.batch_number ?? "",
     expiryDate: imported.expiry_date ?? "",
     unitPrice: imported.unit_price ?? "",
-    taxRate: imported.tax_rate ?? "",
+    taxRate: decimalForInput(imported.tax_rate),
   };
+}
+
+function isRowOf(
+  line: ReceiveDraftLine,
+  product: ProductSearchResult,
+): boolean {
+  const template = product.product_template_id ?? null;
+  const item = product.item_id ?? null;
+  return (
+    (template !== null && line.productTemplateId === template) ||
+    (item !== null && line.itemId === item)
+  );
 }
 
 /** The row a product already occupies, when one does. */
@@ -170,12 +195,36 @@ export function lineForProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
 ): ReceiveDraftLine | undefined {
-  const template = product.product_template_id ?? null;
-  const item = product.item_id ?? null;
-  return lines.find(
-    (line) =>
-      (template !== null && line.productTemplateId === template) ||
-      (item !== null && line.itemId === item),
+  return lines.find((line) => isRowOf(line, product));
+}
+
+/** The lot and date a scanned code names; either may be empty. */
+export interface ScannedLot {
+  batchNumber: string;
+  expiryDate: string;
+  /** The code carried a lot that could not be read off it. */
+  unclear?: boolean;
+  /** A carton's code: how many it holds is for the person to type. */
+  countUnknown?: boolean;
+}
+
+/** The row holding exactly this lot, else one with nothing said against it. */
+function rowForLot(
+  rows: ReceiveDraftLine[],
+  lot: ScannedLot,
+): ReceiveDraftLine | undefined {
+  const agrees = (held: string, read: string) => held === "" || held === read;
+  return (
+    rows.find(
+      (row) =>
+        row.batchNumber === lot.batchNumber &&
+        row.expiryDate === lot.expiryDate,
+    ) ??
+    rows.find(
+      (row) =>
+        agrees(row.batchNumber, lot.batchNumber) &&
+        agrees(row.expiryDate, lot.expiryDate),
+    )
   );
 }
 
@@ -185,16 +234,54 @@ export function lineForProduct(
  * A product already on the sheet is not added twice: the reader's eye goes
  * to the row that already exists, and the scan selects its count instead of
  * inventing a second line for the same goods. A product the sheet has never
- * seen opens a row holding one unit.
+ * seen opens a row holding one unit. A code that names a lot or a date fills
+ * them into the product's row; goods of another lot than every row holds are
+ * a further lot, on a row of their own.
  */
 export function withScannedProduct(
   lines: ReceiveDraftLine[],
   product: ProductSearchResult,
+  lot?: ScannedLot,
 ): { lines: ReceiveDraftLine[]; focusKey: string; added: boolean } {
-  const existing = lineForProduct(lines, product);
-  if (existing) return { lines, focusKey: existing.key, added: false };
-  const added = lineFromProduct(product);
-  return { lines: [...lines, added], focusKey: added.key, added: true };
+  const rows = lines.filter((line) => isRowOf(line, product));
+  const read = lot && (lot.batchNumber || lot.expiryDate) ? lot : undefined;
+  const unclear = lot?.unclear ? { lotUnclear: true } : {};
+  const count = lot?.countUnknown ? "" : "1";
+  if (rows.length === 0) {
+    const added = {
+      ...lineFromProduct(product),
+      quantity: count,
+      batchNumber: read?.batchNumber ?? "",
+      expiryDate: read?.expiryDate ?? "",
+      ...(lot?.countUnknown ? { cartonApplied: true } : {}),
+      ...unclear,
+    };
+    return { lines: [...lines, added], focusKey: added.key, added: true };
+  }
+  const held = read ? rowForLot(rows, read) : rows[0];
+  const split = held ? null : withAnotherLot(lines, rows[rows.length - 1].key);
+  const key = held?.key ?? split!.focusKey!;
+  return {
+    lines: lot
+      ? (split?.lines ?? lines).map((line) =>
+          line.key === key
+            ? {
+                ...line,
+                batchNumber: read?.batchNumber || line.batchNumber,
+                expiryDate: read?.expiryDate || line.expiryDate,
+                quantity:
+                  split || (lot?.countUnknown && !line.cartonApplied)
+                    ? count
+                    : line.quantity,
+                ...(lot?.countUnknown ? { cartonApplied: true } : {}),
+                ...unclear,
+              }
+            : line,
+        )
+      : lines,
+    focusKey: key,
+    added: Boolean(split),
+  };
 }
 
 /**
@@ -394,7 +481,7 @@ export function withOrderLines(
       uomId: line.uomId ?? open.uomId,
       uomSymbol: line.uomSymbol ?? open.uomSymbol,
       unitPrice: line.unitPrice || open.unitPrice || "",
-      taxRate: line.taxRate || open.taxRate || "",
+      taxRate: line.taxRate || decimalForInput(open.taxRate),
     };
   }
   return next;
@@ -439,6 +526,7 @@ export function toDocumentCreate(args: {
       uom_id: line.uomId || undefined,
       batch_number: line.batchNumber || undefined,
       expiry_date: line.expiryDate || undefined,
+      rejected_expiry_date: line.rejectedExpiryDate,
       target_location_id: line.targetLocationId || undefined,
       source_po_line_id: line.sourcePoLineId || undefined,
       // A row nobody ordered holds the count the reader typed, which is no
@@ -464,6 +552,66 @@ export function toDocumentCreate(args: {
       meta_data: sentMetaData(line.metaData),
     })),
   };
+}
+
+/**
+ * The same goods in another lot: a row under this one, on the same order line,
+ * with its count, lot and date still to be typed.
+ */
+export function withAnotherLot(
+  lines: ReceiveDraftLine[],
+  key: string,
+): { lines: ReceiveDraftLine[]; focusKey: string | null } {
+  const at = lines.findIndex((line) => line.key === key);
+  if (at < 0) return { lines, focusKey: null };
+  const added: ReceiveDraftLine = {
+    ...lines[at],
+    key: crypto.randomUUID(),
+    ordered: null,
+    quantity: "",
+    batchNumber: "",
+    expiryDate: "",
+    rejectedExpiryDate: undefined,
+    anotherLot: true,
+    cartonApplied: undefined,
+    heldQuantity: "",
+    metaData: undefined,
+  };
+  return {
+    lines: [...lines.slice(0, at + 1), added, ...lines.slice(at + 1)],
+    focusKey: added.key,
+  };
+}
+
+/** The date a person chose for a lot the server asked about. */
+export interface ChosenLotDate {
+  /** The line the question named, counted as the sheet sent them. */
+  lineNumber: number;
+  chosen: string;
+  rejected: string;
+}
+
+/** The rows, with each chosen date on every row that brings that lot. */
+export function withChosenDates(
+  lines: ReceiveDraftLine[],
+  dates: ChosenLotDate[],
+): ReceiveDraftLine[] {
+  const product = (line: ReceiveDraftLine) =>
+    line.productTemplateId ?? line.itemId ?? line.name;
+  return dates.reduce((rows, date) => {
+    const asked = rows[date.lineNumber - 1];
+    if (!asked) return rows;
+    return rows.map((row) =>
+      product(row) === product(asked) &&
+      row.batchNumber.trim() === asked.batchNumber.trim()
+        ? {
+            ...row,
+            expiryDate: date.chosen,
+            rejectedExpiryDate: date.rejected,
+          }
+        : row,
+    );
+  }, lines);
 }
 
 /** Counts for the footer: lines, and a quantity only when one unit covers all. */
@@ -549,26 +697,34 @@ export interface DraftRefusal {
   lineKey?: string;
 }
 
-/** The first thing that stops the sheet from being posted, if anything. */
-export function draftProblem(
+/** Everything that stops the sheet from being posted: the place it goes to,
+ *  the missing lines, and the first row whose own value refuses it. */
+export function draftProblems(
   lines: ReceiveDraftLine[],
   targetLocationId: string,
-): DraftRefusal | null {
-  if (!targetLocationId) return { problem: "noWarehouse" };
-  if (lines.length === 0) return { problem: "noLines" };
+): DraftRefusal[] {
+  const problems: DraftRefusal[] = [];
+  if (!targetLocationId) problems.push({ problem: "noWarehouse" });
+  if (lines.length === 0) {
+    problems.push({ problem: "noLines" });
+    return problems;
+  }
   for (const line of lines) {
     if (!line.productTemplateId && !line.itemId) {
-      return { problem: "noProduct" };
+      problems.push({ problem: "noProduct" });
+      return problems;
     }
     const quantity = typedAmount(line.quantity);
     if (!Number.isFinite(quantity) || quantity <= 0) {
-      return { problem: "noQuantity", lineKey: line.key };
+      problems.push({ problem: "noQuantity", lineKey: line.key });
+      return problems;
     }
     if (typedAmount(line.heldQuantity) > quantity) {
-      return { problem: "heldAboveReceived", lineKey: line.key };
+      problems.push({ problem: "heldAboveReceived", lineKey: line.key });
+      return problems;
     }
   }
-  return null;
+  return problems;
 }
 
 /**

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import { render, screen, within } from "@testing-library/react";
 import StockReconciliationPanel from "./StockReconciliationPanel";
 import type { Reconciliation } from "../types/analytics";
@@ -61,9 +62,30 @@ describe("StockReconciliationPanel", () => {
     });
   });
 
+  it("puts the figures under the text on a phone, not in columns", () => {
+    const media = vi.mocked(window.matchMedia);
+    const desktop = media.getMockImplementation()!;
+    mockPhoneViewport("(max-width: 639px)");
+    try {
+      renderPanel({
+        quant_move_drift_count: 7,
+        quant_move_drift_total: "12.000",
+      });
+
+      expect(screen.getAllByRole("columnheader")).toHaveLength(1);
+      const ledger = screen
+        .getAllByRole("row")
+        .find((row) => within(row).queryByText(/movement ledger/));
+      expect(within(ledger!).getAllByRole("cell")).toHaveLength(1);
+      expect(within(ledger!).getByText("12")).toBeInTheDocument();
+    } finally {
+      media.mockImplementation(desktop);
+    }
+  });
+
   it("says how much was read to reach the figures", () => {
     renderPanel({ items_scanned: 11 });
-    expect(screen.getByText(/over 11 records/)).toBeInTheDocument();
+    expect(screen.getByText(/across 11 records/)).toBeInTheDocument();
   });
 
   it("prints a dash for a pair the server did not measure", () => {
@@ -83,7 +105,7 @@ describe("StockReconciliationPanel", () => {
 
   it("names the pair whose standing gap is by design", () => {
     renderPanel();
-    expect(screen.getAllByText(/by design/)).toHaveLength(2);
+    expect(screen.getAllByText(/stays the same is normal/)).toHaveLength(2);
   });
 
   it("puts the watched pairs beside their previous measurement", () => {
@@ -144,10 +166,10 @@ describe("StockReconciliationPanel", () => {
     renderPanel();
 
     expect(screen.getByTestId("previous-quantMove-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /Nothing to compare with yet/,
     );
     expect(screen.getByTestId("previous-layerQuant-none")).toHaveTextContent(
-      /Nothing to compare these figures with yet/,
+      /Nothing to compare with yet/,
     );
   });
 
@@ -158,9 +180,7 @@ describe("StockReconciliationPanel", () => {
     // placeholder rather than the agreement it is.
     renderPanel();
 
-    expect(
-      screen.getByText(/Measured on opening this screen/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Checked just now/)).toBeInTheDocument();
     expect(
       screen.queryByText(/No previous measurement/),
     ).not.toBeInTheDocument();

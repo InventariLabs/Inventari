@@ -73,7 +73,7 @@ class TestStorageDeleteGuard:
         assert resp.status_code == 409, resp.text
         detail = resp.json()['detail']
         assert detail['code'] == 'STORAGE_HAS_PRODUCTION_ORDERS'
-        assert 'production order' in detail['message']
+        assert 'production batches' in detail['message']
         assert detail['production_orders'] == 1
         assert db_session.get(StorageLocation, mk_output_loc.id) is not None
 

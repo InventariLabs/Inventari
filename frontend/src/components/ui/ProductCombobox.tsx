@@ -6,6 +6,7 @@ import type { TFunction } from "i18next";
 import { cn } from "@/lib/utils";
 import { isForbiddenError } from "@/lib/errors";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { SEARCH_MAX_LENGTH } from "@/lib/productSearch";
 import { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 import { readableSku } from "@/lib/readableSku";
@@ -143,6 +144,8 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
    * row should say beyond the product's own names.
    */
   renderOptionMeta?: (product: T) => React.ReactNode;
+  /** Takes the focus as it mounts: the first field of a sheet. */
+  focusOnMount?: boolean;
   /** Visible label, like Input's. */
   label?: string;
   /** Label styling, like Input's — callers with non-standard label rows pass their own. */
@@ -167,6 +170,9 @@ interface ProductComboboxProps<T extends ProductComboboxOption> {
   required?: boolean;
   /** The refusal, shown on the field itself. */
   error?: string;
+  /** Hears the text in the box, trimmed, for a form that has to say a typed
+   *  name is not a pick yet. */
+  onQueryChange?: (query: string) => void;
 }
 
 /**
@@ -549,6 +555,13 @@ function usePanelTabbing(
   }, [open, inputRef, panelRef]);
 }
 
+/** Tells the caller the text each time it changes, however it changed. */
+function useReportedQuery(query: string, report?: (query: string) => void) {
+  const reportRef = useRef(report);
+  reportRef.current = report;
+  useEffect(() => reportRef.current?.(query), [query]);
+}
+
 /**
  * A single product is the smallest unit every inventory module manipulates,
  * so the search for it was implemented three times — the pricelist and
@@ -581,9 +594,12 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   maxLength,
   required,
   error,
+  onQueryChange,
+  focusOnMount,
 }: ProductComboboxProps<T>) {
   const { t } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(inputRef, focusOnMount);
   // A changed query must not be answered by the results of the query before
   // it — a slow response arriving late would overwrite a fast newer one.
   const requestSeq = useRef(0);
@@ -613,6 +629,7 @@ export function ProductCombobox<T extends ProductComboboxOption>({
   const [retryCount, setRetryCount] = useState(0);
 
   const trimmedQuery = query.trim();
+  useReportedQuery(trimmedQuery, onQueryChange);
   const settledQuery = useDebounce(trimmedQuery, debounceMs);
   const queryLongEnough = characterCount(trimmedQuery) >= minQueryLength;
 
@@ -728,7 +745,11 @@ export function ProductCombobox<T extends ProductComboboxOption>({
       e.preventDefault();
       select(results[selectedIndex]);
     } else if (e.key === "Escape") {
-      reset();
+      // Escape closes the list and leaves the typed name in the box: a name
+      // being typed for a new product is the reader's work, and the next
+      // keystroke brings the list back.
+      setSelectedIndex(-1);
+      setDismissed(true);
     }
   };
 

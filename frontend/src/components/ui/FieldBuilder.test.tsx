@@ -41,6 +41,19 @@ describe("FieldBuilder", () => {
     expect(screen.getByText("Serial Number")).toBeInTheDocument();
   });
 
+  it("keeps a long field name readable instead of cutting it to an ellipsis", () => {
+    const long = "N".repeat(80);
+    render(
+      <FieldBuilder
+        fields={[{ ...sampleFields[0], key: "long", label: long }]}
+        onChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+
+    expect(screen.getByText(long)).toHaveClass("row-name");
+  });
+
   it("calls onChange when a field is removed", () => {
     const handleChange = vi.fn();
     render(<FieldBuilder fields={sampleFields} onChange={handleChange} />);

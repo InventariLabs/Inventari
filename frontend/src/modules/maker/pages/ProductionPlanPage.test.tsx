@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { addDays, format } from "date-fns";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -10,11 +11,13 @@ import { signInWith } from "@/test/auth";
 import ProductionPlanPage from "./ProductionPlanPage";
 
 const list = vi.fn();
+const comingDemand = vi.fn();
 vi.mock("@/modules/maker/api/production", () => ({
   productionApi: { list: (params: unknown) => list(params) },
 }));
 vi.mock("@/modules/maker/api/planning", () => ({
   planningApi: {
+    comingDemand: () => comingDemand(),
     needs: vi.fn(async () => ({
       rows: [],
       purchasing: false,
@@ -24,9 +27,34 @@ vi.mock("@/modules/maker/api/planning", () => ({
   },
 }));
 
+/** The header the page hands the shell. */
+let header: PageHeaderData = {};
+
+function renderPlan() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <PageHeaderContext.Provider
+      value={{
+        data: {},
+        setHeader: (data: PageHeaderData) => {
+          header = data;
+        },
+      }}
+    >
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <ProductionPlanPage />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </PageHeaderContext.Provider>,
+  );
+}
+
 describe("ProductionPlanPage", () => {
   beforeEach(() => {
     signInWith(["maker:write"]);
+    comingDemand.mockReset();
+    comingDemand.mockResolvedValue({ items: [] });
     list.mockReset();
     list.mockResolvedValue({
       items: [],
@@ -38,20 +66,7 @@ describe("ProductionPlanPage", () => {
   });
 
   it("asks for the runs planned in the period, not those made in it", async () => {
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <PageHeaderContext.Provider
-        value={{ data: {}, setHeader: (_data: PageHeaderData) => undefined }}
-      >
-        <QueryClientProvider client={qc}>
-          <MemoryRouter>
-            <ProductionPlanPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
-    );
+    renderPlan();
 
     await waitFor(() => expect(list).toHaveBeenCalled());
     const params = list.mock.calls[0][0];
@@ -61,5 +76,51 @@ describe("ProductionPlanPage", () => {
     expect(params.planned_to).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(params.date_from).toBeUndefined();
     expect(params.date_to).toBeUndefined();
+  });
+
+  it("lists what is expected before any order says so", async () => {
+    comingDemand.mockResolvedValue({
+      items: [
+        {
+          template_id: "syrup",
+          name: "Raspberry syrup",
+          day: format(addDays(new Date(), 8), "yyyy-MM-dd"),
+          quantity: "12.000",
+          uom_symbol: "pcs",
+          note: "Café Aroma",
+        },
+      ],
+    });
+    renderPlan();
+
+    expect(await screen.findByText("Raspberry syrup")).toBeInTheDocument();
+    expect(screen.getByText(/Café Aroma/)).toBeInTheDocument();
+  });
+
+  // The empty list's button goes with the first batch; this one stays.
+  it("offers the next batch from the header, whatever the week holds", () => {
+    renderPlan();
+
+    render(<>{header.actions}</>);
+    expect(screen.getByTestId("maker-plan-add-production")).toBeInTheDocument();
+  });
+
+  it("offers no new batch to a reader", () => {
+    signInWith(["maker:read"]);
+    renderPlan();
+
+    expect(header.actions).toBeUndefined();
+  });
+
+  // A calendar drawn without the batches under way would read as free days.
+  it("draws no calendar when the batches under way cannot be read", async () => {
+    list.mockImplementation(async (params: { status?: string }) => {
+      if (params.status === "IN_PROGRESS") throw new Error("down");
+      return { items: [], total: 0, limit: 200, offset: 0, has_more: false };
+    });
+    renderPlan();
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByTestId("maker-plan-calendar")).not.toBeInTheDocument();
   });
 });

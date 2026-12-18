@@ -142,6 +142,7 @@ const makePicking = (
   ingredient_id: "ing-1",
   name: "Flour",
   quantity_to_pick: 2,
+  quantity_picked: 0,
   uom_symbol: "kg",
   recommended_item_id: recommendedItemId,
   location: "Pantry",
@@ -260,6 +261,17 @@ describe("PickingIdlePhase", () => {
     // no business refusing to start — the truth about stock comes after.
     render(<PickingIdlePhase {...defaultProps} />);
     expect(screen.getByText("Take from stock")).toBeInTheDocument();
+  });
+
+  it("wraps a long recipe name in the title instead of cutting it", () => {
+    // The sheet title was a truncating line: a long name ended in an
+    // ellipsis, and the picker never told the reader which dish it was for.
+    const long = "Spaghetti Bolognese with mushrooms and a slow tomato sauce";
+    render(<PickingIdlePhase {...defaultProps} recipeName={long} />);
+
+    const title = screen.getByText(long);
+    expect(title).toHaveClass("break-words");
+    expect(title).not.toHaveClass("truncate");
   });
 });
 

@@ -8,9 +8,18 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Sheet, SheetBody, SheetFooter } from "@/components/ui/Sheet";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { extractApiError } from "@/lib/errors";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { ratePer } from "@/modules/shared/lib/priceRate";
 import { useStorages } from "@/modules/shared/hooks/useStorages";
+import { currencySymbol, formatUnitPrice } from "@/utils/formatters";
+import {
+  coarserUnitOf,
+  finerUnitOf,
+  fromFinerQty,
+  readableQty,
+} from "@/modules/maker/lib/readableQty";
 import {
   useAddIngredientStock,
   useOrderRecipeShortages,
@@ -26,6 +35,11 @@ interface RecipeShortageNoticeProps {
   canAddStock: boolean;
   /** Is purchasing on for this organization, and may this account write it? */
   canOrder: boolean;
+  /**
+   * Has the recipe made a batch yet? Before its first one, an empty pantry is
+   * where every recipe starts, not an alarm: the notice is one quiet line.
+   */
+  used: boolean;
   onOrdered?: () => void;
 }
 
@@ -49,6 +63,7 @@ export function RecipeShortageNotice({
   availability,
   canAddStock,
   canOrder,
+  used,
   onOrdered,
 }: RecipeShortageNoticeProps) {
   const { t } = useTranslation("maker");
@@ -79,6 +94,17 @@ export function RecipeShortageNotice({
       .filter(Boolean)
       .join(", ");
 
+  // A small amount reads in grams, as the line it is missing from does.
+  const missingText = (item: AvailabilityItem) => {
+    const shown = readableQty(
+      item.to_buy ?? item.shortage,
+      item.to_buy_uom_symbol ?? item.uom_symbol,
+    );
+    return t("shortage.missing", {
+      quantity: formatQuantityLocalized(t, shown.qty, shown.symbol),
+    });
+  };
+
   async function order() {
     try {
       const result = await orderShortages.mutateAsync(recipeId);
@@ -106,6 +132,41 @@ export function RecipeShortageNotice({
     } catch (err) {
       toast.error(extractApiError(err, t("shortage.orderFailed")));
     }
+  }
+
+  const stockSheet = stockOpen && (
+    <AddIngredientStockSheet
+      onClose={() => setStockOpen(false)}
+      items={missing}
+    />
+  );
+
+  if (!used && mismatched.length === 0) {
+    const total = availability?.ingredients.length ?? 0;
+    return (
+      <>
+        <div
+          className="flex flex-wrap items-center gap-3 text-sm text-on-secondary"
+          data-testid="maker-recipe-have"
+        >
+          <span>
+            {t("shortage.have", { have: total - short.length, count: total })}
+          </span>
+          {canAddStock && (
+            <Button
+              size="sm"
+              variant="outline"
+              leftIcon={<PackagePlus size={14} />}
+              onClick={() => setStockOpen(true)}
+              data-testid="maker-recipe-add-stock"
+            >
+              {t("shortage.addStock")}
+            </Button>
+          )}
+        </div>
+        {stockSheet}
+      </>
+    );
   }
 
   return (
@@ -138,20 +199,14 @@ export function RecipeShortageNotice({
             )}
             <ul className="text-xs text-on-muted space-y-0.5">
               {short.map((item) => (
-                <li key={item.child_template_id} className="truncate">
+                <li key={item.child_template_id} className="break-words">
                   <span className="text-on">
                     {item.child_template_name ?? item.child_template_id}
                   </span>
                   {" — "}
                   {item.shortage === null
                     ? t("shortage.unmeasurable")
-                    : t("shortage.missing", {
-                        quantity: formatQuantityLocalized(
-                          t,
-                          item.to_buy ?? item.shortage,
-                          item.to_buy_uom_symbol ?? item.uom_symbol,
-                        ),
-                      })}
+                    : missingText(item)}
                 </li>
               ))}
             </ul>
@@ -206,12 +261,7 @@ export function RecipeShortageNotice({
         </div>
       </Card>
 
-      {stockOpen && (
-        <AddIngredientStockSheet
-          onClose={() => setStockOpen(false)}
-          items={missing}
-        />
-      )}
+      {stockSheet}
     </>
   );
 }
@@ -223,7 +273,38 @@ interface AddIngredientStockSheetProps {
 
 interface StockRow {
   quantity: string;
-  price: string;
+  /** What the whole quantity cost, as a receipt says it. */
+  paid: string;
+}
+
+const EMPTY_ROW: StockRow = { quantity: "", paid: "" };
+
+/**
+ * A price below zero is not a price: the API refuses one, and sending it
+ * through the rate would drop it and record the goods as costing nothing.
+ * The field is otherwise optional, and zero is a real answer — goods that
+ * came for free still land on the shelf.
+ */
+function negativePaid(row: StockRow): boolean {
+  return row.paid.trim() !== "" && Number(row.paid) < 0;
+}
+
+/**
+ * How one ingredient is entered: in the unit the shelf counts, or in the
+ * recipe's own where that is its finer one — salt written in grams and kept
+ * in kilograms is typed in grams. Never by the size of what is missing: 2.4
+ * typed for meat must not turn into grams because little of it is short.
+ */
+function entryOf(item: AvailabilityItem) {
+  const stockUnit = item.to_buy_uom_symbol ?? item.uom_symbol ?? null;
+  const finer = finerUnitOf(stockUnit);
+  const inFiner = finer !== null && item.uom_symbol === finer;
+  return {
+    typedUnit: inFiner ? finer : stockUnit,
+    stockUnit: stockUnit,
+    stocked: (typed: string) =>
+      inFiner && stockUnit ? fromFinerQty(typed, stockUnit) : typed,
+  };
 }
 
 /**
@@ -231,14 +312,18 @@ interface StockRow {
  *
  * One record per ingredient, written through the same door a person uses
  * when they enter stock, so it posts a movement and a cost layer at the
- * price typed here. The price is optional: a quantity alone still fixes the
- * quantity, and the estimate then has a rate to ask later.
+ * price of one unit. People know what a bag cost, not what a gram of it
+ * did, so the row asks for the quantity and what it cost and works the rate
+ * out: a 20 g bag for 2.50 is 0.125 a gram. The quantity starts empty —
+ * the row names the shortfall, but only the person knows what they have.
+ * The price is optional: a quantity alone still fixes the shortage.
  */
 function AddIngredientStockSheet({
   onClose,
   items,
 }: AddIngredientStockSheetProps) {
-  const { t } = useTranslation("maker");
+  const { t, i18n } = useTranslation("maker");
+  const currency = useOrganizationCurrency();
   // A general picker: the stock goes on the shelves the organization keeps
   // things in, not on a module's virtual counterparts.
   const {
@@ -266,27 +351,10 @@ function AddIngredientStockSheet({
     (item) => !savedIds.includes(item.child_template_id),
   );
 
-  // A new batch of rows each time the sheet opens; a stale quantity from the
-  // previous visit would be entered twice by a double click. The sheet is
-  // mounted only while open, so this runs once per visit.
+  // A single place is the answer; among several, the person says where each
+  // delivery went, and the first one in the list is not taken for them.
   useEffect(() => {
-    setRows(
-      Object.fromEntries(
-        items.map((item) => [
-          item.child_template_id,
-          {
-            quantity:
-              item.to_buy ??
-              (item.shortage === null ? "" : String(item.shortage)),
-            price: "",
-          },
-        ]),
-      ),
-    );
-  }, [items]);
-
-  useEffect(() => {
-    if (locationId !== "" || locations.length === 0) return;
+    if (locationId !== "" || locations.length !== 1) return;
     setLocationId(locations[0].id);
   }, [locationId, locations]);
 
@@ -294,20 +362,26 @@ function AddIngredientStockSheet({
     const row = rows[item.child_template_id];
     return row !== undefined && Number(row.quantity) > 0;
   });
+  // The supplier's price form refuses the same input with a message on the
+  // field; the row says it too, and no stock leaves while it stands.
+  const hasNegativePaid = rowsToSave.some((item) =>
+    negativePaid(rows[item.child_template_id]),
+  );
 
   async function save() {
-    if (locationId === "") return;
+    if (locationId === "" || hasNegativePaid) return;
     const toSave = rowsToSave;
     let saved = 0;
     try {
       for (const item of toSave) {
         const row = rows[item.child_template_id];
+        const quantity = entryOf(item).stocked(row.quantity);
         await addStock.mutateAsync({
           name: item.child_template_name ?? t("shortage.stockFallbackName"),
           template_id: item.child_template_id,
           location_id: locationId,
-          quantity: row.quantity,
-          purchase_price: row.price.trim() === "" ? null : row.price.trim(),
+          quantity,
+          purchase_price: ratePer(row.paid, quantity),
         });
         saved += 1;
         setSavedIds((prev) => [...prev, item.child_template_id]);
@@ -353,12 +427,16 @@ function AddIngredientStockSheet({
           disabled={locationsLoading || locations.length === 0}
           data-testid="maker-add-stock-location"
         >
-          {locations.length === 0 && (
+          {locations.length === 0 ? (
             <option value="">
               {locationsFailed
                 ? t("shortage.locationsFailed")
                 : t("shortage.noLocations")}
             </option>
+          ) : (
+            locationId === "" && (
+              <option value="">{t("shortage.locationPlaceholder")}</option>
+            )
           )}
           {locations.map((location) => (
             <option key={location.id} value={location.id}>
@@ -368,79 +446,21 @@ function AddIngredientStockSheet({
         </NativeSelect>
 
         <div className="space-y-2">
-          {remaining.map((item) => {
-            const row = rows[item.child_template_id] ?? {
-              quantity: "",
-              price: "",
-            };
-            return (
-              <div
-                key={item.child_template_id}
-                className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
-                data-testid="maker-add-stock-row"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm text-on truncate">
-                    {item.child_template_name ?? item.child_template_id}
-                  </span>
-                  <span className="text-xs text-on-muted shrink-0">
-                    {t("shortage.needs", {
-                      quantity: formatQuantityLocalized(
-                        t,
-                        item.needed,
-                        item.uom_symbol,
-                      ),
-                    })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-end gap-2">
-                  <Input
-                    wrapperClassName="w-28"
-                    type="number"
-                    min="0"
-                    step="any"
-                    label={t("shortage.quantity")}
-                    value={row.quantity}
-                    onChange={(e) =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [item.child_template_id]: {
-                          ...row,
-                          quantity: e.target.value,
-                        },
-                      }))
-                    }
-                    data-testid="maker-add-stock-quantity"
-                  />
-                  <span className="text-xs text-on-muted pb-2.5">
-                    {unitLabel(t, item.to_buy_uom_symbol ?? item.uom_symbol)}
-                  </span>
-                  <Input
-                    wrapperClassName="w-28"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    label={t("shortage.price")}
-                    description={t("shortage.priceHint")}
-                    value={row.price}
-                    onChange={(e) =>
-                      setRows((prev) => ({
-                        ...prev,
-                        [item.child_template_id]: {
-                          ...row,
-                          price: e.target.value,
-                        },
-                      }))
-                    }
-                    data-testid="maker-add-stock-price"
-                  />
-                </div>
-              </div>
-            );
-          })}
+          {remaining.map((item) => (
+            <StockEntryRow
+              key={item.child_template_id}
+              item={item}
+              row={rows[item.child_template_id] ?? EMPTY_ROW}
+              currency={currency}
+              language={i18n.language}
+              onChange={(row) =>
+                setRows((prev) => ({ ...prev, [item.child_template_id]: row }))
+              }
+            />
+          ))}
         </div>
       </SheetBody>
-      <SheetFooter className="p-4 flex justify-end gap-2">
+      <SheetFooter className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
           {t("common:actions.cancel")}
         </Button>
@@ -450,6 +470,7 @@ function AddIngredientStockSheet({
             addStock.isPending ||
             locationsFailed ||
             locationId === "" ||
+            hasNegativePaid ||
             rowsToSave.length === 0
           }
           data-testid="maker-add-stock-save"
@@ -458,5 +479,101 @@ function AddIngredientStockSheet({
         </Button>
       </SheetFooter>
     </Sheet>
+  );
+}
+
+interface StockEntryRowProps {
+  item: AvailabilityItem;
+  row: StockRow;
+  currency: string | undefined;
+  language: string;
+  onChange: (row: StockRow) => void;
+}
+
+/**
+ * One ingredient's entry: the shortfall it names, the quantity and what it
+ * cost, side by side so the two fields line up at any width, and the price
+ * of one unit worked out from them.
+ */
+function StockEntryRow({
+  item,
+  row,
+  currency,
+  language,
+  onChange,
+}: StockEntryRowProps) {
+  const { t } = useTranslation("maker");
+  const entry = entryOf(item);
+  // 18 g of salt, not 0.018 kg. The price is said for the unit the shelf
+  // counts in.
+  const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
+  const rate = ratePer(row.paid, entry.stocked(row.quantity));
+  // A gram's price reads per kilogram, as a receipt and the stock screens
+  // quote it: 6.99 for 1000 g is 6.99 a kilogram, not 0.00699 a gram.
+  const coarse = coarserUnitOf(entry.stockUnit);
+  const shownRate =
+    rate !== null && coarse !== null
+      ? String(Number((Number(rate) * coarse.factor).toFixed(6)))
+      : rate;
+  const paidNegative = negativePaid(row);
+  return (
+    <div
+      className="px-3 py-2 rounded-lg bg-surface-raised/40 border border-border/60 space-y-2"
+      data-testid="maker-add-stock-row"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        {/* The whole name, broken at a space or a hyphen first and inside a
+            token only where it does not fit: a quantity typed against the
+            wrong ingredient is stock in the wrong product. */}
+        <span className="text-sm text-on min-w-0 [overflow-wrap:anywhere]">
+          {item.child_template_name ?? item.child_template_id}
+        </span>
+        <span className="text-xs text-on-muted shrink-0">
+          {t("shortage.missing", {
+            quantity: formatQuantityLocalized(t, short.qty, short.symbol),
+          })}
+        </span>
+      </div>
+      <div className="field-row grid grid-cols-2 gap-2">
+        <Input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="any"
+          label={t("shortage.quantity")}
+          suffix={unitLabel(t, entry.typedUnit)}
+          value={row.quantity}
+          onChange={(e) => onChange({ ...row, quantity: e.target.value })}
+          data-testid="maker-add-stock-quantity"
+        />
+        <Input
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          label={t("shortage.paid")}
+          suffix={currencySymbol(currency, language)}
+          error={paidNegative ? t("shortage.paidNegative") : undefined}
+          value={row.paid}
+          onChange={(e) => onChange({ ...row, paid: e.target.value })}
+          data-testid="maker-add-stock-paid"
+        />
+      </div>
+      {/* The line keeps its height with no price yet, so the centred sheet
+          does not re-centre itself under the pointer as rows grow one. */}
+      <div className="min-h-4">
+        {shownRate !== null && (
+          <p
+            className="text-xs text-on-muted tabular-nums"
+            data-testid="maker-add-stock-rate"
+          >
+            {t("shortage.rate", {
+              price: formatUnitPrice(shownRate, currency, language),
+              unit: unitLabel(t, coarse?.symbol ?? entry.stockUnit),
+            })}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CheckCircle, Move, Package, Trash2 } from "lucide-react";
+import { CircleMinus, Move, Package, Trash2 } from "lucide-react";
 import { extractApiError } from "@/lib/errors";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
@@ -14,8 +14,11 @@ import type { Item } from "@/types";
 import {
   useConsumeItem,
   useDeleteItem,
-  useAddItemQuantity,
 } from "@/modules/inventory/hooks/useItemMutations";
+import {
+  oneUnitOf,
+  useAddOneUnit,
+} from "@/modules/inventory/hooks/useAddOneUnit";
 
 export interface ItemQuickAction {
   id: string;
@@ -71,7 +74,9 @@ export function useItemQuickActions(
   item: Item,
   { onDone, onMove, onDeleted, inVirtualPlace = false }: Options,
 ) {
-  const { t } = useTranslation(["labels", "common", "items", "equipment"]);
+  // Without "equipment": naming it would fetch that module's catalog for every
+  // record, switched on or not. An asset's one key asks for it itself.
+  const { t } = useTranslation(["labels", "common", "items"]);
   const canWrite = useCanWrite("items");
   const canDelete = useHasPermission("items:delete");
   const isEquipmentItem = isEquipmentRecord(item);
@@ -80,7 +85,7 @@ export function useItemQuickActions(
   const consumeItemMutation = useConsumeItem();
   const stockExit = useStockExit();
   const deleteItemMutation = useDeleteItem();
-  const addQuantityMutation = useAddItemQuantity();
+  const { addOne, isPending: isAdding } = useAddOneUnit();
 
   // One unit per press, whatever the unit measures. The action is labelled
   // "Remove 1 unit" (the sheet and the product page share this hook), and the
@@ -152,31 +157,6 @@ export function useItemQuickActions(
     onDone();
   };
 
-  const addOne = () =>
-    addQuantityMutation.mutate(
-      { itemId: item.id, quantity: 1 },
-      {
-        onSuccess: (updatedItem) => {
-          toast.success(
-            t("quickAdd.successTotal", {
-              total: formatQuantityLocalized(
-                t,
-                updatedItem.quantity,
-                updatedItem.uom?.symbol,
-              ),
-            }),
-          );
-          onDone();
-        },
-        onError: (error: unknown) => {
-          logger.error("Add error:", error);
-          toast.error(
-            extractApiError(error, t("items:quickActions.addOneFailed")),
-          );
-        },
-      },
-    );
-
   /** The same operation the row's bin performs, so the reason dialog they
    *  both open describes what actually happens: the record is deleted. */
   const confirmDelete = async (reason: string, notes: string) => {
@@ -194,31 +174,37 @@ export function useItemQuickActions(
     (onDeleted ?? onDone)();
   };
 
+  const oneUnit = oneUnitOf(t, item);
+
   const actions: ItemQuickAction[] = (
     canWrite
       ? [
           // Non-equipment only: consume
           !isEquipmentItem && {
             id: "consume",
-            label: t("items:quickActions.consume"),
-            icon: CheckCircle,
+            label: t("items:quickActions.consume", { amount: oneUnit }),
+            icon: CircleMinus,
             color: "text-accent-600",
             accentBorder: "border-l-accent-500",
             onClick: consume,
             isLoading: consumeItemMutation.isPending,
             disabled: (toAmount(item.quantity) ?? 0) <= 0,
           },
-          !inVirtualPlace && {
-            id: "add_one",
-            label: isEquipmentItem
-              ? t("equipment:actions.checkin")
-              : t("items:quickActions.addOne", { defaultValue: "+1 Unit" }),
-            icon: Package,
-            color: "text-primary-600",
-            accentBorder: "border-l-primary-500",
-            onClick: addOne,
-            isLoading: addQuantityMutation.isPending,
-          },
+          // One serial number names one unit, and an asset is one unit of the
+          // register; neither takes a second from a row or a page. The word
+          // "return" belongs to the asset page's check-in, which records the
+          // assignment a unit added here would not.
+          !inVirtualPlace &&
+            !isEquipmentItem &&
+            !item.serial_number && {
+              id: "add_one",
+              label: t("items:quickActions.addOne", { amount: oneUnit }),
+              icon: Package,
+              color: "text-primary-600",
+              accentBorder: "border-l-primary-500",
+              onClick: () => addOne(item.id, onDone),
+              isLoading: isAdding,
+            },
           {
             id: "move",
             label: t("items:quickActions.move"),

@@ -150,7 +150,7 @@ describe("CountLocationPage", () => {
 
     await user.click(await screen.findByRole("button", { name: /Shelf B/ }));
     await user.click(screen.getByRole("checkbox", { name: /Blind count/ }));
-    await user.click(screen.getByRole("button", { name: "Count Shelf B" }));
+    await user.click(screen.getByRole("button", { name: "Start counting" }));
 
     expect(await screen.findByText("counting screen")).toBeInTheDocument();
     expect(created).toMatchObject({
@@ -165,7 +165,7 @@ describe("CountLocationPage", () => {
     renderPage("/inventory/stock-takes/count?location=a");
 
     expect(
-      await screen.findByRole("button", { name: "Count Shelf A" }),
+      await screen.findByRole("button", { name: "Start counting" }),
     ).toBeEnabled();
 
     await user.click(screen.getByRole("button", { name: /Cold room/ }));
@@ -201,7 +201,7 @@ describe("CountLocationPage", () => {
     );
     await user.click(await screen.findByRole("button", { name: /Rack 1999/ }));
     expect(
-      screen.getByRole("button", { name: "Count Rack 1999" }),
+      screen.getByRole("button", { name: "Start counting" }),
     ).toBeEnabled();
 
     // Every read was a page: none asked for the catalogue.
@@ -244,7 +244,7 @@ describe("CountLocationPage — scanning and failing", () => {
     await user.type(screen.getByLabelText("Location label"), "LOC-B{Enter}");
 
     expect(
-      await screen.findByRole("button", { name: "Count Shelf B" }),
+      await screen.findByRole("button", { name: "Start counting" }),
     ).toBeEnabled();
     expect(asked).toEqual(["LOC-B"]);
     // The field is emptied for the next label.
@@ -273,7 +273,7 @@ describe("CountLocationPage — scanning and failing", () => {
     act(() => camera.onCode("LOC-A"));
 
     expect(
-      await screen.findByRole("button", { name: "Count Shelf A" }),
+      await screen.findByRole("button", { name: "Start counting" }),
     ).toBeEnabled();
     expect(asked).toEqual(["LOC-A"]);
   });
@@ -291,13 +291,15 @@ describe("CountLocationPage — scanning and failing", () => {
     renderPage();
 
     await user.click(await screen.findByRole("button", { name: /Shelf A/ }));
-    await user.click(screen.getByRole("button", { name: "Count Shelf A" }));
+    await user.click(screen.getByRole("button", { name: "Start counting" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Someone is already counting this location",
     );
     expect(screen.queryByText("counting screen")).toBeNull();
-    expect(screen.getByRole("button", { name: "Count Shelf A" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Start counting" }),
+    ).toBeEnabled();
   });
 
   it("asks the server again when the list could not be read and the reader retries", async () => {

@@ -5,6 +5,8 @@ from uuid import UUID
 from app.core.context import ModuleContext
 from app.core.define_module import define_module
 
+from ._over_receipt import migrate_ceiling_setting
+
 
 def _register_period_guard() -> None:
     """Register the inventory period guard in the Core registry.
@@ -111,7 +113,7 @@ def _get_router() -> Any:
     return router
 
 
-def _register_event_payloads(context: ModuleContext) -> None:
+def register_event_payloads(context: ModuleContext | None = None) -> None:
     """Declare this module's event payload contracts.
 
     Ownership claims ahead of the planned move of these classes out of the
@@ -123,14 +125,19 @@ def _register_event_payloads(context: ModuleContext) -> None:
         DocumentCancelledPayload,
         DocumentCompletedPayload,
         DocumentConfirmedPayload,
+        DocumentReturnedPayload,
         DocumentShippedPayload,
     )
     from app.core.public_api import core_api
 
-    core_api.events.register_payload('document.confirmed', DocumentConfirmedPayload)
-    core_api.events.register_payload('document.completed', DocumentCompletedPayload)
-    core_api.events.register_payload('document.cancelled', DocumentCancelledPayload)
-    core_api.events.register_payload('document.shipped', DocumentShippedPayload)
+    for name, model in (
+        ('document.confirmed', DocumentConfirmedPayload),
+        ('document.completed', DocumentCompletedPayload),
+        ('document.cancelled', DocumentCancelledPayload),
+        ('document.shipped', DocumentShippedPayload),
+        ('document.returned', DocumentReturnedPayload),
+    ):
+        core_api.events.register_payload(name, model, f'event.{name}')
 
 
 async def _seed_default_profile(context: ModuleContext) -> None:
@@ -177,13 +184,15 @@ def _register_scan_provider() -> None:
 #: before it is asked. Read by ``_over_receipt``.
 #:
 #: How far past the same basis nobody may receive at all, permission or
-#: not, in percent; 0 sets no ceiling. Read by ``_over_receipt``.
+#: not, in percent. 0 means no surplus at all, the same 0 the tolerance
+#: reads; an empty value means no ceiling. Read by ``_over_receipt``.
 #:
 #: How long a picking or receiving session may stand untouched before it
 #: is released — its scans kept, its document free to complete or continue
 #: by anyone. Read by ``_wms_session_release``.
 DOCUMENTS_SETTINGS_SCHEMA: dict[str, Any] = {
     'type': 'object',
+    'version': 2,
     'properties': {
         'over_receipt_tolerance_percent': {
             'type': 'number',
@@ -202,7 +211,8 @@ DOCUMENTS_SETTINGS_SCHEMA: dict[str, Any] = {
         },
         'over_receipt_ceiling_percent': {
             'type': 'number',
-            'default': 0,
+            'nullable': True,
+            'default': None,
             'minimum': 0,
             'maximum': 1000,
             'title': 'Over-receipt ceiling (%)',
@@ -211,8 +221,9 @@ DOCUMENTS_SETTINGS_SCHEMA: dict[str, Any] = {
             'description': (
                 'How far past the expected quantity — or past what is left on '
                 'an order line — nobody may receive, not even someone who may '
-                'receive over tolerance. 0 means no ceiling. A set ceiling must '
-                'not be below the tolerance.'
+                'receive over tolerance. 0 means no surplus at all: nobody may '
+                'receive past the expected quantity. Leave the field empty for '
+                'no ceiling. A set ceiling must not be below the tolerance.'
             ),
         },
         'scan_session_idle_minutes': {
@@ -241,18 +252,29 @@ def _check_settings(settings: dict[str, Any]) -> None:
     check_tolerance_below_ceiling(settings)
 
 
+async def _migrate_ceiling_setting(old_version: str, context: ModuleContext) -> None:
+    """Give every organization's saved ceiling the meaning it was written with.
+
+    The ceiling's 0 changed meaning in settings shape 2, so a blob written
+    against an older shape is offered to ``migrate_ceiling_setting``; a blob
+    already at shape 2 is skipped by the pass itself.
+    """
+    await context.migrate_settings('warehouse', migrate_ceiling_setting)
+
+
 module = define_module(
     router_factory=_get_router,
     interceptors=[_purge_blocker_interceptor()],
-    on_startup_hook=_register_event_payloads,
+    on_startup_hook=register_event_payloads,
     on_install_async_hook=_seed_default_profile,
+    on_upgrade_async_hook=_migrate_ceiling_setting,
     register_contributions_hook=_register_scan_provider,
     consumes_stock_quant=True,
     settings_schema=DOCUMENTS_SETTINGS_SCHEMA,
     settings_check=_check_settings,
     default_settings={
         'over_receipt_tolerance_percent': 0,
-        'over_receipt_ceiling_percent': 0,
+        'over_receipt_ceiling_percent': None,
         'scan_session_idle_minutes': 30,
     },
 )

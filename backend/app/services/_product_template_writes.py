@@ -12,14 +12,19 @@ import uuid
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.models.item import Item
 from app.models.product_template import ProductTemplate
+from app.models.stock_move import StockMove
 from app.models.uom import Uom
 from app.services.audit_service import audit_key, audit_value, log_action_async
 from app.services.sku_service import SkuService
@@ -36,7 +41,9 @@ _AUDITED = (
     'description',
     'uom_id',
     'weight_value',
+    'weight_uom_id',
     'volume_value',
+    'volume_uom_id',
     'min_quantity',
     'removal_strategy',
     'shelf_life_days',
@@ -44,6 +51,10 @@ _AUDITED = (
     'frozen_shelf_life_days',
     'meta_data',
 )
+
+
+#: The audited fields that hold a unit, each named for the journal's reader.
+_UNIT_FIELDS = ('uom_id', 'weight_uom_id', 'volume_uom_id')
 
 
 def _template_snapshot(tpl: ProductTemplate) -> dict[str, Any]:
@@ -87,10 +98,22 @@ async def _journal_record_async(
     immutable, so old rows keep the ids they were written with.
     """
     snapshot = _template_snapshot(tpl)
-    word = await _uom_word_async(db, tpl.uom_id)
-    if word is not None:
-        snapshot['uom_name'] = word
+    snapshot.update(
+        await _uom_words_async(db, {f: getattr(tpl, f) for f in _UNIT_FIELDS})
+    )
     return snapshot
+
+
+async def _uom_words_async(
+    db: AsyncSession, unit_ids: dict[str, UUID | None]
+) -> dict[str, str]:
+    """``weight_uom_name`` beside ``weight_uom_id``, for every unit given."""
+    words = {}
+    for field, uom_id in unit_ids.items():
+        word = await _uom_word_async(db, uom_id)
+        if word is not None:
+            words[f'{field.removesuffix("_id")}_name'] = word
+    return words
 
 
 async def _log_template_async(
@@ -164,11 +187,11 @@ async def _flush_new_template_async(
             await db.flush()
     except IntegrityError as exc:
         if barcode and 'uq_templates_org_barcode' in str(exc.orig):
-            raise ServiceRejectionError(
+            raise ConflictRejectionError(
                 'barcode_already_exists', barcode=barcode
             ) from exc
         if tpl.sku and 'uq_templates_org_sku' in str(exc.orig):
-            raise ServiceRejectionError('sku_in_use', sku=tpl.sku) from exc
+            raise ConflictRejectionError('sku_in_use', sku=tpl.sku) from exc
         raise
 
 
@@ -196,7 +219,7 @@ async def create_stub_template_async(
             )
         )
         if existing:
-            raise ServiceRejectionError('barcode_already_exists', barcode=barcode)
+            raise ConflictRejectionError('barcode_already_exists', barcode=barcode)
 
     sku = sku or await _generate_sku_async(db, org_id)
 
@@ -240,13 +263,13 @@ async def clone_template(
     """Clone a product template with a new name and optional barcode."""
     original = await db.get(ProductTemplate, original_id)
     if not original:
-        raise ServiceRejectionError('product_template_not_found')
+        raise EntityNotFoundError('product_template')
 
     if (
         original.organization_id != organization_id
         and original.organization_id is not None
     ):
-        raise ServiceRejectionError('template_other_organization')
+        raise EntityNotFoundError('product_template')
 
     new_sku = await _generate_sku_async(db, organization_id)
 
@@ -383,30 +406,128 @@ async def update_product_template_async(
     if meta_data is not None:
         tpl.meta_data = meta_data
 
+    await _flush_and_log_changes_async(db, tpl, before, org_id=org_id, user_id=user_id)
+    return tpl
+
+
+async def _flush_and_log_changes_async(
+    db: AsyncSession,
+    tpl: ProductTemplate,
+    before: dict[str, Any],
+    *,
+    org_id: UUID,
+    user_id: UUID | None,
+) -> None:
+    """Flush an edit of *tpl* and journal what it moved from *before*."""
     await db.flush()
     await db.refresh(tpl)
     # A submit that changed nothing is not a change. The form posts its whole
     # state, so without this the journal would gain a row every time somebody
     # opened a template and pressed save.
-    moved = [
-        field
-        for field in _AUDITED
-        if audit_key(before[field]) != audit_key(getattr(tpl, field, None))
-    ]
-    if moved:
-        await _log_template_async(
-            db,
-            tpl,
-            org_id=org_id,
-            user_id=user_id,
-            action=AuditAction.UPDATE,
-            snapshot={
-                'name': tpl.name,
-                'before': {f: audit_value(before[f]) for f in moved},
-                'after': {f: audit_value(getattr(tpl, f, None)) for f in moved},
-            },
+    after = {field: getattr(tpl, field, None) for field in _AUDITED}
+    moved = [f for f in _AUDITED if audit_key(before[f]) != audit_key(after[f])]
+    if not moved:
+        return
+    sides = {}
+    for side, values in (('before', before), ('after', after)):
+        sides[side] = {f: audit_value(values[f]) for f in moved}
+        sides[side].update(
+            await _uom_words_async(
+                db, {f: values[f] for f in moved if f in _UNIT_FIELDS}
+            )
         )
-    return tpl
+    await _log_template_async(
+        db,
+        tpl,
+        org_id=org_id,
+        user_id=user_id,
+        action=AuditAction.UPDATE,
+        snapshot={'name': tpl.name, **sides},
+    )
+
+
+async def template_has_records_async(
+    db: AsyncSession, org_id: UUID, template_id: UUID
+) -> bool:
+    """Whether the organization ever put this product anywhere.
+
+    A record counts whatever became of it (used up, archived, deleted), and so
+    does a movement: both state quantities in the product's unit.
+    """
+    return bool(
+        await db.scalar(
+            select(
+                or_(
+                    exists().where(
+                        Item.organization_id == org_id,
+                        Item.template_id == template_id,
+                    ),
+                    exists().where(
+                        StockMove.organization_id == org_id,
+                        StockMove.product_template_id == template_id,
+                    ),
+                )
+            )
+        )
+    )
+
+
+async def template_has_used_up_records_async(
+    db: AsyncSession, org_id: UUID, template_id: UUID
+) -> bool:
+    """Whether the products list has an empty record of this product to show.
+
+    A record used up to nothing leaves the list's default view, so a screen
+    that sends the reader to it must name the view that brings those records
+    back. Counted the way that view counts them: live records with nothing
+    left, wherever they sit.
+    """
+    return bool(
+        await db.scalar(
+            select(
+                exists().where(
+                    Item.organization_id == org_id,
+                    Item.template_id == template_id,
+                    Item.is_deleted.is_(False),
+                    Item.quantity <= 0,
+                )
+            )
+        )
+    )
+
+
+async def edit_definition_async(
+    db: AsyncSession,
+    org_id: UUID,
+    template: ProductTemplate,
+    changes: dict[str, Any],
+    *,
+    user_id: UUID | None,
+) -> ProductTemplate:
+    """Change a product that so far exists only as a definition.
+
+    *changes* holds the fields to write; one given as ``None`` is cleared. A
+    product with records is edited on them instead, which keeps its records'
+    own names and quantities in step with it.
+    """
+    if template.organization_id != org_id:
+        raise ServiceRejectionError('shared_product_edit')
+    if await template_has_records_async(db, org_id, template.id):
+        raise ServiceRejectionError('product_with_records')
+
+    from app.services.items._create import _ensure_uom_async
+
+    for field in _UNIT_FIELDS:
+        if changes.get(field) is not None:
+            await _ensure_uom_async(db, changes[field], org_id)
+
+    before = {field: getattr(template, field, None) for field in _AUDITED}
+    for field, value in changes.items():
+        setattr(template, field, value)
+    await _flush_and_log_changes_async(
+        db, template, before, org_id=org_id, user_id=user_id
+    )
+    return template
 
 
 async def delete_product_template_async(

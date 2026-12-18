@@ -42,6 +42,38 @@ describe("ItemActionsSheet", () => {
     ).toBeInTheDocument();
   });
 
+  // The remove sheet opens empty for a record counted in grams, so the menu
+  // entry that opens it names no amount; a piece still reads "Remove 1".
+  it("promises one unit only where the remove sheet opens on one", () => {
+    const { unmount } = render(
+      <ItemActionsSheet
+        item={
+          {
+            ...item,
+            quantity: "800",
+            uom_id: "uom-g",
+            uom: {
+              id: "uom-g",
+              name: "g",
+              symbol: "g",
+              category_name: "Weight",
+              rounding: "0.001000",
+            },
+          } as Item
+        }
+        {...baseProps()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Remove 1/ })).toBeNull();
+    unmount();
+
+    render(<ItemActionsSheet item={item} {...baseProps()} />);
+    expect(
+      screen.getByRole("button", { name: "Remove 1" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps naming and acting on the tapped row when two share a name", async () => {
     const user = userEvent.setup();
     const first = {
@@ -152,11 +184,11 @@ describe("ItemActionsSheet", () => {
     const props = baseProps();
     render(<ItemActionsSheet item={item} {...props} />);
 
-    await user.click(screen.getByRole("button", { name: /^remove 1 unit$/i }));
+    await user.click(screen.getByRole("button", { name: /^remove 1$/i }));
     expect(props.onConsume).toHaveBeenCalledWith("item-1");
     expect(props.onClose).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: /^add 1 unit$/i }));
+    await user.click(screen.getByRole("button", { name: /^add 1$/i }));
     expect(props.onAddOne).toHaveBeenCalledWith("item-1");
   });
 });
@@ -176,8 +208,42 @@ describe("ItemActionsSheet — a used-up record", () => {
     );
 
     expect(
-      screen.queryByRole("button", { name: "Add 1 unit" }),
+      screen.queryByRole("button", { name: "Add 1" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
+  });
+});
+
+describe("ItemActionsSheet — a record that cannot take a second unit", () => {
+  it("offers no added unit on an equipment record", () => {
+    render(
+      <ItemActionsSheet
+        {...baseProps()}
+        item={
+          {
+            ...item,
+            category: { context_tag: "equipment" },
+          } as Item
+        }
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Add 1" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Move/ })).toBeInTheDocument();
+  });
+
+  it("offers no added unit on a product carrying a serial number", () => {
+    render(
+      <ItemActionsSheet
+        {...baseProps()}
+        item={{ ...item, serial_number: "SN-ONE-1" } as Item}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Add 1" }),
+    ).not.toBeInTheDocument();
   });
 });

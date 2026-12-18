@@ -66,7 +66,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc()}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -92,10 +91,10 @@ describe("DocumentMetadataGrid", () => {
             reason_code: null,
             source_location_id: null,
             target_location_id: "loc-1",
+            target_location_name: "Main Warehouse",
           })}
           isDraft
           partners={[]}
-          storages={[{ id: "loc-1", name: "Main Warehouse" } as never]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -119,7 +118,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc({ type: "IN", reason_code: "DAMAGED" })}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -147,7 +145,6 @@ describe("DocumentMetadataGrid", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -175,7 +172,6 @@ describe("DocumentMetadataGrid", () => {
           doc={correctionDoc({ reason_code: null })}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -270,7 +266,6 @@ describe("DocumentCorrectionsSection", () => {
             } as Partial<WarehouseDocument>)}
             isDraft={false}
             partners={[]}
-            storages={[]}
             notesEditValue={null}
             onNotesChange={() => {}}
             onNotesBlur={() => {}}
@@ -303,7 +298,6 @@ describe("DocumentCorrectionsSection", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -341,7 +335,6 @@ describe("DocumentCorrectionsSection", () => {
           } as Partial<WarehouseDocument>)}
           isDraft={false}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}
@@ -368,7 +361,6 @@ describe("DocumentMetadataGrid partner picker", () => {
           doc={doc}
           isDraft={isDraft}
           partners={[]}
-          storages={[]}
           notesEditValue={null}
           onNotesChange={() => {}}
           onNotesBlur={() => {}}

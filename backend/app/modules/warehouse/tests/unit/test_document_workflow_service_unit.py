@@ -226,6 +226,7 @@ class TestApplyExecutionQuantities:
         named.line_number = 1
         unnamed = _make_line(expected_quantity=Decimal('4'), done_quantity=Decimal('0'))
         unnamed.line_number = 2
+        unnamed.name = 'Flour'
         doc = _make_doc(lines=[named, unnamed])
         execution = DocumentComplete(
             lines=[DocumentLineExecution(line_id=named.id, done_quantity=Decimal('3'))]
@@ -234,8 +235,8 @@ class TestApplyExecutionQuantities:
         with pytest.raises(ValueError) as refused:
             _apply_execution_quantities(doc, execution)
 
-        assert 'Unanswered lines: 2' in str(refused.value)
-        assert 'complete_as_planned' in str(refused.value)
+        assert 'Unanswered line numbers: 2 (Flour).' in str(refused.value)
+        assert 'complete_as_planned' not in str(refused.value)
         assert named.done_quantity == Decimal('0')
         assert unnamed.done_quantity == Decimal('0')
 
@@ -484,7 +485,7 @@ class TestDeleteDocument:
                 new_callable=AsyncMock,
             ),
         ):
-            await delete_document(db, doc.organization_id, doc.id)
+            await delete_document(db, doc.organization_id, doc.id, may_manage=True)
         db.delete.assert_awaited_once_with(doc)
         mock_core.audit_log.log_action_async.assert_awaited_once()
 
@@ -498,7 +499,7 @@ class TestDeleteDocument:
             return_value=doc,
         ):
             with pytest.raises(ValueError, match='Only DRAFT'):
-                await delete_document(db, doc.organization_id, doc.id)
+                await delete_document(db, doc.organization_id, doc.id, may_manage=True)
 
 
 @pytest.mark.unit

@@ -24,7 +24,8 @@ import {
 } from "@/modules/warehouse/types";
 import { useCreateCorrection } from "@/modules/warehouse/hooks/useDocuments";
 import { useQuantityStepCheck } from "@/hooks/useUomPrecision";
-import { formatQuantityValue } from "@/utils/formatters";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantity } from "@/utils/formatters";
 
 interface CorrectionLineDraft {
   original_line_number: number;
@@ -32,15 +33,35 @@ interface CorrectionLineDraft {
   original_quantity: number;
   /** What a correction can still take off the line (the server's answer). */
   removable_quantity: number;
+  /** The part of the line held back, and what holds the ceiling below the
+   * executed quantity: a draft already restating the line, or what the
+   * shelf still holds. */
+  held_quantity: number;
+  on_shelf_quantity: number | null;
+  held_by: { number: string; type: string; status: string } | null;
   quantity_delta: number;
   /** The line's unit — what the delta is counted in, and its step. */
   uom_id: string | null;
+  /** The same unit as the reader sees it beside every quantity. */
+  uom_symbol: string | null;
   notes: string;
 }
 
 interface CorrectionFormModalProps {
   document: WarehouseDocument;
   onClose: () => void;
+}
+
+/**
+ * Which way a difference moves stock, in the words of the corrected document.
+ * A write-off issues nothing to anybody, so it has a sentence of its own.
+ */
+function DirectionHelp({ originalType }: { originalType: string }) {
+  const { t } = useTranslation("warehouse");
+  if (originalType === "SCRAP") return t("corrections.directionWriteOff");
+  return correctionStockSign(originalType) < 0
+    ? t("corrections.directionDispatch")
+    : t("corrections.directionReceipt");
 }
 
 export function CorrectionFormModal({
@@ -61,8 +82,21 @@ export function CorrectionFormModal({
       removable_quantity: Number(
         line.returnable_quantity ?? line.done_quantity ?? line.quantity ?? 0,
       ),
+      held_quantity: Number(line.held_quantity ?? 0),
+      on_shelf_quantity:
+        line.returnable_on_shelf != null
+          ? Number(line.returnable_on_shelf)
+          : null,
+      held_by: line.returnable_held_by
+        ? {
+            number: line.returnable_held_by.number,
+            type: line.returnable_held_by.type,
+            status: line.returnable_held_by.status,
+          }
+        : null,
       quantity_delta: 0,
       uom_id: line.uom_id ?? null,
+      uom_symbol: line.uom?.symbol ?? null,
       notes: "",
     })),
   );
@@ -103,6 +137,46 @@ export function CorrectionFormModal({
     setLines((prev) =>
       prev.map((line, i) => (i === index ? { ...line, notes } : line)),
     );
+  };
+
+  const amount = (line: CorrectionLineDraft, quantity: number) =>
+    formatQuantity(quantity, unitLabel(t, line.uom_symbol, quantity));
+
+  // Why the line offers less than it executed. The ceiling is the server's
+  // answer: an earlier draft may still hold part of the line, or the shelf
+  // may hold less than the receipt brought. Saying it here keeps a person
+  // from reading "at most 0" as a refusal with no way forward.
+  const limitReasons = (line: CorrectionLineDraft): string[] => {
+    if (line.removable_quantity >= line.original_quantity) return [];
+    const reasons: string[] = [];
+    if (line.held_by) {
+      const number = { number: line.held_by.number };
+      if (line.held_by.status !== "DRAFT") {
+        reasons.push(t("corrections.limitByDocument", number));
+      } else if (line.held_by.type === "CORRECTION") {
+        reasons.push(t("corrections.limitByDraftCorrection", number));
+      } else {
+        reasons.push(t("corrections.limitByDraftReturn", number));
+      }
+    }
+    if (line.on_shelf_quantity != null) {
+      reasons.push(
+        t("corrections.limitOnShelf", {
+          quantity: amount(line, line.on_shelf_quantity),
+        }),
+      );
+    }
+    if (line.held_quantity > 0) {
+      reasons.push(
+        t("corrections.limitHeld", {
+          quantity: amount(line, line.held_quantity),
+        }),
+      );
+    }
+    if (reasons.length === 0) {
+      reasons.push(t("corrections.limitTaken"));
+    }
+    return reasons;
   };
 
   const changedLines = lines.filter((l) => l.quantity_delta !== 0);
@@ -158,9 +232,7 @@ export function CorrectionFormModal({
           {t("corrections.warning")}{" "}
           {/* Which way a difference moves stock depends on the document it
               corrects: the banner says so before the reader types one. */}
-          {correctionStockSign(document.type) < 0
-            ? t("corrections.directionDispatch")
-            : t("corrections.directionReceipt")}
+          <DirectionHelp originalType={document.type} />
         </p>
       </div>
 
@@ -179,17 +251,23 @@ export function CorrectionFormModal({
               </span>
               <span className="text-xs text-on-secondary shrink-0">
                 {t("corrections.executed")}:{" "}
-                {formatQuantityValue(line.original_quantity)}
+                {amount(line, line.original_quantity)}
               </span>
               <span className="text-xs text-on-secondary shrink-0">
                 {t("corrections.minDelta", {
-                  max: formatQuantityValue(line.removable_quantity),
+                  max: amount(line, line.removable_quantity),
                 })}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-on-secondary w-14 shrink-0">
+            {limitReasons(line).map((reason) => (
+              <p key={reason} className="text-xs text-on-secondary">
+                {reason}
+              </p>
+            ))}
+
+            <div className="flex items-start gap-2">
+              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-14 shrink-0">
                 {t("corrections.delta")}
               </span>
               <LineQuantityStepper
@@ -210,14 +288,14 @@ export function CorrectionFormModal({
               />
               {line.quantity_delta !== 0 && (
                 <span
-                  className={`text-xs font-medium ${
+                  className={`flex h-11 md:h-10 items-center text-xs font-medium ${
                     line.quantity_delta < 0
                       ? "text-red-600 dark:text-red-400"
                       : "text-accent-600 dark:text-accent-400"
                   }`}
                 >
                   {line.quantity_delta > 0 ? "+" : ""}
-                  {formatQuantityValue(line.quantity_delta)}
+                  {amount(line, line.quantity_delta)}
                 </span>
               )}
             </div>
@@ -228,7 +306,7 @@ export function CorrectionFormModal({
                 placeholder={t("corrections.lineNotesPlaceholder")}
                 value={line.notes}
                 onChange={(e) => updateLineNotes(index, e.target.value)}
-                className="text-xs h-7"
+                className="text-xs"
               />
             )}
           </div>

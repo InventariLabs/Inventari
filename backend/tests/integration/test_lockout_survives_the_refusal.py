@@ -82,3 +82,59 @@ class TestLockoutAccountingSurvivesThe401:
         cleared = _reread(db_session, test_user.id)
         assert cleared.failed_login_count == 0
         assert cleared.locked_until is None
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_the_first_wrong_password_after_the_lock_expires_starts_over(
+        self, client, db_session, test_user
+    ):
+        """An expired lock leaves no strike behind.
+
+        The count stayed at the threshold for the whole lock, so the first
+        wrong password after it ran out locked the account for another thirty
+        minutes — one attempt every half hour held a known address locked for
+        good. After the expiry the allowance starts again from one.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        test_user.failed_login_count = MAX_FAILED_ATTEMPTS
+        test_user.locked_until = datetime.now(UTC) - timedelta(minutes=1)
+        db_session.commit()
+
+        assert (
+            _login(client, test_user.email, WRONG).status_code
+            == status.HTTP_401_UNAUTHORIZED
+        )
+
+        fresh = _reread(db_session, test_user.id)
+        assert fresh.failed_login_count == 1
+        assert fresh.locked_until is None
+
+        # And the next failure continues that fresh allowance instead of
+        # meeting the old threshold.
+        assert (
+            _login(client, test_user.email, WRONG).status_code
+            == status.HTTP_401_UNAUTHORIZED
+        )
+        assert _reread(db_session, test_user.id).failed_login_count == 2
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_unknown_wrong_and_locked_accounts_answer_alike(
+        self, client, db_session, test_user, test_user2
+    ):
+        """No refusal may say which of the three the caller met."""
+        from datetime import UTC, datetime, timedelta
+
+        test_user2.failed_login_count = MAX_FAILED_ATTEMPTS
+        test_user2.locked_until = datetime.now(UTC) + timedelta(minutes=10)
+        db_session.commit()
+
+        unknown = _login(client, 'nobody@example.com', WRONG)
+        wrong = _login(client, test_user.email, WRONG)
+        locked = _login(client, test_user2.email, RIGHT)
+
+        assert [
+            unknown.status_code,
+            wrong.status_code,
+            locked.status_code,
+        ] == [status.HTTP_401_UNAUTHORIZED] * 3
+        assert unknown.json() == wrong.json() == locked.json()

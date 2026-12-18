@@ -66,6 +66,7 @@ const draft: IngredientDraft = {
   uom_symbol: null,
   calories_kcal_per_100g: "",
   price: "",
+  price_uom_id: null,
   is_optional: false,
   is_spice: false,
   picking_skip: null,
@@ -91,6 +92,28 @@ async function offeredUnits(stockUnit: IngredientStockUnit) {
 }
 
 describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
+  it("says the narrowing rule inside the picker, not under the closed row", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecipeIngredientRow
+        ing={draft}
+        idx={0}
+        errors={{}}
+        onUpdate={vi.fn()}
+        onRemove={vi.fn()}
+        onNameBlur={vi.fn()}
+        stockUnit={{ uomId: "u-pack", measureUomIds: [] }}
+      />,
+    );
+
+    // Nothing is being chosen yet, so the same sentence must not sit under
+    // every ingredient row at once.
+    expect(screen.queryByTestId("uom-convertible-hint")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /choose/i }));
+    expect(await screen.findByTestId("uom-convertible-hint")).toBeVisible();
+  });
+
   it("offers g and kg beside the pack once the card states a weight per pack", async () => {
     // The cook set 1 kg per pack on the product card; the picker still
     // offered only "pack", so 100 g of rice could not be written.
@@ -103,7 +126,7 @@ describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
     expect(screen.queryByText("ml")).not.toBeInTheDocument();
     expect(screen.queryByText("m")).not.toBeInTheDocument();
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "the units of the weight or volume per piece",
+      "a unit of weight or volume",
     );
     // Said at the row's width, not squeezed into the unit's own column.
     expect(
@@ -129,7 +152,7 @@ describe("RecipeIngredientRow — the units a linked ingredient offers", () => {
     expect(screen.queryByText("g")).not.toBeInTheDocument();
     expect(screen.queryByText("kg")).not.toBeInTheDocument();
     expect(screen.getByTestId("uom-convertible-hint")).toHaveTextContent(
-      "Enter weight or volume per piece on the product card",
+      "enter the weight or volume of one piece on the product card",
     );
   });
 });

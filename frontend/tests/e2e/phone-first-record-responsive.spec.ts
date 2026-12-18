@@ -95,7 +95,13 @@ const ROUTES: ListRoute[] = [
     path: "/inventory/stock-takes",
     record: css('main a[href^="/inventory/stock-takes/"]'),
   },
-  { name: "labels", path: "/inventory/labels", record: testid("label-row") },
+  {
+    // A phone renders the pool as cards, a desk as table rows; either one is
+    // the list's first record.
+    name: "labels",
+    path: "/inventory/labels",
+    record: css('[data-testid="label-row"], [data-testid="label-phone-row"]'),
+  },
   {
     name: "categories",
     path: "/inventory/categories",
@@ -140,7 +146,7 @@ const ROUTES: ListRoute[] = [
   {
     name: "warehouse putaway rules",
     path: "/warehouse/putaway-rules",
-    record: css("main tbody tr"),
+    record: css("main ul > li"),
   },
   {
     name: "warehouse document templates",
@@ -155,9 +161,11 @@ const ROUTES: ListRoute[] = [
   },
   { name: "my equipment", path: "/equipment/my", record: css("main h4") },
   {
+    // Every place is a row here; the link to its assets appears only once
+    // something stands in it, so the link is not the row a reader meets first.
     name: "equipment locations",
     path: "/equipment/locations",
-    record: css('main a[href*="/equipment/assets?location="]'),
+    record: testid("location-row"),
   },
   {
     name: "equipment categories",
@@ -217,7 +225,7 @@ const ROUTES: ListRoute[] = [
       await page.getByPlaceholder("Search suppliers…").fill(`${tag} partner`);
       await page.getByRole("button", { name: `${tag} partner` }).click();
     },
-    record: css("main tbody tr"),
+    record: css("main ul > li"),
   },
   {
     // Alerts above the rules are records too: whichever comes first.

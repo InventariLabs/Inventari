@@ -158,7 +158,7 @@ class TestPlaceholdersEndpoint:
         assert 'Decimal(' not in text
         assert "{'" not in text
         assert 'None' not in text
-        assert catalog['{{totals_by_unit}}'] == 'expected: 2, done: 0'
+        assert catalog['{{totals_by_unit}}'] == 'expected: 2, ordered: 2, done: 0'
 
     def test_the_examples_follow_the_readers_language(self) -> None:
         """``doc_title`` and ``print_status`` were English demo values in a
@@ -213,6 +213,43 @@ class TestTemplatePreviewEndpoint:
 
         assert 'Goods Receipt' in en.json()['html']
         assert 'Przyjęcie' in pl.json()['html']
+
+    def test_the_example_goods_and_partner_speak_the_callers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        body = (
+            '<p>{{ partner.name }} | {{ partner.street }}</p>'
+            '{% for line in lines %}'
+            '<p>{{ line.product_name }} | {{ line.to_location_name }}</p>'
+            '{% endfor %}'
+        )
+
+        resp = client.post(
+            self.URL,
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+            json={'body_html': body},
+        )
+
+        assert resp.status_code == status.HTTP_200_OK, resp.text
+        html = resp.json()['html']
+        for english in ('Acme Supplies', 'Cold Storage', 'Example Item', 'Shelf'):
+            assert english not in html
+
+    def test_an_unclosed_block_is_refused_in_the_readers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        """The preview shares the editor's refusal, so a half-typed block is
+        named in the reader's words here too."""
+        resp = client.post(
+            self.URL,
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+            json={'body_html': '<p>{% for line in lines %}{{ line.product_name }}</p>'},
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        assert 'blok „for” nie jest zamknięty' in resp.text
+        assert 'endfor' in resp.text
+        assert 'innermost' not in resp.text
 
     def test_a_layout_with_a_fixed_language_previews_in_it_alone(
         self, client: TestClient, doc_auth_headers: dict[str, str]

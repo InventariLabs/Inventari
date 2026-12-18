@@ -1,12 +1,14 @@
-import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
+import {
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
 import { memo, useEffect, useState, useRef } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
 import {
-  CheckCircle,
+  CircleMinus,
   MapPin,
-  Trash2,
-  Undo2,
+  PackageMinus,
   Barcode,
   Hash,
   MoreVertical,
@@ -18,10 +20,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Checkbox } from "@/components/ui/Checkbox";
 import Button from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { isOpenedRecord } from "./ItemUseBy";
+import { removeTriggerWords } from "../../lib/removeAmount";
 import type { Item, CategoryDTO, StorageLocationSummary } from "@/types";
 import { itemSku, productCode } from "@/types";
-import { toast } from "sonner";
 
+import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
 import { useAtPartnerName } from "@/module-sdk";
@@ -30,6 +34,7 @@ import {
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
 import { partialPackageSentence } from "@/utils/partialPackage";
+import { useSwipeExit, type SwipeExit } from "./useSwipeExit";
 
 /** Once per app session the first card peeks sideways — see the effect below. */
 let swipeHintShown = false;
@@ -40,9 +45,8 @@ interface ItemMobileCardProps {
   categories?: CategoryDTO[];
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
-  /** Whether to offer consuming and the swipe-to-delete affordance. */
+  /** Whether to offer consuming and the swipe gestures. */
   canWrite?: boolean;
-  onSetThreshold: (item: Item) => void;
   /** Opens the per-item actions sheet (owned by the list, like every modal). */
   onOpenActions: (item: Item) => void;
   consumingId: string | null;
@@ -51,78 +55,11 @@ interface ItemMobileCardProps {
   /** List-driven selection mode: checkbox replaces the quantity badge, the
       row tap toggles selection, swipe and quick actions stand down. */
   selectionMode?: boolean;
-  /** Deletes for real once the Undo window closes — that window is the
- confirmation, so this path asks nothing further. */
-  onSwipeDelete?: (itemId: string) => void;
+  /** Books the whole record as used up or thrown away, as answered on a left
+      swipe, once the Undo window closes. */
+  onSwipeExit?: SwipeExit;
   /** First row of the list: play the one-time swipe affordance. */
   swipeHint?: boolean;
-}
-
-/**
- * Promise a deletion, then keep the promise unless it is taken back.
- *
- * The undo window stands in for a confirmation dialog: the toast says the
- * deletion is pending and the deletion then happens, and no dialog asks again
- * once the reader has moved on.
- *
- * Outside the component because the card sits at the complexity ceiling and
- * this is a self-contained promise about a name and a callback.
- */
-function scheduleUndoableDelete(
-  name: string,
-  onConfirmed: () => void,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): () => void {
-  let undone = false;
-  let timerId: number | null = null;
-  const toastId = toast.success(
-    () => (
-      <div className="flex items-center justify-between gap-4 w-full">
-        <span className="font-medium text-sm">
-          {t("items:messages.deletePending", { name })}
-        </span>
-        <Button
-          onClick={() => {
-            undone = true;
-            toast.dismiss(toastId);
-          }}
-          variant="ghost"
-          size="sm"
-          className="font-semibold text-sm text-white bg-surface-card/10 hover:bg-surface-card/20"
-        >
-          <Undo2 size={14} />
-          {t("common:actions.undo")}
-        </Button>
-      </div>
-    ),
-    {
-      duration: 5000,
-      style: {
-        background: "#1F2937",
-        color: "#fff",
-        padding: "12px 16px",
-        borderRadius: "12px",
-        minWidth: "320px",
-      },
-    },
-  );
-
-  timerId = window.setTimeout(() => {
-    timerId = null;
-    if (!undone) onConfirmed();
-  }, 5000);
-
-  // The card owns this promise: the id travels back to whoever scheduled it,
-  // so an unmount inside the window takes the timer (and the toast that
-  // promises a deletion) back instead of firing the delete for an audience
-  // that has already left.
-  return () => {
-    if (timerId !== null) {
-      clearTimeout(timerId);
-      timerId = null;
-    }
-    toast.dismiss(toastId);
-  };
 }
 
 /**
@@ -168,114 +105,51 @@ function ItemIdentifiers({
 
 /**
  * The quantity on the card's left: the product photo with the badge over it,
- * or the badge alone. It opens the threshold sheet for an account that may
- * save one; for any other it is only the quantity, because the sheet's save
- * would answer 403.
+ * or the badge alone. A figure, not a control: the stock alert is set from the
+ * card's actions menu, under its own name.
  */
 function QuantityBadge({
   item,
   badge,
-  canWrite,
-  onSetThreshold,
 }: {
   item: Item;
   badge: { number: string; unit: string };
-  canWrite: boolean;
-  onSetThreshold: (item: Item) => void;
 }) {
-  const { t } = useTranslation(["items"]);
-  // The quantity badge opens the threshold dialog, but announced itself as
-  // "3" or "3 PCS." — a `title` creates no accessible name once the element
-  // has content of its own. An `aria-label` then spelled the shown parts
-  // "3 kg" mid-sentence, which is not the run of text a voice user sees
-  // (WCAG 2.5.3): what the badge shows leads its name now, and this purpose
-  // follows, read but not shown.
-  const alertFor = t("items:setStockAlertForItem", { name: item.name });
-  const badgeNumber = badge.number;
-  const badgeClass = "bg-surface-raised text-on";
-  const badgeFace = (
-    <>
+  const { number, unit } = badge;
+  if (item.image_url) {
+    return (
+      <div className="shrink-0 relative">
+        <img
+          src={item.image_url}
+          alt={item.name}
+          loading="lazy"
+          className="w-12 h-12 rounded-xl object-cover border border-border"
+        />
+        <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white">
+          {number}
+          {/* The unit has no room on the photo; a screen reader still gets it. */}
+          <span className="sr-only"> {unit}</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div className="w-11 shrink-0 flex flex-col items-center justify-center rounded-xl shadow-inner overflow-hidden aspect-square bg-surface-raised text-on">
       <span
-        // Measured on what the badge shows, not on what the
-        // column stores: "1.000" is five characters and "1"
-        // is one, and the size was chosen off the padding.
+        // Measured on what the badge shows, not on what the column stores:
+        // "1.000" is five characters and "1" is one.
         className={`font-medium leading-none mb-0.5 tabular-nums ${
-          badgeNumber.length > 3 ? "text-[10px]" : "text-sm"
+          number.length > 3 ? "text-[10px]" : "text-sm"
         }`}
       >
-        {badgeNumber}
+        {number}
       </span>
       <span className="text-[10px] font-medium tracking-tight leading-none max-w-full px-0.5">
         {/* Same rule as the desktop row: the slot always says something.
             A bare number reads as complete and lets the reader supply
             "pcs" themselves. */}
-        {badge.unit || "—"}
+        {unit || "—"}
       </span>
-    </>
-  );
-  return (
-    <div className="shrink-0 relative">
-      {item.image_url ? (
-        <>
-          <img
-            src={item.image_url}
-            alt={item.name}
-            loading="lazy"
-            className="w-12 h-12 rounded-xl object-cover border border-border"
-          />
-          {canWrite ? (
-            <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSetThreshold(item);
-              }}
-              variant="ghost"
-              size="contentSm"
-              // The badge sits on a 48px thumbnail, so it cannot grow to
-              // 44px without covering the photo. The plan allows exactly
-              // this: the visual size stays, the hit area is extended to
-              // 44px with a transparent pseudo-element.
-              className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white hover:bg-amber-600 after:absolute after:-inset-[13px] after:content-[''] md:after:hidden"
-              title={t("setStockAlert")}
-            >
-              {badgeNumber}
-              {/* The unit has no room on the photo; the name keeps it. */}{" "}
-              <span className="sr-only">
-                {badge.unit} {alertFor}
-              </span>
-            </Button>
-          ) : (
-            <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 bg-gray-900 text-white text-[10px] font-medium rounded-md shadow-sm ring-1 ring-white">
-              {badgeNumber}
-              <span className="sr-only"> {badge.unit}</span>
-            </span>
-          )}
-        </>
-      ) : (
-        <>
-          {" "}
-          {canWrite ? (
-            <Button
-              onClick={(e) => {
-                e.stopPropagation();
-                onSetThreshold(item);
-              }}
-              variant="ghost"
-              size="contentSm"
-              className={`min-h-11 md:min-h-0 w-11 flex-shrink-0 flex-col rounded-xl shadow-inner overflow-hidden aspect-square ${badgeClass}`}
-              title={t("setStockAlert")}
-            >
-              {badgeFace} <span className="sr-only">{alertFor}</span>
-            </Button>
-          ) : (
-            <div
-              className={`min-h-11 md:min-h-0 w-11 flex-shrink-0 flex flex-col items-center justify-center rounded-xl shadow-inner overflow-hidden aspect-square ${badgeClass}`}
-            >
-              {badgeFace}
-            </div>
-          )}
-        </>
-      )}
     </div>
   );
 }
@@ -286,13 +160,12 @@ export default memo(function ItemMobileCard({
   categories,
   onItemClick,
   onConsume,
-  onSetThreshold,
   onOpenActions,
   consumingId,
   isSelected,
   onToggleSelect,
   selectionMode = false,
-  onSwipeDelete,
+  onSwipeExit,
   swipeHint = false,
   canWrite = true,
 }: ItemMobileCardProps) {
@@ -309,17 +182,7 @@ export default memo(function ItemMobileCard({
   const touchStartX = useRef(0);
   const touchStartY = useRef(0);
   const cardRef = useRef<HTMLDivElement>(null);
-  // The undoable delete this card scheduled: unmount takes it back, because
-  // a deletion nobody can undo anymore must not fire for an audience that
-  // has already left.
-  const pendingDeleteCancelRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = null;
-    };
-  }, []);
+  const swipeExit = useSwipeExit(item, onSwipeExit);
 
   // Swipe affordance: gestures are shortcuts for the experienced,
   // never the only path — but a gesture nobody discovers is as good as none.
@@ -348,8 +211,8 @@ export default memo(function ItemMobileCard({
 
   const handleTouchMove = (e: React.TouchEvent) => {
     // Swipe is the selection mode's enemy: while checkboxes are up, a drag
-    // must scroll, never consume or delete. Nor does a reader's drag do
-    // either — both ends of the gesture are writes.
+    // must scroll, never take stock off. Nor does a reader's drag — both ends
+    // of the gesture are writes.
     if (locked) return;
     const deltaX = e.touches[0].clientX - touchStartX.current;
     const deltaY = Math.abs(e.touches[0].clientY - touchStartY.current);
@@ -375,22 +238,11 @@ export default memo(function ItemMobileCard({
       setSwipeX(0);
       setIsSwiping(false);
       onConsume(item.id);
-    } else if (swipeX < -threshold && onSwipeDelete) {
-      // Swipe left -> delete, with the Undo window standing in for the
-      // confirmation dialog. The toast promises a deletion that is
-      // still pending, and the deletion then happens.
+    } else if (swipeX < -threshold && swipeExit.ask) {
+      // Swipe left -> ask whether it was used up or thrown away.
       setSwipeX(0);
       setIsSwiping(false);
-
-      // A second swipe inside the window takes the first promise back before
-      // it is overwritten — a cancel nobody holds is a timer nobody owns,
-      // which is exactly the failure the gate on this file exists for.
-      pendingDeleteCancelRef.current?.();
-      pendingDeleteCancelRef.current = scheduleUndoableDelete(
-        item.name,
-        () => onSwipeDelete(item.id),
-        t,
-      );
+      swipeExit.ask();
     } else {
       // Threshold not reached, return to initial position.
       setSwipeX(0);
@@ -410,8 +262,11 @@ export default memo(function ItemMobileCard({
     const storage = storages.find((s) => s.id === storageId);
     if (!storage)
       return String(t("unknown", { ns: "common", defaultValue: "Unknown" }));
-    // A used-up record is filed under a system place: its name says nothing.
-    if (isVirtualUsage(storage.usage)) return t("items:usedUpPlace");
+    // A record in a system place is named by what happened to its stock: a
+    // disposed one is a loss, not something somebody consumed.
+    if (isVirtualUsage(storage.usage)) {
+      return virtualUsageLabel(t, storage.usage ?? "");
+    }
 
     // Show leaf name only (+ shelf if present), and the partner a place
     // stands at: its goods are offered to nobody else.
@@ -435,7 +290,7 @@ export default memo(function ItemMobileCard({
     swipeX > 0
       ? `rgba(16, 185, 129, ${swipeProgress * 0.2})` // green for consume
       : swipeX < 0
-        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for delete
+        ? `rgba(239, 68, 68, ${swipeProgress * 0.2})` // red for taking it off
         : "transparent";
 
   const hasThreshold = item.min_quantity != null;
@@ -450,7 +305,9 @@ export default memo(function ItemMobileCard({
   const partial = usePartialPackage()(item);
   const badge = badgeQuantity(t, item, partial);
 
-  return (
+  // The question renders beside the card, not inside it: the card's touch
+  // handlers would otherwise read a tap on the sheet as the start of a swipe.
+  const card = (
     <div
       ref={cardRef}
       data-testid="item-row"
@@ -464,18 +321,18 @@ export default memo(function ItemMobileCard({
         <div
           className={`flex items-center gap-2 transition-opacity ${swipeX > 50 ? "opacity-100" : "opacity-0"}`}
         >
-          <CheckCircle size={24} className="text-accent-600" />
+          <CircleMinus size={24} className="text-accent-600" />
           <span className="font-semibold text-accent-600">
             {t("items:actions.consume")}
           </span>
         </div>
         <div
-          className={`flex items-center gap-2 transition-opacity ${swipeX < -50 ? "opacity-100" : "opacity-0"}`}
+          className={`flex items-center gap-2 transition-opacity ${swipeExit.ask && swipeX < -50 ? "opacity-100" : "opacity-0"}`}
         >
           <span className="font-semibold text-red-600">
-            {t("common:actions.delete")}
+            {t("items:swipeExit.hint")}
           </span>
-          <Trash2 size={24} className="text-red-600" />
+          <PackageMinus size={24} className="text-red-600" />
         </div>
       </div>
 
@@ -512,12 +369,7 @@ export default memo(function ItemMobileCard({
           </div>
         ) : (
           /* Product Image or Quantity */
-          <QuantityBadge
-            item={item}
-            badge={badge}
-            canWrite={canWrite}
-            onSetThreshold={onSetThreshold}
-          />
+          <QuantityBadge item={item} badge={badge} />
         )}
 
         {/* Main Info — the row's primary target is a real button, so the
@@ -570,6 +422,14 @@ export default memo(function ItemMobileCard({
               </div>
             )}
 
+            <BatchName item={item} />
+
+            {isOpenedRecord(item) && (
+              <Badge variant="info" className="px-1.5 py-0">
+                {t("items:stock.opened")}
+              </Badge>
+            )}
+
             <ExpiryChip item={item} compact />
 
             {/* Low stock speaks in a word, not in a 4px shade of amber
@@ -599,13 +459,19 @@ export default memo(function ItemMobileCard({
       </Card>
     </div>
   );
+
+  return (
+    <>
+      {card}
+      {swipeExit.question}
+    </>
+  );
 });
 
 /**
  * The card's two quick actions, in their own component so the card stays
- * inside its frozen length — the same reason `scheduleUndoableDelete` lives
- * outside it. Each icon's words are one variable shared by its accessible
- * name and its tooltip, so the two cannot drift.
+ * inside its frozen length. Each icon's words are one variable shared by its
+ * accessible name and its tooltip, so the two cannot drift.
  */
 function ItemCardQuickActions({
   item,
@@ -619,7 +485,7 @@ function ItemCardQuickActions({
   onOpenActions: (item: Item) => void;
 }) {
   const { t } = useTranslation("items");
-  const consumeLabel = t("items:actions.consume1unit");
+  const remove = removeTriggerWords(t, item);
   const actionsLabel = t("items:actions.itemActions");
   // Six cards give six buttons: the name each carries must tell them apart.
   // It still starts with the visible tooltip text (WCAG 2.5.3).
@@ -640,14 +506,14 @@ function ItemCardQuickActions({
           consumingId === item.id || (toAmount(item.quantity) ?? 0) <= 0
         }
         className="relative group/tooltip rounded-xl shadow-none bg-surface-raised text-on-secondary hover:bg-surface-inset hover:text-on"
-        aria-label={t("items:actions.consume1unitFor", { name: item.name })}
+        aria-label={remove.name}
       >
         {consumingId === item.id ? (
           <span className="text-[10px] font-medium">…</span>
         ) : (
-          <CheckCircle size={16} />
+          <CircleMinus size={16} />
         )}
-        <Tooltip label={consumeLabel} side="left" />
+        <Tooltip label={remove.label} side="left" />
       </Button>
       <Button
         size="icon"

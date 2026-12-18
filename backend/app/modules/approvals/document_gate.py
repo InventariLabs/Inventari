@@ -176,6 +176,12 @@ async def _hold_when_due(
     # document in the first place.
     if await approvals_api.get_active_workflow(db, org_id, _TARGET) is None:
         raise ServiceRejectionError('documents_approval_workflow_missing')
+    # A request raised now is about the document as it now stands. An approval
+    # already given covered the state before it: spend that approval, so
+    # withdrawing this request does not put the earlier one back in force.
+    await approvals_api.consume_approval(
+        db, org_id, _TARGET, document.id, document.confirmed_by
+    )
     # In the confirmation's transaction: a refusal after this check takes the
     # request with it, and the approvers hear of it only once it commits.
     request = await approvals_api.request_approval(

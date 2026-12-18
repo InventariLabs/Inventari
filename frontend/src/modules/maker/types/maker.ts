@@ -33,6 +33,7 @@ export type EstimateRequest = components["schemas"]["EstimateRequest"];
 export type EstimateRead = components["schemas"]["EstimateRead"];
 export type EstimateIngredient =
   components["schemas"]["EstimateIngredientRead"];
+export type ClassShare = components["schemas"]["ClassShare"];
 export type IngredientRunInput = components["schemas"]["IngredientRunInput"];
 export type RunIngredient = components["schemas"]["RunIngredientRead"];
 export type RecipeYields = components["schemas"]["RecipeYields"];
@@ -116,6 +117,10 @@ export type CostBreakdownResponse =
 /** What the production sheet records: a run already made, or one planned. */
 export type ProductionMode = "made" | "planned";
 
+/** What the form asks the preview: the run, plus what it really used. */
+export type ProductionPreviewInput =
+  components["schemas"]["ProductionPreviewRequest"];
+
 /** The preview plus need / have / short per ingredient and the cost per unit. */
 export type ProductionPreviewResponse =
   components["schemas"]["ProductionPreviewResponse"];
@@ -133,6 +138,8 @@ export type NeedsScope = components["schemas"]["NeedsScope"];
 export type OrderMissingResult = components["schemas"]["OrderMissingRead"];
 export type PlanIntermediatesResult =
   components["schemas"]["PlanIntermediatesRead"];
+export type ComingDemandPage =
+  components["schemas"]["PaginatedResponse_ComingDemandRead_"];
 
 // ---------------------------------------------------------------------------
 // Recipes
@@ -185,7 +192,7 @@ export type ShortageEntry = components["schemas"]["ShortageItemRead"];
 /**
  * Router state the recipe catalog accepts: an entry point elsewhere in the
  * app (item edit modal) sends a product that has no formula yet, and the
- * catalog opens the create sheet already pointed at it.
+ * new recipe page opens with it already chosen.
  */
 export interface RecipeCatalogLocationState {
   createRecipeFor?: ProductOption;

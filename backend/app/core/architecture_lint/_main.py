@@ -127,6 +127,7 @@ from ._quality_checks_transaction_ownership import (
     _collect_transaction_sites,
 )
 from ._quality_checks_twins import collect_twin_keys
+from ._quality_checks_xlsx import _check_async_workbook_builds
 from ._run_cache import shared_run
 from ._violations import (
     _check_api_layer_violations,
@@ -1196,6 +1197,11 @@ def _run_checks() -> int:
     # envelope, or says why it is not a collection.
     list_envelope_errors = _emit(_check_list_envelopes([API_ROOT, MODULES_ROOT]))
 
+    # 14f. Guardrail: a workbook is written off the event loop. Writing a
+    # sheet holds the interpreter for the whole file, so an async route that
+    # builds one stops every other request of the worker until it is ready.
+    xlsx_async_errors = _emit(_check_async_workbook_builds([API_ROOT, MODULES_ROOT]))
+
     # 14c. Guardrail: a module's secret must be bound to that module.
     secret_binding_errors = _emit(_check_module_secret_binding(MODULES_ROOT))
 
@@ -1331,6 +1337,7 @@ def _run_checks() -> int:
         request_scope_errors,
         raw_http_exception_errors,
         list_envelope_errors,
+        xlsx_async_errors,
         secret_binding_errors,
         services_escape_hatch_errors,
         contracts_snapshot_errors,

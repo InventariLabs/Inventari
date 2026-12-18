@@ -293,6 +293,11 @@ def install_dirty_probe(conn, present: set[str], seed_rows: dict[str, int]) -> N
     a system-data table whose row count or row-writing transaction differs from
     the snapshot's, any other table that holds a row. Must run before
     ``snapshot_ddl`` so the function is part of the baseline.
+
+    A table gone since then is passed over: a test that runs a module's
+    downgrade drops a table this worker may have been born with. The existence
+    check is an ``IF`` of its own because plpgsql plans a condition whole, so
+    one that names a missing table fails whatever else it asks.
     """
     global _may_skip_constraints
     _may_skip_constraints = bool(
@@ -303,16 +308,16 @@ def install_dirty_probe(conn, present: set[str], seed_rows: dict[str, int]) -> N
     checks = []
     for name in clearable_names(present):
         if name in seed_rows:
-            checks.append(
-                f'IF (SELECT count(*) FROM {name}) <> {seed_rows[name]} '
-                f'OR EXISTS (SELECT 1 FROM {name} WHERE xmin::text <> seed_xid) '
-                f"THEN r := r || '{name}'::text; END IF;"
+            changed = (
+                f'(SELECT count(*) FROM {name}) <> {seed_rows[name]} '
+                f'OR EXISTS (SELECT 1 FROM {name} WHERE xmin::text <> seed_xid)'
             )
         else:
-            checks.append(
-                f"IF EXISTS (SELECT 1 FROM {name}) THEN r := r || '{name}'::text; "
-                'END IF;'
-            )
+            changed = f'EXISTS (SELECT 1 FROM {name})'
+        checks.append(
+            f"IF to_regclass('{name}') IS NOT NULL THEN "
+            f"IF {changed} THEN r := r || '{name}'::text; END IF; END IF;"
+        )
     conn.execute(
         text(
             f'CREATE FUNCTION {_DIRTY_FUNCTION}(seed_xid text) RETURNS text[] '

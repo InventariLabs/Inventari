@@ -27,10 +27,11 @@ from fastapi import status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.money import quantise
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import CostBasis, StockValuationLayer
 from app.services.items._query_get import _layer_average_rates
-from app.services.valuation_service import ValuationService
+from app.services.valuation_service import COST_PLACES, ValuationService
 
 
 async def _template(db: AsyncSession, org_id: UUID) -> ProductTemplate:
@@ -82,7 +83,7 @@ async def _footer_rate(
             rates.c.product_template_id == template_id,
         )
     )
-    return None if rate is None else Decimal(str(rate)).quantize(Decimal('0.0001'))
+    return None if rate is None else quantise(Decimal(str(rate)), COST_PLACES)
 
 
 @pytest.mark.integration

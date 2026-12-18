@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import i18n from "@/i18n/config";
 import { CompleteRunDialog } from "./CompleteRunDialog";
 import { useCompleteRun } from "@/modules/maker/hooks/useCompleteRun";
 import { productionOrder } from "@/test/factories/maker";
@@ -84,8 +85,12 @@ function openDialog(rule: ConsumptionRule) {
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByText("open"));
+  // What came out is always asked: the plan is never taken in its place.
+  fireEvent.change(screen.getByTestId("maker-complete-actual-qty-input"), {
+    target: { value: "10" },
+  });
   return within(screen.getByRole("alertdialog")).getByRole("button", {
-    name: "Complete run",
+    name: "Finish batch",
   }) as HTMLButtonElement;
 }
 
@@ -103,7 +108,7 @@ describe("closing a draft with what each ingredient really used", () => {
     const complete = openDialog("WARN");
 
     expect(field("tomatoes").value).toBe("5");
-    expect(field("salt").value).toBe("0.1");
+    expect(field("salt").value).toBe("100");
     await act(async () => {
       fireEvent.click(complete);
     });
@@ -127,6 +132,11 @@ describe("closing a draft with what each ingredient really used", () => {
     expect(warning.textContent).not.toContain("Salt");
     expect(complete.disabled).toBe(true);
 
+    // Outside the fields' scroll layer, so never out of view while the
+    // button beside it is disabled.
+    expect(
+      screen.getByTestId("maker-used-confirm").closest(".overflow-y-auto"),
+    ).toBeNull();
     fireEvent.click(screen.getByTestId("maker-used-confirm"));
     expect(complete.disabled).toBe(false);
     await act(async () => {
@@ -151,10 +161,41 @@ describe("closing a draft with what each ingredient really used", () => {
     expect(complete.disabled).toBe(true);
   });
 
+  it("writes and reads the decimal comma of a Polish reader", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <MemoryRouter>
+          <Harness order={orderWith("ALLOW")} />
+        </MemoryRouter>,
+      );
+      fireEvent.click(screen.getByText("open"));
+      const output = screen.getByTestId("maker-complete-actual-qty-input");
+      fireEvent.change(output, { target: { value: "1,3" } });
+      fireEvent.change(field("tomatoes"), { target: { value: "5,5" } });
+
+      expect(output).toHaveValue("1,3");
+      expect(field("tomatoes").value).toBe("5,5");
+      await act(async () => {
+        const buttons = within(screen.getByRole("alertdialog")).getAllByRole(
+          "button",
+        );
+        fireEvent.click(buttons[buttons.length - 1]);
+      });
+
+      expect(mocks.complete.mock.calls[0][0].data).toMatchObject({
+        actual_qty: "1.3",
+        used: [{ template_id: "tomatoes", qty: "5.5000" }],
+      });
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
+  });
+
   it("takes a difference without asking when the BOM allows it", async () => {
     const complete = openDialog("ALLOW");
 
-    fireEvent.change(field("salt"), { target: { value: "0.2" } });
+    fireEvent.change(field("salt"), { target: { value: "200" } });
 
     expect(screen.queryByTestId("maker-used-warning")).toBeNull();
     expect(complete.disabled).toBe(false);
@@ -171,7 +212,7 @@ describe("closing a draft with what each ingredient really used", () => {
 
     const section = screen.getByTestId("maker-used-ingredients");
     expect(screen.queryByTestId("maker-used-tomatoes")).toBeNull();
-    expect(section.textContent).toContain("Tomatoes: 5 kg");
+    expect(section.textContent).toContain("Tomatoes: 5\u00a0kg");
   });
 
   it("holds the button while a field is empty", () => {

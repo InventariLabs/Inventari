@@ -23,6 +23,7 @@ from app.models.item_history import ItemHistory
 from app.models.organization import Organization
 from app.models.stock_move import StockMove
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.mcp_server.tests.conftest import KEY_PERMISSIONS, issue_key
 from app.modules.warehouse.models import Document, DocumentLine
@@ -91,6 +92,9 @@ class TestCreateItem:
         assert record.organization_id == mcp_org.id
         assert record.name == 'MCP Basil'
         assert Decimal(str(record.quantity)) == Decimal('4')
+        # No unit named: the record takes the piece default the product
+        # screen shows for a product the catalogue says nothing about.
+        assert payload['uom_symbol'] == 'pcs'
 
         moves = db_session.scalars(
             select(StockMove).where(
@@ -112,16 +116,21 @@ class TestCreateItem:
         assert changes['reason'] == 'mcp_create'
         assert changes['mcp_request_id']
 
-        call = next(
+        create_rows = [
             row
             for row in _audit_rows(db_session, mcp_org, record.id)
-            if (row.meta_data or {}).get('tool') == 'create_item'
-        )
+            if row.action == 'CREATE'
+        ]
+        assert len(create_rows) == 1, 'one create leaves one journal row'
+        call = create_rows[0]
         assert call.reason == 'mcp_create'
+        assert call.snapshot is not None
+        assert call.snapshot['storage_location_name'] == shelf.name
         meta = _meta(call)
         assert meta['actor'] == {
             'type': 'api_key',
             'key_prefix': mcp_write_key[:15],
+            'key_name': 'MCP test key',
         }
         assert meta['mcp_request_id'] == changes['mcp_request_id']
 
@@ -166,6 +175,78 @@ class TestCreateItem:
         record = _record(db_session, UUID(created['id']))
         assert record.template is not None
         assert record.template.barcode == code
+
+    def test_a_weighed_product_is_created_and_read_back_in_grams(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        """The unit named by the agent is the one the record and the card keep.
+
+        The symbol resolves through the same catalogue the product screen
+        offers, so a weighed product is created in grams and every later
+        correction and cost counts the number in that unit.
+        """
+        grams = db_session.scalar(select(Uom).where(Uom.symbol == 'g'))
+        assert grams is not None, 'the system unit "g" is seeded'
+
+        created = _structured(
+            mcp_tool(
+                mcp_write_key,
+                'create_item',
+                {
+                    'name': 'Linen dye indigo, 20 g bag',
+                    'quantity': 20,
+                    'unit': 'g',
+                    'location_id': str(shelf.id),
+                },
+            )
+        )
+        assert created['uom_symbol'] == 'g'
+        assert Decimal(str(created['quantity'])) == Decimal('20')
+
+        read_back = _structured(
+            mcp_tool(mcp_write_key, 'get_item', {'item_id': created['id']})
+        )
+        assert read_back['item']['uom_symbol'] == 'g'
+        assert Decimal(str(read_back['item']['quantity'])) == Decimal('20')
+
+        db_session.expire_all()
+        record = _record(db_session, UUID(created['id']))
+        assert record.uom_id == grams.id
+        assert record.template is not None
+        assert record.template.uom_id == grams.id
+
+    def test_an_unknown_unit_is_refused_by_name_and_writes_nothing(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        """A symbol the catalogue does not hold is a named refusal, not a record in pieces."""
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {
+                'name': 'MCP Unknown Unit',
+                'quantity': 20,
+                'unit': 'furlong',
+                'location_id': str(shelf.id),
+            },
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('UNIT_NOT_FOUND: ')
+        assert 'furlong' in refusal
+        assert (
+            db_session.scalars(
+                select(Item).where(Item.name == 'MCP Unknown Unit')
+            ).first()
+            is None
+        )
 
     def test_needs_items_write(
         self,
@@ -248,6 +329,41 @@ class TestCreateItem:
             is None
         )
 
+    def test_an_unknown_location_is_refused_by_name(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_write_key: str,
+    ) -> None:
+        """An id that names no location answered "Error executing tool"."""
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {'name': 'MCP Lost', 'location_id': str(uuid4())},
+        )
+
+        assert _refusal(result).startswith('LOCATION_NOT_FOUND: ')
+        assert (
+            db_session.scalars(select(Item).where(Item.name == 'MCP Lost')).first()
+            is None
+        )
+
+    def test_a_decimal_comma_is_told_to_use_a_point(
+        self,
+        mcp_tool,
+        mcp_write_key: str,
+        shelf: StorageLocation,
+    ) -> None:
+        result = mcp_tool(
+            mcp_write_key,
+            'create_item',
+            {'name': 'MCP Comma', 'quantity': '12,5', 'location_id': str(shelf.id)},
+        )
+
+        refusal = _refusal(result)
+        assert refusal.startswith('ARGUMENT_INVALID: ')
+        assert 'decimal point' in refusal
+
 
 class TestCorrectStock:
     def test_one_adjustment_movement_named_by_the_calls_uuid(
@@ -296,15 +412,57 @@ class TestCorrectStock:
         call = next(
             row
             for row in _audit_rows(db_session, mcp_org, item.id)
-            if (row.meta_data or {}).get('tool') == 'correct_stock'
+            if row.action == 'QUANTITY_CHANGE'
         )
         assert call.reason == 'mcp_correction'
         meta = _meta(call)
         assert meta['actor'] == {
             'type': 'api_key',
             'key_prefix': mcp_write_key[:15],
+            'key_name': 'MCP test key',
         }
         assert meta['mcp_request_id'] == str(reference)
+
+    def test_a_correction_with_more_decimals_than_the_unit_keeps_reads_one_stored_quantity(
+        self,
+        mcp_tool,
+        db_session: Session,
+        mcp_org: Organization,
+        mcp_write_key: str,
+        item: Item,
+    ) -> None:
+        """One journal row, showing the number the record stores.
+
+        A quantity keeps three decimals. A correction sent with more is
+        stored rounded, and the journal reads that same number once — not
+        the argument beside the stored value on a second row.
+        """
+        result = mcp_tool(
+            mcp_write_key,
+            'correct_stock',
+            {
+                'item_id': str(item.id),
+                'quantity': '412.1234567',
+                'reason': 'Exact weight after the count',
+            },
+        )
+
+        payload = _structured(result)
+        db_session.expire_all()
+        stored = Decimal(str(_record(db_session, item.id).quantity))
+        assert stored == Decimal('412.123')
+        assert Decimal(str(payload['quantity'])) == stored
+
+        rows = [
+            row
+            for row in _audit_rows(db_session, mcp_org, item.id)
+            if row.action == 'QUANTITY_CHANGE'
+        ]
+        assert len(rows) == 1, 'one correction leaves one quantity row'
+        snapshot = rows[0].snapshot
+        assert snapshot is not None
+        assert Decimal(snapshot['before']['quantity']) == Decimal('5')
+        assert Decimal(snapshot['after']['quantity']) == stored
 
     def test_the_register_copy_is_absent_while_warehouse_is_off(
         self,
@@ -363,6 +521,22 @@ class TestCorrectStock:
         assert lines[0].item_id == item.id
         assert Decimal(str(lines[0].quantity)) == Decimal('-1')
         assert lines[0].notes == 'Counted four'
+
+        # The register copy's journal row is read by people: the call's
+        # machine key (``mcp:<uuid>``) stays on the document, where the page
+        # names it in words, and out of the row the reader sees.
+        entries = db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.organization_id == mcp_org.id,
+                AuditLog.target_type == 'document',
+                AuditLog.target_id == document.id,
+            )
+        ).all()
+        assert len(entries) == 1
+        snapshot = entries[0].snapshot or {}
+        assert 'external_reference' not in snapshot
+        assert 'mcp:' not in str(snapshot)
+        assert str(payload['reference']) not in str(snapshot)
 
     def test_the_movement_names_the_register_document_as_its_reference(
         self,
@@ -584,7 +758,7 @@ class TestCorrectStock:
         call = next(
             row
             for row in _audit_rows(db_session, mcp_org, item.id)
-            if (row.meta_data or {}).get('tool') == 'correct_stock'
+            if row.action == 'QUANTITY_CHANGE' and row.reason == 'mcp_correction'
         )
         assert call.snapshot is not None
         assert Decimal(call.snapshot['before']['quantity']) == Decimal('7')

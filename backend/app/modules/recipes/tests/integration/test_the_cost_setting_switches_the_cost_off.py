@@ -94,4 +94,4 @@ def test_the_price_typed_on_an_ingredient_survives_saving_and_editing(
         headers=auth_headers,
     )
     assert edited.status_code == 200, edited.text
-    assert edited.json()['ingredients'][0]['price'] == '4.00'
+    assert edited.json()['ingredients'][0]['price'] == '4.0000'

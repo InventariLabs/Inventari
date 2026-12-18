@@ -332,6 +332,13 @@ describe("suggestMapping for another tool's export", () => {
     });
   });
 
+  it.each(["Uwagi", "Notizen", "Observaciones"])(
+    "reads a column headed %s as the description",
+    (header) => {
+      expect(suggested(["Name", header]).description).toBe(header);
+    },
+  );
+
   it("reads Homebox's export", () => {
     expect(
       suggested([
@@ -356,5 +363,26 @@ describe("suggestMapping for another tool's export", () => {
       serial_number: "HB.serial_number",
       purchase_price: "HB.purchase_price",
     });
+  });
+
+  it("still reads a sheet that names the expiry date the earlier way", () => {
+    const mapping = suggestMapping(
+      ["Nazwa produktu", "Ilość", "Data ważności"],
+      [],
+      { name: "Nazwa produktu", quantity: "Ilość", expiry_date: "Ważne do" },
+    );
+    expect(mapping.expiry_date).toBe("Data ważności");
+  });
+});
+
+describe("suggestMapping for a purchase price headed in the reader's words", () => {
+  it.each([
+    "Cena zakupu",
+    "Einkaufspreis",
+    "Prix d'achat",
+    "Precio de compra",
+    "Preço de compra",
+  ])("maps %s to the price", (header) => {
+    expect(suggestMapping(["Name", header]).purchase_price).toBe(header);
   });
 });

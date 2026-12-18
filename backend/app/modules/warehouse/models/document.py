@@ -24,7 +24,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.module_sdk import CoreModelBase
+from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase
 from app.core.utils import safe_get_loaded_attr
 
 
@@ -299,6 +299,14 @@ class Document(CoreModelBase):
         default=lambda: datetime.now(UTC),
         onupdate=lambda: datetime.now(UTC),
     )
+    #: How many times the row was written, raised by the ORM with every
+    #: UPDATE and checked in its WHERE clause (``version_id_col``), the way
+    #: ``Item.version`` is: a save over a document somebody changed since it
+    #: was read matches nothing and is refused. The API sends it as the
+    #: document's ETag.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text('1')
+    )
     confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -308,6 +316,8 @@ class Document(CoreModelBase):
     cancelled_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+
+    __mapper_args__ = {'version_id_col': version}
 
     creator = relationship('User', foreign_keys=[created_by], lazy='selectin')
     confirmer = relationship('User', foreign_keys=[confirmed_by], lazy='selectin')
@@ -415,7 +425,11 @@ class DocumentLine(CoreModelBase):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     discrepancy_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
     discrepancy_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    unit_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    #: The rate of one line unit — the same width a record's price and a cost
+    #: layer keep, so a price typed per gram passes into the layer unchanged.
+    unit_price: Mapped[Decimal | None] = mapped_column(
+        Numeric(PRICE_MAX_DIGITS, PRICE_SCALE), nullable=True
+    )
     tax_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     line_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     line_tax: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)

@@ -9,7 +9,6 @@ the session — is ``_wms_scan_ops.execute_scan_async``, shared by both.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
@@ -18,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ServiceRejectionError
 
 from ._picking_helpers import _get_active_session_async
+from ._types import ScanAnswer
 from ._wms_direction import PICKING
 from ._wms_line_utils import _line_matches_scan, document_lines_by_id_async
 from ._wms_scan_ops import execute_scan_async, scan_response
@@ -37,7 +37,7 @@ async def scan_pick_async(
     barcode: str | None = None,
     quantity: Decimal = Decimal('1'),
     lot_name: str | None = None,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     """Pick *quantity* off the line the scan matches.
 
     A scan reports one physical handling, so it moves the quantity the
@@ -97,7 +97,7 @@ async def refuse_short_pick_unconfirmed_async(
     org_id: UUID,
     line_id: UUID,
     quantity: Decimal,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The scan's shelf refusal for a quantity keyed in by hand.
 
     The short-pick button records a quantity without a scan, so it answers to
@@ -127,7 +127,7 @@ async def _pick_by_barcode_async(
     org_id: UUID,
     quantity: Decimal,
     lot_name: str | None,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     from app.core.public_api import core_api
 
     template = await core_api.product_templates.lookup_by_barcode_async(

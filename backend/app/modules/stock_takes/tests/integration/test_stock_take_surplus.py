@@ -108,14 +108,14 @@ class TestSurplusItem:
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
-    def test_post_items_requires_counted_quantity(
+    def test_post_items_without_a_count_joins_the_list(
         self,
         client: TestClient,
         auth_headers: dict[str, str],
         test_stock_take: Any,
         test_item: Any,
     ) -> None:
-        """POST must reject payload without counted_quantity."""
+        """A find joins the count before it is counted: no number is not zero."""
         response = client.post(
             f'/api/v1/stock-takes/{test_stock_take.id}/items',
             headers=auth_headers,
@@ -124,7 +124,10 @@ class TestSurplusItem:
             },
         )
 
-        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        data = response.json()
+        assert data['counted_quantity'] is None
+        assert Decimal(str(data['system_quantity'])) == test_item.quantity
 
     def test_post_items_rejects_duplicate(
         self,

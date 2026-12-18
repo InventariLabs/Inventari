@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { LineItemRow } from "./LineItemRow";
 import type { LineItem, LineItemProduct, LineItemsEditorLabels } from "./types";
@@ -15,7 +16,7 @@ const makeLabels = (): LineItemsEditorLabels => ({
   emptyHint: "Search for existing items",
   item: "Item",
   quantity: "Quantity",
-  unit: "Unit",
+  unitColumn: "Unit",
   unitPrice: "Unit Price",
   lineValue: "Net Value",
   taxRate: "VAT %",
@@ -121,6 +122,34 @@ describe("LineItemRow — collapsed", () => {
     );
   });
 
+  it("keeps the ad-hoc badge off a free-text line with no name yet", () => {
+    // An empty row is not a line typed in by hand: the badge belongs to an
+    // actual free-text name, not to the blank row a new editor opens with.
+    const props = makeProps();
+    render(
+      <LineItemRow
+        {...props}
+        line={makeLine({ name: "", sku: undefined, barcode: undefined })}
+      />,
+    );
+    expect(
+      screen.queryByTestId("line-item-adhoc-badge-0"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the ad-hoc badge off a line whose name is only whitespace", () => {
+    const props = makeProps();
+    render(
+      <LineItemRow
+        {...props}
+        line={makeLine({ name: "   ", sku: undefined, barcode: undefined })}
+      />,
+    );
+    expect(
+      screen.queryByTestId("line-item-adhoc-badge-0"),
+    ).not.toBeInTheDocument();
+  });
+
   it("does NOT render the ad-hoc badge when a product is linked", () => {
     const props = makeProps();
     render(
@@ -193,6 +222,28 @@ describe("LineItemRow — collapsed", () => {
       />,
     );
     expect(screen.getAllByText(/Unit Price/i)[0]).toBeInTheDocument();
+  });
+
+  it("takes a price with the decimal comma a line editor's reader types", async () => {
+    await withLanguage("pl", async () => {
+      const props = makeProps();
+      render(
+        <LineItemRow
+          {...props}
+          features={{ valueFields: true }}
+          line={makeLine({ uom_id: null, unit_price: "0.125" })}
+        />,
+      );
+
+      const price = screen.getAllByLabelText("Unit Price")[0];
+      expect(price).toHaveValue("0,125");
+
+      fireEvent.change(price, { target: { value: "0,01998" } });
+
+      expect(props.onUpdate).toHaveBeenCalledWith({
+        unit_price: "0.01998",
+      });
+    });
   });
 
   it("calls onRemove from the delete button", async () => {
@@ -599,5 +650,27 @@ describe("LineItemRow — a line that opens with a typed name", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add Widget" }));
 
     expect(onCreate).toHaveBeenCalledWith("k1", "Widget");
+  });
+});
+
+describe("LineItemRow — unit choices", () => {
+  it.each([
+    ["a picked product", { product_template_id: "tpl-1" }, "uom-pcs"],
+    ["a line typed by hand", {}, null],
+  ])("holds %s to the right units", (_case, linked, convertibleTo) => {
+    const renderUomSelect = vi.fn(() => null);
+    render(
+      <LineItemRow
+        {...makeProps()}
+        renderUomSelect={renderUomSelect}
+        line={makeLine(linked)}
+      />,
+    );
+
+    expect(renderUomSelect).toHaveBeenCalledWith(
+      "uom-pcs",
+      expect.any(Function),
+      convertibleTo,
+    );
   });
 });

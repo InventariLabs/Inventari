@@ -18,7 +18,8 @@ vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => "PLN",
 }));
 
-vi.mock("@/modules/shared/hooks/useUoms", () => ({
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
   useFlatUoms: () => ({ data: [] }),
   useUoms: () => ({ data: [], isLoading: false }),
   isCountedUom: () => false,
@@ -36,6 +37,10 @@ vi.mock("@/modules/recipes/hooks/useIngredientStockUnits", () => ({
     isError: stockUnitsRead.failed,
     refetch: stockUnitsRead.refetch,
   }),
+}));
+
+vi.mock("@/modules/recipes/hooks/useUnitConversions", () => ({
+  useUnitConversions: () => ({ data: [] }),
 }));
 
 vi.mock("@/modules/recipes/hooks/useMealPlans", () => ({
@@ -99,6 +104,7 @@ const draft = (overrides: Partial<IngredientDraft> = {}): IngredientDraft => ({
   sort_order: 0,
   calories_kcal_per_100g: "",
   price: "",
+  price_uom_id: null,
   allergens: [],
   ...overrides,
 });
@@ -136,16 +142,14 @@ describe("RecipeIngredientsSection — simple by default, advanced on demand", (
     fireEvent.click(screen.getByRole("button", { name: /more options/i }));
     expect(screen.getByText(/optional/i)).toBeInTheDocument();
     expect(screen.getByText(/kcal\/100g/i)).toBeInTheDocument();
-    // No unit chosen yet, so there is no "per" to name — the row says
-    // "Price" until one is picked.
-    expect(screen.getByText("Price")).toBeInTheDocument();
+    expect(screen.getByLabelText("Price")).toBeInTheDocument();
     expect(screen.getByText(/always at home/i)).toBeInTheDocument();
   });
 
-  it("shows price per unit when a unit symbol is set", () => {
-    renderSection([draft({ uom_symbol: "kg" })]);
+  it("reads a stored price per the line's unit when it names none of its own", () => {
+    renderSection([draft({ uom_symbol: "kg", price: "4" })]);
     fireEvent.click(screen.getByRole("button", { name: /more options/i }));
-    expect(screen.getByText(/price per kg/i)).toBeInTheDocument();
+    expect(screen.getByText("PLN 4.00 / kg")).toBeInTheDocument();
   });
 });
 

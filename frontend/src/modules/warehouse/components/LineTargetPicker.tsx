@@ -7,6 +7,7 @@ import {
   locationOption,
   useAtPartnerName,
   useLocationPicker,
+  useNewLocationSheet,
   type LocationOption,
 } from "@/module-sdk";
 import type { LineChoiceMark } from "@/modules/warehouse/locationChoices";
@@ -88,6 +89,7 @@ export function ShelfSelect({
   onChange,
   wrapperClassName,
   placeholder,
+  except,
 }: {
   value: string | null;
   /** The shelf this line's plan sends its goods to, so it can sit at the
@@ -100,10 +102,15 @@ export function ShelfSelect({
    *  phone's card names its shelf itself, and the plan's jargon is no
    *  choice for the person holding the box. */
   placeholder?: string;
+  /** Places this pick leaves out of the offer. */
+  except?: ReadonlyArray<string>;
 }) {
-  const { t } = useTranslation("warehouse");
+  const { t } = useTranslation(["warehouse", "locations"]);
   const [typed, setTyped] = useState("");
   const picker = useLocationPicker({ purpose: "stock" }, value);
+  const { startCreate, sheet: createSheet } = useNewLocationSheet((storage) =>
+    onChange(storage.id),
+  );
   const atPartner = useAtPartnerName();
   const planned = useLocationsById(
     plannedId && plannedId !== value ? [plannedId] : [],
@@ -141,7 +148,7 @@ export function ShelfSelect({
   const rows = [
     ...lead,
     ...offered.filter((option) => !leadIds.has(option.id)),
-  ];
+  ].filter((option) => !except?.includes(option.id));
 
   return (
     <>
@@ -162,10 +169,14 @@ export function ShelfSelect({
         clearable={placeholder === undefined}
         clearLabel={followPlan}
         wrapperClassName={wrapperClassName}
+        onCreateNew={startCreate}
+        createLabel={startCreate ? t("locations:addNew.title") : undefined}
+        alwaysOfferCreate={Boolean(startCreate)}
       />
       {picker.error && (
         <InlineQueryError error={picker.error} onRetry={picker.retry} />
       )}
+      {createSheet}
     </>
   );
 }

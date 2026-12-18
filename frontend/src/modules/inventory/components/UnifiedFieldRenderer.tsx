@@ -7,6 +7,8 @@ import {
   isPackageCategory,
   useUoms,
 } from "@/modules/shared/hooks/useUoms";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { defaultPriceUnit } from "@/modules/shared/lib/priceRate";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { Input } from "@/components/ui/Input";
 import { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
@@ -86,6 +88,7 @@ export default function UnifiedFieldRenderer({
   const { t } = useTranslation(["items", "common", "categories"]);
   const tDyn = makeTDynamic(t);
   const { data: uomCategories } = useUoms();
+  const organizationCurrency = useOrganizationCurrency();
 
   // Type-safe accessors for known formData fields
   const fdUomId = formData.uom_id as string | undefined;
@@ -96,12 +99,28 @@ export default function UnifiedFieldRenderer({
   // everything downstream treats it as one: a valuation layer is opened at
   // this unit cost, AVCO comes off those layers, and a production cost is
   // rate × quantity. Ten kilos of wax at 45 became 450 per candle.
-  const priceUnit = uomCategories
-    ?.flatMap((category) => category.uoms ?? [])
-    .find((uom) => uom.id === fdUomId);
+  const priceUnit =
+    defaultPriceUnit(uomCategories, fdUomId) ??
+    uomCategories
+      ?.flatMap((category) => category.uoms ?? [])
+      .find((uom) => uom.id === fdUomId);
   const unitCategoryName = getUomCategoryName(uomCategories, fdUomId);
   const fdQuantity = formData.quantity as string | undefined;
   const fdMetadata = formData.metadata as Record<string, unknown> | undefined;
+
+  // The currency a stored price was written in, when it is not the one the
+  // organization uses now. The price input stays in the organization's
+  // currency: a number typed there replaces the stored one, and the save
+  // moves the record to the current currency with it.
+  const formerPriceCurrency =
+    organizationCurrency &&
+    typeof formData.currency === "string" &&
+    formData.currency !== "" &&
+    formData.currency !== organizationCurrency &&
+    formData.purchase_price != null &&
+    formData.purchase_price !== ""
+      ? formData.currency
+      : null;
 
   // Each field's label needs an id to point at. Field keys are unique within
   // one set of definitions, but the same renderer appears several times on a
@@ -143,7 +162,7 @@ export default function UnifiedFieldRenderer({
       onChange(field.key, val, isMetadata);
     };
 
-    const commonClasses = `w-full px-4 py-2.5 bg-surface-card border rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-sm font-medium text-on ${
+    const commonClasses = `w-full px-3 py-2 bg-surface-card border rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-sm font-medium text-on ${
       errors[field.key] ? "border-red-300 bg-red-50" : "border-border"
     }`;
 
@@ -299,6 +318,9 @@ export default function UnifiedFieldRenderer({
         quantity={fdQuantity}
         uomId={fdUomId}
         uomCategories={uomCategories}
+        // A price kept in a former currency wears no symbol: the hint under
+        // it names both.
+        currency={formerPriceCurrency ? null : organizationCurrency}
         error={errors[field.key]}
         onChange={handleChange}
       />
@@ -371,7 +393,7 @@ export default function UnifiedFieldRenderer({
                   a picker that says nothing leaves them guessing which. */}
               {templateUnit && (
                 <p
-                  className="text-xs text-on-muted ml-1"
+                  className="text-xs text-on-muted"
                   data-testid="items-template-unit-hint"
                 >
                   {t("items:form.templateUnitHint", {
@@ -382,7 +404,7 @@ export default function UnifiedFieldRenderer({
               )}
               {unitLocked && <UnitLockedHint />}
               {errors.quantity && (
-                <p className="text-xs text-red-600 font-medium ml-1">
+                <p className="text-xs text-red-600 font-medium">
                   {errors.quantity}
                 </p>
               )}
@@ -411,15 +433,24 @@ export default function UnifiedFieldRenderer({
             {renderField(field, fieldId(field))}
 
             {field.key === "purchase_price" && priceUnit && (
-              <p className="text-xs text-on-muted ml-1">
+              <p className="text-xs text-on-muted">
                 {t("items:fields.purchasePriceUnitHint", {
                   unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
                 })}
               </p>
             )}
 
+            {field.key === "purchase_price" && formerPriceCurrency && (
+              <p className="text-xs text-on-warning">
+                {t("items:fields.purchasePriceCurrencyHint", {
+                  stored: formerPriceCurrency,
+                  current: organizationCurrency ?? formerPriceCurrency,
+                })}
+              </p>
+            )}
+
             {errors[field.key] && !controlSaysItsError(field) && (
-              <p className="text-xs text-red-600 font-medium ml-1">
+              <p className="text-xs text-red-600 font-medium">
                 {errors[field.key]}
               </p>
             )}

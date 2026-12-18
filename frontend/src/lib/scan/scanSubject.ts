@@ -11,7 +11,12 @@ import type { LabelScanView } from "@/types";
  * and answer "not found" to the other four.
  */
 export type ScanSubjectKind =
-  "product" | "blankLabel" | "archived" | "storage" | "document";
+  | "product"
+  | "blankLabel"
+  | "archived"
+  | "storage"
+  | "archivedLocation"
+  | "document";
 
 export interface ScanSubject {
   kind: ScanSubjectKind;
@@ -37,7 +42,9 @@ export function documentScanTarget(result: LabelScanView): string | null {
   if (result.action !== "open_document" || !result.document) return null;
   const { id, type } = result.document;
   if (result.document_mode === "continue")
-    return `/warehouse/documents/${id}#edit`;
+    return type === "CORRECTION"
+      ? `/warehouse/documents/${id}`
+      : `/warehouse/documents/${id}#edit`;
   if (result.document_mode === "execute") {
     if (type === "IN" || type === "INTERNAL_IN")
       return `/warehouse/documents/${id}#receive`;
@@ -55,7 +62,9 @@ export function scanSubjectKind(result: LabelScanView): ScanSubjectKind {
     case "set_storage_context":
       return "storage";
     case "show_archived_info":
-      return "archived";
+      // A place is still a place when it is archived — named by what it was,
+      // not mistaken for a retired product whose code happened to be read.
+      return result.location ? "archivedLocation" : "archived";
     case "show_quick_add":
       return result.stock_summary?.template ? "product" : "blankLabel";
     default:
@@ -84,6 +93,7 @@ export function scanSubject(
         target: documentScanTarget(result) ?? `/warehouse`,
       };
     case "storage":
+    case "archivedLocation":
       return {
         kind,
         name: result.location?.name ?? result.label_code,

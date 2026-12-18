@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 import qrcode
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.core.scan_links import scan_url
 from app.modules.printing.services import label_print_service as lps
@@ -361,6 +361,26 @@ class TestALabelForThePrintersRaster:
 
         assert img.size == (354, 128)
         assert img.info['dpi'] == pytest.approx((180, 180), abs=0.5)
+
+    @pytest.mark.parametrize(
+        ('width_mm', 'expected_px'),
+        [(20.0, (142, 128)), (50.0, (354, 128))],
+        ids=['20x18', '50x18'],
+    )
+    def test_both_tape_presets_print_at_their_size_on_24_mm_tape(
+        self, width_mm: float, expected_px: tuple[int, int]
+    ) -> None:
+        raster = raster_for(width_mm, 18.0, dpi=180, max_height_px=128)
+        img = Image.open(
+            io.BytesIO(
+                generate_label_png(
+                    _make_label(), width_mm, 18.0, dpi=180, max_height_px=128
+                )
+            )
+        )
+
+        assert raster.scale == pytest.approx(1.0)
+        assert img.size == expected_px
 
     def test_a_label_taller_than_the_head_is_scaled_down_whole(self) -> None:
         """A 24 mm label on 24 mm tape: the head prints 18 of them."""
@@ -1237,3 +1257,26 @@ class TestBesideACaptionTheSquareTakesTheHeight:
                 held = self._render('Kiełbasa w słoiku')
 
         assert grown == held
+
+
+@pytest.mark.parametrize(
+    'name,kept',
+    [
+        ('Lampka nocna biała 10 W', '10 W'),
+        ('Przedłużacz ogrodowy 230 V', '230 V'),
+        ('Mąka pszenna typ 500 1 kg', '1 kg'),
+        ('Płyn do płukania tkanin 1,5 l', '1,5 l'),
+    ],
+)
+def test_a_figure_and_its_unit_stay_on_one_line(name: str, kept: str) -> None:
+    """A break never parts a figure from the unit after it, at any width."""
+    draw = ImageDraw.Draw(Image.new('L', (10, 10)))
+    font = lps._font(40)
+    narrowest = lps._text_width(draw, max(name.split(), key=len), font)
+    widest = lps._text_width(draw, name, font)
+
+    for width in range(narrowest, widest + 1, 5):
+        lines = lps._wrapped_lines(draw, name, font, width)
+
+        assert any(kept in line for line in lines), (width, lines)
+        assert ' '.join(lines) == name

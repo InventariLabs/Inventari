@@ -25,6 +25,11 @@ interface POStatusTimelineProps {
    * there never was one.
    */
   approval?: POApprovalTrace | null;
+  /**
+   * When the goods finished arriving. The order keeps no such date of its
+   * own: the posting of its last receipt is what completes it.
+   */
+  completedAt?: string | null;
   formatDate: (dateStr: string | null) => string;
 }
 
@@ -57,6 +62,7 @@ function approvalDate(approval: POApprovalTrace): string | null {
 function buildSteps(
   po: PurchaseOrder,
   approval: POApprovalTrace | null | undefined,
+  completedAt: string | null,
 ): Omit<StatusTimelineStep, "label">[] {
   // A request the order raised — including one already decided. `CANCELLED`
   // is a withdrawn request: the order never passed through that rung.
@@ -93,7 +99,9 @@ function buildSteps(
           : null
         : status === "CONFIRMED"
           ? (po.confirmed_at ?? null)
-          : null;
+          : po.status === "COMPLETED"
+            ? completedAt
+            : null;
 
   return ordered.map((status, index) => ({
     key: status,
@@ -110,6 +118,7 @@ function buildSteps(
 export function POStatusTimeline({
   po,
   approval,
+  completedAt = null,
   formatDate,
 }: POStatusTimelineProps) {
   const { t } = useTranslation("purchase_orders");
@@ -117,7 +126,7 @@ export function POStatusTimeline({
   return (
     <StatusTimeline
       title={t("detail.statusProgress")}
-      steps={buildSteps(po, approval).map((step) => ({
+      steps={buildSteps(po, approval, completedAt).map((step) => ({
         ...step,
         label: t(`status.${step.key}`),
       }))}

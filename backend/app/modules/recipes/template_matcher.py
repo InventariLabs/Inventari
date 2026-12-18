@@ -19,6 +19,7 @@ from app.core.public_api.llm import extract_json
 
 from ._llm_client import call_llm_async
 from ._name_matching import match_key
+from ._types import UsageContext
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -124,7 +125,7 @@ async def match_templates(
     db: AsyncSession,
     org_id: UUID,
     group_names: list[str],
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
 ) -> list[TemplateMatchResult]:
     """Match *group_names* to ProductTemplate IDs using a single LLM call.
 

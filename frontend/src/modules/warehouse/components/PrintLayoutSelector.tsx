@@ -9,6 +9,7 @@ import {
 } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { useDocumentTemplates } from "@/modules/shared/hooks/useDocumentTemplates";
 import type { DocumentTemplate } from "@/modules/shared/lib/templates";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { usePageSavePart } from "@/module-sdk";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 
@@ -47,6 +48,8 @@ export function PrintLayoutSelector() {
   } = useDocumentTemplates("warehouse");
   const updateMutation = useUpdateDocumentProfile();
   const { data: organization } = useOrganization();
+  // The issuer block is edited in Settings by an administrator only.
+  const isAdmin = useHasPermission("admin:access");
 
   const stored =
     profile?.default_template_id ?? profile?.print_template ?? "auto";
@@ -115,13 +118,19 @@ export function PrintLayoutSelector() {
             no tax id, and nothing on the way to "Download PDF" said so. */}
         {issuerIsEmpty(organization) && (
           <p role="status" className="text-xs text-on-warning">
-            {t("profile.issuerEmpty")}{" "}
-            <Link
-              to="/settings"
-              className="font-semibold text-on-primary hover:underline"
-            >
-              {t("profile.issuerEmptyLink")}
-            </Link>
+            {isAdmin ? (
+              <>
+                {t("profile.issuerEmpty")}{" "}
+                <Link
+                  to="/settings"
+                  className="font-semibold text-on-primary hover:underline"
+                >
+                  {t("profile.issuerEmptyLink")}
+                </Link>
+              </>
+            ) : (
+              t("profile.issuerEmptyAskAdmin")
+            )}
           </p>
         )}
       </div>

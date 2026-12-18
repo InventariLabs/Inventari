@@ -62,6 +62,34 @@ describe("ProductionPreviewSheet", () => {
     expect(screen.queryByText(/7e92e269/)).not.toBeInTheDocument();
   });
 
+  // One ingredient on its own line and inside a sub-recipe is listed twice;
+  // rows sharing a key are left behind on screen when the list changes.
+  it("lists an ingredient the run takes twice as two rows of their own", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const [entry] = breakdown.entries;
+
+    renderSheet({
+      breakdown: { ...breakdown, entries: [entry, { ...entry }] },
+    });
+
+    expect(screen.getAllByText("E2E-Result-Fruit")).toHaveLength(2);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it("says which ingredient is priced from the last purchase", () => {
+    renderSheet({
+      breakdown: {
+        ...breakdown,
+        entries: [{ ...breakdown.entries[0], cost_source: "last_purchase" }],
+      },
+    });
+
+    expect(
+      screen.getByText("price from the last purchase"),
+    ).toBeInTheDocument();
+  });
+
   it("prices the amounts instead of printing what the API sent", () => {
     // "10.00" is a string from the wire: an American point, no currency, and
     // the same figure written "10,00 zł" on the tab next door.
@@ -138,7 +166,7 @@ describe("ProductionPreviewSheet", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/no BOM/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
     expect(screen.queryByText(/no ingredients/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("missing-recipe-create-link"));
@@ -238,12 +266,14 @@ describe("ProductionPreviewSheet", () => {
     // reader through its own sr-only copy.
     expect(
       screen.getAllByText(
-        "1 ingredient has no rate, so it is missing from this figure.",
+        "1 ingredient has no price, so it is missing from this figure.",
       ).length,
     ).toBe(1);
     // The old line pasted the count after a sentence ending in a colon and a
     // zero — "These contribute 0 to cost: 1".
     expect(screen.queryByText(/contribute 0 to cost/)).toBeNull();
+    // The count says how many are missing; the name says which to price.
+    expect(screen.getByText("No price yet: Honey")).toBeInTheDocument();
   });
 
   it("falls back to the truncated UUID when the template was deleted", () => {

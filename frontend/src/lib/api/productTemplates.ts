@@ -56,6 +56,19 @@ export const productTemplatesApi = {
     return data;
   },
 
+  /** Change a product that has no records yet; only the fields given are
+   *  written, and a weight or volume given as null is cleared. */
+  update: async (
+    templateId: string,
+    changes: components["schemas"]["ProductTemplateDefinitionUpdate"],
+  ): Promise<ProductTemplate> => {
+    const { data } = await api.patch<ProductTemplate>(
+      `/items/product-templates/${templateId}`,
+      changes,
+    );
+    return data;
+  },
+
   /** A fresh internal EAN-13 for a product without a manufacturer's code.
    *  Nothing is assigned: the form puts it in the field and the save
    *  writes it. */
@@ -80,11 +93,7 @@ export const productTemplatesApi = {
    *  record the reader happened to open. */
   getStock: async (
     templateId: string,
-  ): Promise<{
-    product_template_id: string;
-    total_quantity: string;
-    uom_symbol: string | null;
-  }> => {
+  ): Promise<components["schemas"]["ProductTemplateStockResponse"]> => {
     const { data } = await api.get(
       `/items/product-templates/${templateId}/stock`,
     );

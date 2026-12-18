@@ -14,11 +14,11 @@ import {
   Loader2,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useConfirm } from "@/hooks/useConfirm";
+import { useConfirmDialog } from "@/hooks/useConfirm";
 import {
   useEquipmentAttachments,
   useUploadAttachment,
@@ -105,30 +105,24 @@ export function AssetAttachmentsSection({
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const { confirm, confirmDialogProps } = useConfirm();
+  const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
 
-  const handleDelete = async (attachment: EquipmentAttachment) => {
-    // Confirm before deleting an attachment (file is gone
-    // from object storage once the row is removed).
-    const ok = await confirm({
+  const handleDelete = (attachment: EquipmentAttachment) => {
+    // Confirm before deleting an attachment (file is gone from object storage
+    // once the row is removed). The dialog waits: a refused delete keeps the
+    // file listed and the reason inside the question.
+    void showConfirm({
       title: t("attachments.confirmDeleteTitle"),
       message: t("attachments.confirmDeleteMessage", {
         name: attachment.original_name,
       }),
       variant: "danger",
-      confirmLabel: t("common:actions.delete"),
+      confirmText: t("common:actions.delete"),
+      onConfirm: async () => {
+        await deleteMutation.mutateAsync(attachment.id);
+        toast.success(t("attachments.deleted", "File deleted"));
+      },
     });
-    if (!ok) {
-      return;
-    }
-    try {
-      await deleteMutation.mutateAsync(attachment.id);
-      toast.success(t("attachments.deleted", "File deleted"));
-    } catch (error) {
-      toast.error(
-        extractApiError(error, t("attachments.delete_error", "Delete failed")),
-      );
-    }
   };
 
   return (
@@ -230,7 +224,10 @@ export function AssetAttachmentsSection({
                       aria-label={t("attachments.openFile", {
                         name: att.original_name,
                       })}
-                      className="p-1.5 hover:bg-surface rounded"
+                      className={buttonVariants({
+                        variant: "ghost",
+                        size: "iconSm",
+                      })}
                     >
                       {isImageContentType(att.content_type) ? (
                         <Camera size={14} className="text-on-muted" />
@@ -260,7 +257,17 @@ export function AssetAttachmentsSection({
           </div>
         )}
       </CardContent>
-      <ConfirmDialog {...confirmDialogProps} />
+      <ConfirmDialog
+        open={dialogState.isOpen}
+        title={dialogState.title}
+        message={dialogState.message}
+        confirmLabel={dialogState.confirmText}
+        cancelLabel={dialogState.cancelText}
+        variant={dialogState.variant}
+        onConfirm={dialogState.onConfirm}
+        errorFallback={t("attachments.delete_error", "Delete failed")}
+        onCancel={closeDialog}
+      />
     </Card>
   );
 }

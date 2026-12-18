@@ -115,6 +115,17 @@ describe("StockLotPage", () => {
     expect(screen.getByText("Recalled")).toBeInTheDocument();
   });
 
+  it("names the product on the page, linked to its stock", () => {
+    renderPage();
+
+    // The product is only the shell's subtitle, and the phone layout drops
+    // subtitles: a batch opened from a scan or a link would name nothing.
+    expect(screen.getByRole("link", { name: "Rye flour" })).toHaveAttribute(
+      "href",
+      "/inventory/stock?template=p1",
+    );
+  });
+
   it("says why it is recalled, next to the fact that it is", () => {
     renderPage();
 
@@ -268,9 +279,10 @@ describe("StockLotPage — the decision", () => {
 
   it("carries the status actions the list row has", async () => {
     const user = userEvent.setup();
+    // On the card beside the state it changes, not alone in the header, where
+    // on a phone the "⋯" floated on a line of its own.
     const actions = renderWithHeader();
-    expect(actions).toBeTruthy();
-    renderWithProviders(<>{actions}</>);
+    expect(actions).toBeUndefined();
 
     await user.click(
       screen.getByRole("button", { name: /Actions for batch L-2026-04/ }),
@@ -285,8 +297,7 @@ describe("StockLotPage — the decision", () => {
 
   it("asks why before releasing, and sends the answer from the card", async () => {
     const user = userEvent.setup();
-    const actions = renderWithHeader();
-    renderWithProviders(<>{actions}</>);
+    renderWithHeader();
 
     await user.click(
       screen.getByRole("button", { name: /Actions for batch L-2026-04/ }),

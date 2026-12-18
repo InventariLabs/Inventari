@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "Ce navigateur ne donne pas de caméra à la page. Essayez un autre navigateur ou un autre appareil.",
   "errorCameraManualHint": "Vous pouvez aussi saisir le code à la main ci-dessous.",
   "searchForCode": "Rechercher ce code",
+  "chooseProduct": "Choisir le produit",
   "retry": "Réessayer",
   "manualInputLabel": "Ou saisir le code manuellement",
   "typeCode": "Saisir un code",
@@ -49,7 +50,8 @@
   "aiSuggestion": "L'IA suggère",
   "flashlightNotSupported": "Lampe torche non prise en charge",
   "historyHelp": "Correspond à vos produits précédents",
-  "manualInputHint": "Un code-barres de l'emballage, ou un code d'étiquette comme STM-0001.",
+  "manualInputHint": "Un code-barres de l'emballage, ou un code d'étiquette comme STM‑0001.",
+  "manualInputEmpty": "Saisissez d'abord un code, puis appuyez sur « Scanner ».",
   "result": {
     "labelReady": "Étiquette prête à être attribuée",
     "previously": "Précédemment : {{product}}",
@@ -58,12 +60,14 @@
     "notInStock": "Pas en stock : {{product}}",
     "foundInHistory": "Trouvé dans l'historique : {{product}}",
     "archivedReadOnly": "{{product}} est archivé. Vous pouvez le consulter, mais seule une personne pouvant modifier les produits peut le rétablir",
+    "archivedLocation": "Cet emplacement est archivé : {{name}}",
     "document": "Document : {{number}}"
   },
   "elsewhere": {
     "product": "C'est un produit : {{name}}",
     "blankLabel": "C'est une étiquette vierge : {{name}}",
     "archived": "C'est un enregistrement archivé : {{name}}",
+    "archivedLocation": "C'est un emplacement archivé : {{name}}",
     "storage": "C'est un emplacement : {{name}}",
     "document": "C'est le document {{name}}",
     "description": "Cet écran traite un autre type de code.",

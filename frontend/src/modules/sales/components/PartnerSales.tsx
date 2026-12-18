@@ -1,0 +1,154 @@
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
+import {
+  Button,
+  Card,
+  QueryResult,
+  buttonVariants,
+  formatQuantityLocale,
+  useCanWrite,
+  type SlotDataMap,
+} from "@/module-sdk";
+
+import { GoodsAtPartner } from "./GoodsAtPartner";
+import { OrderStateBadge } from "./OrderStateBadge";
+import { StandingOrders } from "./StandingOrders";
+import { usePartnerSales, useTerms } from "../hooks/useSales";
+import { useMoney } from "../lib/money";
+import { TermsForm } from "./TermsForm";
+import { useState } from "react";
+
+/** A partner's sales: terms, orders, the month's sales and what is owed, with two ways to order. */
+export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const { partner } = data;
+  const canWrite = useCanWrite("sales");
+  const sales = usePartnerSales(partner.id);
+  const terms = useTerms(partner.id);
+  const [editing, setEditing] = useState(false);
+  const termsDays = terms.data?.payment_terms_days;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <GoodsAtPartner key={partner.id} partnerId={partner.id} />
+      <QueryResult query={sales}>
+        {(summary) => (
+          <>
+            <Card className="flex flex-wrap items-center gap-4 p-4">
+              <Figure
+                label={t("partner.monthSales")}
+                value={money(summary.month_sales, null)}
+              />
+              <Figure
+                label={t("partner.owed")}
+                value={money(summary.owed_now, null)}
+              />
+              {canWrite ? (
+                <span className="ml-auto flex flex-wrap gap-2">
+                  {summary.last_order_id ? (
+                    <Link
+                      to={`/sales/orders/new?partner_id=${partner.id}&as_last_time=1`}
+                      className={buttonVariants({ variant: "outline" })}
+                    >
+                      {t("partner.asLastTime")}
+                    </Link>
+                  ) : null}
+                  <Link
+                    to={`/sales/orders/new?partner_id=${partner.id}`}
+                    className={buttonVariants({ variant: "primary" })}
+                  >
+                    {t("partner.newOrder")}
+                  </Link>
+                </span>
+              ) : null}
+            </Card>
+            <Card className="p-0">
+              <h2 className="m-0 px-4 pt-4 text-base font-semibold">
+                {t("partner.orders")}
+              </h2>
+              {summary.orders.length === 0 ? (
+                <p className="m-0 px-4 py-3 text-sm text-on-muted">
+                  {t("partner.noOrders")}
+                </p>
+              ) : (
+                <ul className="m-0 mt-2 list-none p-0">
+                  {summary.orders.map((order) => (
+                    <li key={order.id} className="border-t border-border">
+                      <Link
+                        to={`/sales/orders/${order.id}`}
+                        className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm no-underline"
+                      >
+                        <span className="font-semibold">{order.number}</span>
+                        <OrderStateBadge
+                          state={order.shipping_state}
+                          late={order.late}
+                        />
+                        <span className="ml-auto tabular-nums">
+                          {money(order.total_gross, order.currency)}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          </>
+        )}
+      </QueryResult>
+      <Card className="flex flex-col gap-2 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">{t("partner.terms")}</h2>
+          {canWrite ? (
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              {t("common.edit")}
+            </Button>
+          ) : null}
+        </div>
+        <p className="m-0 text-sm text-on-secondary">
+          {termsDays != null
+            ? t("detail.termsDays", { count: termsDays })
+            : t("partner.noTerms")}
+        </p>
+        {terms.data?.delivery_address ? (
+          <p className="m-0 whitespace-pre-line text-sm text-on-secondary">
+            {terms.data.delivery_address}
+          </p>
+        ) : null}
+        {terms.data?.min_shelf_life_percent ? (
+          <p className="m-0 text-sm text-on-secondary">
+            {t("partner.shelfLifeShown", {
+              percent: formatQuantityLocale(
+                terms.data.min_shelf_life_percent,
+                1,
+              ),
+            })}
+          </p>
+        ) : null}
+        {terms.data?.standing_as_offer ? (
+          <p className="m-0 text-sm text-on-secondary">
+            {t("partner.standingAsOffer")}
+          </p>
+        ) : null}
+      </Card>
+      <StandingOrders partnerId={partner.id} canWrite={canWrite} />
+      {editing ? (
+        <TermsForm
+          partnerId={partner.id}
+          terms={terms.data ?? null}
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function Figure({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className="text-sm text-on-muted">{label}</span>
+      <span className="text-lg font-semibold tabular-nums">{value}</span>
+    </div>
+  );
+}

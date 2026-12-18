@@ -9,12 +9,13 @@ consumption).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,12 +26,14 @@ from app.core.contracts import (
     LotStatusEventDTO,
     StockLotDetailDTO,
 )
+from app.models.item import Item
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import LotStatus, StockLot, effective_status_expression
 from app.models.stock_quants_from_records import stock_quants_from_records
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
+from app.services.analytics._common import org_today_async
 from app.services.audit_service import log_action_async
 
 
@@ -92,10 +95,80 @@ async def list_lots_async(
     organization_id: UUID,
     product_template_id: UUID | None = None,
 ) -> list[StockLot]:
+    """Every batch of the organization, or of one product; the whole list.
+
+    A caller that knows which batch it needs asks for that one instead —
+    ``get_lot_async`` or ``get_lot_by_name_async`` — and one that knows
+    several ids asks ``get_lots_by_ids_async``; this read grows with the
+    product's batch history and a hot path pays it per line.
+    """
     stmt = select(StockLot).where(StockLot.organization_id == organization_id)
     if product_template_id:
         stmt = stmt.where(StockLot.product_template_id == product_template_id)
     result = await db.execute(stmt)
+    return list(result.scalars().all())
+
+
+async def get_lot_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_id: UUID,
+) -> StockLot | None:
+    """One batch by its id, or None when this organization has no such batch."""
+    return cast(
+        StockLot | None,
+        await db.scalar(
+            select(StockLot).where(
+                StockLot.id == lot_id,
+                StockLot.organization_id == organization_id,
+            )
+        ),
+    )
+
+
+async def get_lot_by_name_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_id: UUID,
+    name: str,
+) -> StockLot | None:
+    """One batch of a product by the name its label carries.
+
+    The name is the one the (organization, product, name) key holds, so the
+    read is that index's one row rather than the product's batch history. A
+    name that differs only in case is no name it answers: the key does not
+    fold case either.
+    """
+    return cast(
+        StockLot | None,
+        await db.scalar(
+            select(StockLot).where(
+                StockLot.organization_id == organization_id,
+                StockLot.product_template_id == product_template_id,
+                StockLot.name == name,
+            )
+        ),
+    )
+
+
+async def get_lots_by_ids_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_ids: Sequence[UUID],
+) -> list[StockLot]:
+    """The batches those ids name, read in one statement.
+
+    An id of another organization's answers nothing, as if it did not exist;
+    a caller with no ids reads nothing.
+    """
+    if not lot_ids:
+        return []
+    result = await db.execute(
+        select(StockLot).where(
+            StockLot.organization_id == organization_id,
+            StockLot.id.in_(lot_ids),
+        )
+    )
     return list(result.scalars().all())
 
 
@@ -210,6 +283,60 @@ async def release_lot_async(
     return lot
 
 
+async def set_lot_expiry_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    lot_id: UUID,
+    expiry_date: date,
+    *,
+    rejected_expiry_date: date | None = None,
+    document_number: str | None = None,
+    user_id: UUID | None = None,
+) -> StockLot | None:
+    """Set the date a batch expires on, and move its records with it.
+
+    A record of the batch carries a copy of the date, which the expiry lists
+    read, so the ones holding the old date are restated here; a record with a
+    date of its own (an opened package) keeps it. The choice is journalled
+    even when the date stays: a delivery claimed otherwise and was overruled.
+    """
+    lot = await _locked_lot_async(db, organization_id, lot_id)
+    if lot is None:
+        return None
+    previous = lot.expiry_date
+    if previous != expiry_date:
+        lot.expiry_date = expiry_date
+        await db.execute(
+            update(Item)
+            .where(
+                Item.organization_id == organization_id,
+                Item.lot_id == lot_id,
+                Item.expiry_date.is_not_distinct_from(previous),
+            )
+            .values(expiry_date=expiry_date)
+            .execution_options(synchronize_session='fetch')
+        )
+    await log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.STOCK_LOT,
+        target_id=lot.id,
+        snapshot={
+            'lot_name': lot.name,
+            'previous_expiry_date': previous and previous.isoformat(),
+            'expiry_date': expiry_date.isoformat(),
+            'rejected_expiry_date': rejected_expiry_date
+            and rejected_expiry_date.isoformat(),
+            'document_number': document_number,
+        },
+        reason='lot_expiry_chosen',
+    )
+    await db.flush()
+    return lot
+
+
 async def get_lot_detail_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -284,7 +411,7 @@ async def get_lot_detail_async(
     ]
 
     detail = StockLotDetailDTO.model_validate(lot)
-    detail.status = lot.effective_status
+    detail.status = lot.effective_status_at(await org_today_async(db, organization_id))
     detail.product_name = product_name
     detail.uom_symbol = uom_symbol
     detail.locations = locations
@@ -369,6 +496,7 @@ async def list_lot_rows_async(
     ``locations`` is left empty here: a page of two hundred batches would
     need two hundred breakdowns, and the batch's own screen already has it.
     """
+    today = await org_today_async(db, organization_id)
     conditions = [StockLot.organization_id == organization_id]
     if product_template_id is not None:
         conditions.append(StockLot.product_template_id == product_template_id)
@@ -376,7 +504,7 @@ async def list_lot_rows_async(
         # The date, not just the column: a status the page can show but not
         # narrow to is how "Expired" stayed an empty tab over a shelf of
         # month-old batches.
-        conditions.append(effective_status_expression() == status)
+        conditions.append(effective_status_expression(today) == status)
 
     total = (
         await db.scalar(select(func.count()).select_from(StockLot).where(*conditions))
@@ -412,7 +540,7 @@ async def list_lot_rows_async(
     rows: list[StockLotDetailDTO] = []
     for lot, product_name, uom_symbol, quantity in (await db.execute(stmt)).all():
         detail = StockLotDetailDTO.model_validate(lot)
-        detail.status = lot.effective_status
+        detail.status = lot.effective_status_at(today)
         detail.product_name = product_name
         detail.uom_symbol = uom_symbol
         detail.on_hand = quantity or Decimal('0')

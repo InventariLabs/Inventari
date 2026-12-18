@@ -9,6 +9,7 @@ import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryResult } from "@/components/ui/QueryResult";
 import Pagination from "@/components/ui/Pagination";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useFilteredList } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { usePartners, usePartner } from "@/modules/partners/hooks/usePartners";
@@ -20,14 +21,70 @@ import PartnerImportModal from "@/modules/partners/components/PartnerImportModal
 import { PartnerDetailSheet } from "@/modules/partners/components/PartnerDetailSheet";
 
 type Filter = "all" | "active" | "inactive";
+const FILTERS: Filter[] = ["active", "inactive", "all"];
+
+const PAGE_LIMIT = 25;
+
+/**
+ * The list came back empty. It is always narrowed by a tab and often by a
+ * search, so only a count of every partner says whether there is none at all
+ * or none that match. The API lists active partners unless told otherwise, so
+ * that count is the active and the inactive ones, asked for separately.
+ */
+function EmptyPartnerList({
+  canWrite,
+  onCreate,
+}: {
+  canWrite: boolean;
+  onCreate: () => void;
+}) {
+  const { t } = useTranslation("partners");
+  const activeCount = usePartners({ is_active: true, limit: 1 });
+  const inactiveCount = usePartners({ is_active: false, limit: 1 });
+  return (
+    <QueryResult query={activeCount}>
+      {(active) => (
+        <QueryResult query={inactiveCount}>
+          {(inactive) =>
+            active.total + inactive.total === 0 ? (
+              <EmptyState
+                icon={Building2}
+                title={t("noPartners")}
+                description={t("noPartnersDesc")}
+                primaryAction={
+                  canWrite ? (
+                    <EmptyStateAction
+                      variant="outline"
+                      leftIcon={Plus}
+                      label={t("newPartner")}
+                      onClick={onCreate}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={Building2}
+                title={t("noMatches")}
+                description={t("noMatchesDesc")}
+              />
+            )
+          }
+        </QueryResult>
+      )}
+    </QueryResult>
+  );
+}
 
 export default function PartnersPage() {
   const { t } = useTranslation("partners");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("partners");
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<Filter>("active");
-  const [page, setPage] = useState(1);
+  const list = useFilteredList(
+    { status: { default: "active" } },
+    { searchDebounceMs: 400, limit: PAGE_LIMIT },
+  );
+  const filter = FILTERS.find((f) => f === list.values.status) ?? "active";
   const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
@@ -45,21 +102,15 @@ export default function PartnersPage() {
     setEditingPartner(linkedPartner);
   }, [editId, linkedPartner]);
 
-  const PAGE_LIMIT = 25;
   const isActive = filter === "all" ? undefined : filter === "active";
 
   const partnersQuery = usePartners({
-    search: search || undefined,
+    search: list.search || undefined,
     is_active: isActive,
-    limit: PAGE_LIMIT,
-    offset: (page - 1) * PAGE_LIMIT,
+    limit: list.limit,
+    offset: list.skip,
   });
   const { data } = partnersQuery;
-
-  // Reset to the first page whenever search or filter changes.
-  useEffect(() => {
-    setPage(1);
-  }, [search, filter]);
 
   const { toggleActive: handleToggleActive, confirmDialogProps } =
     usePartnerToggleActive();
@@ -93,15 +144,15 @@ export default function PartnersPage() {
       <ReadOnlyNotice module="partners" />
       <ListControlBar
         search={{
-          value: search,
-          onChange: setSearch,
+          value: list.searchInput,
+          onChange: list.setSearchInput,
           placeholder: t("searchPlaceholder"),
         }}
         resultCount={data?.total}
         primaryTabs={{
           value: filter,
-          onChange: (v) => setFilter(v as Filter),
-          options: (["active", "inactive", "all"] as Filter[]).map((f) => ({
+          onChange: (v) => list.setFilter("status", v),
+          options: FILTERS.map((f) => ({
             value: f,
             label: t(`filter${f.charAt(0).toUpperCase() + f.slice(1)}`),
           })),
@@ -114,20 +165,9 @@ export default function PartnersPage() {
           const list = data?.items ?? [];
           if (list.length === 0) {
             return (
-              <EmptyState
-                icon={Building2}
-                title={t("noPartners")}
-                description={t("noPartnersDesc")}
-                primaryAction={
-                  canWrite ? (
-                    <EmptyStateAction
-                      variant="outline"
-                      leftIcon={Plus}
-                      label={t("newPartner")}
-                      onClick={() => setShowCreateModal(true)}
-                    />
-                  ) : undefined
-                }
+              <EmptyPartnerList
+                canWrite={canWrite}
+                onCreate={() => setShowCreateModal(true)}
               />
             );
           }
@@ -143,13 +183,13 @@ export default function PartnersPage() {
         }}
       </QueryResult>
 
-      {partners.length > 0 && data && data.total > PAGE_LIMIT && (
+      {partners.length > 0 && data && data.total > list.limit && (
         <Pagination
-          skip={(page - 1) * PAGE_LIMIT}
-          limit={PAGE_LIMIT}
+          skip={list.skip}
+          limit={list.limit}
           total={data.total}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
+          onPrev={list.onPrev}
+          onNext={list.onNext}
         />
       )}
 

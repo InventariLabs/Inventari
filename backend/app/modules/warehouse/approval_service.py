@@ -1,19 +1,20 @@
 """The document profile's own approval rule — the *what* of WHEN approval is needed.
 
 This answers what the *profile* asks for: a listed type, or a value over the
-threshold. The *who* belongs to the workflow, and the approvals module's
-document gate holds the one rule confirmation and completion both ask: a
-workflow on its own demands approval only while the profile names nothing —
-configuring who approves is itself the statement that documents are approved
-before they move — while a configured threshold or type list is the filter
-that workflow then carries out. It reads this half through
+threshold — a value priced in another currency than the limit is held, since
+nothing converts between them. The *who* belongs to the workflow, and the
+approvals module's document gate holds the one rule confirmation and
+completion both ask: a workflow on its own demands approval only while the
+profile names nothing — configuring who approves is itself the statement that
+documents are approved before they move — while a configured threshold or type
+list is the filter that workflow then carries out. It reads this half through
 ``warehouse_api.document_sign_off_async``.
 """
 
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +24,9 @@ from app.core.public_api import core_api
 
 from . import document_types as dt
 from .models import Document, DocumentLine
+
+if TYPE_CHECKING:
+    from .models import DocumentProfile
 
 
 class ApprovalError(ValueError):
@@ -88,7 +92,7 @@ async def weighed_value_async(db: AsyncSession, doc: Document) -> Decimal | None
     return quantise(total)
 
 
-def required_types(profile: Any) -> list[str]:
+def required_types(profile: DocumentProfile) -> list[str]:
     """The profile's "always require approval for" list, however it is stored.
 
     A JSON list in the column, but a comma-joined string was written by an
@@ -102,7 +106,7 @@ def required_types(profile: Any) -> list[str]:
     return list(types)
 
 
-def profile_names_what_needs_approval(profile: Any) -> bool:
+def profile_names_what_needs_approval(profile: DocumentProfile) -> bool:
     """Whether the profile itself names what needs signing off.
 
     A threshold — zero counts, it is still a limit — or a non-empty type
@@ -116,10 +120,11 @@ def profile_names_what_needs_approval(profile: Any) -> bool:
 
 def is_approval_required(
     doc: Document,
-    profile: Any,
+    profile: DocumentProfile,
     *,
     value: Decimal | None,
     status: str | None = None,
+    threshold_currency: str | None = None,
 ) -> bool:
     """Whether the profile asks for an approval of this document.
 
@@ -127,7 +132,11 @@ def is_approval_required(
     ``status`` weighs the document at a status other than the one it holds
     now. Its only caller, ``document_sign_off``, is asked about both halves of
     the rule at the same status, so the profile half has to be askable about
-    the document a step ahead of the state it is in.
+    the document a step ahead of the state it is in. ``threshold_currency`` is
+    the money the limit is written in (``resolve_document_currency``): a
+    document in another currency is held rather than compared, because a
+    number in one currency says nothing about a limit in another and nothing
+    here converts them.
     """
     weighed_status = doc.status if status is None else status
     if weighed_status not in {'CONFIRMED', 'PENDING_APPROVAL'}:
@@ -138,6 +147,16 @@ def is_approval_required(
 
     threshold = profile.approval_threshold
     if threshold is not None:
+        # The limit is denominated in one currency and there is no exchange
+        # rate: a 200 EUR receipt would pass a 500 PLN limit on the bare
+        # numbers and the approver would sign off an amount nobody compared.
+        # The purchase-order gate holds every order in another currency for
+        # the same reason. A document that carries no currency is read in the
+        # limit's own — the currency its prices were written in is the only
+        # one such a row can mean.
+        document_currency = doc.currency or threshold_currency
+        if threshold_currency is not None and document_currency != threshold_currency:
+            return True
         # An unpriced document cannot be shown to be under the limit, and a
         # limit that lets through whatever it cannot measure is not a limit.
         # The way out is either way round: price the document, or have it
@@ -155,19 +174,29 @@ SignOff = Literal['required', 'not_required', 'unspecified']
 
 def document_sign_off(
     doc: Document,
-    profile: Any,
+    profile: DocumentProfile,
     *,
     value: Decimal | None,
     status: str | None = None,
+    threshold_currency: str | None = None,
 ) -> SignOff:
     """The profile's half of the approval rule, about one document.
 
     ``unspecified`` is the profile's silence, which the approvals module reads
     as "the workflow alone decides". Only a document being confirmed or
     executed is weighed at all: a draft needs nothing yet.
+    ``threshold_currency`` is the money the profile's limit is written in
+    (``resolve_document_currency``), so a document priced in another one is
+    held rather than compared.
     """
     weighed_status = doc.status if status is None else status
-    if is_approval_required(doc, profile, value=value, status=weighed_status):
+    if is_approval_required(
+        doc,
+        profile,
+        value=value,
+        status=weighed_status,
+        threshold_currency=threshold_currency,
+    ):
         return 'required'
     if weighed_status not in {'CONFIRMED', 'PENDING_APPROVAL'}:
         return 'not_required'

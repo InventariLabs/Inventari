@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import ProductTemplateCandidateDTO, ProductTemplateDTO
 from app.core.logging import get_logger
 from app.core.public_api._access import reads, writes
+from app.services._product_template_reads import category_names_by_ids_async
 
 logger = get_logger(__name__)
 
@@ -81,6 +82,17 @@ class CoreProductTemplatesAPI:
         from app.services._product_template_reads import names_and_units_by_ids_async
 
         return await names_and_units_by_ids_async(db, org_id, template_ids)
+
+    @reads
+    async def category_names_async(
+        self, db: AsyncSession, org_id: UUID, template_ids: Iterable[UUID]
+    ) -> dict[UUID, tuple[str, str | None]]:
+        """id -> (name, code) of the category most of a product's records are filed under.
+
+        A product has no category of its own: its records do. One that was
+        never filed is absent.
+        """
+        return await category_names_by_ids_async(db, org_id, template_ids)
 
     @reads
     async def exists_for_org_async(
@@ -169,7 +181,7 @@ class CoreProductTemplatesAPI:
 
         if uom_id is None:
             uom_id = await _default_piece_uom_id_async(db, org_id)
-        template, _created = await resolve_template_default_async(
+        template, _created, _changes = await resolve_template_default_async(
             db,
             {'name': name, 'brand': brand, 'barcode': barcode, 'uom_id': uom_id},
             org_id,

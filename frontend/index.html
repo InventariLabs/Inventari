@@ -8,6 +8,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <!-- The browser installs the app from this manifest alone. No service
+         worker registers, so nothing is cached and every open fetches the
+         current build. The Apple meta tags are what make a home-screen icon
+         open without Safari's interface; display: standalone in the manifest
+         does the same in Chrome and Edge. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Inventari" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#14b8a6" />
     <meta name="description" content="Inventari — you know what you have, and where. Self-hosted, modular inventory management." />

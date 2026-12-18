@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "lucide-react";
+import { Printer, RotateCcw } from "lucide-react";
 
 import {
   Button,
   Card,
+  Checkbox,
   ConfirmDialog,
   Input,
   LoadingSpinner,
@@ -20,13 +22,17 @@ import {
   SheetFooter,
   SheetHeader,
   buttonVariants,
+  downloadBlob,
+  extractApiError,
+  extractApiErrorRows,
   formatDateInZone,
-  formatQuantityLocale,
   isNotFoundError,
   formatDateTime,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
+  StaleRecordNotice,
 } from "@/module-sdk";
 
 import {
@@ -37,14 +43,13 @@ import {
 } from "../api/rentals";
 import { BookingStateBadge } from "../components/BookingStateBadge";
 import { DateTimeField } from "../components/DateTimeField";
-import { useBooking } from "../hooks/useRentals";
+import { useBooking, useCancelBooking } from "../hooks/useRentals";
 import { isoToWall, wallTimeToIso } from "../lib/datetime";
 import { queryKeys } from "../queryKeys";
 
 export default function BookingDetailPage() {
   const { t } = useTranslation("rentals");
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const qc = useQueryClient();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("rentals");
@@ -55,7 +60,7 @@ export default function BookingDetailPage() {
   }, [setHeader, t]);
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
-  if (booking.isError && !isNotFoundError(booking.error)) {
+  if (booking.isError && !isNotFoundError(booking.error) && !booking.data) {
     return (
       <QueryError
         error={booking.error}
@@ -77,13 +82,10 @@ export default function BookingDetailPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      <Link
-        to="/rentals"
-        className="inline-flex min-h-11 items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("title")}
-      </Link>
+      <StaleRecordNotice
+        error={booking.error}
+        onRetry={() => void booking.refetch()}
+      />
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
           <BookingHeader booking={data} canWrite={canWrite} />
@@ -93,7 +95,6 @@ export default function BookingDetailPage() {
               canWrite={canWrite}
               onDone={() => {
                 void qc.invalidateQueries({ queryKey: queryKeys.rentals.all });
-                navigate("/rentals");
               }}
             />
           ) : null}
@@ -118,47 +119,25 @@ function BookingHeader({
   const navigate = useNavigate();
   const [extendOpen, setExtendOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const cancel = useMutation({
-    mutationFn: () => rentalsApi.cancel(booking.id),
-    onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: queryKeys.rentals.all });
-      navigate("/rentals");
-    },
-  });
-  const summary = booking.lines
-    .map((line) =>
-      line.item_id
-        ? line.item_name
-        : t("form.modelWithCount", {
-            model: line.model ?? "",
-            quantity: formatQuantityLocale(line.quantity),
-          }),
-    )
-    .filter(Boolean)
-    .join(", ");
+  const cancel = useCancelBooking();
   return (
     <header className="flex flex-wrap items-center gap-3">
-      <div className="min-w-0 flex-1">
-        <h2 className="m-0 text-xl font-semibold">
-          {booking.borrower_name} · {summary}
+      {/* The basis makes the buttons wrap under the title on a narrow screen
+          instead of squeezing it to a word per line. */}
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="m-0 break-words text-xl font-semibold">
+          {booking.borrower_name}
         </h2>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <BookingStateBadge
             status={booking.status}
             isLate={booking.is_late}
-            lateDays={booking.late_days}
+            lateMinutes={booking.late_minutes}
           />
-          {booking.can_pickup ? (
-            <Link
-              to={`/rentals/bookings/${booking.id}/pickup`}
-              className={buttonVariants({ variant: "primary", size: "sm" })}
-            >
-              {t("detail.handOut")}
-            </Link>
-          ) : null}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <PrintButtons booking={booking} />
         {booking.can_extend ? (
           <Button
             type="button"
@@ -169,17 +148,43 @@ function BookingHeader({
             {t("detail.extend")}
           </Button>
         ) : null}
+        {booking.status === "RETURNED" || booking.status === "CANCELLED" ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!canWrite}
+            onClick={() => navigate(`/rentals/bookings/new?from=${booking.id}`)}
+          >
+            <RotateCcw className="mr-1.5 h-4 w-4" />
+            {t("detail.bookAgain")}
+          </Button>
+        ) : null}
         {booking.can_cancel ? (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             disabled={!canWrite}
             onClick={() => setConfirmCancel(true)}
           >
             {t("detail.cancel")}
           </Button>
         ) : null}
+        {booking.can_pickup && canWrite ? (
+          <Link
+            to={`/rentals/bookings/${booking.id}/pickup`}
+            className={buttonVariants({ variant: "primary" })}
+          >
+            {t("detail.handOut")}
+          </Link>
+        ) : null}
       </div>
+      {/* A reservation stops being one that can be handed out when its window
+          ends; without a word the missing button reads as a fault. */}
+      {booking.status === "RESERVED" && !booking.can_pickup ? (
+        <p className="m-0 basis-full rounded-lg bg-amber-50 p-3 text-sm text-on-warning">
+          {t("detail.windowPassed")}
+        </p>
+      ) : null}
       {extendOpen ? (
         <ExtendSheet
           booking={booking}
@@ -195,12 +200,72 @@ function BookingHeader({
         title={t("detail.cancelConfirmTitle")}
         message={t("detail.cancelConfirmMessage")}
         confirmLabel={t("detail.cancel")}
-        cancelLabel={t("form.cancel")}
+        cancelLabel={t("detail.keepBooking")}
         variant="warning"
-        onConfirm={() => cancel.mutate()}
+        onConfirm={() =>
+          cancel.mutateAsync(booking.id).then(() => navigate("/rentals"))
+        }
         onCancel={() => setConfirmCancel(false)}
       />
     </header>
+  );
+}
+
+function PrintButtons({ booking }: { booking: Booking }) {
+  const { t, i18n } = useTranslation("rentals");
+  const [error, setError] = useState(false);
+  const [printing, setPrinting] = useState<"pick" | "handover" | null>(null);
+  const lang = i18n.language;
+
+  async function print(kind: "pick" | "handover") {
+    setError(false);
+    setPrinting(kind);
+    try {
+      const blob =
+        kind === "pick"
+          ? await rentalsApi.pickList(booking.id, lang)
+          : await rentalsApi.handoverSheet(booking.id, lang);
+      downloadBlob(
+        blob,
+        `${kind === "pick" ? "pick-list" : "handover"}-${booking.id.slice(0, 8)}.pdf`,
+      );
+    } catch {
+      setError(true);
+    } finally {
+      setPrinting(null);
+    }
+  }
+
+  return (
+    <>
+      {booking.status === "RESERVED" ? (
+        <Button
+          type="button"
+          variant="outline"
+          isLoading={printing === "pick"}
+          onClick={() => void print("pick")}
+        >
+          <Printer className="mr-1.5 h-4 w-4" />
+          {t("detail.printPickList")}
+        </Button>
+      ) : null}
+      {booking.status === "PICKED_UP" || booking.status === "RETURNED" ? (
+        <Button
+          type="button"
+          variant="outline"
+          isLoading={printing === "handover"}
+          onClick={() => void print("handover")}
+        >
+          <Printer className="mr-1.5 h-4 w-4" />
+          {t("detail.printHandover")}
+        </Button>
+      ) : null}
+      {error ? (
+        <span role="alert" className="text-sm text-on-danger">
+          {t("detail.printFailed")}
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -224,17 +289,10 @@ function ExtendSheet({
       rentalsApi.extend(booking.id, wallTimeToIso(date, time, timezone)),
     onSuccess: () => void onDone(),
     onError: (failure: unknown) => {
-      const detail = (
-        failure as {
-          response?: {
-            data?: { detail?: { message?: string; conflicts?: unknown[] } };
-          };
-        }
-      )?.response?.data?.detail;
       setError(
-        detail?.conflicts?.length
+        extractApiErrorRows(failure, "conflicts")?.length
           ? t("detail.extendBlocked")
-          : (detail?.message ?? t("errors.generic")),
+          : extractApiError(failure, t("errors.generic")),
       );
     },
   });
@@ -252,7 +310,7 @@ function ExtendSheet({
             onTimeChange={setTime}
           />
           {error ? (
-            <p role="alert" className="m-0 text-sm text-red-700">
+            <p role="alert" className="m-0 text-sm text-on-danger">
               {error}
             </p>
           ) : null}
@@ -299,7 +357,8 @@ type ServiceConflict = {
   ends_at: string;
   item_id: string;
   item_name: string;
-  suggested_until: string;
+  /** Null for a unit returned damaged: its repair has no end to pull back. */
+  suggested_until: string | null;
   free_units: {
     item_id: string;
     name: string;
@@ -307,13 +366,46 @@ type ServiceConflict = {
   }[];
 };
 
+function conflictVars(conflict: ServiceConflict, timezone: string | undefined) {
+  return {
+    name: conflict.borrower_name,
+    from: formatDateInZone(conflict.starts_at, timezone),
+    to: formatDateInZone(conflict.ends_at, timezone),
+  };
+}
+
+const BLANK_RETURN: UnitReturn = {
+  condition: "GOOD",
+  note: "",
+  serviceReason: "",
+  serviceDate: "",
+  serviceTime: "",
+};
+
+/** The hour a service day ends at until the reader says otherwise. */
+const SERVICE_END_TIME = "16:00";
+
+function allSelected(units: UnitSchema[]): Record<string, boolean> {
+  return Object.fromEntries(units.map((unit) => [unit.id, true]));
+}
+
+function blankReturns(units: UnitSchema[]): Record<string, UnitReturn> {
+  return Object.fromEntries(units.map((unit) => [unit.id, BLANK_RETURN]));
+}
+
+/** Nothing typed or chosen for this unit beyond the form's own defaults. */
+function isBlankReturn(entry: UnitReturn | undefined): boolean {
+  if (!entry) return true;
+  return (
+    entry.condition === BLANK_RETURN.condition &&
+    !entry.note.trim() &&
+    !entry.serviceReason.trim() &&
+    !entry.serviceDate
+  );
+}
+
 function conflictsOf(error: unknown): ServiceConflict[] {
-  const detail = (
-    error as {
-      response?: { data?: { detail?: { conflicts?: ServiceConflict[] } } };
-    }
-  )?.response?.data?.detail;
-  return detail?.conflicts ?? [];
+  return (extractApiErrorRows(error, "conflicts") ?? []) as ServiceConflict[];
 }
 
 function ReturnForm({
@@ -327,32 +419,38 @@ function ReturnForm({
 }) {
   const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();
-  const units = useMemo(
+  const allUnits = useMemo(
     () => booking.lines.flatMap((line) => line.units ?? []),
     [booking.lines],
   );
-  const [state, setState] = useState<Record<string, UnitReturn>>(() => {
-    const initial: Record<string, UnitReturn> = {};
-    for (const unit of units) {
-      initial[unit.id] = {
-        condition: "GOOD",
-        note: "",
-        serviceReason: "",
-        serviceDate: "",
-        serviceTime: "16:00",
-      };
-    }
-    return initial;
-  });
+  const units = useMemo(
+    () => allUnits.filter((unit) => unit.is_out !== false),
+    [allUnits],
+  );
+  const goneUnits = useMemo(
+    () => allUnits.filter((unit) => unit.is_out === false),
+    [allUnits],
+  );
+  const [selected, setSelected] = useState(() => allSelected(units));
+  const [state, setState] = useState(() => blankReturns(units));
   const [conflicts, setConflicts] = useState<ServiceConflict[]>([]);
   const [moveTo, setMoveTo] = useState<Record<string, string>>({});
   const [moveChecked, setMoveChecked] = useState<Record<string, boolean>>({});
+  const [leaveLater, setLeaveLater] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = useMutation({
     mutationFn: (payload: ReturnRequest) =>
       rentalsApi.returnUnits(booking.id, payload),
-    onSuccess: () => onDone(),
+    onSuccess: () => {
+      // A partial return leaves the form on the page for the units still
+      // out; what was typed for the returned ones is saved, not pending.
+      setSelected(allSelected(units));
+      setState(blankReturns(units));
+      setConflicts([]);
+      setLeaveLater(false);
+      onDone();
+    },
     onError: (failure: unknown) => {
       const found = conflictsOf(failure);
       if (found.length) {
@@ -373,24 +471,27 @@ function ReturnForm({
         setError(null);
         return;
       }
-      setError(
-        (failure as { response?: { data?: { detail?: { message?: string } } } })
-          ?.response?.data?.detail?.message ?? t("errors.generic"),
-      );
+      setError(extractApiError(failure, t("errors.generic")));
     },
   });
+
+  // A unit can join the booking after the form was seeded — another scanner
+  // resolves it, or a refetch brings it in. It starts selected and blank,
+  // exactly as it would have if it had been there from the beginning.
+  const isSelected = (unit: UnitSchema) => selected[unit.id] ?? true;
+  const entryFor = (unit: UnitSchema) => state[unit.id] ?? BLANK_RETURN;
 
   function update(unitId: string, patch: Partial<UnitReturn>) {
     setState((current) => ({
       ...current,
-      [unitId]: { ...current[unitId], ...patch } as UnitReturn,
+      [unitId]: { ...(current[unitId] ?? BLANK_RETURN), ...patch },
     }));
   }
 
   function buildPayload(): ReturnRequest {
     const payload: ReturnRequest = {
-      units: units.map((unit) => {
-        const entry = state[unit.id] as UnitReturn;
+      units: units.filter(isSelected).map((unit) => {
+        const entry = entryFor(unit);
         return {
           unit_id: unit.id,
           condition: entry.condition,
@@ -415,27 +516,59 @@ function ReturnForm({
           from_item_id: conflict.item_id,
           to_item_id: moveTo[conflict.booking_id],
         })),
+      leave_later_bookings: leaveLater || undefined,
     };
     return payload;
   }
 
-  const ready = units.every((unit) => {
-    const entry = state[unit.id] as UnitReturn;
-    if (entry.condition !== "NEEDS_REPAIR") return true;
-    return Boolean(entry.serviceReason.trim() && entry.serviceDate);
-  });
+  const holdsWork = units.some(
+    (unit) => !isSelected(unit) || !isBlankReturn(entryFor(unit)),
+  );
+  useFormGuard(holdsWork, t("detail.guardName"));
+
+  const comingBack = units.filter(isSelected);
+  const ready =
+    comingBack.length > 0 &&
+    comingBack.every((unit) => {
+      const entry = entryFor(unit);
+      if (entry.condition !== "NEEDS_REPAIR") return true;
+      return Boolean(
+        entry.serviceReason.trim() && entry.serviceDate && entry.serviceTime,
+      );
+    });
+  const partly = comingBack.length < units.length;
+  const inRepair = conflicts.some(
+    (conflict) => conflict.suggested_until === null,
+  );
 
   return (
-    <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-      <h2 className="border-b border-zinc-200 px-4 py-3.5 text-base font-semibold">
+    <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
+      <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
         {t("detail.returnTitle")}
       </h2>
+      {goneUnits.length ? (
+        <div className="border-b border-border px-4 py-3 text-sm text-on-muted">
+          <span className="block font-semibold">
+            {t("detail.alreadyReturned")}
+          </span>
+          {goneUnits.map((unit) => (
+            <span key={unit.id} className="block">
+              {unit.item_name}
+              {unit.condition ? ` · ${t(CONDITION_KEYS[unit.condition])}` : ""}
+            </span>
+          ))}
+        </div>
+      ) : null}
       <div className="flex flex-col">
         {units.map((unit) => (
           <UnitReturnBlock
             key={unit.id}
             unit={unit}
-            value={state[unit.id] as UnitReturn}
+            value={entryFor(unit)}
+            selected={isSelected(unit)}
+            onSelected={(value) =>
+              setSelected((current) => ({ ...current, [unit.id]: value }))
+            }
             onChange={(patch) => update(unit.id, patch)}
           />
         ))}
@@ -445,21 +578,19 @@ function ReturnForm({
         <div
           key={`${conflict.booking_id}-${conflict.item_id}`}
           role="alert"
-          className="m-4 flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
+          className="m-4 flex flex-col gap-2 rounded-lg bg-amber-50 p-3 text-sm text-on-warning"
         >
           <span className="font-semibold">
-            {t("detail.blockConflict", {
-              name: conflict.borrower_name,
-              from: formatDateInZone(conflict.starts_at, timezone),
-              to: formatDateInZone(conflict.ends_at, timezone),
-            })}
+            {conflict.suggested_until === null
+              ? t("detail.repairConflict", conflictVars(conflict, timezone))
+              : t("detail.blockConflict", conflictVars(conflict, timezone))}
           </span>
           {conflict.free_units.length ? (
             <>
               <label className="flex min-h-10 items-center gap-2.5">
                 <input
                   type="checkbox"
-                  className="h-5 w-5 accent-amber-700"
+                  className="h-5 w-5 accent-primary-600"
                   checked={moveChecked[conflict.booking_id] ?? false}
                   onChange={(event) =>
                     setMoveChecked((current) => ({
@@ -491,37 +622,50 @@ function ReturnForm({
           ) : (
             <span className="text-xs">{t("detail.noFreeUnit")}</span>
           )}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const end = isoToWall(conflict.suggested_until, timezone);
-              const unit = units.find(
-                (candidate) => candidate.item_id === conflict.item_id,
-              );
-              if (!unit) return;
-              update(unit.id, {
-                serviceDate: end.date,
-                serviceTime: end.time,
-              });
-              setConflicts([]);
-            }}
-          >
-            {t("detail.endBlockBefore", {
-              date: formatDateInZone(conflict.suggested_until, timezone),
-            })}
-          </Button>
+          {conflict.suggested_until === null ? null : (
+            <EndBlockBefore
+              until={conflict.suggested_until}
+              timezone={timezone}
+              onPick={(end) => {
+                const unit = units.find(
+                  (candidate) => candidate.item_id === conflict.item_id,
+                );
+                if (!unit) return;
+                update(unit.id, {
+                  serviceDate: end.date,
+                  serviceTime: end.time,
+                });
+                setConflicts([]);
+              }}
+            />
+          )}
         </div>
       ))}
+      {inRepair ? (
+        <div className="mx-4 mb-2">
+          <Checkbox
+            className="h-5 w-5"
+            checked={leaveLater}
+            onChange={(event) => setLeaveLater(event.target.checked)}
+            label={<span className="text-sm">{t("detail.returnAnyway")}</span>}
+          />
+        </div>
+      ) : null}
 
       {error ? (
-        <p role="alert" className="mx-4 mb-2 mt-0 text-sm text-red-700">
+        <p role="alert" className="mx-4 mb-2 mt-0 text-sm text-on-danger">
           {error}
         </p>
       ) : null}
 
-      <div className="flex justify-end border-t border-zinc-100 p-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border p-4">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => setSelected(allSelected(units))}
+        >
+          {t("detail.selectAll")}
+        </Button>
         <Button
           type="button"
           variant="primary"
@@ -529,76 +673,128 @@ function ReturnForm({
           isLoading={submit.isPending}
           onClick={() => submit.mutate(buildPayload())}
         >
-          {t("detail.confirmReturn")}
+          {partly
+            ? t("detail.returnSelected", { count: comingBack.length })
+            : t("detail.confirmReturn")}
         </Button>
       </div>
     </section>
   );
 }
 
+function EndBlockBefore({
+  until,
+  timezone,
+  onPick,
+}: {
+  until: string;
+  timezone: string | undefined;
+  onPick: (end: { date: string; time: string }) => void;
+}) {
+  const { t } = useTranslation("rentals");
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => onPick(isoToWall(until, timezone))}
+    >
+      {t("detail.endBlockBefore", {
+        date: formatDateInZone(until, timezone),
+      })}
+    </Button>
+  );
+}
+
 function UnitReturnBlock({
   unit,
   value,
+  selected,
+  onSelected,
   onChange,
 }: {
   unit: UnitSchema;
   value: UnitReturn;
+  selected: boolean;
+  onSelected: (value: boolean) => void;
   onChange: (patch: Partial<UnitReturn>) => void;
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <fieldset className="flex flex-col gap-2.5 border-b border-zinc-100 p-4 last:border-b-0">
-      <legend className="text-sm font-semibold">{unit.item_name}</legend>
-      <div className="flex flex-wrap gap-1.5">
-        {(["GOOD", "DAMAGED", "NEEDS_REPAIR"] as const).map((condition) => {
-          const active = value.condition === condition;
-          return (
-            <Button
-              key={condition}
-              type="button"
-              variant={active ? "primary" : "outline"}
-              aria-pressed={active}
-              className={
-                active && condition === "NEEDS_REPAIR"
-                  ? "rounded-full border-amber-700 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                  : "rounded-full"
-              }
-              onClick={() => onChange({ condition })}
-            >
-              {t(CONDITION_KEYS[condition])}
-            </Button>
-          );
-        })}
-      </div>
-      {value.condition === "NEEDS_REPAIR" ? (
-        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <Input
-              label={t("detail.whatHappened")}
-              value={value.serviceReason}
-              onChange={(event) =>
-                onChange({ serviceReason: event.target.value })
-              }
-              required
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <DateTimeField
-              id={`service-${unit.id}`}
-              label={t("detail.unavailableUntil")}
-              date={value.serviceDate}
-              time={value.serviceTime}
-              onDateChange={(date) => onChange({ serviceDate: date })}
-              onTimeChange={(time) => onChange({ serviceTime: time })}
-            />
-          </div>
-        </div>
-      ) : (
-        <Input
-          label={t("detail.note")}
-          value={value.note}
-          onChange={(event) => onChange({ note: event.target.value })}
+    <fieldset className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
+      <legend className="text-sm font-semibold">
+        <Checkbox
+          className="h-5 w-5"
+          checked={selected}
+          onChange={(event) => onSelected(event.target.checked)}
+          label={<span>{unit.item_name}</span>}
         />
+      </legend>
+      {selected ? (
+        <>
+          <div className="flex flex-wrap gap-1.5">
+            {(["GOOD", "DAMAGED", "NEEDS_REPAIR"] as const).map((condition) => {
+              const active = value.condition === condition;
+              return (
+                <Button
+                  key={condition}
+                  type="button"
+                  variant={active ? "primary" : "outline"}
+                  aria-pressed={active}
+                  className={
+                    active && condition === "NEEDS_REPAIR"
+                      ? "rounded-full border-amber-200 bg-amber-100 text-on-warning hover:bg-amber-200"
+                      : "rounded-full"
+                  }
+                  onClick={() => onChange({ condition })}
+                >
+                  {t(CONDITION_KEYS[condition])}
+                </Button>
+              );
+            })}
+          </div>
+          {value.condition === "NEEDS_REPAIR" ? (
+            <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-1">
+                <Input
+                  label={t("detail.whatHappened")}
+                  value={value.serviceReason}
+                  onChange={(event) =>
+                    onChange({ serviceReason: event.target.value })
+                  }
+                  required
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <DateTimeField
+                  id={`service-${unit.id}`}
+                  label={t("detail.unavailableUntil")}
+                  date={value.serviceDate}
+                  time={value.serviceTime}
+                  onDateChange={(date) =>
+                    // The time follows the date: offered once there is a day,
+                    // gone with it.
+                    onChange({
+                      serviceDate: date,
+                      serviceTime: date
+                        ? value.serviceTime || SERVICE_END_TIME
+                        : "",
+                    })
+                  }
+                  onTimeChange={(time) => onChange({ serviceTime: time })}
+                />
+              </div>
+            </div>
+          ) : (
+            <Input
+              label={t("detail.note")}
+              value={value.note}
+              onChange={(event) => onChange({ note: event.target.value })}
+            />
+          )}
+        </>
+      ) : (
+        <span className="text-xs text-on-muted">{t("detail.staysOut")}</span>
       )}
     </fieldset>
   );
@@ -614,7 +810,7 @@ function BookingFacts({ booking }: { booking: Booking }) {
         <Fact label={t("detail.who")}>
           <span className="block">{booking.borrower_name}</span>
           {booking.borrower_email ? (
-            <span className="block text-xs text-zinc-500">
+            <span className="block text-xs text-on-muted">
               {booking.borrower_email}
             </span>
           ) : null}
@@ -628,7 +824,12 @@ function BookingFacts({ booking }: { booking: Booking }) {
         </Fact>
         <Fact label={t("detail.equipment")}>
           {booking.lines.map((line) => (
-            <span key={line.id} className="block">
+            <span key={line.id} className="mt-2 block first:mt-0">
+              {line.kit_name ? (
+                <span className="mb-0.5 block w-fit rounded bg-surface-raised px-1.5 py-0.5 text-xs">
+                  {line.kit_name}
+                </span>
+              ) : null}
               {line.item_id
                 ? line.item_name
                 : `${line.model} (${t("detail.anyUnit")})`}
@@ -638,28 +839,32 @@ function BookingFacts({ booking }: { booking: Booking }) {
             </span>
           ))}
         </Fact>
+        {booking.returned_count > 0 && booking.outstanding_count > 0 ? (
+          <Fact label={t("detail.partlyReturned")}>
+            {t("detail.returnedOf", {
+              returned: booking.returned_count,
+              total: booking.returned_count + booking.outstanding_count,
+            })}
+          </Fact>
+        ) : null}
         {booking.note ? (
           <Fact label={t("detail.note")}>{booking.note}</Fact>
         ) : null}
       </Card>
       <Card className="flex flex-col gap-2 px-4 py-3.5">
         <h2 className="m-0 text-base font-semibold">{t("detail.history")}</h2>
-        <HistoryRow
-          label={t("detail.reserved")}
-          when={booking.created_at}
-          who={booking.created_by_name}
-        />
-        {booking.handed_out_at ? (
+        {historyRows(booking, t, timezone).map((entry) => (
           <HistoryRow
-            label={t("detail.handedOut")}
-            when={booking.handed_out_at}
-          />
-        ) : null}
-        {booking.returned_at ? (
-          <HistoryRow label={t("detail.returned")} when={booking.returned_at} />
-        ) : null}
+            key={entry.key}
+            label={entry.label}
+            when={entry.at}
+            who={entry.who}
+          >
+            {entry.detail}
+          </HistoryRow>
+        ))}
         {!booking.handed_out_at && !booking.returned_at ? (
-          <p className="m-0 text-xs text-zinc-500">
+          <p className="m-0 text-xs text-on-muted">
             {t("detail.notHandedOut")}
           </p>
         ) : null}
@@ -677,9 +882,95 @@ function Fact({
 }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-zinc-500">{label}</span>
+      <span className="text-xs text-on-muted">{label}</span>
       <span className="text-sm">{children}</span>
     </div>
+  );
+}
+
+type HistoryEntry = {
+  key: string;
+  at: string;
+  label: string;
+  who?: string | null;
+  detail?: React.ReactNode;
+};
+
+/**
+ * The booking's card, oldest first: the promise, the hand-out, every partial
+ * return and extension the journal recorded, and the final return.
+ *
+ * A partial return leaves the booking out, so it has no field of its own to
+ * read; an extension overwrites the end it moved from. Both are read from the
+ * audit rows the actions wrote, which is what makes them survive a reload.
+ */
+function historyRows(
+  booking: Booking,
+  t: TFunction<"rentals">,
+  timezone: string | undefined,
+): HistoryEntry[] {
+  const entries: HistoryEntry[] = [
+    {
+      key: "reserved",
+      at: booking.created_at,
+      label: t("detail.reserved"),
+      who: booking.created_by_name,
+    },
+  ];
+  if (booking.handed_out_at) {
+    entries.push({
+      key: "handed-out",
+      at: booking.handed_out_at,
+      label: t("detail.handedOut"),
+    });
+  }
+  for (const [index, event] of (booking.partial_returns ?? []).entries()) {
+    entries.push({
+      key: `return-${index}`,
+      at: event.at,
+      label: t("detail.returnedPartly"),
+      who: event.user_name,
+      detail: (event.units ?? []).length ? (
+        <span className="flex flex-col gap-0.5">
+          {(event.units ?? []).map((unit, unitIndex) => (
+            <span key={`${unit.item_name}-${unitIndex}`}>
+              {unit.item_name}
+              {unit.condition ? ` · ${t(CONDITION_KEYS[unit.condition])}` : ""}
+              {unit.note ? ` · ${unit.note}` : ""}
+            </span>
+          ))}
+        </span>
+      ) : null,
+    });
+  }
+  for (const [index, event] of (booking.extensions ?? []).entries()) {
+    entries.push({
+      key: `extension-${index}`,
+      at: event.at,
+      label: t("detail.extended", {
+        date: formatDateInZone(event.ends_at, timezone, {
+          variant: "datetime",
+        }),
+      }),
+      who: event.user_name,
+      detail: event.previous_ends_at
+        ? t("detail.previousEnd", {
+            date: formatDateInZone(event.previous_ends_at, timezone, {
+              variant: "datetime",
+            }),
+          })
+        : null,
+    });
+  }
+  if (booking.returned_at) {
+    entries.push({
+      key: "returned",
+      at: booking.returned_at,
+      label: t("detail.returned"),
+    });
+  }
+  return entries.sort(
+    (left, right) => new Date(left.at).getTime() - new Date(right.at).getTime(),
   );
 }
 
@@ -687,18 +978,23 @@ function HistoryRow({
   label,
   when,
   who,
+  children,
 }: {
   label: string;
   when: string;
   who?: string | null;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-sm">{label}</span>
-      <span className="text-xs text-zinc-500">
+      <span className="text-xs text-on-muted">
         {formatDateTime(when)}
         {who ? ` · ${who}` : ""}
       </span>
+      {children ? (
+        <span className="text-xs text-on-secondary">{children}</span>
+      ) : null}
     </div>
   );
 }

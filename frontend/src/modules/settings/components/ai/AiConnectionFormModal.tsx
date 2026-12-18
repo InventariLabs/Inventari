@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import axios from "axios";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Sheet";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { AiConnectionFields } from "@/modules/settings/components/ai/AiConnectionFields";
 import { providerDefaults } from "@/modules/settings/components/ai/providers";
@@ -99,11 +100,26 @@ export function AiConnectionFormModal({
   const create = useCreateAiConnection(t("config.createFailed"));
   const update = useUpdateAiConnection(t("config.updateFailed"));
 
+  // What the form opens with: the connection being edited, or an empty one.
+  const opening = useMemo(
+    () => (editing ? editingToCreate(editing) : emptyCreate()),
+    [editing],
+  );
+
   useEffect(() => {
     if (!open) return;
-    setDraft(editing ? editingToCreate(editing) : emptyCreate());
+    setDraft(opening);
     setErrors({});
-  }, [open, editing]);
+  }, [open, opening]);
+
+  // A key, an address or a model typed here is work, so every exit asks
+  // before dropping it. Compared with what the form opened with, not with
+  // empty: an edit starts filled in from the connection.
+  const discard = useDiscardGuard(
+    open && JSON.stringify(draft) !== JSON.stringify(opening),
+    onClose,
+    editing ? t("config.editConnection") : t("config.addConnection"),
+  );
 
   const validate = (): boolean => {
     const next: Partial<Record<keyof AiConnectionDraft, string>> = {};
@@ -170,7 +186,7 @@ export function AiConnectionFormModal({
   return (
     <Sheet
       open={open}
-      onClose={onClose}
+      onClose={discard.requestClose}
       maxWidth="lg"
       aria-labelledby={titleId}
     >
@@ -193,7 +209,11 @@ export function AiConnectionFormModal({
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border">
-          <Button variant="ghost" onClick={onClose} disabled={isPending}>
+          <Button
+            variant="ghost"
+            onClick={discard.requestClose}
+            disabled={isPending}
+          >
             {t("config.cancel")}
           </Button>
           <Button onClick={onSubmit} disabled={isPending}>
@@ -201,6 +221,7 @@ export function AiConnectionFormModal({
           </Button>
         </div>
       </div>
+      <DiscardDraftDialog {...discard.dialogProps} />
     </Sheet>
   );
 }

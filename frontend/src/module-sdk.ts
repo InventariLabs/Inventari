@@ -34,13 +34,21 @@ export {
 // and the reader that follows a paged list to its end.
 export { api, getEveryPage } from "@/lib/api/client";
 export type { Page } from "@/lib/api/client";
+// A write that a lost answer must not apply twice: a scan, a count.
+export { writeOnce } from "@/lib/api/idempotency";
 // What lies where: the stock list, paged and searchable by product or batch.
 export { stockQuantsApi } from "@/lib/api/stockQuants";
 export type { StockQuantRow } from "@/lib/api/stockQuants";
 // The QR label pool: generating, assigning, freeing and exporting labels.
 export { labelsApi } from "@/lib/api/labels";
-// Cuts product-search text to what the product-template endpoint accepts.
-export { clampProductSearch } from "@/lib/api/productTemplates";
+// Products as definitions: searching, reading and creating them, and editing
+// one that has no records yet. `clampProductSearch` cuts search text to what
+// the endpoint accepts.
+export {
+  clampProductSearch,
+  productTemplatesApi,
+} from "@/lib/api/productTemplates";
+export type { ProductTemplate } from "@/lib/api/productTemplates";
 
 // Helpers a module screen needs: class names, dynamic translation keys, and a
 // copy action that explains itself when the browser refuses.
@@ -57,6 +65,15 @@ export { useQueuedSearchParams } from "@/hooks/useQueuedSearchParams";
 // The sentence to show for a failed request: the server's own message, in the
 // reader's language, or the fallback the caller passes when there is none.
 export { extractApiError } from "@/lib/errors";
+// A 422's message for one named body field, or null: a form can put it under
+// the input the server objected to.
+export { extractFieldValidationError } from "@/lib/errors";
+// A refusal's machine-readable parts: its `code`, and a list of rows it names
+// (the conflicts a booking ran into), or null when the server sent neither.
+export { extractApiErrorCode, extractApiErrorRows } from "@/lib/errors";
+// Whether a failure means "you may not" rather than "it broke": a screen can
+// say so instead of offering a retry the server will refuse again.
+export { isForbiddenError } from "@/lib/errors";
 // The error a callback throws to put its own sentence on the screen that asked.
 export { ReadableError } from "@/lib/errors";
 // What a file picker for an attachment offers: the types the server's
@@ -65,10 +82,22 @@ export { ATTACHMENT_FILE_ACCEPT } from "@/utils/fileValidation";
 // A location on one line, its own name before the path, as every location
 // picker names it.
 export { storageLeafLabel } from "@/utils/storageLeafOption";
+export { storageModuleName } from "@/utils/storageModuleBadge";
 export { effectiveExpiry } from "@/utils/effectiveExpiry";
+// A picked picture made ready to upload: refused by the same sentence on every
+// screen when the server cannot read its format, shrunk in the browser when it can.
+export { prepareImageUpload } from "@/lib/imageUtils";
+// Handing a generated or downloaded file to the browser as a named download.
+export { downloadBlob } from "@/utils/helpers";
 
 // What the signed-in user may do, and the page header ModuleShell renders.
 export { useCanWrite } from "@/hooks/useCanWrite";
+// Whether the screen is a phone or a desktop, for a list that lays its rows
+// out differently at the two sizes. The spaces module may not reach into
+// Core's hooks, so the barrel is the door.
+export { useMediaQuery } from "@/hooks/useMediaQuery";
+// The first field of a sheet takes the focus, not the header's Close.
+export { useFocusOnMount } from "@/hooks/useFocusOnMount";
 // A single permission key, for a right another module's manifest declares —
 // a screen offering an approval decision asks `approvals:approve` here.
 export { useHasPermission } from "@/hooks/useHasPermission";
@@ -104,8 +133,15 @@ export { listedFields } from "@/components/ui/fieldTypes";
 export { placeListPanel, type ListPanelPlace } from "@/lib/listPanelPlacement";
 // The product profile the organization runs, for wording that follows it.
 export { useActiveProfile } from "@/hooks/useActiveProfile";
-// A form holding typed work asks before a tab or the palette leaves it.
+export { useIsWarehouseWorkspace } from "@/hooks/useIsWarehouseWorkspace";
+// A form holding typed work asks before a tab, the palette or a screen's own
+// link leaves it.
 export { useFormGuard } from "@/hooks/useFormGuard";
+export { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
+// A sheet or dialog with typed work in it asks before Escape, a tap beside it
+// or its close button throws that away; the dialog renders the question.
+export { useDiscardGuard } from "@/hooks/useDiscardGuard";
+export { DiscardDraftDialog } from "@/components/ui/DiscardDraftDialog";
 // A list read that stays quiet while its module is switched off, or while the
 // organization's module set is still loading.
 export { useModuleQuery } from "@/hooks/queries/useModuleQuery";
@@ -115,6 +151,11 @@ export { useModules } from "@/contexts/ModulesContext";
 // Every write: the mutation hook that tells the reader when it fails
 // (frontend/AGENTS.md, "Every failure has an addressee").
 export { useAppMutation } from "@/lib/api/mutationFactory";
+// An edit that names the copy it was made on (`If-Match`), and a form's answer
+// when somebody else saved first: the 409 shown as a notice that refreshes.
+export { ifMatch } from "@/lib/api/editVersion";
+export { useEditConflict } from "@/hooks/useEditConflict";
+export type { EditConflict } from "@/hooks/useEditConflict";
 
 // The country list an address or a tax rule is asked from, and the browser
 // locale's guess at one.
@@ -126,24 +167,38 @@ export {
 
 // The partner role sets, so a supplier field and the server's validation name
 // the same partners.
-export { PARTNER_TYPES, SUPPLIER_ROLE_TYPES } from "@/hooks/partnerRoles";
+export {
+  CUSTOMER_ROLE_TYPES,
+  PARTNER_TYPES,
+  SUPPLIER_ROLE_TYPES,
+} from "@/hooks/partnerRoles";
 // The partner field of a form: a page of partners looked up as the reader types.
 export { usePartnerPicker } from "@/hooks/usePartnerPicker";
-// A quantity with its unit, in the reader's language.
-export { formatQuantityLocalized } from "@/lib/i18nHelpers";
+// A quantity with its unit, or a unit symbol on its own, in the reader's
+// language.
+export { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.
 export { Badge } from "@/components/ui/Badge";
+export { StaleEditNotice } from "@/components/ui/StaleEditNotice";
 // The top of a module's overview: what needs doing, most urgent first.
 export { AttentionCard } from "@/components/ui/AttentionCard";
 export type { AttentionItem } from "@/components/ui/AttentionCard";
+// The figures at the top of an overview: one ruled strip, label above number.
+export { StatStrip } from "@/components/ui/StatStrip";
+export type { StatItem, StatTone } from "@/components/ui/StatStrip";
 export { Button, buttonVariants } from "@/components/ui/Button";
 export { Checkbox } from "@/components/ui/Checkbox";
+export { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 export { Input } from "@/components/ui/Input";
 // The one look a field label has, for a control that places its own label.
-export { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+export { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
 export { NativeSelect } from "@/components/ui/NativeSelect";
+// A record chosen from a page looked up as the reader types, with the last
+// row opening the form for one that does not exist yet; its chosen name wraps
+// in the trigger rather than clipping the record it names.
+export { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 export { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 export { CardLink } from "@/components/ui/CardLink";
 export { CompositionBar } from "@/components/ui/CompositionBar";
@@ -177,7 +232,21 @@ export { SelectionToolbar } from "@/components/ui/SelectionToolbar";
 export { useFocusTrap } from "@/hooks/useFocusTrap";
 export { registerOverlaySheet } from "@/components/ui/overlayStack";
 export { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
-export { scanLookupError } from "@/lib/scan/toastScanError";
+export {
+  isCartonCodeRefusal,
+  scanLookupError,
+} from "@/lib/scan/toastScanError";
+// What a GS1 code holds that a text field and a keyboard do not: the
+// separators between its elements.
+export {
+  GS1_SEPARATOR,
+  isSeparatorKey,
+  withoutGs1Marks,
+} from "@/lib/scan/separatorKey";
+// Whether the running camera has a torch to switch, for a view that draws its
+// own button. It lives beside the camera hook rather than in it, so a screen
+// that only needs the button does not load the reader libraries.
+export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 
 // Where goods stand. A screen never holds the organization's locations: it
 // searches them (LocationCombobox), names the ones its rows stand in by id,
@@ -198,6 +267,7 @@ export {
   useAtPartnerName,
   useLocationPicker,
 } from "@/hooks/useLocationPicker";
+export { useNewLocationSheet } from "@/hooks/useNewLocationSheet";
 export { useStoragesTree } from "@/hooks/queries/useStoragesTree";
 export type { LocationOption } from "@/hooks/useLocationPicker";
 export { useDebounce, useDebouncedCallback } from "@/hooks/useDebounce";
@@ -205,6 +275,14 @@ export { default as Pagination } from "@/components/ui/Pagination";
 // The page state of a list the server pages by the last row seen: the cursors
 // of the pages visited, and the first page again when the question changes.
 export { useKeysetPaging } from "@/hooks/useKeysetPaging";
+// A list page's search, filters, order and page, held in the address so Back
+// returns the list as it stood.
+export { useFilteredList } from "@/hooks/useFilteredList";
+// A list of records: the app's table, its headings (sortable ones included),
+// and the switch between that table and a phone's cards.
+export { Table, Th } from "@/components/ui/Table";
+export type { SortOrder } from "@/components/ui/Table";
+export { TableOrCards } from "@/components/ui/TableOrCards";
 
 // What an import created beside its records, listed by name on the result.
 export { ImportFoundedList } from "@/components/import/ImportFoundedList";
@@ -229,24 +307,35 @@ export {
   SheetFooter,
   SheetActions,
 } from "@/components/ui/Sheet";
+// The cancel-and-save row of a form in a sheet.
+export { FormSheetFooter } from "@/components/ui/FormSheetFooter";
 // A date field (the value is `yyyy-MM-dd`), for a window a screen asks a day at
 // a time and turns into an instant with the organization's clock.
 export { DateInput } from "@/components/ui/DateInput";
 // A row of chips or a wide grid that scrolls inside its own box on a phone.
 export { ScrollRow } from "@/components/ui/ScrollRow";
 export { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
+export { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
 // A record page tells a failed read from a record that is not there, and a
 // failed read offers a retry; a missing one sends the reader back.
 export { RecordNotFound } from "@/components/ui/RecordNotFound";
-export { QueryError } from "@/components/ui/QueryResult";
+export {
+  QueryError,
+  InlineQueryError,
+  StaleRecordNotice,
+} from "@/components/ui/QueryResult";
 export { isNotFoundError } from "@/lib/errors";
 export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 // The organization's clock, for a form that asks a day and a time and must
 // store the instant, and for a stored instant shown back on that clock.
 export { zonedWallTimeToInstant, instantToZonedWall } from "@/utils/formatters";
-export { formatQuantityLocale } from "@/utils/formatters";
+export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
+// A line's money, rounded the way the server rounds it: a rate times a
+// quantity can land on half a grosz, where the float product falls a hair
+// short (67.5 × 0.018) and the currency's two places read it low.
+export { roundHalfUp } from "@/utils/money";
 // The date a product card's days give: a day plus how long the goods keep.
 export { keepsUntil } from "@/utils/shelfLife";

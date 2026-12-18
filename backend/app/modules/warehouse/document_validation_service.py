@@ -91,6 +91,21 @@ _PARTNER_ROLE_REFUSALS = {
 }
 
 
+def partner_role_sentence_key(base_key: str, partner_type: str | None) -> str:
+    """The sentence naming *partner_type*'s role, or *base_key* when it is unclear.
+
+    A receipt can carry a customer returning goods and an issue a supplier
+    taking them back, so the document's direction does not tell the role.
+    The partner's own type does — except when it is both sides (``BOTH``),
+    where the generic word is the only one that fits every direction.
+    """
+    if partner_type in CUSTOMER_ROLE_TYPES and partner_type not in SUPPLIER_ROLE_TYPES:
+        return f'{base_key}_customer'
+    if partner_type in SUPPLIER_ROLE_TYPES and partner_type not in CUSTOMER_ROLE_TYPES:
+        return f'{base_key}_supplier'
+    return base_key
+
+
 async def validate_partner_async(
     db: AsyncSession, org_id: UUID, partner_id: UUID, doc_type: str | None = None
 ) -> PartnerDTO | None:

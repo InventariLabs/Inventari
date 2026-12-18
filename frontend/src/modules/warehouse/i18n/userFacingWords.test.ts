@@ -47,3 +47,195 @@ describe("History's subtitle", () => {
     expect(en.history.subtitle).toContain("Stock movements");
   });
 });
+
+/**
+ * The receive and issue screens name the partner record in two ways only:
+ * the role word where the role is known (supplier or customer), and one
+ * generic word where it is not. Polish mixed "partner" with "kontrahent" and
+ * called a customer an "odbiorca"; German put "Geschäftspartner" beside
+ * "Partner"; Spanish called the module "Partners" beside "Socios". All six
+ * languages are held to the same split.
+ */
+const GENERIC_WORD: Record<string, RegExp> = {
+  en: /partner/i,
+  pl: /partner/i,
+  de: /partner/i,
+  fr: /partenaire/i,
+  es: /socio/i,
+  pt: /parceiro/i,
+};
+
+const OTHER_GENERIC_WORD: Record<string, RegExp> = {
+  en: /counterpart/i,
+  pl: /kontrahent/i,
+  de: /geschäftspartner/i,
+  fr: /contrepartie/i,
+  es: /contraparte/i,
+  pt: /contraparte/i,
+};
+
+const ROLE_WORDS: Record<string, { supplier: RegExp; customer: RegExp }> = {
+  en: { supplier: /supplier/i, customer: /customer/i },
+  pl: { supplier: /dostawc/i, customer: /klient/i },
+  de: { supplier: /lieferant/i, customer: /kunde/i },
+  fr: { supplier: /fournisseur/i, customer: /client/i },
+  es: { supplier: /proveedor/i, customer: /cliente/i },
+  pt: { supplier: /fornecedor/i, customer: /cliente/i },
+};
+
+function valueOf(catalog: unknown, key: string): string {
+  let current = catalog;
+  for (const part of key.split(".")) {
+    current = (current as Record<string, unknown> | undefined)?.[part];
+  }
+  expect(typeof current, `missing ${key}`).toBe("string");
+  return current as string;
+}
+
+const GENERIC_KEYS = [
+  "searchPlaceholder",
+  "fields.partner",
+  "form.discardMessage",
+  "form.selectPartner",
+  "form.selectPartnerRequired",
+  "form.searchPartner",
+  "form.noPartnersFound",
+  "form.createNewPartner",
+  "form.enablePartnersLink",
+  "errors.partnerRequired",
+  "bulk.csv.partner",
+  "empty.noResultsSubtitle",
+  "gettingStarted.step1.description",
+  "gettingStarted.step1.descriptionWithoutCode",
+  "gettingStarted.step3.description",
+  "register.groupBy_partner",
+  "register.noPartnerGroup",
+  "register.colPartner",
+  "templates.placeholders.is_external",
+  "templates.placeholders.partner.name",
+  "templates.placeholders.partner.code",
+  "templates.placeholders.partner.tax_id",
+  "templates.placeholders.partner.address",
+  "history.searchPlaceholder",
+  "receive.errors.openPartner",
+  "partnerTaxIdWarning.message",
+  "partnerTaxIdWarning.messageNoName",
+  "partnerTaxIdWarning.openPartner",
+];
+
+const SUPPLIER_ROLE_KEYS = [
+  "receive.source.supplier.label",
+  "receive.fromPlaceholder",
+  "receive.searchPartner",
+  "receive.noSuppliers",
+  "receive.supplierDocument",
+  "receive.noOrderWaiting",
+  "receive.emptyHint",
+  "receive.errors.noPartner",
+  "form.noSuppliersFound",
+  "form.createNewSupplier",
+  "detail.discrepancyCodes.SURPLUS",
+  "picker.receiveSubtitle",
+  "partnerTaxIdWarning.supplier.message",
+  "partnerTaxIdWarning.supplier.messageNoName",
+  "partnerTaxIdWarning.supplier.open",
+];
+
+const CUSTOMER_ROLE_KEYS = [
+  "issue.customer",
+  "issue.purpose.customer.label",
+  "issue.post.customer",
+  "receive.source.return.label",
+  "receive.source.return.description",
+  "receive.customerDocument",
+  "receive.customerPlaceholder",
+  "receive.searchCustomers",
+  "receive.errors.noCustomer",
+  "form.noCustomersFound",
+  "form.createNewCustomer",
+  "start.actions.issue.subtitle",
+  "partnerTaxIdWarning.customer.message",
+  "partnerTaxIdWarning.customer.messageNoName",
+  "partnerTaxIdWarning.customer.open",
+];
+
+const BOTH_ROLE_KEYS = [
+  "start.actions.receive.subtitle",
+  "form.enablePartnersNotice",
+  "templates.placeholders.partner.name",
+];
+
+describe.each(Object.entries(CATALOGUES))(
+  "%s partner wording in the receive and issue flow",
+  (language, catalog) => {
+    it("uses one generic word for a partner whose role is unknown", () => {
+      const competing = OTHER_GENERIC_WORD[language].exec(
+        JSON.stringify(catalog),
+      );
+      expect(competing?.[0], `competing word in ${language}`).toBeUndefined();
+      for (const key of GENERIC_KEYS) {
+        expect(valueOf(catalog, key), key).toMatch(GENERIC_WORD[language]);
+      }
+    });
+
+    it("uses the supplier word where the record is a supplier", () => {
+      for (const key of SUPPLIER_ROLE_KEYS) {
+        expect(valueOf(catalog, key), key).toMatch(
+          ROLE_WORDS[language].supplier,
+        );
+      }
+    });
+
+    it("uses the customer word where the record is a customer", () => {
+      for (const key of CUSTOMER_ROLE_KEYS) {
+        expect(valueOf(catalog, key), key).toMatch(
+          ROLE_WORDS[language].customer,
+        );
+      }
+    });
+
+    it("does not fall back to the generic word in a tax-ID warning whose role is known", () => {
+      const roleOnly = [
+        "partnerTaxIdWarning.supplier.message",
+        "partnerTaxIdWarning.supplier.messageNoName",
+        "partnerTaxIdWarning.supplier.open",
+        "partnerTaxIdWarning.customer.message",
+        "partnerTaxIdWarning.customer.messageNoName",
+        "partnerTaxIdWarning.customer.open",
+      ];
+      for (const key of roleOnly) {
+        expect(valueOf(catalog, key), key).not.toMatch(GENERIC_WORD[language]);
+      }
+    });
+
+    it("names both roles where either can stand in the field", () => {
+      for (const key of BOTH_ROLE_KEYS) {
+        expect(valueOf(catalog, key), key).toMatch(
+          ROLE_WORDS[language].supplier,
+        );
+        expect(valueOf(catalog, key), key).toMatch(
+          ROLE_WORDS[language].customer,
+        );
+      }
+    });
+  },
+);
+
+describe.each(Object.entries(CATALOGUES))(
+  "%s empty templates screen",
+  (_, cat) => {
+    it("names every built-in layout the viewer offers", () => {
+      // The empty screen names every layout the built-in viewer offers, so
+      // the two places agree on what exists.
+      const copy = cat.templates.empty;
+      for (const name of [
+        cat.profile.layoutStandard,
+        cat.profile.layoutPlPz,
+        cat.templates.type_packing_slip,
+        cat.templates.type_pick_list,
+      ]) {
+        expect(copy).toContain(name);
+      }
+    });
+  },
+);

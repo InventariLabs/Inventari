@@ -6,9 +6,9 @@ import { MakerSettingsPanel } from "@/modules/maker/components/MakerSettingsPane
 /**
  * Maker settings, inside the module they configure.
  *
- * The options sit beside the screens they change. They are not integrations,
- * so they do not belong in the "Integrations" group of the global /settings
- * shell.
+ * The options sit beside the screens they change, under the module's own
+ * Settings tab; the organization settings list the same page among the
+ * module settings.
  */
 export default function MakerSettingsPage() {
   const { t } = useTranslation("maker");

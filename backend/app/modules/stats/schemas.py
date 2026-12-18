@@ -14,6 +14,9 @@ class OverviewStats(BaseModel):
     low_stock: int
     #: Stock value over the items themselves — see OverviewDTO.
     total_value: float = 0.0
+    #: The part of ``total_value`` a production run under way holds — see
+    #: OverviewDTO. The tile states it whenever the total includes some.
+    work_in_progress_value: float = 0.0
     #: False when no record carries a price — see OverviewDTO.
     value_known: bool = True
     #: Where ``total_value`` came from — see OverviewDTO. The domain layer
@@ -99,6 +102,44 @@ class CategoryConsumption(BaseModel):
     total_value: float
 
 
+class WastedQuantity(BaseModel):
+    quantity: float
+    unit: str | None = None
+
+
+class WastedProduct(BaseModel):
+    name: str
+    category: str
+    #: See CategoryCostItem.category_code.
+    category_code: str | None = None
+    #: One amount per unit the product's records are counted in.
+    quantities: list[WastedQuantity]
+    #: ``None`` where neither the unit nor the product's unit weight says it
+    #: for all of the amount.
+    weight_kg: float | None
+    volume_l: float | None
+    #: What it cost; ``None`` where nobody priced any of it.
+    value: float | None
+    #: The value covers only the priced part of the amount.
+    partly_unpriced: bool
+
+
+class WasteReport(BaseModel):
+    """What was thrown away over the period, per product — see WasteReportDTO."""
+
+    #: Largest value first, then the heaviest; at most the first two hundred.
+    products: list[WastedProduct]
+    #: All the products the totals cover.
+    product_count: int
+    weight_kg: float | None
+    volume_l: float | None
+    #: Products left out of both the weight and the volume total.
+    unmeasured_count: int
+    value: float | None
+    #: Products whose value is missing or covers only part of them.
+    unpriced_count: int
+
+
 class ConsumptionStats(BaseModel):
     #: The ten products used most, by quantity; equal quantities in the order
     #: of their names, so a tie at the tenth place names the same product on
@@ -117,6 +158,8 @@ class ConsumptionStats(BaseModel):
     total_consumed_value: float | None
     total_wasted_value: float | None
     consumption_by_category: list[CategoryConsumption]
+    #: Every product thrown away over the period, in quantity and money.
+    waste: WasteReport
 
 
 class MonthlyTrendItem(BaseModel):
@@ -258,6 +301,7 @@ class RecurringProduct(BaseModel):
     category_code: str | None = None
     purchase_frequency_days: float
     total_purchases_last_6_months: int
+    #: What one unit cost: the purchases' spend over the units they brought.
     avg_price: float
     avg_quantity: float
     total_spent: float

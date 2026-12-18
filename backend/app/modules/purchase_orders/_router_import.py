@@ -29,8 +29,7 @@ def register_import_routes(router: APIRouter) -> None:
         from .po_import_service import analyze_po_import_file
 
         content = await read_import_file(file)
-        result = await analyze_po_import_file(content, file.filename or '')
-        return result
+        return dict(await analyze_po_import_file(content, file.filename or ''))
 
     @router.post(
         '/{po_id}/import-lines',

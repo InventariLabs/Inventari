@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -50,7 +49,7 @@ def _get_effective_servings(
     return 2
 
 
-def listed_meals_of(plan: MealPlan) -> list[list[Any]]:
+def listed_meals_of(plan: MealPlan) -> list[list[str | int]]:
     """The meals a shopping list made from this plan now is made from.
 
     Each meal as its recipe and the servings it stands for — what the list's
@@ -65,7 +64,7 @@ def listed_meals_of(plan: MealPlan) -> list[list[Any]]:
     ]
 
 
-def _servings_by_recipe(meals: list[list[Any]]) -> Counter[str]:
+def _servings_by_recipe(meals: list[list[str | int]]) -> Counter[str]:
     servings: Counter[str] = Counter()
     for recipe_id, count in meals:
         servings[str(recipe_id)] += int(count)

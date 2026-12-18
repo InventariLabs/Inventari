@@ -18,11 +18,8 @@ import { FinishedScreen } from "./FinishedScreen";
 import { StepCard } from "./StepCard";
 import type { RecipeIngredient } from "@/modules/recipes/types/core";
 import type { CookingHistoryItem } from "@/modules/recipes/types/nutrition";
-import {
-  parseInstructions,
-  hasMarkdown,
-  type ParsedBlock,
-} from "./InstructionsView";
+import { hasMarkdown } from "@/modules/shared/components/MarkdownView";
+import { parseInstructions, type ParsedBlock } from "./InstructionsView";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 export interface CookingModeProps {

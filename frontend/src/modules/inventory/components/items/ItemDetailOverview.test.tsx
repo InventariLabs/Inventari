@@ -20,7 +20,8 @@ vi.mock("@/contexts/ModulesContext", () => ({
   useEnabledModulesOptional: () => ["warehouse"],
 }));
 
-// The one switch every stock-value surface reads.
+// The switch for aggregated stock value, set per test so the overview's own
+// rows are seen not to depend on it.
 const showInventoryValue = vi.hoisted(() => ({ current: true }));
 vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => showInventoryValue.current,
@@ -32,8 +33,8 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => mayWrite.current,
 }));
 
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (value: unknown) => `$${value}`,
+vi.mock("@/hooks/useOrganizationCurrency", () => ({
+  useOrganizationCurrency: () => "USD",
 }));
 
 beforeEach(() => {
@@ -91,7 +92,28 @@ describe("ItemDetailOverview — where the record is", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
     // And the way back is named on the record itself, not left to a URL.
-    expect(screen.getByText(/brings it back to a shelf/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/brings it back to a location/i),
+    ).toBeInTheDocument();
+  });
+
+  it("names a thrown-away record as a loss, not as something consumed", () => {
+    const loss = makeStorageSummary({
+      id: "loc-loss",
+      name: "Inventory Loss (Virtual)",
+      usage: "inventory",
+    });
+    renderOverview({
+      item: item({ location_id: "loc-loss" }),
+      storages: [shelf, loss],
+    });
+
+    expect(screen.getByText("Inventory loss")).toBeInTheDocument();
+    expect(screen.queryByText("Consumed")).not.toBeInTheDocument();
+    // The note says what happened, the same way the place does.
+    expect(
+      screen.getByText(/^Inventory loss: the system/i),
+    ).toBeInTheDocument();
   });
 
   it("writes the weight the way the rest of the app writes amounts", () => {
@@ -129,16 +151,85 @@ describe("ItemDetailOverview — where the record is", () => {
 
     expect(screen.getByText("Cold Storage")).toBeInTheDocument();
     expect(screen.queryByText("Customer")).not.toBeInTheDocument();
-    expect(screen.queryByText(/brings it back to a shelf/i)).toBeNull();
+    expect(screen.queryByText(/brings it back to a location/i)).toBeNull();
+  });
+});
+
+describe("ItemDetailOverview — the weight of a record", () => {
+  it("adds no weight row to a record counted in kilograms", () => {
+    // The line's quantity is already its weight: "5 kg" under Quantity and
+    // "5 kg" under Net weight were the same answer twice.
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "5",
+        uom: { symbol: "kg", category_name: "Weight" } as Item["uom"],
+        weight: "5.000",
+        weight_unit: "kg",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Quantity")).toBeInTheDocument();
+    expect(screen.queryByText("Net weight")).toBeNull();
+  });
+
+  it("adds no weight row to a record counted in litres", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "1.5",
+        uom: { symbol: "l", category_name: "Volume" } as Item["uom"],
+        weight: "1.500",
+        weight_unit: "l",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.queryByText("Net weight")).toBeNull();
+  });
+
+  it("still gives the total weight of a line counted in pieces", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "3",
+        uom: { symbol: "pcs", category_name: "Unit" } as Item["uom"],
+        weight: "1.500",
+        weight_unit: "kg",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Net weight")).toBeInTheDocument();
+    expect(screen.getByText("1.5 kg")).toBeInTheDocument();
+  });
+
+  it("calls the total of litres a volume, not a weight", () => {
+    renderOverview({
+      item: item({
+        location_id: "loc-1",
+        quantity: "3",
+        uom: { symbol: "pcs", category_name: "Unit" } as Item["uom"],
+        weight: "0.750",
+        weight_unit: "l",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("Net volume")).toBeInTheDocument();
+    expect(screen.queryByText("Net weight")).toBeNull();
   });
 });
 
 /**
- * The purchase price is stock value read off a form a home profile does not
- * fill. The add form already hides it on `food_home`; the record's own
- * screen kept showing it.
+ * The "Show inventory value" switch decides aggregated stock value — the
+ * list's totals, the stats overview, the valuation section, stock-as-of —
+ * and each of those has its own test with the switch off. The price of one
+ * product is a field like the others: the record shows it when it is set,
+ * whichever way the switch stands.
  */
-describe("ItemDetailOverview — the value follows the profile's switch", () => {
+describe("ItemDetailOverview — the price of one product", () => {
   it("shows the purchase price where the profile shows stock value", () => {
     renderOverview({
       item: item({ purchase_price: "12.50" }),
@@ -148,14 +239,55 @@ describe("ItemDetailOverview — the value follows the profile's switch", () => 
     expect(screen.getByText("$12.50")).toBeInTheDocument();
   });
 
-  it("hides the purchase price where the profile does not show stock value", () => {
+  it("shows a set purchase price where the profile does not show stock value", () => {
     showInventoryValue.current = false;
     renderOverview({
       item: item({ purchase_price: "12.50" }),
       storages: [shelf],
     });
 
-    expect(screen.queryByText("$12.50")).toBeNull();
+    expect(screen.getByText(/purchase price/i)).toBeInTheDocument();
+    expect(screen.getByText("$12.50")).toBeInTheDocument();
+  });
+
+  it("shows a price per gram below a cent to the places it is kept to", () => {
+    renderOverview({
+      item: item({ purchase_price: "0.1250" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("$0.125")).toBeInTheDocument();
+  });
+
+  it("shows a gram price as the price of a kilogram", async () => {
+    renderOverview({
+      item: item({ purchase_price: "0.0789", uom_id: "1" }),
+      storages: [shelf],
+    });
+
+    expect(await screen.findByText("$78.90")).toBeInTheDocument();
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+  });
+
+  it("shows a stored price in the record's own currency", () => {
+    // The organization's currency changed after this record was received in
+    // another one: "12,50 zł" for 12.50 EUR is a different amount of money.
+    renderOverview({
+      item: item({ purchase_price: "12.50", currency: "EUR" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByText("€12.50")).toBeInTheDocument();
+    expect(screen.queryByText("$12.50")).not.toBeInTheDocument();
+  });
+
+  it("has no price row for a product with no price set", () => {
+    showInventoryValue.current = false;
+    renderOverview({
+      item: item({ purchase_price: null }),
+      storages: [shelf],
+    });
+
     expect(screen.queryByText(/purchase price/i)).toBeNull();
   });
 });
@@ -168,7 +300,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
     });
 
     expect(screen.getByText("Issue order")).toBeInTheDocument();
-    expect(screen.getByText("FEFO")).toBeInTheDocument();
+    expect(screen.getByText("Earliest expiry first")).toBeInTheDocument();
   });
 
   it("reads a product with none set as FIFO, as the stock engine does", () => {
@@ -177,7 +309,7 @@ describe("ItemDetailOverview — the order the product's stock leaves in", () =>
       storages: [shelf],
     });
 
-    expect(screen.getByText("FIFO")).toBeInTheDocument();
+    expect(screen.getByText("Oldest received first")).toBeInTheDocument();
   });
 
   it("has no row for a record without a product", () => {
@@ -356,5 +488,9 @@ describe("ItemDetailOverview — a product held in several records", () => {
     await screen.findByText("Quantity");
     await settle();
     expect(screen.queryByText("In all locations")).toBeNull();
+    // The place is named in its own row; no second row may claim the
+    // product lies in every location.
+    expect(screen.queryByText("Where it lies")).toBeNull();
+    expect(screen.queryByText("In every location")).toBeNull();
   });
 });

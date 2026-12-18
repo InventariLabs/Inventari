@@ -43,6 +43,19 @@ async function nextFrame() {
 }
 
 describe("ProductCombobox", () => {
+  it("tells the caller what is typed, and that a pick has emptied it", async () => {
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Latte cups")]);
+    const onQueryChange = vi.fn();
+    render(<ProductCombobox {...baseProps} onQueryChange={onQueryChange} />);
+
+    await user.type(screen.getByRole("combobox"), "la ");
+    expect(onQueryChange).toHaveBeenLastCalledWith("la");
+
+    await user.click(await screen.findByRole("option"));
+    expect(onQueryChange).toHaveBeenLastCalledWith("");
+  });
+
   it("queries the search function once per 250 ms of typing", async () => {
     // Fake timers give the assertion a clock: the debounce must collapse a
     // burst of keystrokes into one query, and the promise resolves inside the
@@ -307,6 +320,53 @@ describe("ProductCombobox", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("brings the add-as-new panel back when the box is focused again", async () => {
+    // A name typed for a new product survives Escape and a click away; coming
+    // back to the box is how the reader finds its "add as new" row again.
+    const user = userEvent.setup();
+    search.mockResolvedValue([]);
+    render(
+      <>
+        <ProductCombobox
+          {...baseProps}
+          renderNoResults={(query) => <p>{`add ${query}`}</p>}
+        />
+        <button type="button">elsewhere</button>
+      </>,
+    );
+
+    await user.type(screen.getByRole("combobox"), "Boczek");
+    expect(await screen.findByText("add Boczek")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "elsewhere" }));
+    expect(screen.queryByText("add Boczek")).not.toBeInTheDocument();
+
+    act(() => screen.getByRole("combobox").focus());
+
+    expect(await screen.findByText("add Boczek")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("Boczek");
+  });
+
+  it("keeps the typed name when Escape closes the list", async () => {
+    const user = userEvent.setup();
+    search.mockResolvedValue([stub("Latte cups")]);
+    render(<ProductCombobox {...baseProps} />);
+
+    await user.type(screen.getByRole("combobox"), "la");
+    await waitFor(() =>
+      expect(screen.getByRole("listbox")).toBeInTheDocument(),
+    );
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("la");
+
+    await user.type(screen.getByRole("combobox"), "t");
+    await waitFor(() =>
+      expect(screen.getByRole("listbox")).toBeInTheDocument(),
+    );
   });
 
   it("draws the list in a portal over the input's viewport position", async () => {

@@ -338,6 +338,56 @@ describe("useCommandPaletteSearch", () => {
       expect(result.current.failed).toBe(false);
     });
 
+    it("lists an equipment asset once, at the asset page its module names", async () => {
+      // The item search reads the serial column too, so the laptop answers
+      // there and in the equipment list. One asset is one hit, and it opens
+      // the page that carries its status and holder.
+      server.use(
+        http.get("/api/v1/items", () =>
+          HttpResponse.json({
+            items: [
+              {
+                id: "asset-1",
+                name: "Dell Latitude 5540",
+                quantity: "1",
+                serial_number: "5CG4210",
+                location_id: "loc-1",
+                category: {
+                  id: "cat-equipment",
+                  name: "Laptop",
+                  context_tag: "equipment",
+                },
+              },
+            ],
+            total: 1,
+            limit: 20,
+            offset: 0,
+            has_more: false,
+          }),
+        ),
+      );
+      vi.spyOn(moduleRegistry, "getSearchProviders").mockReturnValue([
+        () =>
+          Promise.resolve<SearchResult[]>([
+            {
+              id: "equipment-asset-1",
+              title: "Dell Latitude 5540",
+              subtitle: "5CG4210",
+              path: "/equipment/asset-1",
+              module: "equipment",
+            },
+          ]),
+      ]);
+
+      const { result } = renderHook(
+        () => useCommandPaletteSearch("5CG4210", ["inventory", "equipment"]),
+        { wrapper: createWrapper() },
+      );
+
+      await waitFor(() => expect(result.current.results).toHaveLength(1));
+      expect(result.current.results[0].path).toBe("/equipment/asset-1");
+    });
+
     it("keeps the other results and says so when one provider fails", async () => {
       vi.spyOn(moduleRegistry, "getSearchProviders").mockReturnValue([
         () => Promise.reject(new Error("recipes is down")),

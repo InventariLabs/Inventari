@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { useRecordFields } from "@/modules/shared/hooks/useRecordFields";
 import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
@@ -27,6 +28,7 @@ import {
 
 export default function OrganizationSettings() {
   const { t } = useTranslation("common");
+  const isAdmin = useHasPermission("admin:access");
 
   // One gate for the whole page. The store keeps a single slot, and two
   // cards on this screen can hold unsaved work at once — so the cards
@@ -70,9 +72,24 @@ export default function OrganizationSettings() {
   // `isError` drops back to pending while Try again is in flight; the count
   // remembers that the read failed.
   const failed = isError || errorUpdateCount > 0;
+  // A later read can fail over a copy already brought. The cards keep that
+  // copy, so one notice with one retry stands in for the people lists, which
+  // would fail beside it each with its own.
+  const stale = isError && Boolean(org);
+  // The people lists have nothing the page's own retry would not bring back,
+  // so they wait for it: away while the first read has failed and is being
+  // tried again, and away while a later read has failed over the copy.
+  const showPeople = !isError && (Boolean(org) || !failed);
 
   return (
     <div className="space-y-6">
+      {stale && (
+        <InlineQueryError
+          error={error}
+          message={t("settings.organization.staleNotice")}
+          onRetry={() => void refetch()}
+        />
+      )}
       {!org ? (
         failed ? (
           <Card className="p-0 overflow-hidden sm:rounded-xl rounded-none">
@@ -102,10 +119,13 @@ export default function OrganizationSettings() {
       ) : (
         <>
           <OrganizationCard onDirtyChange={reportOrgDirty} />
-          <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
+          {/* Nothing in it for anyone who may not change it. */}
+          {isAdmin && (
+            <IssuerCard org={org} onDirtyChange={reportIssuerDirty} />
+          )}
         </>
       )}
-      <PeopleCard />
+      {showPeople && <PeopleCard />}
     </div>
   );
 }
@@ -198,7 +218,7 @@ function OrganizationCard({
           <Users size={17} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-on truncate leading-tight">
+          <p className="text-sm font-semibold text-on break-words leading-tight">
             {household?.name ?? "—"}
           </p>
           {household?.short_id && (
@@ -301,7 +321,6 @@ function IssuerCard({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { t, i18n } = useTranslation("common");
-  const isAdmin = useHasPermission("admin:access");
 
   const updateOrgMutation = useUpdateOrganization();
   const uploadLogoMutation = useUploadOrganizationLogo();
@@ -355,7 +374,7 @@ function IssuerCard({
     uploadLogoMutation.mutate(file, {
       onSuccess: (result) => {
         setLogoUrl(result.logo_url);
-        toast.success(t("messages.success"));
+        toast.success(t("messages.saved"));
       },
       // The server names the refusal — the file is not an image, the image is
       // over the ceiling — in the language the request asked for.
@@ -368,7 +387,7 @@ function IssuerCard({
     deleteLogoMutation.mutate(undefined, {
       onSuccess: () => {
         setLogoUrl(null);
-        toast.success(t("messages.success"));
+        toast.success(t("messages.saved"));
       },
       onError: (err: unknown) =>
         toast.error(extractApiError(err, t("messages.error"))),
@@ -394,124 +413,122 @@ function IssuerCard({
         </div>
       </div>
 
-      {isAdmin && (
-        <div className="px-4 py-3.5 space-y-3">
-          <div className="grid grid-cols-1 items-end sm:grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.taxId", "Tax ID (VAT/NIP)")}
-                value={fields.taxId}
-                onChange={(e) => setField("taxId", e.target.value)}
-                maxLength={50}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <NativeSelect
-                label={t("settings.organization.country", "Country")}
-                value={fields.country}
-                onChange={(e) => setField("country", e.target.value)}
-              >
-                <option value="">
-                  {t("settings.organization.countryNone", "Not set")}
-                </option>
-                {COUNTRY_CODES.map((code) => (
-                  <option key={code} value={code}>
-                    {code} — {countryLabel(code, i18n.language)}
-                  </option>
-                ))}
-              </NativeSelect>
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.street", "Street")}
-                value={fields.street}
-                onChange={(e) => setField("street", e.target.value)}
-                maxLength={255}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.city", "City")}
-                value={fields.city}
-                onChange={(e) => setField("city", e.target.value)}
-                maxLength={255}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Input
-                label={t("settings.organization.postalCode", "Postal code")}
-                value={fields.postalCode}
-                onChange={(e) => setField("postalCode", e.target.value)}
-                maxLength={20}
-              />
-            </div>
+      <div className="px-4 py-3.5 space-y-3">
+        <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.taxId", "Tax ID (VAT/NIP)")}
+              value={fields.taxId}
+              onChange={(e) => setField("taxId", e.target.value)}
+              maxLength={50}
+            />
           </div>
 
           <div className="space-y-1.5">
-            <p className="block text-xs font-medium text-on-muted">
-              {t("settings.organization.logo", "Logo")}
-            </p>
-            {logoUrl ? (
-              <div className="flex items-center gap-3">
-                <img
-                  src={`/uploads/${logoUrl}`}
-                  alt={t("settings.organization.logo", "Logo")}
-                  className="h-12 w-auto rounded border border-border bg-white object-contain"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRemoveLogo}
-                  isLoading={deleteLogoMutation.isPending}
-                >
-                  {t("settings.organization.logoRemove", "Remove logo")}
-                </Button>
-              </div>
-            ) : (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/gif,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    handleLogoFile(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  isLoading={uploadLogoMutation.isPending}
-                >
-                  {t("settings.organization.logoUpload", "Upload logo")}
-                </Button>
-              </>
-            )}
-            <p className="text-xs text-on-muted">
-              {t(
-                "settings.organization.logoHint",
-                "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
-              )}
-            </p>
+            <NativeSelect
+              label={t("settings.organization.country", "Country")}
+              value={fields.country}
+              onChange={(e) => setField("country", e.target.value)}
+            >
+              <option value="">
+                {t("settings.organization.countryNone", "Not set")}
+              </option>
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {countryLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
 
-          <div className="flex justify-end pt-1">
-            <Button
-              onClick={handleSaveConfig}
-              disabled={!isDirty || updateOrgMutation.isPending}
-              isLoading={updateOrgMutation.isPending}
-            >
-              {t("actions.save")}
-            </Button>
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.street", "Street")}
+              value={fields.street}
+              onChange={(e) => setField("street", e.target.value)}
+              maxLength={255}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.city", "City")}
+              value={fields.city}
+              onChange={(e) => setField("city", e.target.value)}
+              maxLength={255}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Input
+              label={t("settings.organization.postalCode", "Postal code")}
+              value={fields.postalCode}
+              onChange={(e) => setField("postalCode", e.target.value)}
+              maxLength={20}
+            />
           </div>
         </div>
-      )}
+
+        <div className="space-y-1.5">
+          <p className="block text-xs font-medium text-on-muted">
+            {t("settings.organization.logo", "Logo")}
+          </p>
+          {logoUrl ? (
+            <div className="flex items-center gap-3">
+              <img
+                src={`/uploads/${logoUrl}`}
+                alt={t("settings.organization.logo", "Logo")}
+                className="h-12 w-auto rounded border border-border bg-white object-contain"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRemoveLogo}
+                isLoading={deleteLogoMutation.isPending}
+              >
+                {t("settings.organization.logoRemove", "Remove logo")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  handleLogoFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
+                isLoading={uploadLogoMutation.isPending}
+              >
+                {t("settings.organization.logoUpload", "Upload logo")}
+              </Button>
+            </>
+          )}
+          <p className="text-xs text-on-muted">
+            {t(
+              "settings.organization.logoHint",
+              "PNG, JPG, GIF or WebP up to 5 MB. Shown on printed documents.",
+            )}
+          </p>
+        </div>
+
+        <div className="flex justify-end pt-1">
+          <Button
+            onClick={handleSaveConfig}
+            disabled={!isDirty || updateOrgMutation.isPending}
+            isLoading={updateOrgMutation.isPending}
+          >
+            {t("actions.save")}
+          </Button>
+        </div>
+      </div>
     </Card>
   );
 }

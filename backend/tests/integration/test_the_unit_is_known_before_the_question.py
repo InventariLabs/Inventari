@@ -219,7 +219,7 @@ class TestAnInstallationWithoutAPieceUnit:
             json={'name': 'Nothing to answer with either'},
         )
 
-        assert response.status_code == 409, response.text
+        assert response.status_code == 400, response.text
         assert response.json()['detail']['message'] == REFUSAL
         assert _unitless_templates(db_session) == 0
 

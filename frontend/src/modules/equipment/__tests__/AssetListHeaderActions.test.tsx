@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, afterEach } from "vitest";
@@ -38,6 +38,39 @@ describe("AssetListHeaderActions", () => {
       "href",
       "/equipment/add",
     );
+  });
+
+  it("orders Import before Export before Add, as the product list does", () => {
+    renderActions(true);
+
+    const buttons = screen.getAllByRole("button");
+    const importAt = buttons.findIndex((b) =>
+      b.textContent?.includes("Import"),
+    );
+    const exportAt = buttons.findIndex(
+      (b) => b.getAttribute("aria-label") === "Export",
+    );
+    expect(importAt).toBeGreaterThan(-1);
+    expect(exportAt).toBeGreaterThan(importAt);
+    expect(screen.getByRole("link", { name: /Add Asset/ })).toHaveAttribute(
+      "href",
+      "/equipment/add",
+    );
+  });
+
+  it("folds Import and Export into one menu at phone width", async () => {
+    const user = userEvent.setup();
+    const { onExport, onImport } = renderActions(true);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    let sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Import" }));
+    expect(onImport).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    sheet = await screen.findByRole("dialog");
+    await user.click(within(sheet).getByRole("button", { name: "Export" }));
+    expect(onExport).toHaveBeenCalledTimes(1);
   });
 
   it("offers a reader Export alone", () => {

@@ -1,7 +1,7 @@
 /**
- * A ratchet over what unit-test code does: each file's count of something is
- * recorded in a baseline; a file's count may fall, never rise, and a new file
- * starts at none.
+ * A ratchet over what the code of `src/` does (the unit-test code, unless the
+ * caller says otherwise): each file's count of something is recorded in a
+ * baseline; a file's count may fall, never rise, and a new file starts at none.
  */
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -46,7 +46,7 @@ export function grown(counts, baseline) {
 const total = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
 
 /**
- * Count `count(source, path)` over the unit-test code and hold it to the
+ * Count `count(source, path)` over the files `scans` picks and hold it to the
  * baseline: `--baseline` fails where a file grew, `--write-baseline` records
  * the current counts. Returns the exit code.
  */
@@ -56,12 +56,13 @@ export function runRatchet({
   count,
   noun,
   advice,
+  scans = isTestCode,
 }) {
   const baselinePath = resolve(ROOT, "scripts", baselineName);
   const counts = {};
   for (const full of walk(resolve(ROOT, "src")).sort()) {
     const path = relative(ROOT, full);
-    if (!/\.tsx?$/.test(path) || !isTestCode(path)) continue;
+    if (!/\.tsx?$/.test(path) || !scans(path)) continue;
     const found = count(readFileSync(full, "utf8"), path);
     if (found > 0) counts[path] = found;
   }

@@ -9,6 +9,8 @@ import { labelsApi } from "@/lib/api/labels";
 import { itemsApi } from "@/lib/api/items";
 import { useScanStore } from "@/store/scanStore";
 import { server } from "@/test/mocks/server";
+import { serveLocations } from "@/test/serveLocations";
+import { settle } from "@/test/time";
 import { http, HttpResponse } from "msw";
 
 const navigateMock = vi.fn();
@@ -32,6 +34,7 @@ vi.mock("@/contexts/ModulesContext", () => ({
   // QuickAddModal reaches this through useItemForm; without it the untagged
   // label case renders against a provider that is not mounted here.
   useEnabledModulesOptional: () => [],
+  useFocusModuleOptional: () => null,
 }));
 
 // Mock API
@@ -259,6 +262,24 @@ describe("ScanPage", () => {
     expect(root?.className).not.toContain("100dvh-7.5rem");
   });
 
+  it("fills the room the page leaves on a wide screen instead of the window", async () => {
+    // A window-sized panel sat under the module tabs and the page title, so at
+    // 1920x1080 its bottom was 152px below the fold and the page scrolled
+    // 216px. The shell now gives the page the room that is left, and the panel
+    // grows into it.
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ScanPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId("scan-instructions");
+    const panel = container.querySelector("div > div") as HTMLElement | null;
+    expect(panel).toHaveClass("lg:flex-1", "lg:min-h-0");
+    expect(panel?.className).not.toContain("lg:h-[calc(100dvh");
+  });
+
   it("constructs the mocked camera the way the hook does", async () => {
     // The hook builds the scanner with `new`, so the mock has to be
     // constructible: vitest 5 throws "is not a constructor" on an arrow
@@ -400,6 +421,7 @@ describe("ScanPage", () => {
   });
 
   it("shows what is on a scanned location, and sets the scan context only on request", async () => {
+    serveLocations([{ id: "rack", name: "Rack" }]);
     server.use(
       http.get("/api/v1/stock-quants", () =>
         HttpResponse.json({
@@ -448,6 +470,113 @@ describe("ScanPage", () => {
     expect(useScanStore.getState().storageContext?.id).toBe("rack");
   });
 
+  it("says a scanned location is archived and offers no live-place action", async () => {
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+    ]);
+    server.use(
+      http.get("/api/v1/stock-quants", () =>
+        HttpResponse.json({ items: [], total: 0, offset: 0, limit: 100 }),
+      ),
+    );
+    useScanStore.setState({ storageContext: null });
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "archived",
+      label_code: "LOC-KIG9",
+      action: "show_archived_info",
+      location: { id: "hala", name: "Hala B", icon: "📦", archived: true },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=LOC-KIG9"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        "This location is archived. Restore it to store products here again.",
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Open location" }),
+    ).toBeInTheDocument();
+    // The place takes no goods, so nothing that needs a live place is offered.
+    expect(
+      screen.queryByRole("button", { name: "Use as scan context" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Move" }),
+    ).not.toBeInTheDocument();
+    expect(useScanStore.getState().storageContext).toBeNull();
+  });
+
+  it("keeps a live module-owned place as the scan context it was chosen as", async () => {
+    // The add form keeps a place a module owns for the code it remembers; a
+    // stock picker does not offer it, and asking one would drop the context
+    // the reader just set.
+    serveLocations([
+      { id: "server-room", name: "Server Room", context_tag: "equipment" },
+    ]);
+    server.use(
+      http.get("/api/v1/stock-quants", () =>
+        HttpResponse.json({ items: [], total: 0, offset: 0, limit: 100 }),
+      ),
+    );
+    useScanStore.setState({ storageContext: null });
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "storage_context",
+      label_code: "LOC-SRV1",
+      action: "set_storage_context",
+      location: { id: "server-room", name: "Server Room", icon: "🖥️" },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=LOC-SRV1"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Use as scan context" }),
+    );
+    expect(useScanStore.getState().storageContext?.id).toBe("server-room");
+
+    // Given time to be cleared, were the place judged not on offer.
+    await settle();
+    expect(useScanStore.getState().storageContext?.id).toBe("server-room");
+    expect(screen.getByText("Scan location")).toBeVisible();
+    expect(screen.getByText("Server Room")).toBeVisible();
+  });
+
+  it("does not show a remembered scan context whose place was archived", async () => {
+    serveLocations([
+      { id: "hala", name: "Hala B", settings: { archived: true } },
+      { id: "shelf", name: "Shelf A" },
+    ]);
+    useScanStore.setState({
+      storageContext: { id: "hala", name: "Hala B", icon: "📦" },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() =>
+      expect(useScanStore.getState().storageContext).toBeNull(),
+    );
+    expect(screen.queryByText("Scan location")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hala B")).not.toBeInTheDocument();
+  });
+
   it("keeps an untagged blank label on the product form", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
       status: "unassigned",
@@ -474,11 +603,11 @@ describe("ScanPage", () => {
   });
 
   /**
-   * The sheet's primary button says "Remove 1 (first to expire)" and takes one
-   * unit from the record that expires first, never the whole of it. The
-   * per-location "−" beside it takes one.
+   * The sheet's primary button says "Remove 1 kg (opened pack first)" and
+   * takes one unit from the record that leaves first, never the whole of it.
+   * The per-location "−" beside it takes one.
    */
-  it("takes one unit from the first-expiring record when the button says Remove 1 (first to expire)", async () => {
+  it("takes one unit from the first-expiring record when the button names the amount and unit", async () => {
     vi.mocked(labelsApi.scan).mockResolvedValue({
       status: "product_stock",
       label_code: "STM-0001",
@@ -519,7 +648,7 @@ describe("ScanPage", () => {
     );
 
     const consumeButton = await screen.findByRole("button", {
-      name: "Remove 1 (first to expire)",
+      name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
 
@@ -529,9 +658,173 @@ describe("ScanPage", () => {
   });
 
   /**
+   * Every stock draw takes an opened pack before a sealed one, even when the
+   * sealed one expires first; the sheet's button asks the same question, and
+   * its name says which pack leaves first rather than which date is earliest.
+   */
+  it("takes from the opened pack even when a sealed one expires sooner", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 3,
+        unit: "kg",
+        items: [
+          {
+            id: "item-1-sealed",
+            expiry_date: "2026-10-01",
+            location: "Fridge",
+            quantity: 2,
+          },
+          {
+            id: "item-2-opened",
+            expiry_date: "2027-01-01",
+            location: "Fridge",
+            quantity: 1,
+            opened_at: "2026-10-15T10:00:00Z",
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-2-opened",
+      quantity: "0",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (opened pack first)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-opened", 1);
+    });
+  });
+
+  /**
+   * An emptied pack stays on the shelf at quantity 0 and the sheet hides it,
+   * so the button must not pick it: the core draw skips it too.
+   */
+  it("skips an emptied opened pack when the sealed one still holds stock", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 2,
+        unit: "kg",
+        items: [
+          {
+            id: "item-1-emptied",
+            expiry_date: "2026-10-01",
+            location: "Fridge",
+            quantity: 0,
+            opened_at: "2026-09-01T10:00:00Z",
+          },
+          {
+            id: "item-2-sealed",
+            expiry_date: "2027-01-01",
+            location: "Fridge",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-2-sealed",
+      quantity: "1",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (opened pack first)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-sealed", 1);
+    });
+  });
+
+  /** Two records on the same date: the one that landed first leaves first. */
+  it("takes the oldest record when two expire on the same day", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 4,
+        unit: "kg",
+        items: [
+          {
+            id: "item-a-newer",
+            expiry_date: "2026-12-01",
+            created_at: "2026-11-20T10:00:00Z",
+            location: "Fridge",
+            quantity: 2,
+          },
+          {
+            id: "item-z-older",
+            expiry_date: "2026-12-01",
+            created_at: "2026-11-01T10:00:00Z",
+            location: "Freezer",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+    vi.mocked(itemsApi.consume).mockResolvedValue({
+      id: "item-z-older",
+      quantity: "1",
+      is_deleted: false,
+    } as Awaited<ReturnType<typeof itemsApi.consume>>);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const consumeButton = await screen.findByRole("button", {
+      name: "Remove 1 kg (opened pack first)",
+    });
+    await userEvent.click(consumeButton);
+
+    await waitFor(() => {
+      expect(itemsApi.consume).toHaveBeenCalledWith("item-z-older", 1);
+    });
+  });
+
+  /**
    * A record's free figure depends on the hold it shares with its siblings,
    * so a quantity change reads the label again instead of patching one number.
-   * Without the rescan the row keeps saying "4 reserved, 1 available" after
+   * Without the rescan the row keeps saying "4 kg reserved, 1 kg available" after
    * the quantity went up.
    */
   it("shows the reserved and available figures the server returns after adding one", async () => {
@@ -573,10 +866,16 @@ describe("ScanPage", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText("4 reserved, 1 available")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
+    expect(
+      await screen.findByText("4 kg reserved, 1 kg available"),
+    ).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Add 1 kg to / }),
+    );
 
-    expect(await screen.findByText("4 reserved, 2 available")).toBeTruthy();
+    expect(
+      await screen.findByText("4 kg reserved, 2 kg available"),
+    ).toBeTruthy();
     // The step, not the figure the sheet showed plus one.
     expect(itemsApi.addQuantity).toHaveBeenCalledWith("item-held", 1);
   });
@@ -628,6 +927,21 @@ describe("ScanPage — an account that may not change stock", () => {
     expect(
       await screen.findByText(/you can view this, not change it/i),
     ).toBeInTheDocument();
+  });
+
+  it("gives the notice its own room rather than a layer over the camera", async () => {
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <ScanPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    // jsdom has no layout: the camera's full-screen states paint over anything
+    // positioned on top of them, so the notice must stay in the flow.
+    const notice = await screen.findByRole("note");
+    expect(notice.parentElement).not.toHaveClass("absolute");
   });
 
   it("refuses a blank label instead of opening the product form", async () => {

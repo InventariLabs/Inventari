@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -26,7 +25,7 @@ async def list_cost_variances(
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> CostVariancesList:
     """A page of the organization's variances in a period, newest first.
 
     Part of no stock value: the list and its sums are the whole of what the

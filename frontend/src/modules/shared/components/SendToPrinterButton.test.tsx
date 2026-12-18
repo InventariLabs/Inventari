@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
+import { useSettingsStore } from "@/store/settingsStore";
 import { SendToPrinterButton } from "./SendToPrinterButton";
 import { onePage } from "@/test/mocks/page";
 import { settle } from "@/test/time";
@@ -58,6 +59,12 @@ describe("SendToPrinterButton", () => {
   beforeEach(() => {
     enabledModules = ["printing"];
     sent = [];
+    useSettingsStore.setState({
+      defaultLabelWidth: 50,
+      defaultLabelHeight: 24,
+      labelSizeWithDescription: null,
+      labelSizeWithoutDescription: null,
+    });
     server.use(
       http.post("/api/v1/printing/jobs", async ({ request }) => {
         sent.push(await request.json());
@@ -141,6 +148,78 @@ describe("SendToPrinterButton", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ width_mm: 30, height_mm: 30 });
   });
+
+  it("sends a QR label with a description at the size remembered for it", async () => {
+    server.use(
+      http.get("/api/v1/printing/agents", () =>
+        HttpResponse.json(onePage([agent("a-1", "office")])),
+      ),
+    );
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    renderButton({ options: { qrOnly: false } });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /send to printer/i }),
+    );
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ width_mm: 50, height_mm: 18 });
+  });
+
+  it("sends a code-alone QR label at the size remembered for that content", async () => {
+    server.use(
+      http.get("/api/v1/printing/agents", () =>
+        HttpResponse.json(onePage([agent("a-1", "office")])),
+      ),
+    );
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    renderButton({ options: { qrOnly: true } });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: /send to printer/i }),
+    );
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ width_mm: 20, height_mm: 18 });
+  });
+
+  it.each([
+    ["a product barcode label", { itemIds: ["i-1"] }],
+    ["a shelf label with bars", { storageIds: ["s-1"] }],
+    ["a batch label", { lotIds: ["lot-1"] }],
+  ])(
+    "keeps the wide default size for %s when a QR size is remembered",
+    async (_, target) => {
+      server.use(
+        http.get("/api/v1/printing/agents", () =>
+          HttpResponse.json(onePage([agent("a-1", "office")])),
+        ),
+      );
+      useSettingsStore.setState({
+        defaultLabelWidth: 20,
+        defaultLabelHeight: 18,
+        labelSizeWithDescription: { width: 20, height: 18 },
+        labelSizeWithoutDescription: { width: 20, height: 18 },
+      });
+      renderButton({
+        target,
+        options: "storageIds" in target ? { bars: true } : undefined,
+      });
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: /send to printer/i }),
+      );
+
+      await waitFor(() => expect(sent).toHaveLength(1));
+      expect(sent[0]).toMatchObject({ width_mm: 50, height_mm: 24 });
+    },
+  );
 
   it("asks which printer when there are several", async () => {
     server.use(

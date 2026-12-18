@@ -18,7 +18,10 @@ from app.core.contracts._core_dtos import PartnerAddressDTO, PartnerUpdateDTO
 from app.core.exceptions import ServiceRejectionError
 from app.core.upload_validation import validate_import_file
 from app.modules.approvals.schemas import RequesterScope
+from app.modules.maker._schemas_recipes import RecipeCreate
 from app.schemas.partner import PartnerUpdate
+
+_SAME_ID = uuid4()
 
 
 @pytest.mark.parametrize(
@@ -43,6 +46,18 @@ from app.schemas.partner import PartnerUpdate
             lambda: RequesterScope(everyone=True, user_ids=[uuid4()]),
             'APPROVAL_REQUESTER_SCOPE_EVERYONE_WITH_NAMES',
             id='approval-scope-everyone-with-names',
+        ),
+        pytest.param(
+            lambda: RecipeCreate(
+                output_template_id=_SAME_ID,
+                name='Smoked bacon',
+                lines=[
+                    {'child_template_id': _SAME_ID, 'qty_per_batch': '1', 'unit': 'kg'},
+                    {'child_template_id': _SAME_ID, 'qty_per_batch': '2', 'unit': 'kg'},
+                ],
+            ),
+            'PRODUCTION_ESTIMATE_INGREDIENT_TWICE',
+            id='recipe-ingredient-named-twice',
         ),
     ],
 )

@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { queryKeys } from "@/hooks/queries/keys";
 import {
+  useAddIngredientStock,
   useCreateMakerRecipe,
   useMakerSettings,
   useMakerRecipe,
@@ -186,5 +187,37 @@ describe("maker recipe hooks — cache keys", () => {
     // `invalidation.maker` invalidates the whole `["maker"]` prefix, which
     // covers every recipe key.
     expect(spy).toHaveBeenCalledWith({ queryKey: ["maker"] });
+  });
+});
+
+describe("useAddIngredientStock — a stock write", () => {
+  it("marks every statistics answer stale, not only the item lists", async () => {
+    server.use(
+      http.post("*/items", () =>
+        HttpResponse.json({ id: "item-1" }, { status: 201 }),
+      ),
+    );
+
+    const { Wrapper, queryClient } = createWrapper();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result } = renderHook(() => useAddIngredientStock(), {
+      wrapper: Wrapper,
+    });
+    result.current.mutate({
+      name: "Flour",
+      template_id: "t-1",
+      location_id: "s-1",
+      quantity: "1",
+      purchase_price: null,
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    // The ingredient record is entered through the same door as any other
+    // stock write, so the statistics must move with the item lists; naming
+    // only the item root left every figure on the five-minute staleTime.
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.stats.all,
+    });
   });
 });

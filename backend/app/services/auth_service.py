@@ -3,15 +3,16 @@ from functools import partial
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select, text, update
+from sqlalchemy import and_, case, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import settings
 from app.core.async_utils import run_sync_in_thread
 from app.core.exceptions import (
+    EntityNotFoundError,
+    FieldRejectionError,
     ServiceRejectionError,
-    catalogue_refusal,
 )
 from app.core.logging import get_logger
 from app.core.token_blacklist import token_blacklist
@@ -19,6 +20,7 @@ from app.core.utils import pick_by_lang
 from app.i18n.service import get_error_message
 from app.models.organization import Organization, OrganizationInvitation
 from app.models.user import RegistrationRequest, User
+from app.schemas.auth import EmailDeliveryCoverage
 from app.schemas.user import RegistrationRequestCreate, UserCreate
 from app.services.token_service import (
     create_password_reset_token,
@@ -38,9 +40,9 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
 
     A blank name must not be glued to the possessive: "My's Organization"
     is no one's name. The command-line `create-admin` uses the same
-    "My Organization" fallback. The name is stored, so it is written in the
-    language the person registered in: a Polish reader was offered
-    "Piotr Nowak's Organization" on the first screen.
+    fallback, in the language it is given. The name is stored, so it is
+    written in the language the person registered in: a Polish reader was
+    offered "Piotr Nowak's Organization" on the first screen.
     """
     name = (full_name or '').strip()
     language = lang or 'en'
@@ -52,6 +54,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
             de='Meine Organisation',
             fr='Mon organisation',
             es='Mi organización',
+            pt='Minha organização',
         )
     return pick_by_lang(
         language,
@@ -60,6 +63,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
         de=f'Organisation von {name}',
         fr=f'Organisation de {name}',
         es=f'Organización de {name}',
+        pt=f'Organização de {name}',
     )
 
 
@@ -103,8 +107,22 @@ async def _record_failed_attempt_async(
     ``set_committed_value``: a plain assignment would mark it dirty, and this
     session's next flush would then write its stale count over a concurrent
     increment — the very loss the atomic statement is here to prevent.
+
+    An expired lock leaves no strike behind. Its count still sits at the
+    threshold, so counting from it would lock the account again on the first
+    wrong password after the thirty minutes were up — one attempt every half
+    hour kept any known address locked for good. The same statement that
+    notices the expiry starts the fresh allowance at one.
     """
-    new_count = func.coalesce(User.failed_login_count, 0) + 1
+    now = datetime.now(UTC)
+    lock_expired = and_(
+        User.locked_until.is_not(None),
+        User.locked_until <= now,
+    )
+    new_count = case(
+        (lock_expired, 1),
+        else_=func.coalesce(User.failed_login_count, 0) + 1,
+    )
     result = await db.execute(
         update(User)
         .where(User.id == user.id)
@@ -113,8 +131,9 @@ async def _record_failed_attempt_async(
             locked_until=case(
                 (
                     new_count >= MAX_FAILED_ATTEMPTS,
-                    datetime.now(UTC) + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
+                    now + timedelta(minutes=LOCKOUT_DURATION_MINUTES),
                 ),
+                (lock_expired, None),
                 else_=User.locked_until,
             ),
         )
@@ -205,7 +224,7 @@ def refuse_credential_change_in_demo() -> None:
     ``settings.INVENTARI_DEMO``, like the SMTP lock.
     """
     if settings.INVENTARI_DEMO:
-        raise catalogue_refusal('demo_credentials_locked')
+        raise ServiceRejectionError('demo_credentials_locked')
 
 
 class AuthService:
@@ -366,32 +385,46 @@ class AuthService:
         return smtp
 
     @staticmethod
-    async def mail_delivery_available_async(db: AsyncSession) -> bool:
-        """Whether this installation can send mail for anyone.
+    async def mail_delivery_coverage_async(
+        db: AsyncSession,
+    ) -> EmailDeliveryCoverage:
+        """How much of this installation can send mail.
 
-        The installation's own mail server, or the server any organization
-        configured in Settings. Public screens ask this before they promise a
-        letter, and they cannot name an organization: the caller is anonymous,
-        and answering per address would tell a prober which addresses hold
-        accounts. Reading only the system settings said "no mail here" on an
-        installation whose administrator had set mail up through Settings.
+        The installation's own mail server reaches every account; a server
+        one organization configured in Settings reaches only that
+        organization's people. Public screens cannot name the organization an
+        address belongs to, and a per-address answer would tell a prober which
+        addresses hold accounts, so they learn whether mail reaches all,
+        none, or only some of them. Reading only the system settings said "no
+        mail here" on an installation whose administrator had set mail up
+        through Settings, and reading only "any organization" promised a
+        letter to people in the organizations that had none.
         """
         from app.services.email_service import EmailService
 
         if EmailService.is_configured():
-            return True
+            return EmailDeliveryCoverage.ALL
+        total = await db.scalar(select(func.count(Organization.id))) or 0
+        if total == 0:
+            return EmailDeliveryCoverage.NONE
         # Organizations that never saved a mail server have no host leaf, so
-        # the filter leaves the scan to those that did.
+        # the filter leaves the scan to those that did. With no system server,
+        # an organization without one cannot send.
         organization_ids = await db.scalars(
             select(Organization.id).where(
                 Organization.settings['smtp']['host'].as_string().is_not(None)
             )
         )
+        configured = 0
         for organization_id in organization_ids.all():
             smtp = await AuthService.get_org_smtp_config_async(db, organization_id)
             if EmailService.is_configured(smtp):
-                return True
-        return False
+                configured += 1
+        if configured == 0:
+            return EmailDeliveryCoverage.NONE
+        if configured == total:
+            return EmailDeliveryCoverage.ALL
+        return EmailDeliveryCoverage.SOME
 
     @staticmethod
     async def register_user_async(
@@ -425,9 +458,9 @@ class AuthService:
         # empty installation both pass the router gate, and the loser must not
         # fall through into an account nobody granted.
         if not (is_first_user or target_organization_id or registration_request):
-            raise catalogue_refusal(
-                'organization_invite_invalid', lang=user_in.preferred_language
-            )
+            refusal = ServiceRejectionError('organization_invite_invalid')
+            refusal.lang = user_in.preferred_language
+            raise refusal
 
         hashed_password = await run_sync_in_thread(
             partial(get_password_hash, user_in.password)
@@ -661,7 +694,7 @@ class AuthService:
     async def get_profile_async(db: AsyncSession, user_id: UUID) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
         return user
 
     @staticmethod
@@ -670,7 +703,7 @@ class AuthService:
     ) -> User:
         user = await db.scalar(select(User).where(User.id == user_id))
         if not user:
-            raise ServiceRejectionError('user_not_found')
+            raise EntityNotFoundError('user')
 
         if 'full_name' in update_data:
             user.full_name = update_data['full_name']
@@ -686,9 +719,7 @@ class AuthService:
             else:
                 current_ok = False
             if not current_ok:
-                # ValidationException (400), not ValueError — the router maps a
-                # bare ValueError from this method to 404 "user not found".
-                raise catalogue_refusal(
+                raise FieldRejectionError(
                     'current_password_incorrect', field='current_password'
                 )
             user.hashed_password = await run_sync_in_thread(
@@ -769,15 +800,21 @@ class AuthService:
     ) -> User:
         """Verify a reset token and replace the user's password.
 
-        Raises ``ValueError`` for any failure mode (invalid token, unknown
-        user) so the router can map it to a 400. On success the new hash is
-        flushed for the caller to commit; the returned instance reflects it.
+        Raises ``ServiceRejectionError('invalid_reset_token')``, a 400, for
+        any failure mode (invalid token, unknown user). On success the new hash
+        is flushed for the caller to commit; the returned instance reflects it.
         """
         refuse_credential_change_in_demo()
         user, jti, expires_at = await AuthService._live_reset_token_async(db, token)
         user.hashed_password = await run_sync_in_thread(
             partial(get_password_hash, new_password)
         )
+        # A reset is also the way out of a lock: the person proved control of
+        # the mailbox the account is bound to, so the failed attempts that
+        # locked it are spent. Left in place, the old count would lock the
+        # account again on the first wrong password after the reset.
+        user.failed_login_count = 0
+        user.locked_until = None
         await db.flush()
         await db.refresh(user)
         # A reset is the incident-response path — every session issued

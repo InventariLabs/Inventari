@@ -47,6 +47,7 @@ function kgItem(overrides: Partial<Item> = {}): Item {
     deletion_reason: null,
     created_at: "2026-09-01T00:00:00Z",
     updated_at: "2026-09-01T00:00:00Z",
+    version: 1,
     barcode: undefined,
     serial_number: null,
     ...overrides,

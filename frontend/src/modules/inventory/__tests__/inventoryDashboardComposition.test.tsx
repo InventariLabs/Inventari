@@ -90,6 +90,13 @@ const record = (id: string, name: string, location: string, extra = {}) => ({
   ...extra,
 });
 
+// A carton dated a year out: past the expiring horizon, so only the low
+// threshold puts it on the card. Read from the clock, so the date never
+// turns into the past under the test's feet.
+const farAway = new Date(Date.now() + 365 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+
 let shoppingListPosts = 0;
 
 function serve({
@@ -106,37 +113,56 @@ function serve({
         (item as { id: string }).id,
     ),
   );
+  // One row per short product, with what stands on the shelves: the item
+  // lists hold records, and a product kept as several cartons is one product
+  // here.
+  const shortProducts = new Map<
+    string,
+    {
+      template_id: string;
+      name: string;
+      on_hand: number;
+      minimum: number;
+      item_id: string;
+      uom_symbol: null;
+    }
+  >();
+  for (const item of low) {
+    const r = item as ReturnType<typeof record>;
+    const existing = shortProducts.get(r.template_id);
+    if (existing) existing.on_hand += Number(r.quantity);
+    else
+      shortProducts.set(r.template_id, {
+        template_id: r.template_id,
+        name: r.name,
+        on_hand: Number(r.quantity),
+        minimum: 5,
+        item_id: r.id,
+        uom_symbol: null,
+      });
+  }
   server.use(
     http.get("/api/v1/modules/my", () => HttpResponse.json(modules)),
     // The heading's number comes from the one count the statistics screen
     // reads too — the seeded rows are what the card lists, and this is what
-    // the endpoint answers for them.
+    // the endpoint answers for them. A record that is both dated and short
+    // is one counted record, as the backend's `OR` counts it.
     http.get("/api/v1/items/attention-counts", () =>
       HttpResponse.json({
         expired: expired.length,
         expiring_soon: expiring.length,
         low_stock: lowProducts.size,
-        records: expired.length + expiring.length + low.length,
+        records: new Set(
+          [...expired, ...expiring, ...low].map(
+            (item) => (item as { id: string }).id,
+          ),
+        ).size,
       }),
     ),
     // The short products the card lists come from their own endpoint, one row
     // per product, not from the item records the dated groups use.
     http.get("/api/v1/stats/low-stock", () =>
-      HttpResponse.json(
-        onePage(
-          low.map((item) => {
-            const r = item as ReturnType<typeof record>;
-            return {
-              template_id: r.template_id,
-              name: r.name,
-              on_hand: r.quantity,
-              minimum: 5,
-              item_id: r.id,
-              uom_symbol: null,
-            };
-          }),
-        ),
-      ),
+      HttpResponse.json(onePage([...shortProducts.values()])),
     ),
     http.get("*/locations/tree", () => HttpResponse.json(tree)),
     // The places the records stand in are named by id, never read whole.
@@ -175,12 +201,15 @@ function serve({
           : p.get("only_low_stock")
             ? low
             : [];
+      // The real list reads one page; a screen that asks for a hundred sees a
+      // hundred even when more are counted.
+      const limit = Number(p.get("limit") ?? items.length);
       return HttpResponse.json({
-        items,
+        items: items.slice(0, limit),
         total: p.get("limit") === "1" ? total : items.length,
         offset: 0,
-        limit: Number(p.get("limit")),
-        has_more: false,
+        limit,
+        has_more: items.length > limit,
       });
     }),
   );
@@ -305,6 +334,212 @@ describe("the inventory overview", () => {
       name: /24 records: 1 expired/,
     });
     expect(bar).toBeInTheDocument();
+    await settle();
+  });
+
+  it("counts a record once when it is both expiring and short", async () => {
+    // Five records need attention; milk is both expiring and short. The card
+    // listed milk twice and dropped rice, the fifth counted record.
+    serve({
+      expired: [
+        record("yoghurt", "Yoghurt", "fridge"),
+        record("cream", "Cream", "fridge"),
+      ],
+      expiring: [
+        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
+        record("butter", "Butter", "fridge"),
+      ],
+      low: [
+        record("milk", "Milk", "fridge", {
+          template_id: "t-milk",
+          expiry_date: null,
+        }),
+        record("rice", "Rice", "fridge", { expiry_date: null }),
+      ],
+    });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("heading", { name: "5 records need attention" }),
+    ).toBeInTheDocument();
+    const rows = screen.getAllByRole("listitem").filter((li) => {
+      const link = within(li).queryByRole("link");
+      return link?.getAttribute("href")?.startsWith("/inventory/items");
+    });
+    const titles = rows.map((li) => within(li).getByRole("link").textContent);
+    expect(titles.filter((title) => title === "Milk")).toHaveLength(1);
+    expect(titles).toContain("Rice");
+    expect(rows).toHaveLength(5);
+    await settle();
+  });
+
+  it("offers the records past the fifth instead of hiding them under the count", async () => {
+    // Seven records need attention and the card names five at a time. The two
+    // past the fifth sit under a heading that still counts them; the card
+    // offers them itself, because its link opens the list, not the rows.
+    serve({
+      expired: [
+        record("cream", "Cream", "fridge"),
+        record("yoghurt", "Yoghurt", "fridge"),
+        record("kefir", "Kefir", "fridge"),
+        record("curd", "Curd", "fridge"),
+      ],
+      expiring: [
+        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
+        record("butter", "Butter", "fridge"),
+      ],
+      low: [record("rice", "Rice", "fridge", { expiry_date: null })],
+    });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("heading", { name: "7 records need attention" }),
+    ).toBeInTheDocument();
+    const rows = () =>
+      screen.getAllByRole("listitem").filter((li) => {
+        const link = within(li).queryByRole("link");
+        return link?.getAttribute("href")?.startsWith("/inventory/items");
+      });
+    expect(rows()).toHaveLength(5);
+
+    const showAll = screen.getByRole("button", { name: "Show all 7" });
+    await userEvent.click(showAll);
+
+    const titles = rows().map((li) => within(li).getByRole("link").textContent);
+    expect(rows()).toHaveLength(7);
+    expect(titles).toContain("Butter");
+    expect(titles).toContain("Rice");
+    expect(
+      screen.queryByRole("button", { name: "Show all 7" }),
+    ).not.toBeInTheDocument();
+    await settle();
+  });
+
+  it("gives every counted record a row, a short product's extra cartons included", async () => {
+    // Milk is short and held as three cartons: one expired, one expiring and
+    // one dated past the horizon. The heading counts three records, and the
+    // card names three rows: the far carton is not left as a number.
+    serve({
+      expired: [
+        record("yoghurt", "Yoghurt", "fridge"),
+        record("cream", "Cream", "fridge"),
+        record("milk-old", "Milk", "fridge", { template_id: "t-milk" }),
+      ],
+      expiring: [
+        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
+        record("butter", "Butter", "fridge"),
+      ],
+      low: [
+        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
+        record("milk-old", "Milk", "fridge", { template_id: "t-milk" }),
+        record("milk-far", "Milk", "fridge", {
+          template_id: "t-milk",
+          expiry_date: farAway,
+        }),
+        record("rice", "Rice", "fridge", { expiry_date: null }),
+      ],
+    });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("heading", { name: "7 records need attention" }),
+    ).toBeInTheDocument();
+    const rows = () =>
+      screen.getAllByRole("listitem").filter((li) => {
+        const link = within(li).queryByRole("link");
+        return link?.getAttribute("href")?.startsWith("/inventory/items");
+      });
+    expect(rows()).toHaveLength(5);
+
+    await userEvent.click(screen.getByRole("button", { name: "Show all 7" }));
+
+    expect(rows()).toHaveLength(7);
+    const milkRows = rows().filter(
+      (li) => within(li).getByRole("link").textContent === "Milk",
+    );
+    expect(milkRows).toHaveLength(3);
+    await settle();
+  });
+
+  it("says when the card holds fewer rows than the heading counts", async () => {
+    // The heading is counted without a cap; each list and the card stop at a
+    // hundred. The card names the hundred under a heading of a hundred and
+    // twenty, and says the rest is not on it.
+    const expired = Array.from({ length: 120 }, (_, i) =>
+      record(`e-${i}`, `Item ${i}`, "fridge"),
+    );
+    serve({ expired });
+    render(<InventoryDashboard />, { wrapper });
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "120 records need attention",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("100 of 120 records on this card"),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it("does not call the places fine while the expiry reads are pending", async () => {
+    // The tree answers first; the attention reads behind each place's bar
+    // are still on their way. "In order" is a claim about those reads.
+    serve({ expired: [record("milk", "UHT milk", "fridge")] });
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get("/api/v1/items", async ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        if (p.get("only_expired")) await held;
+        const items = p.get("only_expired")
+          ? [record("milk", "UHT milk", "fridge")]
+          : [];
+        return HttpResponse.json({
+          items,
+          total: p.get("limit") === "1" ? 76 : items.length,
+          offset: 0,
+          limit: Number(p.get("limit")),
+          has_more: false,
+        });
+      }),
+    );
+    render(<InventoryDashboard />, { wrapper });
+
+    await screen.findByText("Fridge");
+    expect(screen.queryByText("In order")).toBeNull();
+    expect(document.querySelector('[data-segment="ok"]')).toBeNull();
+
+    release();
+    expect(
+      await screen.findByRole("img", { name: /24 records: 1 expired/ }),
+    ).toBeInTheDocument();
+    await settle();
+  });
+
+  it("does not call the places fine when an expiry read failed", async () => {
+    serve({ expired: [record("milk", "UHT milk", "fridge")] });
+    server.use(
+      http.get("/api/v1/items", ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        if (p.get("only_expired")) {
+          return HttpResponse.json({ detail: "boom" }, { status: 500 });
+        }
+        return HttpResponse.json({
+          items: [],
+          total: p.get("limit") === "1" ? 76 : 0,
+          offset: 0,
+          limit: Number(p.get("limit")),
+          has_more: false,
+        });
+      }),
+    );
+    render(<InventoryDashboard />, { wrapper });
+
+    await screen.findByText("Fridge");
+    await screen.findByRole("alert");
+    expect(screen.queryByText("In order")).toBeNull();
+    expect(document.querySelector('[data-segment="ok"]')).toBeNull();
     await settle();
   });
 

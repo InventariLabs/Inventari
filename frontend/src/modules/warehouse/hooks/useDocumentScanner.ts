@@ -49,6 +49,11 @@ type ScannedRecord = NonNullable<
 function byRemovalOrder(strategy: "FIFO" | "FEFO" | undefined) {
   const age = (r: ScannedRecord) => r.created_at ?? "";
   return (a: ScannedRecord, b: ScannedRecord) => {
+    // An opened pack goes first under either strategy: it keeps worse than a
+    // sealed one, so the sealed pack beside it stays sealed. This is the
+    // core draw's order, which the scan must name.
+    const opened = Number(Boolean(b.opened_at)) - Number(Boolean(a.opened_at));
+    if (opened !== 0) return opened;
     if (strategy === "FEFO") {
       const byExpiry = (a.expiry_date ?? "9999").localeCompare(
         b.expiry_date ?? "9999",
@@ -238,13 +243,16 @@ export function useDocumentScanner({
           result.action === "show_quick_add" ||
           result.action === "show_stock_actions"
         ) {
+          // A product added from the scan is saved with what the lookup read:
+          // the GTIN of a supplier's code, not the whole of it.
+          const saved = result.label_code;
           if (!template) {
             const lookupResult = await lookupProductByBarcode(code);
             if (lookupResult) {
               onOpenQuickAdd({
                 name: lookupResult.name,
                 brand: lookupResult.brand ?? "",
-                barcode: code,
+                barcode: saved,
                 image_url: lookupResult.image_url ?? undefined,
                 uom_id: lookupResult.uom_id ?? null,
                 product_template_id: lookupResult.product_template_id,
@@ -254,7 +262,7 @@ export function useDocumentScanner({
             onOpenQuickAdd({
               name: "",
               brand: "",
-              barcode: code,
+              barcode: saved,
               image_url: undefined,
               uom_id: null,
             });
@@ -262,7 +270,7 @@ export function useDocumentScanner({
             onOpenQuickAdd({
               name: template?.name ?? "",
               brand: template?.brand ?? "",
-              barcode: code,
+              barcode: saved,
               image_url: template?.image_url ?? undefined,
               uom_id: template?.uom_id ?? null,
               product_template_id: template.id,
@@ -294,6 +302,9 @@ export function useDocumentScanner({
     handle: async (result, code) => {
       const kind = scanSubjectKind(result);
       if (kind === "storage") return takeLocation(result);
+      // An archived place has no shelf to offer: the resolver names it and
+      // opens its page, where it can be restored.
+      if (kind === "archivedLocation") return false;
       if (kind === "document") return false;
       // A printed label names a stock record directly; its code is the
       // product's own, not the address the QR happened to carry.

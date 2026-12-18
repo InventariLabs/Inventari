@@ -12,6 +12,8 @@
   "searchPlaceholder": "Buscar por nome, código, CNPJ/CPF, e-mail…",
   "noPartners": "Nenhum parceiro encontrado",
   "noPartnersDesc": "Adicione seu primeiro parceiro para começar",
+  "noMatches": "Nenhum parceiro corresponde",
+  "noMatchesDesc": "Altere a busca ou escolha outra aba.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_few": "{{count}} documentos",
@@ -30,7 +32,8 @@
     "taxId": "ID fiscal",
     "contact": "Contato",
     "documents": "Documentos",
-    "actions": "Ações"
+    "actions": "Ações",
+    "lastActivity": "Atividade"
   },
   "launcher": {
     "description": "Gerencie fornecedores, clientes e parceiros de negócios"
@@ -90,10 +93,12 @@
     "edit": "Editar",
     "deactivate": "Desativar",
     "activate": "Ativar",
-    "addPartner": "Adicionar parceiro"
+    "addPartner": "Adicionar parceiro",
+    "addCustomer": "Adicionar cliente",
+    "addSupplier": "Adicionar fornecedor"
   },
   "confirmDeactivateTitle": "Desativar parceiro",
-  "confirmDeactivate": "Desativar este parceiro? Ele não aparecerá mais nos filtros por padrão.",
+  "confirmDeactivate": "Desativar o parceiro “{{name}}”? Ele não aparecerá mais nos filtros por padrão.",
   "status": {
     "inactive": "Inativo"
   },
@@ -107,6 +112,14 @@
   },
   "inlineCreateHint": "Criar um parceiro rapidamente",
   "inlineCreateSuccess": "Parceiro \"{{name}}\" criado. Adicione o ID fiscal e o endereço antes de emitir um documento com endereço.",
+  "inlineCreateCustomerTitle": "Novo cliente",
+  "inlineCreateSupplierTitle": "Novo fornecedor",
+  "inlineCreateCustomerHint": "Criar um cliente rapidamente",
+  "inlineCreateSupplierHint": "Criar um fornecedor rapidamente",
+  "inlineCreateCustomerSuccess": "Cliente \"{{name}}\" criado. Adicione o ID fiscal e o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSupplierSuccess": "Fornecedor \"{{name}}\" criado. Adicione o ID fiscal e o endereço antes de emitir um documento com endereço.",
+  "inlineCreateCustomerSuccessAddress": "Cliente \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço.",
+  "inlineCreateSupplierSuccessAddress": "Fornecedor \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço.",
   "import": {
     "button": "Importar",
     "title": "Importar parceiros",
@@ -144,5 +157,6 @@
     "quantity": "Quantidade",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
 }

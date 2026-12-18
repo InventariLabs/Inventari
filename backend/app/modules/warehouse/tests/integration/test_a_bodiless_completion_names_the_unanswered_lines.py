@@ -14,6 +14,7 @@ same, unless the flag says the caller means them as planned.
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from typing import cast
 
@@ -89,7 +90,11 @@ class TestABodilessCompletionNamesTheUnansweredLines:
         )
 
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
-        assert '1, 2' in resp.text and 'complete_as_planned' in resp.text
+        message = resp.json()['detail']['message']
+        assert re.search(r'Unanswered line numbers: 1 \([^)]+\), 2 \(', message), (
+            message
+        )
+        assert 'complete_as_planned' not in message
         doc = client.get(
             f'/api/v1/warehouse/documents/{doc_id}', headers=doc_auth_headers
         ).json()
@@ -125,8 +130,8 @@ class TestABodilessCompletionNamesTheUnansweredLines:
         )
 
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
-        assert 'Unanswered lines: 2' in resp.text
-        assert 'complete_as_planned' in resp.text
+        assert 'Unanswered line numbers: 2 (' in resp.text
+        assert 'complete_as_planned' not in resp.text
         doc = client.get(
             f'/api/v1/warehouse/documents/{doc_id}', headers=doc_auth_headers
         ).json()

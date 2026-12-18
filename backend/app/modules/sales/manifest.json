@@ -1,0 +1,67 @@
+{
+  "name": "sales",
+  "version": "0.1.0",
+  "inventari_min_version": "0.14.0",
+  "category": "business",
+  "display_name": "Sales",
+  "description": "Take customer orders and offers at the customer's price, ship them through the warehouse and follow the payments.",
+  "icon": "shopping-cart",
+  "module_type": "official",
+  "capabilities": [
+    "database"
+  ],
+  "requires": [
+    "items",
+    "locations",
+    "warehouse"
+  ],
+  "permissions": [
+    {
+      "key": "sales:read",
+      "label_key": "sales:permissions.read",
+      "description_key": "sales:permissions.readDesc",
+      "default_roles": [
+        "manager",
+        "user",
+        "viewer"
+      ]
+    },
+    {
+      "key": "sales:write",
+      "label_key": "sales:permissions.write",
+      "description_key": "sales:permissions.writeDesc",
+      "default_roles": [
+        "manager",
+        "user"
+      ]
+    },
+    {
+      "key": "sales:manage",
+      "label_key": "sales:permissions.manage",
+      "description_key": "sales:permissions.manageDesc",
+      "default_roles": [
+        "manager"
+      ]
+    },
+    {
+      "key": "sales:margin",
+      "label_key": "sales:permissions.margin",
+      "description_key": "sales:permissions.marginDesc",
+      "default_roles": [
+        "manager"
+      ]
+    },
+    {
+      "key": "sales:invoicing",
+      "label_key": "sales:permissions.invoicing",
+      "description_key": "sales:permissions.invoicingDesc",
+      "default_roles": [
+        "manager"
+      ]
+    }
+  ],
+  "permission_action_exceptions": {
+    "sales:invoicing": "An automation tool that makes the invoices reads the invoice records and reports the invoice back, and nothing else of the orders: the grant is what a key scoped to invoicing carries.",
+    "sales:margin": "Seeing what the goods cost and what the sale earned is not an action on an order: a person who takes orders is refused it while still reading and writing every order."
+  }
+}

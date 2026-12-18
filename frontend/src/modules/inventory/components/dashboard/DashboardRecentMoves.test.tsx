@@ -252,6 +252,33 @@ describe("DashboardRecentMoves", () => {
     expect(rows[2]).toHaveTextContent(/issued/i);
   });
 
+  it("says an imported record was imported, not added by hand", async () => {
+    server.use(
+      http.get("*/stock-moves", () =>
+        HttpResponse.json({
+          items: [
+            move({
+              id: "brought",
+              reference_type: "import",
+              reference_id: "item-1",
+              to_location_id: "pantry",
+              to_location_name: "Pantry",
+            }),
+          ],
+          total: 1,
+          offset: 0,
+          limit: RECENT_MOVES_LIMIT,
+          has_more: false,
+        }),
+      ),
+    );
+    render(<DashboardRecentMoves />, { wrapper });
+    await screen.findByText("Flour");
+    const row = screen.getAllByRole("listitem")[0];
+    expect(row).toHaveTextContent(/imported 1 kg/i);
+    expect(row).not.toHaveTextContent(/by hand|manually/i);
+  });
+
   it("tells them apart in colour too", async () => {
     render(<DashboardRecentMoves />, { wrapper });
     await screen.findByText("Flour");
@@ -377,6 +404,38 @@ describe("DashboardRecentMoves", () => {
     expect(rows[2]).toHaveTextContent(/used for cooking/i);
     expect(rows[3]).toHaveTextContent(/put back after cooking/i);
     expect(rows[3]).not.toHaveTextContent(/received/i);
+  });
+
+  it("calls a deleted or restored record neither an issue nor an addition", async () => {
+    server.use(
+      http.get("*/stock-moves", () =>
+        HttpResponse.json({
+          items: [
+            move({
+              id: "restored",
+              reference_type: "item_restore",
+              to_location_id: "pantry",
+              to_location_name: "Pantry",
+            }),
+            move({
+              id: "deleted",
+              reference_type: "item_deletion",
+              from_location_id: "pantry",
+              from_location_name: "Pantry",
+            }),
+          ],
+        }),
+      ),
+    );
+    serveLocations([]);
+
+    render(<DashboardRecentMoves />, { wrapper });
+
+    expect(
+      await screen.findByText(/restored 1 kg · Pantry/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/deleted 1 kg · Pantry/)).toBeInTheDocument();
+    expect(screen.queryByText(/issued|added/)).toBeNull();
   });
 
   it("links to the full journal", async () => {

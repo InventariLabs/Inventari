@@ -59,9 +59,9 @@ class TestTheSocketRefusesADeadCredential:
         token = _token(test_user)
         _mark_credentials_changed(blacklist_on, str(test_user.id))
 
-        with pytest.raises(WebSocketDisconnect) as exc:
-            with client.websocket_connect(WS_URL, subprotocols=['bearer', token]):
-                pass
+        with client.websocket_connect(WS_URL, subprotocols=['bearer', token]) as socket:
+            with pytest.raises(WebSocketDisconnect) as exc:
+                socket.receive_text()
 
         assert exc.value.code == 4001
 
@@ -71,9 +71,9 @@ class TestTheSocketRefusesADeadCredential:
         token = _token(test_user, sid='session-a')
         _revoke_family(blacklist_on, str(test_user.id), 'session-a')
 
-        with pytest.raises(WebSocketDisconnect) as exc:
-            with client.websocket_connect(WS_URL, subprotocols=['bearer', token]):
-                pass
+        with client.websocket_connect(WS_URL, subprotocols=['bearer', token]) as socket:
+            with pytest.raises(WebSocketDisconnect) as exc:
+                socket.receive_text()
 
         assert exc.value.code == 4001
 

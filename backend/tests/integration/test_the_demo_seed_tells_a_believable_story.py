@@ -417,6 +417,47 @@ class TestTheKitchenHasSomethingToDecide:
             f'shopping list does not say so'
         )
 
+    def test_a_missing_product_is_bought_in_the_recipe_amount(
+        self, db_session: Session, seeded: uuid.UUID
+    ) -> None:
+        """A line the catalogue cannot size is bought in the amount the plan states.
+
+        The four names no product holds are what the plan is short of, and
+        the shop asks for the recipes' measure of each: 400 ml of coconut
+        milk, 40 g of parmesan, one onion and 10 g of basil.
+        """
+        plan = (
+            db_session.query(MealPlan).filter(MealPlan.organization_id == seeded).one()
+        )
+        planned = {
+            name: (quantity, uom_id)
+            for name, quantity, uom_id in db_session.query(
+                RecipeIngredient.name,
+                RecipeIngredient.quantity,
+                RecipeIngredient.uom_id,
+            )
+            .join(Recipe, Recipe.id == RecipeIngredient.recipe_id)
+            .join(MealPlanEntry, MealPlanEntry.recipe_id == Recipe.id)
+            .filter(
+                MealPlanEntry.meal_plan_id == plan.id,
+                RecipeIngredient.template_id.is_(None),
+            )
+            .all()
+        }
+        assert planned, 'the plan names no uncatalogued ingredient'
+        lines = {
+            line.name: line
+            for line in db_session.query(ShoppingListItem).filter(
+                ShoppingListItem.shopping_list_id == plan.shopping_list_id
+            )
+        }
+        assert planned.keys() <= lines.keys()
+        for name, (quantity, uom_id) in planned.items():
+            assert (lines[name].quantity, lines[name].uom_id) == (quantity, uom_id), (
+                f'{name} is on the list as {lines[name].quantity} '
+                f"in its own unit, not the recipe's {quantity}"
+            )
+
     def test_every_kitchen_amount_names_its_unit(
         self, db_session: Session, seeded: uuid.UUID
     ) -> None:

@@ -31,6 +31,7 @@
   "moves": {
     "title": "Ruchy magazynowe",
     "subtitle": "Co przyszło, co wyszło i co przeszło między własnymi miejscami",
+    "staleNotice": "Nie udało się odświeżyć ruchów. Pokazane ruchy mogą być nieaktualne.",
     "outsideFrom": "z zewnątrz",
     "expires": "Ważne do {{date}}",
     "outsideTo": "na zewnątrz",
@@ -56,8 +57,11 @@
       "maker_production": "Produkcja",
       "item_history": "Zapis historyczny",
       "opening_balance": "Bilans otwarcia",
+      "import": "Import",
       "recipe_picking": "Gotowanie",
-      "location_relocation": "Przeniesione z miejscem"
+      "location_relocation": "Przeniesione z miejscem",
+      "item_deletion": "Usunięcie",
+      "item_restore": "Przywrócenie"
     },
     "filters": {
       "location": "Miejsce",
@@ -90,7 +94,9 @@
       "locationDescription": "Ruch zapisuje się, gdy towar tu trafia, stąd wychodzi albo przez to miejsce przechodzi.",
       "documentTitle": "Ten dokument nic nie ruszył",
       "documentDescription": "Jego pozycje nie zostały wykonane na stanie, więc żaden ruch nie nosi jego numeru.",
-      "documentRecordOnlyDescription": "Stan zmienił już krok, który ten dokument zapisuje. Dokument tylko to zapisuje, więc żaden ruch nie nosi jego numeru."
+      "documentRecordOnlyDescription": "Stan zmienił już krok, który ten dokument zapisuje. Dokument tylko to zapisuje, więc żaden ruch nie nosi jego numeru.",
+      "productTitleEverywhere": "Ten produkt się nie ruszał",
+      "productDescriptionEverywhere": "Przyjęcia, wydania i przesunięcia tego produktu pojawią się tutaj, gdziekolwiek się odbyły."
     },
     "tab": "Ruchy",
     "itemCaption": "Ruchy tego produktu w miejscu {{location}}. Dwa rekordy tego samego produktu w jednym miejscu mają wspólne wiersze.",
@@ -99,14 +105,15 @@
     "locationHeading": "Historia ruchów",
     "locationCaption": "Co tu przyszło, co wyszło i co przez to miejsce przeszło — razem ze wszystkim, co jest w środku.",
     "seeFullLedger": "Otwórz pełny rejestr",
-    "documentHeading": "Co ten dokument ruszył",
+    "documentHeading": "Ruchy towaru z tego dokumentu",
     "documentCaption": "Ruchy zapisane przez ten dokument — dokąd towar poszedł i z której partii.",
     "movements_one": "ruch",
     "movements_few": "ruchy",
     "movements_many": "ruchów",
     "movements_other": "ruchu",
-    "movedWith": "Przeniesione z: {{name}}",
-    "topLevel": "Najwyższy poziom"
+    "movedWith": "Przeniesione razem z: {{name}}",
+    "topLevel": "Najwyższy poziom",
+    "itemCaptionEverywhere": "Ruchy tego produktu we wszystkich miejscach. Rekord stoi w miejscu systemowym, które nie ma własnych ruchów."
   },
   "lot": {
     "pageTitle": "Partia",
@@ -128,7 +135,7 @@
       "recalled": "Wycofana"
     },
     "fields": {
-      "expiry": "Termin ważności",
+      "expiry": "Ważne do",
       "production": "Data produkcji",
       "useBy": "Spożyć do",
       "kind": "Rodzaj"
@@ -140,6 +147,7 @@
     "trace": {
       "heading": "Ślad do wycofania",
       "caption": "Kto dostarczył tę partię i do kogo trafiła, z datami i ilościami. Przesunięcia między własnymi miejscami są pominięte; zlecenie produkcji prowadzi do partii, którą wytworzyło.",
+      "staleNotice": "Nie udało się odświeżyć śladu partii. Pokazane dane mogą być nieaktualne.",
       "cameIn": "Przyszło",
       "wentOut": "Wyszło",
       "nothingCameIn": "Pod tą partią nic nie przyszło z zewnątrz.",
@@ -186,13 +194,11 @@
         "search": "szukany tekst: {{value}}"
       }
     },
-    "whereItLies": "Gdzie leży",
-    "seeForProduct": "We wszystkich miejscach",
     "seeForLocation": "Stany magazynowe tego miejsca",
-    "rows_one": "rekord",
-    "rows_few": "rekordy",
-    "rows_many": "rekordów",
-    "rows_other": "rekordu",
+    "rows_one": "pozycja stanu",
+    "rows_few": "pozycje stanu",
+    "rows_many": "pozycji stanu",
+    "rows_other": "pozycji stanu",
     "atPartner": "u partnera {{partner}}"
   },
   "lots": {
@@ -207,7 +213,13 @@
     },
     "statusChanged": "Partia oznaczona jako: {{status}}",
     "reasonDialog": {
-      "title": "Oznaczyć partię {{name}} jako {{status}}?",
+      "title": {
+        "active": "Oznaczyć partię {{name}} jako aktywną?",
+        "quarantined": "Objąć partię {{name}} kwarantanną?",
+        "held": "Oznaczyć partię {{name}} jako wstrzymaną?",
+        "expired": "Oznaczyć partię {{name}} jako przeterminowaną?",
+        "recalled": "Oznaczyć partię {{name}} jako wycofaną?"
+      },
       "message": "Powód zostaje przy partii i jest widoczny obok jej statusu.",
       "label": "Dlaczego",
       "placeholder": "Zawiadomienie dostawcy 41/26 — szkło w słoiku 12",
@@ -219,7 +231,7 @@
       "batch": "Partia",
       "product": "Produkt",
       "status": "Status",
-      "expiry": "Termin ważności",
+      "expiry": "Ważne do",
       "onHand": "Na stanie",
       "actions": "Akcje"
     },
@@ -251,13 +263,18 @@
     "searchPlaceholder": "Szukaj produktu…",
     "print": "Drukuj",
     "total": "Razem",
+    "workInProgress": "Produkcja w toku",
     "caption": "Stan magazynu {{organization}} na {{date}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
     "noValueSource": "Nie ma historii kosztów, więc wartość nie jest podawana. Cena zakupu to pole w formularzu dzisiaj; nie powie, ile półka była warta miesiąc temu.",
-    "excludedCurrency_one": "{{count}} wiersz pominięty w sumie: jego waluta nie jest walutą organizacji.",
-    "excludedCurrency_few": "{{count}} wiersze pominięte w sumie: ich waluta nie jest walutą organizacji.",
-    "excludedCurrency_many": "{{count}} wierszy pominiętych w sumie: ich waluta nie jest walutą organizacji.",
-    "excludedCurrency_other": "{{count}} wiersza pominiętego w sumie: jego waluta nie jest walutą organizacji.",
+    "excludedCurrency_one": "{{count}} wiersz pominięty w sumie: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_few": "{{count}} wiersze pominięte w sumie: wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_many": "{{count}} wierszy pominiętych w sumie: wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_other": "{{count}} wiersza pominiętego w sumie: wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "formerCurrency_one": "{{count}} produkt jest wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się i nie wlicza się do sumy.",
+    "formerCurrency_few": "{{count}} produkty są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się i nie wlicza się do sumy.",
+    "formerCurrency_many": "{{count}} produktów jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się i nie wlicza się do sumy.",
+    "formerCurrency_other": "{{count}} produktu jest wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się i nie wlicza się do sumy.",
     "cannotAnswer": "Na ten dzień nie da się odpowiedzieć.",
     "empty": {
       "title": "Nic nie stało na półce",
@@ -288,17 +305,25 @@
     "noValueSource": "Nie ma historii kosztów, więc nie ma wartości do podania. Zestawienie powstaje z historii kosztów tego, co przyszło i wyszło.",
     "valueHidden": "Tryb pracy nie pokazuje wartości zapasu, więc nie ma tu zestawienia do odczytania.",
     "cannotAnswer": "Na ten okres nie da się odpowiedzieć.",
-    "excludedCurrency_one": "Pominięto {{count}} przyjęcie: jego waluta nie jest walutą organizacji.",
-    "excludedCurrency_few": "Pominięto {{count}} przyjęcia: ich waluta nie jest walutą organizacji.",
-    "excludedCurrency_many": "Pominięto {{count}} przyjęć: ich waluta nie jest walutą organizacji.",
-    "excludedCurrency_other": "Pominięto {{count}} przyjęcia: ich waluta nie jest walutą organizacji.",
+    "excludedCurrency_one": "Pominięto {{count}} ruch: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_few": "Pominięto {{count}} ruchy: wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_many": "Pominięto {{count}} ruchów: wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "excludedCurrency_other": "Pominięto {{count}} ruchu: wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
+    "formerCurrency_one": "{{count}} ruch w tym okresie jest wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrency_few": "{{count}} ruchy w tym okresie są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrency_many": "{{count}} ruchów w tym okresie jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrency_other": "{{count}} ruchu w tym okresie jest wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_one": "{{count}} produkt na stanie jest wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_few": "{{count}} produkty na stanie są wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_many": "{{count}} produktów na stanie jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
+    "formerCurrencyProducts_other": "{{count}} produktu na stanie jest wycenionego w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie przelicza się, więc zestawienie nie ma liczb.",
     "columns": {
       "line": "Pozycja",
       "value": "Wartość"
     },
     "lines": {
       "receipts": "Przyjęcia",
-      "internal_receipts": "Wyprodukowane i zwrócone na stan",
+      "internal_receipts": "Produkcja, zwroty i korekty",
       "used": "Zużycie",
       "disposed": "Utylizacja",
       "dispatched": "Wydania",

@@ -60,7 +60,7 @@ async function finishOnReceivingSession(page: Page) {
     (await session.getByText(/^LOC-/).first().textContent()) ?? ""
   ).trim();
   const scan = session.getByRole("textbox", {
-    name: /Scan the next product/,
+    name: /Scan any product/,
   });
   await scan.fill(code);
   await scan.press("Enter");
@@ -424,7 +424,12 @@ defineStepTask({
     await page
       .getByRole("button", { name: new RegExp(`^${seed.shelfName} `) })
       .click();
-    await page.getByRole("button", { name: `Count ${seed.shelfName}` }).click();
+    // The chosen place is named above the button, which reads the same for
+    // every place since the footer gave a long name its own line.
+    await expect(page.getByTestId("chosen-place")).toContainText(
+      seed.shelfName,
+    );
+    await page.getByRole("button", { name: "Start counting" }).click();
 
     await page
       .getByRole("textbox", { name: `Counted quantity of ${seed.product}` })

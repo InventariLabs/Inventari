@@ -9,6 +9,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
+import type { PartnerRole } from "@/hooks/partnerRoles";
 import { ReasonCodeField } from "@/modules/shared/components/ReasonCodeField";
 import { SCRAP_REASON_CODES } from "@/modules/warehouse/reasonCodes";
 import { ActionFooter } from "@/modules/warehouse/components/actions/ActionFooter";
@@ -98,9 +99,9 @@ function CustomerField({ draft }: { draft: ActionDraft }) {
         value={workspace.partnerId}
         onChange={workspace.setPartnerId}
         placeholder={t("receive.customerPlaceholder")}
-        searchPlaceholder={t("form.searchPartner")}
+        searchPlaceholder={t("receive.searchCustomers")}
         emptyMessage={t("form.noCustomersFound")}
-        createLabel={t("form.createNewPartner")}
+        createLabel={t("form.createNewCustomer")}
         onCreateNew={setNewPartnerName}
         title={t("issue.customer")}
       />
@@ -124,7 +125,11 @@ function IssueForm({
   onPosted,
 }: {
   phone: boolean;
-  onPosted: (document: WarehouseDocument, lineCount: number) => void;
+  onPosted: (
+    document: WarehouseDocument,
+    lineCount: number,
+    partnerRole: PartnerRole | null,
+  ) => void;
 }) {
   const { t } = useTranslation("warehouse");
   const draft = useActionDraft("OUT");
@@ -218,10 +223,17 @@ function IssueForm({
       <ActionFooter
         count={draft.entered.length}
         error={draft.postError}
+        errorFix={draft.postErrorFix}
         pending={draft.isPosting}
         label={postLabel(t, purpose)}
         onPost={() =>
-          draft.submit((document) => onPosted(document, draft.entered.length))
+          draft.submit((document) =>
+            onPosted(
+              document,
+              draft.entered.length,
+              draft.picker.partnerRole ?? null,
+            ),
+          )
         }
       />
     </>
@@ -245,6 +257,7 @@ export default function IssueGoodsPage() {
   const [posted, setPosted] = useState<{
     document: WarehouseDocument;
     lineCount: number;
+    partnerRole: PartnerRole | null;
   } | null>(null);
   // A fresh draft for every issue: the form remounts on this key.
   const [round, setRound] = useState(0);
@@ -264,6 +277,7 @@ export default function IssueGoodsPage() {
         <PostedActionResult
           document={posted.document}
           action="issue"
+          partnerRole={posted.partnerRole}
           lineCount={posted.lineCount}
           onAnother={() => {
             setPosted(null);
@@ -275,8 +289,8 @@ export default function IssueGoodsPage() {
           <IssueForm
             key={round}
             phone={phone}
-            onPosted={(document, lineCount) =>
-              setPosted({ document, lineCount })
+            onPosted={(document, lineCount, partnerRole) =>
+              setPosted({ document, lineCount, partnerRole })
             }
           />
         )

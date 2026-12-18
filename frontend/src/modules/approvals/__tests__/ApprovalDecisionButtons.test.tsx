@@ -236,7 +236,7 @@ describe("ApprovalDecisionButtons", () => {
     expect(
       await screen.findByText("Approve INT/2026/110?"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Internal Transfer/)).toBeInTheDocument();
+    expect(screen.getByText(/Transfer/)).toBeInTheDocument();
     expect(screen.getByText(/3 lines/)).toBeInTheDocument();
     expect(screen.getByText("Cold Store → Rack C-2")).toBeInTheDocument();
     // And what the approval actually does to this request, not in general.
@@ -286,11 +286,24 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "Not ready" } });
     fireEvent.click(screen.getByText("Confirm Reject"));
     await waitFor(() => expect(receivedBody).not.toBeNull());
     expect(receivedBody).toEqual({ notes: "Not ready" });
+  });
+
+  it("asks for the reason under a visible label, with approving out of the way", () => {
+    render(<ApprovalDecisionButtons approval={baseRequest} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.click(screen.getByText("Reject"));
+
+    expect(screen.getByText("Rejection reason").tagName).toBe("LABEL");
+    expect(screen.queryByText("Approve")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.getByText("Approve")).toBeInTheDocument();
   });
 
   it("rejects without notes when input is empty", async () => {
@@ -315,7 +328,7 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    await screen.findByPlaceholderText("Rejection reason");
+    await screen.findByLabelText("Rejection reason");
     fireEvent.click(screen.getByText("Confirm Reject"));
     // The validation hint should render synchronously after the click
     // (no mutation fires because the notes field is empty). Use
@@ -337,7 +350,7 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.click(screen.getByText("Confirm Reject"));
 
     await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
@@ -356,7 +369,7 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.click(screen.getByText("Confirm Reject"));
     await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
 
@@ -371,13 +384,11 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "draft" } });
     fireEvent.click(screen.getByText("Cancel"));
     expect(screen.getByText("Reject")).toBeInTheDocument();
-    expect(
-      screen.queryByPlaceholderText("Rejection reason"),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rejection reason")).not.toBeInTheDocument();
   });
 
   it("shows the refusal inside the confirmation when approve fails", async () => {
@@ -419,7 +430,7 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "Wrong supplier" } });
     fireEvent.click(screen.getByText("Confirm Reject"));
 
@@ -428,7 +439,7 @@ describe("ApprovalDecisionButtons", () => {
         "Cannot reject your own request",
       ),
     );
-    expect(screen.getByPlaceholderText("Rejection reason")).toHaveValue(
+    expect(screen.getByLabelText("Rejection reason")).toHaveValue(
       "Wrong supplier",
     );
   });
@@ -457,7 +468,7 @@ describe("ApprovalDecisionButtons", () => {
       { wrapper: createWrapper() },
     );
     fireEvent.click(screen.getByText("Reject"));
-    const input = await screen.findByPlaceholderText("Rejection reason");
+    const input = await screen.findByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "Wrong supplier" } });
     fireEvent.click(screen.getByText("Confirm Reject"));
 
@@ -495,6 +506,21 @@ describe("ApprovalDecisionButtons", () => {
       expect(button).toHaveClass("whitespace-nowrap");
     }
     expect(approve?.parentElement).toHaveClass("flex-wrap");
+  });
+
+  it("gives the reason field its own width, so its buttons fit beside it", async () => {
+    // A column sized by its content is otherwise narrower than the field and
+    // the buttons together, and they wrap on a desktop. jsdom has no layout,
+    // so the classes are what is checkable here.
+    render(<ApprovalDecisionButtons approval={baseRequest} />, {
+      wrapper: createWrapper(),
+    });
+    fireEvent.click(screen.getByText("Reject"));
+    const input = await screen.findByLabelText("Rejection reason");
+    const field = input.parentElement?.parentElement;
+
+    expect(field).toHaveClass("sm:w-64");
+    expect(field?.parentElement).toHaveClass("items-start");
   });
 
   it("offers the decision to a delegated approver holding only read", async () => {
@@ -589,13 +615,13 @@ describe("ApprovalDecisionButtons", () => {
       wrapper: createWrapper(),
     });
     fireEvent.click(screen.getByText("Reject"));
-    await screen.findByPlaceholderText("Rejection reason");
+    await screen.findByLabelText("Rejection reason");
     fireEvent.click(screen.getByText("Confirm Reject"));
     expect(
       screen.getByText("Please provide a reason for rejecting"),
     ).toBeInTheDocument();
 
-    const input = screen.getByPlaceholderText("Rejection reason");
+    const input = screen.getByLabelText("Rejection reason");
     fireEvent.change(input, { target: { value: "Now valid" } });
     expect(
       screen.queryByText("Please provide a reason for rejecting"),

@@ -572,7 +572,32 @@ section of every release on the way in [CHANGELOG.md](CHANGELOG.md) first: the
 version is 0.x, a minor release goes out every two weeks, on a Monday, and a
 change that breaks something is marked **Breaking** there, with what to do. Each
 step below exists because skipping it leaves the installation in a state the
-next one does not expect:
+next one does not expect.
+
+**On the published images, one command takes these steps.** An installation the
+installer made, or any whose `COMPOSE_FILE` names `docker-compose.images.yml`,
+updates to the newest release with:
+
+```bash
+curl -fsSL https://github.com/InventariLabs/Inventari/releases/latest/download/install.sh | sh -s -- update
+```
+
+Run it as the account that installed it: it stops under another one, `sudo`
+in front of `sh` included. It works in `/opt/inventari`; for another
+directory, write `INVENTARI_DIR=<directory>` before the `sh`. In order, it checks out the
+release's tag, stops if the new compose files require a value `.env` does not
+give (and lists the other names the example has and `.env` lacks), writes the
+release into `INVENTARI_VERSION`, downloads the images, takes a backup with the
+running backup service and copies it to
+`backups/before-update-<release>-<time>`, recreates the services, runs
+`db upgrade` and waits until the backend and the address answer. After a step
+that failed, the same line continues; while an update is unfinished the file
+`.inventari-update` in the installation records it, and once the services have
+been recreated a further run keeps the backup taken before them instead of
+backing up a database the new release has touched. It does not build from
+source and does not go back to an earlier release.
+
+The steps by hand:
 
 An installation brought up from the development line before v0.11.0 was
 tagged, from a checkout whose directory is not called `inventari`, can hold its
@@ -721,6 +746,11 @@ it is the previous release with the backup from step 1 put back. Check out the
 tag you came from, rebuild, and follow *Putting a backup back* below with
 `FROM=before-update`:
 
+After the one-command `update`, the backup is the directory its messages name,
+`backups/before-update-<release>-<time>`: `FROM` is that directory's name
+without `backups/`, the tag you came from is the release in it with a `v`
+before it, and the steps are those of the published images.
+
 ```bash
 # The tag step 2 moved away from — the release the installation ran before
 # this update, not the one the update moved to.
@@ -740,6 +770,38 @@ commands carry no `-f docker-compose.prod.yml`, as everywhere on this route.
 sed -i 's/^INVENTARI_VERSION=.*/INVENTARI_VERSION=<the version you came from>/' .env
 docker compose pull
 ```
+
+## The order link: what it opens to the internet
+
+The **Order link** module gives each customer a private page, so it needs a
+server your customers can reach. On a home install reached only on your own
+network, the links it issues open for nobody outside it; the module's
+settings say so.
+
+Switched on for an organization, it answers these without an account:
+
+| Address | What it does |
+|---|---|
+| `/public/order` | the page itself (the application's own files) |
+| `GET /public/order-link/page` | the customer's name and delivery address, their prices, availability, earlier orders, your contact |
+| `POST /public/order-link/basket` | prices the quantities typed |
+| `POST /public/order-link/orders` | writes an order that waits for your confirmation |
+| `POST /public/order-link/orders/<id>/withdraw` | takes a waiting order back |
+| `POST /public/order-link/resend` | mails the current link to the customer's address, once a day, for thirty days after a link was replaced |
+
+- **The link is the key.** Whoever holds it reads that customer's page and can
+  order in their name. Replace or switch it off on the partner's page.
+- The token is after the `#`, which a browser does not send: it is in no
+  access log of yours or of a proxy. The page sends it in the `X-Order-Link`
+  header, so a proxy that logs request headers would record it.
+- The database holds the token's SHA-256 and a copy sealed with
+  `ENCRYPTION_KEY`, which `secrets reencrypt` rewrites with the rest
+  (*Rotating the encryption key*).
+- With availability set to exact quantities, everyone with a link sees your
+  free stock of what they may order.
+- Each address may read 30 times and write 10 times a minute.
+
+Switched off, every one of these answers as if the link did not exist.
 
 ## Community modules
 
@@ -823,7 +885,8 @@ and its `.env`:
 A backup that has to bring the installation back therefore covers `./backups/`,
 `.env`, the age private key and `inventari_module_data` — and, when community
 modules are installed, their code in the checkout, and, when an extra site is
-served (*Step 4*), the files in `caddy-extra/`; the rest is cache or
+served (*Step 4*), the files in `caddy-extra/`, and, when the instance
+publishes a `security.txt`, the file in `security-txt/`; the rest is cache or
 reproducible. The demo (`docker-compose.demo.yml`) runs as its own project,
 `inventari-demo`, so its volumes never overlap with these.
 
@@ -851,7 +914,7 @@ docker compose -f docker-compose.prod.yml exec backend du -sh /app/uploads
 ### What the nightly backup does not cover
 
 The service reaches the database and — through a read-only mount — the
-`uploads_data` volume. Five things an installation keeps are outside it, and
+`uploads_data` volume. Six things an installation keeps are outside it, and
 covering each is your own decision:
 
 - **The files stored in S3** (`FILE_STORAGE_BACKEND=s3`). Photographs and
@@ -871,6 +934,9 @@ covering each is your own decision:
 - **The extra sites in `caddy-extra/`** (or the directory `CADDY_EXTRA_DIR`
   names) — the `*.caddy` blocks and the files they serve. Git ignores them,
   so a checkout made again on a new server comes back without the site.
+- **The `security.txt` in `security-txt/`** (or the directory
+  `SECURITY_TXT_DIR` names) — see *security.txt*. Git ignores it too, so a
+  checkout made again answers `404` where the file was published.
 - **The TLS certificates in `inventari_caddy_data`.** Leaving them out
   costs a certificate, not the installation: Caddy orders new ones when the
   stack starts, inside the certificate authority's rate limits. Keep them
@@ -905,6 +971,11 @@ tar -czf "/opt/inventari-archives/module-code-$(date -u +%Y%m%d-%H%M%S).tgz" \
 # CADDY_EXTRA_DIR names when you set it.
 tar -czf "/opt/inventari-archives/caddy-extra-$(date -u +%Y%m%d-%H%M%S).tgz" \
   caddy-extra
+
+# The security.txt — only if you publish one; use the directory
+# SECURITY_TXT_DIR names when you set it.
+tar -czf "/opt/inventari-archives/security-txt-$(date -u +%Y%m%d-%H%M%S).tgz" \
+  security-txt
 ```
 
 Whether the nightly backups are encrypted is up to you, and
@@ -1031,7 +1102,8 @@ FROM=restore
 ```
 
 After a failed update, step 1 of *Updating* has done this already: use
-`FROM=before-update`. For an older backup, copy its two files from `daily/`,
+`FROM=before-update`, or the name of the directory the one-command `update`
+set aside. For an older backup, copy its two files from `daily/`,
 `weekly/` or `monthly/` into `backups/restore/` and use their names in place of
 the `-latest` ones below.
 
@@ -1310,7 +1382,8 @@ A lost server comes back from what was kept off it:
 - when community modules were installed, the `module-data-…` and
   `module-code-…` archives from *What the nightly backup does not cover*;
 - when an extra Caddy site was served, its `caddy-extra-…` archive from the
-  same place.
+  same place, and when a `security.txt` was published, its `security-txt-…`
+  archive.
 
 Two things are in no backup and need none: the Valkey cache and token store
 start empty and fill themselves, and the Open Food Facts database of the `food`
@@ -1596,7 +1669,7 @@ mappings seen in `docker-compose.yml` are dev-only conveniences.
 
 ## Cache and token store: Valkey, not Redis
 
-The `redis` and `redis-critical` services run **`valkey/valkey:9.1.3-alpine`**
+The `redis` and `redis-critical` services run **`valkey/valkey:9.1.5-alpine`**
 (BSD-3-Clause, Linux Foundation). Redis 7.4 moved to RSALv2/SSPLv1, which are
 not open-source licences — Valkey is the fork that stayed permissive, and
 it speaks the same protocol, so `REDIS_URL`, `REDIS_CRITICAL_URL` and every

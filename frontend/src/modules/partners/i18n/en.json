@@ -12,6 +12,8 @@
   "searchPlaceholder": "Search by name, code, tax ID, email…",
   "noPartners": "No partners found",
   "noPartnersDesc": "Add your first partner to get started",
+  "noMatches": "No partners match",
+  "noMatchesDesc": "Change the search or pick another tab.",
   "stats": {
     "documents_one": "{{count}} document",
     "documents_few": "{{count}} documents",
@@ -30,7 +32,8 @@
     "taxId": "Tax ID",
     "contact": "Contact",
     "documents": "Documents",
-    "actions": "Actions"
+    "actions": "Actions",
+    "lastActivity": "Activity"
   },
   "launcher": {
     "description": "Manage suppliers, customers, and business partners"
@@ -90,10 +93,12 @@
     "edit": "Edit",
     "deactivate": "Deactivate",
     "activate": "Activate",
-    "addPartner": "Add Partner"
+    "addPartner": "Add Partner",
+    "addCustomer": "Add customer",
+    "addSupplier": "Add supplier"
   },
   "confirmDeactivateTitle": "Deactivate partner",
-  "confirmDeactivate": "Deactivate this partner? They will no longer appear in filters by default.",
+  "confirmDeactivate": "Deactivate “{{name}}”? This partner will no longer appear in filters by default.",
   "status": {
     "inactive": "Inactive"
   },
@@ -107,6 +112,14 @@
   },
   "inlineCreateHint": "Quick create a partner",
   "inlineCreateSuccess": "Partner \"{{name}}\" created. Add their tax ID and address before issuing a document with an address.",
+  "inlineCreateCustomerTitle": "New customer",
+  "inlineCreateSupplierTitle": "New supplier",
+  "inlineCreateCustomerHint": "Quick create a customer",
+  "inlineCreateSupplierHint": "Quick create a supplier",
+  "inlineCreateCustomerSuccess": "Customer \"{{name}}\" created. Add their tax ID and address before issuing a document with an address.",
+  "inlineCreateSupplierSuccess": "Supplier \"{{name}}\" created. Add their tax ID and address before issuing a document with an address.",
+  "inlineCreateCustomerSuccessAddress": "Customer \"{{name}}\" created. Add their address before issuing a document with an address.",
+  "inlineCreateSupplierSuccessAddress": "Supplier \"{{name}}\" created. Add their address before issuing a document with an address.",
   "import": {
     "button": "Import",
     "title": "Import partners",
@@ -144,5 +157,6 @@
     "quantity": "Quantity",
     "value": "Value",
     "total": "Total value"
-  }
+  },
+  "inlineCreateSuccessAddress": "Partner \"{{name}}\" created. Add their address before issuing a document with an address."
 }

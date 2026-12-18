@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { writeJson } from "@/lib/localStorage";
 import {
   PageHeaderContext,
   type PageHeaderData,
@@ -22,6 +23,7 @@ beforeEach(() => {
 });
 
 const duplicateMutate = vi.fn();
+const listAsks: Record<string, unknown>[] = [];
 
 const order: ProductionOrder = {
   id: "ord-1",
@@ -53,6 +55,7 @@ const order: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 let listData: {
@@ -70,11 +73,10 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 }));
 
 vi.mock("@/modules/maker/hooks/useProduction", () => ({
-  useProductionOrders: () => ({
-    data: listData,
-    isLoading: false,
-    error: null,
-  }),
+  useProductionOrders: (params: Record<string, unknown>) => {
+    listAsks.push(params);
+    return { data: listData, isLoading: false, error: null };
+  },
   useDuplicateProductionOrder: () => ({
     mutate: duplicateMutate,
     isPending: false,
@@ -85,7 +87,7 @@ vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: () => null,
 }));
 
-function renderPage() {
+function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider
@@ -97,7 +99,7 @@ function renderPage() {
       }}
     >
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker"]}>
+        <MemoryRouter initialEntries={[address]}>
           <ProductionListPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -137,15 +139,15 @@ describe("ProductionListPage tools over an empty list", () => {
     renderPage();
 
     expect(
-      screen.queryByPlaceholderText("Search by output product…"),
+      screen.queryByPlaceholderText("Search by what is made…"),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Draft" }),
     ).not.toBeInTheDocument();
     // The empty state keeps its own way of putting something in the list.
-    expect(screen.getByText("No production runs yet")).toBeInTheDocument();
+    expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /new production/i }),
+      screen.getByRole("button", { name: /new batch/i }),
     ).toBeInTheDocument();
   });
 
@@ -153,12 +155,12 @@ describe("ProductionListPage tools over an empty list", () => {
     signInWith(["maker:read"]);
     renderPage();
 
-    expect(screen.getByText("No production runs yet")).toBeInTheDocument();
+    expect(screen.getByText("No batches yet")).toBeInTheDocument();
     expect(
       screen.queryByText(/schedule a production run/i),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(/will appear here once someone schedules them/i),
+      screen.getByText(/appear here once someone plans or records them/i),
     ).toBeInTheDocument();
   });
 
@@ -172,17 +174,17 @@ describe("ProductionListPage tools over an empty list", () => {
     };
     renderPage();
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No run matches")).toBeInTheDocument();
+    expect(screen.getByText("No batch matches")).toBeInTheDocument();
     expect(
-      screen.getByPlaceholderText("Search by output product…"),
+      screen.getByPlaceholderText("Search by what is made…"),
     ).toBeInTheDocument();
     // Creating a run is not the answer to a search that found nothing.
     expect(
-      screen.queryByRole("button", { name: /new production/i }),
+      screen.queryByRole("button", { name: /new batch/i }),
     ).not.toBeInTheDocument();
   });
 });
@@ -233,12 +235,32 @@ describe("ProductionListPage view toggle", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "zzz" },
     });
 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByText("No run matches")).toBeInTheDocument();
+    expect(screen.getByText("No batch matches")).toBeInTheDocument();
+  });
+
+  it("states an unknown cost as unknown in the row too", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...order,
+          status: "COMPLETED",
+          total_cost: "0.00",
+          uncosted_ingredients: 1,
+          uncosted_ingredient_names: ["Damson plums"],
+        },
+      ],
+    };
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "List view" }));
+
+    expect(screen.queryByText(/0\.00/)).toBeNull();
+    expect(screen.getByText("No price yet: Damson plums")).toBeInTheDocument();
   });
 });
 
@@ -270,6 +292,25 @@ describe("ProductionListPage run card result", () => {
     expect(
       screen.getByText(/^Savings vs shop price:/).closest("[title]"),
     ).toBeNull();
+  });
+
+  it("keeps a gram run's result per unit below a grosz", () => {
+    listData = {
+      ...listData,
+      items: [
+        {
+          ...listData.items[0],
+          actual_qty: "675",
+          result_per_unit: "0.0093",
+          output_uom_symbol: "g",
+        },
+      ],
+    };
+    renderPage();
+
+    const note = screen.getByText(/per g/);
+    expect(note).toHaveTextContent(/0[.,]0093/);
+    expect(note).not.toHaveTextContent(/0[.,]01\b/);
   });
 
   it("names a counted unit in the reader's word on the card", async () => {
@@ -304,15 +345,28 @@ describe("ProductionListPage run numbers", () => {
     );
   });
 
+  it("keeps the whole run number on a phone card instead of truncating it", () => {
+    // The card's heading truncated everything inside it, so at 390 px two
+    // drafts of one recipe read "PR/2…" and could not be told apart.
+    renderPage();
+
+    const number = screen.getByTestId("maker-order-number");
+    const heading = number.parentElement as HTMLElement;
+    expect(heading.className).toContain("flex-wrap");
+    expect(heading.className).not.toContain("truncate");
+    expect(number.className).toContain("shrink-0");
+    expect(number.className).toContain("whitespace-nowrap");
+  });
+
   it("finds a run by its number", () => {
     renderPage();
 
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "PR/2026/0007" },
     });
 
     expect(screen.getByTestId("maker-order-number")).toBeInTheDocument();
-    fireEvent.change(screen.getByPlaceholderText("Search by output product…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search by what is made…"), {
       target: { value: "PR/2026/9999" },
     });
     expect(screen.queryByTestId("maker-order-number")).not.toBeInTheDocument();
@@ -341,7 +395,7 @@ describe("ProductionListPage run numbers", () => {
     };
     renderPage();
 
-    expect(screen.getByText(/Taken so far:/)).toHaveTextContent(/9[.,]00/);
+    expect(screen.getByText(/Ingredient cost:/)).toHaveTextContent(/9[.,]00/);
   });
 });
 
@@ -384,7 +438,22 @@ describe("ProductionListPage run card day and cost note", () => {
       uncosted_ingredients: 1,
     });
 
-    expect(screen.getByText(/has no rate/)).toBeInTheDocument();
+    expect(screen.getByText(/has no price/)).toBeInTheDocument();
+  });
+
+  it("states an unknown total as unknown and names what lacked a price", () => {
+    showing({
+      ...order,
+      status: "COMPLETED",
+      total_cost: "0.00",
+      uncosted_ingredients: 1,
+      uncosted_ingredient_names: ["Damson plums"],
+    });
+
+    const cost = screen.getByText(/^Cost:/);
+    expect(cost).toHaveTextContent("—");
+    expect(cost).not.toHaveTextContent("0.00");
+    expect(cost).toHaveTextContent("No price yet: Damson plums");
   });
 });
 
@@ -487,11 +556,9 @@ describe("ProductionListPage — a read-only account", () => {
 
     listData = { items: [], total: 0, limit: 50, offset: 0, has_more: false };
     renderPage();
+    expect(await screen.findByText("No batches yet")).toBeInTheDocument();
     expect(
-      await screen.findByText("No production runs yet"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /new production/i }),
+      screen.queryByRole("button", { name: /new batch/i }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByText(/you can view this, not change it/i),
@@ -505,5 +572,48 @@ describe("ProductionListPage — a read-only account", () => {
     expect(
       screen.queryByTestId("maker-card-duplicate-button"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductionListPage — the list lives in the address", () => {
+  beforeEach(() => {
+    listAsks.length = 0;
+    listData = {
+      items: [order],
+      total: 120,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
+  });
+
+  it("opens on the status, order, day and page the address names", () => {
+    renderPage(
+      "/maker?status=DRAFT&sort=oldest&date_from=2026-01-01&search=ja&page=2",
+    );
+
+    expect(listAsks[0]).toMatchObject({
+      status: "DRAFT",
+      sort: "oldest",
+      date_from: "2026-01-01",
+      skip: 50,
+    });
+    expect(screen.getByDisplayValue("ja")).toBeInTheDocument();
+  });
+
+  it("orders by cost from the table's heading", () => {
+    writeJson("maker:production-view", "list");
+    try {
+      renderPage();
+
+      fireEvent.click(screen.getByRole("button", { name: "Cost" }));
+
+      expect(listAsks[listAsks.length - 1].sort).toBe("cost_desc");
+      expect(
+        screen.getByRole("columnheader", { name: "Cost" }),
+      ).toHaveAttribute("aria-sort", "descending");
+    } finally {
+      window.localStorage.removeItem("maker:production-view");
+    }
   });
 });

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import Select, delete, func, select
@@ -36,6 +35,7 @@ from ._meal_plan_helpers import (
 )
 from ._meal_plan_shopping import generate_shopping_list_async  # noqa: F401
 from ._meal_plan_suggestions import get_suggestions_async  # noqa: F401
+from ._types import MealPlanSummary
 from .models import (
     MealPlan,
     MealPlanEntry,
@@ -57,6 +57,27 @@ from .schemas import (
 # ── CRUD ───────────────────────────────────────────────────────────────────────
 
 
+async def _free_plan_name_async(db: AsyncSession, org_id: UUID, base: str) -> str:
+    """*base*, numbered when a plan of this organization already carries it.
+
+    A default name is made of the dates alone, and a picker shows a plan by its
+    name and dates: two plans for the same days would read as one.
+    """
+    taken = set(
+        await db.scalars(
+            select(MealPlan.name).where(
+                MealPlan.organization_id == org_id,
+                MealPlan.name.startswith(base, autoescape=True),
+            )
+        )
+    )
+    name, number = base, 1
+    while name in taken:
+        number += 1
+        name = f'{base} ({number})'
+    return name
+
+
 async def create_meal_plan_async(
     db: AsyncSession,
     data: MealPlanCreate,
@@ -71,7 +92,9 @@ async def create_meal_plan_async(
     if not data.enabled_slots:
         raise ServiceRejectionError('meal_plan_no_slots')
 
-    plan_name = data.name or _auto_plan_name(data.start_date, data.end_date, lang)
+    plan_name = data.name or await _free_plan_name_async(
+        db, org_id, _auto_plan_name(data.start_date, data.end_date, lang)
+    )
 
     plan = MealPlan(
         organization_id=org_id,
@@ -157,7 +180,7 @@ async def list_meal_plans_async(
     end_date: date | None = None,
     offset: int = 0,
     limit: int = 20,
-) -> list[dict[str, Any]]:
+) -> list[MealPlanSummary]:
     stmt = _plans_in_window(org_id, start_date, end_date)
     plans = (
         await db.scalars(
@@ -167,7 +190,7 @@ async def list_meal_plans_async(
         )
     ).all()
 
-    result = []
+    result: list[MealPlanSummary] = []
     entry_counts: dict[UUID, int] = {
         row[0]: row[1]
         for row in (
@@ -557,7 +580,9 @@ async def copy_plan_to_week_async(
         raise ServiceRejectionError('meal_plan_end_before_start')
     if _plan_is_too_long(data.start_date, data.end_date):
         raise ServiceRejectionError('meal_plan_too_long', days=_MAX_PLAN_DAYS)
-    if data.start_date < datetime.now(UTC).date():
+    # "The past" is the organization's today: west of Greenwich the server
+    # is already on tomorrow while the plan's first day is still today there.
+    if data.start_date < await core_api.organizations.today_async(db, org_id):
         raise ServiceRejectionError('meal_plan_start_in_past')
 
     source_entries = (
@@ -569,7 +594,9 @@ async def copy_plan_to_week_async(
     shift = (data.start_date - plan.start_date).days
     new_plan = MealPlan(
         organization_id=org_id,
-        name=_auto_plan_name(data.start_date, data.end_date, lang),
+        name=await _free_plan_name_async(
+            db, org_id, _auto_plan_name(data.start_date, data.end_date, lang)
+        ),
         start_date=data.start_date,
         end_date=data.end_date,
         enabled_slots=list(plan.enabled_slots),

@@ -26,10 +26,10 @@ class MaintenanceLogUpdate(BaseModel):
     )
     title: str | None = Field(None, max_length=255)
     description: str | None = None
-    cost: Decimal | None = None
-    currency: str | None = None
+    cost: Decimal | None = Field(None, ge=0)
+    currency: str | None = Field(None, max_length=3)
     performed_at: date | None = None
-    performed_by: str | None = None
+    performed_by: str | None = Field(None, max_length=255)
     service_partner_id: UUID | None = None
     next_maintenance_at: date | None = None
 

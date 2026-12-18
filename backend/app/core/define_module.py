@@ -76,6 +76,7 @@ def _manifest_to_metadata(manifest: ModuleManifest) -> ModuleMetadata:
         module_type=manifest.module_type,
         category=manifest.category,
         is_reference=manifest.is_reference,
+        not_released=manifest.not_released,
         requires=list(manifest.requires),
         optional_requires=list(manifest.optional_requires),
         capabilities=[str(capability) for capability in manifest.capabilities],
@@ -101,6 +102,7 @@ class _ModuleSpec:
     metadata: ModuleMetadata
     router: APIRouter | None = None
     router_factory: Callable[[], APIRouter] | None = None
+    public_router: APIRouter | None = None
     interceptors: tuple[Any, ...] = ()
     schedules: tuple[ModuleScheduledTask, ...] = ()
     seed: Callable[[UUID, ModuleContext], None] | None = None
@@ -113,8 +115,10 @@ class _ModuleSpec:
     on_install_async_hook: Callable[[ModuleContext], Awaitable[None]] | None = None
     on_uninstall_hook: Callable[[ModuleContext], None] | None = None
     on_upgrade_hook: Callable[[str, ModuleContext], None] | None = None
+    on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]] | None = None
     settings_schema: dict[str, Any] | None = None
     settings_check: Callable[[dict[str, Any]], None] | None = None
+    secret_columns: tuple[object, ...] = ()
     default_settings: dict[str, Any] | None = None
 
 
@@ -196,6 +200,9 @@ class _DeclarativeModule(BaseModule):
         if self._spec.register_contributions_hook is not None:
             self._spec.register_contributions_hook()
 
+    def register_public_routes(self) -> APIRouter | None:
+        return self._spec.public_router
+
     def on_install(self, context: ModuleContext) -> None:
         if self._spec.on_install_hook is not None:
             self._spec.on_install_hook(context)
@@ -216,6 +223,10 @@ class _DeclarativeModule(BaseModule):
         if self._spec.on_upgrade_hook is not None:
             self._spec.on_upgrade_hook(old_version, context)
 
+    async def on_upgrade_async(self, old_version: str, context: ModuleContext) -> None:
+        if self._spec.on_upgrade_async_hook is not None:
+            await self._spec.on_upgrade_async_hook(old_version, context)
+
     def get_settings_schema(self) -> dict[str, object] | None:
         return self._spec.settings_schema
 
@@ -225,6 +236,9 @@ class _DeclarativeModule(BaseModule):
 
     def get_default_settings(self) -> dict[str, object]:
         return dict(self._spec.default_settings or {})
+
+    def get_secret_columns(self) -> list[object]:
+        return list(self._spec.secret_columns)
 
 
 def define_module(
@@ -243,10 +257,14 @@ def define_module(
     on_install_async_hook: Callable[[ModuleContext], Awaitable[None]] | None = None,
     on_uninstall_hook: Callable[[ModuleContext], None] | None = None,
     on_upgrade_hook: Callable[[str, ModuleContext], None] | None = None,
+    on_upgrade_async_hook: Callable[[str, ModuleContext], Awaitable[None]]
+    | None = None,
     consumes_stock_quant: bool = False,
     settings_schema: dict[str, Any] | None = None,
     default_settings: dict[str, Any] | None = None,
     settings_check: Callable[[dict[str, Any]], None] | None = None,
+    public_router: APIRouter | None = None,
+    secret_columns: list[object] | None = None,
 ) -> BaseModule:
     """Create a ``BaseModule`` instance declaratively.
 
@@ -295,6 +313,12 @@ def define_module(
         into a shape the new version reads. Declaratively defined modules had
         no way to state one at all, so every module in the tree inherited the
         base class's ``pass``.
+    on_upgrade_async_hook:
+        Optional async ``on_upgrade_async(old_version, context)`` override, the
+        twin of ``on_upgrade_hook`` for work that needs the database. It is the
+        hook a per-organization settings migration runs from
+        (``context.migrate_settings``); the upgrade context carries the boot
+        session for exactly that.
     settings_schema:
         Optional JSON Schema for module-level settings (``get_settings_schema``).
         When provided, set ``has_settings_schema: true`` in ``manifest.json`` —
@@ -303,11 +327,19 @@ def define_module(
         Optional ``get_default_settings()`` values applied when the org has not
         overridden them.
     settings_check:
-        Optional ``check_settings(settings)`` override: refuses a combination
-        of saved settings that the schema, which judges one value at a time,
-        cannot (a tolerance above the ceiling it is measured against). Called
-        on every write with the settings as they would stand, defaults filled;
-        it raises ``ServiceRejectionError``.
+        Optional ``check_settings(settings)`` override: judges a combination of
+        saved settings that the schema, which checks one value at a time,
+        cannot (a tolerance above the ceiling it is measured against), and may
+        reduce a value to the form the module matches it in place. Called on
+        every write with the settings as they would stand, defaults filled; it
+        raises ``ServiceRejectionError``.
+    public_router:
+        Optional router of login-free endpoints, mounted under
+        ``/public/<module>/``. See ``BaseModule.register_public_routes``.
+    secret_columns:
+        Columns of the module's own tables that hold values it sealed with
+        ``core_api.secrets.encrypt_for_module``, so that a key rotation
+        rewrites them. See ``BaseModule.get_secret_columns``.
     """
     if router is None and router_factory is None:
         raise OperatorError('Either router or router_factory must be provided')
@@ -328,6 +360,7 @@ def define_module(
             metadata=metadata,
             router=router,
             router_factory=router_factory,
+            public_router=public_router,
             interceptors=tuple(interceptors or ()),
             schedules=tuple(schedules or ()),
             seed=seed,
@@ -340,8 +373,10 @@ def define_module(
             on_install_async_hook=on_install_async_hook,
             on_uninstall_hook=on_uninstall_hook,
             on_upgrade_hook=on_upgrade_hook,
+            on_upgrade_async_hook=on_upgrade_async_hook,
             settings_schema=settings_schema,
             settings_check=settings_check,
+            secret_columns=tuple(secret_columns or ()),
             default_settings=default_settings,
         )
     )

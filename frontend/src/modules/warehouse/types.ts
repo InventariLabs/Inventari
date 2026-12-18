@@ -95,6 +95,21 @@ export function holdsGoodsBack(
   return (lines ?? []).some((line) => Number(line.held_quantity ?? 0) > 0);
 }
 
+/**
+ * Whether a posted document moved nothing: every line was closed at zero.
+ * There is then nothing to take back, and the server refuses the undo.
+ */
+export function postedNothing(
+  lines: ReadonlyArray<{ done_quantity?: number | string | null }> | undefined,
+): boolean {
+  return (
+    !!lines?.length &&
+    lines.every(
+      (line) => line.done_quantity != null && Number(line.done_quantity) === 0,
+    )
+  );
+}
+
 /** The verb "Undo" wears for a document type, in the warehouse's own words. */
 export function undoLabelKey(type: string): string {
   if (type === "OUT" || type === "INTERNAL_OUT")
@@ -193,6 +208,19 @@ export function showsDocumentValue(
   tracksValue: boolean,
 ): boolean {
   return tracksValue && VALUE_CARRYING_TYPES.has(type);
+}
+
+/**
+ * Whether a list of documents quotes what this one is worth. Wider than the
+ * form's question: a correction and a write-off ask for no price, yet once
+ * posted they carry the money they moved.
+ */
+export function listsDocumentValue(
+  type: string,
+  tracksValue: boolean,
+): boolean {
+  if (type === "CORRECTION" || type === "SCRAP") return tracksValue;
+  return showsDocumentValue(type, tracksValue);
 }
 
 export type DocumentSummary = components["schemas"]["DocumentSummary"];
@@ -296,6 +324,10 @@ export type RegisterDocumentRow = components["schemas"]["RegisterDocumentRow"];
 
 export type RegisterCurrencyTotal =
   components["schemas"]["RegisterCurrencyTotal"];
+
+/** One side of the window's money: what came in, what went out, or other. */
+export type RegisterDirectionTotal =
+  components["schemas"]["RegisterDirectionTotal"];
 
 export type RegisterGroup = components["schemas"]["RegisterGroup"];
 

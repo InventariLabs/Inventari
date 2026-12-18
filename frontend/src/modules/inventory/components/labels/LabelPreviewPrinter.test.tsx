@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "@/test/mocks/server";
+import { useSettingsStore } from "@/store/settingsStore";
+import enLabels from "@/i18n/locales/en/labels.json";
 import type { LabelPool } from "@/types";
 import { LabelPreviewModal, type PrintSettings } from "./LabelPreviewModal";
 import { onePage } from "@/test/mocks/page";
@@ -56,8 +58,8 @@ const chosen: PrintSettings = {
   showCode: true,
 };
 
-function Harness() {
-  const [settings, setSettings] = useState(chosen);
+function Harness({ initial = chosen }: { initial?: PrintSettings }) {
+  const [settings, setSettings] = useState(initial);
   return (
     <LabelPreviewModal
       open
@@ -72,13 +74,13 @@ function Harness() {
 
 let queryClient: QueryClient;
 
-function renderHarness() {
+function renderHarness(initial: PrintSettings = chosen) {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <Harness />
+      <Harness initial={initial} />
     </QueryClientProvider>,
   );
 }
@@ -92,6 +94,12 @@ const lastPreview = () =>
 describe("LabelPreviewModal — one label for the file and the printer", () => {
   beforeEach(() => {
     previewed.mockClear();
+    useSettingsStore.setState({
+      defaultLabelWidth: 50,
+      defaultLabelHeight: 24,
+      labelSizeWithDescription: null,
+      labelSizeWithoutDescription: null,
+    });
     server.use(
       http.get("/api/v1/printing/agents", () =>
         HttpResponse.json(onePage([desk])),
@@ -155,4 +163,81 @@ describe("LabelPreviewModal — one label for the file and the printer", () => {
       screen.queryByRole("combobox", { name: /printed on/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("remembers the size a label was sent to the printer at, per content", async () => {
+    server.use(
+      http.post("/api/v1/printing/jobs", () =>
+        HttpResponse.json({ id: "job-1" }, { status: 201 }),
+      ),
+    );
+
+    renderHarness({
+      ...chosen,
+      width: 20,
+      height: 18,
+      qrOnly: true,
+      showCode: true,
+    });
+    await userEvent.click(
+      await screen.findByRole("button", { name: /send to printer/i }),
+    );
+
+    await waitFor(() =>
+      expect(useSettingsStore.getState().labelSizeWithoutDescription).toEqual({
+        width: 20,
+        height: 18,
+      }),
+    );
+    expect(useSettingsStore.getState().labelSizeWithDescription).toBeNull();
+  });
+
+  it.each([
+    {
+      preset: `${enLabels.previewModal.preset.tapeWithoutDescription} 20×18`,
+      initial: { ...chosen, qrOnly: true, showCode: true },
+      width: 20,
+      height: 18,
+    },
+    {
+      preset: `${enLabels.previewModal.preset.tape} 50×18`,
+      initial: { ...chosen, qrOnly: false, showCode: false },
+      width: 50,
+      height: 18,
+    },
+  ])(
+    "previews and prints $preset at its own size",
+    async ({ preset, initial, width, height }) => {
+      let queued: Record<string, unknown> | null = null;
+      server.use(
+        http.post("/api/v1/printing/jobs", async ({ request }) => {
+          queued = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({ id: "job-1" }, { status: 201 });
+        }),
+      );
+
+      renderHarness(initial);
+      await userEvent.click(
+        await screen.findByRole("button", { name: preset }),
+      );
+      await waitFor(() =>
+        expect(lastPreview()).toMatchObject({ width, height }),
+      );
+
+      await userEvent.click(
+        await screen.findByRole("button", { name: /send to printer/i }),
+      );
+      await waitFor(() => expect(queued).not.toBeNull());
+      expect(queued).toMatchObject({
+        agent_id: "a-1",
+        label_ids: ["lbl-1"],
+        width_mm: width,
+        height_mm: height,
+      });
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /send to printer/i }),
+        ).not.toBeDisabled(),
+      );
+    },
+  );
 });

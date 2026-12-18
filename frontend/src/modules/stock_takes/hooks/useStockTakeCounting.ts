@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toAmount } from "@/utils/formatters";
@@ -20,11 +20,14 @@ import { toast } from "sonner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { reasonIsComplete } from "@/modules/shared/components/ReasonCodeField";
 import { recordMarks } from "@/modules/stock_takes/recordMarks";
-import { useCountingDrafts } from "@/modules/stock_takes/hooks/useCountingDrafts";
+import {
+  useCountingDrafts,
+  type DraftReason,
+  type SavedDraftFields,
+} from "@/modules/stock_takes/hooks/useCountingDrafts";
 import { useShelfCounting } from "@/modules/stock_takes/hooks/useShelfCounting";
 import {
   countedAmount,
-  countedText,
   decimalsAllowedBy,
   fitsUnitStep,
 } from "@/modules/stock_takes/countingQuantity";
@@ -149,26 +152,27 @@ function useNewItemDraft() {
 }
 
 /**
- * Whether a saved count is still on its way back to the screen.
+ * Whether a save is still on its way back to the screen.
  *
- * Finishing is judged on the rows on screen, which still say "not counted"
- * until the read after the save is here, so it waits for that read: pressed
- * right after Save, it refused with "one product is still uncounted". The read
- * stays outside the chain of saves, so a scan's next save need not wait for it.
+ * The read after each write keeps the cards in step with the server; it stays
+ * outside the chain of saves, so a scan's next save need not wait for it.
  */
 function useSavesInFlight(
   refetch: (options: { cancelRefetch: boolean }) => Promise<unknown>,
 ) {
   const [inFlight, setInFlight] = useState(0);
-  const trackSave = (saved: Promise<void>) => {
+  const trackSave = <T>(saved: Promise<T>): Promise<T> => {
     setInFlight((count) => count + 1);
     void saved
       .then(() => refetch({ cancelRefetch: false }))
+      .catch(() => {})
       .finally(() => setInFlight((count) => count - 1));
     return saved;
   };
   return { isSavingCounts: inFlight > 0, trackSave };
 }
+
+const NO_REASON: DraftReason = { code: "", note: "" };
 
 /** What a refused count says: the server's own sentence, else a generic one
  * that names the row — its product, then its shelf, batch and expiry, which
@@ -231,16 +235,75 @@ export function useStockTakeCounting(id: string | undefined) {
   const {
     countedQuantities,
     setCountedQuantities,
+    countedRef,
     notes,
     setNotes,
+    notesRef,
     reasons,
     setReasons,
+    reasonsRef,
+    dirtyRef,
+    markRowSaved,
     triedToSave,
     setTriedToSave,
-    handleQuantityChange,
-    handleQuantityStep,
+    handleQuantityChange: applyQuantityChange,
+    handleQuantityStep: applyQuantityStep,
     oneMoreThan,
   } = useCountingDrafts(stockTake);
+
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  const saveErrorsRef = useRef<Record<string, string>>({});
+  const latestLinesRef = useRef<StockTakeItem[] | undefined>(undefined);
+  latestLinesRef.current = stockTake?.items;
+  const inFlightSavesRef = useRef<
+    Map<string, { key: string; promise: Promise<boolean> }>
+  >(new Map());
+  // Values this screen has just written, kept until the next server snapshot
+  // carries them, so finishing right after a save sees the number it sent.
+  const localSavedRef = useRef<Map<string, SavedDraftFields>>(new Map());
+  const recordLocalSaved = (itemId: string, saved: SavedDraftFields) => {
+    const previous = localSavedRef.current.get(itemId);
+    localSavedRef.current.set(itemId, { ...previous, ...saved });
+  };
+  // A fresh server snapshot (a refetch after another counter's change) is
+  // the truth and replaces any local write kept until it arrived.
+  useEffect(() => {
+    const lines = stockTake?.items;
+    if (!lines) return;
+    for (const itemId of [...localSavedRef.current.keys()]) {
+      if (lines.some((line) => line.item_id === itemId)) {
+        localSavedRef.current.delete(itemId);
+      }
+    }
+  }, [stockTake]);
+
+  const setRowSaveError = (itemId: string, message: string | null) => {
+    const next = { ...saveErrorsRef.current };
+    if (message) next[itemId] = message;
+    else delete next[itemId];
+    saveErrorsRef.current = next;
+    setSaveErrors(next);
+  };
+
+  const clearRowSaveError = (itemId: string) => {
+    if (!saveErrorsRef.current[itemId]) return;
+    setRowSaveError(itemId, null);
+  };
+
+  const handleQuantityChange = (itemId: string, text: string) => {
+    clearRowSaveError(itemId);
+    applyQuantityChange(itemId, text);
+  };
+
+  const handleQuantityStep = (itemId: string, delta: number) => {
+    clearRowSaveError(itemId);
+    applyQuantityStep(itemId, delta);
+  };
+
+  const handleNoteChange = (itemId: string, value: string) => {
+    clearRowSaveError(itemId);
+    setNotes((prev) => ({ ...prev, [itemId]: value }));
+  };
 
   const { isSavingCounts, trackSave } = useSavesInFlight(refetch);
   const countMutation = useCountStockTakeItem(id);
@@ -262,13 +325,78 @@ export function useStockTakeCounting(id: string | undefined) {
   // than asking to create it a second time.
   const createdLinesRef = useRef<Record<string, string>>({});
 
+  const getItemById = (itemId: string): Item | undefined =>
+    itemList(itemsInside).find((item) => item.id === itemId);
+
+  const getStockTakeItem = (itemId: string): StockTakeItem | undefined =>
+    (latestLinesRef.current ?? []).find((item) => item.item_id === itemId);
+
+  const savedQuantityOf = (itemId: string): number | null =>
+    toAmount(getStockTakeItem(itemId)?.counted_quantity);
+
+  const quantityDiffers = (
+    text: string | undefined,
+    line: StockTakeItem | undefined,
+  ): boolean => {
+    const draft = countedAmount(text);
+    const saved = toAmount(line?.counted_quantity);
+    if (draft !== saved) return true;
+    if (draft === null) {
+      const raw = (text ?? "").trim();
+      const savedRaw =
+        line?.counted_quantity == null
+          ? ""
+          : String(line.counted_quantity).trim();
+      return raw !== savedRaw;
+    }
+    return false;
+  };
+
+  const isUnsavedAgainst = (
+    itemId: string,
+    lines: StockTakeItem[],
+  ): boolean => {
+    const dirty = dirtyRef.current[itemId];
+    if (!dirty) return false;
+    const line = lines.find((item) => item.item_id === itemId);
+    const reason = reasonsRef.current[itemId] ?? NO_REASON;
+    if (dirty.quantity && quantityDiffers(countedRef.current[itemId], line)) {
+      return true;
+    }
+    if (
+      dirty.note &&
+      (notesRef.current[itemId] ?? "") !== (line?.notes ?? "")
+    ) {
+      return true;
+    }
+    if (
+      dirty.reason &&
+      (reason.code !== (line?.discrepancy_reason_code ?? "") ||
+        reason.note.trim() !== (line?.discrepancy_reason ?? ""))
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const isUnsaved = (itemId: string): boolean =>
+    isUnsavedAgainst(itemId, latestLinesRef.current ?? []);
+
   const handleAddItem = (item: Item) => {
     if (!item.id) return;
     const existingItem = stockTake?.items?.find((i) => i.item_id === item.id);
     if (existingItem) {
       handleQuantityStep(item.id, 1);
     } else {
-      setCountedQuantities((prev) => ({ ...prev, [item.id]: "1" }));
+      // A find joins the list before it is counted: the row carries the
+      // record's unit, batch and expected quantity, and its box stays empty
+      // until the counter says what is on the shelf. A prefilled 1 was a
+      // count nobody made, and it left the bar still saying the record was
+      // outside the list.
+      setCountedQuantities((prev) =>
+        prev[item.id] === undefined ? { ...prev, [item.id]: "" } : prev,
+      );
+      surplusMutation.mutate({ itemId: item.id });
     }
     setSearchQuery("");
     setIsAddingNewItem(false);
@@ -318,8 +446,9 @@ export function useStockTakeCounting(id: string | undefined) {
   /** Save one row — what its box holds, or the `text` a scan just put there. */
   const handleSaveItem = (
     itemId: string,
-    text: string | undefined = countedQuantities[itemId],
-  ) => {
+    text: string | undefined = countedRef.current[itemId],
+    reason: DraftReason = reasonsRef.current[itemId] ?? NO_REASON,
+  ): Promise<boolean> => {
     // items already on the stock take list are saved through
     // PATCH …/items/{StockTakeItem.id}/count; only items found outside
     // the list go through the surplus endpoint (POST …/items).
@@ -327,84 +456,194 @@ export function useStockTakeCounting(id: string | undefined) {
     // An empty or unreadable box is no count: saving it as 0 would turn
     // "not counted" into "counted none" and zero the stock on completion.
     const quantity = countedAmount(text);
-    if (quantity === null) return;
-    const itemNotes = notes[itemId] || "";
-    const reason = reasons[itemId] ?? { code: "" as const, note: "" };
+    if (quantity === null) return Promise.resolve(false);
+    const itemNotes = notesRef.current[itemId] || "";
+    const key = JSON.stringify([quantity, itemNotes, reason.code, reason.note]);
+    const inFlight = inFlightSavesRef.current.get(itemId);
+    if (inFlight && inFlight.key === key) return inFlight.promise;
 
     // The unit says how finely its quantity may be stated, and the server
     // checks it on the way in. Asked here first, the answer arrives while the
-    // person is still standing at the shelf and the number is still on the
-    // card — a refusal after the save takes the count off the card with it.
-    if (!fitsUnitStep(quantity, line?.uom_rounding)) {
+    // person is still standing at the shelf and the number is still in the
+    // box, with the row marked by the refusal.
+    // A row whose record holds a fraction below one is an opened package:
+    // its remainder is what the counter sees, and it may be typed as it
+    // stands. A sealed row keeps the step.
+    const allowOpenRemainder =
+      line?.system_quantity != null &&
+      Number(line.system_quantity) > 0 &&
+      Number(line.system_quantity) < 1;
+    if (!fitsUnitStep(quantity, line?.uom_rounding, allowOpenRemainder)) {
       // The refusal names the unit; the name is the reader's word for it, not
       // the record's symbol ("pcs" inside an English sentence is readable,
       // "pcs" inside a Polish one is not).
       const unit = unitLabel(t, line?.uom_symbol);
       const places = decimalsAllowedBy(line?.uom_rounding);
-      toast.error(
+      const message =
         places === 0
           ? t("stock_takes:errors.unitIsWhole", { unit })
-          : t("stock_takes:errors.unitDecimals", { unit, count: places }),
-      );
-      return;
+          : t("stock_takes:errors.unitDecimals", { unit, count: places });
+      setRowSaveError(itemId, message);
+      toast.error(message);
+      return Promise.resolve(false);
     }
 
     // "Other" carries nothing on its own, so there the note is the reason.
-    // Refused here rather than by the server, because a rejected save takes
-    // the count back off the card and the reader loses the number too.
+    // Refused here rather than by the server, so the number stays in its box
+    // and the reason field says what is missing.
     if (reason.code !== "" && !reasonIsComplete(reason.code, reason.note)) {
       setTriedToSave((prev) => ({ ...prev, [itemId]: true }));
       toast.error(t("stock_takes:errors.reasonIncomplete"));
-      return;
+      return Promise.resolve(false);
     }
     const reasonFields = {
       discrepancy_reason_code: reason.code || null,
       discrepancy_reason: reason.note.trim() || null,
     };
 
-    // The card and the progress counter are drawn from this local state, so a
-    // save the server refused left "Counted: 4" and "1 / 5" on a shelf nobody
-    // counted — and the reader moved on to the next bay. Putting the previous
-    // value back is what keeps the count honest; the message has to be raised
-    // here too, because handling the error at the call site is what tells
-    // `useAppMutation` to stay quiet.
-    const rollback = (error: Error) => {
-      setCountedQuantities((prev) => ({
-        ...prev,
-        // Back the way the box writes it, not the way the column stores it:
-        // the wire says "2.150" and every other route into this field says
-        // "2.15".
-        [itemId]: countedText(line?.counted_quantity),
-      }));
-      setNotes((prev) => ({ ...prev, [itemId]: line?.notes ?? "" }));
-      toast.error(saveFailureMessage(t, error, line, getItemById(itemId)));
-    };
-
-    const write = async () => {
-      const lineId = line?.id ?? createdLinesRef.current[itemId];
-      if (lineId) {
-        await countMutation.mutateAsync({
-          stockTakeItemId: lineId,
-          quantity,
-          notes: itemNotes,
-          ...reasonFields,
-        });
-      } else {
-        const created = await surplusMutation.mutateAsync({
-          itemId,
-          quantity,
-          notes: itemNotes,
-        });
-        createdLinesRef.current[itemId] = created.id;
+    const write = async (): Promise<boolean> => {
+      try {
+        const lineId = line?.id ?? createdLinesRef.current[itemId];
+        if (lineId) {
+          await countMutation.mutateAsync({
+            stockTakeItemId: lineId,
+            quantity,
+            notes: itemNotes,
+            ...reasonFields,
+          });
+        } else {
+          const created = await surplusMutation.mutateAsync({
+            itemId,
+            quantity,
+            notes: itemNotes,
+          });
+          createdLinesRef.current[itemId] = created.id;
+        }
+        markRowSaved(itemId, { quantity, notes: itemNotes, reason });
+        recordLocalSaved(itemId, { quantity, notes: itemNotes, reason });
+        clearRowSaveError(itemId);
+        return true;
+      } catch (error) {
+        const message = saveFailureMessage(
+          t,
+          error as Error,
+          line,
+          getItemById(itemId),
+        );
+        setRowSaveError(itemId, message);
+        toast.error(message);
+        return false;
       }
     };
-    savesRef.current = trackSave(savesRef.current.then(write).catch(rollback));
+
+    const run = savesRef.current.then(write, write);
+    const promise = trackSave(run);
+    savesRef.current = promise.then(() => undefined);
+    inFlightSavesRef.current.set(itemId, { key, promise });
+    void promise.finally(() => {
+      if (inFlightSavesRef.current.get(itemId)?.promise === promise) {
+        inFlightSavesRef.current.delete(itemId);
+      }
+    });
+    return promise;
+  };
+
+  const applySavedDrafts = (
+    lines: StockTakeItem[],
+    savedInFlush: Map<string, SavedDraftFields> = new Map(),
+  ): StockTakeItem[] =>
+    lines.map((line) => {
+      if (!line.item_id) return line;
+      const local = localSavedRef.current.get(line.item_id);
+      const flushed = savedInFlush.get(line.item_id);
+      const saved: SavedDraftFields | undefined =
+        local || flushed ? { ...local, ...flushed } : undefined;
+      if (!saved) return line;
+      return {
+        ...line,
+        counted_quantity:
+          saved.quantity !== undefined
+            ? String(saved.quantity)
+            : line.counted_quantity,
+        notes: saved.notes !== undefined ? saved.notes || null : line.notes,
+        discrepancy_reason_code:
+          saved.reason !== undefined
+            ? saved.reason.code || null
+            : line.discrepancy_reason_code,
+        discrepancy_reason:
+          saved.reason !== undefined
+            ? saved.reason.note.trim() || null
+            : line.discrepancy_reason,
+      };
+    });
+
+  /**
+   * Save any row edited here whose boxes hold a number the server does not
+   * know yet. Returns the rows with those saves applied and how many edited
+   * rows still hold no readable number (a note on an uncounted row, an
+   * emptied or malformed box) — those cannot be sent and are left for the
+   * caller to warn about or refuse over, never silently dropped.
+   */
+  const flushPending = async (
+    itemIds?: string[],
+  ): Promise<{ lines: StockTakeItem[]; pending: number } | null> => {
+    const lines = latestLinesRef.current ?? [];
+    const ids = new Set<string>(itemIds ?? []);
+    if (!itemIds) {
+      for (const [itemId, fields] of Object.entries(dirtyRef.current)) {
+        if (fields.quantity || fields.note || fields.reason) ids.add(itemId);
+      }
+      for (const id of Object.keys(saveErrorsRef.current)) ids.add(id);
+    }
+    const failed = [...ids].filter((id) => saveErrorsRef.current[id]);
+    if (failed.length > 0) {
+      const message = saveErrorsRef.current[failed[0]];
+      if (message) toast.error(message);
+      return null;
+    }
+    let ok = true;
+    let pending = 0;
+    const savedInFlush = new Map<string, SavedDraftFields>();
+    for (const itemId of ids) {
+      if (!isUnsavedAgainst(itemId, lines)) continue;
+      const text = countedRef.current[itemId] ?? "";
+      const quantity = countedAmount(text);
+      if (quantity === null) {
+        pending += 1;
+        continue;
+      }
+      const reason = reasonsRef.current[itemId] ?? NO_REASON;
+      const itemNotes = notesRef.current[itemId] || "";
+      const saved = await handleSaveItem(itemId, text, reason);
+      if (!saved) ok = false;
+      else savedInFlush.set(itemId, { quantity, notes: itemNotes, reason });
+    }
+    await savesRef.current;
+    if (!ok) return null;
+    const failedAfter = [...ids].filter((id) => saveErrorsRef.current[id]);
+    if (failedAfter.length > 0) {
+      const message = saveErrorsRef.current[failedAfter[0]];
+      if (message) toast.error(message);
+      return null;
+    }
+    return {
+      lines: applySavedDrafts(latestLinesRef.current ?? lines, savedInFlush),
+      pending,
+    };
   };
 
   const shelfCounting = useShelfCounting({
     stockTake,
     confirm,
-    isUnsaved: (itemId) => isUnsaved(itemId), // declared below, read on close
+    flushPending,
+    onSaveError: setRowSaveError,
+    onSaveSuccess: (itemId, savedQuantity) => {
+      clearRowSaveError(itemId);
+      if (savedQuantity !== undefined) {
+        markRowSaved(itemId, { quantity: savedQuantity });
+        recordLocalSaved(itemId, { quantity: savedQuantity });
+      }
+    },
     surplusMutation,
     countMutation,
     savesRef,
@@ -419,7 +658,7 @@ export function useStockTakeCounting(id: string | undefined) {
   const countOneMore = (itemId: string) => {
     const next = oneMoreThan(itemId);
     handleQuantityChange(itemId, next);
-    handleSaveItem(itemId, next);
+    void handleSaveItem(itemId, next);
   };
 
   /** Send one row back to be counted again — the row keeps its number. */
@@ -445,34 +684,23 @@ export function useStockTakeCounting(id: string | undefined) {
     }
   }, [confirm, cancelMutate, navigate, id, t]);
 
-  const getItemById = (itemId: string): Item | undefined =>
-    itemList(itemsInside).find((item) => item.id === itemId);
-
-  const getStockTakeItem = (itemId: string): StockTakeItem | undefined =>
-    stockTake?.items?.find((item) => item.item_id === itemId);
-
-  /** What the stock take holds for a product, as opposed to what the input
-   * box currently shows. Every summary on this screen reads this one. */
-  const savedQuantityOf = (itemId: string): number | null =>
-    toAmount(getStockTakeItem(itemId)?.counted_quantity);
-
-  /** Whether the row says something the stock take does not know yet.
-   *
-   * The reason counts as much as the number does. Left out, picking "Damaged"
-   * on a row whose count was already saved changed nothing: the save button
-   * stays disabled on a row that agrees with the record, so the reason had no
-   * way to reach the server and no mark to say it had not. The note is the
-   * same: typed or cleared on a counted row, it differs from the record and
-   * only the Save can send it. */
-  const isUnsaved = (itemId: string): boolean => {
-    const line = getStockTakeItem(itemId);
-    const reason = reasons[itemId] ?? { code: "", note: "" };
-    return (
-      countedAmount(countedQuantities[itemId]) !== savedQuantityOf(itemId) ||
-      reason.code !== (line?.discrepancy_reason_code ?? "") ||
-      reason.note.trim() !== (line?.discrepancy_reason ?? "") ||
-      (notes[itemId] ?? "") !== (line?.notes ?? "")
-    );
+  /**
+   * Choosing a reason is an answer of its own: on a row whose number is
+   * already saved it goes to the server at once. "Other" waits for its note,
+   * and a number still being typed waits for its own save.
+   */
+  const handleReasonChange = (itemId: string, reason: DraftReason) => {
+    clearRowSaveError(itemId);
+    const previous = reasonsRef.current[itemId] ?? NO_REASON;
+    setReasons((prev) => ({ ...prev, [itemId]: reason }));
+    const picked = reason.code !== previous.code;
+    if (
+      picked &&
+      reasonIsComplete(reason.code, reason.note) &&
+      countedAmount(countedRef.current[itemId]) === savedQuantityOf(itemId)
+    ) {
+      void handleSaveItem(itemId, countedRef.current[itemId], reason);
+    }
   };
 
   // Whether a row is a discrepancy is the server's answer, not this screen's
@@ -556,14 +784,15 @@ export function useStockTakeCounting(id: string | undefined) {
   // without a word — an hour of shelf counting for one tap on the wrong tab.
   useFormGuard(unsavedCount > 0, t("stock_takes:form.guardName"));
 
-  // Declared here rather than beside the other mutations because the
-  // confirmation has to name the rows still sitting in their boxes.
+  // Declared here rather than beside the other mutations because finishing
+  // saves pending rows before the confirmation and the completion.
   const { handleComplete, completeMutation } = useCompleteStockTakeFlow(
     id,
     stockTake?.items,
     confirm,
     unsavedCount,
     stockTake?.require_full_count ?? false,
+    flushPending,
   );
 
   return {
@@ -589,8 +818,10 @@ export function useStockTakeCounting(id: string | undefined) {
     countedQuantities,
     notes,
     setNotes,
+    handleNoteChange,
     reasons,
-    setReasons,
+    saveErrors,
+    handleReasonChange,
     triedToSave,
     countMutation,
     completeMutation,

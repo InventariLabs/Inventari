@@ -96,6 +96,90 @@ describe("QuantityInput (min/step per UoM)", () => {
     expect(getInput()).not.toHaveAttribute("aria-invalid", "true");
   });
 
+  it("refuses a fraction below one unless its caller holds the opened record", () => {
+    // A sealed record keeps the whole-number rule: the field stops 0.8 pcs
+    // inline, as it did before the document lines learned to take a
+    // remainder. A purchase order, a shopping list or a picking line has no
+    // opened package behind it.
+    mockPrecision.current = {
+      stepString: "1",
+      step: 1,
+      min: 1,
+      isInteger: true,
+      decimalPlaces: 0,
+    };
+
+    render(
+      <QuantityInput
+        uomId="uom-1"
+        value={0}
+        onQuantityChange={() => {}}
+        label="Qty"
+      />,
+    );
+
+    fireEvent.change(getInput(), { target: { value: "0.8" } });
+
+    expect(getInput()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/at least 1/i)).toBeInTheDocument();
+  });
+
+  it("accepts a fraction below one as an opened remainder when its caller says so", () => {
+    // 0.8 pcs is what is left of a packet somebody opened and part-used:
+    // it is stock, not a fraction of a sealed piece, and a document line
+    // that names that record takes it. The field says nothing it would have
+    // to take back on posting.
+    mockPrecision.current = {
+      stepString: "1",
+      step: 1,
+      min: 1,
+      isInteger: true,
+      decimalPlaces: 0,
+    };
+
+    render(
+      <QuantityInput
+        uomId="uom-1"
+        value={0}
+        onQuantityChange={() => {}}
+        label="Qty"
+        allowOpenRemainder
+      />,
+    );
+
+    fireEvent.change(getInput(), { target: { value: "0.8" } });
+
+    expect(getInput()).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/whole numbers only/i)).not.toBeInTheDocument();
+  });
+
+  it("still refuses a whole piece and a fraction together when the remainder is allowed", () => {
+    // 1.5 pcs is two records, not what one opened package holds.
+    mockPrecision.current = {
+      stepString: "1",
+      step: 1,
+      min: 1,
+      isInteger: true,
+      decimalPlaces: 0,
+    };
+
+    render(
+      <QuantityInput
+        uomId="uom-1"
+        value={0}
+        onQuantityChange={() => {}}
+        label="Qty"
+        allowOpenRemainder
+      />,
+    );
+
+    fireEvent.change(getInput(), { target: { value: "1.5" } });
+
+    expect(getInput()).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/whole numbers only/i)).toBeInTheDocument();
+  });
+
   it("shows a min error when value is below precision.min", () => {
     mockPrecision.current = {
       stepString: "1",
@@ -238,7 +322,7 @@ describe("QuantityInput (min/step per UoM)", () => {
     }
 
     render(<WithClearButton />);
-    fireEvent.change(getInput(), { target: { value: "0.5" } });
+    fireEvent.change(getInput(), { target: { value: "1.5" } });
     expect(screen.getByText(/whole numbers only/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));

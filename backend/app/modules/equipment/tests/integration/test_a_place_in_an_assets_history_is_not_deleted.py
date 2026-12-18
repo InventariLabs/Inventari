@@ -105,7 +105,7 @@ class TestAPlaceInAnAssetsHistoryIsNotDeleted:
         # The core guard answers first while the checkout is open: the place
         # holds a record, and that is the number its row shows. The module's
         # history guard is what asks after the return (the test above).
-        assert resp.status_code == 400, resp.text
+        assert resp.status_code == 409, resp.text
         assert resp.json()['detail']['code'] == 'STORAGE_DELETE_FAILED_ITEMS'
         assert (
             client.get(
@@ -160,7 +160,7 @@ class TestAPlaceWithAnOpenAndAClosedCheckoutIsRefusedInOneVoice:
             json={'operations': [{'op': 'delete', 'id': str(place.id)}]},
         )
 
-        assert single.status_code == 400, single.text
+        assert single.status_code == 409, single.text
         assert reorg.json()['applied'] is False, reorg.text
         assert [r['reason'] for r in reorg.json()['rejections']] == [
             get_error_message('storage_delete_failed_items', 'en')

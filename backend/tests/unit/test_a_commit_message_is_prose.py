@@ -37,7 +37,7 @@ _REPO_ROOT = Path(
     os.environ.get('INVENTARI_REPO_ROOT') or Path(__file__).resolve().parents[3]
 )
 #: A synthetic private prefix next to the public one.
-_TICKET = ticket_pattern({'INV': 4, 'ZZQ': 3})
+_TICKET = ticket_pattern({'INV': 5, 'ZZQ': 3})
 
 
 def _id(number: int) -> str:
@@ -45,14 +45,26 @@ def _id(number: int) -> str:
     return f'INV-{number}'
 
 
+def _git() -> str:
+    git = shutil.which('git')
+    if git is None:
+        pytest.skip('git is not installed here')
+    return git
+
+
 def _kinds(
     text: str,
     *,
     private_words: re.Pattern[str] | None = None,
     repo_root: Path | None = None,
+    branches: set[str] | None = None,
 ) -> list[str]:
     findings = message_findings(
-        text, ticket=_TICKET, private_words=private_words, repo_root=repo_root
+        text,
+        ticket=_TICKET,
+        private_words=private_words,
+        repo_root=repo_root,
+        branches=branches,
     )
     return [what for what, _ in findings]
 
@@ -81,6 +93,13 @@ class TestWhatAMessageMayNotCarry:
             'a task identifier'
         ]
 
+    @pytest.mark.parametrize('number', [10000, 99999])
+    def test_a_five_digit_task_identifier(self, number: int) -> None:
+        """The board hands out five-digit numbers; the message gate reads the
+        same five-digit pattern as the tree scan, by default."""
+        text = f'fix: the unit follows the record ({_id(number)})'
+        assert message_findings(text) == [('a task identifier', _id(number))]
+
     def test_an_identifier_from_the_private_prefix_list(self) -> None:
         assert _kinds('The shelf label names its row (ZZQ-7)') == ['a task identifier']
 
@@ -97,6 +116,16 @@ class TestWhatAMessageMayNotCarry:
         assert _kinds(f'Bring {branch} up to date', repo_root=_REPO_ROOT) == [
             'a branch name'
         ]
+
+    def test_a_branch_name_the_checkout_knows(self) -> None:
+        assert _kinds('Bring staging-lane up to date', branches={'staging-lane'}) == [
+            'a branch name'
+        ]
+
+    def test_a_one_word_branch_name_is_left_to_prose(self) -> None:
+        """``main`` names a branch and reads as an ordinary word just as often,
+        so only a name carrying a separator marks itself as a branch."""
+        assert _kinds('The main screen keeps its caption', branches={'main'}) == []
 
     def test_private_words_from_the_private_list(
         self, private_words: re.Pattern[str]
@@ -160,6 +189,34 @@ class TestTheHook:
         assert check_commit_msg_file(message, None) == 0
         assert message.read_text() == text
 
+    def test_refuses_a_branch_name_the_checkout_knows(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        git = _git()
+        subprocess.run([git, 'init', '-q'], cwd=tmp_path, check=True)
+        subprocess.run(
+            [
+                git,
+                '-c',
+                'user.name=t',
+                '-c',
+                'user.email=t@example.com',
+                'commit',
+                '--allow-empty',
+                '-qm',
+                'Start the shelf',
+            ],
+            cwd=tmp_path,
+            check=True,
+        )
+        subprocess.run([git, 'branch', 'staging-lane'], cwd=tmp_path, check=True)
+        message = tmp_path / 'COMMIT_EDITMSG'
+        message.write_text('Name the shelf row\n\nIt failed on staging-lane.\n')
+        assert check_commit_msg_file(message, None, repo=tmp_path) == 1
+        out = capsys.readouterr().out
+        assert 'a branch name' in out
+        assert '«staging-lane»' in out
+
     @pytest.mark.parametrize(
         'subject',
         [
@@ -215,19 +272,12 @@ class TestTheWordList:
 
 
 class TestThePushSide:
-    @staticmethod
-    def _git() -> str:
-        git = shutil.which('git')
-        if git is None:
-            pytest.skip('git is not installed here')
-        return git
-
     def _commit(self, repo: Path, message: str) -> None:
         (repo / 'f.txt').write_text(message)
-        subprocess.run([self._git(), 'add', 'f.txt'], cwd=repo, check=True)
+        subprocess.run([_git(), 'add', 'f.txt'], cwd=repo, check=True)
         subprocess.run(
             [
-                self._git(),
+                _git(),
                 '-c',
                 'user.name=t',
                 '-c',
@@ -244,7 +294,7 @@ class TestThePushSide:
     def test_reads_every_commit_the_range_would_publish(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        subprocess.run([self._git(), 'init', '-q'], cwd=tmp_path, check=True)
+        subprocess.run([_git(), 'init', '-q'], cwd=tmp_path, check=True)
         self._commit(tmp_path, 'Start the shelf')
         self._commit(tmp_path, f'Name the shelf row ({_id(9)})')
         self._commit(tmp_path, 'Keep the caption at its size')
@@ -260,7 +310,7 @@ class TestThePushSide:
     def test_reports_wording_without_failing_on_it(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        subprocess.run([self._git(), 'init', '-q'], cwd=tmp_path, check=True)
+        subprocess.run([_git(), 'init', '-q'], cwd=tmp_path, check=True)
         self._commit(tmp_path, 'Start the shelf')
         self._commit(
             tmp_path, "Merge remote-tracking branch 'origin/dev' into fix/shelf-label"
@@ -272,6 +322,19 @@ class TestThePushSide:
         assert "git's own merge subject" in out
         assert '«fix/shelf-label»' in out
         assert '1 commit(s)' in out
+
+    def test_reports_a_branch_name_the_checkout_knows(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        subprocess.run([_git(), 'init', '-q'], cwd=tmp_path, check=True)
+        self._commit(tmp_path, 'Start the shelf')
+        subprocess.run([_git(), 'branch', 'staging-lane'], cwd=tmp_path, check=True)
+        self._commit(tmp_path, 'Name the shelf row\n\nIt failed on staging-lane.')
+
+        assert check_commits('HEAD~1..HEAD', None, repo=tmp_path) == 0
+        out = capsys.readouterr().out
+        assert 'a branch name' in out
+        assert '«staging-lane»' in out
 
 
 class TestTheHookIsConfigured:

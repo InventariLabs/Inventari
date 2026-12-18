@@ -13,11 +13,17 @@
     "inlineCount_few": "{{count}} miejsca są ukryte — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "inlineCount_many": "{{count}} miejsc jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "inlineCount_other": "{{count}} miejsc jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_one": "{{count}} miejsce jest ukryte: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_few": "{{count}} miejsca są ukryte: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_many": "{{count}} miejsc jest ukrytych: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
+    "inlineCountNamed_other": "{{count}} miejsc jest ukrytych: {{places}} — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
     "fieldHint": "Istniejące miejsca należą do modułu i nie trafiają na listy ogólne. Utwórz nowe tutaj albo włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby wybrać istniejące.",
     "openSettings": "Otwórz ustawienia"
   },
   "picker": {
-    "moduleBadge": "Moduł: {{module}}"
+    "moduleBadge": "Moduł: {{module}}",
+    "keptOut": "Niedostępne w tym polu (miejsca modułu {{module}}): {{names}}",
+    "topLevel": "Najwyższy poziom"
   },
   "form": {
     "location": "Jak tu trafić (opcjonalnie)",
@@ -47,7 +53,7 @@
       "quantity": "Ilość",
       "freezeDate": "Data mrożenia",
       "storageDate": "Dodano",
-      "expiryDate": "Ważność",
+      "expiryDate": "Ważne do",
       "location": "Półka/Szuflada",
       "actions": "Akcje"
     },
@@ -195,7 +201,8 @@
     "newLocation": "Nowe miejsce",
     "typeOrSelect": "Wpisz lub wybierz",
     "trackingFieldsLabel": "Będziesz śledzić",
-    "onlyLocation": "Tylko miejsce — bez pól śledzenia",
+    "onlyLocation": "co tu leży i ile",
+    "sameNameAtTop": "Miejsce o tej nazwie już istnieje na najwyższym poziomie. „Gotowe” utworzy drugie.",
     "customize": "dostosuj →",
     "customFields": "Własne pola",
     "advancedOptions": "Opcje zaawansowane",
@@ -236,7 +243,7 @@
     "generateCodeLabel": "Wygeneruj kod",
     "noCodeWarning": "Brak kodu miejsca — skanowanie nie będzie działać dla tego miejsca.",
     "archive": "Archiwizuj",
-    "archiveTitle": "Archiwizacja miejsca",
+    "archiveTitle": "Archiwizacja miejsca „{{name}}”",
     "archiveConfirmEmpty": "Miejsce zostanie ukryte z list i wyborów. Produkty nie są usuwane.",
     "archiveConfirmItems": "W tym miejscu są produkty. Wybierz, dokąd je przenieść — archiwizacja przeniesie je do wskazanego miejsca.",
     "archiveConfirmUnknown": "Nie udało się sprawdzić, co jest w tym miejscu. Jeśli coś w nim jest, wskaż, dokąd to przenieść — inaczej archiwizacja zostanie odrzucona.",
@@ -258,7 +265,7 @@
     "brand": "Marka / Producent",
     "category_id": "Kategoria",
     "description": "Opis",
-    "expiry_date": "Data Ważności",
+    "expiry_date": "Ważne do",
     "freeze_date": "Data Zamrożenia",
     "label_code": "Własny Kod QR",
     "location": "Miejsce",
@@ -276,7 +283,7 @@
     "noMoveTargets": "Nie ma dokąd przenieść tego miejsca",
     "moveTo": "Przenieś do…",
     "moveToTop": "Najwyższy poziom",
-    "archiveOrDelete": "Archiwizuj lub usuń…"
+    "archive": "Archiwizuj…"
   },
   "card": {
     "unit_one": "rekord",
@@ -423,6 +430,7 @@
     "titleOne": "Przenieś do…",
     "searchPlaceholder": "Szukaj miejsca docelowego",
     "scanNotTarget": "„{{code}}” jest przenoszone lub leży wewnątrz przenoszonego miejsca, więc nie może być celem.",
+    "scanArchived": "„{{code}}” jest zarchiwizowane, więc nie może być celem.",
     "targetsLabel": "Miejsca docelowe",
     "moved_one": "Przeniesiono miejsce",
     "moved_other": "Przeniesiono {{count}} miejsc",
@@ -444,8 +452,8 @@
   "moveQuestion": {
     "title": "Czy fizycznie się przeniosło?",
     "description": "Produkty w środku zostają na swoich miejscach. Powiedz, czy samo miejsce zostało przeniesione gdzie indziej, czy tylko drzewo miało je w złym miejscu.",
-    "scope": "Przenosisz {{name}} z {{inside}} i {{products}} do {{destination}}.",
-    "scopeNoInside": "Przenosisz {{name}} z {{products}} do {{destination}}.",
+    "scope": "Przenosisz {{name}} z {{inside}} i {{products}} {{destination}}.",
+    "scopeNoInside": "Przenosisz {{name}} z {{products}} {{destination}}.",
     "locationsInside_one": "{{count}} miejscem w środku",
     "locationsInside_few": "{{count}} miejscami w środku",
     "locationsInside_many": "{{count}} miejscami w środku",
@@ -454,7 +462,8 @@
     "products_few": "{{count}} produktami",
     "products_many": "{{count}} produktami",
     "products_other": "{{count}} produktami",
-    "topLevel": "najwyższego poziomu",
+    "toPlace": "do miejsca „{{path}}”",
+    "toTopLevel": "na najwyższy poziom",
     "choiceLabel": "Co się stało z: {{name}}",
     "correction": "Tylko poprawiam układ",
     "physical": "Fizycznie się przeniosło",

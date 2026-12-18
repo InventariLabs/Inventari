@@ -34,7 +34,7 @@ function renderPanel(
       onSelect={onSelect}
       canWrite={false}
       onMoveTo={vi.fn()}
-      onOpenSettings={vi.fn()}
+      onArchive={vi.fn()}
       onDragMove={vi.fn()}
       {...extra}
     />,

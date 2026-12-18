@@ -61,6 +61,19 @@ export function getUomCategoryName(
   return null;
 }
 
+/** The UoM categories whose quantity is itself a weight or a volume. */
+const CONTINUOUS_UOM_CATEGORIES = ["Weight", "Volume"];
+
+/**
+ * Check if a category name is a continuous one (Weight or Volume).
+ * A row counted in one already says its weight or volume in the quantity.
+ */
+export function isContinuousUomCategory(
+  name: string | null | undefined,
+): boolean {
+  return name != null && CONTINUOUS_UOM_CATEGORIES.includes(name);
+}
+
 /**
  * Check if a uom_id refers to a continuous unit (Weight or Volume).
  * If so, 'quantity' IS the weight/volume and the separate 'weight' field should be hidden.
@@ -69,8 +82,7 @@ export function isContinuousUom(
   categories: UomCategory[] | undefined,
   uomId: string | null | undefined,
 ): boolean {
-  const name = getUomCategoryName(categories, uomId);
-  return name === "Weight" || name === "Volume";
+  return isContinuousUomCategory(getUomCategoryName(categories, uomId));
 }
 
 /**

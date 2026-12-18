@@ -101,6 +101,11 @@ function buildDocument(
 }
 
 const baseProps = {
+  // No place looked up: a row keeps the names it came with.
+  placeName: (
+    _id: string | null | undefined,
+    name: string | null | undefined,
+  ) => name ?? null,
   formattedDate: "2026-07-27",
   onOpenDetails: vi.fn(),
   onEdit: vi.fn(),
@@ -281,6 +286,20 @@ describe("DocumentListItem content", () => {
     expect(screen.queryByText(/1,234\.50/)).not.toBeInTheDocument();
   });
 
+  it.each(["CORRECTION", "SCRAP"] as const)(
+    "quotes what a posted %s is worth, though its form asks no price",
+    (type) => {
+      render(
+        <DocumentListItem
+          doc={buildDocument({ type, total_gross: "-83.70", currency: "PLN" })}
+          {...baseProps}
+        />,
+      );
+
+      expect(screen.getByText(/83\.70/)).toBeInTheDocument();
+    },
+  );
+
   it("quotes no amount while the profile does not track value", () => {
     valueTracking = false;
 
@@ -331,10 +350,15 @@ describe("DocumentListItem — execution progress", () => {
     documentLine({ expected_quantity: "6", done_quantity: "2" }),
   ];
 
-  it("shows how far a confirmed document has been executed", () => {
+  it("shows how far a confirmed document with one product has been executed", () => {
     render(
       <DocumentListItem
-        doc={makeDoc({ status: "CONFIRMED", lines })}
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({ expected_quantity: "10", done_quantity: "3" }),
+          ],
+        })}
         {...baseProps}
       />,
     );
@@ -343,6 +367,134 @@ describe("DocumentListItem — execution progress", () => {
     expect(meter).toHaveAttribute("aria-valuenow", "3");
     expect(meter).toHaveAttribute("aria-valuemax", "10");
     expect(screen.getByText("3/10")).toBeInTheDocument();
+  });
+
+  it("names finished positions instead of a quantity sum when products share a unit", () => {
+    // Two products in pieces are not one measure: 4/4 plus 2/6 is not
+    // "6/10 pcs." of anything. The row counts the finished positions.
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "bolts",
+              name: "Bolts",
+              expected_quantity: "4",
+              done_quantity: "4",
+            }),
+            documentLine({
+              id: "washers",
+              name: "Washers",
+              expected_quantity: "6",
+              done_quantity: "2",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
+    expect(screen.queryByRole("meter")).not.toBeInTheDocument();
+    expect(screen.queryByText("6/10")).not.toBeInTheDocument();
+  });
+
+  it("keeps one product's sum when its two lines share a unit", () => {
+    const uom = { id: "u1", symbol: "pcs", name: "pieces", rounding: "1" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "milk-1",
+              name: "Milk 3.2% 1L",
+              uom,
+              expected_quantity: "3",
+              done_quantity: "0",
+            }),
+            documentLine({
+              id: "milk-2",
+              name: "Milk 3.2% 1L",
+              uom,
+              expected_quantity: "5",
+              done_quantity: "0",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    // Two batches of one product are eight pieces of it, not two positions.
+    expect(screen.getByText("0/8 pcs.")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuemax", "8");
+    expect(screen.queryByText(/Lines/)).not.toBeInTheDocument();
+  });
+
+  it("keeps a one-product unit's quantity beside a mixed unit's positions", () => {
+    const pcs = { id: "u1", symbol: "pcs", name: "pieces", rounding: "1" };
+    const kg = { id: "u2", symbol: "kg", name: "kilograms", rounding: "0.001" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "bolts",
+              name: "Bolts",
+              uom: pcs,
+              expected_quantity: "4",
+              done_quantity: "4",
+            }),
+            documentLine({
+              id: "washers",
+              name: "Washers",
+              uom: pcs,
+              expected_quantity: "6",
+              done_quantity: "2",
+            }),
+            documentLine({
+              id: "grease",
+              name: "Grease",
+              uom: kg,
+              expected_quantity: "5",
+              done_quantity: "0",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    // Pieces hold two products and lose their sum; kilograms hold one and
+    // keep theirs, as the owner asked ("units stay grouped").
+    expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
+    expect(screen.getByText("0/5 kg")).toBeInTheDocument();
+    expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
+  });
+
+  it("names the unit of a document counted in one", () => {
+    const uom = { id: "u1", symbol: "ml", name: "millilitres", rounding: "1" };
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              expected_quantity: "6000",
+              done_quantity: "0",
+              uom,
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    expect(screen.getByText("0/6,000 ml")).toBeInTheDocument();
+    expect(screen.getByRole("meter")).toHaveAccessibleName(/6,000 ml/);
   });
 
   it("shows nothing on a draft", () => {
@@ -393,10 +545,15 @@ describe("DocumentListItem — execution progress", () => {
 
   it("shows what did not arrive on a completed document", () => {
     // A closed receipt printing its plans alone reads as a delivered
-    // order: "0/10" is a result, not noise.
+    // order: "3/10" is a result, not noise.
     render(
       <DocumentListItem
-        doc={makeDoc({ status: "COMPLETED", lines })}
+        doc={makeDoc({
+          status: "COMPLETED",
+          lines: [
+            documentLine({ expected_quantity: "10", done_quantity: "3" }),
+          ],
+        })}
         {...baseProps}
       />,
     );

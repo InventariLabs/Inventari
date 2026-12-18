@@ -70,6 +70,21 @@ describe("check-public-bundle", () => {
     expect(stderr).toContain("modules register themselves into it on import");
   });
 
+  it("walks a module's public declaration, which no import names", () => {
+    const { status, stderr } = run({
+      ...CLEAN,
+      "modules/stock/public.ts":
+        'export default { page: () => import("./pages/Page") };\n',
+      "modules/stock/pages/Page.tsx":
+        'import { registry } from "@/lib/moduleRegistry";\n',
+    });
+
+    expect(status).toBe(1);
+    expect(stderr).toContain(
+      "reached via: modules/stock/public.ts -> modules/stock/pages/Page.tsx -> lib/moduleRegistry.ts",
+    );
+  });
+
   it("fails on a module's registration file, through the @/ alias", () => {
     const { status, stderr } = run({
       ...CLEAN,

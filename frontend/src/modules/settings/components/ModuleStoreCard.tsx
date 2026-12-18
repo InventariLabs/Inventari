@@ -186,10 +186,13 @@ function ModuleCardBadges({
           {t(TRUST_BADGES[trustLevel(module.module_type, isAlwaysOn)])}
         </Badge>
       )}
-      {isEnabled ? (
+      {/* One status badge on every card. An always-on module says so in the
+          place its neighbours say "Enabled": a second badge beside that one
+          wrapped onto a line of its own, out of step with theirs. */}
+      {isEnabled || isAlwaysOn ? (
         <Badge variant="success" className="text-[10px] px-1.5 py-0">
           <Check size={8} className="mr-0.5" />
-          {t("modules:enabled")}
+          {isAlwaysOn ? t("appStore.alwaysOn") : t("modules:enabled")}
         </Badge>
       ) : (
         // The card carries its own status as well as the button label, so a
@@ -197,11 +200,6 @@ function ModuleCardBadges({
         // switched on.
         <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
           {t("modules:disabled")}
-        </Badge>
-      )}
-      {isAlwaysOn && (
-        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-          {t("appStore.alwaysOn")}
         </Badge>
       )}
       {module.degraded && (
@@ -254,6 +252,20 @@ const CAPABILITY_LABELS: Record<string, string> = {
 };
 
 /**
+ * The steps a module passes through on its way up, in the reader's words.
+ *
+ * `GET /modules/available` names the steps that failed only for an
+ * administrator — the people who can act on the log. A step this build does
+ * not know is left out rather than shown as the server's identifier.
+ */
+const DEGRADED_PART_LABELS: Record<string, string> = {
+  routes: "appStore.degradedPartRoutes",
+  contributions: "appStore.degradedPartContributions",
+  startup: "appStore.degradedPartStartup",
+  ready: "appStore.degradedPartReady",
+};
+
+/**
  * What the module declares it needs — this is information
  * for the operator, not a boundary, and the store is where the decision
  * to switch a module on is made.
@@ -265,7 +277,7 @@ function CapabilitiesLine({ capabilities }: { capabilities?: string[] }) {
     .map((c) => (c in CAPABILITY_LABELS ? t(CAPABILITY_LABELS[c]) : c))
     .join(", ");
   return (
-    <p className="text-[10px] text-on-secondary mt-0.5 truncate">
+    <p className="text-[10px] text-on-secondary mt-0.5 break-words">
       {t("appStore.capabilities", { list })}
     </p>
   );
@@ -300,6 +312,13 @@ export default function ModuleStoreCard({
     ns: "modules",
     defaultValue: module.display_name,
   });
+  // Empty for anyone the API withholds the steps from, so those readers get
+  // the general sentence instead of a technical name they cannot act on.
+  const degradedParts = (module.degraded_parts ?? [])
+    .map((part) =>
+      part in DEGRADED_PART_LABELS ? t(DEGRADED_PART_LABELS[part]) : null,
+    )
+    .filter((part): part is string => part !== null);
 
   return (
     // `h-full` plus a column layout: the grid stretches every card to the
@@ -340,7 +359,7 @@ export default function ModuleStoreCard({
             hasOverrides={hasOverrides}
           />
 
-          <p className="text-on-secondary text-xs mt-1 leading-snug line-clamp-2">
+          <p className="text-on-secondary text-xs mt-1 leading-snug">
             {t(`modules.${module.name}.description`, {
               ns: "modules",
               defaultValue: module.description,
@@ -350,10 +369,15 @@ export default function ModuleStoreCard({
           {/* Both facts arrive from the API and had no reader here:
               `nutrition` comes back degraded and its card looked like every
               other one. They belong before the decision to switch a module on,
-              not after. */}
+              not after. The API names the failed step only to an
+              administrator; everyone else keeps the general sentence. */}
           {module.degraded && (
             <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.degradedHint")}
+              {degradedParts.length > 0
+                ? t("appStore.degradedHintAdmin", {
+                    parts: degradedParts.join(", "),
+                  })
+                : t("appStore.degradedHint")}
             </p>
           )}
           {module.requires_api_key && (
@@ -380,25 +404,15 @@ export default function ModuleStoreCard({
                 : t("appStore.changesUiHintOff")}
             </p>
           )}
-          {/* A requirement does block it: said before the press, not only
-              in the refusal after it. */}
-          {!isEnabled && !isAlwaysOn && missingRequirementNames && (
-            <p className="text-xs text-on-warning mt-1 leading-snug">
-              {t("appStore.requiresHint", { names: missingRequirementNames })}
-            </p>
-          )}
-          {/* A soft companion never blocks enabling. Before the press it is a
-              fact for the decision; once the module is on, the same gap is
-              why part of it is missing, said in the tense that is true. */}
+          {/* A soft companion never blocks enabling, and the module works
+              without it, so one sentence is true before and after the press.
+              A second one for the module that is on ("the integration is
+              unavailable") read as a fault the first had ruled out. */}
           {!isAlwaysOn && missingCompanionNames && (
             <p className="text-xs text-on-warning mt-1 leading-snug">
-              {isEnabled
-                ? t("appStore.optionalCompanionsOffHint", {
-                    names: missingCompanionNames,
-                  })
-                : t("appStore.optionalCompanionsHint", {
-                    names: missingCompanionNames,
-                  })}
+              {t("appStore.optionalCompanionsHint", {
+                names: missingCompanionNames,
+              })}
             </p>
           )}
           <ModuleMetaLine
@@ -413,7 +427,16 @@ export default function ModuleStoreCard({
         </div>
       </div>
 
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+        {/* A requirement does block it. The sentence sits beside the button
+            that will not work without it — the content above can be a screen
+            away on a phone, and the toast after the press arrives only once
+            the reader has already tried. */}
+        {!isEnabled && !isAlwaysOn && missingRequirementNames && (
+          <p className="text-xs text-on-warning leading-snug sm:mr-auto">
+            {t("appStore.requiresHint", { names: missingRequirementNames })}
+          </p>
+        )}
         {isAlwaysOn ? (
           <p className="text-xs text-on-secondary leading-snug text-right">
             {t("appStore.alwaysOnHint")}

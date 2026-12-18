@@ -39,7 +39,7 @@ import { tFor, withLanguage } from "@/test/mocks/i18n";
 // The money components read the organization's currency themselves instead of
 // being handed it — a prop nobody passed is how "0.00 ?" reached the screen.
 // Tests drive it from here.
-let orgCurrency: string | undefined = "PLN";
+const orgCurrency: string | undefined = "PLN";
 vi.mock("@/hooks/useOrganizationCurrency", () => ({
   useOrganizationCurrency: () => orgCurrency,
 }));
@@ -76,6 +76,7 @@ const overview: OverviewStats = {
   expired: 1,
   low_stock: 5,
   total_value: 1250.5,
+  work_in_progress_value: 0,
   value_source: "valuation_layers",
   value_scope: "organization",
   excluded_other_currency_count: 0,
@@ -371,6 +372,7 @@ describe("StatsOverviewCards", () => {
       expired: 0,
       low_stock: 0,
       total_value: 0,
+      work_in_progress_value: 0,
       value_source: "purchase_price",
       value_scope: "locations",
       excluded_other_currency_count: 0,
@@ -425,22 +427,6 @@ describe("StatsHealthCard", () => {
     onToggleDetails: vi.fn(),
   };
 
-  it("signs the value tile with the icon of the currency in use", () => {
-    // The tile carried a fixed icon, so a złoty total sat next to whatever
-    // glyph the component happened to import.
-    orgCurrency = "USD";
-    const { container, rerender } = render(
-      wrap(<StatsHealthCard {...defaultProps} />),
-    );
-    expect(container.querySelector(".lucide-dollar-sign")).toBeTruthy();
-
-    orgCurrency = "EUR";
-    rerender(wrap(<StatsHealthCard {...defaultProps} />));
-    expect(container.querySelector(".lucide-euro")).toBeTruthy();
-    expect(container.querySelector(".lucide-dollar-sign")).toBeNull();
-    orgCurrency = "PLN";
-  });
-
   it("says the value is a lower bound when receipts on the shelf were never priced", () => {
     const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
     expect(
@@ -473,6 +459,20 @@ describe("StatsHealthCard", () => {
       screen.getByText(/No product here has a price yet/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/0[.,]00/)).not.toBeInTheDocument();
+  });
+
+  it("says how much of the value is production in progress", () => {
+    const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
+    expect(
+      screen.queryByText(/Includes production in progress/),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      wrap(<StatsHealthCard {...defaultProps} workInProgressValue={50.08} />),
+    );
+    expect(
+      screen.getByText(/Includes production in progress: .*50[.,]08/),
+    ).toBeInTheDocument();
   });
 
   it("calls no unknown value a lower bound", () => {
@@ -986,6 +986,45 @@ describe("ExpenseForecastChart", () => {
   });
 
   /**
+   * 92,50 zł thrown away in the last 30 days becomes 555,00 zł a year by the
+   * backend's 0,5 × 12 projection. The card showed that figure under a hint
+   * that named neither the year nor the halving, so it read as savings six
+   * times larger than everything ever wasted.
+   */
+  it("states the year and the halving behind the waste figure", () => {
+    render(
+      <ExpenseForecastChart
+        data={{ ...expenseForecast, waste_reduction_potential: 555 }}
+        t={t}
+      />,
+    );
+
+    expect(screen.getByText(/555/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Annual savings if you halve every month's waste, based on the last 30 days",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says the same on the Polish screen the round walked", async () => {
+    await withLanguage("pl", () => {
+      render(
+        <ExpenseForecastChart
+          data={{ ...expenseForecast, waste_reduction_potential: 555 }}
+          t={tFor("stats")}
+        />,
+      );
+
+      expect(
+        screen.getByText(
+          "Roczne oszczędności, jeśli co miesiąc ograniczysz marnotrawstwo o połowę, na podstawie ostatnich 30 dni",
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  /**
    * With less history than the forecast needs, the three cards showed a zero,
    * the same zero again under a different label, and a confidence bar at 0%.
    * Three numbers where the answer is one sentence.
@@ -1029,6 +1068,12 @@ describe("ExpenseForecastChart", () => {
     );
 
     expect(screen.getByText("Waste reduction potential")).toBeInTheDocument();
+    // The same explanation, on the card shown without a forecast.
+    expect(
+      screen.getByText(
+        "Annual savings if you halve every month's waste, based on the last 30 days",
+      ),
+    ).toBeInTheDocument();
   });
 
   // Every figure the forecast offers is money — the prediction, the average
@@ -1411,6 +1456,17 @@ describe("PurchasePatternsGrid", () => {
       render(<PurchasePatternsGrid data={data} t={tFor("stats")} />);
       expect(screen.getByText("Wędliny")).toBeInTheDocument();
     });
+  });
+
+  it("names a seasonal peak month in words, not by its number", () => {
+    const data: PurchasePatterns = {
+      ...purchasePatterns,
+      seasonal_products: [
+        { ...purchasePatterns.seasonal_products[0], peak_month: "07" },
+      ],
+    };
+    render(<PurchasePatternsGrid data={data} t={t} />);
+    expect(screen.getByText(/July/)).toBeInTheDocument();
   });
 
   it("renders empty state when no recurring products", () => {

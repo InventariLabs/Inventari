@@ -167,14 +167,13 @@ class AiConnectionService:
         ceiling vision and extraction draw on, so an organization that is out
         of budget is refused here rather than billed again. Both stages sit
         behind that gate — the contract probe is the one that spends. That
-        refusal is the counter's ``HTTPException`` (429) and travels through
-        the router unchanged.
+        refusal is the counter's ``LimitReachedError`` (429) and travels
+        through the router unchanged.
         """
         from app.services.ai_usage_service import enforce_ai_limit_async
 
         # Same counter, same period, as every other AI call. The refusal is a
-        # 429 whose body names the ceiling and carries the numbers; it leaves
-        # this service as the HTTPException the router re-raises.
+        # 429 whose body names the ceiling and carries the numbers.
         await enforce_ai_limit_async(db, org_id, 'connection_test')
 
         from app.core.llm.factory import get_client

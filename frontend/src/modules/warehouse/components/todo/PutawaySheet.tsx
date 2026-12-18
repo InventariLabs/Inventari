@@ -18,6 +18,7 @@ import {
   locationChoiceOf,
   type LocationChoice,
 } from "@/modules/warehouse/locationChoices";
+import { useReceivingModes } from "@/modules/warehouse/hooks/usePutawayRules";
 import { usePutAwayWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
 import type { WorkItem } from "@/modules/warehouse/types";
 import FloorShelf, {
@@ -68,11 +69,20 @@ function floorPlace(
       (chosenId === task.place_id ? task.place_code : null) ??
       null,
     name:
-      choice?.name ??
-      (chosenId === task.place_id ? task.place : null) ??
-      choice?.path ??
-      "",
+      choice?.path ?? (chosenId === task.place_id ? task.place : null) ?? "",
   };
+}
+
+/** The task as its sentence reads it: naming the shelf the goods are going
+ *  to, which is the worker's pick once it differs from the task's offer. */
+function headingTo(
+  task: WorkItem,
+  chosenId: string,
+  place: FloorShelfPlace | null,
+): WorkItem {
+  return chosenId === (task.place_id ?? "")
+    ? task
+    : { ...task, place: place?.name || null };
 }
 
 /**
@@ -92,6 +102,7 @@ function PhoneShelfStep({
   onChoose,
   onCancel,
   onPick,
+  except,
 }: {
   chosenId: string;
   place: FloorShelfPlace | null;
@@ -104,6 +115,8 @@ function PhoneShelfStep({
   onChoose: () => void;
   onCancel: () => void;
   onPick: (locationId: string | null) => void;
+  /** The receiving areas: goods are carried from them, never onto them. */
+  except: string[];
 }) {
   const { t } = useTranslation("warehouse");
   return (
@@ -129,14 +142,15 @@ function PhoneShelfStep({
             value={chosenId || null}
             placeholder={t("floorShelf.choose")}
             onChange={onPick}
+            except={except}
           />
           <Button variant="ghost" className="w-full" onClick={onCancel}>
-            {t("common:form.cancel")}
+            {t("common:actions.back")}
           </Button>
         </div>
       )}
       {!choosing && place && (
-        <Button variant="ghost" className="w-full" onClick={onChoose}>
+        <Button variant="outline" className="w-full" onClick={onChoose}>
           {t("todo.putawaySheet.elsewhere")}
         </Button>
       )}
@@ -243,7 +257,12 @@ export function PutawaySheet({
   useEffect(() => {
     if (exhausted && !asking) onClose();
   }, [exhausted, asking, onClose]);
-  const putAway = usePutAwayWorkItem();
+  const putAway = usePutAwayWorkItem(t("todo.putawaySheet.failed"));
+  const { data: receivingModes = [], isError: modesFailed } =
+    useReceivingModes();
+  const receivingAreas = receivingModes.flatMap((mode) =>
+    mode.receiving_location_id ? [mode.receiving_location_id] : [],
+  );
 
   const chosenId = picked[task.key] ?? task.place_id ?? "";
   // The shelf the card names is read by id: the walk never needs the list.
@@ -281,6 +300,12 @@ export function PutawaySheet({
           ...prev,
           [task.key]: { code, locationId: found.id },
         }));
+        return true;
+      }
+      if (result.action === "show_archived_info" && result.location) {
+        toast.error(
+          t("scan:result.archivedLocation", { name: result.location.name }),
+        );
         return true;
       }
       toast.error(t("receiving.phone.notALocation"));
@@ -365,7 +390,9 @@ export function PutawaySheet({
             })}
           </p>
         )}
-        <p className="text-sm text-on">{workItemSentence(t, task)}</p>
+        <p className="text-sm text-on">
+          {workItemSentence(t, headingTo(task, chosenId, place))}
+        </p>
 
         {isPhone ? (
           <PhoneShelfStep
@@ -380,12 +407,15 @@ export function PutawaySheet({
             onChoose={() => setChoosing(true)}
             onCancel={() => setChoosing(false)}
             onPick={choose}
+            except={receivingAreas}
           />
         ) : (
           <>
             <LocationField
               label={t("todo.putawaySheet.location")}
+              creatable
               scope={{ purpose: "stock" }}
+              except={receivingAreas}
               value={chosenId}
               onChange={(id) => choose(id || null)}
               placeholder={t("todo.putawaySheet.chooseLocation")}
@@ -403,7 +433,7 @@ export function PutawaySheet({
             />
           </>
         )}
-        {treeFailed && (
+        {(treeFailed || modesFailed) && (
           <p role="alert" className="text-sm text-on-warning">
             {t("start.warehouse.failed")}
           </p>

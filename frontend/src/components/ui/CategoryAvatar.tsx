@@ -8,9 +8,9 @@ import { resolveCategoryEmoji } from "@/lib/categoryEmoji";
 /**
  * Tailwind palette keys that may appear in ``Category.color`` (user override)
  * or be derived via the hash fallback. Each maps to a set of
- * background / foreground / border classes. Keep this list in sync with
- * the choices offered in the color picker and the backend
- * ``color`` column documentation.
+ * background / foreground / border classes. The color picker offers these
+ * without ``teal``; keep the list in sync with the backend ``color`` column
+ * documentation.
  *
  * Why palette KEYS, not hex values? Tailwind's JIT purges any class not
  * present in source. ``bg-[#abc123]`` would be stripped; ``bg-indigo-100``
@@ -86,6 +86,9 @@ export interface CategoryAvatarCategory {
   code?: string | null;
   /** Vertical context (e.g. "equipment", "food"). */
   contextTag?: string | null;
+  /** The same context as the API spells it, so a category record passed
+   *  whole draws the symbol every other screen draws for it. */
+  context_tag?: string | null;
 }
 
 export interface CategoryAvatarProps {
@@ -128,7 +131,7 @@ export function CategoryAvatar({
       emoji: category.emoji,
       name: category.name,
       code: category.code,
-      contextTag: category.contextTag,
+      contextTag: category.contextTag ?? category.context_tag,
     });
 
     // Color resolution order:

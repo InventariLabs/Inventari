@@ -39,7 +39,7 @@ export default function QuickActionSheet({
   onViewDetails,
   onMove,
 }: Props) {
-  const { t } = useTranslation(["labels", "common", "items", "equipment"]);
+  const { t } = useTranslation(["labels", "common", "items"]);
   const navigate = useNavigate();
   // The grid above comes from a hook that asks the same question, but this
   // button was written beside it without one: a reader's shortcut offered
@@ -72,7 +72,7 @@ export default function QuickActionSheet({
             {item.image_url ? (
               <img
                 src={item.image_url}
-                alt={`Product image ${item.name}`}
+                alt={t("items:messages.productImageAlt", { name: item.name })}
                 loading="lazy"
                 className="w-14 h-14 rounded-xl object-cover border shadow-sm"
               />
@@ -85,9 +85,9 @@ export default function QuickActionSheet({
               <h3 className="font-semibold text-lg text-on leading-tight">
                 {item.name}
               </h3>
-              <p className="text-on-secondary text-sm mt-0.5">
-                {item.brand || t("items:noBrand")}
-              </p>
+              {item.brand && (
+                <p className="text-on-secondary text-sm mt-0.5">{item.brand}</p>
+              )}
             </div>
           </div>
           <Button

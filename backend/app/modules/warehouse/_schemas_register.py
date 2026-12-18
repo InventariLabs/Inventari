@@ -6,6 +6,7 @@ to core document schemas.
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -22,6 +23,10 @@ class RegisterDocumentRow(BaseModel):
     status: str
     date: date
     partner_name: str | None
+    # The id beside each name: two places may share a name, and a reader
+    # looks the one meant up by id to print its path.
+    source_location_id: UUID | None
+    target_location_id: UUID | None
     source_location_name: str | None
     target_location_name: str | None
     total_net: Decimal | None
@@ -49,6 +54,29 @@ class RegisterCurrencyTotal(BaseModel):
     total_gross: Decimal | None
 
 
+class RegisterDirectionTotal(BaseModel):
+    """One side of the window's money: what came in, what went out, or other.
+
+    A register over every type adds receipts and issues into one figure, and
+    that figure says nothing about either. The summary and each group keep
+    the flat totals (they still equal the rows under them) and break the same
+    money down by the direction the goods moved. Write-offs left stock, so
+    they count with the issues; a transfer, a correction and an adjustment
+    are neither side and stay ``other``.
+    """
+
+    direction: Literal['in', 'out', 'other']
+    document_count: int
+    total_net: Decimal | None
+    total_tax: Decimal | None
+    total_gross: Decimal | None
+    # flat totals are the sum of a single currency only; when the direction
+    # spans multiple currencies they are None and `totals_by_currency` carries
+    # the per-currency sums instead.
+    currency: str | None = None
+    totals_by_currency: list[RegisterCurrencyTotal] = []
+
+
 class RegisterGroup(BaseModel):
     """One group in the register summary (grouped by type/partner/location/month).
 
@@ -56,6 +84,8 @@ class RegisterGroup(BaseModel):
     ``GET /warehouse/register/rows`` one page at a time.
     """
 
+    # What pages the group's rows. For a location grouping it is the place's
+    # id, which a reader names it by; its label is the bare name.
     key: str
     # None for the bucket of documents with no partner / no location: the
     # group has no name of its own, and inventing one here would ship an
@@ -70,6 +100,11 @@ class RegisterGroup(BaseModel):
     # the per-currency sums instead.
     currency: str | None = None
     totals_by_currency: list[RegisterCurrencyTotal] = []
+    #: The group's money split by the side the goods moved, so a month or a
+    #: partner that both received and issued states each side apart instead
+    #: of one figure that describes neither. A group of one type holds one
+    #: side.
+    totals_by_direction: list[RegisterDirectionTotal] = []
 
 
 class RegisterSummary(BaseModel):
@@ -81,6 +116,10 @@ class RegisterSummary(BaseModel):
     total_gross: Decimal | None
     currency: str | None = None
     totals_by_currency: list[RegisterCurrencyTotal] = []
+    #: The same money split by the side the goods moved, so a window over
+    #: every type states receipts and issues apart. A direction with no
+    #: documents is absent; the flat totals above stay the plain sum of rows.
+    totals_by_direction: list[RegisterDirectionTotal] = []
     #: Whether anything in the window was handed to a carrier. The register
     #: offers its carrier and tracking columns only when something did —
     #: two empty columns over an organization that never ships are noise.

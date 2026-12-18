@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
+import { useItem } from "@/modules/inventory/hooks/useItems";
 
 // The sheet edits for an account holding `items:write` and only shows the
 // product to one that does not; the describes below that do not sign in
@@ -149,6 +150,40 @@ describe("ItemEditModal", () => {
       within(dialog).getByRole("heading", { name: /Edit product/i })
         .parentElement,
     ).toHaveTextContent("Test Item");
+  });
+
+  it("offers a writer Cancel, as every other form does", async () => {
+    signInWith(["items:read", "items:write"]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+  });
+
+  it("offers to create a place from the storage picker", async () => {
+    signInWith([
+      "items:read",
+      "items:write",
+      "locations:read",
+      "locations:write",
+    ]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    fireEvent.click(screen.getByRole("combobox", { name: /location/i }));
+
+    expect(
+      await screen.findByRole("button", { name: /add new location/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("asks for the stock threshold with no colon and no warning on an empty field", async () => {
+    signInWith(["items:read", "items:write"]);
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    const threshold = screen.getByLabelText("Alert if quantity below");
+    expect(threshold.className).not.toContain("amber");
   });
 
   it("should render edit modal with item data", async () => {
@@ -457,6 +492,60 @@ describe("ItemEditModal — not found", () => {
     });
   });
 
+  it("keeps the open form and what was typed when a re-read fails", async () => {
+    let client: QueryClient | undefined;
+    // Reads the same query the sheet reads, so the assertions below run on a
+    // render that has already seen the re-read fail.
+    function ReadState() {
+      client = useQueryClient();
+      const { error } = useItem("1");
+      return error ? <span>re-read failed</span> : null;
+    }
+    render(
+      <>
+        <ItemEditModal itemId="1" onClose={() => {}} />
+        <ReadState />
+      </>,
+    );
+    const brand = await screen.findByDisplayValue("Test Brand");
+    fireEvent.change(brand, { target: { value: "Typed brand" } });
+
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    await act(async () => {
+      await client?.refetchQueries({ queryKey: queryKeys.items.detail("1") });
+    });
+
+    const stale = "Could not refresh. What you see may be out of date.";
+    expect(await screen.findByText(stale)).toBeInTheDocument();
+    expect(screen.queryByText("Product not found")).not.toBeInTheDocument();
+    expect(screen.getByDisplayValue("Typed brand")).toBeInTheDocument();
+
+    // The notice's retry reads the record again without taking the edit away.
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: 10,
+          brand: "Test Brand",
+          added_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(stale)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByDisplayValue("Typed brand")).toBeInTheDocument();
+  });
+
   it("shows a 'not found' state with a back link when the item 404s", async () => {
     server.use(
       http.get("/api/v1/items/:id", () =>
@@ -517,8 +606,8 @@ describe("ItemEditModal — not found", () => {
       await screen.findByDisplayValue(/Test Item/i);
 
       const save = screen.getByRole("button", { name: /save/i });
-      const close = save.parentElement?.firstElementChild;
-      expect(close).toHaveTextContent(/close/i);
+      const out = save.parentElement?.firstElementChild;
+      expect(out).toHaveTextContent(/cancel|close/i);
     });
   });
 });
@@ -742,7 +831,7 @@ describe("ItemEditModal — the order the product's stock leaves in", () => {
     expect(
       await screen.findByText(/the order its stock leaves in is the catalogue/),
     ).toBeInTheDocument();
-    expect(screen.getByText("FIFO")).toBeInTheDocument();
+    expect(screen.getByText("Oldest received first")).toBeInTheDocument();
     expect(
       screen.queryByRole("radio", { name: "FEFO" }),
     ).not.toBeInTheDocument();
@@ -1118,5 +1207,226 @@ describe("the unit of a record that holds stock", () => {
     });
 
     expect(picker).toBeDisabled();
+  });
+
+  it("keeps the stock amount a quantity when the unit is a weight", async () => {
+    server.use(
+      http.get("/api/v1/items/:id", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: "5",
+          // Kilogram, from the uoms the test server serves.
+          uom_id: "2",
+          added_date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        }),
+      ),
+    );
+    render(<ItemEditModal itemId="1" onClose={() => {}} />);
+    await screen.findByDisplayValue(/Test Item/i);
+
+    // The stock amount is not the weight of one piece: it keeps the name the
+    // new-product form and the product page give it, and the picker beside it
+    // says "kg".
+    expect(await screen.findByLabelText("Quantity")).toHaveValue(5);
+    expect(screen.queryByLabelText("Net weight")).not.toBeInTheDocument();
+  });
+});
+
+describe("ItemEditModal saved over by somebody else", () => {
+  it("names the copy it saves, and offers the record as it stands now when refused", async () => {
+    let reads = 0;
+    let sentCopy: string | null = null;
+    server.use(
+      http.get("/api/v1/items/:id", () => {
+        reads += 1;
+        return HttpResponse.json({
+          id: "1",
+          name: reads === 1 ? "Test Item" : "Renamed elsewhere",
+          quantity: "10",
+          location_id: "loc-1",
+          added_date: "2026-01-01",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          version: reads === 1 ? 3 : 4,
+        });
+      }),
+      http.put("/api/v1/items/:id", ({ request }) => {
+        sentCopy = request.headers.get("If-Match");
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "EDIT_CONFLICT",
+              message: "Someone else changed this after you opened it.",
+              current_version: 4,
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    expect(
+      await screen.findByText(/saved this product while you were editing it/),
+    ).toBeInTheDocument();
+    expect(sentCopy).toBe('"3"');
+    expect(
+      screen.queryByText("Failed to update the product"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+
+    expect(
+      await screen.findByDisplayValue("Renamed elsewhere"),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/saved this product while you were editing it/),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it("keeps refusing a save until the reader refreshes, though the record was read again", async () => {
+    let reads = 0;
+    const sent: (string | null)[] = [];
+    server.use(
+      http.get("/api/v1/items/:id", () => {
+        reads += 1;
+        return HttpResponse.json({
+          id: "1",
+          name: "Test Item",
+          quantity: "10",
+          location_id: "loc-1",
+          added_date: "2026-01-01",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          version: reads === 1 ? 3 : 4,
+        });
+      }),
+      http.put("/api/v1/items/:id", ({ request }) => {
+        const copy = request.headers.get("If-Match");
+        sent.push(copy);
+        if (copy === '"4"') return HttpResponse.json({ id: "1", version: 5 });
+        return HttpResponse.json(
+          { detail: { code: "EDIT_CONFLICT", current_version: 4 } },
+          { status: 409 },
+        );
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+    const save = () =>
+      fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    save();
+    await screen.findByText(/saved this product while you were editing it/);
+    // The refused save refetches the record under the open notice.
+    await waitFor(() => expect(reads).toBeGreaterThan(1));
+    save();
+    await waitFor(() => expect(sent).toHaveLength(2));
+
+    expect(sent).toEqual(['"3"', '"3"']);
+    expect(
+      await screen.findByText(/saved this product while you were editing it/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(/saved this product while you were editing it/),
+      ).not.toBeInTheDocument(),
+    );
+    save();
+
+    await waitFor(() => expect(sent).toEqual(['"3"', '"3"', '"4"']));
+  });
+});
+
+describe("ItemEditModal after the organization's currency changed", () => {
+  const pricedInUsd = {
+    id: "1",
+    name: "Test Item",
+    quantity: "10",
+    location_id: "loc-1",
+    purchase_price: "4.310000",
+    currency: "USD",
+    added_date: "2026-01-01",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+
+  beforeEach(() => {
+    // The organization reads PLN from the default handler; this record was
+    // priced before the change.
+    server.use(
+      http.get("/api/v1/items/:id", () => HttpResponse.json(pricedInUsd)),
+    );
+  });
+
+  it("says which currency the stored price is in, and how to move it", async () => {
+    render(<ItemEditModal itemId="1" onClose={vi.fn()} />);
+    await screen.findByDisplayValue("Test Item");
+
+    expect(
+      await screen.findByText(
+        /The saved price is in USD\. A price entered here is saved in PLN/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("saves an edit that leaves the price alone without naming the old currency", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.put("/api/v1/items/:id", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ ...pricedInUsd, brand: "Bluewater" });
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.change(screen.getByLabelText("Brand"), {
+      target: { value: "Bluewater" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toMatchObject({ brand: "Bluewater" });
+    expect(sent).not.toHaveProperty("currency");
+  });
+
+  it("saves a price typed again without the currency of the stored one", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.put("/api/v1/items/:id", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          ...pricedInUsd,
+          purchase_price: "19.000000",
+          currency: "PLN",
+        });
+      }),
+    );
+    const onClose = vi.fn();
+    render(<ItemEditModal itemId="1" onClose={onClose} />);
+    await screen.findByDisplayValue("Test Item");
+
+    fireEvent.change(screen.getByLabelText("Purchase price per unit"), {
+      target: { value: "19" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Save changes/i }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent).toMatchObject({ purchase_price: 19 });
+    expect(sent).not.toHaveProperty("currency");
   });
 });

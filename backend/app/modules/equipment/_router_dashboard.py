@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -23,7 +22,7 @@ async def equipment_dashboard(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> EquipmentDashboard:
     return await get_dashboard(db, org_id)
 
 
@@ -40,7 +39,7 @@ async def warranty_alerts(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[WarrantyAlert]:
     if days is None:
         days = await warranty_horizon_days(db, org_id)
     alerts = await get_warranty_alerts(db, org_id, days=days)

@@ -9,9 +9,10 @@ from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
+from app.core.barcode import is_carton_gtin
 from app.core.contracts import UserContextDTO
 from app.core.label_codes import LABEL_CODE_PATTERN
-from app.core.open_package import opened_at
+from app.core.open_package import is_marked_open, opened_at
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
@@ -45,21 +46,37 @@ async def _scalars_all(db: AsyncSession, query: Select[Any]) -> list[Any]:
 
 
 def _storage_context(storage: StorageLocation, label_code: str) -> LabelScanResponse:
-    """The answer to a scan that names a shelf: the shelf becomes the context."""
+    """The answer to a scan that names a shelf: the shelf becomes the context.
+
+    An archived shelf takes no more stock and cannot be a scan context, so the
+    answer names it as archived instead — every scan provider reads the place
+    through here, and a caller that only knows the live actions therefore
+    offers none of them.
+    """
+    location = {
+        'id': str(storage.id),
+        'name': storage.name,
+        'icon': storage.storage_type.icon if storage.storage_type else '📦',
+        'type_code': storage.storage_type.type_code
+        if storage.storage_type
+        else 'GENERIC',
+    }
+    if (storage.settings or {}).get('archived') is True:
+        return LabelScanResponse(
+            status='archived',
+            label_code=label_code,
+            message_key='scan:result.archivedLocation',
+            message_params={'name': storage.name},
+            action='show_archived_info',
+            location={**location, 'archived': True},
+        )
     return LabelScanResponse(
         status='storage_context',
         label_code=label_code,
         message_key='scan:storageContextSet',
         message_params={'name': storage.name},
         action='set_storage_context',
-        location={
-            'id': str(storage.id),
-            'name': storage.name,
-            'icon': storage.storage_type.icon if storage.storage_type else '📦',
-            'type_code': storage.storage_type.type_code
-            if storage.storage_type
-            else 'GENERIC',
-        },
+        location=location,
     )
 
 
@@ -373,18 +390,29 @@ class BarcodeScanProvider:
         The reservation rows name a (shelf, batch, owner) group, not a
         record, and a group holds several records whenever a receipt did not
         top one up. A draw takes the group's free part from the first record
-        in removal order on, so the hold sits on the last ones: the parts
-        sum to the hold and none goes beyond its record's quantity.
+        in removal order on — an opened pack first, then its strategy's order
+        — so the hold sits on the last ones: the parts sum to the hold and
+        none goes beyond its record's quantity.
         """
         if strategy == 'FEFO':
             # Undated stock leaves after dated stock, like the draw's order.
             def order(i: Item) -> tuple[Any, ...]:
                 day = i.effective_expiry_date
-                return (day is None, day, i.created_at, i.id)
+                return (
+                    not is_marked_open(i.meta_data),
+                    day is None,
+                    day,
+                    i.created_at,
+                    i.id,
+                )
         else:
 
             def order(i: Item) -> tuple[Any, ...]:
-                return (i.created_at, i.id)
+                return (
+                    not is_marked_open(i.meta_data),
+                    i.created_at,
+                    i.id,
+                )
 
         left = dict(held)
         reserved: dict[UUID, float] = {}
@@ -475,8 +503,12 @@ class BarcodeScanProvider:
             if template is None:
                 # Digits are a package barcode nobody has registered yet: add
                 # the product. Any other text is no evidence of a product at
-                # all, so it stays unrecognized and the screen offers a search.
-                if not _DIGITS_BARCODE.match(code):
+                # all, so it stays unrecognized and the screen offers to add
+                # it when a product can carry the code, with a search beside
+                # that offer.
+                # A carton's GTIN is no product's barcode, so it is not one
+                # to add a product under.
+                if not _DIGITS_BARCODE.match(code) or is_carton_gtin(code):
                     return None
                 return LabelScanResponse(
                     status='unassigned',

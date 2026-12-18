@@ -389,11 +389,21 @@ ones agents break first; the full documents are linked at the end.
   `ConfirmDialog`, `EmptyState`, `Input`, `NativeSelect`, `Badge`,
   `QueryResult`, `Pagination`, `Sheet`, `DateInput` and the rest of its
   exports). The UI guidelines name some the SDK does not export
-  (`ListControlBar`, `ActionMenu`, `SearchableCombobox`): a package builds
-  its screens without them and never reaches into `@/components` for them.
+  (`ListControlBar`, `ActionMenu`): a package builds its screens without them
+  and never reaches into `@/components` for them.
 - Every route has a permission dependency and is filtered by the caller's
   organization (`require_org`); a list endpoint answers a
   `PaginatedResponse`, never a bare list.
+
+## Permissions and events reach API keys and webhooks
+
+The permissions the manifest declares are what an API key can be given: a key
+holding `<module>:read` reaches this module's routes with no further wiring, so
+guard every route with them. An event registered with
+`core_api.events.register_payload(name, Payload, description_key)`, the key
+naming a sentence in `backend/i18n/<lang>.json`, becomes a webhook event: the
+catalog shows that sentence in the reader's language and marks the event
+unavailable while the module is off. Without a key it shows the event's name.
 
 ## Translations
 

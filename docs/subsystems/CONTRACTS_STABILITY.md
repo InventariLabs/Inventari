@@ -222,6 +222,10 @@ when one is missing.
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
 | `fill_line_tax_rates_async` | experimental | put the rate a document line would take — the product's, its category's, then the profile's default — on your module's own priced lines that name none; the purchase orders' lines are priced this way |
+| `line_amounts` | experimental | the net, the tax and the gross of one priced line, rounded as the document rounds them, so an order's lines add up to what its WZ is worth; returns `LineAmountsDTO` |
+| `list_document_lines_async` | experimental | where each line of a document stands — its planned and done quantity and the `meta_data` your module wrote on it — as `DocumentLineStateDTO`, to read shipped quantities back from the documents you created |
+| `partner_lacks_required_tax_id_async` | experimental | the partner's name when the invoicing hand-off demands a tax id the partner has not got, otherwise `None`; the profile entry or, when it has none, the country default decides — a warehouse document only warns on that default |
+| `default_dispatch_location_async` | experimental | the place the warehouse takes goods from for a dispatch when nothing says otherwise, or `None` |
 | `hold_document_async` | experimental | park a confirmed document for your module outside a confirmation |
 | `release_document_async` | experimental | let a document your module holds go on, posting it when the one-step action submitted it |
 | `withdraw_hold_async` | experimental | take a hold back with nothing decided |
@@ -234,8 +238,8 @@ when one is missing.
 | `renumber_for_date_async` | stable | keep a number filed in the period its date names |
 | `highest_sequence` | stable | seed a register kept outside the documents table |
 | `record_count_differences_async` | stable | write the adjustment a count found, from `CountDifferenceDTO` |
-| `get_pending_receipt_quantities_async` | stable | per order line, what open receipts still expect |
-| `get_active_received_quantities_async` | stable | per order line, what completed receipts brought |
+| `get_pending_receipt_quantities_async` | stable | per order line, what open receipts still expect, in that line's own unit |
+| `get_active_received_quantities_async` | stable | per order line, what completed receipts brought, in that line's own unit |
 | `in_flight_inbound_map_async` | experimental | per shelf, what confirmed or approval-held transfers have promised into it, in the product's stock unit; a move waiting for a signature is already on its way |
 | `list_po_line_ids_with_confirmed_receipt_async` | stable | order lines a confirmed receipt is waiting to receive |
 | `search_document_ids_by_number_async` | stable | find documents by their number |
@@ -244,8 +248,12 @@ when one is missing.
 | `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row; `module=` records your module as the one that created it |
 | `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
+| `shelf_life_meta` | stable | the `meta_data` of a dispatch line whose goods must have so many days of shelf life left; completion then takes only records that last that long |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
+| `register_partner_settlement_booker` | experimental | while your module is on for an organization, book what sold at a partner's place yourself: you are given the dispatch as the warehouse would post it and the call that posts it |
+| `records_at_partner_place_async` | experimental | what the records hold at a partner's place, per product, in a batch that may leave |
 | `create_document_draft_async` | experimental | the same, left as a draft |
+| `create_customer_return_async` | experimental | record that a customer sends goods of a completed dispatch back: a confirmed return of the named lines and quantities, announced with `document.returned`; no stock moves until it completes; returns the document row |
 | `set_module_meta_data_async` | experimental | keep your module's own fields on a document or a line, under its name in `meta_data` — see `CROSS_MODULE_EXTENSION.md` Pattern 4 |
 | `create_receipt_from_po_async` | experimental | builds a receipt from `ReceiptLineFromPODTO`, returns the document row |
 | `list_by_source_po_line_ids_async` | experimental | returns document rows |
@@ -295,6 +303,19 @@ stable method takes and returns only Core contracts and plain values, while
 an experimental one hands over the equipment module's own DTOs, whose shape
 follows its screens.
 
+### Module APIs: `sales_api`
+
+`app.modules.sales.sales_api.sales_api` is the sales module's door for other
+modules. A module that takes orders from customers (a link the customer opens,
+a message the seller forwards) puts them in front of the seller through it: the
+order waits "from the customer, to confirm", holds no goods and has no expiry
+until the seller confirms it. Every public method is listed here.
+
+| Method | Class | What it is for |
+|---|---|---|
+| `submit_order_async` | experimental | save an order a customer sent, priced as any order is, waiting for the seller; returns `SubmittedOrderDTO` |
+| `withdraw_order_async` | experimental | the customer takes an order back before the seller confirmed it; the order keeps that the customer ended it |
+
 ## 5. Scope & limits
 
 - Covered: the DTO/enum surface of `app/core/contracts` (DTOs and enums), plus two enums that live outside `contracts.__all__` but that an out-of-repo module names: `SystemEvent` (the event names it subscribes to — dropping one silences the subscription without an exception) and `LlmCapability` (declared per LLM purpose).
@@ -314,10 +335,13 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Entry vector | What a module does with it | Owned in |
 |---|---|---|
 | Module manifest | declares name, version, permissions, capabilities, `requires` and `optional_requires`, module type and category, and whether it has settings (`has_settings_schema`); navigation and slots are declared by the frontend module, not the manifest | `backend/app/core/module_manifest_schema.py`; `docs/MODULE_CAPABILITIES.md` |
-| Module APIs | reaches another module's one public door, listed with its stability classes above, rather than importing its models, services or helpers | `backend/app/modules/<module>/<module>_api.py` (`warehouse_api`, `equipment_api`); `docs/subsystems/CROSS_MODULE_EXTENSION.md` |
+| Module APIs | reaches another module's one public door, listed with its stability classes above, rather than importing its models, services or helpers | `backend/app/modules/<module>/<module>_api.py` (`warehouse_api`, `equipment_api`, `maker_api`); `docs/subsystems/CROSS_MODULE_EXTENSION.md` |
 | Module lifecycle | runs code at startup, shutdown, install, upgrade and uninstall, and registers the module's services, contributions, routes, interceptors and scheduled tasks | `backend/app/core/_base_module.py` (`BaseModule`) and `backend/app/core/define_module.py` (`define_module`); [MODULES_GUIDE.md](../../MODULES_GUIDE.md), "Creating a New Module" |
+| Module routes | serves HTTP endpoints and WebSocket endpoints under `/api/v1/<module>`; a WebSocket handshake runs with the module's identity, exactly as its HTTP routes do, so a module the repository does not ship may name only its own settings, secrets and scheduler tasks, and may claim or emit only its own event namespace (core events stay open to every module). A module the repository ships keeps its reviewed allowances. | `BaseModule.register_routes` / `define_module(router=...)`; `backend/app/core/module_identity.py` (`ModuleIdentityMiddleware`) |
+| Public routes and pages | serves a page that opens from a link without an account, and the endpoints it calls, under `/public/<module>/`. The endpoint runs with the module's identity, finds its organization from its token and answers "not found" where the module is off; the request-scope lint takes a declared public router as global by design. The page is declared in `modules/<name>/public.ts` and reaches Core through `@/module-public-sdk`, whose names follow the same rule as `@/module-sdk`'s | `BaseModule.register_public_routes` / `define_module(public_router=...)`; `frontend/src/module-public-sdk.ts`; [FRONTEND_MODULE_GUIDE.md](../FRONTEND_MODULE_GUIDE.md), "A page without an account" |
 | Events | subscribes to or emits `<module>.<event>`, with payload DTOs from `app.core.contracts`, and registers the payload model of its own events with `core_api.events.register_payload` | `backend/app/core/public_api/events.py`, `backend/app/core/contracts/events/_registry.py`; [EVENTS.md](EVENTS.md) |
 | Interceptors | runs before or after an item, storage-location or category write, inside the write's transaction; a `before_*` hook may amend the data or refuse the write with `InterceptorError` | `backend/app/core/_interceptor_base.py` (`ItemInterceptor`, `StorageInterceptor`, `CategoryInterceptor`, `InterceptorError`) and `backend/app/core/_interceptor_pipeline.py`; declared with `define_module(interceptors=[...])` or the `item_interceptors`, `storage_interceptors` and `category_interceptors` contribution points; [ADR-007](../adr/ADR-007-interceptors-and-eventbus.md) |
+| Idempotency keys | lets a write endpoint answer a request sent again under the client's `Idempotency-Key` with its first answer: the endpoint takes `Depends(idempotency)` and runs its body through `once.run(...)` | `backend/app/core/idempotency.py` (`idempotency`, `Idempotency`, exported by `app.core.deps`); the warehouse receiving, picking and packing scans are the module example |
 | Scheduled tasks | runs a periodic task under `<module>.<name>` | `backend/app/core/public_api/scheduler.py` (`core_api.scheduler.register_task`); `schedules=[ModuleScheduledTask(...)]` in `define_module` (`backend/app/core/define_module.py`) |
 | LLM purposes | declares an AI purpose a feature uses, with its capability, label and owning module, so the settings screen can bind a connection to it | `backend/app/core/public_api/llm.py` (`core_api.llm.register_purpose`); `LlmCapability` in `backend/app/core/contracts/_system_dtos.py` |
 | Contributions | supplies a quota provider, an upload-path resolver or the ownership metadata of files under `/uploads/` | `backend/app/core/contributions.py` (`contribution_registry`, `QuotaProvider`, `UploadPathResolver`, `OwnedFileMeta`, all exported by `app.core.module_sdk`); [MODULES_GUIDE.md](../../MODULES_GUIDE.md), "Contribution Points" |
@@ -325,6 +349,7 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | Work-item providers | adds tasks to To do and the work board | `backend/app/modules/warehouse/work_item_providers.py` (`warehouse_api.register_work_item_provider`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 5 |
 | Pre-post checks | stops a posting, or parks the document for the module | `backend/app/modules/warehouse/pre_post_checks.py` (`warehouse_api.register_pre_post_check`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 6 |
 | Line remainder owners | keeps the unshipped rest of a module's lines on its own order when a document completes short, instead of a backorder | `backend/app/modules/warehouse/line_remainder_owners.py` (`warehouse_api.register_line_remainder_owner`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 9 |
+| Partner settlement bookers | books a settlement with a partner who sells on commission as the module's own record — the sales module writes an order — around the warehouse's dispatch | `backend/app/modules/warehouse/partner_settlement_bookers.py` (`warehouse_api.register_partner_settlement_booker`) |
 | Document filters | narrows the documents list (History) by the module's own line fields, on the server | `backend/app/modules/warehouse/document_filters.py` (`warehouse_api.register_document_filter`); the frontend half is `documentFilterContributors` in `docs/FRONTEND_MODULE_GUIDE.md` |
 | Document metadata | keeps a module's fields on a document or line under its own key | `backend/app/modules/warehouse/warehouse_api.py` (`set_module_meta_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
 | Document columns and actions | adds columns to the documents list or buttons to a document's action row | `documentColumnContributors` and `documentActionContributors` in `frontend/src/lib/moduleRegistry/moduleInterfaces.ts` |
@@ -347,6 +372,13 @@ Stability classes are the ones above; a vector is listed with the file that owns
 | `core_api` and its queries | reads and writes Core data through the facade; read models in `core_api.queries` | `backend/app/core/public_api/`, `backend/app/core/public_api/queries.py`; [CORE_API.md](CORE_API.md) |
 | Putaway criteria | turns down shelves an operator's putaway rule would send a receipt line to (a cold-chain or hazmat check); the ranking walks the rest by capacity, in the plan and the booking alike | `backend/app/modules/warehouse/putaway_criteria.py` (`warehouse_api.register_putaway_criterion`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 8 |
 | Pick order strategies | orders the lines a picker walks through; the organization chooses the strategy in warehouse settings | `backend/app/modules/warehouse/pick_order_strategies.py` (`warehouse_api.register_pick_order_strategy`) |
+| Production events | hears a batch start, a portion added and a batch finish — what went in, what came out and the loss, as strings — from `maker.batch_started`, `maker.portion_added` and `maker.batch_finished`; reading is all an add-on does, stock posting, costing and batch numbering stay production's | `backend/app/modules/maker/batch_events.py`, payloads `BatchStartedPayload`, `BatchPortionAddedPayload`, `BatchFinishedPayload` in `app.core.contracts`; [EVENTS.md](EVENTS.md) |
+| Goods on their way | reads what open runs will make, by product and day, and the open lines of confirmed purchase orders, and hears them change: a run moved, resized, cancelled or finished (short when `came_out` is under `planned_qty`), a purchase order cancelled, completed or received short | `maker_api.planned_output_by_day_async`, `batch_outputs_async`, `maker.batch_moved`, `maker.batch_cancelled`, `maker.batch_finished`; `purchase_orders_api.open_supply_async`, `line_supply_async`, `purchase_order.cancelled`, `purchase_order.completed`, `purchase_order.received_short`; `IncomingSupplyDTO` and the payloads in `app.core.contracts` |
+| Production fields | keeps its own fields on a recipe, a recipe line and a batch under its own key of the record's `meta_data`, without production gaining a table per module; the REST reads of the three return `meta_data` | `backend/app/modules/maker/module_data.py` (`maker_api.set_module_data_async`, `get_module_data_async`); [CROSS_MODULE_EXTENSION.md](CROSS_MODULE_EXTENSION.md) Pattern 4 |
+| Label rules | supplies, for the products it knows, the order of the ingredient list, statements added after it and ingredients left out, asked while the module is on for the organization | `backend/app/modules/maker/label_rules.py` (`maker_api.register_label_rules`, `LabelRulesDTO` in `app.core.contracts`) |
+| Coming demand | tells production what the module expects to be asked for on coming days, before any order says so; asked while the module is on for the organization, and the planning screen lists the products that have a recipe | `backend/app/modules/maker/demand.py` (`maker_api.register_demand_provider`, `DemandDTO` in `app.core.contracts`); the sales module's standing orders register it |
+| Recipe and batch creation | creates a recipe with its lines, and a batch sized from a base ingredient, under the checks the production screens run | `backend/app/modules/maker/maker_api.py` (`create_recipe_async`, `create_batch_async`; `RecipeInputDTO`, `BatchInputDTO` in `app.core.contracts`) |
+| Production slots | draws a panel on the recipe page (`maker_recipe_extra`) or a section on the batch page (`maker_batch_extra`) | `frontend/src/lib/moduleRegistry/slotProps.ts`; [FRONTEND_MODULE_GUIDE.md](../FRONTEND_MODULE_GUIDE.md); the worked example is `examples/cured_meats` |
 
 A new vector is added to this table in the same change that creates it.
 

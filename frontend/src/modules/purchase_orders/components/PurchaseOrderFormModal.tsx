@@ -21,6 +21,8 @@ import {
   useUpdatePurchaseOrder,
 } from "../hooks/usePurchaseOrders";
 import { usePoLineScanner } from "../hooks/usePoLineScanner";
+import { usePricelistForPartner } from "../hooks/usePricelist";
+import { proposePrices } from "./supplierPrice";
 import { POHeader } from "./POHeader";
 import {
   PODocumentInfoSection,
@@ -208,19 +210,18 @@ export default function PurchaseOrderFormModal({
   const createMutation = useCreatePurchaseOrder();
   const updateMutation = useUpdatePurchaseOrder();
 
-  // A price a product pick proposed is what the product last cost in the
-  // organization's currency; under another currency the same figure would be
-  // a different price, so it goes with the change. A typed price stays.
+  // The prices the chosen supplier quotes today. A line whose price the
+  // reader has not typed follows them, the currency and its own quantity.
+  const { data: offers } = usePricelistForPartner(partnerId, {
+    active_on: todayIso(),
+  });
+  useEffect(() => {
+    setLines((prev) => proposePrices(prev, offers, currency, orgCurrency));
+  }, [lines, offers, currency, orgCurrency]);
+
   const changeCurrency = (next: string | null) => {
     setCurrencyChosen(true);
     setCurrency(next);
-    setLines((prev) =>
-      prev.map((line) =>
-        line.proposed_price && line.unit_price === line.proposed_price
-          ? { ...line, unit_price: "", proposed_price: "" }
-          : line,
-      ),
-    );
   };
 
   const addLine = () => setLines((prev) => [...prev, emptyLine()]);
@@ -361,7 +362,7 @@ export default function PurchaseOrderFormModal({
         subtitleEdit={t("form.subtitleEdit")}
       />
 
-      <div className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-4 sm:p-5">
+      <div className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-5">
         <PODocumentInfoSection
           partnerId={partnerId}
           partners={partners}

@@ -17,6 +17,9 @@ export interface ProductOption {
   brand: string | null;
   uom_id: string | null;
   uom_symbol: string | null;
+  /** The units the product states what one stock unit weighs or holds in: a
+   *  line may be written in their kind too. */
+  measure_uom_ids?: string[];
   image_url: string | null;
   is_stub: boolean;
 }
@@ -28,6 +31,10 @@ interface ProductTemplateResponse {
   barcode: string | null;
   brand: string | null;
   uom_id: string | null;
+  weight_value?: number | null;
+  weight_uom_id?: string | null;
+  volume_value?: number | null;
+  volume_uom_id?: string | null;
   image_url: string | null;
   meta_data?: Record<string, unknown> | null;
 }
@@ -43,6 +50,10 @@ function toOption(template: ProductTemplateResponse): ProductOption {
     // Core returns the UoM id, not its symbol; callers that need a symbol
     // resolve it from the UoM list they already load.
     uom_symbol: null,
+    measure_uom_ids: [
+      template.weight_value ? template.weight_uom_id : null,
+      template.volume_value ? template.volume_uom_id : null,
+    ].filter((id): id is string => !!id),
     image_url: template.image_url,
     is_stub: template.meta_data?.is_stub === true,
   };

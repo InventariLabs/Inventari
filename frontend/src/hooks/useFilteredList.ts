@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useQueuedSearchParams } from "@/hooks/useQueuedSearchParams";
 
@@ -23,13 +23,15 @@ export function showListControls(state: {
   return state.isLoading || state.total > 0 || state.isNarrowed;
 }
 
+type FilterValue = string | boolean | number;
+
 /**
  * Configuration for a single filter managed by useFilteredList.
  */
 interface FilterConfig<V> {
-  /** Default value when no URL param is present. */
+  /** Value when the address names none; it stays out of the address. */
   default: V;
-  /** URL search-param key. Omit to skip URL sync. */
+  /** URL search-param key; the filter's own name when omitted. */
   urlKey?: string;
   /**
    * For boolean filters that share a `urlKey` (e.g. `?filter=expiring` vs
@@ -40,24 +42,37 @@ interface FilterConfig<V> {
    * (`?filter=expired,low-stock`), so each filter keeps its own place in it.
    */
   urlValue?: string;
+  /**
+   * False for a choice that orders the list or picks its view without taking
+   * rows away: it does not make `isNarrowed`, and `clearFilters` keeps it.
+   */
+  narrows?: boolean;
 }
 
 /**
  * Configuration object for useFilteredList.
  * Each key becomes a filter; the value is its config.
  */
-type FilterDefinitions = Record<
-  string,
-  FilterConfig<string | boolean | number>
->;
+type FilterDefinitions = Record<string, FilterConfig<FilterValue>>;
 
-type FilterEntries = [string, FilterConfig<string | boolean | number>][];
+/** The page number, 1-based; absent on the first page. */
+const PAGE_KEY = "page";
+/** Rows per page, when the reader picked other than the list's own. */
+const LIMIT_KEY = "per_page";
+/** The cursors of a keyset-paged list, one per page walked, oldest first. */
+const CURSOR_KEY = "cursor";
+/**
+ * How many pages back a keyset list remembers. Each cursor is some 150
+ * characters, and an address a server refuses on reload is worse than a
+ * "previous" that returns to the first page after this many.
+ */
+const CURSORS_KEPT = 20;
 
 /** Read one filter's value out of the URL, or its default when absent. */
 function valueFromParam(
-  cfg: FilterConfig<string | boolean | number>,
+  cfg: FilterConfig<FilterValue>,
   param: string | null,
-): string | boolean | number {
+): FilterValue {
   if (param === null) return cfg.default;
   if (typeof cfg.default === "boolean") {
     return cfg.urlValue
@@ -71,186 +86,221 @@ function valueFromParam(
   return param;
 }
 
-function readFilterState(
-  entries: FilterEntries,
-  searchParams: URLSearchParams,
-): Record<string, string | boolean | number> {
-  const init: Record<string, string | boolean | number> = {};
-  for (const [key, cfg] of entries) {
-    init[key] = cfg.urlKey
-      ? valueFromParam(cfg, searchParams.get(cfg.urlKey))
-      : cfg.default;
+function writeValue(
+  next: URLSearchParams,
+  urlKey: string,
+  cfg: FilterConfig<FilterValue>,
+  value: FilterValue,
+) {
+  if (cfg.urlValue && typeof value === "boolean") {
+    // Filters sharing this param each own one value in its list.
+    const held = (next.get(urlKey) ?? "").split(",").filter(Boolean);
+    const rest = held.filter((v) => v !== cfg.urlValue);
+    const updated = value ? [...rest, cfg.urlValue] : rest;
+    if (updated.length > 0) next.set(urlKey, updated.join(","));
+    else next.delete(urlKey);
+  } else if (value === cfg.default) {
+    next.delete(urlKey);
+  } else {
+    next.set(urlKey, String(value));
   }
-  return init;
+}
+
+/** A whole number above zero from the address, or the fallback. */
+function positive(param: string | null, fallback: number): number {
+  const n = Number(param);
+  return Number.isInteger(n) && n > 0 ? n : fallback;
+}
+
+/** Zero-based index of the page the address names. */
+function pageIndex(params: URLSearchParams): number {
+  return positive(params.get(PAGE_KEY), 1) - 1;
+}
+
+function writePage(next: URLSearchParams, index: number) {
+  if (index > 0) next.set(PAGE_KEY, String(index + 1));
+  else next.delete(PAGE_KEY);
+}
+
+/** A new question starts its answer from the first page. */
+function dropPosition(next: URLSearchParams) {
+  next.delete(PAGE_KEY);
+  next.delete(CURSOR_KEY);
 }
 
 /**
- * Generic list filter hook factory.
+ * The search field's own text, kept in the address.
  *
- * Manages debounced search, arbitrary filter state, and server-side
- * pagination.  Optionally syncs filter values to URL search-params.
+ * The field is state of its own, because the router commits an address in a
+ * transition and a field fed from it would drop keystrokes. The address is
+ * still the authority when somebody else changes it (a link, Back): the field
+ * follows, and the echoes of its own writes are told apart from that.
+ */
+function useSearchField(
+  urlKey: string,
+  searchParams: URLSearchParams,
+  writeParams: (edit: (next: URLSearchParams) => void) => void,
+) {
+  const inAddress = searchParams.get(urlKey) ?? "";
+  const [value, setValue] = useState(inAddress);
+  const written = useRef<string[]>([]);
+  const seen = useRef(inAddress);
+
+  useEffect(() => {
+    if (inAddress === seen.current) return;
+    seen.current = inAddress;
+    const echo = written.current.indexOf(inAddress);
+    if (echo >= 0) {
+      written.current.splice(0, echo + 1);
+      return;
+    }
+    written.current = [];
+    setValue(inAddress);
+  }, [inAddress]);
+
+  const set = useCallback(
+    (next: string) => {
+      setValue(next);
+      written.current.push(next);
+      writeParams((params) => {
+        if (next) params.set(urlKey, next);
+        else params.delete(urlKey);
+        dropPosition(params);
+      });
+    },
+    [urlKey, writeParams],
+  );
+
+  return [value, set] as const;
+}
+
+/**
+ * The state of a list screen: its search, its filters and the page it is on,
+ * all kept in the address. A screen opened from the list and left with Back,
+ * a reload and a shared link find the list as the reader left it.
+ *
+ * Changing the search, a filter or the page size returns to the first page.
+ * A list paged by number reads `skip`/`limit`; one paged by the last row seen
+ * reads `cursor` and walks with `goNext`/`goPrev`.
  *
  * @example
  * const f = useFilteredList({
- *   storage:  { default: "", urlKey: "location_id" },
- *   category: { default: "" },
- *   expiring: { default: false, urlKey: "filter" },
+ *   location: { default: "" },
+ *   expiring: { default: false, urlKey: "filter", urlValue: "expiring" },
  * }, { searchDebounceMs: 400, limit: 100 });
  *
- * // f.values.storage, f.set("storage", "abc"), f.search, f.skip …
+ * // f.values.location, f.setFilter("location", "abc"), f.search, f.skip …
  */
 export function useFilteredList<T extends FilterDefinitions>(
   filterDefs: T,
   options?: {
     searchDebounceMs?: number;
     limit?: number;
-    /** Persist configured filters when the reader changes them. */
-    syncToUrl?: boolean;
-    /**
-     * Keep the typed search in this URL param too, and start from it. A
-     * screen opened from the list and left with Back then finds the list as
-     * the reader narrowed it.
-     */
+    /** The URL param holding the typed search. */
     urlSearchKey?: string;
   },
 ) {
   const {
     searchDebounceMs = 400,
-    limit: initialLimit = 100,
-    syncToUrl = false,
-    urlSearchKey,
+    limit: defaultLimit = 100,
+    urlSearchKey = "search",
   } = options ?? {};
   const [searchParams, writeParams] = useQueuedSearchParams();
 
-  // ── Search ──
-  const [searchInput, setSearchState] = useState(
-    () => (urlSearchKey && searchParams.get(urlSearchKey)) || "",
+  const [searchInput, setSearchInput] = useSearchField(
+    urlSearchKey,
+    searchParams,
+    writeParams,
   );
   const search = useDebounce(searchInput, searchDebounceMs);
 
-  // ── Filter state (initialised from URL if configured) ──
-  const entries = useMemo(
-    () => Object.entries(filterDefs) as FilterEntries,
-    [filterDefs],
-  );
-
-  const [filterState, setFilterState] = useState<
-    Record<string, string | boolean | number>
-  >(() => readFilterState(entries, searchParams));
-
-  /**
-   * Keep the filters answering to the URL after mount, not only at it.
-   *
-   * A row of the product list links to `?location_id=…` on the route it is
-   * already on. React Router swaps the search string without unmounting, so
-   * a state initialiser never runs again: the link registered as a click and
-   * changed nothing, which reads as a dead link. Entering the same address
-   * from outside filtered correctly, which is what made it hard to see.
-   *
-   * Only the params that actually changed are re-applied. A filter the reader
-   * set by hand carries no param, so following a link does not silently
-   * discard it.
-   */
-  const urlKeys = useMemo(
-    () =>
-      entries
-        .map(([, cfg]) => cfg.urlKey)
-        .filter((k): k is string => Boolean(k)),
-    [entries],
-  );
-  const urlSignature = urlKeys
-    .map((k) => `${k}=${searchParams.get(k) ?? ""}`)
-    .join("&");
-  const appliedParamsRef = useRef<Record<string, string | null>>(
-    Object.fromEntries(urlKeys.map((k) => [k, searchParams.get(k)])),
-  );
-
-  useEffect(() => {
-    const changed = new Set<string>();
-    const next: Record<string, string | null> = {};
-    for (const key of urlKeys) {
-      next[key] = searchParams.get(key);
-      if (next[key] !== appliedParamsRef.current[key]) changed.add(key);
-    }
-    if (changed.size === 0) return;
-    appliedParamsRef.current = next;
-
-    setFilterState((current) => {
-      const updated = { ...current };
-      for (const [key, cfg] of entries) {
-        if (!cfg.urlKey || !changed.has(cfg.urlKey)) continue;
-        updated[key] = valueFromParam(cfg, next[cfg.urlKey]);
-      }
-      return updated;
-    });
-    // `urlSignature` is the stable read of every watched param; `searchParams`
-    // itself is a fresh object on every render and would loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlSignature]);
-
-  const setSearchInput = useCallback(
-    (value: string) => {
-      setSearchState(value);
-      if (!syncToUrl || !urlSearchKey) return;
-      writeParams((next) => {
-        if (value) next.set(urlSearchKey, value);
-        else next.delete(urlSearchKey);
-      });
-    },
-    [syncToUrl, urlSearchKey, writeParams],
+  const entries = Object.entries(filterDefs);
+  const values = Object.fromEntries(
+    entries.map(([key, cfg]) => [
+      key,
+      valueFromParam(cfg, searchParams.get(cfg.urlKey ?? key)),
+    ]),
   );
 
   /**
    * Update a single filter value by key.
    */
-  const setFilter = useCallback(
-    (key: string, value: string | boolean | number) => {
-      setFilterState((prev) => ({ ...prev, [key]: value }));
-      const cfg = filterDefs[key];
-      const urlKey = cfg?.urlKey;
-      if (!syncToUrl || !urlKey) return;
-      writeParams((next) => {
-        if (cfg.urlValue && typeof value === "boolean") {
-          // Filters sharing this param each own one value in its list.
-          const held = (next.get(urlKey) ?? "").split(",").filter(Boolean);
-          const rest = held.filter((v) => v !== cfg.urlValue);
-          const updated = value ? [...rest, cfg.urlValue] : rest;
-          if (updated.length > 0) next.set(urlKey, updated.join(","));
-          else next.delete(urlKey);
-        } else if (value === cfg.default) {
-          next.delete(urlKey);
-        } else {
-          next.set(urlKey, String(value));
-        }
-      });
-    },
-    [filterDefs, syncToUrl, writeParams],
-  );
+  const setFilter = (key: string, value: FilterValue) => {
+    const cfg = filterDefs[key];
+    writeParams((next) => {
+      writeValue(next, cfg.urlKey ?? key, cfg, value);
+      dropPosition(next);
+    });
+  };
+
+  /** The search and every filter that narrows, back as they were found. */
+  const clearFilters = () => {
+    setSearchInput("");
+    writeParams((next) => {
+      for (const [key, cfg] of entries) {
+        if (cfg.narrows !== false) next.delete(cfg.urlKey ?? key);
+      }
+    });
+  };
 
   // ── Pagination ──
-  const [skip, setSkip] = useState(0);
-  const [limit, setLimit] = useState(initialLimit);
+  const limit = positive(searchParams.get(LIMIT_KEY), defaultLimit);
+  const page = pageIndex(searchParams);
+  const skip = page * limit;
 
-  const onPrev = useCallback(
-    () => setSkip((s) => Math.max(s - limit, 0)),
-    [limit],
+  const setSkip = useCallback(
+    (next: number) =>
+      writeParams((params) => {
+        const size = positive(params.get(LIMIT_KEY), defaultLimit);
+        writePage(params, Math.floor(Math.max(next, 0) / size));
+      }),
+    [defaultLimit, writeParams],
   );
-  const onNext = useCallback(() => setSkip((s) => s + limit), [limit]);
-  const resetPagination = useCallback(() => setSkip(0), []);
+  const setLimit = (next: number) =>
+    writeParams((params) => {
+      if (next === defaultLimit) params.delete(LIMIT_KEY);
+      else params.set(LIMIT_KEY, String(next));
+      dropPosition(params);
+    });
+  const onPrev = () =>
+    writeParams((params) =>
+      writePage(params, Math.max(pageIndex(params) - 1, 0)),
+    );
+  const onNext = () =>
+    writeParams((params) => writePage(params, pageIndex(params) + 1));
+  const resetPagination = () => writeParams(dropPosition);
 
-  // Reset pagination when filters change (skip initial mount)
-  const mountedRef = useRef(false);
-  useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
-      return;
-    }
-    setSkip(0);
-  }, [filterState]);
-
-  useEffect(() => {
-    setSkip(0);
-  }, [search]);
+  // ── Keyset pagination ──
+  const cursor = searchParams.getAll(CURSOR_KEY).at(-1);
+  const goNext = useCallback(
+    (nextCursor: string | null | undefined) => {
+      if (!nextCursor) return;
+      writeParams((params) => {
+        const walked = params.getAll(CURSOR_KEY);
+        if (walked.at(-1) === nextCursor) return;
+        params.delete(CURSOR_KEY);
+        for (const c of [...walked, nextCursor].slice(-CURSORS_KEPT))
+          params.append(CURSOR_KEY, c);
+        writePage(params, pageIndex(params) + 1);
+      });
+    },
+    [writeParams],
+  );
+  const goPrev = useCallback(
+    () =>
+      writeParams((params) => {
+        const back = params.getAll(CURSOR_KEY).slice(0, -1);
+        params.delete(CURSOR_KEY);
+        // Past the oldest cursor kept, the way back is the first page.
+        if (back.length === 0) {
+          params.delete(PAGE_KEY);
+          return;
+        }
+        for (const c of back) params.append(CURSOR_KEY, c);
+        writePage(params, pageIndex(params) - 1);
+      }),
+    [writeParams],
+  );
 
   /**
    * Whether the reader has narrowed the list.
@@ -262,8 +312,8 @@ export function useFilteredList<T extends FilterDefinitions>(
    */
   const isNarrowed =
     search.trim().length > 0 ||
-    Object.entries(filterState).some(
-      ([key, value]) => value !== filterDefs[key]?.default,
+    entries.some(
+      ([key, cfg]) => cfg.narrows !== false && values[key] !== cfg.default,
     );
 
   return {
@@ -278,17 +328,24 @@ export function useFilteredList<T extends FilterDefinitions>(
     onPrev,
     onNext,
     resetPagination,
+    /** Zero-based index of the page on screen. */
+    page,
+    /** The cursor to ask for this page with; none for the first. */
+    cursor,
+    goNext,
+    goPrev,
     /** Current values for all defined filters. */
-    values: filterState as {
+    values: values as {
       [K in keyof T]: T[K]["default"];
     },
     /** Update a single filter value. */
     setFilter,
+    clearFilters,
     /**
      * Edit the address through the same queue the filters write through, for
      * a control of the screen's own that keeps its state in the address too
-     * — the sort, say. A write past it starts from the address on screen and
-     * drops a filter written in the same moment. The write replaces the
+     * — an open dialog, say. A write past it starts from the address on screen
+     * and drops a filter written in the same moment. The write replaces the
      * entry on screen; `{ push: true }` adds one, for a state Back should
      * leave (a dialog).
      */

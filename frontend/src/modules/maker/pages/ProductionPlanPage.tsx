@@ -9,6 +9,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { formatDateRange } from "@/utils/formatters";
+import { ComingDemandList } from "@/modules/maker/components/ComingDemandList";
 import { NeedsTable } from "@/modules/maker/components/NeedsTable";
 import { OrderMissingButton } from "@/modules/maker/components/OrderMissingButton";
 import { PlanCalendar } from "@/modules/maker/components/PlanCalendar";
@@ -41,14 +42,36 @@ export default function ProductionPlanPage() {
   const period = useMemo(() => planPeriod(view, anchor), [view, anchor]);
 
   useEffect(() => {
-    setHeader({ title: t("planning.title"), subtitle: t("planning.subtitle") });
-  }, [t, setHeader]);
+    setHeader({
+      title: t("planning.title"),
+      subtitle: t("planning.subtitle"),
+      // Here and not only on an empty list: a week that holds a batch takes
+      // the next one from the plan too.
+      actions: canWrite ? (
+        <Button
+          className="ml-auto"
+          leftIcon={<Plus size={16} />}
+          onClick={() => setShowCreate(true)}
+          data-testid="maker-plan-add-production"
+        >
+          {t("productionList.newProduction")}
+        </Button>
+      ) : undefined,
+    });
+  }, [t, setHeader, canWrite]);
 
   const runs = useProductionOrders({
     status: "DRAFT",
     sort: "oldest",
     planned_from: period.from,
     planned_to: period.to,
+    limit: 200,
+  });
+  // Started batches are on the plan for every day they still take, whenever
+  // they began; there are few at a time.
+  const started = useProductionOrders({
+    status: "IN_PROGRESS",
+    sort: "oldest",
     limit: 200,
   });
   const scope = { date_from: period.from, date_to: period.to };
@@ -90,34 +113,51 @@ export default function ProductionPlanPage() {
             {t("planning.view.month")}
           </Button>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={t("planning.previous")}
-          onClick={() => setAnchor(shiftAnchor(view, anchor, -1))}
-        >
-          <ChevronLeft size={16} />
-        </Button>
-        <span
-          className="text-sm font-medium text-on"
-          data-testid="maker-plan-range"
-        >
-          {formatDateRange(period.from, period.to)}
-        </span>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label={t("planning.next")}
-          onClick={() => setAnchor(shiftAnchor(view, anchor, 1))}
-        >
-          <ChevronRight size={16} />
-        </Button>
+        {/* The arrows belong to the range: a long range on a phone wraps the
+            three together under the view switch instead of leaving the next
+            arrow under the date it moves. */}
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("planning.previous")}
+            onClick={() => setAnchor(shiftAnchor(view, anchor, -1))}
+          >
+            <ChevronLeft size={16} />
+          </Button>
+          <span
+            className="whitespace-nowrap text-sm font-medium text-on"
+            data-testid="maker-plan-range"
+          >
+            {formatDateRange(period.from, period.to)}
+          </span>
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t("planning.next")}
+            onClick={() => setAnchor(shiftAnchor(view, anchor, 1))}
+          >
+            <ChevronRight size={16} />
+          </Button>
+        </div>
       </div>
 
-      {runs.isError ? (
-        <QueryFailure error={runs.error} onRetry={() => runs.refetch()} />
+      {runs.isError || started.isError ? (
+        // A calendar missing the batches under way would read as free days.
+        <QueryFailure
+          error={runs.error ?? started.error}
+          onRetry={() => {
+            void runs.refetch();
+            void started.refetch();
+          }}
+        />
       ) : (
-        <PlanCalendar period={period} orders={orders} canWrite={canWrite} />
+        <PlanCalendar
+          period={period}
+          orders={orders}
+          running={started.data?.items ?? []}
+          canWrite={canWrite}
+        />
       )}
 
       <section className="space-y-3" aria-labelledby="maker-needs-heading">
@@ -185,6 +225,7 @@ export default function ProductionPlanPage() {
           </p>
         )}
       </section>
+      <ComingDemandList />
       <ProductionCreateSheet
         open={showCreate}
         startAs="planned"

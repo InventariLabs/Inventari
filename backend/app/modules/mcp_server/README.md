@@ -84,9 +84,10 @@ correction changes stock and the demo is what there is to change.
 
 If this installation answers on a public address, allow that host first: open
 **Apps → MCP Server** and follow its **MCP Server settings** link, then add the
-host under **Allowed hosts**. The endpoint refuses an unknown `Host` header just
-as the browser would. On a demo instance the seed does this for every
-organization it creates, from `FRONTEND_URL`.
+host name under **Allowed hosts** (the name the `Host` header carries, without
+`https://` or a path). The endpoint refuses an unknown `Host` header just as the
+browser would. On a demo instance the seed does this for every organization it
+creates, from `FRONTEND_URL`.
 
 The walk above was measured from `make demo-reset` to the agent's answer on a
 development stack: 45 seconds on 2026-11-14, with the correction registered as
@@ -103,7 +104,7 @@ development stack: 45 seconds on 2026-11-14, with the correction registered as
 | `get_stock_levels` | `items:read` | Quant rows or per-product shelf totals, with `total` and `has_more` |
 | `list_lots` | `items:read` | Batches, status and dates |
 | `get_expiring_soon` | `items:read` | The expiry window, the forecast and a shelf count |
-| `create_item` | `items:write` | A record, its opening movement and the `mcp_create` history reason |
+| `create_item` | `items:write` | A record in its unit, its opening movement and the `mcp_create` reason on its history and journal row |
 | `correct_stock` | `items:write` | A counted quantity, posted as an adjustment with a required reason |
 
 Two read-only resources answer workspace context:
@@ -113,7 +114,12 @@ Two read-only resources answer workspace context:
 
 `create_item` calls `core_api.items.create_async`, so the record's opening
 stock is posted by the same service a screen uses: the movement, the cost
-layer, the item history and the journal entry beside it.
+layer, the item history and the journal entry beside it. The quantity is
+counted in the unit named with `unit`, a symbol from the same catalogue the
+product screen offers; a symbol the catalogue does not hold is refused with
+`UNIT_NOT_FOUND`, and with no unit the record takes the matched product
+card's unit, or pieces when it has none. A record that joins a card kept in
+another unit keeps the card's unit, with the quantity converted into it.
 
 `correct_stock` follows the stock-take path (`backend/AGENTS.md`, Stock Posting
 Rules):
@@ -130,11 +136,14 @@ Rules):
 3. the register's copy is written through
    `warehouse_api.record_count_differences_async`. It is `None` when Warehouse
    is off — the stock still moves and the answer says no document was kept.
-   A correction that changes nothing writes no document;
-4. `core_api.audit_log.log_action_async` adds the tool call to the
-   organization journal. Its actor is the key's prefix, set where the request
-   authenticated; the parameters are ids, numbers and the reason, never the
-   key or anything secret.
+   A correction that changes nothing writes no document. The document keeps
+   the call's UUID as its own reference; the journal row, like the printed
+   adjustment, leaves that machine key out;
+4. the Core writes the call's one organization-journal row: the reason
+   (`mcp_correction`) and the caller's reason text come from the same
+   `history_changes` the record history carries, and the call's UUID travels
+   in its `meta_data`. Its actor is the key's prefix, set where the request
+   authenticated; nothing secret is ever written.
 
 The write tools need `items:write`; the read tools need `items:read` (and
 `locations:read` where they name shelves). A key without `mcp_server:use`

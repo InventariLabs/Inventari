@@ -33,6 +33,7 @@
     "noLabels": "No labels yet",
     "scans": "Label scans",
     "noLabelsSubtitle": "Generate labels to start marking your products, equipment and locations.",
+    "noLabelsReadOnlySubtitle": "Labels mark products, equipment and locations.",
     "generateFirst": "Generate the first labels",
     "itemInUse": "Product in use",
     "purposeInUse": "{{purpose}} in use",
@@ -78,12 +79,15 @@
     "labelDescriptionPlaceholder": "Label description…",
     "copies": "Copies per label",
     "copiesSuggest": "Set to product qty",
+    "copiesCapped": "At most {{max}} copies fit in the field; this button sets that maximum.",
     "copiesTotal": "Total labels to print",
     "tipTitle": "Tip:",
     "previewFailed": "The preview could not be rendered.",
     "rerendering": "Updating…",
     "sheetAlt": "Preview of the label sheet",
     "labelContent": "Label content",
+    "descriptionTooNarrow": "This size is too narrow for a description. It needs a label at least {{min}} mm wide.",
+    "tapeWidthNote": "The width follows the longest code.",
     "content": {
       "description": "Description",
       "descriptionAndCode": "Description and short code",
@@ -95,7 +99,9 @@
       "small": "Small",
       "large": "Large",
       "narrow": "Narrow",
-      "square": "Square"
+      "square": "Square",
+      "tape": "Tape",
+      "tapeWithoutDescription": "Tape without description"
     }
   },
   "quickAdd": {
@@ -115,7 +121,6 @@
     "noLocations": "No locations",
     "noLocationsHint": "Before adding a product, create at least one location.",
     "configureStorages": "Configure locations",
-    "successTotal": "Product added — {{total}} in total",
     "scannedCode": "Scanned code",
     "visionHelpNoAi": "No AI connection is configured yet, so nothing fills itself in — set one up and the name, brand and expiry date can be read from your photo.",
     "visionSettingsLink": "Set one up in Settings",
@@ -134,7 +139,7 @@
   },
   "stockActions": {
     "inStock": "In Stock",
-    "consume": "Remove 1 (first to expire)",
+    "consume": "Remove {{amount}} (opened pack first)",
     "viewDetails": "View all details",
     "firstExpiry": "First expiry: {{date}}",
     "outOfStock": "Out of stock",
@@ -158,8 +163,8 @@
     "save": "Save",
     "markOpened": "Mark as opened",
     "finished": "Finished",
-    "consume1Named": "Remove 1 from {{location}}",
-    "add1Named": "Add 1 to {{location}}"
+    "consume1Named": "Remove {{amount}} from {{location}}",
+    "add1Named": "Add {{amount}} to {{location}}"
   },
   "assignLabel": "Assign label",
   "attachToItem": {
@@ -179,8 +184,8 @@
     "title": "Product labels",
     "details": "Lot and expiry date",
     "noDetails": "The chosen products have no lot or expiry date, so there is nothing to add.",
-    "withoutCode_one": "{{count}} of the chosen products has no code and is left out. Generate one on its form.",
-    "withoutCode_other": "{{count}} of the chosen products have no code and are left out. Generate one on their form.",
+    "withoutCode_one": "{{count}} of the chosen products has no code and is left out: {{names}}. Generate one on its form.",
+    "withoutCode_other": "{{count}} of the chosen products have no code and are left out: {{names}}. Generate one on their form.",
     "previewAlt": "Preview of the product labels"
   },
   "batchLabel": {
@@ -202,6 +207,7 @@
   "openScanActions": "Open scan actions",
   "scanNotFound": "Label not found",
   "scanNotFoundDesc": "No label matches this code. Try a different code or create a new label.",
+  "scanNotFoundReadOnlyDesc": "No label matches this code. Try a different code.",
   "statusAssigned": "Assigned",
   "statusUnassigned": "Unassigned",
   "viewPool": "View label pool",
@@ -209,6 +215,15 @@
   "deleteOne": "Delete label {{code}}? A sticker already printed with this code is no longer recognized when it is scanned.",
   "deleteMany_one": "Delete {{count}} label? A sticker already printed with its code is no longer recognized when it is scanned.",
   "deleteMany_other": "Delete {{count}} labels? Stickers already printed with their codes are no longer recognized when they are scanned.",
+  "deleteManySkipped_one": "{{count}} label in use is left out: {{codes}}. Free it first if you want to delete it.",
+  "deleteManySkipped_other": "{{count}} labels in use are left out: {{codes}}. Free them first if you want to delete them.",
+  "deleteAssignedOnly_one": "Nothing to delete: the selected label is in use ({{codes}}). Free it first — the product stays.",
+  "deleteAssignedOnly_other": "Nothing to delete: all {{count}} selected labels are in use ({{codes}}). Free them first — the product stays.",
+  "deleteManySkippedArchived_one": "{{count}} label on an archived product is left out: {{codes}}. Free it first if you want to delete it.",
+  "deleteManySkippedArchived_other": "{{count}} labels on archived products are left out: {{codes}}. Free them first if you want to delete them.",
+  "deleteAssignedOnlyArchived_one": "Nothing to delete: the selected label is on an archived product ({{codes}}). Free it first — the archived product stays.",
+  "deleteAssignedOnlyArchived_other": "Nothing to delete: all {{count}} selected labels are on archived products ({{codes}}). Free them first — the archived products stay.",
+  "bulkDeleteResult": "Deleted: {{deleted}}. Not deleted: {{failed}} — {{details}}",
   "printQueue": {
     "send": "Send to printer",
     "choose": "Choose a printer",

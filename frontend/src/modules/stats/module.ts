@@ -6,6 +6,7 @@ const StatsModuleSettingsPage = lazy(
   () => import("./pages/StatsModuleSettingsPage"),
 );
 const StatsPage = lazy(() => import("./pages/StatsPage"));
+const StatsWastePage = lazy(() => import("./pages/StatsWastePage"));
 
 moduleRegistry.register({
   name: "stats",
@@ -25,6 +26,11 @@ moduleRegistry.register({
     {
       path: "/inventory/stats/analytics",
       component: StatsPage,
+      shell: "inventory",
+    },
+    {
+      path: "/inventory/stats/waste",
+      component: StatsWastePage,
       shell: "inventory",
     },
     {

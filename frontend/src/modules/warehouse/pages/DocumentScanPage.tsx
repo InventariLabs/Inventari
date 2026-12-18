@@ -14,13 +14,15 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Card } from "@/components/ui/Card";
 import { ScannerReadyHint } from "@/components/ui/ScannerReadyHint";
-import { useScanCamera, useTorchAvailable } from "@/hooks/useScanCamera";
+import { useScanCamera } from "@/hooks/useScanCamera";
+import { useTorchAvailable } from "@/module-sdk";
 import { useScanResolver } from "@/hooks/useScanResolver";
 import { useScannerInput } from "@/hooks/useScannerInput";
 import {
   documentScanTarget,
   searchForCodeTarget,
 } from "@/lib/scan/scanSubject";
+import { isCartonCodeRefusal, scanLookupError } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { exampleReceiptNumber } from "@/modules/warehouse/lib/exampleNumber";
 import { LocationContentsSheet } from "@/modules/shared/components/LocationContentsSheet";
@@ -31,7 +33,12 @@ export default function DocumentScanPage() {
   const navigate = useNavigate();
   const [manualNumber, setManualNumber] = useState("");
   // The code nothing recognized: the card says so and offers it to the search.
-  const [missedCode, setMissedCode] = useState<string | null>(null);
+  // A carton's code names a pack, not a product, so the card explains it and
+  // leads to the product list instead of searching for the pack's GTIN.
+  const [missedCode, setMissedCode] = useState<{
+    code: string;
+    cartonMessage?: string;
+  } | null>(null);
   const [cameraAvailable, setCameraAvailable] = useState<boolean>(true);
   const [location, setLocation] = useState<{ id: string; name: string } | null>(
     null,
@@ -82,8 +89,13 @@ export default function DocumentScanPage() {
       navigate(target);
       return true;
     },
-    acceptUnrecognized: (code) => {
-      setMissedCode(code);
+    acceptUnrecognized: (code, error) => {
+      setMissedCode({
+        code,
+        cartonMessage: isCartonCodeRefusal(error)
+          ? scanLookupError(error, tScan("errorScanning"), tScan)
+          : undefined,
+      });
       return true;
     },
   });
@@ -162,7 +174,7 @@ export default function DocumentScanPage() {
           }
           onClick={handleCameraSwitch}
         >
-          {isCameraRunning ? t("scan.scanning") : t("scan.title")}
+          {isCameraRunning ? t("scan.stopCamera") : t("scan.title")}
         </Button>
         {isCameraActive && hasTorch && (
           <Button
@@ -256,15 +268,19 @@ export default function DocumentScanPage() {
         </form>
         {/* This field reads document numbers, not barcodes — which the screen
             said only by rejecting what was typed. */}
-        <p className="text-xs text-on-muted">
-          {t("scan.numberHint", {
-            example: exampleReceiptNumber({
-              numberingFormat: profile?.numbering_format,
-              numberPadding: profile?.number_padding,
-              receiptLabel: profile?.type_labels?.IN,
-            }),
-          })}
-        </p>
+        {/* Without the profile there is no format to take an example from, and
+            the default one would name a number this organization never gives. */}
+        {profile && (
+          <p className="text-xs text-on-muted">
+            {t("scan.numberHint", {
+              example: exampleReceiptNumber({
+                numberingFormat: profile.numbering_format,
+                numberPadding: profile.number_padding,
+                receiptLabel: profile.type_labels?.IN,
+              }),
+            })}
+          </p>
+        )}
         <ScannerReadyHint />
       </div>
 
@@ -274,18 +290,36 @@ export default function DocumentScanPage() {
           <div className="flex items-start gap-3">
             <AlertCircle size={20} className="text-red-500 shrink-0 mt-0.5" />
             <div>
-              <p className="font-medium text-red-700">{t("scan.notFound")}</p>
-              <p className="text-sm text-red-700 mt-0.5">
-                {t("scan.notFoundDesc")}
-              </p>
+              {missedCode.cartonMessage ? (
+                <p className="font-medium text-red-700">
+                  {missedCode.cartonMessage}
+                </p>
+              ) : (
+                <>
+                  <p className="font-medium text-red-700">
+                    {t("scan.notFound")}
+                  </p>
+                  <p className="text-sm text-red-700 mt-0.5">
+                    {t("scan.notFoundDesc")}
+                  </p>
+                </>
+              )}
               <Button
                 variant="outline"
                 size="sm"
                 className="mt-2"
                 leftIcon={<Search size={16} />}
-                onClick={() => navigate(searchForCodeTarget(missedCode))}
+                onClick={() =>
+                  navigate(
+                    missedCode.cartonMessage
+                      ? "/inventory/items"
+                      : searchForCodeTarget(missedCode.code),
+                  )
+                }
               >
-                {tScan("searchForCode")}
+                {missedCode.cartonMessage
+                  ? tScan("chooseProduct")
+                  : tScan("searchForCode")}
               </Button>
             </div>
           </div>

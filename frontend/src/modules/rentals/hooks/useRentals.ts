@@ -7,8 +7,10 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   rentalsApi,
   type BookingCheckRequest,
+  type BlockCreate,
   type BookingListParams,
   type BufferRuleIn,
+  type KitCreate,
   type PickupRequest,
 } from "../api/rentals";
 import { queryKeys } from "../queryKeys";
@@ -51,6 +53,40 @@ export function useBookings(params: BookingListParams) {
     queryKey: queryKeys.rentals.bookings(params as Record<string, unknown>),
     queryFn: () => rentalsApi.bookings(params),
   });
+}
+
+export function useKits() {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.rentals.kits(),
+    queryFn: rentalsApi.kits,
+  });
+}
+
+export function useKit(id: string | undefined) {
+  return useModuleQuery(MODULE, {
+    queryKey: queryKeys.rentals.kit(id ?? ""),
+    queryFn: () => rentalsApi.kit(id as string),
+    extraEnabled: Boolean(id),
+  });
+}
+
+export function useCreateKit() {
+  return useAppMutation(rentalsApi.createKit, invalidateRentals);
+}
+
+export function useUpdateKit() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: KitCreate }) =>
+      rentalsApi.updateKit(id, data),
+    invalidateRentals,
+  );
+}
+
+export function useDeleteKit() {
+  return useAppMutation(
+    (id: string) => rentalsApi.deleteKit(id),
+    invalidateRentals,
+  );
 }
 
 export function useBooking(id: string | undefined) {
@@ -97,13 +133,6 @@ export function useRentalCategories() {
   });
 }
 
-export function usePartners() {
-  return useModuleQuery(MODULE, {
-    queryKey: queryKeys.rentals.partners(),
-    queryFn: rentalsApi.partners,
-  });
-}
-
 export function useMembers() {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.rentals.members(),
@@ -126,6 +155,20 @@ export function usePickupBooking() {
   return useAppMutation(
     ({ id, data }: { id: string; data: PickupRequest }) =>
       rentalsApi.pickup(id, data),
+    invalidateRentals,
+  );
+}
+
+export function useCancelBooking() {
+  return useAppMutation(
+    (id: string) => rentalsApi.cancel(id),
+    invalidateRentals,
+  );
+}
+
+export function useCreateBlock() {
+  return useAppMutation(
+    (data: BlockCreate) => rentalsApi.createBlock(data),
     invalidateRentals,
   );
 }

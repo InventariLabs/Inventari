@@ -13,6 +13,7 @@ with it unless the log keeps it.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -90,6 +91,10 @@ class TestTheLogSeesAnAttestation:
         assert created.snapshot is not None
         assert created.snapshot['name'] == 'Q3 attestation'
         assert created.snapshot['status'] == 'DRAFT'
+        # The journal summarises an entry by its first fields: what happened,
+        # then to which campaign.
+        assert list(created.snapshot)[:2] == ['event', 'name']
+        assert created.snapshot['event'] == 'CAMPAIGN_CREATED'
 
         assert sent.action == 'UPDATE'
         assert sent.snapshot is not None
@@ -98,6 +103,10 @@ class TestTheLogSeesAnAttestation:
         # How far it went: an attestation nobody could be reached about is a
         # different event from one that went to everybody.
         assert sent.snapshot['responses_created'] == 1
+        assert list(sent.snapshot)[:2] == ['event', 'name']
+        assert sent.snapshot['event'] == 'CAMPAIGN_LAUNCHED'
+        assert 'scope_type' not in sent.snapshot
+        assert 'deadline' not in sent.snapshot
 
     def test_calling_it_off_says_what_it_was(
         self,
@@ -121,6 +130,7 @@ class TestTheLogSeesAnAttestation:
         assert entry.snapshot is not None
         assert entry.snapshot['old_status'] == 'ACTIVE'
         assert entry.snapshot['new_status'] == 'CANCELLED'
+        assert entry.snapshot['event'] == 'CAMPAIGN_CANCELLED'
 
     def test_deleting_a_draft_keeps_what_was_set_up(
         self,
@@ -142,6 +152,7 @@ class TestTheLogSeesAnAttestation:
         assert removed.snapshot is not None
         assert removed.snapshot['name'] == 'Q3 attestation'
         assert removed.snapshot['deadline'] is not None
+        assert removed.snapshot['event'] == 'CAMPAIGN_DELETED'
 
 
 def _holders_token(
@@ -174,7 +185,7 @@ class TestTheLogSeesAHoldersAnswer:
     ) -> None:
         token = _holders_token(client, eq_auth_headers, eq_item.id, db_session)
 
-        answered = client.post(f'/public/attestation/{token}/confirm')
+        answered = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert answered.status_code == 200, answered.text
 
         db_session.expire_all()
@@ -201,7 +212,7 @@ class TestTheLogSeesAHoldersAnswer:
 
         # The same link opened again answers nothing new.
         before = len(_entries(db_session, eq_org.id))
-        client.post(f'/public/attestation/{token}/confirm')
+        client.post(f'/public/equipment/attestation/{token}/confirm')
         db_session.expire_all()
         assert len(_entries(db_session, eq_org.id)) == before
 
@@ -216,7 +227,7 @@ class TestTheLogSeesAHoldersAnswer:
         token = _holders_token(client, eq_auth_headers, eq_item.id, db_session)
 
         answered = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'Left in the van'},
         )
         assert answered.status_code == 200, answered.text
@@ -231,3 +242,42 @@ class TestTheLogSeesAHoldersAnswer:
         assert entry.snapshot['holder'] == 'Alice'
         assert len(entry.snapshot['assets']) == 1
         assert entry.snapshot['assets'][0].startswith(eq_item.name)
+
+
+@pytest.mark.integration
+class TestTheAccessLogMasksTheAttestationKey:
+    @pytest.mark.parametrize('action', ['open', 'confirm', 'dispute'])
+    def test_the_key_never_reaches_the_access_log(
+        self,
+        action: str,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_item: Item,
+        db_session: Session,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        token = _holders_token(client, eq_auth_headers, eq_item.id, db_session)
+        caplog.clear()
+        with caplog.at_level(logging.INFO, logger='app.middleware'):
+            if action == 'open':
+                response = client.get(f'/public/equipment/attestation/{token}')
+            elif action == 'confirm':
+                response = client.post(f'/public/equipment/attestation/{token}/confirm')
+            else:
+                response = client.post(
+                    f'/public/equipment/attestation/{token}/dispute',
+                    json={'dispute_type': 'MISSING', 'reason': 'Left in the van'},
+                )
+        assert response.status_code == 200, response.text
+
+        messages = [
+            record.getMessage()
+            for record in caplog.records
+            if record.name == 'app.middleware'
+        ]
+        assert messages
+        assert all(token not in message for message in messages)
+        assert any(
+            '/public/equipment/attestation/redacted' in message for message in messages
+        )

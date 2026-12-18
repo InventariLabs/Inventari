@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AlertTriangle } from "lucide-react";
-import { useMoney } from "@/hooks/useMoney";
+import { useMoney, useUnitPrice } from "@/hooks/useMoney";
 
 interface CostGapProps {
   /** Ingredients that carried a rate and are inside the figure. */
@@ -12,6 +12,13 @@ interface CostGapProps {
 interface CostFigureProps extends CostGapProps {
   /** The amount as the API sent it; null when nothing was computed at all. */
   value: string | number | null;
+  /**
+   * A cost per unit (per kilogram, per jar): complete or no answer. A total
+   * with a priced part is still worth something; a rate per unit built from
+   * part of the recipe is read as the price of the product and set a margin
+   * against, so it refuses while any ingredient has no price.
+   */
+  perUnit?: boolean;
   /** A caller's own wording for the gap, when it can say more than this can. */
   note?: string;
   /**
@@ -41,9 +48,15 @@ interface CostFigureProps extends CostGapProps {
   describedBy?: string;
 }
 
-/** Nothing priced and something unpriced: the sum has nothing in it. */
-function isRefused({ priced, unpriced }: CostGapProps): boolean {
-  return unpriced > 0 && priced === 0;
+/**
+ * Nothing priced and something unpriced: the sum has nothing in it. A cost
+ * per unit refuses for any unpriced ingredient.
+ */
+function isRefused(
+  { priced, unpriced }: CostGapProps,
+  perUnit = false,
+): boolean {
+  return unpriced > 0 && (priced === 0 || perUnit);
 }
 
 /**
@@ -67,13 +80,19 @@ export function CostFigure({
   priced,
   unpriced,
   note,
+  perUnit = false,
   announce = true,
   describedBy,
 }: CostFigureProps) {
   const { t } = useTranslation("maker");
   const money = useMoney();
+  // A cost per unit is a rate: the price of a gram or a millilitre can sit
+  // below the currency's smallest coin, and two places would round it to a
+  // different price than the one the line was costed at.
+  const unitPrice = useUnitPrice();
+  const formatted = perUnit ? unitPrice(value) : money(value);
 
-  if (value === null || isRefused({ priced, unpriced })) {
+  if (value === null || isRefused({ priced, unpriced }, perUnit)) {
     return (
       <>
         {/* The dash carries the description reference too: a refused figure
@@ -88,7 +107,7 @@ export function CostFigure({
           // whose caption belongs to the caller — so the sentence reaches a
           // screen reader here even where the caller renders no note.
           <span className="sr-only">
-            {note ?? gapSentence(t, { priced, unpriced })}
+            {note ?? gapSentence(t, { priced, unpriced }, perUnit)}
           </span>
         )}
       </>
@@ -96,7 +115,7 @@ export function CostFigure({
   }
 
   if (unpriced === 0) {
-    return <>{money(value)}</>;
+    return <>{formatted}</>;
   }
 
   const sentence = note ?? gapSentence(t, { priced, unpriced });
@@ -106,7 +125,7 @@ export function CostFigure({
       title={announce ? sentence : undefined}
       aria-describedby={describedBy}
     >
-      {money(value)}
+      {formatted}
       <AlertTriangle
         size={13}
         aria-hidden
@@ -120,9 +139,13 @@ export function CostFigure({
 function gapSentence(
   t: (key: string, options: { count: number }) => string,
   { priced, unpriced }: CostGapProps,
+  perUnit = false,
 ): string {
-  return isRefused({ priced, unpriced })
-    ? t("cost.gap.none", { count: unpriced })
+  if (isRefused({ priced, unpriced })) {
+    return t("cost.gap.none", { count: unpriced });
+  }
+  return perUnit
+    ? t("cost.gap.perUnit", { count: unpriced })
     : t("cost.gap.partial", { count: unpriced });
 }
 
@@ -150,14 +173,33 @@ export function CostGapNote({
   priced,
   unpriced,
   id,
-}: CostGapProps & { id?: string }) {
+  perUnit = false,
+  names,
+}: CostGapProps & {
+  id?: string;
+  /** The note explains a refused cost per unit beside a partial total. */
+  perUnit?: boolean;
+  /**
+   * The ingredients the figure leaves out, when the caller can name them.
+   * A count says how many are missing; the names say which line to price.
+   */
+  names?: string[];
+}) {
   const { t } = useTranslation("maker");
 
   if (unpriced === 0) return null;
 
+  const named = (names ?? []).filter(Boolean);
   return (
     <p id={id} className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
-      {gapSentence(t, { priced, unpriced })}
+      {perUnit && !isRefused({ priced, unpriced })
+        ? t("cost.gap.perUnitAndTotal", { count: unpriced })
+        : gapSentence(t, { priced, unpriced })}
+      {named.length > 0 && (
+        <span className="block">
+          {t("cost.missingPrices", { names: named.join(", ") })}
+        </span>
+      )}
     </p>
   );
 }

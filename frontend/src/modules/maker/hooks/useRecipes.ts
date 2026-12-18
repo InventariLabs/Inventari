@@ -154,7 +154,7 @@ export function useAddIngredientStock() {
     }) => recipeApi.addIngredientStock(data),
     (queryClient) => {
       invalidation.maker(queryClient);
-      queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+      invalidation.items(queryClient);
     },
   );
 }

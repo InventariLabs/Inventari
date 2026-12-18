@@ -47,6 +47,9 @@ async def compute_pricing_endpoint(
         data.template_id,
         data.produced_qty,
         data.target_margin_pct,
+        recipe_id=data.recipe_id,
+        from_ingredients=data.from_ingredients,
+        output_location_id=data.output_location_id,
     )
     return PricingResponse(
         template_id=data.template_id,

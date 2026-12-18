@@ -9,11 +9,12 @@ layer together, and the register's copy through the Warehouse module's public
 API. The register copy is absent, not refused, when Warehouse is off: the
 stock still moves and the correction says so.
 
-Every call leaves two kinds of trace. The item history carries the reason
-(``mcp_create`` / ``mcp_correction`` plus the caller's own words and the call
-id), and the organization journal gets one row naming the tool, the call and
-the parameters that are safe to keep. The API key itself is never written;
-the journal's actor is the key's prefix, set by the authentication path.
+The Core writes the one journal row each call makes. The reason
+(``mcp_create`` / ``mcp_correction``) travels with the caller's own words and
+the call id into that row, so the reader meets the source in their language
+and a call's ids stay beside the change they describe. The API key itself is
+never written; the journal's actor is the key's prefix, set by the
+authentication path.
 """
 
 from __future__ import annotations
@@ -26,19 +27,13 @@ from uuid import UUID, uuid4
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import Field
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import (
-    AuditAction,
-    AuditTargetType,
-    CountDifferenceDTO,
-    ItemCreateDTO,
-)
+from app.core.contracts import CountDifferenceDTO, ItemCreateDTO
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
 from .._db import request_session
-from .._identity import McpIdentity, current_identity, refusal
+from .._identity import current_identity, refusal
 from ..schemas import CorrectStockResult, ItemView
 
 _CREATE = ToolAnnotations(destructiveHint=False, idempotentHint=False)
@@ -57,43 +52,6 @@ def _refuse_a_negative_quantity(quantity: Decimal) -> None:
         raise refusal('QUANTITY_INVALID', 'quantity_not_negative')
 
 
-async def _journal_the_call_async(
-    db: AsyncSession,
-    identity: McpIdentity,
-    *,
-    tool: str,
-    call_id: UUID,
-    target_id: UUID,
-    action: AuditAction,
-    reason: str,
-    snapshot: dict[str, Any],
-    parameters: dict[str, Any],
-) -> None:
-    """One journal row per tool call, beside the change the Core already logs.
-
-    The Core's own posting writes the quantity change; this row says which
-    tool asked for it and under which call id, so an operator reading the
-    organization log can tell an agent's correction from one typed at the
-    screen. The key travels as the journal's actor (``meta_data['actor']``),
-    set where the request authenticated, never as a parameter here.
-    """
-    await core_api.audit_log.log_action_async(
-        db,
-        organization_id=identity.organization_id,
-        user_id=identity.user_id,
-        action=action,
-        target_type=AuditTargetType.ITEM,
-        target_id=target_id,
-        snapshot=snapshot,
-        reason=reason,
-        meta_data={
-            'tool': tool,
-            'mcp_request_id': str(call_id),
-            'parameters': parameters,
-        },
-    )
-
-
 def register_write_tools(server: MCPServer) -> None:
     @server.tool(
         name='create_item',
@@ -107,8 +65,13 @@ def register_write_tools(server: MCPServer) -> None:
             'Use correct_stock to change a quantity that already exists; use '
             'search_items first when the product may already be on a shelf. '
             'A location_id is required: call list_locations when you have no '
-            'shelf id yet. Example: create_item(name="Olive oil", quantity=6, '
-            'location_id="<a shelf id>").'
+            'shelf id yet. Name the unit the quantity is counted in with '
+            "unit, by its symbol in the workspace's unit catalogue (for "
+            'example g or kg); with no unit the record takes the matched '
+            "product card's unit, or pieces when it has none. A record that "
+            "joins a card kept in another unit keeps the card's unit, with "
+            'the quantity converted into it. Example: create_item(name="Olive '
+            'oil", quantity=6, location_id="<a shelf id>").'
         ),
         annotations=_CREATE,
     )
@@ -128,6 +91,17 @@ def register_write_tools(server: MCPServer) -> None:
         quantity: Annotated[
             Decimal, Field(description='How much arrives (0 or more).')
         ] = Decimal('1'),
+        unit: Annotated[
+            str | None,
+            Field(
+                description=(
+                    'The unit the quantity is counted in, by its symbol in the '
+                    "workspace's unit catalogue (for example g, kg, ml or "
+                    "pcs). Omit to use the matched product card's unit, or "
+                    'pieces when it has none.'
+                )
+            ),
+        ] = None,
         brand: Annotated[str | None, Field(description='The product brand.')] = None,
         barcode: Annotated[
             str | None, Field(description='The package barcode, when there is one.')
@@ -166,19 +140,42 @@ def register_write_tools(server: MCPServer) -> None:
             raise refusal('LOCATION_REQUIRED', 'location_required')
         _refuse_a_negative_quantity(quantity)
         call_id = uuid4()
-        data = ItemCreateDTO(
-            name=name,
-            quantity=quantity,
-            location_id=location_id,
-            brand=brand,
-            barcode=barcode,
-            serial_number=serial_number,
-            category_id=category_id,
-            template_id=template_id,
-            expiry_date=expiry_date,
-            metadata=metadata,
-        )
+        unit = (unit or '').strip() or None
         async with request_session() as db:
+            # Refused here by the name the other tools use: the create below
+            # answers an id nobody has with an error the transport cannot word.
+            shelf = await core_api.locations.get_async(
+                db, identity.organization_id, location_id
+            )
+            if shelf is None:
+                raise refusal(
+                    'LOCATION_NOT_FOUND',
+                    'location_not_found',
+                    location_id=str(location_id),
+                )
+            uom = None
+            if unit is not None:
+                # The catalogue the product screens offer, resolved by the
+                # symbol the agent typed; another organization's unit and a
+                # symbol nobody seeded both read as absent.
+                uom = await core_api.uoms.get_by_symbol_async(
+                    db, unit, identity.organization_id
+                )
+                if uom is None:
+                    raise refusal('UNIT_NOT_FOUND', 'unit_not_found', unit=unit)
+            data = ItemCreateDTO(
+                name=name,
+                quantity=quantity,
+                uom_id=uom.id if uom is not None else None,
+                location_id=location_id,
+                brand=brand,
+                barcode=barcode,
+                serial_number=serial_number,
+                category_id=category_id,
+                template_id=template_id,
+                expiry_date=expiry_date,
+                metadata=metadata,
+            )
             item = await core_api.items.create_async(
                 db,
                 identity.organization_id,
@@ -188,31 +185,12 @@ def register_write_tools(server: MCPServer) -> None:
                     'reason': 'mcp_create',
                     'mcp_request_id': str(call_id),
                 },
-            )
-            await _journal_the_call_async(
-                db,
-                identity,
-                tool='create_item',
-                call_id=call_id,
-                target_id=item.id,
-                action=AuditAction.CREATE,
-                reason='mcp_create',
-                snapshot={
-                    'name': item.name,
-                    'quantity': item.quantity,
-                    'location_id': str(item.location_id),
-                    'template_id': str(item.template_id)
-                    if item.template_id is not None
-                    else None,
-                },
-                parameters={
-                    'name': name,
-                    'quantity': str(quantity),
-                    'location_id': str(location_id),
-                    'template_id': str(template_id)
-                    if template_id is not None
-                    else None,
-                },
+                # A unit the agent named is its own choice, the same
+                # confirmation the import makes for a sheet column: a record
+                # that matches a card kept in another unit is restated in the
+                # card's unit instead of stopping at the unconfirmed-difference
+                # gate.
+                unit_confirmed_over_template=uom is not None,
             )
         return ItemView.from_dto(item)
 
@@ -352,26 +330,6 @@ def register_write_tools(server: MCPServer) -> None:
             if updated is None:
                 raise refusal('ITEM_NOT_FOUND', 'item_not_found', item_id=str(item_id))
 
-            await _journal_the_call_async(
-                db,
-                identity,
-                tool='correct_stock',
-                call_id=call_id,
-                target_id=item.id,
-                action=AuditAction.QUANTITY_CHANGE,
-                reason='mcp_correction',
-                snapshot={
-                    'name': item.name,
-                    'before': {'quantity': str(previous)},
-                    'after': {'quantity': str(quantity)},
-                    'reason_text': reason,
-                },
-                parameters={
-                    'item_id': str(item.id),
-                    'quantity': str(quantity),
-                    'reason': reason,
-                },
-            )
         return CorrectStockResult(
             item=ItemView.from_dto(updated),
             previous_quantity=previous,

@@ -53,6 +53,7 @@ export default function PrivacyPage() {
 function PrivacyNotice({ status }: { status: InitStatus }) {
   const { t } = useTranslation("auth");
   const isDemo = status.is_demo === true;
+  const contact = status.operator_contact ?? null;
 
   return (
     <div className="space-y-6">
@@ -63,10 +64,7 @@ function PrivacyNotice({ status }: { status: InitStatus }) {
         </Section>
       )}
       <Section title={t("privacy.operator.heading")}>
-        <Operator
-          name={status.operator_name ?? null}
-          contact={status.operator_contact ?? null}
-        />
+        <Operator name={status.operator_name ?? null} contact={contact} />
       </Section>
       <Section title={t("privacy.stored.heading")}>
         <p>{t("privacy.stored.account")}</p>
@@ -86,7 +84,11 @@ function PrivacyNotice({ status }: { status: InitStatus }) {
       </Section>
       <Section title={t("privacy.requests.heading")}>
         {isDemo && <p>{t("privacy.requests.demo")}</p>}
-        <p>{t("privacy.requests.how")}</p>
+        <p>
+          {t(
+            contact ? "privacy.requests.how" : "privacy.requests.howNoContact",
+          )}
+        </p>
         {!isDemo && <p>{t("privacy.requests.erasure")}</p>}
       </Section>
     </div>
@@ -104,7 +106,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * Who runs it, as configured — and, for whatever is not, a plain "not
- * published" and the setting its administrator fills in.
+ * published" that tells the visitor who to ask instead.
  */
 function Operator({
   name,
@@ -131,9 +133,6 @@ function Operator({
           t("privacy.operator.noContact")
         )}
       </p>
-      {(!name || !contact) && (
-        <p className="text-xs">{t("privacy.operator.setupHint")}</p>
-      )}
     </>
   );
 }

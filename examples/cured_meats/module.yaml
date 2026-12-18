@@ -1,0 +1,17 @@
+name: cured_meats
+version: "0.1.0"
+inventari_min_version: "0.14.0"
+author: "Inventari maintainers"
+description: "Curing salt per kilogram of meat within the nitrite limit, a log on the batch and the label statement a cured meat carries. The worked example of building a trade add-on on production."
+license: "AGPL-3.0"
+homepage: "https://github.com/InventariLabs/Inventari/tree/main/examples/cured_meats"
+
+# The production module this one builds on. The installer refuses the package
+# when it is missing; the manifest says the same, and that is what opens
+# app.modules.maker.maker_api to this module's code.
+requires:
+  - maker
+
+components:
+  backend: true
+  frontend: true

@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
+import { measureScreen } from "./helpers/form-rows";
 import { startSeed } from "./helpers/receive-seed";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
@@ -152,6 +153,9 @@ async function scan(
       });
     }
   }
+  // The same screens are where the form rows are measured; the dark theme
+  // moves nothing.
+  if (!screen.endsWith("-dark")) await measureScreen(page, screen);
   if (WRITE_BASELINE) {
     writeScreen(screen, found);
     return;
@@ -422,10 +426,55 @@ test.describe("Accessibility — axe scan of the first screens", () => {
       await scan(page, "dashboard");
     });
 
-    test("item list", async ({ page, authenticatedPage }) => {
-      await page.goto("/inventory/items");
-      await settle(page);
-      await scan(page, "item-list");
+    test("item list", async ({ page, authenticatedPage, request }) => {
+      // A row draws its label code chip only once a label is on the record,
+      // and the E2E seed labels none: without one the scan never measured
+      // the chip, and its text failed contrast unseen. The list opens newest
+      // first, so the record made here is on its first page.
+      const api = new ApiHelper(request);
+      const { access_token: token } = await api.login(
+        ADMIN_EMAIL,
+        ADMIN_PASSWORD,
+      );
+      const stamp = Date.now().toString(36);
+      const storage = await api.createStorage(token, {
+        name: `E2E-Axe-Labelled-${stamp}`,
+      });
+      const item = await api.createItem(token, {
+        name: `E2E-Axe-Labelled-${stamp}`,
+        quantity: 1,
+        unit: "pcs",
+        location_id: storage.id,
+      });
+      const [label] = await api.generateLabels(token, 1, "STM");
+      try {
+        const assigned = await request.post(
+          `/api/v1/labels/pool/${label.short_code}/assign-item`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+            params: { item_id: item.id },
+          },
+        );
+        expect(assigned.ok(), await assigned.text()).toBe(true);
+
+        await page.goto("/inventory/items");
+        await settle(page);
+        await expect(
+          page.getByText(label.short_code).locator("visible=true").first(),
+        ).toBeVisible({ timeout: 15000 });
+        await scan(page, "item-list");
+
+        // The chip's colour steps resolve differently in the dark theme, and
+        // a `dark:` class paints only there, so the light scan says nothing
+        // about it. The app follows the system until a person picks a theme.
+        await page.emulateMedia({ colorScheme: "dark" });
+        await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+        await scan(page, "item-list-dark");
+      } finally {
+        await api.deleteItem(token, item.id).catch(() => {});
+        await api.deleteLabel(token, label.id).catch(() => {});
+        await api.deleteStorage(token, storage.id).catch(() => {});
+      }
     });
 
     test("item form", async ({ page, authenticatedPage }) => {

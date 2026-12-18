@@ -43,6 +43,19 @@ describe("money-unformatted", () => {
     expect(findings).toEqual([]);
   });
 
+  it("accepts a rate wrapped in unitPrice() or formatUnitPrice()", () => {
+    // A rate below a grosz is formatted on purpose with more places; it did
+    // reach a formatter that supplies the currency and the language.
+    const { findings } = moneyUnformatted.run(
+      file(`<div>
+  <span>{unitPrice(order.unit_cost)}</span>
+  <span>{formatUnitPrice(row.unit_cost, currency, locale)}</span>
+</div>`),
+    );
+
+    expect(findings).toEqual([]);
+  });
+
   it("does not report a label that merely shares the field's name", () => {
     const { findings } = moneyUnformatted.run(
       file(`<th>{labels.subtotal}</th>

@@ -49,6 +49,18 @@ interface UomSelectProps {
    * beside a form that then saved pieces read as a question still open.
    */
   unitWhenUnset?: string;
+  /**
+   * The quantity written beside a compact picker, so the unit it shows agrees
+   * with it: "2 łyżki", not "2 łyżka".
+   */
+  amount?: number | string;
+  /**
+   * Units offered beyond what `convertibleTo` keeps. A household measure is
+   * a different kind of unit than the ingredient's own, and the conversion
+   * table is what puts the two on one scale — so the line's picker offers
+   * it without widening the narrowing rule to every unit of its category.
+   */
+  alsoOffer?: string[];
 }
 
 /** What the compact trigger names: the unit picked, else the one a save lands on. */
@@ -75,6 +87,10 @@ const RARE_ORDER = [
   "pt",
   "qt",
   "gal",
+  "pinch",
+  "clove",
+  "cube",
+  "sheet",
   "m",
   "cm",
 ];
@@ -94,7 +110,7 @@ const UomChip: React.FC<{
     onClick={onClick}
     className={cn(
       "relative flex-col gap-0.5 select-none rounded-xl border active:scale-95",
-      "py-2.5 px-1 w-full h-[3.25rem]",
+      "py-2 px-0.5 w-full min-h-[3.25rem]",
       selected
         ? "border-primary-500 bg-primary-50 text-primary-700 shadow-sm shadow-primary-100"
         : "border-border bg-surface-card text-on-secondary hover:border-border hover:bg-surface",
@@ -106,7 +122,8 @@ const UomChip: React.FC<{
       </span>
     )}
     <span className="text-sm font-semibold leading-none">{tSymbol}</span>
-    <span className="text-[10px] leading-tight text-on-secondary truncate w-full text-center px-0.5">
+    {/* Wrapped, never truncated: "Kilogr…" and "Opako…" named no unit. */}
+    <span className="text-[10px] leading-tight text-on-secondary w-full text-center break-words">
       {tName}
     </span>
   </Button>
@@ -132,6 +149,26 @@ function convertibleCategories(
     .filter((u) => ids.includes(u.id))
     .map((u) => u.category_id);
   return kept?.length ? new Set(kept) : null;
+}
+
+/** Whether a unit survives the narrowing rule, or is named to be offered anyway. */
+function isOffered(
+  uom: Uom,
+  restricted: Set<string> | null,
+  alsoOffer: string[] | undefined,
+): boolean {
+  return (
+    restricted === null ||
+    restricted.has(uom.category_id) ||
+    Boolean(alsoOffer?.includes(uom.id))
+  );
+}
+
+/** The number a unit agrees with. An empty field is no amount. */
+function countOf(amount: number | string | undefined): number | undefined {
+  if (amount === undefined || amount === "") return undefined;
+  const count = Number(amount);
+  return Number.isFinite(count) ? count : undefined;
 }
 
 function loadRecentIds(): string[] {
@@ -192,6 +229,8 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   convertibleTo,
   convertibleHint,
   unitWhenUnset,
+  amount,
+  alsoOffer,
 }) => {
   const { t } = useTranslation(["items", "common"]);
   const uomsQuery = useUoms();
@@ -236,18 +275,24 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         (uomGroup) => !categoryFilter || categoryFilter.includes(uomGroup.name),
       )
       .flatMap(uomsOf)
-      .filter((u) => restricted === null || restricted.has(u.category_id)) ??
-    [];
+      .filter((u) => isOffered(u, restricted, alsoOffer)) ?? [];
   const selectedUom = allUoms.find((u) => u.id === value);
   const shownSymbol = symbolToShow(selectedUom, unitWhenUnset);
 
-  // Build ordered arrays from COMMON_ORDER / RARE_ORDER
-  const commonUoms = COMMON_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
-  const rareUoms = RARE_ORDER.map((sym) =>
-    allUoms.find((u) => u.symbol === sym),
-  ).filter((u): u is Uom => Boolean(u));
+  // COMMON_ORDER and RARE_ORDER say where a unit stands, never whether it is
+  // offered: a unit the catalogue answers for this field and neither list
+  // names (the seeded can, bottle, box and bag, or one the organization
+  // added) joins the default grid after the named common ones. Reading the
+  // lists as the whole catalogue left those units unpickable.
+  const inOrder = (order: string[]) =>
+    order.flatMap((sym) => allUoms.filter((u) => u.symbol === sym));
+  const commonOrdered = inOrder(COMMON_ORDER);
+  const rareUoms = inOrder(RARE_ORDER);
+  const orderedIds = new Set([...commonOrdered, ...rareUoms].map((u) => u.id));
+  const commonUoms = [
+    ...commonOrdered,
+    ...allUoms.filter((u) => !orderedIds.has(u.id)),
+  ];
   const recentUoms = recentIds
     .map((id) => allUoms.find((u) => u.id === id))
     .filter((u): u is Uom => Boolean(u));
@@ -272,16 +317,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       disabled={disabled || isLoading}
       onClick={() => setIsOpen(true)}
       className={cn(
-        // One border weight for every control (UI_GUIDELINES §2.10): at 2px
-        // this trigger drew a visibly heavier box than the quantity and price
-        // fields on the same line. Emphasis is colour, not thickness.
+        // The box every field and select on the line draws: one border weight
+        // (UI_GUIDELINES §2.10), and no tint for holding a value, which a
+        // neighbouring select holding one does not wear.
         "w-full justify-between gap-1.5 px-3 py-0",
         "border rounded-lg outline-none",
-        error
-          ? "border-red-300"
-          : value
-            ? "border-primary-500 bg-primary-50"
-            : "border-border",
+        error ? "border-red-300" : "border-border",
         className,
       )}
     >
@@ -294,21 +335,18 @@ export const UomSelect: React.FC<UomSelectProps> = ({
       <span
         className={cn(
           "text-xs font-medium",
-          shownSymbol ? "text-primary-700" : "text-on-muted",
+          shownSymbol ? "text-on" : "text-on-muted",
         )}
       >
         {shownSymbol
-          ? unitLabel(t, shownSymbol)
+          ? unitLabel(t, shownSymbol, countOf(amount))
           : // A dash beside a sibling picker reading "pcs" says nothing
             // about whether the unit is unset or does not apply. A verb, and
             // one that is not also the name of a unit: every other value this
             // control ever shows is a unit symbol, so "Set" read as "a set".
             t("items:form.unitEmpty", { defaultValue: "Choose" })}
       </span>
-      <ChevronDown
-        size={14}
-        className={shownSymbol ? "text-primary-500" : "text-on-muted"}
-      />
+      <ChevronDown size={14} className="text-on-muted" />
     </Button>
   ) : (
     <Button
@@ -356,6 +394,15 @@ export const UomSelect: React.FC<UomSelectProps> = ({
   // ── Panel content (shared by modal sheet and inline popover) ───────────────
   const panelContent = (
     <>
+      {/* The narrowing rule lives in the panel, where the choices it explains
+          are. Under a closed picker it would repeat beneath every ingredient
+          row whether or not its units are being chosen. */}
+      {restricted !== null && convertibleHint && (
+        <p className="text-xs text-on-muted" data-testid="uom-convertible-hint">
+          {convertibleHint}
+        </p>
+      )}
+
       {/* Recently used */}
       {recentUoms.length > 0 && (
         <div>
@@ -414,7 +461,7 @@ export const UomSelect: React.FC<UomSelectProps> = ({
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content
             aria-label={t("items:itemUnit", { defaultValue: "Unit" })}
-            className="z-[var(--z-popover)] w-72 max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
+            className="z-[var(--z-popover)] w-[22rem] max-w-[calc(100vw-2rem)] bg-surface-card rounded-2xl border border-border shadow-xl animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-80 overflow-hidden"
             sideOffset={4}
           >
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border shrink-0">
@@ -438,16 +485,13 @@ export const UomSelect: React.FC<UomSelectProps> = ({
           </PopoverPrimitive.Content>
         </PopoverPrimitive.Portal>
         {loadError}
-        {restricted !== null && convertibleHint && (
-          <p
-            className="text-xs text-on-muted mt-1.5"
-            data-testid="uom-convertible-hint"
-          >
-            {convertibleHint}
-          </p>
-        )}
         {error && (
-          <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+          <p
+            data-field-note
+            className="text-xs text-red-600 mt-1.5 font-medium"
+          >
+            {error}
+          </p>
         )}
       </PopoverPrimitive.Root>
     );
@@ -457,16 +501,10 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     <div>
       {trigger}
       {loadError}
-      {restricted !== null && convertibleHint && (
-        <p
-          className="text-xs text-on-muted mt-1.5"
-          data-testid="uom-convertible-hint"
-        >
-          {convertibleHint}
-        </p>
-      )}
       {error && (
-        <p className="text-xs text-red-600 mt-1.5 font-medium">{error}</p>
+        <p data-field-note className="text-xs text-red-600 mt-1.5 font-medium">
+          {error}
+        </p>
       )}
 
       {isOpen && (

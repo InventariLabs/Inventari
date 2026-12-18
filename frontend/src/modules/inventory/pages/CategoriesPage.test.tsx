@@ -263,6 +263,24 @@ describe("CategoriesPage", () => {
       expect(screen.getByText("0")).toBeInTheDocument();
     });
 
+    it("keeps a space between the count and its noun", async () => {
+      // A flex container drops whitespace-only text nodes, so a number and a
+      // noun placed directly in the count link rendered as "7products". They
+      // belong in one inline box, where the space between them survives.
+      server.use(
+        http.get("/api/v1/categories", () =>
+          HttpResponse.json(
+            onePage([{ ...mockCategories[0], items_count: 7 }]),
+          ),
+        ),
+      );
+
+      renderPage(queryClient);
+
+      const link = await screen.findByRole("link", { name: /7 products/i });
+      expect(link.firstElementChild).toHaveTextContent("7 products");
+    });
+
     it("pages through a long list instead of running off the screen", async () => {
       const many = Array.from({ length: 76 }, (_, i) => ({
         ...mockCategories[0],
@@ -761,6 +779,8 @@ describe("CategoriesPage — Add Category opens empty", () => {
     const user = userEvent.setup();
     await user.type(await openForm(user), "Draft cat");
     await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // A typed name is not dropped without a question.
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
     await waitFor(() =>
       expect(screen.queryByText("Add New Category")).not.toBeInTheDocument(),
     );

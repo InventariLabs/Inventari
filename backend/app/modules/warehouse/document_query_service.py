@@ -14,16 +14,25 @@ from app.core.db_utils import escape_ilike, in_ids, paginate_async
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_day import zone_name
 from ._line_reversals import correctable_quantities_async
 from ._order_side import order_side_async
+from .document_profile_service import partner_tax_id_warns_async
 from .document_register_service import document_date_column
-from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
+from .models import (
+    Document,
+    DocumentLine,
+    DocumentLineStatus,
+    DocumentRelation,
+    DocumentStatus,
+)
 from .schemas import (
     DocumentListLineSchema,
     DocumentListRowSchema,
     DocumentModuleLineSchema,
     DocumentSchema,
     DocumentUnitProgressSchema,
+    LineRestatementSchema,
 )
 from .shipment_service import attach_shipments_async
 
@@ -32,7 +41,9 @@ from .shipment_service import attach_shipments_async
 LocationEpochs = list[tuple[datetime | None, datetime | None, list[UUID]]]
 
 
-def number_matches(term: str, document: Any = Document) -> ColumnElement[bool]:
+def number_matches(
+    term: str, document: type[Document] = Document
+) -> ColumnElement[bool]:
     """Match *term* inside a document number.
 
     Plain substring matching answered ``OUT/2026/001`` with
@@ -48,7 +59,7 @@ def number_matches(term: str, document: Any = Document) -> ColumnElement[bool]:
     """
     stripped = term.strip()
     escaped = re.escape(stripped)
-    number: ColumnElement[str] = document.number
+    number = document.number
     if stripped[:1].isalpha():
         return number.op('~*')(f'(^|[^A-Za-z_]){escaped}')
     return number.op('~*')(escaped)
@@ -100,9 +111,12 @@ _LIST_LINE_COLUMNS = (
     DocumentLine.document_id,
     DocumentLine.line_number,
     DocumentLine.name,
+    DocumentLine.item_id,
+    DocumentLine.product_template_id,
     DocumentLine.quantity,
     DocumentLine.expected_quantity,
     DocumentLine.done_quantity,
+    DocumentLine.discrepancy_code,
     DocumentLine.uom_id,
     DocumentLine.batch_number,
     DocumentLine.meta_data,
@@ -120,12 +134,17 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     # receipt closed short keeps it, at nought) did nothing: the lines that
     # moved lead and are counted apart, so the sentence names what happened.
     moved = [line for line in lines if line.done_quantity]
+    done = [line for line in lines if line.line_status == DocumentLineStatus.DONE.value]
     named = (
         [*moved, *(line for line in lines if not line.done_quantity)]
         if document.status == DocumentStatus.COMPLETED.value
         else lines
     )
     progress: dict[str | None, DocumentUnitProgressSchema] = {}
+    #: One identity per product, so a unit's count can say whether its summed
+    #: quantity is one product's own measure or an addition across several.
+    #: Two lines of one product (one per batch) share the identity.
+    products: dict[str | None, set[object]] = {}
     for line in lines:
         # The screen's own grouping: a blank symbol is no unit.
         unit = (line.uom.symbol or '').strip() or None if line.uom else None
@@ -135,6 +154,11 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
         )
         group.planned += line.expected_quantity
         group.done += line.done_quantity or Decimal(0)
+        products.setdefault(unit, set()).add(
+            line.product_template_id or line.item_id or line.name or line.id
+        )
+    for unit, group in progress.items():
+        group.product_count = len(products[unit])
     return DocumentListRowSchema.model_validate(
         {
             **{
@@ -150,6 +174,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
             ),
             'line_count': len(lines),
             'moved_line_count': len(moved),
+            'done_line_count': len(done),
             'unit_progress': list(progress.values()),
             'first_lines': [
                 DocumentListLineSchema.model_validate(line)
@@ -210,6 +235,7 @@ async def get_document(
     if doc is not None:
         await _attach_generated_backorder(db, doc)
         await _attach_return_of(db, doc)
+        await _attach_returns(db, doc)
         await _attach_reversed_by(db, doc)
         # The original's type comes from the relation loaded above; the
         # screen reads it to tell which way a correction's signed delta
@@ -220,6 +246,9 @@ async def get_document(
         await attach_shipments_async(db, org_id, [doc])
         await _attach_returnable(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
+        doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+            db, org_id, doc.partner_id
+        )
     return doc
 
 
@@ -228,7 +257,11 @@ async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -
 
     A receipt posted against an order keeps the order line on each of its
     lines (``source_po_line_id``); the order lists its receipts, and this is
-    the way back, for the page and the printout. Without the orders module
+    the way back, for the page and the printout. Each such line also carries
+    ``ordered_quantity`` — what its order line asked for, which the printout
+    states beside what this delivery brought. A receipt line's own expected
+    quantity states this delivery's plan, which the receive screen writes
+    from its count; it is not the order's quantity. Without the orders module
     the lines name no order the warehouse can read, and the list is empty.
     """
     po_line_ids = list(
@@ -240,9 +273,17 @@ async def _attach_source_orders(db: AsyncSession, org_id: UUID, doc: Document) -
         if orders is not None
         else []
     )
+    ordered = (
+        await orders.get_ordered_quantities_in_line_uom_async(db, org_id, po_line_ids)
+        if orders is not None
+        else {}
+    )
     doc.source_orders = [  # type: ignore[attr-defined]
         {'id': order_id, 'number': number} for order_id, number in named
     ]
+    for line in doc.lines:
+        if line.source_po_line_id is not None:
+            line.ordered_quantity = ordered.get(line.source_po_line_id)  # type: ignore[attr-defined]
 
 
 async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> None:
@@ -252,12 +293,30 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
     corrections, drafts included, have already taken some of it, and the
     service refuses anything past the remainder. The same rule the service
     applies, asked once for the whole document.
+
+    A receipt's ceiling is also what its record still holds less what the
+    restatements not yet applied claim, and a draft can be what holds a line:
+    both are named so the correction window can say why it offers less than
+    the line executed.
     """
     if doc.status != DocumentStatus.COMPLETED.value:
         return
     left = await correctable_quantities_async(db, org_id, doc, doc.lines)
     for line in doc.lines:
-        line.returnable_quantity = max(left[line.id], Decimal(0))  # type: ignore[attr-defined]
+        ceiling = left[line.id]
+        line.returnable_quantity = max(ceiling.quantity, Decimal(0))  # type: ignore[attr-defined]
+        line.returnable_on_shelf = ceiling.on_shelf  # type: ignore[attr-defined]
+        holder = ceiling.held_by
+        line.returnable_held_by = (  # type: ignore[attr-defined]
+            LineRestatementSchema(
+                id=holder.id,
+                number=holder.number,
+                type=holder.type,
+                status=holder.status,
+            )
+            if holder is not None
+            else None
+        )
 
 
 async def _attach_generated_backorder(db: AsyncSession, doc: Document) -> None:
@@ -306,6 +365,31 @@ async def _attach_return_of(db: AsyncSession, doc: Document) -> None:
     if row is not None:
         doc.return_of_id = row.id  # type: ignore[attr-defined]
         doc.return_of_number = row.number  # type: ignore[attr-defined]
+
+
+async def _attach_returns(db: AsyncSession, doc: Document) -> None:
+    """Populate the transient ``returns``: what was sent back from *doc*.
+
+    The other end of the ``returns`` relation ``_attach_return_of`` reads. A
+    cancelled return sent nothing back, so it is left out.
+    """
+    result = await db.execute(
+        select(Document.id, Document.number, Document.type)
+        .join(
+            DocumentRelation,
+            DocumentRelation.target_document_id == Document.id,
+        )
+        .where(
+            DocumentRelation.source_document_id == doc.id,
+            DocumentRelation.relation_type == 'returns',
+            Document.organization_id == doc.organization_id,
+            Document.status != DocumentStatus.CANCELLED.value,
+        )
+        .order_by(Document.created_at, Document.id)
+    )
+    doc.returns = [  # type: ignore[attr-defined]
+        {'id': row.id, 'number': row.number, 'type': row.type} for row in result
+    ]
 
 
 async def _attach_reversed_by(db: AsyncSession, doc: Document) -> None:
@@ -597,7 +681,8 @@ async def list_documents(
     # guard and the cost layers read. The list used ``created_at`` — the
     # moment somebody typed the document in — so one range asked of the list
     # and of the register named two different sets of documents.
-    document_date = document_date_column()
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    document_date = document_date_column(zone_name(tz))
     if date_from:
         conditions.append(document_date >= date_from)
     if date_to:

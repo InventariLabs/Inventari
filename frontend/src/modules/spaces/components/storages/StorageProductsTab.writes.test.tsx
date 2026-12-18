@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 
 import { server } from "@/test/mocks/server";
+import { withLanguage } from "@/test/mocks/i18n";
 import { onePage } from "@/test/mocks/page";
 import type { StorageLocation, StorageLocationSummary } from "@/types";
 
@@ -158,6 +159,30 @@ describe("StorageProductsTab — taking stock off the shelf", () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Nothing left to take"),
     );
+  });
+
+  // With nothing readable from the server the toast has its own words, and
+  // they stayed English on a Polish screen.
+  it("says in the reader's language that the removal failed", async () => {
+    server.use(
+      http.patch("/api/v1/items/item-1/consume", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    const user = userEvent.setup();
+    await withLanguage("pl", async () => {
+      renderTab();
+
+      await screen.findAllByText("Apple Juice");
+      await user.click(
+        within(rowOf("Apple Juice")).getByRole("button", { name: "Zdejmij" }),
+      );
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "Nie udało się zdjąć jednostki",
+        ),
+      );
+    });
   });
 
   it("deletes a product only after the confirmation", async () => {

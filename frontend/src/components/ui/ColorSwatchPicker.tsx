@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { FALLBACK_COLORS, type CategoryColorKey } from "./CategoryAvatar";
+import { FALLBACK_COLORS } from "./CategoryAvatar";
 
 export interface ColorSwatchPickerProps {
   /** Currently selected palette key, or null for "auto" (hash fallback). */
@@ -32,14 +32,20 @@ const SWATCH_STYLES: Record<string, { bg: string; active: string }> = {
   indigo: { bg: "bg-indigo-400", active: "ring-indigo-600" },
 };
 
+/** The hues offered. `teal` is left out: `accent` paints the same dot or one
+ *  the eye cannot tell from it, and a row of choices holds no two alike. */
+const OFFERED_KEYS: readonly string[] = FALLBACK_COLORS.filter(
+  (key) => key !== "teal",
+);
+
 /** Every palette key this picker can render — the set the catalogues must name. */
 export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
 
 /**
- * Inline row of color swatches for category forms. Offers the curated
- * ``FALLBACK_COLORS`` set (kept in sync with CategoryAvatar). A stored
- * legacy key (purple/pink/indigo) still renders its swatch appended at
- * the end so the current selection is never invisible.
+ * Inline row of color swatches for category forms. Offers
+ * ``FALLBACK_COLORS`` without ``teal``. A stored key that is not offered
+ * (teal, purple, pink, indigo) still renders its swatch appended at the end
+ * so the current selection is never invisible.
  *
  * The "Auto" option clears the ``color`` field so the renderer falls
  * back to a hash of the category name (consistent color per name).
@@ -55,9 +61,8 @@ export const PALETTE_KEYS: string[] = Object.keys(SWATCH_STYLES);
  * catalogues do not name.
  *
  * Below `md` each swatch keeps a 44px touch target with the dot itself
- * still 24px inside it (UI_GUIDELINES §2.10): the row offers eight
- * adjacent colours, and at 24px the gap between neighbours was smaller
- * than a thumb.
+ * still 24px inside it (UI_GUIDELINES §2.10): the swatches are adjacent,
+ * and at 24px the gap between neighbours was smaller than a thumb.
  */
 export function ColorSwatchPicker({
   value,
@@ -66,13 +71,11 @@ export function ColorSwatchPicker({
   showAuto = true,
 }: ColorSwatchPickerProps) {
   const { t } = useTranslation("categories");
-  const isCuratedKey = (k: string | null): k is CategoryColorKey =>
-    !!k && (FALLBACK_COLORS as readonly string[]).includes(k);
   const isKnownKey = (k: string | null): k is string =>
     !!k && k in SWATCH_STYLES;
 
-  const swatchKeys: string[] = [...FALLBACK_COLORS];
-  if (value && isKnownKey(value) && !isCuratedKey(value)) {
+  const swatchKeys: string[] = [...OFFERED_KEYS];
+  if (value && isKnownKey(value) && !OFFERED_KEYS.includes(value)) {
     swatchKeys.push(value);
   }
 

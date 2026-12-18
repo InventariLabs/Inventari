@@ -8,6 +8,12 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useAuthStore } from "@/store/authStore";
 import type { User } from "@/types";
 import { DocumentImportModal, guessMapping } from "./DocumentImportModal";
+import de from "@/modules/warehouse/i18n/de.json";
+import en from "@/modules/warehouse/i18n/en.json";
+import es from "@/modules/warehouse/i18n/es.json";
+import fr from "@/modules/warehouse/i18n/fr.json";
+import pl from "@/modules/warehouse/i18n/pl.json";
+import pt from "@/modules/warehouse/i18n/pt.json";
 
 const post = vi.fn();
 vi.mock("@/lib/api/client", () => ({
@@ -173,6 +179,31 @@ describe("DocumentImportModal", () => {
       name: "",
       sku: "code",
     });
+  });
+
+  it("names the product each matched row became", async () => {
+    renderModal();
+    await reachMapping();
+
+    post.mockResolvedValueOnce({
+      data: {
+        imported: 1,
+        matched: 1,
+        unmatched: 0,
+        stubs_created: 0,
+        failed: 0,
+        errors: [],
+        no_stock: [],
+        lines: [
+          { id: "l1", name: "Mąka", product_name: "Mąka pszenna typ 500" },
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Import/i }));
+
+    expect(
+      await screen.findByText("Mąka → Mąka pszenna typ 500"),
+    ).toBeInTheDocument();
   });
 
   it("says what was matched and what was not when rows are left behind", async () => {
@@ -442,6 +473,43 @@ describe("DocumentImportModal", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps the pasted sheet in the box when its analysis fails", async () => {
+    // A refused sheet is still the reader's to correct: the text and the Parse
+    // button stay as they were left, so nothing has to be copied again.
+    renderModal();
+    fireEvent.mouseDown(
+      screen.getByRole("tab", { name: /paste from clipboard/i }),
+    );
+    const text = "nazwa\tilosc\nMąka\t2";
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+      { target: { value: text } },
+    );
+
+    post.mockRejectedValueOnce(new Error("nope"));
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Failed to parse pasted text"),
+    );
+    expect(
+      screen.getByRole("textbox", { name: /paste from clipboard/i }),
+    ).toHaveValue(text);
+    expect(screen.getByRole("button", { name: "Parse" })).toBeEnabled();
+
+    post.mockResolvedValueOnce({
+      data: {
+        headers: ["nazwa", "ilosc"],
+        preview_rows: [{ nazwa: "Mąka", ilosc: 2 }],
+        total_rows: 1,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Parse" }));
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
+    expect(post.mock.calls[1][0]).toBe("/warehouse/import/parse-paste");
+    expect(post.mock.calls[1][1]).toEqual({ text });
+  });
+
   it("hides the stub offer from an account without items:write", async () => {
     // Founding templates is items:write work; the modal does not offer a
     // checkbox the backend would refuse.
@@ -512,6 +580,25 @@ describe("guessMapping", () => {
     expect(mapping.name).toBe("Nazwa");
     expect(mapping.quantity).toBe("Ilość");
     expect(mapping.expiry_date).toBe("Data ważności");
+  });
+
+  it("reads the expiry date under the name the screens give it", () => {
+    expect(guessMapping(["Nazwa", "Ilość", "Ważne do"]).expiry_date).toBe(
+      "Ważne do",
+    );
+  });
+
+  it.each([
+    ["en", en],
+    ["pl", pl],
+    ["de", de],
+    ["fr", fr],
+    ["es", es],
+    ["pt", pt],
+  ])("reads the columns of its own paste example (%s)", (_language, bundle) => {
+    const headers = bundle.import.pastePlaceholder.split("\n")[0]!.split("\t");
+    const mapping = guessMapping(headers);
+    expect([mapping.name, mapping.quantity, mapping.barcode]).toEqual(headers);
   });
 
   it("leaves a header it does not know unmapped", () => {

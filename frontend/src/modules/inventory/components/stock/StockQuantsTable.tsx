@@ -8,6 +8,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
+import { Table, Th } from "@/module-sdk";
 import { formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { StockQuantRow } from "@/lib/api/stockQuants";
@@ -43,27 +44,24 @@ export function StockQuantsTable({
   return (
     <div className="bg-surface-card rounded-xl sm:rounded-2xl shadow-sm border border-border overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <Table
+          caption={t("inventory:stock.title")}
+          className="text-left border-collapse"
+        >
           <thead>
-            <tr className="bg-surface-raised border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
-              <th scope="col" className="px-4 py-3" aria-sort="ascending">
-                {t("inventory:stock.columns.location")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:stock.columns.product")}
-              </th>
-              <th scope="col" className="px-4 py-3">
-                {t("inventory:stock.columns.batch")}
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
+            <tr>
+              <Th sort="asc">{t("inventory:stock.columns.location")}</Th>
+              <Th>{t("inventory:stock.columns.product")}</Th>
+              <Th>{t("inventory:stock.columns.batch")}</Th>
+              <Th className="text-right">
                 {t("inventory:stock.columns.quantity")}
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
+              </Th>
+              <Th className="text-right">
                 {t("inventory:stock.columns.reserved")}
-              </th>
-              <th scope="col" className="px-4 py-3 text-right">
+              </Th>
+              <Th className="text-right">
                 {t("inventory:stock.columns.available")}
-              </th>
+              </Th>
             </tr>
           </thead>
           <tbody>
@@ -129,7 +127,7 @@ export function StockQuantsTable({
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       </div>
     </div>
   );

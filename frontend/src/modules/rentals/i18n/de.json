@@ -9,7 +9,8 @@
     "today": "Heute",
     "calendar": "Kalender",
     "bookings": "Buchungen",
-    "blocks": "Servicesperren"
+    "blocks": "Servicesperren",
+    "kits": "Sets"
   },
   "status": {
     "reserved": "Reserviert",
@@ -17,8 +18,13 @@
     "returned": "Zurückgenommen",
     "cancelled": "Storniert",
     "late": "Überfällig",
-    "lateDays_one": "{{count}} Tag überfällig",
-    "lateDays_other": "{{count}} Tage überfällig"
+    "lateMinutes_one": "{{count}} Minute",
+    "lateMinutes_other": "{{count}} Minuten",
+    "lateHours_one": "{{count}} Stunde",
+    "lateHours_other": "{{count}} Stunden",
+    "lateDays_one": "{{count}} Tag",
+    "lateDays_other": "{{count}} Tage",
+    "lateFor": "{{duration}} überfällig"
   },
   "today": {
     "newBooking": "Neue Buchung",
@@ -27,29 +33,42 @@
     "lateCount": "Überfällig",
     "lateTitle": "Überfällig",
     "noLate": "Nichts ist überfällig.",
+    "noLateHint": "Hier erscheint eine Ausleihe, die nicht rechtzeitig zurückkam.",
     "extend": "Verlängern",
     "takeBack": "Zurücknehmen",
     "pickupsTitle": "Heute auszugeben",
     "noPickups": "Heute keine Ausgaben.",
+    "noPickupsHint": "Hier erscheinen Buchungen, die heute beginnen.",
     "handOut": "Ausgeben",
     "returnsTitle": "Heute zurückzunehmen",
     "noReturns": "Heute keine Rückgaben.",
+    "noReturnsHint": "Hier erscheinen Ausleihen, die heute zurückkommen sollen.",
     "inServiceTitle": "Im Service",
     "noService": "Nichts ist im Service.",
+    "noServiceHint": "Hier steht ein Gerät im Service, bis es zurück ist.",
     "until": "bis {{date}}",
     "untilShort": "bis {{date}}",
     "wasDue": "war fällig am {{date}}",
-    "serviceNote": "Ein Gerät im Service kann für die Dauer seiner Sperre nicht gebucht werden.",
+    "serviceNote": "Ein Gerät im Service kann nicht gebucht werden, bis es zurück ist.",
     "guide": "So funktioniert es",
     "extendNamed": "Leihe von {{name}} verlängern",
     "takeBackNamed": "{{name}} zurücknehmen",
-    "handOutNamed": "{{name}} ausgeben"
+    "handOutNamed": "{{name}} ausgeben",
+    "expiredTitle": "Buchungen mit abgelaufenem Zeitraum",
+    "expiredHint": "Sie können nicht mehr ausgegeben werden. Verlängern Sie eine auf einen neuen Zeitraum, wenn das Equipment frei ist.",
+    "repairNoDate": "In Reparatur, kein Rückgabedatum"
   },
   "bookings": {
     "search": "Suche",
     "status": "Status",
     "all": "Alle",
-    "empty": "Keine Buchung passt."
+    "empty": "Keine Buchung passt.",
+    "emptyHint": "Ändern Sie die Suche oder den Status oder legen Sie eine neue Buchung an.",
+    "partnerFilter": "Buchungen dieses Partners",
+    "itemFilter": "Buchungen dieses Gegenstands",
+    "clearFilter": "Alle Buchungen anzeigen",
+    "nothingYet": "Noch keine Buchungen.",
+    "nothingYetHint": "Legen Sie zuerst Ihre Geräte an und drücken Sie dann „Neue Buchung“."
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -65,11 +84,13 @@
       "late": "Überfällig",
       "returned": "Zurückgenommen",
       "block": "Service (Sperre)",
+      "maintenance": "Wartung (ohne Datum)",
       "buffer": "Pufferzeit",
       "now": "Jetzt"
     },
     "equipment": "Geräte",
     "empty": "Kein Gerät passt zu diesen Filtern.",
+    "emptyHint": "Ändern Sie oben den Filter für Modell oder Kategorie.",
     "anyUnitNote": "Die Zeile „beliebiges Gerät“ ist eine Buchung auf ein Modell: das System hält genug Geräte frei, und der Scan bei der Ausgabe wählt das konkrete Gerät.",
     "noModel": "Ohne Modell",
     "units_one": "{{count}} Gerät",
@@ -78,7 +99,9 @@
     "inService_other": "{{count}} im Service",
     "anyUnit": "beliebiges Gerät",
     "anyUnitLabel_one": "{{name}} · {{quantity}} Gerät",
-    "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte"
+    "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte",
+    "nothingYet": "Noch keine Geräte.",
+    "nothingYetHint": "Fügen Sie das erste Gerät hinzu, dann erscheint es hier."
   },
   "form": {
     "newTitle": "Neue Buchung",
@@ -90,6 +113,10 @@
     },
     "partner": "Partner",
     "choosePartner": "Partner wählen",
+    "createNewPartner": "Neuen Partner erstellen",
+    "searchPartner": "Partner suchen",
+    "noPartnersFound": "Keine Partner gefunden",
+    "cannotCreatePartner": "Ihr Konto kann keine Partner anlegen. Bitten Sie eine Administratorin oder einen Administrator, diesen Partner anzulegen.",
     "member": "Mitglied",
     "chooseMember": "Mitglied wählen",
     "name": "Name",
@@ -100,6 +127,10 @@
     "windowOrder": "Die Rückgabe liegt nach der Abholung",
     "bufferHint": "Zwischen zwei Buchungen desselben Modells lässt das System die Pufferstunden, die für Modell oder Kategorie gelten.",
     "what": "Was",
+    "noEquipment": "Noch kein Gerät zum Buchen",
+    "noEquipmentHint": "Fügen Sie zuerst Geräte hinzu; sie erscheinen dann hier mit ihren Einheiten.",
+    "addEquipment": "Gerät hinzufügen",
+    "needEquipment": "Fügen Sie zuerst Geräte hinzu; es gibt noch nichts zu buchen.",
     "modelLine": "Modell",
     "assetLine": "Gerät",
     "model": "Modell",
@@ -115,11 +146,13 @@
     "removeLine": "Position entfernen",
     "doesNotFit": "In diesem Zeitraum sind nur {{available}} von {{requested}} frei",
     "blocked": "Im Service bis {{date}} · {{reason}}",
+    "inMaintenance": "In Reparatur, kein Rückgabedatum",
+    "heldOpen": "{{name}}, ab {{from}} bis zur Rückgabe",
     "busy": "{{name}}, {{from}} – {{to}}",
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
     "reduceTo_other": "Auf {{count}} Geräte reduzieren",
     "moveTo": "Auf {{from}} – {{to}} verschieben, wenn genug frei sind",
-    "addLine": "Gerät hinzufügen (Modell oder konkretes Gerät)",
+    "addLine": "Ausrüstung hinzufügen (ein Modell, ein bestimmtes Stück oder ein Set)",
     "note": "Notiz (optional)",
     "notePlaceholder": "z. B. Herr Nowak holt es ab",
     "needBorrower": "Wählen Sie, wer nimmt",
@@ -132,7 +165,14 @@
     "timeOf": "{{label}}: Uhrzeit",
     "heldBy_one": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Gerät)",
     "heldBy_other": "Von einer Modellbuchung gehalten: {{name}} ({{count}} Geräte)",
-    "modelWithCount": "{{model}} × {{quantity}}"
+    "kitLine": "Set",
+    "chooseKit": "Set auswählen",
+    "kitHint": "Ein Set ist eine Position; ein Scan bei der Ausgabe nimmt das ganze Set mit.",
+    "duplicateUnit": "Dieser Gegenstand steht bereits auf einer anderen Position. Entfernen Sie eine der beiden.",
+    "bookAgainHint": "Aus der Buchung von {{name}} kopiert. Wählen Sie neue Daten und prüfen Sie die Positionen vor dem Speichern.",
+    "openRepair": "Reparatur öffnen",
+    "openRepairNamed": "Reparatur öffnen: {{name}}",
+    "needLine": "Wählen Sie, was verliehen wird"
   },
   "detail": {
     "title": "Buchung",
@@ -144,16 +184,19 @@
     "extendBlocked": "Eine andere Buchung oder Sperre hält ein Gerät in der zusätzlichen Zeit. Wählen Sie eine frühere Rückgabe.",
     "extendSave": "Neue Rückgabe speichern",
     "returnTitle": "Rückgabe",
+    "guardName": "Das Rückgabeformular",
     "blockConflict": "Diese Sperre nimmt ein Gerät der Buchung {{name}} ({{from}} – {{to}})",
     "moveBooking": "{{name}} auf ein anderes Gerät desselben Modells umbuchen",
     "moveTo": "Umbuchen auf",
     "noFreeUnit": "Kein Gerät desselben Modells ist für diese Buchung frei.",
     "endBlockBefore": "Sperre vor dieser Buchung beenden ({{date}})",
+    "repairConflict": "Ein beschädigt zurückgegebenes Gerät bleibt ohne Rückgabedatum in Reparatur, und die Buchung {{name}} braucht es ({{from}} – {{to}})",
+    "returnAnyway": "Trotzdem zurücknehmen: Buchungen, die auf diesem Gerät bleiben, können erst ausgegeben werden, wenn seine Reparatur abgeschlossen ist",
     "confirmReturn": "Rückgabe bestätigen",
     "condition": {
-      "good": "Funktionsfähig",
-      "damaged": "Beschädigt, funktioniert",
-      "needs_repair": "Zum Service"
+      "good": "Funktionsfähig — zurück in den Verleih",
+      "damaged": "Beschädigt — in Reparatur, ohne Datum",
+      "needs_repair": "Zum Service — bis zum angegebenen Datum"
     },
     "whatHappened": "Was ist passiert",
     "unavailableUntil": "Nicht verfügbar bis",
@@ -167,15 +210,33 @@
     "reserved": "Gebucht",
     "handedOut": "Ausgegeben",
     "returned": "Zurückgenommen",
+    "returnedPartly": "Teilweise zurückgenommen",
+    "extended": "Verlängert bis {{date}}",
+    "previousEnd": "Vorher bis {{date}}",
     "notHandedOut": "Noch nichts ausgegeben.",
-    "notFound": "Buchung nicht gefunden"
+    "notFound": "Buchung nicht gefunden",
+    "printPickList": "Packliste drucken",
+    "printHandover": "Übergabeprotokoll drucken",
+    "printFailed": "Das Dokument konnte nicht erstellt werden. Bitte erneut versuchen.",
+    "bookAgain": "Erneut buchen",
+    "alreadyReturned": "Bereits zurückgegeben",
+    "selectAll": "Alle auswählen",
+    "returnSelected_one": "{{count}} Stück zurückgeben",
+    "returnSelected_other": "{{count}} Stück zurückgeben",
+    "staysOut": "Bleibt draußen — wird jetzt nicht zurückgegeben",
+    "partlyReturned": "Bisher zurückgegeben",
+    "returnedOf": "{{returned}} von {{total}} Stück",
+    "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern oder stornieren Sie sie.",
+    "keepBooking": "Buchung behalten"
   },
   "pickup": {
     "title": "Ausgabe",
-    "back": "Zurück zur Buchung",
+    "guardName": "Das Ausgabeformular",
+    "returnBy": "{{name}} · Rückgabe bis {{date}}",
     "toHandOut_one": "Auszugeben · {{picked}} von {{total}}",
     "toHandOut_other": "Auszugeben · {{picked}} von {{total}}",
     "specificUnit": "konkretes Gerät · wartet auf Scan",
+    "specificUnitReady": "konkretes Gerät · bereit",
     "anyUnitLine": "beliebiges Gerät",
     "choose": "{{name}} wählen",
     "chooseUnit": "Gerät wählen",
@@ -193,11 +254,16 @@
     "notOnThisBooking": "{{name}} gehört nicht zu dieser Buchung.",
     "busyUnit": "{{name}} ist nicht bis zum Ende dieser Buchung frei: {{reason}}.",
     "assetTaken": "{{name}} ist belegt: {{reason}}. Wählen Sie ein anderes Gerät.",
-    "anyUnit": "beliebiges Gerät"
+    "anyUnit": "beliebiges Gerät",
+    "kitScanHint": "Der Scan des Set-Codes nimmt alle Bestandteile auf einmal mit.",
+    "kitScanned": "Set {{name}} ist zur Ausgabe bereit.",
+    "kitUnitsMissing": "Zu wenige freie Stücke, um das Set {{name}} auszugeben.",
+    "kitPart": "Set {{name}}"
   },
   "blocks": {
     "title": "Servicesperren",
     "empty": "Noch keine Sperren.",
+    "emptyHint": "Eine Sperre nimmt ein Gerät für eine Zeit aus den Buchungen, etwa für eine Reparatur.",
     "newBlock": "Neue Sperre",
     "asset": "Gerät",
     "from": "Von",
@@ -209,7 +275,9 @@
       "service": "Service"
     },
     "bookingInTheWay": "Eine Buchung hält dieses Gerät in dieser Zeit:",
-    "deleteNamed": "Sperre für {{name}} löschen"
+    "deleteNamed": "Sperre für {{name}} löschen",
+    "delete": "Sperre löschen",
+    "deleteConfirmMessage": "{{name}} kann in dieser Zeit wieder gebucht werden."
   },
   "buffers": {
     "title": "Pufferzeit",
@@ -223,16 +291,18 @@
     "before": "Stunden vorher",
     "after": "Stunden nachher",
     "save": "Regel speichern",
-    "deleteNamed": "Regel für {{name}} löschen"
+    "deleteNamed": "Regel für {{name}} löschen",
+    "delete": "Regel löschen",
+    "deleteConfirmMessage": "Buchungen von {{name}} können dann ohne diesen Abstand aufeinander folgen.",
+    "chooseCategory": "Kategorie wählen"
   },
   "guide": {
-    "title": "Anleitung",
     "heading": "Geräte verleihen",
-    "intro": "Eine Buchung verspricht Geräte für einen Zeitraum; Ausgabe und Rückgabe sind die zwei Scans darum.",
+    "intro": "Gerät buchen, ausgeben und zurücknehmen.",
     "steps": {
       "book": {
         "title": "Buchen",
-        "body": "Neue Buchung: wer nimmt, Abholung und Rückgabe, dann ein Modell mit Anzahl oder ein konkretes Gerät. Das Blatt lehnt eine Position ab, die nicht passt, und bietet weniger Geräte oder den nächsten freien Zeitraum."
+        "body": "Drücken Sie „Neue Buchung“. Wählen Sie, wer, wann und was: ein Modell mit Anzahl oder ein bestimmtes Gerät. Ist es nicht frei, nehmen Sie weniger oder eine andere Zeit."
       },
       "handOut": {
         "title": "Ausgeben",
@@ -240,31 +310,86 @@
       },
       "takeBack": {
         "title": "Zurücknehmen",
-        "body": "Den Zustand jedes Geräts erfassen. „Zum Service“ fragt, was passiert ist und bis wann, und sperrt das Gerät für diese Zeit; würde eine spätere Buchung ihr Gerät verlieren, bietet der Bildschirm das Umbuchen oder ein früheres Sperrende an."
+        "body": "Erfassen Sie den Zustand jedes Geräts. „Beschädigt“ schickt es bis zum Abschluss in die Reparatur, „Zum Service“ bis zum angegebenen Datum. Verliert eine spätere Buchung dadurch ihr Gerät, können Sie sie verschieben oder eine Sperre vorher beenden."
       },
       "late": {
         "title": "Überfälliges im Blick",
-        "body": "Heute zeigt die Ausgaben und Rückgaben des Tages und jede Buchung über der Frist. Überfällig wird aus dem Zeitraum gelesen; es gibt keinen Status, der auseinanderlaufen kann."
+        "body": "„Heute“ zeigt, was auszugeben ist, was zurückkommt und was überfällig ist. Überfälliges nehmen Sie zurück oder verlängern es."
+      },
+      "kits": {
+        "title": "Sets",
+        "body": "Ein Set ist alles, was Sie zusammen verleihen, etwa ein Zelt mit Kocher. Wählen Sie es beim Buchen und scannen Sie bei der Ausgabe seinen Code."
+      },
+      "borrower": {
+        "title": "Ausleihende ohne Konto",
+        "body": "Eine Buchung kann auf einen Partner, ein Mitglied oder eine andere Person lauten. Ein Name mit E-Mail-Adresse wird als Partner gespeichert, wenn Sie Partner anlegen dürfen, und sammelt dessen Historie."
       }
     },
     "rulesTitle": "Regeln des Moduls",
     "rules": {
-      "buffer": "Pufferstunden um eine Buchung gehören zum Modell oder seiner Kategorie; darin ist das Gerät nicht buchbar.",
-      "block": "Eine manuelle oder Service-Sperre darf keine bestehende Buchung treffen, und in eine Sperre darf nicht gebucht werden.",
-      "overdue": "Überfällig wird aus Zeitraum und Status gelesen, nie gespeichert; Verlängern verschiebt auch die erwartete Rückgabe der Ausgabe.",
-      "noPartial": "Keine teilweise Ausgabe oder Rückgabe: jede Position wird gescannt oder gewählt, jedes Gerät kommt zurück."
+      "buffer": "Pufferstunden, je Modell oder Kategorie, halten ein Gerät rund um eine Buchung frei.",
+      "block": "Sperre und Buchung dürfen sich nicht überschneiden.",
+      "overdue": "Verlängern verschiebt auch den Rückgabetermin des Geräts.",
+      "partial": "Eine Buchung kann in Teilen zurückkommen: Was zurück ist, ist sofort frei.",
+      "kits": "Ein Set ist nicht buchbar, solange eines seiner Teile belegt ist. Die Teile können gemeinsam oder einzeln zurückkommen.",
+      "reminders": "Wer ausleiht, erhält vor dem Rückgabetermin eine E-Mail, bei Verspätung täglich.",
+      "bookAgain": "„Erneut buchen“ kopiert eine abgeschlossene Buchung in einen neuen Entwurf. Gespeichert wird erst mit „Buchen“."
     },
     "back": "Zurück zu Heute"
   },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Versuchen Sie es erneut.",
     "loadChoices": "Einige Auswahlmöglichkeiten konnten nicht geladen werden. Versuchen Sie es erneut.",
-    "checkFailed": "Die Verfügbarkeitsprüfung ist fehlgeschlagen. Versuchen Sie es erneut."
+    "checkFailed": "Die Verfügbarkeitsprüfung ist fehlgeschlagen. Versuchen Sie es erneut.",
+    "noWrite": "Ihr Konto kann den Verleih ansehen, aber nicht ändern."
   },
   "permissions": {
     "read": "Verleih ansehen",
     "readDesc": "Kann das Verleihmodul öffnen und Buchungen sowie Sperren lesen",
     "write": "Verleih verwalten",
     "writeDesc": "Kann Geräte buchen, ausgeben, zurücknehmen, Buchungen verlängern und Geräte sperren"
+  },
+  "history": {
+    "title": "Ausleihen",
+    "partnerTitle": "Ausleihhistorie",
+    "assetTitle": "Buchungen dieses Gegenstands",
+    "emptyPartner": "Dieser Partner hat noch keine Ausleihen.",
+    "emptyAsset": "Dieser Gegenstand hat noch keine Buchungen.",
+    "viewAll": "Alle Buchungen anzeigen",
+    "inProgress": "Laufend",
+    "upcoming": "Kommend",
+    "past": "Vergangen"
+  },
+  "kits": {
+    "new": "Neues Set",
+    "edit": "Set bearbeiten",
+    "empty": "Noch keine Sets.",
+    "emptyHint": "Ein Set ist ein benannter Satz Equipment, der zusammen ausgegeben wird.",
+    "name": "Name",
+    "note": "Notiz (optional)",
+    "members": "Bestandteile",
+    "addMember": "Bestandteil hinzufügen",
+    "memberKind": {
+      "asset": "Gegenstand",
+      "model": "Modell"
+    },
+    "chooseAsset": "Gegenstand auswählen",
+    "chooseModel": "Modell auswählen",
+    "quantity": "Menge",
+    "save": "Set speichern",
+    "cancel": "Abbrechen",
+    "delete": "Set löschen",
+    "deleteConfirmTitle": "Set löschen",
+    "deleteConfirmMessage": "Bereits erstellte Buchungen behalten ihr Equipment; das Set wird für neue Buchungen nicht mehr angeboten.",
+    "code": "Code",
+    "codeHint": "Scannen Sie diesen Code bei der Ausgabe, um das ganze Set auf einmal mitzunehmen.",
+    "memberCount_one": "{{count}} Bestandteil",
+    "memberCount_other": "{{count}} Bestandteile",
+    "needName": "Geben Sie dem Set einen Namen",
+    "needMembers": "Ein Set braucht mindestens einen Bestandteil",
+    "saveFailed": "Das Set konnte nicht gespeichert werden",
+    "removeMember": "Bestandteil entfernen",
+    "editNamed": "Set {{name}} bearbeiten",
+    "deleteNamed": "Set {{name}} löschen"
   }
 }

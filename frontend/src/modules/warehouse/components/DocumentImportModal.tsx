@@ -101,6 +101,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "designation",
     "nombre",
     "producto",
+    "nome",
   ],
   quantity: [
     "quantity",
@@ -117,6 +118,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "quantité",
     "cantidad",
     "cantidad recibida",
+    "quantidade",
   ],
   barcode: [
     "barcode",
@@ -124,6 +126,7 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "kod kreskowy",
     "strichcode",
     "code barre",
+    "code-barres",
     "codigo de barras",
     "código de barras",
   ],
@@ -172,6 +175,8 @@ const HEADER_ALIASES: Record<keyof ColumnMapping, string[]> = {
     "best before",
     "data waznosci",
     "data ważności",
+    "wazne do",
+    "ważne do",
     "haltbarkeit",
     "peremption",
     "péremption",
@@ -323,7 +328,6 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
 
   const handleParsePaste = useCallback(
     async (text: string) => {
-      setPasteText(text);
       setFile(null);
       setIsAnalyzing(true);
       clearAnalysis();
@@ -333,9 +337,12 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
           { text },
           { readOnly: true },
         );
+        // The text becomes the source only once it has been read: setting it
+        // earlier swaps the tabs for the preview mid-request and unmounts the
+        // paste panel, taking a refused sheet with it.
+        setPasteText(text);
         showAnalysis(response.data);
       } catch (error) {
-        setPasteText("");
         toast.error(extractApiError(error, t("import.parseError")));
       } finally {
         setIsAnalyzing(false);

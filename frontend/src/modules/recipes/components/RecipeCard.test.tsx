@@ -7,7 +7,7 @@ import en from "@/modules/recipes/i18n/en.json";
 import type { TFunction } from "i18next";
 import type { RecipeList } from "@/modules/recipes/types/core";
 
-const t = ((key: string) => {
+const t = ((key: string, options?: Record<string, unknown>) => {
   const path = key.replace("recipes:", "").split(".");
   let value: unknown = en;
   for (const part of path) {
@@ -17,7 +17,10 @@ const t = ((key: string) => {
       return key;
     }
   }
-  return typeof value === "string" ? value : key;
+  if (typeof value !== "string") return key;
+  return value.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+    String(options?.[name] ?? ""),
+  );
 }) as unknown as TFunction;
 
 const makeRecipe = (overrides: Partial<RecipeList> = {}): RecipeList => ({
@@ -331,5 +334,38 @@ describe("RecipeCard buttons inside the card link", () => {
       false,
     );
     expect(onTagClick).toHaveBeenCalledWith("vegan");
+  });
+});
+
+describe("RecipeCard tag overflow", () => {
+  it("says how many tags the two pills leave out", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCard
+          {...baseProps}
+          recipe={makeRecipe({ tags: ["vegan", "quick", "dinner"] })}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("vegan")).toBeInTheDocument();
+    expect(screen.getByText("quick")).toBeInTheDocument();
+    expect(screen.getByText("+1")).toBeInTheDocument();
+    // The hidden tag is still named, not only counted.
+    expect(screen.getByLabelText("dinner")).toBeInTheDocument();
+  });
+});
+
+describe("RecipeCard delete action", () => {
+  it("names the recipe it deletes", () => {
+    render(
+      <MemoryRouter>
+        <RecipeCard {...baseProps} recipe={makeRecipe({ name: "Soup" })} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Delete recipe Soup" }),
+    ).toBeInTheDocument();
   });
 });

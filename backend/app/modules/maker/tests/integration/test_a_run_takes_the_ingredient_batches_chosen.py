@@ -1,8 +1,8 @@
 """A run takes its ingredients from the batches the person chose.
 
 Before closing a run the person sees which batch each ingredient will be
-taken from — FEFO by default, earliest best-before first — and may pick
-another batch, from the list or by scanning its label. The run then takes
+taken from, in the ingredient's own removal order, and may pick another
+batch, from the list or by scanning its label. The run then takes
 exactly the batches chosen, in the quantities chosen, and its movements name
 them. A held batch is offered to nobody, and the run's own output batch can
 be put on hold from the run and released later.
@@ -11,19 +11,22 @@ be put on hold from the run and released later.
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import put_on_shelf, run_in_async_session
@@ -95,13 +98,18 @@ class _Kitchen:
 
     @staticmethod
     def _template(
-        db: Session, org: Organization, name: str, removal_strategy: str = 'FIFO'
+        db: Session,
+        org: Organization,
+        name: str,
+        removal_strategy: str = 'FIFO',
+        uom_id: uuid.UUID | None = None,
     ) -> ProductTemplate:
         template = ProductTemplate(
             organization_id=org.id,
             name=name,
             sku=f'SKU-{uuid.uuid4().hex[:8]}',
             removal_strategy=removal_strategy,
+            uom_id=uom_id,
         )
         db.add(template)
         db.flush()
@@ -154,10 +162,96 @@ def test_the_plan_shows_the_fefo_batch_and_every_batch_on_offer(
     assert response.status_code == 200, response.text
     [honey] = response.json()['ingredients']
     assert Decimal(honey['needed']) == Decimal('6')
+    assert honey['removal_strategy'] == 'FEFO'
     assert [(p['lot_name'], Decimal(p['quantity'])) for p in honey['plan']] == [
         ('H-EARLY', Decimal('6'))
     ]
     assert [b['lot_name'] for b in honey['batches']] == ['H-EARLY', 'H-LATE']
+
+
+def test_the_plan_names_a_fifo_ingredients_own_order_and_draws_its_oldest_stock(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_user: User,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+    async_engine_fixture: AsyncEngine,
+) -> None:
+    # Black pepper is FIFO: an older undated record and a newer dated batch.
+    # A run taking 60 g draws the older undated stock first, so the plan's
+    # order and the order it reports must both say FIFO.
+    gram = db_session.scalars(select(Uom).where(Uom.symbol == 'g')).first()
+    assert gram is not None, 'the seed has no gram unit'
+    pepper = _Kitchen._template(
+        db_session, mk_org, f'Black pepper {uuid.uuid4().hex[:6]}', uom_id=gram.id
+    )
+    dish = _Kitchen._template(
+        db_session, mk_org, f'Peppered dish {uuid.uuid4().hex[:6]}'
+    )
+    recipe = MakerRecipe(
+        organization_id=mk_org.id,
+        output_template_id=dish.id,
+        name='Pepper to taste',
+        batch_yield_qty=Decimal('1'),
+        is_default=True,
+    )
+    db_session.add(recipe)
+    db_session.flush()
+    db_session.add(
+        BoMLine(
+            organization_id=mk_org.id,
+            recipe_id=recipe.id,
+            parent_template_id=dish.id,
+            child_template_id=pepper.id,
+            qty_per_batch=Decimal('60'),
+            unit='g',
+        )
+    )
+    expiry = date.today() + timedelta(days=15)
+    dated = StockLot(
+        organization_id=mk_org.id,
+        product_template_id=pepper.id,
+        name=f'P-{expiry.isoformat()}',
+        expiry_date=expiry,
+    )
+    db_session.add(dated)
+    db_session.commit()
+
+    async def _put(session: AsyncSession) -> None:
+        older = await put_on_shelf(
+            session, mk_user, pepper, mk_input_loc.id, Decimal('47.5')
+        )
+        await session.execute(
+            update(Item)
+            .where(Item.id == older.id)
+            .values(created_at=datetime.now(UTC) - timedelta(days=2))
+        )
+        await put_on_shelf(
+            session, mk_user, pepper, mk_input_loc.id, Decimal('100'), lot_id=dated.id
+        )
+        await session.commit()
+
+    run_in_async_session(async_engine_fixture, _put)
+
+    response = client.get(
+        PLAN,
+        headers=mk_auth_headers,
+        params={
+            'output_template_id': str(dish.id),
+            'planned_qty': '1',
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    [plan] = response.json()['ingredients']
+    assert plan['removal_strategy'] == 'FIFO'
+    assert [(p['lot_name'], Decimal(p['quantity'])) for p in plan['plan']] == [
+        (None, Decimal('47.5')),
+        (dated.name, Decimal('12.5')),
+    ]
 
 
 def test_completion_takes_exactly_the_batch_chosen(

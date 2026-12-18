@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "This browser will not hand the page a camera. Try another browser, or another device.",
   "errorCameraManualHint": "You can also type the code by hand below.",
   "searchForCode": "Search for this code",
+  "chooseProduct": "Choose the product",
   "retry": "Try again",
   "manualInputLabel": "Or type code manually",
   "typeCode": "Type a code",
@@ -49,7 +50,8 @@
   "aiSuggestion": "AI suggests",
   "flashlightNotSupported": "Flashlight not supported",
   "historyHelp": "Matched from your previous products",
-  "manualInputHint": "A barcode from the packaging, or a label code such as STM-0001.",
+  "manualInputHint": "A barcode from the packaging, or a label code such as STM‑0001.",
+  "manualInputEmpty": "Type a code first, then tap Scan.",
   "result": {
     "labelReady": "Label ready for assignment",
     "previously": "Previously: {{product}}",
@@ -58,12 +60,14 @@
     "notInStock": "Not in stock: {{product}}",
     "foundInHistory": "Found in history: {{product}}",
     "archivedReadOnly": "{{product}} is archived. You can look it up, but only someone who can change products can bring it back",
+    "archivedLocation": "This location is archived: {{name}}",
     "document": "Document: {{number}}"
   },
   "elsewhere": {
     "product": "That is a product: {{name}}",
     "blankLabel": "That is a blank label: {{name}}",
     "archived": "That is an archived record: {{name}}",
+    "archivedLocation": "That is an archived location: {{name}}",
     "storage": "That is a location: {{name}}",
     "document": "That is document {{name}}",
     "description": "This screen handles a different kind of code.",

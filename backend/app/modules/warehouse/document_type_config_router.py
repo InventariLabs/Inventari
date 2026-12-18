@@ -11,12 +11,11 @@ from app.core.deps import (
     require_org,
     require_permission,
 )
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import ServiceRejectionError
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.core.settings_diff import journal_config_change, record_settings
-from app.i18n.service import get_current_lang
 
 from . import document_type_config_service as _svc
 from . import document_types as dt
@@ -44,7 +43,9 @@ router = APIRouter(dependencies=[Depends(require_module('warehouse'))])
 _LOCATION_SETTINGS = ('default_source_location_id', 'default_target_location_id')
 
 
-async def _reading(db: AsyncSession, org_id: UUID, record: Any) -> dict[str, Any]:
+async def _reading(
+    db: AsyncSession, org_id: UUID, record: DocumentTypeConfig
+) -> dict[str, Any]:
     """A type configuration as its journal entry reads it: its settings, and
     the name of each location they point at beside the id."""
     reading = record_settings(record)
@@ -74,10 +75,14 @@ async def list_type_configs(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[DocumentTypeConfigOut]:
     org_id = require_org(current_user)
     configs = await _svc.list_type_configs(db, org_id)
-    return PaginatedResponse.from_full_list(configs, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [DocumentTypeConfigOut.model_validate(row) for row in configs],
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.put(
@@ -89,7 +94,7 @@ async def upsert_type_config(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTypeConfigOut:
     org_id = require_org(current_user)
     normalized = dt.normalize(document_type)
     if normalized not in dt.ALL_TYPES:
@@ -119,7 +124,7 @@ async def upsert_type_config(
         before=before,
         after=await _reading(db, org_id, result),
     )
-    return result
+    return DocumentTypeConfigOut.model_validate(result)
 
 
 @router.delete('/settings/type-configs/{document_type}', status_code=204)
@@ -133,10 +138,7 @@ async def delete_type_config(
     normalized = dt.normalize(document_type)
     previous = await _svc.get_type_config(db, org_id, normalized)
     before = await _reading(db, org_id, previous) if previous is not None else {}
-    try:
-        await _svc.delete_type_config(db, org_id, normalized)
-    except ValueError as exc:
-        raise NotFoundException('document_type_config', get_current_lang()) from exc
+    await _svc.delete_type_config(db, org_id, normalized)
     await journal_config_change(
         db,
         org_id,

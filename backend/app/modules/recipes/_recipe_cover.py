@@ -19,7 +19,7 @@ and a file cropped to one of them is wrong for the others.
 """
 
 import io
-from typing import Any
+from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 from uuid import UUID
 
@@ -35,6 +35,9 @@ from app.core.module_sdk import cover_leaf
 from app.core.public_api import core_api
 from app.core.ssrf_guard import validate_webhook_url
 from app.core.upload_validation import ImageUnreadableError, decode_image
+
+if TYPE_CHECKING:
+    from .models import Recipe
 
 log = get_logger(__name__)
 
@@ -191,7 +194,7 @@ async def fetch_remote_cover(
 
 async def adopt_remote_cover(
     db: AsyncSession,
-    recipe: Any,
+    recipe: Recipe,
     source: str | None,
     *,
     _transport: httpx.AsyncBaseTransport | None = None,

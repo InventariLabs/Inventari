@@ -1,5 +1,4 @@
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -56,10 +55,12 @@ async def list_rates(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[TaxRateOut]:
     org_id = require_org(current_user)
     rates = await list_tax_rates(db, org_id)
-    return PaginatedResponse.from_full_list(rates, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [TaxRateOut.model_validate(row) for row in rates], offset=offset, limit=limit
+    )
 
 
 @router.post('/tax-rates', response_model=TaxRateOut, status_code=201)
@@ -68,15 +69,17 @@ async def create_rate(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> TaxRateOut:
     org_id = require_org(current_user)
-    return await create_tax_rate(
-        db,
-        org_id,
-        data.name,
-        data.rate,
-        user_id=current_user.id,
-        **data.model_dump(exclude={'name', 'rate'}),
+    return TaxRateOut.model_validate(
+        await create_tax_rate(
+            db,
+            org_id,
+            data.name,
+            data.rate,
+            user_id=current_user.id,
+            **data.model_dump(exclude={'name', 'rate'}),
+        )
     )
 
 
@@ -145,7 +148,7 @@ async def list_category_rates(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[CategoryTaxRateOut]:
     """Every category that names a rate."""
     rows = await list_category_assignments_async(db, require_org(current_user))
     return PaginatedResponse.from_full_list(
@@ -226,12 +229,12 @@ async def get_rate(
     rate_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> TaxRateOut:
     org_id = require_org(current_user)
     tr = await get_tax_rate(db, org_id, rate_id)
     if not tr:
         raise NotFoundException('tax_rate', get_current_lang())
-    return tr
+    return TaxRateOut.model_validate(tr)
 
 
 @router.put('/tax-rates/{rate_id}', response_model=TaxRateOut)
@@ -241,7 +244,7 @@ async def update_rate(
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> TaxRateOut:
     org_id = require_org(current_user)
     updates = data.model_dump(exclude_none=True)
     if not updates:
@@ -249,7 +252,7 @@ async def update_rate(
     tr = await update_tax_rate(db, org_id, rate_id, user_id=current_user.id, **updates)
     if not tr:
         raise NotFoundException('tax_rate', get_current_lang())
-    return tr
+    return TaxRateOut.model_validate(tr)
 
 
 @router.delete('/tax-rates/{rate_id}', status_code=204)

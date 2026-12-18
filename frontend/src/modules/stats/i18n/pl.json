@@ -13,16 +13,20 @@
   "categoryDistribution": "Rozkład produktów według kategorii",
   "expiryForecast": "Prognoza wygasania",
   "noData": "Brak danych",
-  "noExpiryData": "Brak danych o terminach ważności",
+  "noExpiryData": "Brak dat „ważne do”",
   "costAnalysis": {
     "title": "Analiza kosztów",
     "subtitle": "Podsumowanie wydatków i marnotrawstwa",
     "spent": "Wydatki",
     "wasted": "Zmarnowane",
     "waste": "Strata (% wartości)",
-    "savings": "Oszczędności",
+    "savings_one": "Sugestia",
+    "savings_few": "Sugestie",
+    "savings_many": "Sugestii",
+    "savings_other": "Sugestii",
     "topCategories": "Najdroższe kategorie",
     "savingsOpportunities": "Sugestie oszczędności",
+    "savingsHint": "Rozważ mniejsze opakowania albo dokładniej zaplanuj ten zakup.",
     "monthlyTrend": "Trend miesięczny",
     "excludedOtherCurrency_one": "Jeden produkt ma cenę w innej walucie i nie wchodzi do tej sumy.",
     "excludedOtherCurrency_few": "{{count}} produkty mają ceny w innej walucie i nie wchodzą do tej sumy.",
@@ -36,7 +40,31 @@
     "categoryUnpriced_many": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy.",
     "categoryUnpriced_other": "{{count}} pozycji nie ma ceny na rekordzie i nie wchodzi do sumy."
   },
+  "waste": {
+    "period": "Okres",
+    "days_one": "{{count}} dzień",
+    "days_few": "{{count}} dni",
+    "days_many": "{{count}} dni",
+    "days_other": "{{count}} dnia",
+    "products": "Wyrzucone produkty",
+    "weight": "Waga",
+    "volume": "Objętość",
+    "value": "Wartość",
+    "unmeasured_one": "{{count}} produkt nie ma znanej wagi ani objętości, więc waga i objętość go nie obejmują.",
+    "unmeasured_few": "{{count}} produkty nie mają znanej wagi ani objętości, więc waga i objętość ich nie obejmują.",
+    "unmeasured_many": "{{count}} produktów nie ma znanej wagi ani objętości, więc waga i objętość ich nie obejmują.",
+    "unmeasured_other": "{{count}} produktu nie ma znanej wagi ani objętości, więc waga i objętość go nie obejmują.",
+    "unpriced_one": "{{count}} produkt nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_few": "{{count}} produkty nie mają ceny lub mają ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_many": "{{count}} produktów nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "unpriced_other": "{{count}} produktu nie ma ceny lub ma ją tylko częściowo; wartość obejmuje to, co ma cenę.",
+    "partlyPriced": "częściowo wycenione",
+    "empty": "Nic nie wyrzucono",
+    "emptyDescription": "W tym okresie nic nie zapisano jako wyrzucone, przeterminowane ani uszkodzone.",
+    "truncated": "Pokazano {{shown}} z {{total}} produktów."
+  },
   "tabs": {
+    "waste": "Wyrzucone",
     "overview": "Przegląd",
     "analytics": "Analityka",
     "reconciliation": "Uzgodnienie"
@@ -73,15 +101,15 @@
         "staple_few": "Ostatni zakup {{count}} dni temu, ponad dwa razy dłużej niż zwykle.",
         "staple_many": "Ostatni zakup {{count}} dni temu, ponad dwa razy dłużej niż zwykle.",
         "staple_other": "Ostatni zakup {{count}} dnia temu, ponad dwa razy dłużej niż zwykle.",
-        "expiringToday": "Termin ważności mija dziś, {{date}}.",
-        "expiring_one": "Termin ważności: {{date}}, za {{count}} dzień.",
-        "expiring_few": "Termin ważności: {{date}}, za {{count}} dni.",
-        "expiring_many": "Termin ważności: {{date}}, za {{count}} dni.",
-        "expiring_other": "Termin ważności: {{date}}, za {{count}} dnia.",
-        "expired_one": "Termin ważności minął {{date}}, {{count}} dzień temu.",
-        "expired_few": "Termin ważności minął {{date}}, {{count}} dni temu.",
-        "expired_many": "Termin ważności minął {{date}}, {{count}} dni temu.",
-        "expired_other": "Termin ważności minął {{date}}, {{count}} dnia temu."
+        "expiringToday": "Ważne do dziś, {{date}}.",
+        "expiring_one": "Ważne do {{date}}, jeszcze {{count}} dzień.",
+        "expiring_few": "Ważne do {{date}}, jeszcze {{count}} dni.",
+        "expiring_many": "Ważne do {{date}}, jeszcze {{count}} dni.",
+        "expiring_other": "Ważne do {{date}}, jeszcze {{count}} dnia.",
+        "expired_one": "Ważne do {{date}}, minął {{count}} dzień.",
+        "expired_few": "Ważne do {{date}}, minęły {{count}} dni.",
+        "expired_many": "Ważne do {{date}}, minęło {{count}} dni.",
+        "expired_other": "Ważne do {{date}}, minęło {{count}} dnia."
       },
       "batch": "Partia {{lot}}",
       "noAlerts": "Brak alertów - Twoje zapasy wyglądają świetnie!",
@@ -94,7 +122,7 @@
       "wasteReduction": "Potencjał redukcji marnotrawstwa",
       "noData": "Za mało historii zakupów",
       "monthlyAvg": "Średnia miesięczna",
-      "wasteReductionHint": "Możliwe oszczędności dzięki ograniczeniu strat",
+      "wasteReductionHint": "Roczne oszczędności, jeśli co miesiąc ograniczysz marnotrawstwo o połowę, na podstawie ostatnich 30 dni",
       "confidence": "Pewność prognozy",
       "quarter": "Kwartał",
       "trends": {
@@ -117,12 +145,15 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Nie udało się wczytać wyrzuconych rzeczy",
     "failedToLoadRotationAnalysis": "Nie udało się załadować analizy rotacji",
     "failedToLoadAlerts": "Nie udało się załadować alertów",
     "failedToLoadStorageDistribution": "Nie udało się załadować podziału według miejsc",
     "failedToLoadCategoryDistribution": "Nie udało się załadować podziału według kategorii",
     "failedToLoadExpiryForecast": "Nie udało się załadować prognozy terminów",
     "failedToLoadCostAnalysis": "Nie udało się załadować analizy kosztów",
+    "failedToLoadExpenseForecast": "Nie udało się załadować prognozy wydatków",
+    "failedToLoadPurchasePatterns": "Nie udało się załadować wzorców zakupowych",
     "failedToLoadReconciliation": "Nie udało się wczytać uzgodnienia stanu"
   },
   "health": {
@@ -134,6 +165,7 @@
     "totalValue": "Szacunkowa wartość",
     "totalValueHint": "Przybliżona łączna wartość wszystkich pozycji.",
     "totalValueHintLedger": "Koszt zapasu na stanie według księgi kosztów — cała organizacja, nie tylko miejsca liczone powyżej.",
+    "workInProgress": "Zawiera produkcję w toku: {{amount}}.",
     "actionsHint": "Potraktuj to jako szybki codzienny przegląd. Szczegóły otwieraj tylko w razie potrzeby.",
     "hideDetails": "Ukryj szczegółowe statystyki",
     "showDetails": "Pokaż szczegółowe statystyki",
@@ -154,19 +186,19 @@
     "enableAnalytics": "Włącz analitykę",
     "enableAnalyticsDescription": "Pokazuj zakładkę analityki (rotacja, prognozy wydatków, wzorce zakupowe). Wyłącz dla małych domowych inwentarzy, gdzie historii jest za mało, by te analizy były sensowne.",
     "showInventoryValue": "Pokaż wartość zapasów",
-    "showInventoryValueDescription": "Pokazuj wartości zapasów w całej aplikacji: w podsumowaniu statystyk, na ekranach produktów oraz w eksportach i wydrukach. To metryka biznesowa — wyłącz dla domowych inwentarzy, które nie przechowują cen zakupu, z których można by ją zsumować."
+    "showInventoryValueDescription": "Pokazuj sumaryczne wartości zapasów w całej aplikacji: w podsumowaniu statystyk, na ekranach produktów oraz w eksportach i wydrukach. To metryka biznesowa — wyłącz dla domowych inwentarzy, które nie przechowują cen zakupu, z których można by ją zsumować. Cena zakupu samego produktu nie zależy od tego przełącznika: decydują o niej pola śledzone w miejscu, w którym leży produkt, więc miejsce śledzące Cenę nadal o nią pyta."
   },
   "navigation": {
     "settings": "Statystyki"
   },
   "reconciliation": {
     "title": "Uzgodnienie stanu",
-    "subtitle_one": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordzie. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_few": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_many": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
-    "subtitle_other": "Zmierzone przy otwarciu tego ekranu, na {{count}} rekordach. Liczy się tu każdy rekord, także rekordy modułów, np. wyposażenia; Przegląd liczy tylko rekordy produktów.",
+    "subtitle_one": "Sprawdzone przed chwilą, na {{count}} wpisie. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_few": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_many": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
+    "subtitle_other": "Sprawdzone przed chwilą, na {{count}} wpisach. Liczy się tu też wyposażenie i inne rzeczy z modułów; Przegląd liczy tylko produkty.",
     "tableCaption": "Dwa porównania par i co każde z nich znalazło",
-    "expectedGap": "Stała różnica jest tu z założenia; niepokoi ta, która rośnie.",
+    "expectedGap": "Różnica, która się nie zmienia, jest normalna; niepokoi ta, która rośnie.",
     "columns": {
       "pair": "Porównanie",
       "count": "Rozbieżności",
@@ -175,17 +207,17 @@
     "pairs": {
       "quantMove": {
         "name": "Półka a rejestr ruchów",
-        "meaning": "To, co sumują ruchy, wobec tego, co trzyma półka."
+        "meaning": "Czy wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie."
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
-        "meaning": "Jaka część półki nie ma pokrycia w warstwach kosztowych."
+        "meaning": "Ile z tego, co jest na stanie, nie ma zapisanej historii kosztu."
       }
     },
     "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "urosło",
     "shrunk": "zmalało",
     "standing": "stoi",
-    "noPrevious": "Na razie nie ma z czym porównać tych liczb — zadanie okresowe zapisze pomiar, który pokaże, czy luka rośnie."
+    "noPrevious": "Na razie nie ma z czym porównać. Liczby są sprawdzane ponownie automatycznie i wtedy będzie widać, czy różnica rośnie."
   }
 }

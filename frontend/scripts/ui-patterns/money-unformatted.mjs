@@ -16,7 +16,8 @@ const MONEY_FIELD =
 const LABEL_OWNER = /\b(labels?|texts?|copy|strings|headers?)\s*\.\s*$/;
 
 /** Calls that turn an amount into something a reader can price. */
-const FORMATTED = /\b(money|formatMoney|formatCurrency)\s*\(|\bt\s*\(/;
+const FORMATTED =
+  /\b(money|formatMoney|formatCurrency|unitPrice|formatUnitPrice)\s*\(|\bt\s*\(/;
 
 /**
  * Whether the `{` at `open` opens JSX text rather than an object literal.
@@ -68,6 +69,8 @@ export default {
     "Call `useMoney()` once in the component and wrap the amount:\n" +
     "`{money(breakdown.total_cost)}`. The hook supplies the organization's\n" +
     "currency and the interface language, so a screen cannot forget either.\n" +
+    "For a rate — a price per gram or millilitre — `useUnitPrice()` does the\n" +
+    "same and keeps the places a price below a grosz has.\n" +
     "An amount that is deliberately raw — inside an `<input value=…>`, or a\n" +
     "figure the user is editing — is not in text position and not reported.",
 

@@ -24,6 +24,7 @@ from app.models import Category, Item, ItemHistory, StorageLocation
 from app.models.item_history import CONSUMPTION_ACTIONS, DISPOSAL_ACTIONS
 
 from ._common import org_today_async, rounded
+from .outflows import left_as
 
 _MAX_ROWS = 500
 
@@ -55,6 +56,10 @@ async def get_rotation_analysis_async(
             .where(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
+                # A used-up record stays behind at quantity 0, on its shelf
+                # or in a virtual place. It holds no stock, so it has no age
+                # to add.
+                Item.quantity > 0,
                 scope,
                 Item.added_date.isnot(None),
             )
@@ -98,6 +103,7 @@ async def get_rotation_analysis_async(
             ).where(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
+                Item.quantity > 0,
                 scope,
                 Item.added_date.isnot(None),
             )
@@ -128,7 +134,7 @@ async def get_rotation_analysis_async(
             .where(
                 ItemHistory.organization_id == organization_id,
                 scope,
-                ItemHistory.action.in_(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
+                left_as(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
                 Item.added_date.isnot(None),
                 consumed_days > 0,
             )
@@ -215,6 +221,7 @@ def _stock_detail_stmt(
         .where(
             Item.organization_id == org_id,
             Item.is_deleted.is_(False),
+            Item.quantity > 0,
             scope,
             Item.added_date.isnot(None),
             Item.added_date < today - timedelta(days=min_days),
@@ -245,6 +252,7 @@ def _value_stmt(
     ).where(
         Item.organization_id == org_id,
         Item.is_deleted.is_(False),
+        Item.quantity > 0,
         scope,
         Item.added_date.isnot(None),
         Item.added_date < today - timedelta(days=min_days),
@@ -264,6 +272,7 @@ def _count_stmt(
     stmt = select(func.count(Item.id)).where(
         Item.organization_id == org_id,
         Item.is_deleted.is_(False),
+        Item.quantity > 0,
         scope,
         Item.added_date.isnot(None),
         Item.added_date < today - timedelta(days=min_days),

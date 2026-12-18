@@ -9,7 +9,8 @@ name: Release images
 #
 # The first publish of an image creates its package as private. Set each of
 # the three packages (inventari-backend, -frontend, -backup) to Public once in
-# the organization's package settings; later releases keep the setting.
+# the organization's package settings; later releases keep the setting
+# (CONTRIBUTING.md, "Release rhythm").
 on:
   push:
     tags: ["v*"]

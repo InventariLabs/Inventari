@@ -53,6 +53,8 @@ class PickingSession(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
     rating: Mapped[int | None] = mapped_column(Integer)  # 1-5 stars
+    # How many of the portions cooked went back into stock as leftovers.
+    leftover_portions: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
 
     recipe: Mapped[Recipe] = relationship('Recipe', lazy='selectin')
     items: Mapped[list[PickingSessionItem]] = relationship(
@@ -83,6 +85,9 @@ class PickingSessionItem(Base):
     ingredient_name: Mapped[str | None] = mapped_column(String(255))
     required_quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     required_uom_symbol: Mapped[str | None] = mapped_column(String(10))
+    # The amount the cook gave for this line, in the recipe's unit: it stands
+    # in for the recipe's amount for this session. NULL follows the recipe.
+    chosen_quantity: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     item_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey('items.id', ondelete='SET NULL')
     )
@@ -96,6 +101,9 @@ class PickingSessionItem(Base):
     consumed_valuation_rate: Mapped[Decimal | None] = mapped_column(
         Numeric(12, 2), nullable=True, default=None
     )
+    # What the stock this line took was worth, as the cost layers said when it
+    # left. NULL when none of it carried a price.
+    consumed_cost: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     status: Mapped[str] = mapped_column(
         String(20), default='pending'
     )  # pending | picked | skipped

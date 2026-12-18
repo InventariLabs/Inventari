@@ -132,6 +132,8 @@ backend/community_modules.json
 .version
 backend/.version
 frontend/.version
+# The base check-raw-palette compares with, written by make check-frontend.
+frontend/.raw-palette-base.json
 
 # OS
 .DS_Store
@@ -145,7 +147,13 @@ frontend/test-results/
 frontend/playwright-report/
 # Root-level test-run artifacts (e.g. .last-run.json written from the repo root)
 /test-results/
+# `tsc -b` emits these beside their sources. Vite loads `vite.config.js`
+# before `vite.config.ts`, so a committed copy would silently shadow edits to
+# the real config. Build output, never source.
 frontend/tsconfig.tsbuildinfo
+frontend/tsconfig.node.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Local assistant / editor tooling (personal, not for the repo)
 CLAUDE.md

@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Casa e cozinha"
+      "title": "Fundamentos"
     },
     "shopping_lists": {
       "name": "Listas de compras",
@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Receitas",
-      "description": "Crie e gerencie receitas com controle de ingredientes."
+      "description": "Cozinha em casa e planeja as compras: receitas com ingredientes da sua despensa."
     },
     "equipment": {
       "name": "Controle de equipamentos",
@@ -42,6 +42,14 @@
     "rentals": {
       "name": "Aluguéis",
       "description": "Reserve equipamentos para um período, entregue e receba de volta."
+    },
+    "sales": {
+      "name": "Vendas",
+      "description": "Ofertas e pedidos que reservam a mercadoria por uma saída, preços de clientes, envios parciais e pagamentos."
+    },
+    "order_link": {
+      "name": "Encomendas por ligação",
+      "description": "Uma página privada para cada cliente, onde encomenda aos seus preços; você confirma cada encomenda."
     },
     "example_widgets": {
       "name": "Widgets de exemplo",
@@ -77,7 +85,7 @@
     },
     "maker": {
       "name": "Produção",
-      "description": "Listas (BOM), plano semanal, produções de vários dias, etiquetas, rastreabilidade e custos."
+      "description": "Fabrica algo e quer saber custo e estoque: listas de materiais, plano semanal, lotes de vários dias, etiquetas, rastreabilidade."
     },
     "items": {
       "name": "Estoque"
@@ -97,7 +105,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Conjunto de conexões de LLM compartilhado entre os módulos. Vincule uma a cada finalidade abaixo.",
+    "connectionsDescription": "Conexões de IA que todos os módulos podem usar. Vincule uma a cada finalidade abaixo.",
     "addConnection": "Adicionar conexão",
     "editConnection": "Editar conexão",
     "editConnectionNamed": "Editar conexão {{name}}",
@@ -108,9 +116,9 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "saving": "Salvando…",
-    "formDescription": "Configure um endpoint de LLM. O conjunto é compartilhado por todos os recursos de IA.",
+    "formDescription": "Informe onde o modelo de IA roda e como acessá-lo. Todos os recursos de IA podem usar esta conexão.",
     "fieldName": "Nome",
-    "fieldNamePlaceholder": "ex.: Sensor da prateleira do almoxarifado",
+    "fieldNamePlaceholder": "ex.: Modelo principal",
     "fieldProvider": "Provedor",
     "fieldApiKey": "Chave de API",
     "fieldApiKeyDocs": "Onde obter sua chave de {{provider}}",

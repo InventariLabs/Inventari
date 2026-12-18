@@ -37,6 +37,7 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.storage_type import StorageType
+from app.models.uom import Uom
 from app.models.user import User
 from app.modules.maker import production_service, recipe_service
 from app.modules.maker._schemas_production import (
@@ -961,7 +962,7 @@ class TestCreateOrder:
             name='NoRecipe Loc',
         )
 
-        with pytest.raises(ValueError, match='create a BOM first'):
+        with pytest.raises(ValueError, match='create a recipe first'):
             await _draft_order(
                 real_async_db_session,
                 prod_org,
@@ -1207,10 +1208,10 @@ class TestCompleteProduction:
         assert completed.actual_qty == Decimal('3')
         assert completed.overproduced is False
         assert completed.scrap_qty == Decimal('1')
-        assert completed.unit_cost_snapshot == Decimal('6.6667')
+        assert completed.unit_cost_snapshot == Decimal('6.666667')
         assert completed.reference_price_snapshot == Decimal('10.00')
-        assert completed.result_per_unit == Decimal('3.33')
-        assert completed.result_per_batch == Decimal('6.66')
+        assert completed.result_per_unit == Decimal('3.3333')
+        assert completed.result_per_batch == Decimal('6.67')
         assert completed.produced_item_id is not None
 
         ingredient_shelf = await _get_shelf(
@@ -1775,7 +1776,7 @@ class TestCompleteProduction:
             planned_qty=Decimal('1'),
         )
 
-        with pytest.raises(ValueError, match='Insufficient stock for template'):
+        with pytest.raises(ValueError, match='Not enough .* in stock'):
             await production_service.complete_production(
                 real_async_db_session, prod_org.id, order.id, prod_ctx
             )
@@ -2350,6 +2351,51 @@ class TestTheParkedProbeWatchesItsOwnRacer:
             await self._watch(real_async_db_session, _free)
 
 
+async def test_the_entries_of_a_run_name_the_unit_of_their_quantities(
+    real_async_db_session: AsyncSession,
+    prod_org: Organization,
+    prod_user: User,
+    prod_ctx: UserContextDTO,
+    prod_storage_type: StorageType,
+) -> None:
+    db = real_async_db_session
+    kilogram = Uom(
+        organization_id=prod_org.id,
+        category_id=(await db.scalars(select(Uom.category_id).limit(1))).one(),
+        name='Journal kilogram',
+        symbol='jkg',
+        factor=Decimal('1'),
+    )
+    db.add(kilogram)
+    await db.flush()
+    output = await _template(db, prod_org, name='Weighed Out')
+    output.uom_id = kilogram.id
+    location = await _location(
+        db, prod_org, prod_user, prod_storage_type, name='Weighed Loc'
+    )
+    await _recipe(db, prod_org, output_template_id=output.id)
+    order = await _draft_order(
+        db,
+        prod_org,
+        prod_ctx,
+        output_template=output,
+        output_location=location,
+    )
+    await production_service.update_order(
+        db,
+        prod_org.id,
+        order.id,
+        ProductionOrderUpdate(planned_qty=Decimal('3')),
+        prod_ctx,
+    )
+
+    created = await _order_entries(db, prod_org, order.id, 'CREATE')
+    updated = await _order_entries(db, prod_org, order.id, 'UPDATE')
+
+    assert [(e.snapshot or {})['quantity_unit'] for e in created] == ['jkg']
+    assert [(e.snapshot or {})['quantity_unit'] for e in updated] == ['jkg']
+
+
 async def _order_entries(
     db: AsyncSession, org: Organization, order_id: UUID, action: str
 ) -> list[AuditLog]:
@@ -2651,10 +2697,12 @@ class TestExplodeQueryCount:
         # Constant per level: root recipe lookup + lazy ``lines`` load, one
         # batched recipe fetch (+ its batched ``lines``) per level, plus the
         # model's own selectin loads (``output_template``, ``cost_lines``),
-        # and one unit lookup for the free-text unit a line names with no id
-        # (these lines carry "pcs" as text; a line with a unit id costs none).
+        # one unit lookup for the free-text unit a line names with no id
+        # (these lines carry "pcs" as text; a line with a unit id costs none),
+        # and one read of the sub-assemblies' stock units per level, which
+        # their lines are converted into the yield unit by.
         # Two levels must stay well under a per-line cost.
-        assert large_queries <= 11, f'expected ≤11 queries, got {large_queries}'
+        assert large_queries <= 12, f'expected ≤12 queries, got {large_queries}'
 
 
 @pytest.mark.integration

@@ -21,6 +21,7 @@ const pendingLine: WmsReceiveLine = {
   received_quantity: 0,
   product_name: "Widget",
   lot_name: null,
+  parts: [],
   expected_quantity: 5,
   uom_symbol: "pcs",
 };

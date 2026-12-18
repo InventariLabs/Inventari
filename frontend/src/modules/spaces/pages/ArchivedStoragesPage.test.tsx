@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useCallback, useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -18,6 +18,8 @@ import { useAuthStore } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { onePage } from "@/test/mocks/page";
+import { mockPhoneViewport } from "@/test/viewport";
+import { StoragesTreeProbe } from "@/test/StoragesTreeProbe";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -186,6 +188,42 @@ describe("ArchivedStoragesPage", () => {
     await waitFor(() => expect(restored).toEqual(["s-1"]));
   });
 
+  it("puts a restored location back in the tree without a reload", async () => {
+    // The archive is a page of its own; the tree keeps its own cached answer.
+    // Refreshing the archive alone brought the place back on no tree until the
+    // reader reloaded the page.
+    const user = userEvent.setup();
+    let restoredNow = false;
+    server.use(
+      http.get("/api/v1/locations/tree", () =>
+        HttpResponse.json(restoredNow ? [{ id: "s-1", name: "Fridge" }] : []),
+      ),
+      http.post("/api/v1/locations/:id/unarchive", ({ params }) => {
+        restored.push(String(params.id));
+        restoredNow = true;
+        return HttpResponse.json({ id: params.id, name: "Fridge" });
+      }),
+    );
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <QueryClientProvider client={queryClient}>
+          <HeaderHost>
+            <StoragesTreeProbe />
+            <ArchivedStoragesPage />
+          </HeaderHost>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Fridge");
+    const tree = screen.getByTestId("storages-tree-probe");
+    await user.click(screen.getByRole("button", { name: "Restore Fridge" }));
+
+    await waitFor(() =>
+      expect(within(tree).getByText("Fridge")).toBeInTheDocument(),
+    );
+  });
+
   it("leads back to the active list, which is the only way back now", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -305,5 +343,23 @@ describe("ArchivedStoragesPage", () => {
 
     expect(mockNavigate).toHaveBeenCalledWith("/equipment/locations");
     expect(shellHeader.backTo).toBe("/equipment/locations");
+  });
+
+  it("shows a phone one card per location, with its whole name and Restore", async () => {
+    // At 360 px the table's three columns cannot hold both a long name and
+    // the button; the phone gets the same record as a card.
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport();
+    try {
+      renderPage();
+
+      const card = await screen.findByTestId("archived-storage-card");
+      expect(within(card).getByText("Fridge")).toBeInTheDocument();
+      expect(
+        within(card).getByRole("button", { name: "Restore Fridge" }),
+      ).toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });

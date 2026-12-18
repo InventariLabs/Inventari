@@ -213,6 +213,7 @@ describe("DocumentDetailModals receipt expiry question", () => {
         receiptExpiry={{
           prompt: { lineId: "l1", product: "Yoghurt" },
           onConfirm,
+          onChoose: vi.fn(),
           onClose: vi.fn(),
         }}
       />,
@@ -249,6 +250,7 @@ describe("DocumentDetailModals receipt expiry question", () => {
         receiptExpiry={{
           prompt: { lineId: "l1", product: "Yoghurt" },
           onConfirm,
+          onChoose: vi.fn(),
           onClose: vi.fn(),
         }}
       />,
@@ -265,6 +267,7 @@ describe("DocumentDetailModals receipt expiry question", () => {
         receiptExpiry={{
           prompt: { lineId: "l2", product: "Yoghurt" },
           onConfirm,
+          onChoose: vi.fn(),
           onClose: vi.fn(),
         }}
       />,

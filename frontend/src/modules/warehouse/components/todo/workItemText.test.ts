@@ -66,7 +66,7 @@ describe("a task's sentence", () => {
         t,
         task({ document_type: "INT", number: "MM/3", subject: "Ann" }),
       ),
-    ).toBe("Move goods on MM/3");
+    ).toBe("Move goods (document MM/3)");
   });
 
   it("says which order a backorder continues, when it is known", () => {
@@ -94,6 +94,22 @@ describe("a task's sentence", () => {
     expect(
       workItemNumber(t, task({ document_type: "OUT", number: "WZ/12" })),
     ).toBe("WZ/12");
+  });
+
+  it("names a person's unfinished draft and where to finish it", () => {
+    const draft = task({
+      kind: "draft",
+      document_type: "IN",
+      document_status: "DRAFT",
+      number: "DRAFT-3CB4B1BD5F1C",
+      count: "2",
+      next_action: "continue_draft",
+    });
+    expect(workItemSentence(t, draft)).toBe(
+      "Finish Receipt – draft 5F1C — 2 lines",
+    );
+    expect(actionLabel(t, draft)).toBe("Continue");
+    expect(workItemTarget(draft)).toBe("/warehouse/documents/id-1#edit");
   });
 
   it("says how much reserve stock is on its way to a pick face", () => {

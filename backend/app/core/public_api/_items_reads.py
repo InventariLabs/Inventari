@@ -18,6 +18,7 @@ from app.services.items import (
     existing_item_ids_async,
     get_any_by_id_async,
     get_by_id_async,
+    get_by_ids_async,
     inherited_category_async,
     list_by_org_async,
     list_existing_serials_async,
@@ -51,6 +52,20 @@ class CoreItemsReadMixin:
         if item is None:
             return None
         return ItemDTO.model_validate(item)
+
+    @reads
+    async def get_many_async(
+        self, db: AsyncSession, organization_id: UUID, item_ids: Iterable[UUID]
+    ) -> dict[UUID, ItemDTO]:
+        """Batch twin of ``get_async``: id -> item, missing ids absent.
+
+        A reader that weighs many document lines against their records asks
+        once, not once a line.
+        """
+        items = await get_by_ids_async(db, organization_id, item_ids)
+        return {
+            item_id: ItemDTO.model_validate(item) for item_id, item in items.items()
+        }
 
     @reads
     async def existing_ids_async(

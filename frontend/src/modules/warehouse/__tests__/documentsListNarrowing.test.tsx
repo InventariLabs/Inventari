@@ -135,7 +135,7 @@ describe("Documents list — the two empties are told apart", () => {
     renderList();
     expect(await screen.findByText("IN/2026/024")).toBeInTheDocument();
 
-    const search = screen.getAllByPlaceholderText(/search by number/i)[0]!;
+    const search = screen.getAllByPlaceholderText(/number, reference/i)[0]!;
     await user.type(search, "Kowalski");
 
     expect(
@@ -152,12 +152,11 @@ describe("Documents list — the two empties are told apart", () => {
   it("names the partner among the things the search field looks at", async () => {
     renderList();
     await screen.findByText("IN/2026/024");
-    // The hint has to agree with what the field does. It promised number and
-    // reference, and the partner printed on every row was the one thing the
-    // search would not accept.
+    // The hint has to agree with what the field does: the number, the other
+    // side's reference and the partner printed on every row. It has to stay
+    // short enough to be read whole in the bar.
     expect(
-      screen.getAllByPlaceholderText(/search by number, reference, partner/i)
-        .length,
+      screen.getAllByPlaceholderText(/number, reference, partner/i).length,
     ).toBeGreaterThan(0);
   });
 

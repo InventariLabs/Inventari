@@ -55,6 +55,7 @@ const makeItem = (): Item => ({
   metadata: null,
   created_at: "2026-01-01T00:00:00Z",
   updated_at: "2026-01-01T00:00:00Z",
+  version: 1,
 });
 
 // ─── ShoppingListCard ─────────────────────────────────────────────────────────
@@ -86,6 +87,20 @@ describe("ShoppingListCard", () => {
   it("renders the list name", () => {
     renderCard();
     expect(screen.getByText("Weekly Shopping")).toBeInTheDocument();
+  });
+
+  it("draws the card's edge and a readable Open action", () => {
+    renderCard();
+
+    // A transparent border and a hover-only background left a phone's cards
+    // floating on the page with a faint "Open"; the frame and the outline
+    // give both a visible shape without a pointer.
+    expect(screen.getByTestId("shopping-list-card")).toHaveClass(
+      "border-border",
+    );
+    const open = screen.getByText("Open").closest("a")!;
+    expect(open).toHaveClass("border-border");
+    expect(open).toHaveClass("text-on");
   });
 
   it("renders purchased / total badge", () => {

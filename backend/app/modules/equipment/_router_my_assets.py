@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -21,13 +20,15 @@ async def get_my_assets(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[MyAssetItem]:
     from .my_assets_service import get_my_active_assets
 
     if not current_user.email:
         raise catalogue_refusal('user_email_required')
     assets = await get_my_active_assets(db, org_id, current_user.email)
-    return PaginatedResponse.from_full_list(assets, offset=offset, limit=limit)
+    return PaginatedResponse.from_full_list(
+        [MyAssetItem.model_validate(row) for row in assets], offset=offset, limit=limit
+    )
 
 
 @router.get('/my-assets/history', response_model=PaginatedResponse[MyAssetHistoryItem])
@@ -37,7 +38,7 @@ async def get_my_assets_history(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[MyAssetHistoryItem]:
     from .my_assets_service import get_my_assignment_history
 
     if not current_user.email:
@@ -45,4 +46,9 @@ async def get_my_assets_history(
     rows, total = await get_my_assignment_history(
         db, org_id, current_user.email, limit=limit, offset=offset
     )
-    return PaginatedResponse.from_slice(rows, offset=offset, limit=limit, total=total)
+    return PaginatedResponse.from_slice(
+        [MyAssetHistoryItem.model_validate(row) for row in rows],
+        offset=offset,
+        limit=limit,
+        total=total,
+    )

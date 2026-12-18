@@ -1098,6 +1098,163 @@ class TestPickingDocumentRegistration:
         ).json()['items']
         assert f'document: {doc.id}' in (history[0]['notes'] or '')
 
+    def test_a_cooking_issue_prices_what_left_the_shelf_and_adds_no_vat(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_household: Organization,
+        test_storage_location: StorageLocation,
+    ) -> None:
+        """A recipe in grams prices what left the shelf, not one stock unit per gram.
+
+        Sugar counts as one-kilogram pieces, so the 200 g line is a fifth of a
+        piece at 6.49 — 1.30, not 1298.00. Coffee is kept by weight and syrup
+        by volume; the document's net is the recipe's cost. Internal
+        consumption is not a sale, so no VAT is added even where the country's
+        standard rate would otherwise fill the line.
+        """
+        from app.modules.warehouse.models import (
+            Document,
+            DocumentProfile,
+            TaxHandling,
+        )
+
+        test_household.country = 'PL'
+        test_household.currency = 'PLN'
+        db_session.add(
+            DocumentProfile(
+                organization_id=test_household.id,
+                name='PL warehouse',
+                tax_handling=TaxHandling.SIMPLE_RATE.value,
+            )
+        )
+        db_session.commit()
+
+        units = {
+            symbol: db_session.scalar(select(Uom.id).where(Uom.symbol == symbol))
+            for symbol in ('g', 'kg', 'ml', 'l', 'pcs')
+        }
+        assert all(units.values())
+
+        suffix = uuid.uuid4().hex[:6]
+        sugar = ProductTemplate(
+            organization_id=test_household.id,
+            name=f'Sugar {suffix}',
+            uom_id=units['pcs'],
+            weight_value=Decimal('1'),
+            weight_uom_id=units['kg'],
+        )
+        coffee = ProductTemplate(
+            organization_id=test_household.id,
+            name=f'Coffee {suffix}',
+            uom_id=units['kg'],
+        )
+        syrup = ProductTemplate(
+            organization_id=test_household.id,
+            name=f'Syrup {suffix}',
+            uom_id=units['l'],
+        )
+        db_session.add_all([sugar, coffee, syrup])
+        db_session.commit()
+
+        records = [
+            post_on_shelf(
+                client,
+                auth_headers,
+                product,
+                test_storage_location.id,
+                '1',
+                purchase_price=price,
+            )
+            for product, price in (
+                (sugar, '6.49'),
+                (coffee, '64.46'),
+                (syrup, '23.88'),
+            )
+        ]
+
+        recipe = client.post(
+            RECIPE_URL,
+            json=_recipe_payload(
+                name=f'Costed picking {suffix}',
+                servings=1,
+                ingredients=[
+                    {
+                        'name': sugar.name,
+                        'template_id': str(sugar.id),
+                        'uom_id': str(units['g']),
+                        'quantity': '200',
+                        'is_optional': False,
+                    },
+                    {
+                        'name': coffee.name,
+                        'template_id': str(coffee.id),
+                        'uom_id': str(units['g']),
+                        'quantity': '72',
+                        'is_optional': False,
+                    },
+                    {
+                        'name': syrup.name,
+                        'template_id': str(syrup.id),
+                        'uom_id': str(units['ml']),
+                        'quantity': '80',
+                        'is_optional': False,
+                    },
+                ],
+            ),
+            headers=auth_headers,
+        )
+        assert recipe.status_code == 201, recipe.text
+        recipe_id = recipe.json()['id']
+
+        cost = client.get(f'{RECIPE_URL}/{recipe_id}/cost', headers=auth_headers)
+        assert cost.status_code == 200, cost.text
+        assert Decimal(str(cost.json()['estimated_cost'])) == Decimal('7.85')
+
+        self._set_toggle(client, auth_headers, True)
+        start = client.post(
+            f'{RECIPE_URL}/{recipe_id}/picking/start',
+            json={'servings': 1},
+            headers=auth_headers,
+        )
+        assert start.status_code == 201, start.text
+        picking_id = start.json()['picking_session_id']
+        for record in records:
+            scan = client.post(
+                f'{RECIPE_URL}/{recipe_id}/picking/{picking_id}/scan',
+                json={'item_id': record['id']},
+                headers=auth_headers,
+            )
+            assert scan.status_code == 200, scan.text
+            assert scan.json()['status'] == 'picked', scan.text
+        complete = client.post(
+            f'{RECIPE_URL}/{recipe_id}/picking/{picking_id}/complete',
+            headers=auth_headers,
+        )
+        assert complete.status_code == 200, complete.text
+
+        db_session.expire_all()
+        doc = db_session.scalars(
+            select(Document).where(Document.external_reference == f'recipe:{recipe_id}')
+        ).first()
+        assert doc is not None
+        assert doc.total_net == Decimal('7.85')
+        assert doc.total_tax == Decimal('0.00')
+        assert doc.total_gross == Decimal('7.85')
+
+        lines = {line.notes: line for line in doc.lines}
+        assert lines[sugar.name].expected_quantity == Decimal('200')
+        assert lines[sugar.name].uom_id == units['g']
+        assert lines[sugar.name].unit_price == Decimal('0.00649')
+        assert lines[sugar.name].line_value == Decimal('1.30')
+        assert lines[coffee.name].unit_price == Decimal('0.06446')
+        assert lines[coffee.name].line_value == Decimal('4.64')
+        assert lines[syrup.name].unit_price == Decimal('0.02388')
+        assert lines[syrup.name].line_value == Decimal('1.91')
+        assert all(line.tax_rate == Decimal('0.00') for line in doc.lines)
+
     def test_toggle_off_creates_no_document(
         self,
         client: TestClient,

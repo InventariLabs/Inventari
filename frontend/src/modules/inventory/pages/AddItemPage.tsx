@@ -14,6 +14,7 @@ import { ManualTab } from "../components/quick-add/ManualTab";
 import { UnitChoiceDialog } from "../components/UnitChoiceDialog";
 import CategoryCreateModal from "../components/CategoryCreateModal";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useBackToScreen } from "@/module-sdk";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 
@@ -23,6 +24,7 @@ export default function AddItemPage() {
   const [searchParams] = useSearchParams();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("items");
+  const backToList = useBackToScreen("/inventory/items");
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
   // The name typed into the location picker's search, when the reader asked
@@ -78,7 +80,8 @@ export default function AddItemPage() {
     initialStorageId,
     initialData,
     contextTag,
-    onSuccess: () => navigate("/inventory/items"),
+    // The form is finished: Back from the list must not open it again, blank.
+    onSuccess: backToList,
   });
 
   useEffect(() => {
@@ -190,8 +193,9 @@ export default function AddItemPage() {
           </div>
 
           {/* Footer — on a phone it sticks above the bottom navigation, which
-              is fixed and would otherwise cover it. */}
-          <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pb-3 sm:rounded-b-2xl">
+              is fixed and would otherwise cover it, and keeps its padding
+              short there: two bars stand on top of each other. */}
+          <SheetFooter className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px))] md:bottom-0 z-[var(--z-sticky)] pt-1.5 pb-1.5 md:pt-3 md:pb-3 sm:rounded-b-2xl">
             <SheetActions>
               {/* Cancel ends this task, so it names the list it belongs to
                   rather than popping the history stack: entered by address
@@ -206,6 +210,9 @@ export default function AddItemPage() {
               <Button
                 type="submit"
                 form="quick-add-form"
+                // Cancel gives way: a long label ("Produkt hinzufügen")
+                // otherwise broke in two on a phone.
+                className="whitespace-nowrap"
                 disabled={
                   activeTab === "vision" ||
                   assignMutation.isPending ||

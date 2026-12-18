@@ -98,6 +98,7 @@ describe("QuickActionSheet", () => {
     deletion_reason: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+    version: 1,
     barcode: undefined,
     serial_number: null,
   };
@@ -125,11 +126,10 @@ describe("QuickActionSheet", () => {
   });
 
   /**
-   * A product without a brand fell back to the hard-coded English "No brand"
-   * on the sheet of every language. The fallback is a catalogue entry now,
-   * so the sheet says it in the reader's words.
+   * A missing brand is not a value: the sheet prints no line for it, in any
+   * language.
    */
-  it("names a missing brand in the reader's language", async () => {
+  it("prints no line for a brand the product has none of", async () => {
     await withLanguage("pl", () => {
       render(
         <QuickActionSheet
@@ -138,8 +138,8 @@ describe("QuickActionSheet", () => {
         />,
       );
 
-      expect(screen.getByText("Brak marki")).toBeInTheDocument();
-      expect(screen.queryByText("No brand")).toBeNull();
+      expect(screen.getByText(mockItem.name)).toBeInTheDocument();
+      expect(screen.queryByText(/marki|brand/i)).toBeNull();
     });
   });
 
@@ -222,6 +222,8 @@ describe("QuickActionSheet", () => {
 
     expect(screen.queryByRole("button", { name: /check out/i })).toBeNull();
     expect(screen.queryByRole("button", { name: /decommission/i })).toBeNull();
+    // "Return" is the asset page's check-in; a unit added here is not one.
+    expect(screen.queryByRole("button", { name: /^return$/i })).toBeNull();
   });
 
   /**
@@ -251,9 +253,7 @@ describe("QuickActionSheet", () => {
       />,
     );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove 1 unit" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove 1 kg" }));
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
@@ -292,9 +292,7 @@ describe("QuickActionSheet", () => {
       />,
     );
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Remove 1 unit" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Remove 1 kg" }));
     expect(itemsApi.consume).not.toHaveBeenCalled();
 
     const dialog = await screen.findByRole("alertdialog");

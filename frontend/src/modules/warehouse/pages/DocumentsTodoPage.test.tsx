@@ -1,8 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { act, render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import DocumentsTodoPage from "./DocumentsTodoPage";
@@ -42,6 +43,13 @@ vi.mock("sonner", async (importOriginal) => ({
 }));
 
 const headerStub = vi.hoisted(() => ({ setHeader: vi.fn() }));
+const deepLink = vi.hoisted(() => ({
+  open: (_item: WorkItem): void => undefined,
+}));
+
+vi.mock("@/modules/warehouse/components/todo/ReplenishSheet", () => ({
+  ReplenishSheet: () => <div data-testid="replenish-sheet" />,
+}));
 
 vi.mock("@/hooks/useModulePageHeader", () => ({
   useModulePageHeader: () => ({ setHeader: headerStub.setHeader }),
@@ -148,9 +156,15 @@ vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
   useDeleteCustomWorkItem: () => ({ mutate: mutations.remove }),
   useStartCount: () => ({ mutate: mutations.startCount }),
   usePutAwayWorkItem: () => ({ mutate: mutations.putAway, isPending: false }),
-  // The Board's deep link opens nothing in these tests; a task is opened by
-  // its own row here.
-  useOpenReplenishmentLink: () => undefined,
+  // The Board's deep link opens nothing by itself in these tests; one test
+  // names a task through it.
+  useOpenReplenishmentLink: (
+    _tasks: unknown,
+    _total: unknown,
+    onOpen: (item: WorkItem) => void,
+  ) => {
+    deepLink.open = onOpen;
+  },
   useCreateCustomWorkItem: () => ({
     mutate: mutations.create,
     isPending: false,
@@ -480,6 +494,19 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByText("Ann")).toBeInTheDocument();
   });
 
+  it("lets a long holder's name read whole without squeezing the sentence", () => {
+    // jsdom has no layout, so the classes are what is checkable here.
+    answer(queue([task({ assignee_id: "user-ann", assignee_name: "Ann" })]));
+    render(<DocumentsTodoPage />);
+
+    const select = screen.getByRole("combobox", { name: /Give to someone/ });
+    expect(select.parentElement?.parentElement).toHaveClass("sm:max-w-96");
+    const sentence = screen
+      .getByTestId("work-item")
+      .querySelector(".flex-1.min-w-0");
+    expect(sentence).toHaveClass("basis-56");
+  });
+
   it("leaves the task with nobody when a desktop opens it", async () => {
     answer(queue([task({ assignee_id: null })]));
     render(<DocumentsTodoPage />);
@@ -576,6 +603,11 @@ describe("DocumentsTodoPage", () => {
     expect(screen.getByRole("link", { name: /To approve/ })).toHaveAttribute(
       "href",
       "/warehouse/approvals",
+    );
+    // As tall as the warehouse select that shares its row.
+    expect(screen.getByRole("link", { name: /To approve/ })).toHaveClass(
+      "h-11",
+      "md:h-10",
     );
   });
 
@@ -868,6 +900,72 @@ describe("DocumentsTodoPage", () => {
       expect.anything(),
     );
     expect(navigateMock).not.toHaveBeenCalled();
+  });
+
+  it("names the places of its tasks, their sheet and its holds by path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    answer(
+      queue(
+        [
+          task({
+            key: "putaway:line-1",
+            kind: "putaway",
+            source_kind: "putaway",
+            source_id: "line-1",
+            next_action: "put_away",
+            subject: "Jasmine Rice",
+            count: "40",
+            unit: "kg",
+            place: "Shelf A",
+            place_id: "shelf-2",
+            number: null,
+            document_type: null,
+            document_status: null,
+          }),
+        ],
+        {
+          quarantine: {
+            items: [
+              {
+                lot_id: null,
+                document_id: "in-9",
+                name: "PZ/9",
+                quantity: "3",
+                item_id: "item-1",
+                location_id: "shelf-1",
+                location_name: "Shelf A",
+              },
+            ],
+            total: 1,
+          },
+        },
+      ),
+    );
+    render(<DocumentsTodoPage />);
+
+    const sentence =
+      "Put away 40 kg Jasmine Rice to Main Store › Room 2 › Shelf A";
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    // The line under the sentence wraps rather than cutting the shelf off.
+    expect(screen.getByText("Main Store › Room 2 › Shelf A")).toHaveClass(
+      "break-words",
+    );
+    expect(
+      screen.getByText("On Main Store › Room 1 › Shelf A"),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Write off" }));
+    expect(
+      await screen.findByRole("dialog", { name: /Write off/ }),
+    ).toHaveTextContent("Main Store › Room 1 › Shelf A");
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: "Put away" }));
+    expect(
+      within(screen.getByRole("dialog", { name: "Put away" })).getByText(
+        sentence,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("asks for a shelf when no rule suggests one, and offers putaway only to who may post", async () => {
@@ -1222,6 +1320,30 @@ describe("DocumentsTodoPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it.each([
+    [{ write: true, orders: true }, 1],
+    [{ write: false, orders: true }, 0],
+    [{ write: true, orders: false }, 0],
+  ])(
+    "opens the sheet an address names only for who may post it (%o)",
+    (granted, sheets) => {
+      Object.assign(rights, granted);
+      const replenish = task({
+        key: "replenishment:rule-1",
+        kind: "replenish",
+        source_kind: "replenishment",
+        source_id: "rule-1",
+        next_action: "replenish",
+      });
+      answer(queue([replenish]));
+      render(<DocumentsTodoPage />);
+
+      act(() => deepLink.open(replenish));
+
+      expect(screen.queryAllByTestId("replenish-sheet")).toHaveLength(sheets);
+    },
+  );
+
   it("offers a read-only account none of the four action tiles", () => {
     rights.write = false;
     answer(queue([task()]));
@@ -1230,6 +1352,18 @@ describe("DocumentsTodoPage", () => {
     for (const name of [/Receive goods/, /Issue goods/, /Move/, "Count"]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("asks a read-only account to choose nothing", () => {
+    rights.write = false;
+    answer(queue([task()]));
+    render(<DocumentsTodoPage />);
+
+    const header = headerStub.setHeader.mock.calls.at(-1)?.[0];
+    expect(header?.title).toBe("Work today");
+    expect(header?.subtitle).toBe(
+      "What is waiting and what has happened today.",
+    );
   });
 
   it("offers a read-only account no way to act on documents, assign or add", () => {
@@ -1539,6 +1673,57 @@ describe("DocumentsTodoPage", () => {
     expect(
       screen.queryByRole("button", { name: "Write off" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows my unfinished draft with a way to continue and to discard it", async () => {
+    const draft = task({
+      key: "document:draft-1:draft",
+      kind: "draft",
+      source_id: "draft-1",
+      next_action: "continue_draft",
+      subject: "Acme Supplies",
+      number: "DRAFT-3CB4B1BD5F1C",
+      count: "1",
+      document_type: "IN",
+      document_status: "DRAFT",
+      assignee_id: "user-me",
+      assignee_name: "Me Myself",
+    });
+    let deleted: string | null = null;
+    server.use(
+      http.delete("/api/v1/warehouse/documents/:id", ({ params }) => {
+        deleted = String(params.id);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    answer(queue([draft]));
+    render(<DocumentsTodoPage />);
+
+    expect(screen.queryByText("Nothing waiting")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Finish Receipt – draft 5F1C — 1 line"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: /Give to someone/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(navigateMock).toHaveBeenLastCalledWith(
+      "/warehouse/documents/draft-1#edit",
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /^Discard draft:/ }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Discard this draft?")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Discard" }),
+    );
+    await waitFor(() => expect(deleted).toBe("draft-1"));
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("says there is nothing waiting when there is nothing to do", () => {

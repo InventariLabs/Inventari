@@ -126,7 +126,7 @@ test("the button on Stock on a date opens the statement of that day's month, whi
     /^Receipts/,
     /^Used/,
     /^Disposed of/,
-    /^Produced and returned/,
+    /^Production, returns/,
     /^Dispatched/,
     /^Other issues/,
     /^Change in production/,
@@ -148,8 +148,13 @@ test("a day before the ledger begins is answered with where it begins, not with 
   await page.getByRole("button", { name: "Value movement" }).click();
   await expect(page).toHaveURL(/\/value-movement\?to=2001-03-15$/);
 
+  // On a ledger that began today the first day a statement can open on is
+  // still ahead, so the refusal says when to come back and names the ledger's
+  // start. A ledger that has been running longer names that first day instead.
   await expect(
-    page.getByText(/The movement ledger starts on .*first one can start on/),
+    page.getByText(
+      /(Come back on .*first value statement can be opened then|The movement ledger starts on .*first one can start on)/,
+    ),
   ).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/ends before it starts/)).toHaveCount(0);
   // Nothing to export from a refusal.

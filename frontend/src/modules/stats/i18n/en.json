@@ -18,9 +18,11 @@
     "spent": "Spent",
     "wasted": "Wasted",
     "waste": "Waste (% of value)",
-    "savings": "Savings",
+    "savings_one": "Suggestion",
+    "savings_other": "Suggestions",
     "topCategories": "Most expensive categories",
     "savingsOpportunities": "Savings suggestions",
+    "savingsHint": "Consider smaller packs or plan this purchase more closely.",
     "monthlyTrend": "Monthly trend",
     "excludedOtherCurrency_one": "One product is priced in another currency and is not counted here.",
     "excludedOtherCurrency_other": "{{count}} products are priced in another currency and are not counted here.",
@@ -30,7 +32,25 @@
     "categoryUnpriced_one": "One position has no price on its record and is not counted in the sum.",
     "categoryUnpriced_other": "{{count}} positions have no price on their records and are not counted in the sum."
   },
+  "waste": {
+    "period": "Period",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "products": "Products thrown away",
+    "weight": "Weight",
+    "volume": "Volume",
+    "value": "Value",
+    "unmeasured_one": "{{count}} product has no known weight or volume, so the weight and volume leave it out.",
+    "unmeasured_other": "{{count}} products have no known weight or volume, so the weight and volume leave them out.",
+    "unpriced_one": "{{count}} product has no price, or only a partial one; the value counts what is priced.",
+    "unpriced_other": "{{count}} products have no price, or only a partial one; the value counts what is priced.",
+    "partlyPriced": "partly priced",
+    "empty": "Nothing thrown away",
+    "emptyDescription": "Nothing was booked as thrown away, expired or damaged in this period.",
+    "truncated": "Showing {{shown}} of {{total}} products."
+  },
   "tabs": {
+    "waste": "Waste",
     "overview": "Overview",
     "analytics": "Analytics",
     "reconciliation": "Reconciliation"
@@ -80,7 +100,7 @@
       "wasteReduction": "Waste reduction potential",
       "noData": "Not enough purchase history",
       "monthlyAvg": "Monthly average",
-      "wasteReductionHint": "Potential savings from reducing waste",
+      "wasteReductionHint": "Annual savings if you halve every month's waste, based on the last 30 days",
       "confidence": "Forecast confidence",
       "quarter": "Quarter",
       "trends": {
@@ -103,12 +123,15 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Failed to load what was thrown away",
     "failedToLoadRotationAnalysis": "Failed to load rotation analysis",
     "failedToLoadAlerts": "Failed to load alerts",
     "failedToLoadStorageDistribution": "Failed to load the distribution by location",
     "failedToLoadCategoryDistribution": "Failed to load the distribution by category",
     "failedToLoadExpiryForecast": "Failed to load the expiry forecast",
     "failedToLoadCostAnalysis": "Failed to load the cost analysis",
+    "failedToLoadExpenseForecast": "Failed to load the expense forecast",
+    "failedToLoadPurchasePatterns": "Failed to load the purchase patterns",
     "failedToLoadReconciliation": "Failed to load the stock reconciliation"
   },
   "health": {
@@ -120,6 +143,7 @@
     "totalValue": "Estimated Value",
     "totalValueHint": "Approximate total value across all items.",
     "totalValueHintLedger": "What the stock on hand cost, from the cost ledger — the whole organization, not only the locations counted above.",
+    "workInProgress": "Includes production in progress: {{amount}}.",
     "actionsHint": "Use this as your quick daily check. Open details only when needed.",
     "hideDetails": "Hide detailed stats",
     "showDetails": "Show detailed stats",
@@ -138,17 +162,17 @@
     "enableAnalytics": "Enable analytics",
     "enableAnalyticsDescription": "Show the analytics tab (rotation, spend forecasts, purchase patterns). Disable for small home inventories where there is not enough history for these to be meaningful.",
     "showInventoryValue": "Show inventory value",
-    "showInventoryValueDescription": "Show stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up."
+    "showInventoryValueDescription": "Show aggregated stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up. A product's own purchase price is not affected: it follows the fields its location tracks, so a location that tracks Price still offers it."
   },
   "navigation": {
     "settings": "Statistics"
   },
   "reconciliation": {
     "title": "Stock reconciliation",
-    "subtitle_one": "Measured on opening this screen, over {{count}} record. Every record counts here, module records such as equipment included; the Overview counts product records only.",
-    "subtitle_other": "Measured on opening this screen, over {{count}} records. Every record counts here, module records such as equipment included; the Overview counts product records only.",
+    "subtitle_one": "Checked just now, across {{count}} record. Equipment and other things the modules keep count too; the Overview counts products only.",
+    "subtitle_other": "Checked just now, across {{count}} records. Equipment and other things the modules keep count too; the Overview counts products only.",
     "tableCaption": "The two pair comparisons and what each found",
-    "expectedGap": "A standing gap here is by design; the figure to watch is one that grows.",
+    "expectedGap": "A difference that stays the same is normal; worry about one that grows.",
     "columns": {
       "pair": "Compared",
       "count": "Disagreements",
@@ -157,17 +181,17 @@
     "pairs": {
       "quantMove": {
         "name": "The shelf vs the movement ledger",
-        "meaning": "What the movements add up to against what the shelf holds."
+        "meaning": "Whether everything added and taken out comes to what is in stock."
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",
-        "meaning": "How much of the shelf the cost layers do not cover."
+        "meaning": "How much of what is in stock has no recorded cost history."
       }
     },
     "previousLine": "Previous measurement ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "grew",
     "shrunk": "shrank",
     "standing": "standing",
-    "noPrevious": "Nothing to compare these figures with yet — the scheduled job keeps a measurement that will show whether a gap grows."
+    "noPrevious": "Nothing to compare with yet. The figures are checked again automatically, and then you will see whether a difference grows."
   }
 }

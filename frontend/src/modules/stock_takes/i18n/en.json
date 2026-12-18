@@ -70,7 +70,7 @@
     "creating": "Creating…",
     "blindMode": "Blind mode (hide expected quantities)",
     "toleranceLabel": "Tolerance (% of the expected quantity, optional)",
-    "tolerancePlaceholder": "e.g. 2.0 to ignore differences up to 2%",
+    "tolerancePlaceholder": "e.g. 2 to ignore differences up to 2%",
     "requireFullCount": "Require full count (block completion until all items counted)"
   },
   "validation": {
@@ -110,6 +110,9 @@
     "countedPass": "Count {{sequence}}: {{quantity}} ({{name}})",
     "someone": "someone",
     "noteFor": "Note about {{name}}",
+    "lineNote": "Line note",
+    "lineNoteFor": "Line note: {{name}}",
+    "documentReason": "Reason for the difference: {{reason}}",
     "decreaseCountInUnit": "One fewer {{unit}} of {{name}}",
     "increaseCountInUnit": "One more {{unit}} of {{name}}",
     "lot": "Batch {{lot}}",
@@ -125,6 +128,7 @@
     "complete": {
       "title": "Complete stock take",
       "confirmLabel": "Complete",
+      "noDifference": "No counted number differs from the system, so completing changes no stock. You won't be able to edit the counts afterwards.",
       "message_one": "Completing this stock take overwrites the stock of one product with the counted number. You won't be able to edit counted items afterwards.",
       "message_other": "Completing this stock take overwrites the stock of {{count}} products with the counted numbers. You won't be able to edit counted items afterwards.",
       "unsaved_one": "One line has a number, reason or note that has not been saved; it will be lost.",
@@ -139,6 +143,7 @@
     "overCap": {
       "title": "Counted much more than the system holds",
       "row": "{{name}} — counted {{counted}}, system {{system}}",
+      "more": "and {{total}} more",
       "confirmLabel": "Save counted numbers",
       "message_one": "One counted quantity is far above the system stock: {{rows}}. Save the counted number anyway?",
       "message_other": "{{count}} counted quantities are far above the system stock: {{rows}}. Save the counted numbers anyway?"
@@ -148,6 +153,17 @@
       "confirmLabel": "Accept the differences",
       "message_one": "One counted quantity differs from the system stock by more than this stock take allows: {{rows}}. Accept it and post the counted number?",
       "message_other": "{{count}} counted quantities differ from the system stock by more than this stock take allows: {{rows}}. Accept them and post the counted numbers?"
+    },
+    "outside": {
+      "title": "Records outside the count",
+      "row": "{{name}} — {{batch}}, {{quantity}}",
+      "batch": "batch {{batch}}",
+      "noBatch": "no batch",
+      "add": "Add to the count",
+      "message_one": "One record stands in the counted locations but is not on this stock take's list: {{rows}}. Add it to the count and count it before finishing?",
+      "message_other": "{{count}} records stand in the counted locations but are not on this stock take's list: {{rows}}. Add them to the count and count them before finishing?",
+      "added_one": "One record was added to the count. Count it, then finish the stock take.",
+      "added_other": "{{count}} records were added to the count. Count them, then finish the stock take."
     }
   },
   "deleteAriaLabel": "Delete stock take",
@@ -178,7 +194,7 @@
     "completed": "Completed",
     "cancelled": "Cancelled"
   },
-  "addNewItem": "Add new item",
+  "addNewItem": "Add new product",
   "discrepancyMissing": "Missing",
   "discrepancySurplus": "Surplus",
   "countedZero": "counted 0",
@@ -269,7 +285,7 @@
     "noMatchTitle": "No location matches",
     "noMatchDescription": "Try another part of the name, or scan the location label.",
     "blind": "Blind count: hide what the system expects",
-    "start": "Count {{location}}",
+    "start": "Start counting",
     "chooseFirst": "Choose a location to count",
     "name": "Count: {{location}} — {{date}}",
     "neverCounted": "Never counted",

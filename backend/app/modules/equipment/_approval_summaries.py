@@ -6,17 +6,18 @@ request is the one that knows what it points at, so this module claims the
 ``purchase_orders`` claim theirs.
 """
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from ._schemas_equipment import EquipmentCheckoutTargetSummaryDTO
 
 
 async def get_target_summaries_by_ids_async(
     db: AsyncSession,
     org_id: UUID,
     target_ids: list[UUID],
-) -> dict[UUID, Any]:
+) -> dict[UUID, EquipmentCheckoutTargetSummaryDTO]:
     """Lightweight equipment summaries for the approvals queue.
 
     Returns ``{item_id: EquipmentCheckoutTargetSummaryDTO}`` keyed by the
@@ -31,13 +32,12 @@ async def get_target_summaries_by_ids_async(
     """
     from app.core.public_api import core_api
 
-    from ._schemas_equipment import EquipmentCheckoutTargetSummaryDTO
     from ._serial import serial_of
 
     if not target_ids:
         return {}
 
-    summaries: dict[UUID, Any] = {}
+    summaries: dict[UUID, EquipmentCheckoutTargetSummaryDTO] = {}
     for item_id in target_ids:
         item = await core_api.items.get_async(db, org_id, item_id)
         if item is None:

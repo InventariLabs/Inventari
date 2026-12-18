@@ -10,11 +10,12 @@ import { useTranslation } from "react-i18next";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { HiddenRecordsNotice } from "@/modules/shared/components/HiddenRecordsNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { storageModuleName, useMediaQuery } from "@/module-sdk";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import {
   useStorage,
@@ -30,6 +31,7 @@ import type { StorageLocationNode, StorageLocationSummary } from "@/types";
 import StorageWizard from "@/modules/spaces/components/StorageWizard";
 import { StorageTreePanel } from "@/modules/spaces/components/storages/StorageTreePanel";
 import { StorageDetailPane } from "@/modules/spaces/components/storages/StorageDetailPane";
+import { StorageArchiveDialog } from "@/modules/spaces/components/storages/StorageArchiveDialog";
 import { StorageMovePicker } from "@/modules/spaces/components/storages/StorageMovePicker";
 import { LocationMoveQuestion } from "@/modules/spaces/components/LocationMoveQuestion";
 
@@ -51,6 +53,8 @@ export default function StoragesPage() {
   const { id, zoneId } = useParams<{ id?: string; zoneId?: string }>();
   const selectedId = id ?? zoneId;
   const navigate = useNavigate();
+  // The breakpoint from which the tree stands beside the chosen place.
+  const wide = useMediaQuery("(min-width: 768px)");
   const [searchParams] = useSearchParams();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("locations");
@@ -59,12 +63,13 @@ export default function StoragesPage() {
   const excludeModuleContexts = !useShowModuleData();
   // The top level only; deeper levels load when the reader opens them.
   const {
-    data: roots = [],
+    data: tree,
     isLoading: isTreeLoading,
     isError: isTreeError,
     error: treeError,
     refetch: refetchTree,
   } = useStoragesTree(undefined, { excludeModuleContexts, depth: 1 });
+  const roots = tree ?? [];
 
   const selected = useSelectedStorage(selectedId, excludeModuleContexts);
   const node = selected.summary;
@@ -79,14 +84,26 @@ export default function StoragesPage() {
   const [wizardParentId, setWizardParentId] = useState<string | undefined>();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [moveIds, setMoveIds] = useState<string[] | null>(null);
+  const [archiveTarget, setArchiveTarget] =
+    useState<StorageLocationNode | null>(null);
   const [moveFocusConsumed, setMoveFocusConsumed] = useState(false);
   const { move, moveQuestion } = useStorageMove();
 
-  const hiddenStorageCount = useHiddenStorageCount(
+  const hiddenStorages = useHiddenStorageCount(
     excludeModuleContexts,
     isTreeLoading,
     false,
   );
+  const hiddenStorageCount = hiddenStorages.count;
+  const hiddenNamed =
+    hiddenStorages.places.length === hiddenStorageCount
+      ? hiddenStorages.places
+          .map((place) => {
+            const module = storageModuleName(t, place.contextTag);
+            return module ? `${place.name} (${module})` : place.name;
+          })
+          .join(", ")
+      : "";
 
   // The location the person chose last. The detail pane switches a render
   // after the press that chose it, so a press on "Add location inside" right
@@ -140,14 +157,25 @@ export default function StoragesPage() {
   };
 
   if (isTreeLoading) return <LoadingSpinner />;
-  if (isTreeError) return <QueryError error={treeError} onRetry={refetchAll} />;
+  if (isTreeError && !tree) {
+    return <QueryError error={treeError} onRetry={refetchAll} />;
+  }
 
+  // The notice counts what the whole list leaves out. A phone shows one place
+  // at a time, where it would read as places hidden inside that one.
   const hiddenNotice =
-    hiddenStorageCount > 0 && roots.length > 0 ? (
+    hiddenStorageCount > 0 && roots.length > 0 && (wide || !selectedId) ? (
       <HiddenRecordsNotice
-        message={t("locations:hidden.inlineCount", {
-          count: hiddenStorageCount,
-        })}
+        message={
+          hiddenNamed
+            ? t("locations:hidden.inlineCountNamed", {
+                count: hiddenStorageCount,
+                places: hiddenNamed,
+              })
+            : t("locations:hidden.inlineCount", {
+                count: hiddenStorageCount,
+              })
+        }
         actionLabel={t("locations:hidden.openSettings")}
       />
     ) : null;
@@ -156,6 +184,7 @@ export default function StoragesPage() {
     return (
       <div className="space-y-6 animate-in fade-in duration-500">
         <ReadOnlyNotice module="locations" />
+        <StaleRecordNotice error={treeError} onRetry={refetchAll} />
         <StoragesEmptyState
           hasHidden={hiddenStorageCount > 0}
           onAddFirst={() => {
@@ -177,7 +206,7 @@ export default function StoragesPage() {
     if (withheld) {
       return <WithheldPane withheld={withheld} onBack={() => select("")} />;
     }
-    if (selectedId && selected.isError) {
+    if (selectedId && selected.isError && !selected.drawable) {
       return <QueryError error={selected.error} onRetry={refetchAll} />;
     }
     // Only the pane waits for the chosen place: the tree it was chosen from,
@@ -209,7 +238,7 @@ export default function StoragesPage() {
         </div>
       );
     }
-    if (isDetailError && !isNotFoundError(detailError)) {
+    if (isDetailError && !isNotFoundError(detailError) && !storage) {
       return <QueryError error={detailError} onRetry={refetchDetail} />;
     }
     if (isDetailLoading || !storage) return <LoadingSpinner />;
@@ -247,6 +276,17 @@ export default function StoragesPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <ReadOnlyNotice module="locations" />
+      {/* A pane that never loaded says so itself, below. */}
+      <StaleRecordNotice
+        error={
+          treeError ??
+          (node && storage ? (selected.error ?? detailError) : null)
+        }
+        onRetry={() => {
+          refetchAll();
+          if (selectedId) void refetchDetail();
+        }}
+      />
       {hiddenNotice}
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
@@ -259,9 +299,7 @@ export default function StoragesPage() {
               onSelect={select}
               canWrite={canWrite}
               onMoveTo={(nodeId) => setMoveIds([nodeId])}
-              onOpenSettings={(nodeId) =>
-                navigate(`/inventory/locations/${nodeId}?configure=true`)
-              }
+              onArchive={setArchiveTarget}
               onDragMove={(nodeId, parentId) =>
                 void move([{ id: nodeId, parent_id: parentId }])
               }
@@ -273,7 +311,11 @@ export default function StoragesPage() {
             roots themselves, not a tree squeezed beside nothing. */}
         {!selectedId && <MobileRoots nodes={roots} onSelect={select} />}
 
-        <section className="min-w-0">{detailPane}</section>
+        {/* The tree stays; only the chosen place's pane starts again, so its
+            tabs and half-filled forms belong to the location on screen. */}
+        <section key={selectedId ?? "none"} className="min-w-0">
+          {detailPane}
+        </section>
       </div>
 
       <StorageWizard
@@ -286,6 +328,27 @@ export default function StoragesPage() {
       />
 
       <LocationMoveQuestion {...moveQuestion} />
+
+      {/* Opened from a tree row's own menu, so the reader who chose archive
+          sees its question instead of landing on the settings tab where the
+          action is one unlabeled menu further away. */}
+      {archiveTarget && (
+        <StorageArchiveDialog
+          open
+          storageId={archiveTarget.id}
+          name={archiveTarget.name}
+          subLocations={archiveTarget.children_count}
+          onOpenChange={(open) => {
+            if (!open) setArchiveTarget(null);
+          }}
+          onArchived={() => {
+            const archivedId = archiveTarget.id;
+            const parentId = archiveTarget.parent_id;
+            setArchiveTarget(null);
+            if (selectedId === archivedId) select(parentId ?? "");
+          }}
+        />
+      )}
 
       {moveIds && (
         <StorageMovePicker

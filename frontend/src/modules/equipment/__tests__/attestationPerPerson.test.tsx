@@ -68,7 +68,7 @@ describe(" per-person attestation", () => {
   it("lists every asset under one token", async () => {
     window.history.pushState({}, "", "/public/attestation/tok-1");
     server.use(
-      http.get("/public/attestation/tok-1", () =>
+      http.get("/public/equipment/attestation/tok-1", () =>
         HttpResponse.json(multiItemResponse),
       ),
     );

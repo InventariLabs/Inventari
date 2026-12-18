@@ -40,6 +40,7 @@ class CoreItemsWritesMixin:
         history_changes: dict[str, Any] | None = None,
         post_the_change: bool = True,
         unit_confirmed_over_template: bool = False,
+        currency_carried_from_record: bool = False,
     ) -> ItemDTO:
         """Create an item through the standard service pipeline.
 
@@ -50,12 +51,23 @@ class CoreItemsWritesMixin:
         the record land, unasked, in the user's. *post_the_change* is False
         for a caller that posts the new stock's movement itself.
 
+        *history_changes* travels onto the record's birth row. An inflow the
+        caller bought — not one it moved or made — says ``purchase: True``
+        there, and the reports of what was spent count it as a purchase. A
+        birth whose history names no ``reason`` is read as one without the
+        mark, as a hand entry is.
+
         ``unit_confirmed_over_template`` is the operator's answer from the
         calling screen, for a caller whose payload was typed there — a
         document line naming a card in another unit stops at the create's
         unit gate unless the difference rides in confirmed, the same door
         the request body's own field opens (see ``ItemCreate``). A caller
         that says nothing gets the honest refusal.
+
+        ``currency_carried_from_record`` says the price and its currency are
+        read off an existing record, not stated in the organization's money:
+        a split remainder carries the amount its source was written with,
+        even after the organization changed currency.
         """
         if organization_id != user.organization_id:
             raise ContractViolationError(
@@ -85,6 +97,7 @@ class CoreItemsWritesMixin:
             history_changes=history_changes,
             post_the_change=post_the_change,
             unit_confirmed_over_template=unit_confirmed_over_template,
+            currency_carried_from_record=currency_carried_from_record,
             lot_id=lot_id,
             owner_id=owner_id,
         )

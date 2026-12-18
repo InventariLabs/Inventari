@@ -32,6 +32,79 @@ MAINTAINED_LANGUAGES: tuple[Language, ...] = tuple(
 class ErrorMessages(TypedDict):
     """Type definition for error messages dictionary."""
 
+    sales_order_not_found: str
+    sales_order_line_not_found: str
+    sales_price_not_found: str
+    sales_price_list_not_found: str
+    sales_terms_not_found: str
+    sales_customer_required: str
+    order_link_unknown: str
+    order_link_dead: str
+    order_link_day_passed: str
+    order_link_day_too_far: str
+    order_link_amount_too_large: str
+    order_link_quantity_too_large: str
+    order_link_product_not_offered: str
+    order_link_below_minimum: str
+    order_link_product_twice: str
+    order_link_order_confirmed: str
+    order_link_order_closed: str
+    order_link_order_not_found: str
+    order_link_resend_once_a_day: str
+    order_link_resend_unavailable: str
+    order_link_withdrawn: str
+    order_link_sent_again: str
+    order_link_no_link: str
+    order_link_no_email: str
+    order_link_no_mail: str
+    order_link_partner_inactive: str
+    sales_lines_required: str
+    sales_order_stale: str
+    sales_price_exists: str
+    sales_price_list_exists: str
+    sales_price_list_stale: str
+    sales_terms_exist: str
+    sales_offer_expired: str
+    sales_tax_id_required: str
+    sales_reservation_refused: str
+    sales_state_forbids: str
+    sales_line_shipped: str
+    sales_line_in_warehouse: str
+    sales_currency_rate_required: str
+    sales_price_missing: str
+    sales_message_not_understood: str
+    sales_message_no_lines: str
+    sales_nothing_to_reserve: str
+    sales_issue_sent_back: str
+    sales_issue_waiting_approval: str
+    sales_payment_amount_zero: str
+    sales_no_dispatch_location: str
+    sales_promise_not_found: str
+    sales_promise_needs_confirmed: str
+    sales_promise_over_line: str
+    sales_promise_over_source: str
+    sales_promise_source_gone: str
+    sales_run_needs_day: str
+    sales_return_over_shipped: str
+    sales_return_needs_note: str
+    sales_nothing_short: str
+    sales_purchasing_off: str
+    sales_standing_order_not_found: str
+    sales_standing_stale: str
+    sales_standing_starts_in_past: str
+    sales_standing_ends_before_start: str
+    sales_stock_line_needs_product: str
+    sales_line_unit_not_product: str
+    sales_line_needs_name: str
+    sales_refusal_needs_reason: str
+    sales_import_customer_not_found: str
+    sales_import_product_not_found: str
+    sales_import_order_skipped: str
+    sales_invoice_record_not_found: str
+    sales_invoice_number_required: str
+    sales_invoice_reason_required: str
+    sales_invoice_already_invoiced: str
+
     rental_line_names_one_kind: str
     rental_asset_line_quantity: str
     rental_model_line_needs_model: str
@@ -59,6 +132,15 @@ class ErrorMessages(TypedDict):
     rental_block_not_found: str
     rental_buffer_rule_not_found: str
     rental_availability_needs_target: str
+    rental_kit_not_found: str
+    rental_kit_empty: str
+    rental_kit_line_quantity: str
+    rental_kit_member_names_one_kind: str
+    rental_kit_member_on_two_lines: str
+    rental_kit_name_taken: str
+    rental_kit_needs_name: str
+    rental_model_not_in_fleet: str
+    rental_return_unknown_unit: str
     equipment_module_unavailable: str
     rental_booking_conflict: str
     rental_pickup_incomplete: str
@@ -88,6 +170,7 @@ class ErrorMessages(TypedDict):
     user_email_required: str
     item_not_found: str
     item_quantity_above_ceiling: str
+    item_quantity_above_serialized_one: str
     item_quantity_raise_in_virtual_location: str
     counted_quantity_above_ceiling: str
     item_create_failed: str
@@ -158,6 +241,7 @@ class ErrorMessages(TypedDict):
     webhook_url_unresolved: str
     webhook_url_rebinding: str
     organization_required: str
+    idempotency_key_reused: str
     reg_request_new_title: str
     reg_request_new_content: str
     reg_request_approved_title: str
@@ -193,6 +277,7 @@ class ErrorMessages(TypedDict):
     field_select_shape: str
     item_limit_reached: str
     item_archived: str
+    edit_conflict: str
     announcement_type_invalid: str
     ai_provider_invalid: str
     field_options_required: str
@@ -257,6 +342,7 @@ class ErrorMessages(TypedDict):
     demo_sandbox_pool_empty: str
     barcode_or_sku_required: str
     barcode_names_one_record: str
+    serial_names_one_record: str
     storage_no_short_code: str
     refresh_token_expired_grace: str
     refresh_token_revoked: str
@@ -318,6 +404,8 @@ class ErrorMessages(TypedDict):
     stock_take_awaiting_recount_one: NotRequired[str]
     stock_take_stock_moved: str
     stock_take_stock_moved_one: NotRequired[str]
+    stock_take_records_outside_list: str
+    stock_take_records_outside_list_one: NotRequired[str]
     storage_archived: str
     document_not_found: str
     work_item_not_found: str
@@ -411,6 +499,7 @@ class ErrorMessages(TypedDict):
     template_import_invalid_field: str
     template_import_unknown_placeholders: str
     template_import_not_renderable: str
+    template_import_unclosed: str
     template_not_saved_syntax: str
     model_not_found: str
     widget_not_found: str
@@ -439,6 +528,11 @@ class ErrorMessages(TypedDict):
     production_estimate_no_weight: str
     production_estimate_unit: str
     production_estimate_fraction: str
+    production_good_batch_not_closed: str
+    recipe_loss_unweighed: str
+    recipe_loss_output_unweighed: str
+    recipe_yield_unknown: str
+    production_estimate_not_a_group: str
     production_estimate_nothing: str
     production_estimate_too_large: str
     production_planned_from_ingredients: str
@@ -482,11 +576,14 @@ class ErrorMessages(TypedDict):
     history_entry_not_found: str
     ingredient_not_found: str
     label_not_found: str
+    scan_carton_code: str
     scan_unrecognized: str
     member_not_found: str
     module_not_found: str
     notification_not_found: str
     partner_not_found: str
+    partner_not_found_supplier: str
+    partner_not_found_customer: str
     partner_name_exists: str
     partner_code_exists: str
     partner_delete_open_purchase_orders: str
@@ -530,6 +627,7 @@ class ErrorMessages(TypedDict):
     print_agent_not_found: str
     print_job_not_found: str
     print_job_nothing_to_print: str
+    location_label_no_code: str
     product_label_no_code: str
     product_label_too_narrow: str
     product_label_too_short: str
@@ -553,7 +651,11 @@ class ErrorMessages(TypedDict):
     po_approval_workflow_missing: str
     po_supplier_required: str
     document_type_requires_partner: str
+    document_type_requires_partner_supplier: str
+    document_type_requires_partner_customer: str
     partner_has_no_email: str
+    partner_has_no_email_supplier: str
+    partner_has_no_email_customer: str
     po_has_no_partner: str
     approval_no_active_workflow: str
     po_no_pending_approval_request: str
@@ -592,6 +694,8 @@ class ErrorMessages(TypedDict):
     po_confirm_invalid_status: str
     po_email_invalid_status: str
     po_email_invalid_address: str
+    po_email_invalid_address_supplier: str
+    po_email_invalid_address_customer: str
     po_partner_inactive: str
     po_partner_not_supplier: str
     po_approval_race_condition: str
@@ -609,6 +713,8 @@ class ErrorMessages(TypedDict):
     document_insufficient_stock: str
     document_zone_split_needs_stock_unit: str
     document_record_stands_elsewhere: str
+    document_record_on_a_module_place: str
+    document_insufficient_stock_record_on_a_module_place: str
     document_source_at_another_partner: str
     partner_settlement_sold_or_left: str
     partner_settlement_place_not_at_partner: str
@@ -656,10 +762,16 @@ class ErrorMessages(TypedDict):
     document_receipt_lines_need_product_one: NotRequired[str]
     document_receipt_lines_need_product_few: NotRequired[str]
     document_partner_tax_id_required: str
+    document_partner_tax_id_required_supplier: str
+    document_partner_tax_id_required_customer: str
     document_complete_invalid_status: str
     document_complete_unanswered_lines: str
     document_complete_skipped_lines: str
     document_receipt_lines_need_expiry: str
+    document_lot_expiry_conflict: str
+    wms_lot_parts_do_not_add_up: str
+    wms_lot_part_needs_expiry: str
+    document_held_quantity_needs_one_lot: str
     picking_lot_no_longer_available: str
     document_active_approval_request: str
     document_cancel_invalid_status: str
@@ -671,6 +783,7 @@ class ErrorMessages(TypedDict):
     document_change_line_picked: str
     document_change_unknown_line: str
     document_change_cannot_hold: str
+    document_change_refused_by_check: str
     document_fields_closed: str
     approval_workflow_not_found: str
     po_pdf_invalid_status: str
@@ -683,6 +796,7 @@ class ErrorMessages(TypedDict):
     organization_name_required: str
     invalid_currency_code: str
     admin_permissions_required: str
+    builtin_admin_required: str
     invalid_url_missing_host: str
     url_must_be_public: str
     invalid_url_scheme: str
@@ -735,6 +849,7 @@ class ErrorMessages(TypedDict):
     assignment_already_returned: str
     attestation_assignment_required: str
     equipment_still_assigned: str
+    equipment_still_assigned_by_removal_order: str
     equipment_deploy_requires_checkout: str
     equipment_status_invalid: str
     equipment_status_transition_denied: str
@@ -743,6 +858,8 @@ class ErrorMessages(TypedDict):
     unknown_bulk_action: str
     bridge_line_unit_not_convertible: str
     bom_line_unit_not_convertible: str
+    bom_line_unit_other_kind: str
+    bridge_line_unit_other_kind: str
     bom_line_self_reference: str
     bom_line_cycle: str
     item_unit_change_blocked_by_stock: str
@@ -755,6 +872,8 @@ class ErrorMessages(TypedDict):
     uom_quantity_too_many_decimal_places: str
     piece_unit_missing_from_catalogue: str
     removal_strategy_of_shared_product: str
+    product_with_records: str
+    shared_product_edit: str
     unit_weight_of_shared_product: str
     shelf_life_of_shared_product: str
     ai_connection_not_found: str
@@ -782,6 +901,7 @@ class ErrorMessages(TypedDict):
     stock_as_of_before_ledger: str
     stock_as_of_pdf_too_many: str
     stock_value_first_day: str
+    stock_value_come_back: str
     stock_value_period_reversed: str
     stock_value_hidden: str
     validation_missing: str
@@ -957,6 +1077,11 @@ class ErrorMessages(TypedDict):
     recipe_ingredient_price_above_ceiling: str
     recipe_ingredient_calories_above_ceiling: str
     picking_quantity_above_ceiling: str
+    leftovers_more_than_cooked: str
+    leftovers_product_required: str
+    leftovers_amount_required: str
+    leftovers_location_held_back: str
+    picking_cancel_after_leftovers: str
     ingredient_default_value_above_ceiling: str
     unit_conversion_quantity_above_ceiling: str
     recipe_import_url_required: str
@@ -1005,9 +1130,11 @@ class ErrorMessages(TypedDict):
     storage_archive_target_is_self: str
     storage_archive_target_archived: str
     storage_restore_parent_archived: str
+    storage_parent_archived: str
     storage_delete_blocked_by_references: str
     storage_delete_concurrent_movements: str
     sole_administrator_cannot_leave: str
+    sole_administrator_cannot_be_removed: str
     sole_administrator_role_locked: str
     organization_member_limit: str
     registration_failed: str
@@ -1072,6 +1199,12 @@ UnitLabels = TypedDict(
         'lb': str,
         'mg': str,
         'cup': str,
+        'tbsp': str,
+        'tsp': str,
+        'pinch': str,
+        'clove': str,
+        'cube': str,
+        'sheet': str,
         'fl oz': str,
         'm': str,
         'cm': str,

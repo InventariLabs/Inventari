@@ -12,7 +12,6 @@ imported before the catalogue existed.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -29,6 +28,7 @@ from ._schemas_linking import (
     IngredientTemplateLink,
     UnlinkedIngredient,
 )
+from ._types import UsageContext
 from .models import Recipe, RecipeIngredient
 from .template_matcher import match_identical_names_async, match_templates
 
@@ -91,7 +91,7 @@ async def count_ingredients(db: AsyncSession, org_id: UUID) -> int:
 async def suggest_matches(
     db: AsyncSession,
     org_id: UUID,
-    usage_ctx: dict[str, Any] | None = None,
+    usage_ctx: UsageContext | None = None,
 ) -> tuple[list[IngredientMatchProposal], int]:
     """Match every unlinked ingredient to a product, without writing.
 

@@ -18,9 +18,12 @@
     "spent": "Dépensé",
     "wasted": "Gaspillé",
     "waste": "Gaspillage (% de la valeur)",
-    "savings": "Économies",
+    "savings_one": "Suggestion",
+    "savings_many": "Suggestions",
+    "savings_other": "Suggestions",
     "topCategories": "Catégories les plus chères",
     "savingsOpportunities": "Suggestions d'économies",
+    "savingsHint": "Envisagez de plus petits conditionnements ou planifiez mieux cet achat.",
     "monthlyTrend": "Tendance mensuelle",
     "excludedOtherCurrency_one": "Un produit est libellé dans une autre devise et n'entre pas dans ce total.",
     "excludedOtherCurrency_other": "{{count}} produits sont libellés dans une autre devise et n'entrent pas dans ce total.",
@@ -30,7 +33,28 @@
     "categoryUnpriced_one": "Une position n'a pas de prix sur son enregistrement et n'entre pas dans la somme.",
     "categoryUnpriced_other": "{{count}} positions n'ont pas de prix sur leur enregistrement et n'entrent pas dans la somme."
   },
+  "waste": {
+    "period": "Période",
+    "days_one": "{{count}} jour",
+    "days_many": "{{count}} jours",
+    "days_other": "{{count}} jours",
+    "products": "Produits jetés",
+    "weight": "Poids",
+    "volume": "Volume",
+    "value": "Valeur",
+    "unmeasured_one": "{{count}} produit n'a ni poids ni volume connu : le poids et le volume ne l'incluent pas.",
+    "unmeasured_many": "{{count}} produits n'ont ni poids ni volume connu : le poids et le volume ne les incluent pas.",
+    "unmeasured_other": "{{count}} produits n'ont ni poids ni volume connu : le poids et le volume ne les incluent pas.",
+    "unpriced_one": "{{count}} produit n'a pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "unpriced_many": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "unpriced_other": "{{count}} produits n'ont pas de prix, ou seulement en partie ; la valeur compte ce qui a un prix.",
+    "partlyPriced": "prix partiel",
+    "empty": "Rien de jeté",
+    "emptyDescription": "Rien n'a été enregistré comme jeté, périmé ou endommagé sur cette période.",
+    "truncated": "{{shown}} produits affichés sur {{total}}."
+  },
   "tabs": {
+    "waste": "Jeté",
     "overview": "Aperçu",
     "analytics": "Analyses",
     "reconciliation": "Rapprochement"
@@ -82,7 +106,7 @@
       "wasteReduction": "Potentiel de réduction du gaspillage",
       "noData": "Historique d'achat insuffisant",
       "monthlyAvg": "Moyenne mensuelle",
-      "wasteReductionHint": "Économies possibles en réduisant les pertes",
+      "wasteReductionHint": "Économies annuelles si vous réduisez de moitié le gaspillage chaque mois, d'après les 30 derniers jours",
       "confidence": "Fiabilité de la prévision",
       "quarter": "Trimestre",
       "trends": {
@@ -105,12 +129,15 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Impossible de charger ce qui a été jeté",
     "failedToLoadRotationAnalysis": "Échec du chargement de l'analyse de rotation",
     "failedToLoadAlerts": "Échec du chargement des alertes",
     "failedToLoadStorageDistribution": "Échec du chargement de la répartition par emplacement",
     "failedToLoadCategoryDistribution": "Échec du chargement de la répartition par catégorie",
     "failedToLoadExpiryForecast": "Échec du chargement des prévisions d'expiration",
     "failedToLoadCostAnalysis": "Échec du chargement de l’analyse des coûts",
+    "failedToLoadExpenseForecast": "Échec du chargement des dépenses prévues",
+    "failedToLoadPurchasePatterns": "Échec du chargement des habitudes d'achat",
     "failedToLoadReconciliation": "Impossible de charger le rapprochement des stocks"
   },
   "health": {
@@ -122,6 +149,7 @@
     "totalValue": "Valeur estimée",
     "totalValueHint": "Valeur totale approximative de tous les articles.",
     "totalValueHintLedger": "Ce que le stock en main a coûté, d'après le livre des coûts — toute l'organisation, pas seulement les emplacements comptés ci-dessus.",
+    "workInProgress": "Comprend la production en cours : {{amount}}.",
     "actionsHint": "Utilisez-le comme vérification quotidienne rapide. Ouvrez les détails seulement si nécessaire.",
     "hideDetails": "Masquer les statistiques détaillées",
     "showDetails": "Afficher les statistiques détaillées",
@@ -140,17 +168,17 @@
     "enableAnalytics": "Activer l'analytique",
     "enableAnalyticsDescription": "Afficher l'onglet analytique (rotation, prévisions de dépenses, habitudes d'achat). Désactiver pour les petits inventaires domestiques dont l'historique est insuffisant pour des analyses pertinentes.",
     "showInventoryValue": "Afficher la valeur du stock",
-    "showInventoryValueDescription": "Afficher les valeurs du stock dans toute l'application : dans l'aperçu des statistiques, sur les écrans des produits, ainsi que dans les exports et les impressions. C'est une métrique d'entreprise — désactiver pour les inventaires domestiques qui ne conservent pas de prix d'achat à additionner."
+    "showInventoryValueDescription": "Afficher les valeurs agrégées du stock dans toute l'application : dans l'aperçu des statistiques, sur les écrans des produits, ainsi que dans les exports et les impressions. C'est une métrique d'entreprise — désactiver pour les inventaires domestiques qui ne conservent pas de prix d'achat à additionner. Le prix d'achat d'un produit n'est pas concerné : il suit les champs suivis par son emplacement, donc un emplacement qui suit Prix le demande toujours."
   },
   "navigation": {
     "settings": "Statistiques"
   },
   "reconciliation": {
     "title": "Rapprochement des stocks",
-    "subtitle_one": "Mesuré à l'ouverture de cet écran, sur {{count}} fiche. Chaque fiche compte ici, y compris celles de modules comme l'équipement ; la Vue d'ensemble ne compte que les fiches produit.",
-    "subtitle_other": "Mesuré à l'ouverture de cet écran, sur {{count}} fiches. Chaque fiche compte ici, y compris celles de modules comme l'équipement ; la Vue d'ensemble ne compte que les fiches produit.",
+    "subtitle_one": "Vérifié à l'instant, sur {{count}} fiche. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
+    "subtitle_other": "Vérifié à l'instant, sur {{count}} fiches. L'équipement et les autres objets gérés par les modules comptent aussi ; la Vue d'ensemble ne compte que les produits.",
     "tableCaption": "Les deux comparaisons de paires et ce qu’elles ont trouvé",
-    "expectedGap": "Un écart permanent est ici voulu ; celui qui inquiète est celui qui grandit.",
+    "expectedGap": "Un écart qui reste le même est normal ; celui qui inquiète est celui qui grandit.",
     "columns": {
       "pair": "Comparaison",
       "count": "Divergences",
@@ -159,17 +187,17 @@
     "pairs": {
       "quantMove": {
         "name": "Étagère vs journal des mouvements",
-        "meaning": "Ce que totalisent les mouvements face à ce que tient l’étagère."
+        "meaning": "Si tout ce qui est entré et sorti donne bien ce qui est en stock."
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
-        "meaning": "Quelle part de l’étagère les couches de coût ne couvrent pas."
+        "meaning": "Quelle part du stock n'a pas d'historique de coût enregistré."
       }
     },
     "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · {{howMuch}}",
     "grown": "en hausse",
     "shrunk": "en baisse",
     "standing": "stable",
-    "noPrevious": "Rien encore à quoi comparer ces chiffres — la tâche planifiée enregistre une mesure qui montrera si un écart grandit."
+    "noPrevious": "Rien encore à comparer. Les chiffres sont revérifiés automatiquement, et l'on verra alors si un écart grandit."
   }
 }

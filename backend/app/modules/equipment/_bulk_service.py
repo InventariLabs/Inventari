@@ -72,6 +72,10 @@ async def bulk_create_items(
         equipment_meta: dict[str, Any] = without_serial(
             dict(data.metadata.get('equipment', {}))
         )
+        # An inventory number names one unit. Shared metadata would stamp the
+        # same number on every row of the batch, so only the entry's own value
+        # may travel.
+        equipment_meta.pop('asset_tag', None)
         if entry.asset_tag:
             equipment_meta['asset_tag'] = entry.asset_tag
 

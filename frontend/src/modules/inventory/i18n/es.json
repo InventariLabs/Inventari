@@ -29,6 +29,7 @@
   "moves": {
     "title": "Movimientos de stock",
     "subtitle": "Lo que entró, lo que salió y lo que cambió de ubicación",
+    "staleNotice": "No se pudieron actualizar estos movimientos. Los datos mostrados pueden estar desactualizados.",
     "outsideFrom": "desde fuera",
     "expires": "Caduca el {{date}}",
     "outsideTo": "hacia fuera",
@@ -54,8 +55,11 @@
       "maker_production": "Producción",
       "item_history": "Registro histórico",
       "opening_balance": "Saldo inicial",
+      "import": "Importación",
       "recipe_picking": "Cocina",
-      "location_relocation": "Trasladado con la ubicación"
+      "location_relocation": "Trasladado con la ubicación",
+      "item_deletion": "Eliminación",
+      "item_restore": "Restauración"
     },
     "filters": {
       "location": "Ubicación",
@@ -86,7 +90,9 @@
       "locationDescription": "Un movimiento se registra cuando la mercancía entra, sale o pasa por esta ubicación.",
       "documentTitle": "Este documento no movió nada",
       "documentDescription": "Sus líneas no se han ejecutado contra el stock, así que ningún movimiento lleva su nombre.",
-      "documentRecordOnlyDescription": "El stock ya se modificó en el paso que este documento registra. El documento solo lo registra, así que ningún movimiento lleva su nombre."
+      "documentRecordOnlyDescription": "El stock ya se modificó en el paso que este documento registra. El documento solo lo registra, así que ningún movimiento lleva su nombre.",
+      "productTitleEverywhere": "Este producto no se ha movido",
+      "productDescriptionEverywhere": "Las entradas, salidas y transferencias de este producto aparecerán aquí, dondequiera que hayan ocurrido."
     },
     "tab": "Movimientos",
     "itemCaption": "Movimientos de este producto en {{location}}. Dos registros del mismo producto en una ubicación comparten estas filas.",
@@ -100,7 +106,8 @@
     "movements_one": "movimiento",
     "movements_other": "movimientos",
     "movedWith": "Trasladado con {{name}}",
-    "topLevel": "Nivel superior"
+    "topLevel": "Nivel superior",
+    "itemCaptionEverywhere": "Movimientos de este producto en todas las ubicaciones. El registro está en una ubicación del sistema, que no tiene movimientos propios."
   },
   "lot": {
     "pageTitle": "Lote",
@@ -134,6 +141,7 @@
     "trace": {
       "heading": "Trazabilidad para una retirada",
       "caption": "Quién suministró este lote y a quién fue, con fechas y cantidades. Los movimientos entre tus propias ubicaciones se omiten; una orden de producción lleva al lote que fabricó.",
+      "staleNotice": "No se pudo actualizar esta trazabilidad. Los datos mostrados pueden estar desactualizados.",
       "cameIn": "Entró",
       "wentOut": "Salió",
       "nothingCameIn": "No entró nada de fuera con este lote.",
@@ -178,11 +186,9 @@
         "search": "búsqueda: {{value}}"
       }
     },
-    "whereItLies": "Dónde está",
-    "seeForProduct": "En todas las ubicaciones",
     "seeForLocation": "Niveles de stock de esta ubicación",
-    "rows_one": "registro",
-    "rows_other": "registros",
+    "rows_one": "línea de stock",
+    "rows_other": "líneas de stock",
     "atPartner": "en {{partner}}"
   },
   "lots": {
@@ -197,7 +203,13 @@
     },
     "statusChanged": "Lote marcado como {{status}}",
     "reasonDialog": {
-      "title": "¿Marcar el lote {{name}} como {{status}}?",
+      "title": {
+        "active": "¿Marcar el lote {{name}} como activo?",
+        "quarantined": "¿Poner el lote {{name}} en cuarentena?",
+        "held": "¿Marcar el lote {{name}} como retenido?",
+        "expired": "¿Marcar el lote {{name}} como caducado?",
+        "recalled": "¿Marcar el lote {{name}} como retirado?"
+      },
       "message": "El motivo queda con el lote y se muestra junto a su estado.",
       "label": "Por qué",
       "placeholder": "Aviso del proveedor 41/26 — vidrio en el tarro 12",
@@ -239,11 +251,14 @@
     "searchPlaceholder": "Buscar un producto…",
     "print": "Imprimir",
     "total": "Total",
+    "workInProgress": "Producción en curso",
     "caption": "Existencias de {{organization}} a {{date}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
     "noValueSource": "No se lleva historial de costes, así que no se indica valor. Un precio de compra es hoy un campo de formulario; no puede decir cuánto valía una estantería el mes pasado.",
-    "excludedCurrency_one": "{{count}} fila excluida del total: su moneda no es la de la organización.",
-    "excludedCurrency_other": "{{count}} filas excluidas del total: su moneda no es la de la organización.",
+    "excludedCurrency_one": "{{count}} fila excluida del total: valorada en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "excludedCurrency_other": "{{count}} filas excluidas del total: valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "formerCurrency_one": "{{count}} producto está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten ni entran en el total.",
+    "formerCurrency_other": "{{count}} productos están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten ni entran en el total.",
     "cannotAnswer": "No se puede responder para esta fecha.",
     "empty": {
       "title": "No había nada en las estanterías",
@@ -272,15 +287,19 @@
     "noValueSource": "No se lleva historial de costes, así que no hay valor que indicar. El estado se construye con el historial de costes de lo que entró y salió.",
     "valueHidden": "El modo de espacio de trabajo no muestra el valor del stock, así que aquí no hay estado que leer.",
     "cannotAnswer": "No se puede responder para este periodo.",
-    "excludedCurrency_one": "{{count}} recepción excluida: su moneda no es la de la organización.",
-    "excludedCurrency_other": "{{count}} recepciones excluidas: su moneda no es la de la organización.",
+    "excludedCurrency_one": "{{count}} movimiento excluido: valorado en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "excludedCurrency_other": "{{count}} movimientos excluidos: valorados en {{currencies}}, no en la moneda de la organización ({{currency}}).",
+    "formerCurrency_one": "{{count}} movimiento de este periodo está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrency_other": "{{count}} movimientos de este periodo están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrencyProducts_one": "{{count}} producto en existencias está valorado en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
+    "formerCurrencyProducts_other": "{{count}} productos en existencias están valorados en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no se convierten, así que el estado no tiene cifras.",
     "columns": {
       "line": "Línea",
       "value": "Valor"
     },
     "lines": {
       "receipts": "Recepciones",
-      "internal_receipts": "Producido y devuelto a existencias",
+      "internal_receipts": "Producción, devoluciones y correcciones",
       "used": "Consumo",
       "disposed": "Desecho",
       "dispatched": "Envíos",

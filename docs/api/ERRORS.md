@@ -25,7 +25,7 @@ errors, described below, are the exception. Its value is one of three shapes:
 
 | Shape | When | Example |
 |---|---|---|
-| **Coded object** | Every refusal the application raises: `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
+| **Coded object** | Every refusal the application raises: a service's refusal, `AppException` and its subclasses, the global `ValueError`/`IntegrityError`/LLM handlers, rate limits, unhandled 500s | `{"detail": {"code": "ITEM_NOT_FOUND", "message": "Item not found"}}` |
 | **List of field errors** | A 422 from request validation (a malformed body, query or path) | `{"detail": [{"loc": ["body", "name"], "msg": "Field required", "type": "missing"}]}` |
 | **Plain sentence** | Only the framework answers with one, outside the application's own handlers: a path that matches no route (404, `Not Found`), a method the route does not take (405, `Method Not Allowed`, with `Allow`) and a body it cannot decode, such as a broken multipart upload (400, `Missing boundary in multipart.`). The sentence is English and has no code. Application code never raises one: a test refuses any `HTTPException` whose `detail` is a sentence, translated or not | `{"detail": "Not Found"}` |
 
@@ -108,7 +108,7 @@ The status says what class of thing went wrong; the code says which one.
 | 401 | `INVALID_CREDENTIALS` (login), `TOKEN_REVOKED` and `TOKEN_ABSOLUTE_EXPIRY` (token refresh), `TOKEN_INVALID`, `INVALID_API_KEY`, `API_KEY_OWNER_INACTIVE`, and `NOT_AUTHENTICATED` — a request that carries no credential at all to an authenticated route, and a media file under `/uploads` asked for with neither a bearer token nor the sign-in cookie. The last four carry `WWW-Authenticate: Bearer`; the first three do not |
 | 403 | `FORBIDDEN` (permission or missing organization), `API_KEY_SCOPE_REFUSED`, `MODULES_NOT_ENABLED` (the module is switched off for the organization), `USER_BLOCKED` |
 | 404 | `NOT_FOUND`, and one code per resource: `ITEM_NOT_FOUND`, `STORAGE_NOT_FOUND`, `STOCK_TAKE_NOT_FOUND`, `STOCK_LOT_NOT_FOUND`, `RECIPE_NOT_FOUND`, `MEAL_PLAN_NOT_FOUND`, `USER_NOT_FOUND`, `AI_CONNECTION_NOT_FOUND`, … |
-| 409 | `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `PARTNER_CONFLICT`, `SHOPPING_LIST_NOT_EDITABLE`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`, `CONNECTION_STILL_BOUND`, … |
+| 409 | `EDIT_CONFLICT` (an edit made on a copy the record has moved past), `PERIOD_CLOSED`, `STOCK_STATE_IMPOSSIBLE`, and the conflict's own code. A name already taken is one: `PARTNER_NAME_EXISTS`, `STORAGE_CONFLICT` (a location), `CATEGORY_NAME_TAKEN`, `ROLE_NAME_TAKEN`, `STORAGE_TYPE_EXISTS`, `RENTAL_KIT_NAME_TAKEN`, `RECIPE_NAME_TAKEN`, `AI_CONNECTION_NAME_TAKEN`. So is an identifier: `BARCODE_IN_USE`, `BARCODE_ALREADY_EXISTS`, `SKU_IN_USE`, `SERIAL_NUMBER_EXISTS`. Others: `APPROVAL_REQUIRED`, `RECIPE_IN_USE`, `ROLE_IN_USE`, `SOLE_ADMINISTRATOR`, `SHOPPING_LIST_NOT_EDITABLE`, `CONNECTION_STILL_BOUND`, … |
 | 413 | `FILE_TOO_LARGE`, `DEMO_UPLOAD_FILE_LIMIT`, `DEMO_UPLOAD_TOTAL_LIMIT`, and `REQUEST_BODY_TOO_LARGE` — any request whose body is over the server's ceiling, answered before a route is reached |
 | 422 | the list shape above; a router that refuses one field after validation answers a coded object with a `field` (`VALIDATION_ERROR`, or the refusal's own code such as `WEBHOOK_URL_SCHEME`); an interceptor's veto answers its own code (`INTERCEPTOR_ERROR` on an item update); also `APPROVAL_SCOPE_REQUIRED`, `BULK_SCOPE_TOO_LARGE` and the production shapes described under the envelope |
 | 415 | `FILE_TYPE_NOT_ALLOWED` (attachments of products, assets and production runs) |
@@ -117,17 +117,60 @@ The status says what class of thing went wrong; the code says which one.
 | 502 | `EMAIL_SEND_FAILED` (the email test), `EMAIL_DELIVERY_FAILED` (a purchase order's email) |
 | 503 | `LLM_PROVIDER_UNREACHABLE`, `LLM_PROVIDER_TIMEOUT`, `LLM_PROVIDER_KEY_REJECTED`, `LLM_PROVIDER_LIMIT`, `LLM_PROVIDER_MODEL_UNKNOWN`, `LLM_PURPOSE_UNBOUND`, `LABEL_RENDERER_UNAVAILABLE`, `VISION_AI_NOT_CONFIGURED`, `DATABASE_NOT_INITIALISED`, `DEMO_SANDBOX_POOL_EMPTY` |
 
-A resource code is `RESOURCE.upper() + '_NOT_FOUND'`; a conflict code is chosen
-by the domain and matches the `ConflictException(code, message)` call in the
-router. A 409 that wraps a service's refusal (a taken partner code, an approval
-the engine would not take, a label code already in use) answers the refusal's
-own code from [Refusal codes](#refusal-codes) — `APPROVAL_WORKFLOW_NEEDS_STAGE`,
-not one `APPROVAL_ERROR` for every approval refusal. The family code
-(`PARTNER_CONFLICT`, `APPROVAL_ERROR`, `LEAVE_ORG_FAILED`, `LABEL_CODE_CONFLICT`,
-`STUB_CREATION_FAILED`, `WEBHOOK_URL_INVALID` — the last one on a 422 with
-`field: "url"`) is only what is left when the service raised a sentence
-without a key. Grep the backend for the endpoint you are integrating if a code is
-missing from this table — the table names the families, not every member.
+A resource code is `RESOURCE.upper() + '_NOT_FOUND'`. A refusal with a
+catalogue sentence answers the code from [Refusal codes](#refusal-codes) at
+whatever status it has — `APPROVAL_WORKFLOW_NEEDS_STAGE` on a 409, not one
+`APPROVAL_ERROR` for every approval refusal; the family code (`APPROVAL_ERROR`,
+`WEBHOOK_URL_INVALID` — the last one on a 422 with `field: "url"`) is only what
+is left when a sentence was raised without a key. Grep the backend for the
+endpoint you are integrating if a code is missing from this table — the table
+names the families, not every member.
+
+## How a service refusal becomes a response
+
+There is one way: **the service raises a domain error, and a handler in
+`backend/app/main.py` turns it into the response.** The class of the error says
+the status, so a router neither catches it nor decides, and one refusal answers
+the same on every route. All the classes are in
+`backend/app/core/exceptions.py`.
+
+| A service raises | Status | `code` |
+|---|---|---|
+| `ServiceRejectionError('<key>')` | 400 | the key, upper-cased |
+| `FieldRejectionError('<key>', field=...)` | 400, with `field` | the key, upper-cased |
+| `UnauthenticatedRejectionError('<key>')` | 401, with `WWW-Authenticate: Bearer` | the key, upper-cased |
+| `ForbiddenRejectionError('<key>')` | 403 | the key, upper-cased |
+| `EntityNotFoundError('<resource>')` | 404 | `<RESOURCE>_NOT_FOUND` |
+| `NotFoundRejectionError('<key>')` — a record that is there and not to be shown, such as an archived one | 404 | the key, upper-cased |
+| `ConflictRejectionError('<key>')` — what is stored stands in the way: a taken name, a closed period | 409 | the key, upper-cased |
+| `CodedConflictError('<key>', code='<CODE>', ...)` | 409, the other arguments as fields | `<CODE>` |
+| `PeriodClosedError(sentence)` | 409 | `PERIOD_CLOSED` |
+| `LimitReachedError(refusal)` — a spent limit, checked before the work | the refusal's own (429) | the refusal's own |
+
+Code under `backend/app/services` raises these only: it imports no HTTP
+exception, and the architecture lint refuses one that does.
+
+Any other `ValueError` is a 400 `VALIDATION_ERROR`. A subclass defined in the
+application speaks its own text; a built-in `ValueError` (Python's, from
+parsing a UUID or a number) or a library's answers with a generic translated
+sentence, and its text goes to the log only.
+
+### What else maps an error, and why it stays
+
+| Where | What it does | Why it is not a global handler |
+|---|---|---|
+| `@map_service_errors` on a route | `PermissionError` and `QuotaExceededError` → 403, `InterceptorError` → 422, `LlmPurposeUnboundError` → 503 | The operating system raises `PermissionError` too, and an interceptor's veto has no single status |
+| A route that deletes or edits something a module may pin | catches `InterceptorError` and answers 409 | There the veto is about what is stored, not about the request |
+| The join-by-code route (`POST /organizations/join`) | answers every 400 refusal of a code as `ORGANIZATION_NOT_FOUND` | A guessed code must not learn why it failed |
+| The approvals module (`_error_mapping.py` and the routes that open or decide a request) | the same `ApprovalError` is 400 on some routes and 409 on others | Whether a broken rule is bad input or a conflict depends on the action |
+| A route whose error carries data for the body — a role still held, a recipe in use, a shortage, a rental clash, a WMS session held by somebody else | builds the body from the exception | The body is the route's contract |
+| File uploads | too large → 413, wrong type → 415 | The reader of the file is shared and does not know the route's limit |
+| A route that parses what was sent (a column mapping, a sheet, a date) or renders a file | answers a catalogue refusal, or a 500 code of its own, naming what could not be done | The parser's or renderer's error says nothing a reader can use |
+| Calls to an AI provider, and webhook addresses | word the provider's or the address's failure, as 400, 422 or 503 | The sentence and status depend on what the screen can do about it |
+
+A router that refuses something it checked itself — a missing record it looked
+up, a bad parameter — raises `NotFoundException`, `ConflictException`,
+`catalogue_refusal` and the rest directly: nothing is being translated.
 
 ## Per-row refusals in a batch
 
@@ -144,7 +187,7 @@ from the table below:
 {
   "updated": 1,
   "errors": [
-    {"item_id": "…", "error": "The asset is still checked out to someone. Return it first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
+    {"item_id": "…", "error": "The asset is still checked out. Return it on the asset's page first.", "code": "EQUIPMENT_STILL_ASSIGNED"}
   ]
 }
 ```
@@ -176,14 +219,21 @@ error that surfaced as a 400. A 422 entry of the list shape carries the same
 
 A few refusals carry a code of their own that is not a catalogue key, with the
 data the screen needs next to it (for example `RECEIPT_EXPIRY_REQUIRED`,
-`RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and `SURPLUS_NEEDS_CONFIRMATION`);
-they are not in the table.
+`LOT_EXPIRY_CONFLICT`, `RECORD_UNIT_MISMATCH`, `CORRECTION_ITEM_MISSING` and
+`SURPLUS_NEEDS_CONFIRMATION`); they are not in the table.
 
 The table is generated from the catalogue by
-`backend/scripts/generate_error_codes.py` and checked by the test suite, so it
-cannot drift from the catalogue. A refusal that chooses its key at run time
-is listed with every key it can choose. The message shown is the English one;
-`{name}` marks a value filled in at request time.
+`backend/scripts/generate_error_codes.py` and checked by the pre-commit hook and
+the test suite, so it cannot drift from the catalogue. Regenerate it with:
+
+`docker compose exec -T backend uv run python scripts/generate_error_codes.py > /tmp/ERRORS.md && mv /tmp/ERRORS.md docs/api/ERRORS.md`
+
+A refusal that chooses its key at run time is listed with every key it can
+choose. The message shown is the English one; `{name}` marks a value filled in
+at request time. A code the global handler builds — `EDIT_CONFLICT`, for an
+edit made on a copy the record has moved past — is named in the generator's
+page builder beside the keys the raises contribute, so regenerating the page
+keeps it.
 
 Two families keep the lowercase codes they answered before the catalogue
 existed, and the table lists them as they appear on the wire: the focus-mode
@@ -207,10 +257,14 @@ apart.
 | `AI_PURPOSE_UNKNOWN` | Unknown AI purpose '{purpose}' |
 | `AI_USAGE_LIMIT_EXCEEDED_REQUESTS` | The organization has used {used} of {limit} AI requests allowed for {period}. Contact your administrator to raise the limit. |
 | `AI_USAGE_LIMIT_EXCEEDED_SCANS` | The organization has used {used} of {limit} label scans allowed for {period}. Contact your administrator to raise the limit. |
+| `ALLOWED_HOST_INVALID` | The allowed host on line {line}, '{value}', is not a host name. Enter only the name as the Host header carries it, for example magazyn.example.com. |
+| `ALLOWED_ORIGIN_INVALID` | The allowed address on line {line}, '{value}', is not an address. Enter the protocol and host as the client sends them, for example https://example.com, without a path. |
 | `ANNOUNCEMENT_TYPE_INVALID` | Invalid announcement type. Allowed: {allowed} |
 | `API_KEYS_LIMIT_REACHED` | The organization already has {count} active API keys, which is the maximum. Revoke one to create another. |
+| `API_KEY_OWNER_INACTIVE` | The account this API key belongs to is inactive. |
 | `API_KEY_PERMISSION_NOT_GRANTABLE` | An API key cannot be given {permission}: you do not hold it, or no key carries it |
 | `API_KEY_PERMISSION_OUTSIDE_SCOPE` | The permission {permission} is not part of the scopes chosen for this key |
+| `API_KEY_SCOPE_REFUSED` | This API key is limited to {scope} and cannot be used here |
 | `API_KEY_SCOPE_UNKNOWN` | There is no API key scope called "{scope}" |
 | `APPROVAL_APPROVE_INVALID_STATUS` | Only a request awaiting a decision can be approved. |
 | `APPROVAL_CANCEL_INVALID_STATUS` | Only an open request can be withdrawn. |
@@ -260,17 +314,20 @@ apart.
 | `BARCODE_NAMES_ONE_RECORD` | One barcode cannot name {count} records: {barcode} |
 | `BARCODE_OR_ITEM_ID_REQUIRED` | barcode or item_id required |
 | `BARCODE_OR_SKU_REQUIRED` | Either barcode or sku query parameter is required |
-| `BOM_CYCLE_DETECTED` | BOM cycle detected at {template_id} |
-| `BOM_DEPTH_EXCEEDED` | This BOM is nested more than {max_depth} levels deep — too deep to resolve. |
-| `BOM_LINE_ALREADY_EXISTS` | This BOM already lists that ingredient — a BOM line between the two products already exists. |
-| `BOM_LINE_CYCLE` | This line would close a cycle: the product would become an ingredient of its own BOM. |
-| `BOM_LINE_NOT_FOUND` | BOM line not found |
-| `BOM_LINE_PARENT_MISMATCH` | The line's parent product does not match the product this BOM produces |
-| `BOM_LINE_SELF_REFERENCE` | A BOM line cannot reference the product itself — it would make the product an ingredient of its own BOM. |
+| `BOM_CYCLE_DETECTED` | Recipe cycle detected at {template_id} |
+| `BOM_DEPTH_EXCEEDED` | This recipe is nested more than {max_depth} levels deep — too deep to resolve. |
+| `BOM_LINE_ALREADY_EXISTS` | This recipe already lists that ingredient — a recipe line between the two products already exists. |
+| `BOM_LINE_CYCLE` | This line would close a cycle: the product would become an ingredient of its own recipe. |
+| `BOM_LINE_NOT_FOUND` | Recipe line not found |
+| `BOM_LINE_PARENT_MISMATCH` | The line's parent product does not match the product this recipe produces |
+| `BOM_LINE_SELF_REFERENCE` | A recipe line cannot reference the product itself — it would make the product an ingredient of its own recipe. |
 | `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind, or record what one {stock_unit} weighs or holds on the product. |
+| `BOM_LINE_UNIT_NOT_CONVERTIBLE` | This ingredient is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on the line. |
 | `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be read as {stock_unit}. Use a unit of the same kind on its line, or record what one {stock_unit} weighs or holds on the product. |
-| `BRIDGE_YIELD_DIFFERS` | A BOM made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that BOM first. |
+| `BRIDGE_LINE_UNIT_NOT_CONVERTIBLE` | The ingredient “{name}” is kept in {stock_unit}, and {line_unit} cannot be converted to {stock_unit}. Use a unit of the same kind on its line. |
+| `BRIDGE_YIELD_DIFFERS` | A recipe made from this source already exists for this product and makes {qty} per batch; enter that amount, or change the batch yield of that recipe first. |
 | `BRIDGE_YIELD_REQUIRED` | This product is kept in {unit}, so the number of servings cannot stand for the batch yield; enter how much one batch makes in {unit}. |
+| `BUILTIN_ADMIN_REQUIRED` | Only a built-in administrator can grant the administrator level |
 | `CAMPAIGN_CLOSED` | This attestation campaign has been closed — your confirmation can no longer be recorded. If you still hold the equipment, please contact your organisation. |
 | `CAMPAIGN_DEADLINE_PAST` | Campaign deadline must be today or later |
 | `CAMPAIGN_NOT_FOUND` | Campaign not found |
@@ -304,11 +361,12 @@ apart.
 | `DOCUMENT_CHANGE_NOT_CONFIRMED` | Document {number} can be changed only while it is confirmed and not completed |
 | `DOCUMENT_CHANGE_NOT_CREATED_BY_MODULE` | Document {number} was not created by the {module} module, so it cannot change or cancel it |
 | `DOCUMENT_CHANGE_PACKED` | Document {number} is being packed; nothing was changed |
+| `DOCUMENT_CHANGE_REFUSED_BY_CHECK` | Document {number} cannot be changed: {detail} |
 | `DOCUMENT_CHANGE_UNKNOWN_LINE` | The change names a line that is not on document {number} |
-| `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in {status} status |
-| `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped lines: {lines}. Put each one back on the list, or answer it as short with a reason, before completing — complete_as_planned does not cover them |
-| `DOCUMENT_COMPLETE_UNANSWERED_LINES` | Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered lines: {lines}. Send their quantities, or set complete_as_planned=true to book them as planned |
-| `DOCUMENT_CONFIRM_INVALID_STATUS` | Cannot confirm a document in {status} status |
+| `DOCUMENT_COMPLETE_INVALID_STATUS` | Cannot complete a document in “{status}” status |
+| `DOCUMENT_COMPLETE_SKIPPED_LINES` | Completing would book the skipped lines as picked or received in full, with nobody having said what became of them. Skipped line numbers: {lines}. Put each one back on the list, or answer it as short with a reason, before completing |
+| `DOCUMENT_COMPLETE_UNANSWERED_LINES` | Completing without an answer for every line would book the unanswered ones as delivered in full. Unanswered line numbers: {lines}. Send their quantities, or ask explicitly for them to be booked as planned |
+| `DOCUMENT_CONFIRM_INVALID_STATUS` | Cannot confirm a document in “{status}” status |
 | `DOCUMENT_CORRECTION_ABOVE_EXPECTED` | A correction of {quantity} exceeds the expected quantity {expected} in absolute terms. |
 | `DOCUMENT_CORRECTION_BELOW_ZERO` | A correction of {delta} would take line {line} below zero — {left} of {done} is left to correct |
 | `DOCUMENT_CORRECTION_LINES_REFERENCE_ITEMS` | Correction document lines must reference existing items |
@@ -332,26 +390,30 @@ apart.
 | `DOCUMENT_FILTER_UNKNOWN` | This filter is not available: no enabled module offers it ({name}). |
 | `DOCUMENT_HELD_QUANTITY_ABOVE_RECEIVED` | The held quantity {quantity} exceeds the quantity received ({received}). |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_CODE` | A held quantity needs the code Damage or Quality hold. |
+| `DOCUMENT_HELD_QUANTITY_NEEDS_ONE_LOT` | This line arrived in several lots, so it cannot say which one is held back. Receive it, then put that lot on hold from its batch page |
 | `DOCUMENT_HELD_QUANTITY_NEEDS_RECEIPT` | Only a receipt can hold goods back. |
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
-| `DOCUMENT_INSUFFICIENT_STOCK` | Insufficient stock to confirm: {available} of {needed} available, {missing} missing |
+| `DOCUMENT_INSUFFICIENT_STOCK` | "{product}": insufficient stock to confirm: {available} of {needed} available, {missing} missing |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ELSEWHERE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first |
+| `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ON_A_MODULE_PLACE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |
 | `DOCUMENT_LINES_QUANTITY_NOT_POSITIVE` | Lines {lines} have a quantity of zero or less. Correct them before confirming. |
 | `DOCUMENT_LINE_NEEDS_IDENTITY` | The document line must name a record, a product or a name. |
+| `DOCUMENT_LINE_NOT_FOUND` | Document line not found |
 | `DOCUMENT_NOT_FOUND` | Document not found |
 | `DOCUMENT_ORIGINAL_LINE_MISSING` | Line {line} does not exist in document {number} |
 | `DOCUMENT_PARTIAL_NEEDS_DISCREPANCY_CODE` | A partial execution needs a discrepancy code. |
-| `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue takes a customer or a supplier as its partner |
-| `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt takes a supplier, a manufacturer or a customer as its partner |
+| `DOCUMENT_PARTNER_MUST_BE_CUSTOMER_OR_SUPPLIER` | An issue can name a customer or a supplier |
+| `DOCUMENT_PARTNER_MUST_BE_SUPPLIER_OR_MANUFACTURER` | A receipt can name a supplier, a manufacturer or a customer |
 | `DOCUMENT_PARTNER_TAX_ID_REQUIRED` | Partner "{name}" has no tax ID, and this organization's documents require one to confirm. Add the tax ID on the partner, mark the partner as a private person (consumer), or turn off "Require partner tax ID" under Warehouse → Configuration. |
-| `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is {status}. |
+| `DOCUMENT_PDF_REQUIRES_CONFIRMED` | A PDF is produced from a confirmed or completed document. This one is “{status}”. |
 | `DOCUMENT_POST_ALREADY_POSTED` | This document has already been posted — nothing was posted a second time. |
 | `DOCUMENT_POST_CANCELLED` | This document was cancelled, so it cannot be posted. |
 | `DOCUMENT_POST_WAITING_FOR_APPROVAL` | This document is already waiting for approval; the stock moves once it is approved. |
 | `DOCUMENT_PRESET_UNKNOWN` | There is no preset named {name}. Available: {available} |
 | `DOCUMENT_REASON_SCRAP_ONLY` | Only a scrap document can carry a scrapping reason |
 | `DOCUMENT_RECEIPT_LINES_NEED_PRODUCT` | Lines {lines} name no product from your list, and a receipt puts only products into stock — pick each one from the list or add it as a new product |
+| `DOCUMENT_RECORD_ON_A_MODULE_PLACE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}". A warehouse document cannot take from "{record_shelf}" — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_RECORD_STANDS_ELSEWHERE` | The record "{item_name}" stands on "{record_shelf}", but the document takes from "{document_shelf}" — point the document at the shelf the record stands on, or move the record first |
 | `DOCUMENT_RETURN_NO_LINES` | A return needs at least one line |
 | `DOCUMENT_RETURN_POSTS_NOTHING` | This document only records goods another step already took — it moved no stock, so it cannot be returned. |
@@ -359,7 +421,7 @@ apart.
 | `DOCUMENT_RETURN_QUANTITY_NOT_POSITIVE` | The quantity returned on line {line} must be greater than zero |
 | `DOCUMENT_RETURN_REQUIRES_COMPLETED` | A return can only be made against a completed document |
 | `DOCUMENT_RETURN_TYPE_NOT_ELIGIBLE` | Returns can only be made against receipts, issues and transfers |
-| `DOCUMENT_REWORK_WRONG_STATUS` | A document in {status} status cannot be reworked to draft; only a confirmed document or one awaiting approval can. |
+| `DOCUMENT_REWORK_WRONG_STATUS` | A document in “{status}” status cannot be reworked to draft; only a confirmed document or one awaiting approval can. |
 | `DOCUMENT_SCRAP_LINES_REFERENCE_ITEMS` | Scrap document lines must reference existing items |
 | `DOCUMENT_SCRAP_REASON_REQUIRED` | A scrap document says why the goods are written off: choose a reason, and with Other write it in the notes |
 | `DOCUMENT_SHIPMENT_DISPATCH_ONLY` | Only a dispatch records a shipment: a carrier takes goods that leave the warehouse. |
@@ -367,7 +429,6 @@ apart.
 | `DOCUMENT_TEMPLATE_WRONG_MODULE` | A document template belongs to the warehouse module |
 | `DOCUMENT_TRACKING_TEMPLATE_INVALID` | The tracking link for "{carrier}" must be a web address starting with https:// or http:// and containing {{tracking_number}} where the number goes. |
 | `DOCUMENT_TRANSFER_LINES_REFERENCE_ITEMS` | Transfer document lines must reference existing items |
-| `DOCUMENT_TYPE_CONFIG_NOT_FOUND` | Document type configuration not found |
 | `DOCUMENT_TYPE_INVALID` | There is no document type {type} |
 | `DOCUMENT_TYPE_REQUIRES_PARTNER` | This document type requires a partner. |
 | `DOCUMENT_TYPE_REQUIRES_SOURCE_LOCATION` | This document type needs a source location |
@@ -382,6 +443,7 @@ apart.
 | `DOCUMENT_UNIT_PRICE_REQUIRED` | Every line needs a unit price — missing on lines {lines} |
 | `DOCUMENT_UPDATE_STATUS` | Only DRAFT documents can be updated |
 | `DOCUMENT_ZONE_SPLIT_NEEDS_STOCK_UNIT` | The line for "{item_name}" is written in a unit other than the product's stock unit and cannot be split over several shelves — write it in the stock unit, or take it from one shelf |
+| `EDIT_CONFLICT` | Someone else changed this after you opened it. Reload to see the current version. |
 | `EQUIPMENT_ASSIGNMENT_ALREADY_ACTIVE` | Asset already has an active assignment |
 | `EQUIPMENT_ASSIGNMENT_NEEDS_PERSON_OR_LOCATION` | Name the person receiving the asset or the location it is deployed to, not both |
 | `EQUIPMENT_BULK_ITEM_FAILED` | This asset could not be changed. |
@@ -392,7 +454,7 @@ apart.
 | `EQUIPMENT_STATUS_INVALID` | Invalid status: {status} |
 | `EQUIPMENT_STATUS_TRANSITION_DENIED` | Cannot change status from {old} to {new} |
 | `EQUIPMENT_STATUS_TRANSITION_FROM_RETIRED` | Cannot change status from {old} to {new}. Retired assets must be explicitly unretired first. |
-| `EQUIPMENT_STILL_ASSIGNED` | The asset is still checked out to someone. Return it first. |
+| `EQUIPMENT_STILL_ASSIGNED` | The asset is still checked out. Return it on the asset's page first. |
 | `EXTRA_COST_CURRENCY_MISMATCH` | The extra cost is in a different currency than the document. Enter it in the document's currency — converting at a rate nobody recorded would put a number in the stock value with no history behind it. |
 | `EXTRA_COST_DOCUMENT_POSTED` | This receipt is already posted, so an extra cost cannot be added to it: the goods may have left the shelf and there is nothing left to charge. Issue a correction to the receipt while its period is open, or record the amount as a cost variance: it is listed with its reason and is never part of the stock value. |
 | `EXTRA_COST_NOT_A_RECEIPT` | Extra costs belong on a receipt: only goods coming in can carry the cost of getting them here. |
@@ -446,14 +508,16 @@ apart.
 | `IMPORT_PRICE_INVALID` | Column "{column}": "{value}" is not a price |
 | `IMPORT_QUANTITY_NOT_POSITIVE` | Column "{column}": the quantity has to be greater than zero, "{value}" is not |
 | `IMPORT_ROW_FAILED` | The row could not be imported |
-| `IMPORT_TOO_MANY_ROWS` | The file has {count} rows; the limit is {limit}. Split it into smaller files. |
+| `IMPORT_TOO_MANY_ROWS` | The import has {count} rows; the limit is {limit}. Split it into smaller parts. |
 | `IMPORT_UNKNOWN_UNIT` | Column "{column}": unknown unit "{value}". Known units: {units} |
 | `IMPORT_WARRANTY_MONTHS_WITHOUT_PURCHASE_DATE` | Column "{column}": "{value}" counts months and the row has no purchase date. Map the purchase date, or a column with the date the warranty ends |
 | `INGREDIENT_DEFAULTS_UNREADABLE_FILE` | The file could not be read. The import expects a .json or .csv file with one row per ingredient. |
 | `INGREDIENT_DEFAULT_NAME_HAS_NO_KEY` | A name made only of invisible characters cannot be saved. |
 | `INGREDIENT_DEFAULT_VALUE_ABOVE_CEILING` | A nutrition value of ingredient '{ingredient}' is past what can be stored — the largest is {ceiling} |
+| `INSUFFICIENT_PERMISSIONS` | You do not have permission to perform this action |
 | `INSUFFICIENT_QUANTITY` | Not enough stock to perform this action |
 | `INTERNAL_ERROR` | An internal error occurred |
+| `INVALID_API_KEY` | Invalid or expired API key |
 | `INVALID_COUNTRY_CODE` | Country must be a two-letter ISO 3166-1 alpha-2 code (e.g. PL). |
 | `INVALID_CURRENCY_CODE` | Currency must be a valid ISO 4217 code (e.g. PLN). |
 | `INVALID_EMAIL` | Invalid email format |
@@ -469,9 +533,9 @@ apart.
 | `INVALID_URL_SCHEME` | Invalid URL: must start with http:// or https:// |
 | `INVALID_UUID` | Invalid UUID format |
 | `INVITATION_CODE_INVALID` | Invalid or expired invitation code |
-| `INVITATION_NOT_FOUND` | Invitation not found |
 | `INVITATION_OTHER_ADDRESS` | This invitation was issued for a different email address |
 | `ITEM_ALREADY_DELETED` | Item is already deleted |
+| `ITEM_ARCHIVED` | Item is archived and can be restored from the archive |
 | `ITEM_CURRENCY_MISMATCH` | Item currency ({item_currency}) must match organization currency ({organization_currency}) |
 | `ITEM_NOT_DELETED` | Item is not deleted |
 | `ITEM_NOT_FOUND` | Item not found |
@@ -479,6 +543,7 @@ apart.
 | `ITEM_PURGE_REASON_REQUIRED` | A reason is required for permanent deletion in production |
 | `ITEM_PURGE_REQUIRES_ARCHIVED` | Only archived items can be purged |
 | `ITEM_QUANTITY_ABOVE_CEILING` | The quantity {quantity} is past what the column holds — the largest storable value is {ceiling} |
+| `ITEM_QUANTITY_ABOVE_SERIALIZED_ONE` | This record carries serial number {serial_number}, so it is one unit — its quantity cannot go above 1 |
 | `ITEM_QUANTITY_RAISE_IN_VIRTUAL_LOCATION` | This product stands in {location}, where stock is not counted — move it back to a shelf first, then add to it |
 | `ITEM_RESTORE_QUANTITY_UNKNOWN` | Cannot restore item: the original quantity is unknown because the deletion history does not hold it |
 | `ITEM_UNIT_CANNOT_BE_REMOVED` | The unit {unit} cannot be removed: a quantity without a unit says nothing. Choose another unit instead. |
@@ -486,9 +551,12 @@ apart.
 | `ITEM_UNIT_DIFFERS_FROM_TEMPLATE_CONFIRMATION_REQUIRED` | {product} is kept in {template_unit}, and this quantity is given in {chosen_unit}. It will be converted into {template_unit} when saved, so confirm that {chosen_unit} is the unit you meant, or enter the quantity in {template_unit}. |
 | `ITEM_UNIT_NOT_CONVERTIBLE_TO_CARD` | {product} is kept in {template_unit}, and a quantity in {chosen_unit} cannot be converted into it. Enter the quantity in {template_unit} — or, for pieces, record on the product how much one piece weighs or holds. |
 | `LABEL_ALREADY_ASSIGNED` | Label already assigned |
-| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Delete the product first. |
-| `LABEL_NOT_FOUND` | Label not found |
+| `LABEL_IN_USE_BY_PRODUCT` | Cannot delete a label assigned to an active product. Free the label first — the product stays — and then delete it. |
 | `LABEL_SIZE_INVALID` | A label height and width must be > 0. |
+| `LEFTOVERS_AMOUNT_REQUIRED` | {product} is not counted in pieces, so say how much of it you are putting away |
+| `LEFTOVERS_LOCATION_HELD_BACK` | Goods only wait or are held back in that location. Choose the location the leftovers will be kept in |
+| `LEFTOVERS_MORE_THAN_COOKED` | Only {left} of the {cooked} portions cooked are left to put away |
+| `LEFTOVERS_PRODUCT_REQUIRED` | Name the product the leftovers go into stock as |
 | `LINE_TARGET_ALREADY_RECEIVED` | This line was already received in the open receiving session; its goods stay on the shelf they were received to |
 | `LINE_TARGET_RECEIPT_ONLY` | A destination can be named on receipt lines only — dispatch and transfer lines take their shelves from the document |
 | `LLM_BASE_URL_LOOPBACK` | AI connection base URL targets a loopback hostname ({host}). External URLs only — ask whoever runs this installation to allow a local model server (the LLM_ALLOW_PRIVATE_NETWORKS setting). |
@@ -501,6 +569,7 @@ apart.
 | `LLM_CONNECTION_TEST_FAILED` | The connection test could not be completed. Check the address and try again. |
 | `LOCATION_ARCHIVED` | '{name}' is archived — restore it first, or choose a location the lists still show |
 | `LOCATION_CHAIN_STEP_INCOMPLETE` | Each step of a location chain needs an id or a name. |
+| `LOCATION_LABEL_NO_CODE` | Nothing to print: none of the chosen locations has a code. Generate one in the location's settings |
 | `LOCATION_NOT_INTERNAL` | '{name}' is a virtual location — goods can only be put away in real storage locations |
 | `MARGIN_NEGATIVE` | The margin must be 0% or more |
 | `MARGIN_TOO_HIGH` | The margin must be below 100% to give a finite price |
@@ -526,6 +595,24 @@ apart.
 | `ONBOARDING_MODULES_NOT_OFFERED` | The profile '{profile}' does not offer these modules: {modules} |
 | `ONBOARDING_PROFILE_UNKNOWN` | Unknown profile: '{profile}' |
 | `ONLY_IMAGE_FILES_ALLOWED` | Only image files are allowed (jpg, png, gif, webp) |
+| `ORDER_LINK_AMOUNT_TOO_LARGE` | This order is larger than one order can hold; lower a quantity or split it into smaller orders |
+| `ORDER_LINK_BELOW_MINIMUM` | A quantity is below the smallest this product is sold in |
+| `ORDER_LINK_DAY_PASSED` | That day can no longer be ordered for |
+| `ORDER_LINK_DAY_TOO_FAR` | Orders can be placed at most a year ahead |
+| `ORDER_LINK_DEAD` | This link no longer works |
+| `ORDER_LINK_NO_EMAIL` | The customer has no e-mail address |
+| `ORDER_LINK_NO_LINK` | This customer has no working link |
+| `ORDER_LINK_NO_MAIL` | No mail leaves this installation; copy the link instead |
+| `ORDER_LINK_ORDER_CLOSED` | The order is no longer waiting |
+| `ORDER_LINK_ORDER_CONFIRMED` | The order is already confirmed, so it cannot be withdrawn |
+| `ORDER_LINK_ORDER_NOT_FOUND` | There is no such order |
+| `ORDER_LINK_PARTNER_INACTIVE` | This partner is switched off |
+| `ORDER_LINK_PRODUCT_NOT_OFFERED` | One of these products is no longer offered; reload the page |
+| `ORDER_LINK_PRODUCT_TWICE` | A product is named twice |
+| `ORDER_LINK_QUANTITY_TOO_LARGE` | A quantity is larger than one order line can take; lower it or split the order |
+| `ORDER_LINK_RESEND_ONCE_A_DAY` | The link was already sent today; try again tomorrow |
+| `ORDER_LINK_RESEND_UNAVAILABLE` | The link cannot be sent from here |
+| `ORDER_LINK_UNKNOWN` | We do not know this link |
 | `ORGANIZATION_CURRENCY_MISSING` | Organization currency not configured |
 | `ORGANIZATION_INVITE_INVALID` | This invitation can't be used. Check that you are registering with the e-mail address it was sent to, or ask for a new one. |
 | `ORGANIZATION_NAME_REQUIRED` | Organization name cannot be empty. |
@@ -563,7 +650,10 @@ apart.
 | `PASTE_EMPTY` | No rows to import — paste at least a header row and one data row |
 | `PDF_GENERATION_FAILED` | PDF generation failed |
 | `PERIOD_ALREADY_CLOSED` | Period {period} is already closed. |
+| `PERIOD_CLOSED_FOR_CORRECTION` | Period {period} is closed, so the correction cannot be applied. Ask someone who may reopen the period. |
+| `PERIOD_CLOSED_FOR_STOCK_CHANGE` | Period {period} is closed, so no stock can be recorded in it. Ask someone who may reopen the period. |
 | `PERIOD_NOT_CLOSED` | Period {period} is not closed. |
+| `PICKING_CANCEL_AFTER_LEFTOVERS` | Leftovers of this cooking are already in stock, so its ingredients cannot be put back |
 | `PICKING_LOT_NO_LONGER_AVAILABLE` | Cannot close picking: lot {lot} can no longer give the {quantity} units picked from it |
 | `PICKING_QUANTITY_ABOVE_CEILING` | The scaled amount of ingredient '{ingredient}' is past what a picking holds — the largest is {ceiling}. Choose fewer servings |
 | `PICKING_TERMINATE_REASON_INVALID` | Invalid terminate reason: {reason} |
@@ -581,8 +671,8 @@ apart.
 | `PO_LINES_RECEIVED` | Cannot update lines: some items have already been received. Cancel the linked receipt documents first. |
 | `PO_LINE_NOT_FOUND` | Purchase order line {po_line_id} not found |
 | `PO_LINE_PRODUCT_TEMPLATE_NOT_FOUND` | Product template {template_id} not found |
-| `PO_PARTNER_INACTIVE` | Cannot confirm the purchase order: partner "{name}" is inactive |
-| `PO_PARTNER_NOT_SUPPLIER` | Cannot confirm the purchase order: partner "{name}" has type "{partner_type}", which is not a supplier type |
+| `PO_PARTNER_INACTIVE` | Cannot confirm the purchase order: supplier "{name}" is inactive |
+| `PO_PARTNER_NOT_SUPPLIER` | Cannot confirm the purchase order: supplier "{name}" has type "{partner_type}", which is not a supplier type |
 | `PO_PDF_INVALID_STATUS` | PDF can only be generated for CONFIRMED or COMPLETED purchase orders. Current status: {status} |
 | `PO_RECEIPT_REQUIRES_CONFIRMED` | Only CONFIRMED purchase orders can create a receipt |
 | `PO_RECEIVE_QUANTITY_EXCEEDS` | Quantity {quantity} exceeds the remaining {remaining} for line {line} |
@@ -595,52 +685,55 @@ apart.
 | `PRINT_JOB_ONE_TARGET` | Send exactly one kind of label: pool labels by id, pool labels by code, or storage locations. |
 | `PRINT_JOB_TOO_MANY_COPIES` | Up to {limit} copies of a label at once. |
 | `PRODUCTION_ACTUAL_QTY_MUST_BE_POSITIVE` | The produced quantity must be greater than zero. |
-| `PRODUCTION_ACTUAL_WITHOUT_INGREDIENTS` | The quantity that came out goes with a run started from its ingredients; otherwise it is the quantity to make. |
-| `PRODUCTION_BATCH_CHOICE_MISMATCH` | The batches chosen for {ingredient} give {chosen}, but the run takes {needed}. |
-| `PRODUCTION_BATCH_NOT_AN_INGREDIENT` | {ingredient} is not an ingredient of this run. |
+| `PRODUCTION_ACTUAL_WITHOUT_INGREDIENTS` | The quantity that came out goes with a batch started from its ingredients; otherwise it is the quantity to make. |
+| `PRODUCTION_BATCH_CHOICE_MISMATCH` | The batches chosen for {ingredient} give {chosen}, but {needed} is needed. |
+| `PRODUCTION_BATCH_NOT_AN_INGREDIENT` | {ingredient} is not an ingredient of this batch. |
 | `PRODUCTION_BATCH_OF_ANOTHER_PRODUCT` | Batch {batch} is not a batch of {ingredient}. |
 | `PRODUCTION_BATCH_SHORT` | Batch {batch} of {ingredient} has {available} free, not the {chosen} chosen — it may be on hold, reserved or used up. |
-| `PRODUCTION_BEST_BEFORE_BEFORE_MADE` | The best-before date {best_before} is before the day the run was made ({made}). |
-| `PRODUCTION_CANCEL_HAS_PORTIONS` | This run has already put output on the shelf in portions, so it cannot be cancelled — finish it instead. |
-| `PRODUCTION_CANCEL_NOT_DRAFT` | This production order already has status {status} — only a draft or a run in progress can be cancelled. |
-| `PRODUCTION_COMPLETE_NOT_DRAFT` | This production order already has status {status} — only a draft can be completed. |
+| `PRODUCTION_BEST_BEFORE_BEFORE_MADE` | The use-by date {best_before} is before the day the batch was made ({made}). |
+| `PRODUCTION_CANCEL_HAS_PORTIONS` | This batch has already put output on the shelf as ready parts, so it cannot be cancelled — finish it instead. |
+| `PRODUCTION_CANCEL_NOT_DRAFT` | This batch already has status {status} — only a draft or a batch in progress can be cancelled. |
+| `PRODUCTION_COMPLETE_NOT_DRAFT` | This batch already has status {status} — only a draft can be completed. |
 | `PRODUCTION_ESTIMATE_FRACTION` | The quantity of {ingredient} is finer than the unit it is kept in allows: a product counted in whole pieces leaves stock in whole pieces. |
 | `PRODUCTION_ESTIMATE_INGREDIENT_MISSING` | Say how much of {ingredient} went in; enter 0 if none did. |
 | `PRODUCTION_ESTIMATE_INGREDIENT_TWICE` | An ingredient is listed more than once. |
 | `PRODUCTION_ESTIMATE_NOTHING` | Nothing was put in, so there is no output to estimate. |
-| `PRODUCTION_ESTIMATE_NOT_IN_RECIPE` | {ingredient} is not an ingredient of this BOM. |
+| `PRODUCTION_ESTIMATE_NOT_A_GROUP` | {ingredient} is not a class of the recipe, so no other product can stand in for it. |
+| `PRODUCTION_ESTIMATE_NOT_IN_RECIPE` | {ingredient} is not an ingredient of this recipe. |
 | `PRODUCTION_ESTIMATE_NO_WEIGHT` | The output cannot be estimated by weight: nothing says what {ingredient} weighs. Give the product a weight per unit, or estimate by the limiting ingredient. |
-| `PRODUCTION_ESTIMATE_TOO_LARGE` | These quantities give more output than a production run can hold. |
-| `PRODUCTION_ESTIMATE_UNIT` | The unit entered for {ingredient} cannot be converted to the unit of the BOM. |
-| `PRODUCTION_FINISH_BELOW_PORTIONS` | This run has already put {made} on the shelf in portions, so it cannot finish with less than that. |
+| `PRODUCTION_ESTIMATE_TOO_LARGE` | These quantities give more output than a batch can hold. |
+| `PRODUCTION_ESTIMATE_UNIT` | The unit entered for {ingredient} cannot be converted to the unit of the recipe. |
+| `PRODUCTION_FINISH_BELOW_PORTIONS` | This batch has already put {made} on the shelf as ready parts, so it cannot finish with less than that. |
+| `PRODUCTION_GOOD_BATCH_NOT_CLOSED` | Only a finished batch can be marked as an especially good batch: until it closes, nobody knows how it turned out. |
 | `PRODUCTION_NEEDS_PERIOD_REVERSED` | The period ends before it starts |
-| `PRODUCTION_NEEDS_SCOPE` | The needs of planned runs are read for one run, or for both ends of a period |
-| `PRODUCTION_NO_RECIPE` | No BOM for this product — create a BOM first |
-| `PRODUCTION_OUTPUT_BATCH_MISSING` | This run put its output in no batch, so there is no batch to hold or release. |
-| `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a production run makes: goods held back are not kept there. Choose the location they will be kept in. |
-| `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a production run makes: goods only wait there. Choose the location they will be kept in. |
-| `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this order cannot produce more than planned. |
-| `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this run is estimated from its ingredients. Plan a new run to change what goes in. |
-| `PRODUCTION_PORTION_ABOVE_PLAN` | A portion cannot take the run above its plan ({planned}) — what comes out beyond it is put on the shelf when the run finishes. |
-| `PRODUCTION_RECIPE_NOT_FOUND` | BOM {recipe_id} not found in this organization |
-| `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This BOM does not belong to this product |
-| `PRODUCTION_RECORD_NOT_COMPLETED` | A batch record exists only for a completed run. |
-| `PRODUCTION_REVERSE_NOT_COMPLETED` | This production run is {status}, so there is nothing to take back — only a completed run can be undone. |
-| `PRODUCTION_REVERSE_OUTPUT_USED` | This run cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead. |
-| `PRODUCTION_RUN_NOT_IN_PROGRESS` | This production run has status {status} — only a run in progress can be filled in portions, ticked off or finished. |
-| `PRODUCTION_RUN_ONE_SIZE` | Size the run one way: give the quantity to make, or the ingredients put in. |
-| `PRODUCTION_START_NOT_DRAFT` | This production order already has status {status} — only a draft can be started. |
-| `PRODUCTION_STEP_NOT_FOUND` | This run has no such step. |
-| `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The run costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the run cost before finishing. |
-| `PRODUCTION_UPDATE_NOT_DRAFT` | This production order already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
-| `PRODUCTION_USED_DIFFERS` | What was used differs from what the run takes: {lines}. Confirm to close the run with these quantities. |
-| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this run takes. |
-| `PRODUCTION_USED_REFUSED` | This BOM takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
+| `PRODUCTION_NEEDS_SCOPE` | The needs of planned batches are read for one batch, or for both ends of a period |
+| `PRODUCTION_NO_RECIPE` | No recipe for this product — create a recipe first |
+| `PRODUCTION_OUTPUT_BATCH_MISSING` | This batch was saved without a batch number, so there is nothing to hold or release. |
+| `PRODUCTION_OUTPUT_QUARANTINE` | A quarantine location cannot take what a batch makes: goods held back are not kept there. Choose the location they will be kept in. |
+| `PRODUCTION_OUTPUT_RECEIVING` | A receiving area cannot take what a batch makes: goods only wait there. Choose the location they will be kept in. |
+| `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this batch cannot produce more than planned. |
+| `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this batch is estimated from its ingredients. Plan a new batch to change what goes in. |
+| `PRODUCTION_PORTION_ABOVE_PLAN` | A ready part cannot take the batch above its plan ({planned}) — what comes out beyond it is put on the shelf when the batch finishes. |
+| `PRODUCTION_RECIPE_NOT_FOUND` | Recipe {recipe_id} not found in this organization |
+| `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This recipe does not belong to this product |
+| `PRODUCTION_RECORD_NOT_COMPLETED` | A batch record exists only for a finished batch. |
+| `PRODUCTION_REVERSE_NOT_COMPLETED` | This batch is {status}, so there is nothing to take back — only a finished batch can be undone. |
+| `PRODUCTION_REVERSE_OUTPUT_USED` | This batch cannot be undone: some of what it made has already left its location. Record a stock correction for what is left instead. |
+| `PRODUCTION_RUN_NOT_IN_PROGRESS` | This batch has status {status} — only a batch in progress can take ready parts, have its steps ticked off or be finished. |
+| `PRODUCTION_RUN_ONE_SIZE` | Size the batch one way: give the quantity to make, or the ingredients put in. |
+| `PRODUCTION_START_NOT_DRAFT` | This batch already has status {status} — only a draft can be started. |
+| `PRODUCTION_STEP_NOT_FOUND` | This batch has no such step. |
+| `PRODUCTION_UNIT_COST_ABOVE_CEILING` | The batch costs {cost} per unit of {product}, and a stock record keeps at most {ceiling}. Record more output or correct what the batch cost before finishing. |
+| `PRODUCTION_UPDATE_NOT_DRAFT` | This batch already has status {status} — only a draft can change its quantity or day; its notes stay editable. |
+| `PRODUCTION_USED_DIFFERS` | What was used differs from what the batch takes: {lines}. Confirm to close the batch with these quantities. |
+| `PRODUCTION_USED_NOT_IN_RUN` | {ingredient} is not an ingredient this batch takes. |
+| `PRODUCTION_USED_REFUSED` | This recipe takes its ingredients as written, so a different quantity is refused: {lines}. Change its rule for differences to record what was really used. |
 | `PRODUCT_LABEL_COMPOSITION_DOES_NOT_FIT` | The ingredient list does not fit a label {width} × {height} mm at the smallest letter the law allows on a package. Choose a larger label size |
 | `PRODUCT_LABEL_NO_CODE` | Nothing to print: none of the chosen products has a code. Generate one on the product form |
 | `PRODUCT_LABEL_TOO_NARROW` | The code {code} does not fit a label {width} mm wide: its bars need one at least {needed} mm wide. Choose a wider label size |
 | `PRODUCT_LABEL_TOO_SHORT` | The label {height} mm tall is too short: after the name and the text, the bars of the code {code} are left too little height for a scanner to read. Choose a taller label size |
 | `PRODUCT_TEMPLATE_NOT_FOUND` | Product template not found |
+| `PRODUCT_WITH_RECORDS` | This product has stock records, so it is edited on them, in the Products list. |
 | `PURCHASE_ORDER_NOT_FOUND` | Purchase order not found |
 | `PUTAWAY_CAPACITY_EXISTS` | This location already has a capacity for this product — edit the existing entry instead. |
 | `PUTAWAY_NEEDS_ANOTHER_LOCATION` | The goods already stand there: choose the location they go to. |
@@ -669,12 +762,15 @@ apart.
 | `RECIPE_INGREDIENT_PRICE_ABOVE_CEILING` | The price of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_QUANTITY_ABOVE_CEILING` | The quantity of ingredient '{ingredient}' is past what a recipe holds — the largest is {ceiling} |
 | `RECIPE_INGREDIENT_UNIT_MISSING` | Ingredient '{ingredient}' has an amount but no unit |
+| `RECIPE_LOSS_OUTPUT_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what one unit of the product made weighs. Give it a weight per unit, or state the recipe’s yield instead. |
+| `RECIPE_LOSS_UNWEIGHED` | A processing loss is read against what a batch weighs, and nothing says what {ingredient} weighs. Give the product a weight per unit, or state the recipe’s yield instead. |
 | `RECIPE_NOT_FOUND` | Recipe not found |
 | `RECIPE_SCRAPE_EMPTY` | Jina Reader returned empty content for {url} |
 | `RECIPE_SCRAPE_ENCODING_UNSUPPORTED` | Jina Reader returned compressed content that cannot be read safely. Try another import method. |
 | `RECIPE_SCRAPE_FAILED` | Failed to scrape recipe from URL |
 | `RECIPE_SCRAPE_FETCH_FAILED` | Jina Reader fetch failed for {url}: {error} |
 | `RECIPE_SCRAPE_NO_INGREDIENTS` | The AI found no ingredients — the page may not be a recipe |
+| `RECIPE_YIELD_UNKNOWN` | Nothing says what {ingredient} weighs, so how much a batch makes cannot be counted. Type how much one batch makes. |
 | `REGISTER_DATE_FROM_AFTER_DATE_TO` | The start date must not be after the end date |
 | `RELOCATION_BLOCKED_BY_RESERVATIONS` | Cannot move item: source stock has outstanding reservations. Release or fulfill them first. |
 | `RELOCATION_DESTINATION_FOREIGN` | Cannot move item: the destination is not this organization. |
@@ -690,15 +786,23 @@ apart.
 | `RENTAL_CANCEL_NOT_RESERVED` | Only a booking that has not been handed out can be cancelled |
 | `RENTAL_EXTEND_NOT_ACTIVE` | Only a reserved or handed-out booking can be extended |
 | `RENTAL_EXTEND_NOT_LATER` | The new return must be later than the current one |
+| `RENTAL_KIT_EMPTY` | A kit needs at least one member. |
+| `RENTAL_KIT_LINE_QUANTITY` | A kit line takes one kit. |
+| `RENTAL_KIT_MEMBER_NAMES_ONE_KIND` | A kit member is a unit or a model, not both. |
+| `RENTAL_KIT_MEMBER_ON_TWO_LINES` | One unit is on two lines of the kit. |
+| `RENTAL_KIT_NAME_TAKEN` | A kit with this name already exists. |
+| `RENTAL_KIT_NEEDS_NAME` | Give the kit a name. |
+| `RENTAL_KIT_NOT_FOUND` | Kit not found |
 | `RENTAL_LINE_NAMES_ONE_KIND` | A line names one asset or one model, not both |
 | `RENTAL_MODEL_LINE_NEEDS_MODEL` | A model line names a model |
+| `RENTAL_MODEL_NOT_IN_FLEET` | No unit of this model is in the register. |
 | `RENTAL_MOVE_NEEDS_SAME_MODEL` | A booking moves only to a unit of the same model |
 | `RENTAL_MOVE_TARGET_TAKEN` | The chosen unit is not free for that booking |
 | `RENTAL_PICKUP_DUPLICATE_SCAN` | The same unit was scanned twice |
 | `RENTAL_PICKUP_NOT_RESERVED` | Only a reserved booking can be handed out |
 | `RENTAL_PICKUP_WINDOW_PASSED` | This booking's window is over: extend the booking, then hand it out |
-| `RENTAL_RETURN_NEEDS_EVERY_UNIT` | The return lists every unit of the booking |
 | `RENTAL_RETURN_NOT_PICKED_UP` | Only a handed-out booking can be returned |
+| `RENTAL_RETURN_UNKNOWN_UNIT` | Choose the units that are coming back. |
 | `RENTAL_SERVICE_NEEDS_REASON_AND_DATE` | A unit going to service says what happened and until when |
 | `RENTAL_SERVICE_UNTIL_IN_PAST` | The service ends after it starts |
 | `RENTAL_UNIT_ON_TWO_LINES` | The same unit is on two lines of the booking |
@@ -714,7 +818,52 @@ apart.
 | `ROLE_NOT_FOUND` | Role not found |
 | `ROLE_NOT_IN_ORGANIZATION` | Role does not belong to this organization |
 | `ROLE_OTHER_ORGANIZATION` | Role belongs to a different organization |
+| `SALES_CURRENCY_RATE_REQUIRED` | Give the exchange rate for {currency} |
+| `SALES_CUSTOMER_REQUIRED` | An order names a customer |
+| `SALES_IMPORT_CUSTOMER_NOT_FOUND` | No customer called "{name}" — it is matched by name |
+| `SALES_IMPORT_ORDER_SKIPPED` | This order was not made because row {row} of it cannot be read |
+| `SALES_IMPORT_PRODUCT_NOT_FOUND` | No product with the code "{value}" |
+| `SALES_INVOICE_ALREADY_INVOICED` | This shipment is already invoiced as {number} — reopen it before reporting anything else |
+| `SALES_INVOICE_NUMBER_REQUIRED` | Give the invoice number |
+| `SALES_INVOICE_REASON_REQUIRED` | A failure says why |
+| `SALES_ISSUE_SENT_BACK` | The goods issue sent back from approval can still ship these goods — confirm or cancel it first |
+| `SALES_ISSUE_WAITING_APPROVAL` | The goods issue is waiting for approval — its goods are reserved under it |
+| `SALES_LINES_REQUIRED` | An order has at least one line |
+| `SALES_LINE_IN_WAREHOUSE` | The warehouse holds these goods and they cannot be changed now: {why} |
+| `SALES_LINE_NEEDS_NAME` | A line has a name |
+| `SALES_LINE_SHIPPED` | {line} has already shipped, so its price and its quantity below what shipped cannot change |
+| `SALES_LINE_UNIT_NOT_PRODUCT` | A product line is sold in the product’s own unit — use that unit or leave the unit empty |
+| `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
+| `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
+| `SALES_NOTHING_SHORT` | {line} is not short of anything |
+| `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
+| `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
+| `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
+| `SALES_ORDER_STALE` | Someone else changed this order — reload it and try again |
+| `SALES_PAYMENT_AMOUNT_ZERO` | A payment is not zero |
+| `SALES_PRICE_EXISTS` | This product already has a price here — reload and edit it |
+| `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
+| `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |
+| `SALES_PRICE_MISSING` | {line} has no price — enter one or set a base price |
+| `SALES_PROMISE_NEEDS_CONFIRMED` | Goods are promised to a confirmed order only |
+| `SALES_PROMISE_OVER_LINE` | {line} waits for {quantity} only |
+| `SALES_PROMISE_OVER_SOURCE` | {number} has only {quantity} left to promise |
+| `SALES_PROMISE_SOURCE_GONE` | That run or delivery cannot be promised from any more — choose again |
+| `SALES_PURCHASING_OFF` | Turn purchase orders on to order from a supplier |
+| `SALES_REFUSAL_NEEDS_REASON` | A refusal says why |
+| `SALES_RESERVATION_REFUSED` | The goods for {line} were taken meanwhile — check the shelf and confirm again |
+| `SALES_RETURN_NEEDS_NOTE` | A return with the reason "other" needs a note |
+| `SALES_RETURN_OVER_SHIPPED` | {line}: only {quantity} of what was shipped can come back |
+| `SALES_RUN_NEEDS_DAY` | Give the day the run is planned for |
+| `SALES_STANDING_ENDS_BEFORE_START` | A standing order cannot end before its next order |
+| `SALES_STANDING_STALE` | Someone else changed this standing order — reload it and try again |
+| `SALES_STANDING_STARTS_IN_PAST` | The next order cannot be dated in the past |
+| `SALES_STATE_FORBIDS` | An order that is {status} cannot be changed this way |
+| `SALES_STOCK_LINE_NEEDS_PRODUCT` | A stock line names a product |
+| `SALES_TAX_ID_REQUIRED` | Add the tax id of {name} or mark the customer as a private person before confirming — the warehouse document needs one of them |
+| `SALES_TERMS_EXIST` | This customer already has terms — reload and edit them |
 | `SEARCH_QUERY_EMPTY` | Type something to search for |
+| `SERIAL_NAMES_ONE_RECORD` | One serial number cannot name {count} records: {serial_number} |
 | `SERIAL_NUMBER_EXISTS` | Serial number already exists: {serial_number} |
 | `SETTINGS_FIELD_REQUIRED` | The setting '{field}' is required |
 | `SETTINGS_FIELD_UNKNOWN` | Unknown setting '{field}' |
@@ -730,6 +879,7 @@ apart.
 | `SETTINGS_VALUE_NOT_NUMBER` | The setting '{path}' must be a number |
 | `SETTINGS_VALUE_NOT_OBJECT` | The setting '{path}' must be an object |
 | `SETTINGS_VALUE_NOT_STRING` | The setting '{path}' must be text |
+| `SHARED_PRODUCT_EDIT` | This product comes from the shared catalogue, so it cannot be changed for one organization. |
 | `SHEET_UNREADABLE` | This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again. |
 | `SHELF_LIFE_OF_SHARED_PRODUCT` | This product comes from the shared catalogue, so how long it keeps is the catalogue's and cannot be changed for one organization. |
 | `SHOPPING_EXCLUSION_NAME_HAS_NO_KEY` | An exclusion needs a name; spaces or invisible characters alone cannot be saved. |
@@ -748,14 +898,18 @@ apart.
 | `SKU_IN_USE` | SKU {sku} already belongs to another product |
 | `SMTP_CONFIG_INVALID` | The email server settings are not valid: {reason} |
 | `SMTP_NOT_CONFIGURED` | This organization has no email sending configured |
+| `SOLE_ADMINISTRATOR` | Cannot remove the only administrator. Promote another member first. |
+| `SOLE_ADMINISTRATOR` | Cannot leave the organization as the sole administrator. Please assign another admin first. |
+| `SOLE_ADMINISTRATOR` | Cannot change the role of the only administrator. Promote another member first. |
 | `STOCK_AS_OF_BEFORE_LEDGER` | The movement ledger starts on {starts_at}. Nothing is known before that — not zero — so a report for {as_of} would be a guess. |
 | `STOCK_AS_OF_NO_HISTORY` | Nothing has moved yet, so there is no history to report on. Today’s stock levels are the only answer there is. |
 | `STOCK_AS_OF_PDF_TOO_MANY` | This report has {total} products — more than the {limit} rows a printout carries. Export it as a spreadsheet instead, or pick one location to narrow it. |
-| `STOCK_INSUFFICIENT_FOR_TEMPLATE` | Insufficient stock for template {template_id}: requested {requested}, available {available} |
+| `STOCK_INSUFFICIENT_FOR_TEMPLATE` | Not enough {product} in stock: {requested} needed, {available} available |
 | `STOCK_INSUFFICIENT_RECORD` | Insufficient stock for "{item}": available {available}, requested {requested}. |
 | `STOCK_LAYER_UNIT_COST_ABOVE_CEILING` | The cost of {product} comes to {cost} per stock unit, and a cost layer keeps at most {ceiling}. |
 | `STOCK_LAYER_VALUE_ABOVE_CEILING` | The value of {product} comes to {value}, and a cost layer keeps at most {ceiling}. |
 | `STOCK_LOT_NOT_CONSUMABLE` | Batch {lot} is {status} and cannot be consumed or reserved |
+| `STOCK_LOT_NOT_FOUND` | Stock lot not found |
 | `STOCK_MOVES_EXPORT_TOO_MANY` | {total} movements match — more than the {limit} one sheet carries. Narrow the dates, the place or the product and export again. |
 | `STOCK_PRODUCT_NOT_FOUND` | The product {product} was not found. |
 | `STOCK_RECORD_NOT_FOUND` | The record {item} was not found. |
@@ -771,6 +925,7 @@ apart.
 | `STOCK_TAKE_STATUS_UNCHANGEABLE` | Cannot change status from {current} to {new}. |
 | `STOCK_TAKE_TOLERANCE_NOT_ALLOWED` | Accepting a difference beyond the tolerance needs the stock take approval permission. |
 | `STOCK_TAKE_UNCOUNTED_ITEMS` | {count} uncounted items remaining |
+| `STOCK_VALUE_COME_BACK` | Come back on {first_day}: the first value statement can be opened then. The movement ledger starts on {starts_at}. |
 | `STOCK_VALUE_FIRST_DAY` | The movement ledger starts on {starts_at}. A statement needs a known evening to open on, so the first one can start on {first_day}. |
 | `STOCK_VALUE_HIDDEN` | The organization does not show what its stock is worth, so there is no statement to export. Turn the stock value on in the statistics settings first. |
 | `STOCK_VALUE_PERIOD_REVERSED` | The period ends before it starts. Pick an end date on or after the start date. |
@@ -783,6 +938,8 @@ apart.
 | `STORAGE_CODE_TEMPLATE_INVALID` | The code template '{template}' cannot be used. Write placeholders such as {{zone}}-{{rack:02}}-{{level:02}}, with a separator between them, or a prefix of up to five letters and digits such as LOC. The placeholder names are zone, area, section, aisle, row, rack, bay, column, shelf, level, bin, slot |
 | `STORAGE_CODE_TEMPLATE_NOT_TREE` | This warehouse draws random codes: give it a template with placeholders, such as {zone}-{rack:02}-{level:02}, before numbering its locations |
 | `STORAGE_CODE_TEMPLATE_NOT_WAREHOUSE` | A code template belongs to a warehouse, a location at the top of the tree |
+| `STORAGE_CONFLICT` | A storage location named "{name}" already exists at this level. |
+| `STORAGE_CYCLE` | Moving this storage location under its own descendant would create a cycle in the location hierarchy. |
 | `STORAGE_DELETE_BLOCKED_BY_CHILD_NAME` | Cannot delete storage location "{location}": its child location "{name}" would end up beside another location with the same name once it moves up a level. Rename one of them first. |
 | `STORAGE_DELETE_BLOCKED_BY_MOVEMENTS` | Cannot delete storage location: {count} stock movements reference it. The movement history is immutable — archive this location instead. |
 | `STORAGE_DELETE_BLOCKED_BY_REFERENCES` | Cannot delete storage location: it is still referenced by other records (constraint "{constraint}"). Archive it instead. |
@@ -793,8 +950,10 @@ apart.
 | `STORAGE_NOT_FOUND` | Storage location not found |
 | `STORAGE_NO_SHORT_CODE` | Storage has no short code. Generate one first. |
 | `STORAGE_OWN_PARENT` | A location cannot be its own parent. |
+| `STORAGE_PARENT_ARCHIVED` | Cannot file a location under an archived location. Restore the parent first. |
 | `STORAGE_PARTNER_INTERNAL_ONLY` | Only a place of your own can stand at a partner; this one is set by the system. |
 | `STORAGE_RESTORE_PARENT_ARCHIVED` | Cannot restore into an archived parent location. Restore the parent first. |
+| `STORAGE_SHORT_CODE_CONFLICT` | Short code '{short_code}' is already in use by another location. |
 | `STORAGE_TYPE_EXISTS` | A storage location type with this code already exists |
 | `STORAGE_TYPE_IN_USE` | Storage location type is in use by {count} locations |
 | `STORAGE_USAGE_IMMUTABLE` | A storage location's purpose is set by the system and cannot be changed. |
@@ -802,6 +961,7 @@ apart.
 | `TEMPLATE_IMPORT_INVALID_FIELD` | The field "{field}" is missing or is not valid. |
 | `TEMPLATE_IMPORT_NOT_JSON` | The file could not be read as a template export — it is not valid JSON. |
 | `TEMPLATE_IMPORT_NOT_RENDERABLE` | The template could not be rendered: {detail} |
+| `TEMPLATE_IMPORT_UNCLOSED` | The template could not be rendered: line {line}: the “{block}” block is not closed. Add its “end{block}” tag. |
 | `TEMPLATE_IMPORT_UNKNOWN_PLACEHOLDERS` | The template references fields that do not exist: {placeholders}. |
 | `TEMPLATE_IMPORT_WRONG_KIND` | This file is not an exported document template. |
 | `TEMPLATE_IMPORT_WRONG_VERSION` | The file was exported in format version {version}; this installation reads version {supported}. |
@@ -834,6 +994,7 @@ apart.
 | `USE_PARTIALLY_NEEDS_COUNTED_UNIT` | "{item_name}" is kept in a measured unit, so there is no package to open. Take what you use from the quantity. |
 | `USE_PARTIALLY_PACK_HAS_NO_MEASURE` | "{item_name}" is counted in packs and the product does not say how much one holds, so only "opened" or "finished" can be recorded. |
 | `USE_PARTIALLY_SERIALIZED` | The serialized record {serial_number} cannot be opened and split; use it whole. |
+| `VALIDATION_EMAIL` | Not a valid e-mail address |
 | `VISION_AI_NOT_CONFIGURED` | No AI connection has been chosen for image recognition yet. Choose one in Settings → AI Connections. |
 | `VISION_UNSUPPORTED_IMAGE_TYPE` | The file "{filename}" is not an accepted image type ({content_type}). Accepted: {accepted}. |
 | `WEBHOOK_URL_MALFORMED` | This is not a valid web address. Enter a full address such as https://example.com/hook. |
@@ -846,9 +1007,11 @@ apart.
 | `WMS_CANNOT_COMPLETE_NO_LINES` | The session cannot be completed: it has no lines. |
 | `WMS_DOCUMENT_NOT_CONFIRMED` | The document was not found or is not confirmed. |
 | `WMS_DOCUMENT_TYPE_NOT_SUPPORTED` | This session does not handle documents of type {document_type}. |
-| `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is {status}, so its lines in this session can no longer be changed. |
+| `WMS_LINE_DOCUMENT_CLOSED` | Document {number} is “{status}”, so its lines in this session can no longer be changed. |
 | `WMS_LINE_NOT_FOUND` | The session line was not found. |
 | `WMS_LINE_NOT_PENDING` | The session line was not found or is no longer pending. |
+| `WMS_LOT_PARTS_DO_NOT_ADD_UP` | The lots do not add up to the quantity received |
+| `WMS_LOT_PART_NEEDS_EXPIRY` | Every lot of this product needs an expiry date |
 | `WMS_NOTHING_TO_UNDO` | This line has nothing recorded to undo. |
 | `WMS_PICK_DOCUMENT_IN_OWN_SESSION` | Document {number} is already being picked in your own session, so the picking session was not started. |
 | `WMS_PICK_DOCUMENT_IN_SESSION` | Document {number} is already being picked in another session (opened by {owner}), so the picking session was not started. |
@@ -929,11 +1092,12 @@ one for the last segment of its `loc`.
 
 ## Where the code is written
 
-- `backend/app/core/exceptions.py` — `AppException`, `NotFoundException`,
+- `backend/app/core/exceptions.py` — the domain errors a service raises, the
+  HTTP exceptions a router raises (`AppException`, `NotFoundException`,
   `ForbiddenException`, `ConflictException`, `ValidationException`,
-  `UnprocessableException`, `TooManyRequestsException`, and the service-error
-  mapping.
-- `backend/app/main.py` — the global handlers for `ValueError`, `IntegrityError`,
-  unhandled exceptions, request validation and LLM failures.
+  `UnprocessableException`) and `map_service_errors`.
+- `backend/app/main.py` — the global handlers for the domain errors and any
+  other `ValueError`, `IntegrityError`, unhandled exceptions, request
+  validation and LLM failures.
 - `backend/app/core/limiter.py` — the 429 handler.
 - Each router for its domain's codes.

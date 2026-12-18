@@ -15,13 +15,13 @@ shelf the worker stands at, and refusing a product that is not waiting there.
 
 from __future__ import annotations
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.public_api import core_api
 
+from ._types import ScanAnswer
 from ._wms_direction import WmsDirection
 from ._wms_line_utils import shelf_caption
 from ._wms_scan_ops import scan_response
@@ -74,7 +74,7 @@ async def answer_shelf_scan_async(
     org_id: UUID,
     barcode: str,
     expected: list[UUID | None],
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """Answer a scan that names a shelf, or ``None`` when it names none.
 
     *expected* is the shelf of each pending line, in the order the worker is
@@ -128,7 +128,7 @@ async def answer_destination_scan_async(
     org_id: UUID,
     barcode: str,
     destination: UUID,
-) -> dict[str, Any]:
+) -> ScanAnswer:
     """Answer a scan once every line is answered and the destination is awaited.
 
     The destination's label ends the session; any other code is refused with
@@ -166,7 +166,7 @@ async def refuse_unconfirmed_shelf_async(
     org_id: UUID,
     line: WmsPickLine,
     expected_shelf_id: UUID | None,
-) -> dict[str, Any] | None:
+) -> ScanAnswer | None:
     """The refusal for a product scanned before its shelf, or ``None`` to go on."""
     if not shelf_scan_required(session) or expected_shelf_id is None:
         return None

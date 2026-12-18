@@ -49,6 +49,7 @@ class CoreStockAPI:
         reference_type: str | None = None,
         reference_id: UUID | None = None,
         file_when_emptied: bool = False,
+        expires_from: date | None = None,
     ) -> list[QuantConsumptionDTO]:
         """Take ``quantity`` off the records the draw plan names, one write each.
 
@@ -68,6 +69,9 @@ class CoreStockAPI:
         because it consumes what is physically there. With
         *storage_location_id* None it takes from every shelf of the product
         — an ingredient, not an ingredient in a particular place.
+
+        *expires_from* takes only records that last to that day, as
+        :meth:`plan_draw_async` reads it.
 
         On one shelf a refusal is a ``StockUnavailableError`` (a
         ``ValueError``) whose ``code`` says which: ``NO_STOCK``, ``ALL_HELD``
@@ -104,6 +108,7 @@ class CoreStockAPI:
             reference_type=reference_type,
             reference_id=reference_id,
             file_when_emptied=file_when_emptied,
+            expires_from=expires_from,
         )
         return [
             QuantConsumptionDTO(
@@ -134,6 +139,7 @@ class CoreStockAPI:
         by_record: bool = False,
         except_document_id: UUID | None = None,
         among_shelves: Sequence[UUID] | None = None,
+        expires_from: date | None = None,
     ) -> list[QuantConsumptionDTO]:
         """Plan the draw ``take_from_the_records_async`` would make, read-only.
 
@@ -152,7 +158,9 @@ class CoreStockAPI:
         Returns the take summed per (shelf, batch, owner), in the order
         first drawn on — or, with *by_record*, one entry per stock record in
         the order drawn, each naming its ``record_id``: the record a line
-        that must name one would name. The plan takes no anchors: it is a
+        that must name one would name. *expires_from* passes over the records
+        that expire before that day, and those with no expiry date — for goods
+        that must still have some shelf life left. The plan takes no anchors: it is a
         forecast of the moment it was read, not a reservation — a shelf it
         names can give its stock to someone else before the taking call runs.
         """
@@ -172,6 +180,7 @@ class CoreStockAPI:
             require_active_lot=require_active_lot,
             except_document_id=except_document_id,
             among_shelves=among_shelves,
+            expires_from=expires_from,
         )
         if by_record:
             return [
@@ -294,8 +303,11 @@ class CoreStockAPI:
         ``owner_id`` (a consignor's, or without it the organization's own),
         one movement. ``require_active_lot=False`` lets a held batch be
         carried rather than consumed. ``records`` are the records this
-        movement is, stated inside the same locks beside the movement.
-        Valuation stays with the caller. Raises ``StockUnavailableError``
+        movement is, stated inside the same locks beside the movement; the
+        history of a record an inflow tops up says ``purchase: True`` when
+        the caller bought the goods, and the reports of what was spent count
+        the added quantity in the window it happened. Valuation stays with
+        the caller. Raises ``StockUnavailableError``
         (a ``ValueError``) when what leaves would leave the grain's
         reservations uncovered — the caller's transaction then takes it all
         back — and ``TypeError`` when neither location is given.
@@ -463,6 +475,13 @@ class CoreStockAPI:
         organization_id: UUID,
         product_template_id: UUID | None = None,
     ) -> list[StockLotDTO]:
+        """Every batch of the organization, or of one product, in one list.
+
+        That is the product's whole batch history, which grows with every run
+        it makes. A caller that knows which batch it needs asks
+        ``get_lot_async`` by id, ``get_lot_by_name_async`` by the name on its
+        label, or ``get_lots_by_ids_async`` for several at once.
+        """
         from app.services._stock_lot_ops import list_lots_async as svc_list_lots_async
 
         return [
@@ -470,6 +489,70 @@ class CoreStockAPI:
             for lot in await svc_list_lots_async(
                 db, organization_id, product_template_id
             )
+        ]
+
+    @reads
+    async def get_lot_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_id: UUID,
+    ) -> StockLotDTO | None:
+        """One batch by its id, or None when this organization has none of it.
+
+        For a caller that knows which batch it needs: reading the product's
+        batches to find it costs the product's whole batch history, which a
+        receipt, a dispatch and a scan paid per line.
+        """
+        from app.services._stock_lot_ops import get_lot_async as svc_get_lot_async
+
+        lot = await svc_get_lot_async(db, organization_id, lot_id)
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
+    @reads
+    async def get_lot_by_name_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        name: str,
+    ) -> StockLotDTO | None:
+        """One batch of a product by the name its label carries, or None.
+
+        The name the (organization, product, name) key holds, so the read is
+        one row through that index. A caller that has a code off a label and
+        not the batch's id asks this instead of listing the product.
+        """
+        from app.services._stock_lot_ops import (
+            get_lot_by_name_async as svc_get_lot_by_name_async,
+        )
+
+        lot = await svc_get_lot_by_name_async(
+            db, organization_id, product_template_id, name
+        )
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
+    @reads
+    async def get_lots_by_ids_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_ids: Sequence[UUID],
+    ) -> list[StockLotDTO]:
+        """The batches those ids name, read in one statement.
+
+        A draw names the batches it took (``QuantConsumptionDTO.lot_id``) and
+        the line it fed needs their names and dates: that is this read, not
+        every batch of each product drawn on. An id of another
+        organization's, or one no batch carries, is simply absent.
+        """
+        from app.services._stock_lot_ops import (
+            get_lots_by_ids_async as svc_get_lots_by_ids_async,
+        )
+
+        return [
+            StockLotDTO.model_validate(lot)
+            for lot in await svc_get_lots_by_ids_async(db, organization_id, lot_ids)
         ]
 
     @reads
@@ -533,6 +616,39 @@ class CoreStockAPI:
 
         lot = await set_lot_status_async(
             db, organization_id, lot_id, status, reason, user_id
+        )
+        return StockLotDTO.model_validate(lot) if lot is not None else None
+
+    @writes
+    async def set_lot_expiry_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        lot_id: UUID,
+        expiry_date: date,
+        *,
+        rejected_expiry_date: date | None = None,
+        document_number: str | None = None,
+        user_id: UUID | None = None,
+    ) -> StockLotDTO | None:
+        """Give a batch the expiry date a person chose for it, in the audit log.
+
+        The records holding the batch under its old date take the new one; a
+        record with a date of its own (an opened package) keeps it.
+        ``rejected_expiry_date`` is the other date that was on offer. The
+        choice is journalled even when it kept the date the batch had.
+        Returns None when the organization has no such batch.
+        """
+        from app.services._stock_lot_ops import set_lot_expiry_async
+
+        lot = await set_lot_expiry_async(
+            db,
+            organization_id,
+            lot_id,
+            expiry_date,
+            rejected_expiry_date=rejected_expiry_date,
+            document_number=document_number,
+            user_id=user_id,
         )
         return StockLotDTO.model_validate(lot) if lot is not None else None
 

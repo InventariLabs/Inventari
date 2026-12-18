@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Card } from "@/components/ui/Card";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -36,7 +36,7 @@ export default function LinkedReceiptsPage() {
     refetch: refetchPo,
   } = usePurchaseOrder(id ?? "");
   const {
-    data: receipts = [],
+    data: receipts,
     isLoading: receiptsLoading,
     isError: receiptsFailed,
     error: receiptsError,
@@ -57,7 +57,7 @@ export default function LinkedReceiptsPage() {
   // told their order does not exist — a claim about their data where the
   // truth was about the server. The detail route of the same record has
   // answered this correctly all along.
-  if (poFailed && !isNotFoundError(poError)) {
+  if (poFailed && !isNotFoundError(poError) && !po) {
     return <QueryError error={poError} onRetry={() => refetchPo()} />;
   }
 
@@ -74,16 +74,23 @@ export default function LinkedReceiptsPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
+      <StaleRecordNotice
+        error={poError ?? (receipts ? receiptsError : null)}
+        onRetry={() => {
+          void refetchPo();
+          void refetchReceipts();
+        }}
+      />
       <Card className="p-5">
         <h2 className="text-sm font-medium text-on-secondary mb-4">
           {t("linkedReceipts")} — {po.number}
         </h2>
-        {receiptsFailed ? (
+        {receiptsFailed && !receipts ? (
           <QueryError
             error={receiptsError}
             onRetry={() => void refetchReceipts()}
           />
-        ) : receipts.length > 0 ? (
+        ) : receipts?.length ? (
           <div className="space-y-2">
             <div className="text-xs text-on-secondary mb-4">
               {t("receiptsNote")}
@@ -91,11 +98,11 @@ export default function LinkedReceiptsPage() {
             {receipts.map((receipt) => (
               <div
                 key={receipt.id}
-                className="flex items-center justify-between py-3 border-b border-border last:border-0 cursor-pointer hover:bg-surface-raised/50 rounded-lg px-2"
+                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0 cursor-pointer hover:bg-surface-raised/50 rounded-lg px-2"
                 onClick={() => navigate(`/warehouse/documents/${receipt.id}`)}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{receipt.number}</div>
+                  <div className="row-name font-medium">{receipt.number}</div>
                   <div className="text-xs text-on-secondary">
                     {formatDate(receipt.created_at)}
                   </div>
@@ -132,10 +139,10 @@ export default function LinkedReceiptsPage() {
             return (
               <div
                 key={line.id}
-                className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                className="flex items-center justify-between gap-3 py-3 border-b border-border last:border-0"
               >
                 <div className="min-w-0 flex-1">
-                  <div className="font-medium truncate">{line.name}</div>
+                  <div className="row-name font-medium">{line.name}</div>
                   <div className="text-xs text-on-secondary">
                     {/* The wire's "0.000 / 2.000" is the column's scale, not
                         the reader's number: the shared formatter strips the
@@ -157,7 +164,7 @@ export default function LinkedReceiptsPage() {
                     )}
                   </div>
                 </div>
-                <div className="w-32">
+                <div className="w-20 shrink-0 sm:w-32">
                   <div className="h-2 rounded-full bg-border overflow-hidden">
                     <div
                       className="h-full bg-accent-500 rounded-full transition-all"

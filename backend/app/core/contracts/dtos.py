@@ -10,6 +10,8 @@ the Core and the modules. Split by domain to keep file sizes manageable:
 - :mod:`._stock_dtos`      — StockQuant (a group's records summed, with
   ``available_quantity``), StockLot, ItemHistory
 - :mod:`._documents_dtos`  — ShoppingList + items, ReceiptLineFromPO
+- :mod:`._production_dtos` — label rules, recipes and batches a trade module
+  hands production
 - :mod:`._auth_dtos`       — UserContextDTO (authenticated user context)
 
 All DTOs are re-exported here for backward compatibility with the previous
@@ -27,11 +29,15 @@ from ._analytics_dtos import (
     CostSummaryDTO,
     ExpiryBucketDTO,
     MonthlyTrendDTO,
+    OftenUsedProductDTO,
     OverviewDTO,
     RotationAnalysisDTO,
     RotationItemDTO,
     SavingsOpportunityDTO,
     StorageStatsDTO,
+    WastedProductDTO,
+    WastedQuantityDTO,
+    WasteReportDTO,
 )
 from ._auth_dtos import UserContextDTO
 from ._core_dtos import (
@@ -83,8 +89,19 @@ from ._documents_dtos import (
     WorkItemDTO,
     WorkItemQueryDTO,
 )
+from ._production_dtos import (
+    BatchBaseDTO,
+    BatchInputDTO,
+    DemandDTO,
+    LabelRulesDTO,
+    LabelStatementDTO,
+    RecipeInputDTO,
+    RecipeLineInputDTO,
+)
 from ._stock_dtos import (
+    DocumentLineCostDTO,
     DocumentReservationHoldDTO,
+    IncomingSupplyDTO,
     ItemHistoryDTO,
     LotLocationDTO,
     LotStatus,
@@ -171,6 +188,10 @@ __all__ = [
     'CategoryStatsDTO',
     'ConsumptionItemDTO',
     'ConsumptionStatsDTO',
+    'OftenUsedProductDTO',
+    'WastedProductDTO',
+    'WastedQuantityDTO',
+    'WasteReportDTO',
     'CostSummaryDTO',
     'CursorPaginatedDTO',
     'CUSTOMER_ROLE_TYPES',
@@ -195,6 +216,13 @@ __all__ = [
     'PartnerUpdateDTO',
     'PickGroupDTO',
     'DocumentFilterDTO',
+    'BatchBaseDTO',
+    'BatchInputDTO',
+    'DemandDTO',
+    'LabelRulesDTO',
+    'LabelStatementDTO',
+    'RecipeInputDTO',
+    'RecipeLineInputDTO',
     'PickOrderLineDTO',
     'PickOrderLocationDTO',
     'PutawayCandidateDTO',
@@ -203,12 +231,14 @@ __all__ = [
     'OpenOrderLineDTO',
     'PartnerPricelistDTO',
     'QuantConsumptionDTO',
+    'IncomingSupplyDTO',
     'RecordPostDTO',
     'ReceiptLineFromPODTO',
     'ReservationDTO',
     'ReservationResultDTO',
     'ReservedSliceDTO',
     'ShelfContentsDTO',
+    'DocumentLineCostDTO',
     'PurchaseOrderCreateInput',
     'PurchaseOrderDTO',
     'CountDifferenceDTO',

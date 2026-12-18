@@ -3,6 +3,7 @@ import i18next from "i18next";
 import {
   formatDate,
   formatDateMedium,
+  formatDateNumeric,
   formatDateRange,
   formatMonthName,
   setOrganizationCountry,
@@ -61,5 +62,17 @@ describe("English follows the organization's region", () => {
     setOrganizationCountry("IE");
     expect(formatDateRange("2026-04-03", "2026-04-09")).toBe("3–9 Apr 2026");
     expect(formatMonthName(2026, 9)).toBe("September");
+  });
+
+  it("writes a numeric day in the locale's own order, never a month name", async () => {
+    setOrganizationCountry("US");
+    expect(formatDateNumeric("2026-04-03")).toBe("04/03/2026");
+    setOrganizationCountry("GB");
+    expect(formatDateNumeric("2026-04-03")).toBe("03/04/2026");
+    await i18next.changeLanguage("pl");
+    expect(formatDateNumeric("2026-04-03")).toBe("03.04.2026");
+    await i18next.changeLanguage("de");
+    expect(formatDateNumeric("2026-04-03")).toBe("03.04.2026");
+    expect(formatDateNumeric("2026-04-03")).not.toMatch(/[A-Za-z]/);
   });
 });

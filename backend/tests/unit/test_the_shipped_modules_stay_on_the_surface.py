@@ -367,3 +367,55 @@ def test_the_committed_file_is_the_one_the_lint_reads():
     assert MODULE_IMPORT_SURFACE_BASELINE_FILE == (
         MODULES_ROOT.parent / 'core' / 'module_import_surface_baseline.txt'
     )
+
+
+@pytest.mark.unit
+class TestTheTypeOnlyDoorToCoreModels:
+    """A module's models file may name a Core model for the type checker.
+
+    A relationship to a Core table needs the class to be typed, and an import
+    under ``if TYPE_CHECKING:`` never runs, so it is not a reach into Core.
+    """
+
+    _GUARDED = (
+        'from typing import TYPE_CHECKING\n'
+        'if TYPE_CHECKING:\n'
+        '    from app.models.partner import Partner\n'
+    )
+
+    @pytest.mark.parametrize('file', ['demo/models.py', 'demo/models/order.py'])
+    def test_a_type_only_import_of_a_core_model_passes(self, tmp_path, file):
+        root = _tree(tmp_path / 'modules', {file: self._GUARDED})
+
+        assert _check_module_import_surface(root, baseline={}) == []
+
+    @pytest.mark.parametrize(
+        'source',
+        [
+            'from app.models.partner import Partner\n',
+            'def f():\n    from app.models.partner import Partner\n',
+            'if TYPE_CHECKING:\n    pass\nelse:\n    from app.models.partner import Partner\n',
+            'if not TYPE_CHECKING:\n    from app.models.partner import Partner\n',
+        ],
+    )
+    def test_a_runtime_import_of_a_core_model_is_refused(self, tmp_path, source):
+        root = _tree(tmp_path / 'modules', {'demo/models.py': source})
+
+        errors = _check_module_import_surface(root, baseline={})
+
+        assert len(errors) == 1
+        assert 'demo imports app.models.partner' in errors[0]
+
+    @pytest.mark.parametrize(
+        ('file', 'source'),
+        [
+            ('demo/router.py', _GUARDED),
+            ('demo/models.py', 'if TYPE_CHECKING:\n    from app.core.deps import x\n'),
+        ],
+    )
+    def test_the_door_opens_for_models_in_a_models_file_only(
+        self, tmp_path, file, source
+    ):
+        root = _tree(tmp_path / 'modules', {file: source})
+
+        assert len(_check_module_import_surface(root, baseline={})) == 1

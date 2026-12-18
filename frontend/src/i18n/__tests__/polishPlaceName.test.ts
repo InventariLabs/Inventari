@@ -230,9 +230,10 @@ function agreementResidues(
  * refused below. The noun named is the referent the call site renders.
  */
 const AGREES_WITH_OWN_NOUN = new Map([
+  ["modules/maker/i18n/pl.json catalog.default", "'Główna' is the receptura"],
   [
-    "modules/maker/i18n/pl.json bom.treeHint",
-    "'pod inną' is the recipe the line is re-parented under",
+    "modules/maker/i18n/pl.json batches.card.state.quarantined",
+    "'Wstrzymana' is the partia",
   ],
   [
     "modules/warehouse/i18n/pl.json putaway.hints.location_order",
@@ -358,6 +359,14 @@ const AGREES_WITH_OWN_NOUN = new Map([
     "'Rozpoczęta' is the inwentaryzacja",
   ],
   [
+    "modules/stock_takes/i18n/pl.json statuses.completed",
+    "'Zakończona' is the inwentaryzacja",
+  ],
+  [
+    "modules/stock_takes/i18n/pl.json statuses.cancelled",
+    "'Anulowana' is the inwentaryzacja",
+  ],
+  [
     "modules/stock_takes/i18n/pl.json item.expected",
     "'Oczekiwana' is the ilość",
   ],
@@ -393,6 +402,10 @@ const AGREES_WITH_OWN_NOUN = new Map([
   [
     "modules/warehouse/i18n/pl.json packing.filling",
     "'Napełniana' is the paczka",
+  ],
+  [
+    "modules/warehouse/i18n/pl.json packing.emptyPackageReadOnly",
+    "'Pusta' is the paczka",
   ],
 ]);
 

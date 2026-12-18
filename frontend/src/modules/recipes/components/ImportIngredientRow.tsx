@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { AlertTriangle, Link2, Trash2, X, Flame } from "lucide-react";
+import { AlertTriangle, Link2, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { InlinePopover } from "./InlinePopover";
 import { Input } from "@/components/ui/Input";
@@ -66,12 +66,14 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
+      {/* Name row. The name keeps a floor and the chip and actions wrap
+          under it on a phone — in one line they leave it 81px at 390. */}
+      <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5 pb-1.5 border-b border-border">
         <span className="w-5 h-5 rounded-full bg-surface-raised flex items-center justify-center text-xs font-medium text-on-secondary shrink-0">
           {idx + 1}
         </span>
         <Input
-          wrapperClassName="flex-1"
+          wrapperClassName="flex-1 min-w-[14rem]"
           type="text"
           aria-label={t("recipes:form.ingredient_name")}
           value={ing.name}
@@ -195,6 +197,7 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
             <UomSelect
               compact
               inline
+              amount={ing.quantity}
               value={ing.uom_id}
               onChange={(id) => onUpdate(ing._key, "uom_id", id)}
               error={
@@ -218,46 +221,27 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
             </span>
           }
         />
-        {(() => {
-          const autoSpice = spiceByAmount;
-          const isSpice = autoSpice || ing.is_spice_forced;
-          return (
-            // A chip, not a checkbox like "Optional" beside it, and
-            // deliberately so: this one shows a classification the import
-            // already derived from the quantity, which the press overrides —
-            // the row's other toggle is plain data the user is entering. Same
-            // control shape as the tag chip in `RecipeCard`, so it carries the
-            // same `aria-pressed`. On an amount-derived spice it is pressed
-            // and disabled: the recipe screens count a small amount as a spice
-            // whatever the stored mark says, so a press that appeared to clear
-            // it would change nothing. The explanation is a line of help text under
-            // this row, wired here through `aria-describedby`, because a touch screen
-            // never shows a `title`.
-            <Button
-              type="button"
-              variant="ghost"
-              size="contentSm"
-              aria-pressed={isSpice}
-              aria-describedby={autoSpice ? spiceHintId : undefined}
-              disabled={autoSpice}
-              onClick={() =>
-                onUpdate(ing._key, "is_spice_forced", !ing.is_spice_forced)
-              }
-              className={cn(
-                "px-2 py-0.5 text-xs rounded-full cursor-pointer",
-                isSpice
-                  ? "bg-amber-100 text-on-warning hover:bg-amber-200"
-                  : "bg-surface-raised text-on-secondary hover:bg-surface-inset",
-              )}
-            >
-              <Flame
-                size={16}
-                className="inline-block mr-1 text-amber-600 align-[-1px]"
-              />
+        {/* A checkbox like "Optional" beside it: a chip with a flame read as a
+            status of the line. A small amount is a spice whatever the stored
+            mark says, so there the box is ticked and locked, and the line
+            under the row says why (a touch screen never shows a `title`). */}
+        <Checkbox
+          checked={spiceByAmount || ing.is_spice_forced}
+          disabled={spiceByAmount}
+          aria-describedby={spiceByAmount ? spiceHintId : undefined}
+          onChange={(e) =>
+            onUpdate(ing._key, "is_spice_forced", e.target.checked)
+          }
+          className={cn(
+            "h-3.5 w-3.5 rounded border-border",
+            "text-primary-600 focus:ring-primary-500",
+          )}
+          label={
+            <span className="text-xs text-on-secondary">
               {t("recipes:import_export.review_spice_label")}
-            </Button>
-          );
-        })()}
+            </span>
+          }
+        />
         <AllergenPicker
           value={ing.allergens}
           onChange={(allergens) => onUpdate(ing._key, "allergens", allergens)}

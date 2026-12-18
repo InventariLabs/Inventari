@@ -8,7 +8,13 @@ import {
   type MutableRefObject,
   type SetStateAction,
 } from "react";
-import { CategoryDTO, FieldDefinition, ItemCreate, productCode } from "@/types";
+import {
+  CategoryDTO,
+  FieldDefinition,
+  ItemCreate,
+  productCode,
+  type Uom,
+} from "@/types";
 import { useTranslation } from "react-i18next";
 import { formatDecimalQty } from "@/utils/formatters";
 import { toast } from "sonner";
@@ -39,11 +45,11 @@ import {
   useUnitChoice,
   type PendingUnitChoice,
 } from "./useUnitChoice";
-import { makeTDynamic } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, makeTDynamic } from "@/lib/i18nHelpers";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
 import type { CoreFormName } from "@/lib/moduleRegistry/moduleInterfaces";
 import type { StorageLocationSummary } from "@/types";
-import { useLocationsById } from "@/module-sdk";
+import { useIsWarehouseWorkspace, useLocationsById } from "@/module-sdk";
 import type { LocationScope } from "@/module-sdk";
 import { useStorageOffer } from "./useStorageOffer";
 import { frozenExpiry, useProposedExpiry } from "./useProposedExpiry";
@@ -72,6 +78,10 @@ export interface ItemFormData {
   expiry_date: string;
   freeze_date: string;
   purchase_price: string;
+  /** The currency the stored price was written in, as the record carries it.
+   * It is not an input: the price is typed in the organization's currency,
+   * and the server moves the record there when the number changes. */
+  currency?: string;
   shelf_location: string;
   category_id: string;
   weight: string;
@@ -205,16 +215,53 @@ function warnIfCategoryHidesFilledFields(
   }
 }
 
+/** A unit change restates the typed quantity, or clears it where the new unit
+ * measures something else. Neither is something to discover by looking. */
+function announceRestatedQuantity(
+  before: string,
+  after: string,
+  from: Uom | null,
+  to: Uom | null,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): void {
+  if (!before || before === after) return;
+  if (!after) {
+    toast.info(t("items:messages.quantityClearedOnUnitChange"));
+    return;
+  }
+  toast.info(
+    t("items:messages.quantityConverted", {
+      from: formatQuantityLocalized(t, before, from?.symbol),
+      to: formatQuantityLocalized(t, after, to?.symbol),
+    }),
+    // One sentence at a time: taking a unit back restates it again.
+    { id: "quantity-converted" },
+  );
+}
+
 /**
- * A stored quantity as the form's input should hold it. The API sends the
- * column's full scale ("20.000"), and the Edit sheet printed it verbatim for
- * a product counted in pieces, where the add form, the list and the page say
- * 20. The padding goes; the value does not change.
+ * A stored decimal as the form's input should hold it. The API sends the
+ * column's full scale ("20.000", "0.125000"), where the add form, the list
+ * and the page say 20 and 0.125. The padding goes; the value does not
+ * change. A quantity keeps four places and a price six, the precision its
+ * column stores.
  */
-function editableQuantity(quantity: unknown, whenMissing = ""): string {
-  return quantity == null
+function editableDecimal(
+  value: unknown,
+  whenMissing = "",
+  maxDecimals = 4,
+): string {
+  return value == null
     ? whenMissing
-    : formatDecimalQty(quantity as string | number);
+    : formatDecimalQty(value as string | number, maxDecimals);
+}
+
+/**
+ * A stored price as the form's input should hold it, to the six places its
+ * column keeps.
+ */
+function editablePrice(value: unknown): string {
+  return editableDecimal(value, "", 6);
 }
 
 /** What the form holds before anybody touches it.
@@ -227,6 +274,7 @@ function editableQuantity(quantity: unknown, whenMissing = ""): string {
 function initialFormState(
   initialData: UseItemFormProps["initialData"],
   lastItem: Partial<ItemCreate> | null,
+  defaultQuantity: string,
 ): ItemFormData {
   // If we have explicit initialData, use it
   if (
@@ -238,15 +286,15 @@ function initialFormState(
       name: "",
       location_id: "",
       ...initialData,
-      quantity: editableQuantity(initialData.quantity, "1"),
+      quantity: editableDecimal(initialData.quantity, defaultQuantity),
       metadata: initialData?.metadata || {},
       brand: initialData?.brand || "",
       description: initialData?.description || "",
       expiry_date: initialData?.expiry_date || "",
       freeze_date: initialData?.freeze_date || "",
-      // `??`, not `||`: a price of 0 is a price, and blanking it here is how
-      // a free item came back from the form with no price at all.
-      purchase_price: initialData?.purchase_price ?? "",
+      // A price of 0 is a price: only a missing one opens blank, so a free
+      // item keeps its price through the form.
+      purchase_price: editablePrice(initialData?.purchase_price),
       shelf_location: initialData?.shelf_location || "",
       category_id: initialData?.category_id || "",
       weight: templateWeight(initialData).weight ?? "",
@@ -269,7 +317,7 @@ function initialFormState(
       name: "",
       location_id: lastItem.location_id || "",
       category_id: lastItem.category_id || "",
-      quantity: "1",
+      quantity: defaultQuantity,
       metadata: {},
       brand: "",
       description: "",
@@ -289,7 +337,7 @@ function initialFormState(
   return {
     name: "",
     location_id: "",
-    quantity: "1",
+    quantity: defaultQuantity,
     metadata: {},
     brand: "",
     description: "",
@@ -378,7 +426,10 @@ function useRefillFromRecord(
     const displayData = { ...initialData, ...templateWeight(initialData) };
     delete displayData.template;
     if (initialData.quantity != null) {
-      displayData.quantity = editableQuantity(initialData.quantity);
+      displayData.quantity = editableDecimal(initialData.quantity);
+    }
+    if (initialData.purchase_price != null) {
+      displayData.purchase_price = editablePrice(initialData.purchase_price);
     }
 
     // What the record says now, laid over the form as it was last filled.
@@ -420,10 +471,16 @@ export function useItemForm({
   const { t } = useTranslation(["items", "common"]);
   const tDyn = makeTDynamic(t);
   const { lastItem, setLastItem } = useFormMemoryStore();
+  // A warehouse catalogues goods before they arrive, so a new product there
+  // starts with no amount and saves 0; a home keeps its one piece. The
+  // warehouse can be the organization's profile or its one focused module.
+  const warehouseProfile = useIsWarehouseWorkspace();
+  const defaultQuantity = warehouseProfile ? "" : "1";
 
   const [formData, setFormData] = useState<ItemFormData>(() =>
-    initialFormState(initialData, lastItem),
+    initialFormState(initialData, lastItem, defaultQuantity),
   );
+  const quantityTouchedRef = useRef(false);
 
   /**
    * The form as it stood when it was last filled from the record — the
@@ -432,6 +489,18 @@ export function useItemForm({
    */
   const pristineRef = useRef<ItemFormData>(formData);
   useRefillFromRecord(initialData, pristineRef, setFormData);
+
+  // The profile can arrive after the form's first paint: drop the home
+  // default then, but only while it is still the prefill nobody touched.
+  useEffect(() => {
+    if (!warehouseProfile || quantityTouchedRef.current) return;
+    if (form !== "item_create" || initialData?.quantity != null) return;
+    setFormData((prev) => {
+      if (prev.quantity !== "1") return prev;
+      pristineRef.current = { ...pristineRef.current, quantity: "" };
+      return { ...prev, quantity: "" };
+    });
+  }, [warehouseProfile, form, initialData, setFormData]);
 
   /**
    * The single location the picker offers, put in the field rather than
@@ -474,17 +543,15 @@ export function useItemForm({
 
   const revertToTemplateUnit = useCallback(
     (chosenUomId: string, templateUomId: string) => {
-      setFormData((prev) => ({
-        ...prev,
-        uom_id: templateUomId,
-        quantity: convertQuantity(
-          prev.quantity,
-          findUom(uomCategories, chosenUomId),
-          findUom(uomCategories, templateUomId),
-        ),
-      }));
+      setFormData((prev) => {
+        const from = findUom(uomCategories, chosenUomId);
+        const to = findUom(uomCategories, templateUomId);
+        const quantity = convertQuantity(prev.quantity, from, to);
+        announceRestatedQuantity(prev.quantity, quantity, from, to, t);
+        return { ...prev, uom_id: templateUomId, quantity };
+      });
     },
-    [uomCategories],
+    [uomCategories, t],
   );
 
   const {
@@ -555,13 +622,15 @@ export function useItemForm({
     [uomCategories, formData.uom_id],
   );
 
-  // The per-profile rules (the home profile drops the purchase-price field)
-  // live in the sibling hook; the form just consumes the list.
+  // The visibility rules — the profile's context, the selected location's
+  // tracked fields and the inventory-value switch — live in the sibling hook;
+  // the form just consumes the list.
   const fieldDefinitions = useFieldDefinitions({
     selectedCategory,
     selectedStorage,
     uomCategoryName,
     scannedAsFood: Boolean(formData.metadata?.off_enriched),
+    isCreate: form === "item_create",
   });
 
   const handleInputChange = useCallback(
@@ -576,6 +645,7 @@ export function useItemForm({
         }));
       } else {
         const strValue = value as string;
+        if (name === "quantity") quantityTouchedRef.current = true;
         if (name === "uom_id") {
           // A unit the matched product is not counted in is a deliberate
           // choice, and the server will not take it unconfirmed
@@ -592,10 +662,13 @@ export function useItemForm({
               strValue,
               uomCategories,
             );
-            // Losing the quantity is not something to discover by looking.
-            if (prev.quantity && !nextQuantity) {
-              toast.info(t("items:messages.quantityClearedOnUnitChange"));
-            }
+            announceRestatedQuantity(
+              prev.quantity,
+              nextQuantity,
+              findUom(uomCategories, prev.uom_id),
+              findUom(uomCategories, strValue),
+              t,
+            );
             return {
               ...prev,
               uom_id: strValue,

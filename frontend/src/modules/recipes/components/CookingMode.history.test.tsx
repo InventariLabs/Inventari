@@ -98,6 +98,17 @@ describe("CookingMode — the cook that follows a picking run", () => {
     );
   });
 
+  it("does not offer to take the ingredients again after a pick", async () => {
+    renderMode({ servings: 4, pickingSessionId: "picked-session" });
+
+    finish();
+
+    // The picking run carried the ingredients; offering a deduction here
+    // would take the same stock a second time.
+    expect(screen.queryByTestId("deduct-section")).not.toBeInTheDocument();
+    await waitFor(() => expect(mocks.createMutateAsync).toHaveBeenCalled());
+  });
+
   it("opens its own entry when no picking preceded it", async () => {
     renderMode({ servings: 2 });
 

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/Dialog";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { Textarea } from "@/components/ui/Textarea";
+import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
 import {
   checkinConditionOptions,
   statusAfterCheckin,
@@ -77,6 +78,16 @@ export function CheckinModal({
   const [notes, setNotes] = useState("");
   const [returnTo, setReturnTo] = useState(homeLocationId ?? "");
 
+  // A condition other than the default, a note or another place to put it is
+  // an answer the reader gave: every exit asks before dropping it.
+  const discard = useDiscardGuard(
+    condition !== "GOOD" ||
+      notes.trim() !== "" ||
+      returnTo !== (homeLocationId ?? ""),
+    onClose,
+    title,
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     checkinMutation.mutate(
@@ -112,7 +123,7 @@ export function CheckinModal({
   // is retained: form body has min-h-0 flex-1 overflow-y-auto
   // so the action buttons always stay inside the viewport.
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(o) => !o && discard.requestClose()}>
       <DialogContent
         className="w-full max-w-md gap-0 p-0 rounded-t-3xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
         data-testid="checkin-modal-card"
@@ -176,7 +187,7 @@ export function CheckinModal({
             <Button
               type="button"
               variant="outline"
-              onClick={onClose}
+              onClick={discard.requestClose}
               disabled={checkinMutation.isPending}
             >
               {t("common:actions.cancel", "Cancel")}
@@ -189,6 +200,7 @@ export function CheckinModal({
             </Button>
           </SheetActions>
         </form>
+        <DiscardDraftDialog {...discard.dialogProps} />
       </DialogContent>
     </Dialog>
   );

@@ -1,7 +1,13 @@
+import importlib.util
 from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
 from app.core.modules import BaseModule
+from app.core.public_api import core_api
 
 from ._module_declarations import build_equipment_metadata
 
@@ -58,7 +64,7 @@ def _register_approval_target_summaries() -> None:
     # (or its serial) — the asset list's own search, the same matches.
     from ._assets_service import list_matching_asset_ids_async
 
-    async def _search(db: Any, org_id: Any, text: str) -> list[Any]:
+    async def _search(db: AsyncSession, org_id: UUID, text: str) -> list[UUID]:
         return await list_matching_asset_ids_async(db, org_id, search=text)
 
     approvals_api.register_target_search_provider('equipment_checkout', _search)
@@ -84,6 +90,42 @@ def _register_approval_scope_provider() -> None:
 
 
 _register_approval_scope_provider()
+
+
+def _register_document_outflow_guard() -> None:
+    """Stop a document from taking a checked-out asset off the register.
+
+    The warehouse asks every module's pre-post check before a document moves
+    its stock, and the item interceptors never see that door. Registered with
+    the contributions, once every module is discovered, and only where the
+    warehouse is installed: the engine runs without it.
+    """
+    if importlib.util.find_spec('app.modules.warehouse') is None:
+        return
+    from app.modules.warehouse.warehouse_api import warehouse_api
+
+    from .interceptors import refuse_a_checked_out_asset_leaving_async
+
+    warehouse_api.register_pre_post_check(
+        'equipment', refuse_a_checked_out_asset_leaving_async
+    )
+
+
+def register_event_payloads() -> None:
+    """Declare this module's event payload contracts, each with its description."""
+    from app.core.contracts.events import (
+        EquipmentCheckinPayload,
+        EquipmentCheckoutPayload,
+    )
+
+    # Ownership claims ahead of the planned move of these classes out of
+    # the core table — no-ops while the core table still lists them.
+    core_api.events.register_payload(
+        'equipment.checkout', EquipmentCheckoutPayload, 'event.equipment.checkout'
+    )
+    core_api.events.register_payload(
+        'equipment.checkin', EquipmentCheckinPayload, 'event.equipment.checkin'
+    )
 
 
 class EquipmentModule(BaseModule):
@@ -153,25 +195,19 @@ class EquipmentModule(BaseModule):
 
         return router
 
+    def register_public_routes(self) -> APIRouter:
+        from .router_public import router_public
+
+        return router_public
+
     def on_startup(self, context: Any) -> None:
         from datetime import timedelta
-
-        from app.core.logging import get_logger
 
         log = get_logger(__name__)
 
         BaseModule.on_startup(self, context)
 
-        from app.core.contracts.events import (
-            EquipmentCheckinPayload,
-            EquipmentCheckoutPayload,
-        )
-        from app.core.public_api import core_api
-
-        # Ownership claims ahead of the planned move of these classes out of
-        # the core table — no-ops while the core table still lists them.
-        core_api.events.register_payload('equipment.checkout', EquipmentCheckoutPayload)
-        core_api.events.register_payload('equipment.checkin', EquipmentCheckinPayload)
+        register_event_payloads()
 
         try:
             core_api.scheduler.register_task(
@@ -209,9 +245,10 @@ class EquipmentModule(BaseModule):
             'upload_path_resolvers',
             cast(BaseContribution, EquipmentAttachmentResolver()),
         )
+        _register_document_outflow_guard()
 
     async def _attestation_reminder_worker(
-        self, payload: dict[str, Any] | None = None
+        self, payload: dict[str, object] | None = None
     ) -> None:
         from .attestation_service import run_attestation_reminder_self_contained
 
@@ -222,7 +259,7 @@ class EquipmentModule(BaseModule):
             log.exception('[equipment] Error in attestation reminder worker')
 
     async def _equipment_notification_worker(
-        self, payload: dict[str, Any] | None = None
+        self, payload: dict[str, object] | None = None
     ) -> None:
         from .notification_worker import run_notification_check_self_contained
 

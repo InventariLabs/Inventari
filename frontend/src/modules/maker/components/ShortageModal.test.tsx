@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import { ShortageModal } from "./ShortageModal";
 import { withLanguage } from "@/test/mocks/i18n";
+import { mockPhoneViewport } from "@/test/viewport";
 import type { ShortageEntry } from "@/modules/maker/types/maker";
 
 const shortage: ShortageEntry = {
@@ -63,6 +64,28 @@ describe("ShortageModal", () => {
     expect(cells.length).toBe(2);
   });
 
+  it("reads an ingredient as its run does, in the unit it is kept in", () => {
+    renderModal({
+      shortages: [
+        {
+          ...shortage,
+          needed: "18.000000",
+          shortage: "18.000000",
+          uom_symbol: "g",
+          in_stock_unit: {
+            uom_symbol: "kg",
+            needed: "2.400000",
+            available: "2.382000",
+            shortage: "0.018000",
+          },
+        },
+      ],
+    });
+    expect(screen.getByText("2.4 kg")).toBeInTheDocument();
+    expect(screen.getByText("2.382 kg")).toBeInTheDocument();
+    expect(screen.getByText("18 g")).toBeInTheDocument();
+  });
+
   it("writes pcs the way the interface writes it, not the way the wire does", async () => {
     // The modal shared the preview's old habit of printing the raw symbol:
     // a Polish flow said "20 pcs" where the shelf said "20 SZT.". "kg"
@@ -103,5 +126,38 @@ describe("ShortageModal", () => {
     expect(
       screen.getByText("Cannot complete — insufficient stock"),
     ).toBeInTheDocument();
+  });
+
+  it("shows a phone each shortage as a card, with every amount labelled", () => {
+    const realMatchMedia = window.matchMedia;
+    mockPhoneViewport("(max-width: 639px)");
+    try {
+      const longName =
+        "Smoked pork belly with juniper berries and garlic, dry-cured";
+      renderModal({
+        shortages: [
+          {
+            ...shortage,
+            child_template_name: longName,
+            needed: "1.500000",
+            shortage: "1.500000",
+          },
+        ],
+      });
+
+      const card = screen.getByTestId("shortage-card");
+      expect(within(card).getByText(longName)).toBeInTheDocument();
+      expect(within(card).getByText("Needed")).toBeInTheDocument();
+      expect(within(card).getByText("Available")).toBeInTheDocument();
+      expect(within(card).getByText("Short")).toBeInTheDocument();
+      // The missing amount is the answer the dialog exists to give.
+      expect(screen.getByTestId("shortage-card-missing")).toHaveTextContent(
+        "1.5 kg",
+      );
+      // The phone reads cards, not a table cut at its right edge.
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = realMatchMedia;
+    }
   });
 });

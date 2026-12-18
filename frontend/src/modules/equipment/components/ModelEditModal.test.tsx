@@ -141,3 +141,53 @@ describe("ModelEditModal — a second opening", () => {
     await waitFor(() => expect(nameField()).toHaveValue(""));
   });
 });
+
+describe("ModelEditModal — leaving with unsaved edits", () => {
+  function open(model: EquipmentModel | null) {
+    const onClose = vi.fn();
+    render(
+      <QueryWrapper>
+        <ModelEditModal
+          isOpen
+          model={model}
+          isSubmitting={false}
+          onSave={vi.fn()}
+          onClose={onClose}
+        />
+      </QueryWrapper>,
+    );
+    return { onClose, user: userEvent.setup() };
+  }
+
+  it("closes at once on a model that was not changed", async () => {
+    const { onClose, user } = open(existing);
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away an edited name, and closes on Discard", async () => {
+    const { onClose, user } = open(existing);
+    await user.type(screen.getByDisplayValue("XPS 15"), " Plus");
+
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws away a name typed into a new model", async () => {
+    const { onClose, user } = open(null);
+    await user.type(screen.getAllByRole("textbox")[0], "Latitude");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});

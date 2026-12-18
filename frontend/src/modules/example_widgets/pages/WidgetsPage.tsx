@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash2 } from "lucide-react";
+import { Link2, Plus, Trash2 } from "lucide-react";
 import {
   Button,
   Card,
@@ -13,13 +13,14 @@ import {
   QueryResult,
   ReadOnlyNotice,
   cn,
-  extractApiError,
   makeTDynamic,
   useCanWrite,
+  useHasPermission,
   useModulePageHeader,
 } from "@/module-sdk";
 import {
   useWidgets,
+  useCopyPublicLink,
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
@@ -63,10 +64,12 @@ export default function WidgetsPage() {
    * nothing.
    */
   const canWrite = useCanWrite("example_widgets");
+  const canRead = useHasPermission("example_widgets:read");
   const widgets = useWidgets();
   const createWidget = useCreateWidget();
   const updateWidget = useUpdateWidget();
   const deleteWidget = useDeleteWidget();
+  const copyPublicLink = useCopyPublicLink();
 
   useEffect(() => {
     setHeader({
@@ -147,48 +150,40 @@ export default function WidgetsPage() {
                 {t("actions.add")}
               </Button>
             </div>
-            {/* A refused write carries a sentence in the reader's language in
-                the response; `extractApiError` reads it, and falls back to
-                the module's own text when there is none (a 5xx, a network
-                failure). Showing it is what tells the reader why nothing
-                was saved. */}
-            {createWidget.isError && (
-              <p role="alert" className="mt-3 text-sm text-on-danger">
-                {extractApiError(
-                  createWidget.error,
-                  t("common:errors.somethingWentWrong"),
-                )}
-              </p>
-            )}
           </CardContent>
         </Card>
       )}
 
       {/* Widget list — QueryResult carries the spinner and the retry, so the
-          module has a loading and an error state without writing either. */}
-      <QueryResult query={widgets}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <p className="text-on-muted text-center py-8">
-              {t("messages.empty")}
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {items.map((widget) => (
-                <WidgetCard
-                  key={widget.id}
-                  widget={widget}
-                  canWrite={canWrite}
-                  onUpdate={(patch) =>
-                    updateWidget.mutate({ id: widget.id, data: patch })
-                  }
-                  onDelete={() => setPendingDelete(widget)}
-                />
-              ))}
-            </div>
-          )
-        }
-      </QueryResult>
+          module has a loading and an error state without writing either.
+          Without the read permission the notice above has already said why
+          there is no list. */}
+      {canRead && (
+        <QueryResult query={widgets}>
+          {({ items }) =>
+            items.length === 0 ? (
+              <p className="text-on-muted text-center py-8">
+                {t("messages.empty")}
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((widget) => (
+                  <WidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    canWrite={canWrite}
+                    onUpdate={(patch) =>
+                      updateWidget.mutate({ id: widget.id, data: patch })
+                    }
+                    onDelete={() => setPendingDelete(widget)}
+                    onCopyLink={() => copyPublicLink.mutate(widget.id)}
+                  />
+                ))}
+              </div>
+            )
+          }
+        </QueryResult>
+      )}
 
       <ConfirmDialog
         open={pendingDelete !== null}
@@ -213,22 +208,24 @@ function WidgetCard({
   canWrite,
   onUpdate,
   onDelete,
+  onCopyLink,
 }: {
   widget: Widget;
   canWrite: boolean;
   onUpdate: (data: { quantity: number }) => void;
   onDelete: () => void;
+  onCopyLink: () => void;
 }) {
   const { t } = useTranslation("example_widgets");
   const tDyn = makeTDynamic(t);
   const known = isWidgetColor(widget.color);
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardContent className="pt-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="font-semibold">{widget.name}</h3>
+        <div className="flex items-start justify-between gap-2">
+          <div className="row-name">
+            <h3 className="row-name font-semibold">{widget.name}</h3>
             <p className="text-sm text-on-muted">
               {t("fields.color")}:{" "}
               {known ? tDyn(`colors.${widget.color}`) : widget.color}
@@ -276,14 +273,25 @@ function WidgetCard({
             )}
           </div>
           {canWrite && (
-            <Button
-              variant="ghostDanger"
-              size="sm"
-              aria-label={t("actions.delete")}
-              onClick={onDelete}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={t("actions.copyLink", { name: widget.name })}
+                title={t("actions.copyLink", { name: widget.name })}
+                onClick={onCopyLink}
+              >
+                <Link2 className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="ghostDanger"
+                size="sm"
+                aria-label={t("actions.delete")}
+                onClick={onDelete}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
           )}
         </div>
       </CardContent>

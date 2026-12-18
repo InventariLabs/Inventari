@@ -23,6 +23,7 @@ import {
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { formatDate } from "@/utils/helpers";
+import { extractApiError } from "@/lib/errors";
 import { useFormatOrgDay } from "@/hooks/useOrganizationTimezone";
 import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 
@@ -69,7 +70,16 @@ export default function MyAssetsPage() {
   }, [setHeader, t]);
 
   if (isError) {
-    return <QueryError error={error} onRetry={() => refetch()} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("my_assets.load_failed")}
+        message={extractApiError(error, t("my_assets.load_failed_desc"))}
+        onRetry={() => refetch()}
+        backTo="/equipment/assets"
+        backLabel={t("list.back")}
+      />
+    );
   }
 
   if (isLoading) {
@@ -116,13 +126,18 @@ export default function MyAssetsPage() {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="text-sm font-medium truncate">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h4
+                        className="row-name line-clamp-2 min-w-0 grow basis-40 text-sm font-medium"
+                        title={asset.item_name}
+                      >
                         {asset.item_name}
                       </h4>
-                      <AssetStatusBadge status={asset.equipment_status} />
+                      <span className="shrink-0">
+                        <AssetStatusBadge status={asset.equipment_status} />
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-on-muted">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
                       {asset.category_name && (
                         <span>
                           {getCategoryLabel(t, {
@@ -132,7 +147,9 @@ export default function MyAssetsPage() {
                         </span>
                       )}
                       {asset.serial_number && (
-                        <span>SN: {asset.serial_number}</span>
+                        <span className="row-name">
+                          SN: {asset.serial_number}
+                        </span>
                       )}
                     </div>
                     <div className="flex items-center gap-4 mt-2 text-xs text-on-muted">

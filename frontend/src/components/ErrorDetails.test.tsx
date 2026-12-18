@@ -55,6 +55,11 @@ describe("ErrorDetails", () => {
       "/public/attestation/planted-secret",
       "/public/attestation/redacted",
     ],
+    [
+      "a public page that keeps its key after the #",
+      "/public/order#planted-secret",
+      "/public/order#redacted",
+    ],
   ])("keeps the token of %s out of the report", (_link, address, reported) => {
     const shown = reportAt(address);
 
@@ -63,7 +68,7 @@ describe("ErrorDetails", () => {
   });
 
   it("keeps an ordinary address whole", () => {
-    const address = "/warehouse/documents/abc?type=receipt&page=2";
+    const address = "/warehouse/documents/abc?type=receipt&page=2#lines";
 
     expect(reportAt(address)).toContain(`${window.location.origin}${address}`);
   });

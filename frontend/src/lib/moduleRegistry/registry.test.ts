@@ -230,6 +230,44 @@ describe("ModuleRegistry contributors", () => {
   });
 });
 
+/**
+ * The settings sidebar lists module-contributed sections in a fixed order.
+ * Module chunks load together and register in whatever order they land, so
+ * the registry, not the network, decides: by module name, with a module's
+ * own sections keeping the order it declared.
+ */
+describe("ModuleRegistry.getSettingsSections", () => {
+  it("orders modules by name whatever order they registered in", () => {
+    const later = unique("settings_order_z");
+    const earlier = unique("settings_order_a");
+
+    // Registered in the reverse of the order they must be listed in.
+    moduleRegistry.register({
+      name: later,
+      routes: [],
+      settingsSections: [
+        { title: "settings_order:first", path: "first", component: Page },
+        { title: "settings_order:second", path: "second", component: Page },
+      ],
+    });
+    moduleRegistry.register({
+      name: earlier,
+      routes: [],
+      settingsSections: [
+        { title: "settings_order:only", path: "only", component: Page },
+      ],
+    });
+
+    const sections = moduleRegistry.getSettingsSections([later, earlier]);
+
+    expect(sections.map((s) => `${s.moduleName}:${s.path}`)).toEqual([
+      `${earlier}:only`,
+      `${later}:first`,
+      `${later}:second`,
+    ]);
+  });
+});
+
 describe("ModuleRegistry.warnUnmatchedNavOverrides", () => {
   it("names an override whose target is no navigation item", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -16,6 +16,7 @@ from app.i18n.service import get_current_lang, get_error_message
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
 from app.models.item_history import ItemAction
+from app.models.stock_move import StockMoveReferenceType
 from app.services.audit_service import log_action_async
 
 from ._stock_quant import apply_quantity_change_async as apply_quantity_change
@@ -98,7 +99,15 @@ async def delete_item(
     # The hand that emptied the record travels onto the movement: without it
     # the Movements journal reads "Kto: —" for an archive, while the
     # consumption and disposal beside it name their author.
-    await apply_quantity_change(db, item, Decimal('0'), user_id=user.id)
+    # Named for what it is: nothing else tells a deletion in the journal from
+    # goods used or issued.
+    await apply_quantity_change(
+        db,
+        item,
+        Decimal('0'),
+        user_id=user.id,
+        move_reference_type=StockMoveReferenceType.ITEM_DELETION,
+    )
 
     item.is_deleted = True
     item.deleted_at = datetime.now(UTC)
@@ -177,9 +186,8 @@ async def restore_item(
             user_id=user.id,
         )
 
-    # Read the pre-deletion quantity from the DELETED history entry
-    # instead of hardcoding 1. delete_item stores old_quantity there.
-    restore_qty = Decimal('1')
+    # Read the pre-deletion quantity from the DELETED history entry.
+    # delete_item stores old_quantity there.
     deleted_entry = await db.execute(
         select(ItemHistory.changes)
         .where(
@@ -190,15 +198,17 @@ async def restore_item(
         .limit(1)
     )
     changes_row = deleted_entry.first()
-    if changes_row and changes_row[0]:
-        # A number in rows written before the history kept its digits as
-        # text, a string since; Decimal reads both the same.
-        old_qty = changes_row[0].get('old_quantity')
-        restore_qty = Decimal(str(old_qty)) if old_qty is not None else Decimal('0')
-        if restore_qty <= 0:
-            raise ServiceRejectionError('item_restore_quantity_unknown')
-    else:
+    changes = changes_row[0] if changes_row else None
+
+    # A number in rows written before the history kept its digits as
+    # text, a string since; Decimal reads both the same. Zero is the
+    # quantity a used-up record held when it was archived, and it comes
+    # back as that quantity: only a history that does not name one is
+    # refused.
+    old_qty = changes.get('old_quantity') if changes else None
+    if old_qty is None:
         raise ServiceRejectionError('item_restore_quantity_unknown')
+    restore_qty = Decimal(str(old_qty))
 
     deleted_reason = item.deletion_reason
     item.is_deleted = False
@@ -206,7 +216,13 @@ async def restore_item(
     item.deleted_by = None
     item.deletion_reason = None
 
-    await apply_quantity_change(db, item, restore_qty, user_id=user.id)
+    await apply_quantity_change(
+        db,
+        item,
+        restore_qty,
+        user_id=user.id,
+        move_reference_type=StockMoveReferenceType.ITEM_RESTORE,
+    )
     await db.flush()
 
     # The SOFT_DELETE entry above it is not the last word: reading the journal

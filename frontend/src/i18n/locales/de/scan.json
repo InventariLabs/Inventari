@@ -38,6 +38,7 @@
   "errorCameraUnavailable": "Dieser Browser gibt der Seite keine Kamera. Versuchen Sie es in einem anderen Browser oder auf einem anderen Gerät.",
   "errorCameraManualHint": "Sie können den Code unten auch von Hand eingeben.",
   "searchForCode": "Nach diesem Code suchen",
+  "chooseProduct": "Produkt wählen",
   "retry": "Erneut versuchen",
   "manualInputLabel": "Oder Code manuell eingeben",
   "typeCode": "Code eingeben",
@@ -49,7 +50,8 @@
   "aiSuggestion": "KI schlägt vor",
   "flashlightNotSupported": "Taschenlampe nicht unterstützt",
   "historyHelp": "Aus Ihren früheren Produkten übernommen",
-  "manualInputHint": "Ein Barcode von der Verpackung oder ein Etikettencode wie STM-0001.",
+  "manualInputHint": "Ein Barcode von der Verpackung oder ein Etikettencode wie STM‑0001.",
+  "manualInputEmpty": "Zuerst einen Code eingeben, dann auf „Scannen“ tippen.",
   "result": {
     "labelReady": "Etikett bereit zur Zuweisung",
     "previously": "Zuvor: {{product}}",
@@ -58,12 +60,14 @@
     "notInStock": "Nicht auf Lager: {{product}}",
     "foundInHistory": "In der Historie gefunden: {{product}}",
     "archivedReadOnly": "{{product}} ist archiviert. Sie können es ansehen, aber nur wer Produkte ändern darf, kann es zurückholen",
+    "archivedLocation": "Dieser Lagerort ist archiviert: {{name}}",
     "document": "Dokument: {{number}}"
   },
   "elsewhere": {
     "product": "Das ist ein Produkt: {{name}}",
     "blankLabel": "Das ist ein leeres Etikett: {{name}}",
     "archived": "Das ist ein archivierter Datensatz: {{name}}",
+    "archivedLocation": "Das ist ein archivierter Lagerort: {{name}}",
     "storage": "Das ist ein Lagerort: {{name}}",
     "document": "Das ist Beleg {{name}}",
     "description": "Dieser Bildschirm verarbeitet eine andere Art von Code.",

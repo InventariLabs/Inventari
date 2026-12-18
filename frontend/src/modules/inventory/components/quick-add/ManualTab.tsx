@@ -107,10 +107,10 @@ export function ManualTab({
         <div className="bg-primary-50 border border-primary-100 rounded-xl px-4 py-2.5 flex items-center gap-2 mb-2 animate-in fade-in slide-in-from-top-1 duration-300">
           <span className="text-lg">🧠</span>
           <div>
-            <p className="text-xs font-medium text-primary-700 uppercase tracking-tight">
+            <p className="text-xs font-medium text-on-primary uppercase tracking-tight">
               {t("scan:dataFromHistory")}
             </p>
-            <p className="text-[10px] text-primary-500 font-medium italic">
+            <p className="text-[10px] text-on-primary font-medium italic">
               {t("scan:historyHelp")}
             </p>
           </div>

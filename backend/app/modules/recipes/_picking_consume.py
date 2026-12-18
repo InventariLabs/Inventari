@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from decimal import ROUND_FLOOR, Decimal
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
@@ -19,6 +19,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
 from ._picking_fefo import _resolve_user_id
+from ._types import HasId, MoveReference
 from .models import PickingSessionItem
 
 if TYPE_CHECKING:
@@ -28,7 +29,9 @@ if TYPE_CHECKING:
 PICKING_MOVE_REFERENCE_TYPE = 'recipe_picking'
 
 
-def picking_move_reference(history_changes: dict[str, Any] | None) -> dict[str, Any]:
+def picking_move_reference(
+    history_changes: dict[str, object] | None,
+) -> MoveReference:
     """The ledger reference for a pick, read off the history it already writes.
 
     Without it the movement is filed under the record it changed, and the
@@ -91,7 +94,7 @@ async def load_or_lock_session_item(
 
 
 async def takes_for_pick(
-    db: AsyncSession, scanned_item: ItemDTO, needed: Decimal, user: Any
+    db: AsyncSession, scanned_item: ItemDTO, needed: Decimal, user: HasId
 ) -> list[tuple[ItemDTO, Decimal]]:
     """The records a pick is taken from, and how much from each, in order.
 
@@ -129,9 +132,9 @@ async def consume_for_picking(
     db: AsyncSession,
     scanned_item: ItemDTO,
     remaining_needed: Decimal,
-    user: Any,
-    history_changes: dict[str, Any] | None = None,
-) -> tuple[Decimal, Decimal, Decimal | None]:
+    user: HasId,
+    history_changes: dict[str, object] | None = None,
+) -> tuple[Decimal, Decimal, Decimal | None, Decimal | None]:
     """Decrement the item's quantity and record consumption.
 
     ``history_changes`` says why the stock left, in the same place a stock take
@@ -141,7 +144,8 @@ async def consume_for_picking(
     reason lives, and ``{'old': 500.0, 'new': 499.0}`` is not an account of
     anything.
 
-    Returns (consume_qty, remaining_qty, consumed_valuation_rate).
+    Returns (consume_qty, remaining_qty, consumed_valuation_rate, cost), *cost*
+    being what the layers say the amount taken was worth.
     """
     # Inventory period lock — picking is a real-time stock mutation, and
     # which day it is decides whether it passes, so it is the
@@ -170,6 +174,7 @@ async def consume_for_picking(
         raise ServiceRejectionError('item_not_found')
 
     consumed_valuation_rate = None
+    cost = None
     if scanned_item.template_id:
         consumed_valuation_rate = await core_api.valuation.get_current_rate_async(
             db, scanned_item.organization_id, scanned_item.template_id
@@ -177,7 +182,7 @@ async def consume_for_picking(
         # Cooking uses stock up. The ledger records it as such so the
         # consumption report counts a picked ingredient the same way it
         # counts one taken off the shelf by hand.
-        await core_api.valuation.record_delivery_async(
+        cost = await core_api.valuation.record_delivery_async(
             db,
             scanned_item.organization_id,
             scanned_item.template_id,
@@ -187,7 +192,7 @@ async def consume_for_picking(
         )
     # What is left is the number just written, not a float subtraction of it:
     # 0.3 less 0.1 in floats is 0.19999999999999998 of a shelf.
-    return consume_qty, new_quantity, consumed_valuation_rate
+    return consume_qty, new_quantity, consumed_valuation_rate, cost
 
 
 def record_session_item_consumption(
@@ -196,6 +201,7 @@ def record_session_item_consumption(
     consume_qty: Decimal,
     progress_qty: Decimal,
     consumed_valuation_rate: Decimal | None,
+    cost: Decimal | None,
 ) -> None:
     """Append this scan to the PickingSessionItem breakdown and mark it picked.
 
@@ -211,6 +217,8 @@ def record_session_item_consumption(
         session_item.quantity_consumed or Decimal('0')
     ) + progress_qty
     session_item.status = 'picked'
+    if cost is not None:
+        session_item.consumed_cost = (session_item.consumed_cost or Decimal('0')) + cost
     if (
         consumed_valuation_rate is not None
         and session_item.consumed_valuation_rate is None

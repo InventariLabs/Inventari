@@ -82,13 +82,13 @@ export function useAddStockTakeItem(stockTakeId: string | undefined) {
   const { t } = useTranslation(["stock_takes"]);
   return useAppMutation<
     StockTakeItem,
-    { itemId: string; quantity: number; notes?: string; shelfId?: string }
+    { itemId: string; quantity?: number; notes?: string; shelfId?: string }
   >(
     ({ itemId, quantity, notes, shelfId }) =>
       stockTakesApi.addItem(stockTakeId!, {
         item_id: itemId,
-        counted_quantity: quantity,
-        notes: notes || null,
+        ...(quantity === undefined ? {} : { counted_quantity: quantity }),
+        ...(notes ? { notes } : {}),
         ...(shelfId ? { location_id: shelfId } : {}),
       }),
     (qc) => {

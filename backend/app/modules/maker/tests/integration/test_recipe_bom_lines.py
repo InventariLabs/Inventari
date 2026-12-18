@@ -189,9 +189,9 @@ class TestAddRecipeBomLine:
 
         message = resp.json()['detail']['message']
         assert resp.status_code == 400
-        # The glossary spelling: the acronym in caps, never mixed-case.
-        assert 'BOM' in message
-        assert 'BoM' not in message
+        # The glossary's word, not the acronym a newcomer stops at.
+        assert 'recipe' in message
+        assert 'BOM' not in message
         assert polish.status_code == 400
         assert polish.json()['detail']['message'] == (
             'Linia receptury nie może odwoływać się do samego produktu — '
@@ -232,9 +232,9 @@ class TestAddRecipeBomLine:
 
         message = resp.json()['detail']['message']
         assert resp.status_code == 400
-        # The glossary spelling: the acronym in caps, never mixed-case.
-        assert 'BOM' in message
-        assert 'BoM' not in message
+        # The glossary's word, not the acronym a newcomer stops at.
+        assert 'recipe' in message
+        assert 'BOM' not in message
         assert polish.status_code == 400
         assert polish.json()['detail']['message'] == (
             'Ta linia domknęłaby cykl: produkt stałby się składnikiem '

@@ -253,6 +253,11 @@
           "kind": "method",
           "params": []
         },
+        "register_public_routes": {
+          "abstract": false,
+          "kind": "method",
+          "params": []
+        },
         "register_routes": {
           "abstract": true,
           "kind": "method",
@@ -476,6 +481,34 @@
       ],
       "kind": "class",
       "members": {}
+    },
+    "ConflictRejectionError": {
+      "bases": [
+        "ServiceRejectionError"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "key",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "plural",
+          "required": false
+        },
+        {
+          "kind": "VAR_KEYWORD",
+          "name": "kwargs",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "status_code": {
+          "kind": "attribute"
+        }
+      }
     },
     "ContributionRegistry": {
       "bases": [
@@ -777,6 +810,65 @@
       ],
       "kind": "class",
       "members": {}
+    },
+    "Gs1Code": {
+      "bases": [
+        "object"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "gtin",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lot",
+          "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "best_before",
+          "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "expiry",
+          "required": false
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lot_unclear",
+          "required": false
+        }
+      ],
+      "kind": "class",
+      "members": {
+        "best_before": {
+          "kind": "attribute"
+        },
+        "expiry": {
+          "kind": "attribute"
+        },
+        "is_carton": {
+          "abstract": false,
+          "kind": "property"
+        },
+        "lot": {
+          "kind": "attribute"
+        },
+        "lot_date": {
+          "abstract": false,
+          "kind": "property"
+        },
+        "lot_unclear": {
+          "kind": "attribute"
+        },
+        "product_code": {
+          "abstract": false,
+          "kind": "property"
+        }
+      }
     },
     "InterceptorError": {
       "bases": [
@@ -1614,6 +1706,24 @@
         }
       }
     },
+    "Language": {
+      "kind": "value",
+      "type": "_LiteralGenericAlias"
+    },
+    "LimitReachedError": {
+      "bases": [
+        "Exception"
+      ],
+      "init": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "refusal",
+          "required": true
+        }
+      ],
+      "kind": "class",
+      "members": {}
+    },
     "LotTraceSource": {
       "bases": [
         "ABC"
@@ -1838,6 +1948,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "not_released",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "categories",
           "required": false
         },
@@ -2003,6 +2118,14 @@
     "PRICE_MAX": {
       "kind": "value",
       "type": "Decimal"
+    },
+    "PRICE_MAX_DIGITS": {
+      "kind": "value",
+      "type": "int"
+    },
+    "PRICE_SCALE": {
+      "kind": "value",
+      "type": "int"
     },
     "PaginatedResponse": {
       "bases": [
@@ -2291,9 +2414,27 @@
       ],
       "kind": "class",
       "members": {
+        "answer": {
+          "abstract": false,
+          "kind": "method",
+          "params": []
+        },
         "code": {
           "abstract": false,
           "kind": "property"
+        },
+        "details": {
+          "abstract": false,
+          "kind": "property"
+        },
+        "field": {
+          "kind": "attribute"
+        },
+        "headers": {
+          "kind": "attribute"
+        },
+        "lang": {
+          "kind": "attribute"
         },
         "sentence": {
           "abstract": false,
@@ -2305,6 +2446,9 @@
               "required": true
             }
           ]
+        },
+        "status_code": {
+          "kind": "attribute"
         }
       }
     },
@@ -2831,9 +2975,79 @@
       "kind": "class",
       "members": {}
     },
+    "acquire_advisory_lock": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "key",
+          "required": true
+        }
+      ]
+    },
+    "acting_for": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "module_name",
+          "required": true
+        }
+      ]
+    },
+    "after_commit": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "db",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "callback",
+          "required": true
+        }
+      ]
+    },
     "audit_actor_scope": {
       "kind": "function",
       "params": []
+    },
+    "catalogue_status_refusal": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "key",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_ONLY",
+          "name": "status_code",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "lang",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "headers",
+          "required": false
+        },
+        {
+          "kind": "VAR_KEYWORD",
+          "name": "kwargs",
+          "required": false
+        }
+      ]
     },
     "cell_text": {
       "kind": "function",
@@ -3069,6 +3283,11 @@
         },
         {
           "kind": "KEYWORD_ONLY",
+          "name": "on_upgrade_async_hook",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
           "name": "consumes_stock_quant",
           "required": false
         },
@@ -3085,6 +3304,16 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "settings_check",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "public_router",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "secret_columns",
           "required": false
         }
       ]
@@ -3104,7 +3333,42 @@
         }
       ]
     },
+    "etag_of": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "version",
+          "required": true
+        }
+      ]
+    },
     "format_date_for": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "value",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "missing",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "country",
+          "required": false
+        }
+      ]
+    },
+    "format_datetime_for": {
       "kind": "function",
       "params": [
         {
@@ -3252,6 +3516,21 @@
         }
       ]
     },
+    "get_unit_label": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "symbol",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": false
+        }
+      ]
+    },
     "hidden_module_tags_async": {
       "kind": "function",
       "params": [
@@ -3279,6 +3558,21 @@
           "kind": "VAR_POSITIONAL",
           "name": "names",
           "required": false
+        }
+      ]
+    },
+    "if_match_holds": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "if_match",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "version",
+          "required": true
         }
       ]
     },
@@ -3765,6 +4059,16 @@
       },
       "type": "InterceptorPipeline"
     },
+    "is_open_remainder": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "quantity",
+          "required": true
+        }
+      ]
+    },
     "join_location_path": {
       "kind": "function",
       "params": [
@@ -3845,6 +4149,10 @@
         }
       ]
     },
+    "limiter": {
+      "kind": "value",
+      "type": "Limiter"
+    },
     "map_service_errors": {
       "kind": "function",
       "params": [
@@ -3881,6 +4189,21 @@
         {
           "kind": "KEYWORD_ONLY",
           "name": "count_cap",
+          "required": false
+        }
+      ]
+    },
+    "parse_gs1": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "code",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "today",
           "required": false
         }
       ]
@@ -3922,6 +4245,26 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "pt",
           "required": false
+        }
+      ]
+    },
+    "product_profile_theme": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "profile_id",
+          "required": true
+        }
+      ]
+    },
+    "read_only_post": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "endpoint",
+          "required": true
         }
       ]
     },
@@ -4055,6 +4398,21 @@
         }
       ]
     },
+    "require_any_permission": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "VAR_POSITIONAL",
+          "name": "permissions",
+          "required": false
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "message_key",
+          "required": false
+        }
+      ]
+    },
     "require_module": {
       "kind": "function",
       "params": [
@@ -4170,6 +4528,41 @@
           "kind": "POSITIONAL_OR_KEYWORD",
           "name": "reference",
           "required": true
+        }
+      ]
+    },
+    "stale_edit_refusal": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "version",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "updated_at",
+          "required": true
+        },
+        {
+          "kind": "KEYWORD_ONLY",
+          "name": "changed_by",
+          "required": true
+        }
+      ]
+    },
+    "stated_quantity": {
+      "kind": "function",
+      "params": [
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "quantity",
+          "required": true
+        },
+        {
+          "kind": "POSITIONAL_OR_KEYWORD",
+          "name": "lang",
+          "required": false
         }
       ]
     },

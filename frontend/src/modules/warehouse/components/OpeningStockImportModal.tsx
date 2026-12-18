@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ImportWizardSheet } from "@/components/import/ImportWizardSheet";
 import type { MappingField } from "@/components/import/types";
-import { useLocationOffer } from "@/module-sdk";
+import { useLocationOffer, useOrganizationCurrency } from "@/module-sdk";
 import { LocationField } from "@/modules/warehouse/components/LocationField";
 import { documentsApi } from "@/modules/warehouse/api/documents";
 import { useImportOpeningStock } from "@/modules/warehouse/hooks/useDocuments";
@@ -58,9 +58,15 @@ export default function OpeningStockImportModal({ onClose }: Props) {
     setTargetLocationId(firstPlaces[0].id);
   }, [placeCount, firstPlaces, targetLocationId]);
 
+  // A cell carries no currency: the column says which one its prices are
+  // stored in.
+  const currency = useOrganizationCurrency();
   const fields: MappingField[] = OPENING_STOCK_FIELDS.map((key) => ({
     key,
-    label: t(LABEL_KEYS[key]),
+    label:
+      key === "unit_price" && currency
+        ? `${t(LABEL_KEYS[key])} (${currency})`
+        : t(LABEL_KEYS[key]),
     required: key === "name",
     date: key === "expiry_date",
   }));
@@ -97,6 +103,7 @@ export default function OpeningStockImportModal({ onClose }: Props) {
           <div className="max-w-md">
             <LocationField
               label={t("openingStock.targetLocation")}
+              creatable
               required
               title={t("openingStock.targetLocation")}
               value={targetLocationId}

@@ -20,10 +20,13 @@ import {
 import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import {
+  cancelReleasesStock,
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
 } from "@/modules/warehouse/types";
+import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -71,20 +74,60 @@ function postNowLabelKeyFor(docType: string, stockAlreadyApplied = false) {
 // the supplier as a delivery, a delivery comes back as a receipt.
 const RETURNABLE_TYPES = new Set(["IN", "OUT", "INT"]);
 
+interface PlanMenuProps {
+  canWrite: boolean;
+  isDraft: boolean;
+  isCorrection: boolean;
+  isPlanned: boolean;
+  approvalUnknown?: boolean;
+  onConfirm: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The menu holding the plan step of a draft. It closes the action row: between
+ * two buttons it read as belonging to the one before it.
+ */
+function PlanMenu({
+  canWrite,
+  isDraft,
+  isCorrection,
+  isPlanned,
+  approvalUnknown,
+  onConfirm,
+  t,
+}: PlanMenuProps) {
+  if (!canWrite || !isDraft || isCorrection || !isPlanned || approvalUnknown)
+    return null;
+  return (
+    <ActionMenu
+      label={t("warehouse:actions.moreActions")}
+      actions={[
+        {
+          id: "plan",
+          label: t("warehouse:actions.plan"),
+          icon: <CalendarClock size={15} />,
+          onSelect: onConfirm,
+        },
+      ]}
+    />
+  );
+}
+
 interface DraftActionsProps {
   isCorrection: boolean;
   canManage: boolean;
+  canDeleteDraft: boolean;
   docType: string;
   stockAlreadyApplied?: boolean;
-  isPlanned: boolean;
   approvalRequired: boolean;
+  approvalUnknown?: boolean;
   isPostNowPending: boolean;
   isCompletePending: boolean;
   isApplyCorrectionPending: boolean;
   onApplyCorrection: () => void;
   onEdit: () => void;
   onPostNow: () => void;
-  onConfirm: () => void;
   onCancel: () => void;
   onDelete: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -92,24 +135,24 @@ interface DraftActionsProps {
 
 /**
  * What a draft offers. The one-step verb is the primary action; the old
- * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the row's
- * menu for a future-dated document, where a plan is the point, and for an
- * issue to be picked first.
+ * confirm step survives as "Confirm" (`warehouse:actions.plan`) in the menu
+ * that closes the row, for a future-dated document, where a plan is the
+ * point, and for an issue to be picked first.
  */
 function DraftActions({
   isCorrection,
   canManage,
+  canDeleteDraft,
   docType,
   stockAlreadyApplied,
-  isPlanned,
   approvalRequired,
+  approvalUnknown,
   isPostNowPending,
   isCompletePending,
   isApplyCorrectionPending,
   onApplyCorrection,
   onEdit,
   onPostNow,
-  onConfirm,
   onCancel,
   onDelete,
   t,
@@ -125,7 +168,7 @@ function DraftActions({
         >
           {t("warehouse:actions.applyCorrection")}
         </Button>
-        {canManage && (
+        {canDeleteDraft && (
           <Button
             variant="ghostDanger"
             size="sm"
@@ -154,25 +197,14 @@ function DraftActions({
           approvalRequired ? <Send size={14} /> : <PackageCheck size={14} />
         }
         onClick={onPostNow}
-        disabled={isPostNowPending || isCompletePending}
+        // Whether this press posts or only asks for approval is not known,
+        // so it cannot be offered as either.
+        disabled={approvalUnknown || isPostNowPending || isCompletePending}
       >
         {approvalRequired
           ? t("warehouse:actions.sendForApproval")
           : t(postNowLabelKeyFor(docType, stockAlreadyApplied))}
       </Button>
-      {isPlanned && (
-        <ActionMenu
-          label={t("warehouse:actions.moreActions")}
-          actions={[
-            {
-              id: "plan",
-              label: t("warehouse:actions.plan"),
-              icon: <CalendarClock size={15} />,
-              onSelect: onConfirm,
-            },
-          ]}
-        />
-      )}
       {canManage && (
         <Button
           variant="outline"
@@ -183,7 +215,7 @@ function DraftActions({
           {t("warehouse:actions.cancelDocument")}
         </Button>
       )}
-      {canManage && (
+      {canDeleteDraft && (
         <Button
           variant="ghostDanger"
           size="sm"
@@ -193,6 +225,81 @@ function DraftActions({
           {t("warehouse:actions.delete")}
         </Button>
       )}
+    </>
+  );
+}
+
+interface ConfirmedActionsProps {
+  docType: string;
+  blocked: boolean;
+  executionHint: string | undefined;
+  canStartReceiving: boolean;
+  canStartPicking: boolean;
+  onStartReceiving?: () => void;
+  onStartPicking?: () => void;
+  onExecute: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * The ways to carry out a confirmed document: the walk that scans and the
+ * typed panel. The walk leads at every width — it is how the warehouse does
+ * the work — and the typed panel stands beside it.
+ */
+function ConfirmedActions({
+  docType,
+  blocked,
+  executionHint,
+  canStartReceiving,
+  canStartPicking,
+  onStartReceiving,
+  onStartPicking,
+  onExecute,
+  t,
+}: ConfirmedActionsProps) {
+  const scanLeads =
+    (canStartPicking && !!onStartPicking) ||
+    (canStartReceiving && !!onStartReceiving);
+  const scanVariant = "primary";
+  return (
+    <>
+      {canStartReceiving && onStartReceiving && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<ArrowDownToLine size={14} />}
+            onClick={onStartReceiving}
+            disabled={blocked}
+          >
+            {t("warehouse:receiving.start_receiving")}
+          </Button>
+        </span>
+      )}
+      {canStartPicking && onStartPicking && (
+        <span title={executionHint}>
+          <Button
+            variant={scanVariant}
+            size="sm"
+            leftIcon={<PackageSearch size={14} />}
+            onClick={onStartPicking}
+            disabled={blocked}
+          >
+            {t("warehouse:picking.start_picking")}
+          </Button>
+        </span>
+      )}
+      <span title={executionHint}>
+        <Button
+          variant={scanLeads ? "outline" : "primary"}
+          size="sm"
+          leftIcon={<Check size={14} />}
+          onClick={onExecute}
+          disabled={blocked}
+        >
+          {t(executeLabelKeyFor(docType))}
+        </Button>
+      </span>
     </>
   );
 }
@@ -238,22 +345,30 @@ function cancelOffersItself(
 
 /**
  * What a member who may write but not manage is told they cannot do here,
- * as an i18n key: discard a draft correction (only a manager deletes it),
- * or cancel a document the Cancel button offers to managers alone. Null
- * where nothing on the document is kept from them. The disabled Cancel
- * explains itself in a title, which a phone never shows, so the page says
- * it in words as well.
+ * as an i18n key: discard somebody else's draft (its author or a manager
+ * deletes it), or cancel a document the Cancel button offers to managers
+ * alone. Null where nothing on the document is kept from them. The disabled
+ * Cancel explains itself in a title, which a phone never shows, so the page
+ * says it in words as well.
  */
 export function managerOnlyNoteKey(
   docType: string,
   docStatus: string,
+  canDeleteDraft: boolean,
 ): string | null {
   const isCorrection = docType === "CORRECTION";
-  if (isCorrection && docStatus === "DRAFT")
+  if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
   if (cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus))
-    return "warehouse:actions.cancelNeedsManager";
+    return cancelNeedsManagerKey(docType, docStatus);
   return null;
+}
+
+/** Only a document that holds stock has any to give back by cancelling. */
+function cancelNeedsManagerKey(docType: string, docStatus: string) {
+  return cancelReleasesStock(docType, docStatus)
+    ? "warehouse:actions.cancelNeedsManager"
+    : "warehouse:actions.cancelNeedsManagerNothingHeld";
 }
 
 interface DocumentActionButtonsProps {
@@ -261,6 +376,12 @@ interface DocumentActionButtonsProps {
   isConfirmed: boolean;
   docStatus: string;
   docType: string;
+  /** The member who wrote the document: they may delete their own draft. */
+  createdBy?: string;
+  /** The document this draft continues, when the application raised it. */
+  backorderId?: string | null;
+  /** The module that created this document through its API, when one owns it. */
+  createdByModule?: string | null;
   /** The document only records a movement another step already made: its
    * draft action keeps the record and moves no stock, and the button says
    * so instead of offering one of the stock verbs. */
@@ -277,6 +398,9 @@ interface DocumentActionButtonsProps {
   /** The profile requires an approval for this document: the one-step
    * action sends it there instead of posting it. */
   approvalRequired?: boolean;
+  /** The server could not say whether an approval is required: a draft
+   * offers neither posting nor planning until it has. */
+  approvalUnknown?: boolean;
   /** True when an approval request is PENDING — execution actions are
    * disabled until the request is resolved (the backend blocks
    * completion/picking anyway; this prevents a dead-end form). */
@@ -313,6 +437,9 @@ export function DocumentActionButtons({
   isConfirmed,
   docStatus,
   docType,
+  createdBy,
+  backorderId,
+  createdByModule,
   stockAlreadyApplied,
   isApplyCorrectionPending,
   isCompletePending,
@@ -323,6 +450,7 @@ export function DocumentActionButtons({
   isDuplicatePending = false,
   isPlanned = false,
   approvalRequired = false,
+  approvalUnknown,
   hasPendingApproval = false,
   approvalRequiredNoRequest,
   approvalWorkflowMissing,
@@ -348,27 +476,35 @@ export function DocumentActionButtons({
   const isCompleted = docStatus === "COMPLETED";
   // Execution the server would refuse says why instead of failing at the
   // last click.
+  const canConfigureApprovals = useHasPermission("approvals:configure");
   const gate = {
     hasPendingApproval,
     approvalRequiredNoRequest: !!approvalRequiredNoRequest,
     approvalWorkflowMissing: !!approvalWorkflowMissing,
+    canConfigureApprovals,
   };
   const blocked = executionBlocked(gate);
   const hintKey = executionHintKey(gate);
   const executionHint = hintKey ? t(hintKey) : undefined;
-  const executeLabelKey = executeLabelKeyFor(docType);
   const canReturn = offersReturn(docType, isReversed, stockAlreadyApplied);
   // a correction whose first completion failed stays CONFIRMED —
   // keep the apply button available so the user can retry completion.
   const showCorrectionApply =
     isCorrection && (isDraft || docStatus === "CONFIRMED");
   const canWrite = useCanWrite("warehouse");
-  // Cancel and delete: the backend checks warehouse:manage, and a test there
-  // says so in as many words. This asked for the role names instead, so a
-  // custom role holding the key was refused by the screen and accepted by the
-  // API — the two have to name the same right (backend/AGENTS.md §7,
-  // "gate on a permission, never on a role name").
+  // Cancel and delete: the API checks warehouse:manage, and a member may
+  // also discard the hand-typed draft they wrote. A backorder, a module's
+  // draft or a record of stock already applied stays a manager's to remove.
+  // The screen asks for the same rights, not the role names, so a custom
+  // role holding the key is offered what the API accepts (backend/AGENTS.md
+  // §7, "gate on a permission, never on a role name").
   const canManage = useCanManage("warehouse");
+  const canDeleteDraft = useCanDeleteDraft({
+    createdBy,
+    backorderId,
+    createdByModule,
+    stockAlreadyApplied,
+  });
   // Cancelling a document that has already been confirmed is what releases
   // the stock it reserved, and the API does it for anyone holding
   // warehouse:manage. The screen offered it on a draft only, so a document
@@ -412,61 +548,34 @@ export function DocumentActionButtons({
         <DraftActions
           isCorrection={isCorrection}
           canManage={canManage}
+          canDeleteDraft={canDeleteDraft}
           docType={docType}
           stockAlreadyApplied={stockAlreadyApplied}
-          isPlanned={isPlanned}
           approvalRequired={approvalRequired}
+          approvalUnknown={approvalUnknown}
           isPostNowPending={isPostNowPending}
           isCompletePending={isCompletePending}
           isApplyCorrectionPending={isApplyCorrectionPending}
           onApplyCorrection={onApplyCorrection}
           onEdit={onEdit}
           onPostNow={onPostNow}
-          onConfirm={onConfirm}
           onCancel={onCancel}
           onDelete={onDelete}
           t={t}
         />
       )}
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
-        <>
-          {canStartReceiving && onStartReceiving && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<ArrowDownToLine size={14} />}
-                onClick={onStartReceiving}
-                disabled={blocked}
-              >
-                {t("warehouse:receiving.start_receiving")}
-              </Button>
-            </span>
-          )}
-          {canStartPicking && onStartPicking && (
-            <span title={executionHint}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<PackageSearch size={14} />}
-                onClick={onStartPicking}
-                disabled={blocked}
-              >
-                {t("warehouse:picking.start_picking")}
-              </Button>
-            </span>
-          )}
-          <span title={executionHint}>
-            <Button
-              size="sm"
-              leftIcon={<Check size={14} />}
-              onClick={onExecute}
-              disabled={blocked}
-            >
-              {t(executeLabelKey)}
-            </Button>
-          </span>
-        </>
+        <ConfirmedActions
+          docType={docType}
+          blocked={blocked}
+          executionHint={executionHint}
+          canStartReceiving={canStartReceiving}
+          canStartPicking={canStartPicking}
+          onStartReceiving={onStartReceiving}
+          onStartPicking={onStartPicking}
+          onExecute={onExecute}
+          t={t}
+        />
       )}
       {canCancelInPlace &&
         (canManage ? (
@@ -483,7 +592,7 @@ export function DocumentActionButtons({
             // Not a right this role holds, and saying so beats saying
             // nothing: the person reading this is the one holding the
             // stuck document.
-            <span title={t("warehouse:actions.cancelNeedsManager")}>
+            <span title={t(cancelNeedsManagerKey(docType, docStatus))}>
               <Button
                 variant="outline"
                 size="sm"
@@ -540,6 +649,15 @@ export function DocumentActionButtons({
           {t("warehouse:actions.duplicate")}
         </Button>
       )}
+      <PlanMenu
+        canWrite={canWrite}
+        isDraft={isDraft}
+        isCorrection={isCorrection}
+        isPlanned={isPlanned}
+        approvalUnknown={approvalUnknown}
+        onConfirm={onConfirm}
+        t={t}
+      />
     </div>
   );
 }

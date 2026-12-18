@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
@@ -46,7 +46,7 @@ async def list_equipment_assets(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> EquipmentAssetListResponse:
     """Paginated equipment asset list with status / checked-out filters."""
     items, total, assigned = await list_equipment_assets_async(
         db,

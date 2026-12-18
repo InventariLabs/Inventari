@@ -94,6 +94,27 @@ describe("MaintenanceTab — the service entries", () => {
     await waitFor(() => expect(reads).toBeGreaterThan(1));
   });
 
+  it("keeps the confirmation open with the reason when the delete is refused", async () => {
+    server.use(
+      http.delete("/api/v1/equipment/maintenance/log-1", () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    );
+    const { user } = renderTab();
+    await screen.findByText("Replaced fan");
+
+    await user.click(
+      screen.getByRole("button", { name: /^Delete maintenance entry / }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Failed to delete the service entry",
+    );
+    expect(dialog).toBeInTheDocument();
+  });
+
   it("asks the page for the new-entry form", async () => {
     const { onAdd, user } = renderTab();
     await screen.findByText("Replaced fan");

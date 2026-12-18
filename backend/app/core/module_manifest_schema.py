@@ -294,6 +294,17 @@ class ModuleManifest(BaseModel):
             'worked example next to their warehouse documents.'
         ),
     )
+    not_released: bool = Field(
+        default=False,
+        description=(
+            'The module ships in the code but is not part of a release yet. '
+            'On an instance that does not set ALLOW_UNRELEASED_MODULES it is '
+            'absent from the module list and cannot be switched on by any '
+            'path, and its routes answer as for a module that is off; a '
+            "development or test stack uses it as any other. The module's "
+            'last step removes the field.'
+        ),
+    )
     category: ModuleCategory = Field(
         default='other',
         description=(

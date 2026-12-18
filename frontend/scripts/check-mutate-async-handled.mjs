@@ -70,6 +70,8 @@ export const CATCHERS = {
   ItemsPageDialogs: ["onDelete", "onBulkDelete", "onConsume"],
   ImportWizardSheet: ["run"],
   WebhookForm: ["onSave"],
+  // Hands `onSave` straight to the WebhookForm inside it, which catches.
+  WebhookFormSheet: ["onSave"],
   // Handed on to the approvals module's buttons, which catch and toast.
   POApprovalStatusCard: ["onApprove", "onRequest", "onReject"],
 };

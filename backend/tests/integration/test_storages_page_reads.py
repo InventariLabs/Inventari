@@ -324,3 +324,32 @@ class TestTheListNarrowsToPlacesWithFields:
         )
 
         assert _names(response) == ['Zone A']
+
+
+@pytest.mark.integration
+class TestTheListNarrowsToPlacesTrackingPrice:
+    @pytest.mark.parametrize('key', ['price', 'purchase_price'])
+    def test_the_place_that_tracks_it_and_everything_below(
+        self, client, auth_headers, warehouse, db_session, key
+    ):
+        # No fields of its own: tracking is not the same as defining a field.
+        warehouse['zone_a'].context_schema = [key]
+        db_session.commit()
+
+        response = client.get(
+            '/api/v1/locations?tracks_price=true&counts=false', headers=auth_headers
+        )
+
+        assert sorted(_names(response)) == ['Shelf 1', 'Shelf 2', 'Zone A']
+
+    def test_no_place_where_none_tracks_it(
+        self, client, auth_headers, warehouse, db_session
+    ):
+        warehouse['zone_a'].context_schema = ['notes']
+        db_session.commit()
+
+        response = client.get(
+            '/api/v1/locations?tracks_price=true&counts=false', headers=auth_headers
+        )
+
+        assert _names(response) == []

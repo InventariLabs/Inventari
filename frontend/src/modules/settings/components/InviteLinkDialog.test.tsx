@@ -63,6 +63,19 @@ describe("InviteLinkDialog", () => {
     );
   });
 
+  it("breaks the link at its separators, never inside the code", () => {
+    renderDialog();
+
+    const code = screen.getByText(
+      "https://app.example.com/register?code=abc123",
+    );
+    // A break-anywhere rule cut the code in half at phone width, so a reader
+    // carrying the link by hand could copy the wrong characters.
+    expect(code).toHaveClass("break-words");
+    expect(code).not.toHaveClass("break-all");
+    expect(code.querySelectorAll("wbr").length).toBeGreaterThan(0);
+  });
+
   it("says the link can be carried by hand when the copy does not land", async () => {
     // This organization sends no mail, so the link is the only way to a
     // second user — a copy that did not land has to point at the value

@@ -23,7 +23,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import SystemPermission
-from app.core.exceptions import RoleInUseError, ServiceRejectionError
+from app.core.exceptions import (
+    ConflictRejectionError,
+    RoleInUseError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.models.role import Role, UserRole
 from app.models.user import User
@@ -463,9 +467,9 @@ async def create_role_async(
     permission strings are recognised -- we accept any string here
     so module-registered permissions round-trip cleanly.
 
-    Raises ``ServiceRejectionError('role_name_taken')`` when a role with the
+    Raises ``ConflictRejectionError('role_name_taken')`` when a role with the
     same name already exists in the organisation (case-insensitive
-    comparison) — the 400 handler speaks the key in the request language.
+    comparison).
     """
     existing = (
         await db.execute(
@@ -476,7 +480,7 @@ async def create_role_async(
         )
     ).scalar_one_or_none()
     if existing is not None:
-        raise ServiceRejectionError('role_name_taken', name=name)
+        raise ConflictRejectionError('role_name_taken', name=name)
 
     role = Role(
         organization_id=organization_id,
@@ -551,7 +555,7 @@ async def rename_role_async(
 ) -> Role:
     """Give an existing org role a new name, unique within the organisation.
 
-    Raises ``ServiceRejectionError('role_name_taken')`` when another role
+    Raises ``ConflictRejectionError('role_name_taken')`` when another role
     already answers to the new name (case-insensitive).
     """
     role = await _org_role_or_error(
@@ -567,7 +571,7 @@ async def rename_role_async(
         )
     ).scalar_one_or_none()
     if clash is not None:
-        raise ServiceRejectionError('role_name_taken', name=name)
+        raise ConflictRejectionError('role_name_taken', name=name)
 
     role.name = name
     db.add(role)

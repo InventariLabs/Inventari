@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
+  apiErrorStatus,
   extractApiError,
   extractApiErrorCode,
   extractApiErrorField,
@@ -13,12 +14,14 @@ import { downloadDocumentPdf } from "@/modules/warehouse/lib/downloadDocumentPdf
 import {
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   undoLabelKey,
   type DocumentCompletePayload,
   type DocumentTrackingPayload,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import { useSessionCompletion } from "./usePickingHandOff";
+import { useConfirmRefusalToast } from "./useConfirmRefusalToast";
 import { useReceiptExpiryQuestion } from "./useReceiptExpiryQuestion";
 
 /** Which irreversible step the detail page's confirm dialog is asking about. */
@@ -63,7 +66,8 @@ async function duplicateDocument(
  *
  * A refusal means later movements used the stock up. The server's sentence
  * names what blocks it and points at a correction; the toast offers the form
- * that writes one.
+ * that writes one. A server failure, a lost connection or a missing
+ * permission is no reason to write a correction, so those offer nothing.
  */
 function undoDocument(
   id: string,
@@ -104,13 +108,16 @@ function undoDocument(
       );
     },
     onError: (err) => {
+      const status = apiErrorStatus(err);
+      const refused = status === 400 || status === 409;
       toast.error(extractApiError(err, context.t("errors.undoFailed")), {
-        action: context.onOpenCorrection
-          ? {
-              label: context.t("actions.correct"),
-              onClick: context.onOpenCorrection,
-            }
-          : undefined,
+        action:
+          refused && context.onOpenCorrection
+            ? {
+                label: context.t("actions.correct"),
+                onClick: context.onOpenCorrection,
+              }
+            : undefined,
       });
     },
   });
@@ -147,7 +154,10 @@ function announceCompletion(
   if (completed?.generated_backorder_id) {
     toast.success(
       context.t("backorder.createdToast", {
-        number: completed.generated_backorder_number ?? "",
+        number: documentTitle(context.t, {
+          number: completed.generated_backorder_number ?? "",
+          type: completed.type,
+        }),
       }),
       {
         action: {
@@ -165,7 +175,8 @@ function announceCompletion(
       completed.status === "COMPLETED" &&
       UNDOABLE_DOCUMENT_TYPES.has(completed.type) &&
       !completed.reversed_by_id &&
-      !holdsGoodsBack(completed.lines);
+      !holdsGoodsBack(completed.lines) &&
+      !postedNothing(completed.lines);
     if (canUndo && completed) {
       toast.success(context.t("toast.completed"), {
         action: {
@@ -274,6 +285,7 @@ export function useDocumentActions({
   const navigate = useNavigate();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [isPdfDownloading, setIsPdfDownloading] = useState(false);
+  const toastConfirmRefusal = useConfirmRefusalToast(doc?.partner_id);
   const [executionOpen, setExecutionOpen] = useState(false);
   const door = useExecuteDoor(doc, executionOpen, setExecutionOpen);
 
@@ -359,10 +371,10 @@ export function useDocumentActions({
 
   const handlePostNowRefused = useCallback(
     (err: unknown) => {
-      toast.error(extractApiError(err, t("errors.postNowFailed")));
+      toastConfirmRefusal(err, t("errors.postNowFailed"));
       setConfirmAction(null);
     },
-    [t],
+    [t, toastConfirmRefusal],
   );
 
   const expiryQuestion = useReceiptExpiryQuestion({
@@ -445,7 +457,7 @@ export function useDocumentActions({
         }
       },
       onError: (err) => {
-        toast.error(extractApiError(err, toastMap[confirmAction].error));
+        toastConfirmRefusal(err, toastMap[confirmAction].error);
         setConfirmAction(null);
       },
     });
@@ -459,6 +471,7 @@ export function useDocumentActions({
     reportPostNow,
     handlePostNowError,
     runUndo,
+    toastConfirmRefusal,
     navigate,
     t,
   ]);

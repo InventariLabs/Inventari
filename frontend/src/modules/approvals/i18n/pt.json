@@ -69,12 +69,12 @@
       "approversAssigned_other": "{{count}} aprovadores designados"
     },
     "docTypes": {
-      "IN": "Entrada de mercadorias",
-      "OUT": "Saída de mercadorias",
-      "INT": "Transferência interna",
+      "IN": "Recebimento",
+      "OUT": "Entrega",
+      "INT": "Transferência",
       "INTERNAL_IN": "Entrada interna",
       "INTERNAL_OUT": "Saída interna",
-      "CORRECTION": "Correção de estoque",
+      "CORRECTION": "Correção",
       "SCRAP": "Baixa por perda"
     },
     "locationRoute": "{{from}} → {{to}}",
@@ -171,10 +171,12 @@
       "documentTypes": "documentos do tipo {{types}}",
       "documentsAbove": "documentos com valor acima de {{amount}}",
       "documentsAboveOrUnpriced": "documentos com valor acima de {{amount}} e documentos sem valor",
+      "documentsInAnotherCurrency": "documentos numa moeda diferente de {{currency}}",
       "purchaseOrdersAbove": "pedidos com total líquido acima de {{amount}}",
       "purchaseOrdersAboveOrUnpriced": "pedidos com total líquido acima de {{amount}} e pedidos sem todos os preços",
       "anythingAbove": "qualquer coisa com valor acima de {{amount}}",
       "anythingAboveOrUnpriced": "qualquer coisa com valor acima de {{amount}} e qualquer coisa sem valor",
+      "anythingInAnotherCurrency": "tudo numa moeda diferente de {{currency}}",
       "foreignCurrency": "pedidos em moeda diferente de {{currency}}"
     },
     "scopeOn": "Retém: {{scope}}",

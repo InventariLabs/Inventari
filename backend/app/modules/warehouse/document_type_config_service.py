@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import acquire_advisory_lock
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import EntityNotFoundError
 from app.core.logging import get_logger
 
 from .models import DocumentTypeConfig
@@ -97,7 +97,7 @@ async def delete_type_config(
     )
     config = result.first()
     if not config:
-        raise ServiceRejectionError('document_type_config_not_found')
+        raise EntityNotFoundError('document_type_config')
     await db.delete(config)
     await db.flush()
     return config

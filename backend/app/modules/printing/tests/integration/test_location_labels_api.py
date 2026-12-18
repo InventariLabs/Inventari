@@ -8,6 +8,7 @@ reads the place off the sticker without scanning.
 """
 
 import io
+from uuid import uuid4
 
 import pytest
 from fastapi import status
@@ -151,6 +152,38 @@ class TestLocationLabelDownload:
         inked = sum(1 for value in column.tobytes() if value < 128)
         assert inked > img.height // 5
 
+    def test_auto_width_counts_the_qr_square_beside_the_bars(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        user: User,
+        headers: dict[str, str],
+    ) -> None:
+        shelf = _shelf(h, db_session, org, user, 'Level 1', 'A-02-01')
+
+        plain = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(shelf.id)], 'auto_width': True},
+        )
+        with_qr = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(shelf.id)], 'auto_width': True, 'qr': True},
+        )
+
+        assert plain.status_code == status.HTTP_200_OK, plain.text
+        assert with_qr.status_code == status.HTTP_200_OK, with_qr.text
+        assert plain.headers['X-Label-Width'] == '41'
+        assert int(with_qr.headers['X-Label-Width']) > int(
+            plain.headers['X-Label-Width']
+        )
+        assert read_bars(_beside_the_square(with_qr.content)) == barcode_modules(
+            'A-02-01'
+        )
+
     def test_a_location_without_a_code_is_left_out_and_counted(
         self,
         client: TestClient,
@@ -171,6 +204,43 @@ class TestLocationLabelDownload:
 
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.headers['x-labels-without-code'] == '1'
+
+    def test_locations_that_all_exist_without_codes_say_so(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        user: User,
+        headers: dict[str, str],
+    ) -> None:
+        first = _shelf(h, db_session, org, user, 'Server Room', None)
+        second = _shelf(h, db_session, org, user, 'IT Storage', None)
+
+        resp = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(first.id), str(second.id)]},
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        detail = resp.json()['detail']
+        assert detail['code'] == 'LOCATION_LABEL_NO_CODE'
+        assert 'has a code' in detail['message']
+        assert 'settings' in detail['message']
+        assert 'nothing was found' not in detail['message'].casefold()
+
+    def test_unknown_ids_keep_the_nothing_was_found_refusal(
+        self, client: TestClient, headers: dict[str, str]
+    ) -> None:
+        resp = client.post(
+            f'{_BASE}/location-labels/png',
+            headers=headers,
+            json={'location_ids': [str(uuid4())]},
+        )
+
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text
+        assert resp.json()['detail']['code'] == 'PRINT_JOB_NOTHING_TO_PRINT'
 
     def test_another_organizations_location_does_not_print(
         self,
@@ -229,6 +299,38 @@ class TestLocationLabelJob:
         )
         assert image.status_code == status.HTTP_200_OK
         assert read_bars(image.content) == barcode_modules('A-02-01')
+
+    @pytest.mark.parametrize('bars', [False, True])
+    def test_a_job_of_locations_without_codes_says_they_have_none(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        db_session: Session,
+        org: Organization,
+        user: User,
+        headers: dict[str, str],
+        bars: bool,
+    ) -> None:
+        shelf = _shelf(h, db_session, org, user, 'Quarantine', None)
+        client.post(
+            f'{_BASE}/agent/register',
+            headers=headers,
+            json={
+                'name': 'office',
+                'printer_type': 'zebra',
+                'agent_version': '1.0.0',
+                'protocol_version': PROTOCOL_VERSION,
+            },
+        )
+
+        queued = client.post(
+            f'{_BASE}/jobs',
+            headers=headers,
+            json={'location_ids': [str(shelf.id)], 'bars': bars},
+        )
+
+        assert queued.status_code == status.HTTP_400_BAD_REQUEST, queued.text
+        assert queued.json()['detail']['code'] == 'LOCATION_LABEL_NO_CODE'
 
     def test_without_bars_a_location_keeps_its_qr_label(
         self,

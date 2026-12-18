@@ -11,6 +11,7 @@ import type {
   WmsPickLine,
   WmsPickSession,
 } from "@/modules/warehouse/api/documents";
+import { useScanQuantity } from "@/modules/warehouse/hooks/useScanQuantity";
 import { PickListButton } from "./PickListButton";
 import WmsPickLineRow from "./WmsPickLineRow";
 import WmsPickStep from "./WmsPickStep";
@@ -56,7 +57,6 @@ export default function WmsPickingActive({
   const { t } = useTranslation(["warehouse", "common"]);
   const barcodeRef = useRef<HTMLInputElement>(null);
   const lotRef = useRef<HTMLInputElement>(null);
-  const [quantity, setQuantity] = useState("1");
   const [cameraOpen, setCameraOpen] = useState(false);
   // A code the camera reads takes the same path as one typed and confirmed.
   const camera = useScanCamera({ onCodeScanned: (code) => submitScan(code) });
@@ -75,6 +75,10 @@ export default function WmsPickingActive({
   const isMultiDocument = session.documents.length > 1;
 
   const nextLine = pendingLines[0];
+  const quantity = useScanQuantity(
+    nextLine?.uom_symbol,
+    nextLine ? nextLine.expected_quantity - nextLine.picked_quantity : 0,
+  );
   // Every line answered on a transfer that confirms its destination: the
   // sheet asks for that label instead of another product.
   const awaitingDestination = awaitsDestination(session, lines);
@@ -100,17 +104,16 @@ export default function WmsPickingActive({
   // typed into the field and confirmed.
   const submitScan = (scanned?: string) => {
     const barcode = (scanned ?? barcodeRef.current?.value)?.trim();
-    const qty = Number(quantity) || 1;
     if (!barcode) {
       // The field is empty: the button opens the camera instead of doing
       // nothing, and the panel itself says why a refused camera refused.
       openCamera();
       return;
     }
-    onScan(barcode, qty, lotRef.current?.value.trim() || undefined);
+    onScan(barcode, quantity.amount, lotRef.current?.value.trim() || undefined);
     if (barcodeRef.current) barcodeRef.current.value = "";
     if (lotRef.current) lotRef.current.value = "";
-    setQuantity("1");
+    quantity.reset();
   };
   useScannerInput(submitScan, {
     enabled: Boolean(nextLine) || awaitingDestination,
@@ -163,66 +166,75 @@ export default function WmsPickingActive({
         />
       )}
 
-      {(nextLine || awaitingDestination) && (
-        <WmsPickStep
-          session={session}
-          line={nextLine ?? null}
-          awaitingDestination={awaitingDestination}
-          showDocument={isMultiDocument}
-          scanField={
-            <Input
-              ref={barcodeRef}
-              type="text"
-              aria-label={t(
-                nextLine ? "picking.scan_prompt" : "picking.destination_prompt",
+      {/* The step and the lines scroll as one: an open camera is taller than
+          what a phone leaves between the title and the footer, and the footer
+          stays on screen. */}
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {(nextLine || awaitingDestination) && (
+          <WmsPickStep
+            session={session}
+            line={nextLine ?? null}
+            awaitingDestination={awaitingDestination}
+            showDocument={isMultiDocument}
+            scanField={
+              <Input
+                ref={barcodeRef}
+                type="text"
+                aria-label={t(
+                  nextLine
+                    ? "picking.scan_prompt"
+                    : "picking.destination_prompt",
+                )}
+                placeholder={t(
+                  nextLine
+                    ? "picking.scan_prompt"
+                    : "picking.destination_prompt",
+                )}
+                className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") submitScan();
+                }}
+                data-scanner-input=""
+                data-scanner-whole=""
+                autoFocus
+              />
+            }
+            refusal={refusal ?? null}
+            lotRef={lotRef}
+            quantity={quantity.value}
+            onQuantityChange={quantity.set}
+            onScan={submitScan}
+            camera={camera}
+            cameraOpen={cameraOpen}
+            onCloseCamera={closeCamera}
+          />
+        )}
+
+        <div>
+          {/* Skipped lines stay: hidden, they could not be taken back. */}
+          {lines.map((ln) => (
+            <WmsPickLineRow
+              key={ln.id}
+              line={ln}
+              showDocument={isMultiDocument}
+              shelfState={shelfConfirmationState(
+                session,
+                ln.location_code ? ln.location_id : null,
               )}
-              placeholder={t(
-                nextLine ? "picking.scan_prompt" : "picking.destination_prompt",
-              )}
-              className="w-full rounded-xl border border-border bg-surface-card px-3 py-2 text-sm placeholder:text-on-muted focus:outline-none focus:ring-2 focus:ring-primary-500"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") submitScan();
-              }}
-              data-scanner-input=""
-              data-scanner-whole=""
-              autoFocus
+              onFullPick={onFullPick}
+              onUndo={onUndoLine}
+              onShortPick={onShortPick}
+              onSkip={onSkipLine}
             />
-          }
-          refusal={refusal ?? null}
-          lotRef={lotRef}
-          quantity={quantity}
-          onQuantityChange={setQuantity}
-          onScan={submitScan}
-          camera={camera}
-          cameraOpen={cameraOpen}
-          onCloseCamera={closeCamera}
-        />
-      )}
+          ))}
+        </div>
+      </div>
 
       {error && (
         <div className="px-4 py-2 bg-red-50 text-sm text-red-600 shrink-0">
           {error}
         </div>
       )}
-
-      <div className="flex-1 overflow-y-auto">
-        {/* Skipped lines stay: hidden, they could not be taken back. */}
-        {lines.map((ln) => (
-          <WmsPickLineRow
-            key={ln.id}
-            line={ln}
-            showDocument={isMultiDocument}
-            shelfState={shelfConfirmationState(
-              session,
-              ln.location_code ? ln.location_id : null,
-            )}
-            onFullPick={onFullPick}
-            onUndo={onUndoLine}
-            onShortPick={onShortPick}
-            onSkip={onSkipLine}
-          />
-        ))}
-      </div>
 
       <SheetFooter>
         <SheetActions>

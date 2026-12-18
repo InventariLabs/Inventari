@@ -12,6 +12,8 @@
   "searchPlaceholder": "Buscar por nombre, código, ID fiscal, correo…",
   "noPartners": "No se encontraron socios",
   "noPartnersDesc": "Añada su primer socio para comenzar",
+  "noMatches": "Ningún socio coincide",
+  "noMatchesDesc": "Cambia la búsqueda o elige otra pestaña.",
   "stats": {
     "documents_one": "{{count}} documento",
     "documents_other": "{{count}} documentos",
@@ -28,7 +30,8 @@
     "taxId": "NIF",
     "contact": "Contacto",
     "documents": "Documentos",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "lastActivity": "Actividad"
   },
   "launcher": {
     "description": "Gestionar proveedores, clientes y socios comerciales"
@@ -88,10 +91,12 @@
     "edit": "Editar",
     "deactivate": "Desactivar",
     "activate": "Activar",
-    "addPartner": "Añadir socio"
+    "addPartner": "Añadir socio",
+    "addCustomer": "Añadir cliente",
+    "addSupplier": "Añadir proveedor"
   },
   "confirmDeactivateTitle": "Desactivar socio",
-  "confirmDeactivate": "¿Desactivar este socio? Ya no aparecerá en los filtros por defecto.",
+  "confirmDeactivate": "¿Desactivar el socio «{{name}}»? Ya no aparecerá en los filtros por defecto.",
   "status": {
     "inactive": "Inactivo"
   },
@@ -105,6 +110,14 @@
   },
   "inlineCreateHint": "Creación rápida de socio",
   "inlineCreateSuccess": "Socio «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateCustomerTitle": "Nuevo cliente",
+  "inlineCreateSupplierTitle": "Nuevo proveedor",
+  "inlineCreateCustomerHint": "Creación rápida de cliente",
+  "inlineCreateSupplierHint": "Creación rápida de proveedor",
+  "inlineCreateCustomerSuccess": "Cliente «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSupplierSuccess": "Proveedor «{{name}}» creado. Añada su ID fiscal y su dirección antes de emitir un documento con dirección.",
+  "inlineCreateCustomerSuccessAddress": "Cliente «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
+  "inlineCreateSupplierSuccessAddress": "Proveedor «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección.",
   "import": {
     "button": "Importar",
     "title": "Importar socios",
@@ -142,5 +155,6 @@
     "quantity": "Cantidad",
     "value": "Valor",
     "total": "Valor total"
-  }
+  },
+  "inlineCreateSuccessAddress": "Socio «{{name}}» creado. Añada su dirección antes de emitir un documento con dirección."
 }

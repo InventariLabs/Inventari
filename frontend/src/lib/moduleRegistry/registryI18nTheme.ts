@@ -1,5 +1,6 @@
 import i18n from "i18next";
 
+import { servedNamespaces } from "@/i18n/config";
 import { logger } from "@/utils/logger";
 import type { FrontendModule } from "./moduleInterfaces";
 
@@ -191,8 +192,13 @@ function targetedNamespaces(module: FrontendModule): string[] {
 }
 
 function applyModuleI18n(module: FrontendModule): void {
+  const served = servedNamespaces();
   Object.entries(acceptedI18nOverrides(module)).forEach(([lang, overrides]) => {
     groupByNamespace(overrides).forEach((bundle, ns) => {
+      // Written into a catalog still to be fetched, the override alone would
+      // read to i18next as that catalog, which it would then never fetch.
+      // `noteCatalogLanded` applies it when the catalog lands.
+      if (served.has(ns) && !i18n.hasResourceBundle(lang, ns)) return;
       i18n.addResourceBundle(lang, ns, bundle, true, true);
     });
   });
@@ -220,19 +226,14 @@ function applyI18nRemove(
 
   affected.forEach((langAndNs) => {
     const pristine = savedBundles.get(langAndNs);
-    if (!pristine) return;
     const sep = langAndNs.indexOf(":");
-    i18n.removeResourceBundle(
-      langAndNs.slice(0, sep),
-      langAndNs.slice(sep + 1),
-    );
-    i18n.addResourceBundle(
-      langAndNs.slice(0, sep),
-      langAndNs.slice(sep + 1),
-      pristine,
-      true,
-      true,
-    );
+    const language = langAndNs.slice(0, sep);
+    const namespace = langAndNs.slice(sep + 1);
+    // Nothing was written into a catalog that never landed, and an empty
+    // bundle in its place would keep it from being fetched.
+    if (!pristine || !i18n.hasResourceBundle(language, namespace)) return;
+    i18n.removeResourceBundle(language, namespace);
+    i18n.addResourceBundle(language, namespace, pristine, true, true);
   });
 
   // The pristine restore also wiped the overrides of the modules that stay

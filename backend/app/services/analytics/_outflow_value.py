@@ -23,8 +23,9 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select, true
+from sqlalchemy import and_, case, exists, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.core.module_ownership import general_rows
 from app.models.item import Item
@@ -35,6 +36,8 @@ from app.models.item_history import (
 )
 from app.models.stock_valuation_layer import StockValuationLayer
 
+from .outflows import layer_left_as, left_as
+
 
 async def outflow_value_by_item_async(
     db: AsyncSession,
@@ -43,7 +46,8 @@ async def outflow_value_by_item_async(
     reasons: tuple[str, ...],
     hidden_tags: set[str] | None = None,
 ) -> dict[UUID, Decimal]:
-    """``{item_id: value}`` for outflows since *date_from* with these reasons.
+    """``{item_id: value}`` for the outflows since *date_from* that count as
+    *reasons*.
 
     Keyed by the record the stock left rather than by its product template,
     so a report can name a product without apportioning one template's value
@@ -57,6 +61,29 @@ async def outflow_value_by_item_async(
     *hidden_tags* leaves out the records a vertical module claims, for a
     report that sums the whole answer rather than the records it lists.
     """
+    costs = await outflow_cost_by_item_async(
+        db, organization_id, date_from, reasons, hidden_tags
+    )
+    return {item_id: value for item_id, (value, _) in costs.items()}
+
+
+async def outflow_cost_by_item_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    date_from: datetime,
+    reasons: tuple[str, ...],
+    hidden_tags: set[str] | None = None,
+) -> dict[UUID, tuple[Decimal, bool]]:
+    """:func:`outflow_value_by_item_async`, each value with whether it is the
+    whole cost: False where a layer of the record carries no known cost.
+
+    A receipt that reverses an outflow names the record and the reason it
+    gave back (see ``ValuationService.record_receipt_by_id_async``). It is
+    subtracted from that record's total, so a use or a disposal taken back
+    leaves the same figure as if it had never happened. The subtraction
+    stands only while the outflow it reverses is in the window too: a credit
+    for an earlier window is not a negative disposal in this one.
+    """
     module_records = (
         StockValuationLayer.item_id.not_in(
             select(Item.id).where(
@@ -66,24 +93,56 @@ async def outflow_value_by_item_async(
         if hidden_tags
         else true()
     )
+    outflow = aliased(StockValuationLayer)
+    reversed_outflow = (
+        exists()
+        .where(
+            outflow.organization_id == organization_id,
+            outflow.direction == 'OUT',
+            outflow.item_id == StockValuationLayer.item_id,
+            outflow.reason.in_(reasons),
+            outflow.created_at >= date_from,
+            outflow.carries_a_cost,
+        )
+        .correlate(StockValuationLayer)
+    )
     rows = await db.execute(
         select(
             StockValuationLayer.item_id,
-            func.sum(StockValuationLayer.total_value),
+            func.sum(
+                case(
+                    (
+                        StockValuationLayer.direction == 'OUT',
+                        StockValuationLayer.total_value,
+                    ),
+                    else_=-StockValuationLayer.total_value,
+                )
+            ),
+            func.bool_and(StockValuationLayer.carries_a_cost),
         )
         .where(
             StockValuationLayer.organization_id == organization_id,
-            StockValuationLayer.direction == 'OUT',
-            StockValuationLayer.reason.in_(reasons),
             StockValuationLayer.item_id.is_not(None),
             StockValuationLayer.created_at >= date_from,
             module_records,
+            or_(
+                and_(
+                    StockValuationLayer.direction == 'OUT',
+                    layer_left_as(organization_id, reasons),
+                ),
+                and_(
+                    StockValuationLayer.direction == 'IN',
+                    StockValuationLayer.reason.in_(reasons),
+                    StockValuationLayer.carries_a_cost,
+                    reversed_outflow,
+                ),
+            ),
         )
         .group_by(StockValuationLayer.item_id)
     )
     return {
-        item_id: total or Decimal('0')
-        for item_id, total in rows.all()
+        item_id: (total or Decimal('0'), bool(whole))
+        for item_id, total, whole in rows.all()
         if item_id is not None
     }
 
@@ -141,7 +200,7 @@ async def window_is_valued_async(
                     ItemHistory.organization_id == organization_id,
                     Item.organization_id == organization_id,
                     Item.template_id.is_not(None),
-                    ItemHistory.action.in_(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
+                    left_as(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
                     ItemHistory.created_at >= date_from,
                 )
             )

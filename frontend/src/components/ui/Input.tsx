@@ -70,7 +70,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               // box sized by the wrapper's inherited line-height, which pushed
               // the field ~8px lower than the `block`-labelled controls beside
               // it (DateInput, Select) in the same grid row.
-              "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
               labelClassName,
             )}
           >
@@ -101,10 +101,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
               leftIcon && "pl-10",
               rightIcon && "pr-10",
-              suffix && "pr-12",
               error &&
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,
+              // Last, so a caller's own `px-*` cannot take back the room the
+              // suffix is drawn over: the unit sits 12px from the right edge.
+              suffix && "pr-12",
             )}
             ref={ref}
             {...props}
@@ -121,7 +123,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {description && (
-          <p id={descriptionId} className="text-xs text-on-muted ml-1">
+          <p
+            id={descriptionId}
+            data-field-note
+            className="text-xs text-on-muted"
+          >
             {description}
           </p>
         )}
@@ -129,7 +135,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <p
             id={errorId}
             role="alert"
-            className="text-xs text-red-600 font-medium ml-1"
+            className="text-xs text-red-600 font-medium"
           >
             {error}
           </p>

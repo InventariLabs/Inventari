@@ -6,15 +6,19 @@ allowed by default per the architecture linter.
 """
 
 import secrets
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import false, select
+from sqlalchemy import Select, false, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
-from app.core.exceptions import ConflictException, ServiceRejectionError
+from app.core.exceptions import (
+    ConflictException,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_module_error_message
@@ -31,7 +35,15 @@ from app.modules.equipment.models import (
 )
 
 from ._org_day import pin_org_day_end
+from ._schemas_attestation import CampaignCreate
 from ._serial import serial_of
+from ._types import (
+    CampaignCounts,
+    CampaignSnapshot,
+    LaunchOutcome,
+    ReminderOutcome,
+    ScopeCounts,
+)
 
 logger = get_logger(__name__)
 
@@ -39,7 +51,7 @@ _TOKEN_BYTES = 64
 _DEFAULT_TOKEN_TTL_DAYS = 30
 
 
-def _campaign_snapshot(campaign: AuditCampaign) -> dict[str, Any]:
+def _campaign_snapshot(campaign: AuditCampaign) -> CampaignSnapshot:
     """A campaign as the organization log names it."""
     return {
         'name': campaign.name,
@@ -56,7 +68,7 @@ async def _log_campaign_async(
     org_id: UUID,
     user_id: UUID | None,
     action: AuditAction,
-    snapshot: dict[str, Any] | None = None,
+    snapshot: Mapping[str, object],
 ) -> None:
     """Record what was done to a campaign.
 
@@ -64,6 +76,9 @@ async def _log_campaign_async(
     register says they have, so launching one puts a question to the whole
     organization and cancelling one voids every link already in somebody's
     inbox. Both were acts nothing outside this module could see.
+
+    *snapshot* leads with ``event``, what was done: the journal summarises an
+    entry by its first fields, and scope and deadline say the same on each.
     """
     await core_api.audit_log.log_action_async(
         db,
@@ -72,13 +87,13 @@ async def _log_campaign_async(
         action=action,
         target_type=AuditTargetType.EQUIPMENT_ATTESTATION,
         target_id=campaign.id,
-        snapshot=snapshot if snapshot is not None else _campaign_snapshot(campaign),
+        snapshot=dict(snapshot),
     )
 
 
 async def create_campaign(
     db: AsyncSession,
-    data: Any,
+    data: CampaignCreate,
     org_id: UUID,
     user_id: UUID,
 ) -> AuditCampaign:
@@ -117,7 +132,12 @@ async def create_campaign(
     db.add(campaign)
     await db.flush()
     await _log_campaign_async(
-        db, campaign, org_id=org_id, user_id=user_id, action=AuditAction.CREATE
+        db,
+        campaign,
+        org_id=org_id,
+        user_id=user_id,
+        action=AuditAction.CREATE,
+        snapshot={'event': 'CAMPAIGN_CREATED', **_campaign_snapshot(campaign)},
     )
     await db.flush()
     await db.refresh(campaign)
@@ -157,7 +177,7 @@ async def get_campaign(
     return await _get_campaign(db, campaign_id, org_id)
 
 
-def _calc_stats(responses: list[AuditResponse]) -> dict[str, Any]:
+def _calc_stats(responses: list[AuditResponse]) -> CampaignCounts:
     total = len(responses)
     confirmed = sum(1 for r in responses if r.status == 'CONFIRMED')
     disputed = sum(1 for r in responses if r.status == 'DISPUTED')
@@ -181,7 +201,7 @@ def _calc_stats(responses: list[AuditResponse]) -> dict[str, Any]:
 
 async def get_campaign_detail(
     db: AsyncSession, campaign_id: UUID, org_id: UUID
-) -> tuple[AuditCampaign, dict[str, Any]] | None:
+) -> tuple[AuditCampaign, CampaignCounts] | None:
     campaign = await _get_campaign(db, campaign_id, org_id)
     if not campaign:
         return None
@@ -233,7 +253,7 @@ async def _active_assignments_query(
     organization_id: UUID,
     scope_type: str,
     scope_filter_id: UUID | None,
-) -> Any:
+) -> Select[tuple[EquipmentAssignment]]:
     q = select(EquipmentAssignment).where(
         EquipmentAssignment.organization_id == organization_id,
         EquipmentAssignment.checked_in_at.is_(None),
@@ -250,7 +270,7 @@ async def _active_assignments_query(
 
 async def _build_active_assignments_query(
     db: AsyncSession, campaign: AuditCampaign
-) -> Any:
+) -> Select[tuple[EquipmentAssignment]]:
     return await _active_assignments_query(
         db, campaign.organization_id, campaign.scope_type, campaign.scope_filter_id
     )
@@ -261,7 +281,7 @@ async def scope_preview_async(
     organization_id: UUID,
     scope_type: str,
     scope_filter_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ScopeCounts:
     """How much work a scope holds, before anybody commits to it.
 
     The creation screen offered "Wszystkie zasoby" without saying how many
@@ -333,7 +353,7 @@ async def launch_campaign(
     lang: str = 'en',
     *,
     user_id: UUID,
-) -> dict[str, Any]:
+) -> LaunchOutcome:
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
         raise ServiceRejectionError('campaign_not_found')
@@ -366,6 +386,8 @@ async def launch_campaign(
     # The invitation prints the deadline as a day — the organization's day,
     # not UTC's (see _build_email_html).
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     for email_key, group in grouped.items():
         first = group[0]
@@ -411,6 +433,7 @@ async def launch_campaign(
             custom_body=campaign.email_body,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
 
         sent = not email_unavailable and await core_api.email.send_async(
@@ -441,7 +464,8 @@ async def launch_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_LAUNCHED',
+            'name': campaign.name,
             'old_status': 'DRAFT',
             'new_status': campaign.status,
             'responses_created': created_count,
@@ -469,7 +493,7 @@ async def send_reminders(
     lang: str = 'en',
     *,
     user_id: UUID | None = None,
-) -> dict[str, Any]:
+) -> ReminderOutcome:
     """Chase the people who have not answered, and say what came of it.
 
     The answer carries the reason a run sent nothing — no mail server, nobody
@@ -492,6 +516,8 @@ async def send_reminders(
     # Same clock as the invitation: the reminder prints the organization's
     # deadline day, not UTC's.
     deadline_tz = await core_api.organizations.timezone_async(db, org_id)
+    organization = await core_api.organizations.get_async(db, org_id)
+    country = organization.country if organization else None
 
     awaiting = []
     for response in campaign.responses:
@@ -524,6 +550,7 @@ async def send_reminders(
             custom_body=None,
             lang=lang,
             deadline_tz=deadline_tz,
+            country=country,
         )
         prefix = _get_email_label(lang, 'reminder_prefix')
         subject = (
@@ -550,7 +577,11 @@ async def send_reminders(
         org_id=org_id,
         user_id=user_id,
         action=AuditAction.UPDATE,
-        snapshot={**_campaign_snapshot(campaign), 'reminders_sent': sent_count},
+        snapshot={
+            'event': 'CAMPAIGN_REMINDED',
+            'name': campaign.name,
+            'reminders_sent': sent_count,
+        },
     )
     return {
         'reminders_sent': sent_count,
@@ -608,7 +639,8 @@ async def complete_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_CLOSED',
+            'name': campaign.name,
             'old_status': old_status,
             'new_status': 'COMPLETED',
         },
@@ -632,7 +664,7 @@ async def delete_campaign(
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
-        raise ServiceRejectionError('campaign_not_found')
+        raise EntityNotFoundError('campaign')
     if campaign.launched_at is not None:
         raise ConflictException(
             code='CAMPAIGN_ALREADY_LAUNCHED',
@@ -642,7 +674,12 @@ async def delete_campaign(
             details={'lang': get_current_lang()},
         )
     await _log_campaign_async(
-        db, campaign, org_id=org_id, user_id=user_id, action=AuditAction.HARD_DELETE
+        db,
+        campaign,
+        org_id=org_id,
+        user_id=user_id,
+        action=AuditAction.HARD_DELETE,
+        snapshot={'event': 'CAMPAIGN_DELETED', **_campaign_snapshot(campaign)},
     )
     await db.delete(campaign)
     await db.flush()
@@ -663,7 +700,7 @@ async def cancel_campaign(
     """
     campaign = await _get_campaign(db, campaign_id, org_id, for_update=True)
     if not campaign:
-        raise ServiceRejectionError('campaign_not_found')
+        raise EntityNotFoundError('campaign')
     if campaign.status in ('COMPLETED', 'CANCELLED'):
         raise ConflictException(
             code='CAMPAIGN_ALREADY_CLOSED',
@@ -682,7 +719,8 @@ async def cancel_campaign(
         user_id=user_id,
         action=AuditAction.UPDATE,
         snapshot={
-            **_campaign_snapshot(campaign),
+            'event': 'CAMPAIGN_CANCELLED',
+            'name': campaign.name,
             'old_status': old_status,
             'new_status': 'CANCELLED',
         },

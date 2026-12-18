@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { HomeShelfPrompt } from "./HomeShelfPrompt";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 
 vi.mock("sonner", () => ({
@@ -21,6 +23,30 @@ const offer = {
 } as unknown as HomeShelfOffer;
 
 describe("HomeShelfPrompt", () => {
+  it("asks about the location by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    render(
+      <HomeShelfPrompt
+        offer={{
+          ...offer,
+          kind: "change",
+          location_id: "shelf-2",
+          location_name: "Shelf A",
+          usual_location_id: "shelf-1",
+          usual_location_name: "Shelf A",
+        }}
+        isPhone={false}
+        onDone={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /home location is Main Store › Room 1 › Shelf A\. Make Main Store › Room 2 › Shelf A/,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("says the rule was written when the worker makes the location the home", async () => {
     server.use(
       http.put("/api/v1/warehouse/putaway/home-shelf", () =>
@@ -36,7 +62,7 @@ describe("HomeShelfPrompt", () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining("Cold Room is now the home of Flour"),
+      expect.stringContaining("Cold Room is now the home location of Flour"),
     );
   });
 });

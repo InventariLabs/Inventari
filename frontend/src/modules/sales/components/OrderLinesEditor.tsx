@@ -1,0 +1,320 @@
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Plus, Trash2 } from "lucide-react";
+
+import { Badge, Button, Input, SearchableCombobox } from "@/module-sdk";
+
+import { useProductSearch } from "../hooks/useSales";
+import {
+  emptyLine,
+  needsFixing,
+  priceInCurrency,
+  type LineDraft,
+} from "../lib/lines";
+import { useMoney } from "../lib/money";
+import { LineSupply } from "./LineSupply";
+
+const productFieldId = (key: number) => `sales-line-product-${key}`;
+const quantityFieldId = (key: number) => `sales-line-quantity-${key}`;
+
+/** The next keystrokes are the quantity; take what the prefill holds with them. */
+function focusQuantity(key: number) {
+  const field = document.getElementById(quantityFieldId(key));
+  if (field instanceof HTMLInputElement) {
+    field.focus();
+    // A pick prefills the quantity with 1. Selecting it means a scan's digits
+    // replace it, rather than landing after it as "130".
+    field.select();
+  }
+}
+
+/**
+ * The lines of the order being typed, entered from the keyboard: choose the
+ * product (a code, a name or a scan), Enter takes the quantity, type it, Enter
+ * for the next line.
+ */
+export function OrderLinesEditor({
+  lines,
+  partnerId,
+  currency,
+  onChange,
+  supply,
+  standing = false,
+}: {
+  lines: LineDraft[];
+  partnerId: string;
+  /** The order's currency, so the picker resolves a price for it. */
+  currency?: string;
+  onChange: (lines: LineDraft[]) => void;
+  /** Set where a short line can be promised: the place the order ships from. */
+  supply?: { dispatchLocationId: string | null; wantedOn?: string };
+  /** Lines of a standing order: a product takes the price of the day it is written. */
+  standing?: boolean;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const [focusKey, setFocusKey] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (focusKey === null) return;
+    document.getElementById(productFieldId(focusKey))?.focus();
+    setFocusKey(null);
+  }, [focusKey, lines]);
+
+  // What a line was promised from was chosen for one product and quantity.
+  const update = (key: number, patch: Partial<LineDraft>) =>
+    onChange(
+      lines.map((line) =>
+        line.key === key
+          ? {
+              ...line,
+              ...("product" in patch || "quantity" in patch
+                ? { promise: undefined }
+                : {}),
+              ...patch,
+            }
+          : line,
+      ),
+    );
+
+  const addLine = (kind: LineDraft["kind"] = "product") => {
+    const fresh = emptyLine(kind);
+    onChange([...lines, fresh]);
+    setFocusKey(fresh.key);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="m-0 flex list-none flex-col gap-3 p-0">
+        {lines.map((line, index) => (
+          <li
+            key={line.key}
+            className="field-row grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-3 rounded-lg border border-border p-3 md:grid-cols-[auto_minmax(0,2fr)_9rem_6rem_6rem_auto] md:gap-x-3 md:gap-y-0"
+          >
+            <span className="col-start-1 row-start-1 mt-[1.375rem] flex h-11 w-6 shrink-0 items-start text-sm text-on-muted md:col-start-1 md:row-start-1 md:h-10">
+              {index + 1}
+            </span>
+            <div className="col-start-2 row-start-1 min-w-0 md:col-start-2 md:row-start-1">
+              {line.kind === "product" ? (
+                <ProductField
+                  line={line}
+                  partnerId={partnerId}
+                  currency={currency}
+                  onPick={(product) => {
+                    // A price typed for the product picked before belongs to it,
+                    // not to the one picked now.
+                    update(line.key, {
+                      product,
+                      unitPrice: "",
+                      pricePending: false,
+                    });
+                  }}
+                  // The scanner's next keystrokes are the quantity. The pick
+                  // hands the focus there once the panel is gone, and the
+                  // panel's own hand-back is skipped so nothing takes it back.
+                  onAfterSelect={() => focusQuantity(line.key)}
+                />
+              ) : (
+                <Input
+                  id={productFieldId(line.key)}
+                  label={t("lines.serviceName")}
+                  value={line.name}
+                  onChange={(event) =>
+                    update(line.key, { name: event.target.value })
+                  }
+                />
+              )}
+            </div>
+            <div
+              className={`field-row col-span-full row-start-2 grid gap-2 md:contents ${
+                standing ? "grid-cols-2" : "grid-cols-3"
+              }`}
+            >
+              <div className="min-w-0 md:col-start-3 md:row-start-1">
+                {line.kind === "service" ? (
+                  <Input
+                    label={t("lines.netPrice")}
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) =>
+                      update(line.key, { unitPrice: event.target.value })
+                    }
+                  />
+                ) : !standing &&
+                  line.product &&
+                  !priceInCurrency(line.product, currency) ? (
+                  <Input
+                    label={t("lines.netPrice")}
+                    description={
+                      line.pricePending
+                        ? t("lines.priceOptional")
+                        : t("lines.needsPrice")
+                    }
+                    inputMode="decimal"
+                    value={line.unitPrice}
+                    onChange={(event) =>
+                      update(line.key, { unitPrice: event.target.value })
+                    }
+                  />
+                ) : line.product &&
+                  priceInCurrency(line.product, currency) &&
+                  line.product.price !== null ? (
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
+                      {t("lines.netPrice")}
+                    </span>
+                    <span className="flex h-11 items-center text-sm tabular-nums text-on md:h-10">
+                      {money(line.product.price, currency)}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+              <div className="min-w-0 md:col-start-4 md:row-start-1">
+                <Input
+                  id={quantityFieldId(line.key)}
+                  label={t("lines.quantity")}
+                  inputMode="decimal"
+                  value={line.quantity}
+                  onChange={(event) =>
+                    update(line.key, { quantity: event.target.value })
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && index === lines.length - 1) {
+                      event.preventDefault();
+                      addLine(line.kind);
+                    }
+                  }}
+                />
+              </div>
+              {standing ? null : (
+                <div className="min-w-0 md:col-start-5 md:row-start-1">
+                  <Input
+                    label={t("lines.discount")}
+                    inputMode="decimal"
+                    value={line.discount}
+                    onChange={(event) =>
+                      update(line.key, { discount: event.target.value })
+                    }
+                  />
+                </div>
+              )}
+            </div>
+            <Button
+              variant="ghostDanger"
+              size="icon"
+              className="col-start-3 row-start-1 mt-[1.375rem] self-start md:col-start-6 md:row-start-1"
+              aria-label={t("lines.removeNamed", {
+                name: line.product ? line.product.name : line.name,
+              })}
+              disabled={lines.length === 1}
+              onClick={() => onChange(lines.filter((l) => l.key !== line.key))}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+            {supply && line.kind === "product" && line.product ? (
+              <div className="col-span-full">
+                <LineSupply
+                  line={line}
+                  dispatchLocationId={supply.dispatchLocationId}
+                  partnerId={partnerId}
+                  wantedOn={supply.wantedOn}
+                  onChange={(patch) => update(line.key, patch)}
+                />
+              </div>
+            ) : null}
+            {line.written !== undefined ? <FromMessage line={line} /> : null}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => addLine("product")}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          {t("lines.addProduct")}
+        </Button>
+        <Button variant="outline" onClick={() => addLine("service")}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          {t("lines.addService")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** What the message said on a drafted line, and what the line still lacks. */
+function FromMessage({ line }: { line: LineDraft }) {
+  const { t } = useTranslation("sales");
+  return (
+    <p className="col-span-full m-0 flex w-full flex-wrap items-center gap-2 text-sm text-on-muted">
+      <span className="min-w-0 break-words">
+        {t("lines.written", { written: line.written })}
+      </span>
+      {needsFixing(line) ? (
+        <Badge variant="warning">
+          {line.product ? t("lines.noQuantity") : t("lines.unmatched")}
+        </Badge>
+      ) : null}
+    </p>
+  );
+}
+
+function ProductField({
+  line,
+  partnerId,
+  currency,
+  onPick,
+  onAfterSelect,
+}: {
+  line: LineDraft;
+  partnerId: string;
+  currency?: string;
+  onPick: (product: LineDraft["product"]) => void;
+  onAfterSelect: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  const money = useMoney();
+  const [query, setQuery] = useState("");
+  const hits = useProductSearch(query, partnerId || undefined, currency);
+  const known = useRef(new Map<string, NonNullable<LineDraft["product"]>>());
+  if (line.product) known.current.set(line.product.id, line.product);
+  for (const hit of hits.data?.items ?? [])
+    known.current.set(hit.id, {
+      id: hit.id,
+      name: hit.name,
+      price: hit.price,
+      price_source: hit.price_source,
+      priceCurrency: currency ?? "",
+    });
+
+  const options = (hits.data?.items ?? []).map((hit) => ({
+    id: hit.id,
+    name: hit.name,
+    path: [hit.sku, hit.price ? money(hit.price, currency) : null]
+      .filter(Boolean)
+      .join(" · "),
+  }));
+  const chosen = line.product
+    ? [{ id: line.product.id, name: line.product.name }]
+    : [];
+  return (
+    <SearchableCombobox
+      id={productFieldId(line.key)}
+      label={t("lines.product")}
+      options={options.length > 0 || query ? options : chosen}
+      value={line.product?.id ?? ""}
+      onChange={(id) => onPick(known.current.get(id) ?? null)}
+      onAfterSelect={onAfterSelect}
+      onSearchChange={setQuery}
+      loading={hits.isFetching}
+      placeholder={t("lines.chooseProduct")}
+      searchPlaceholder={t("lines.searchProduct")}
+      emptyMessage={
+        !query.trim()
+          ? t("lines.typeToSearch")
+          : hits.isError
+            ? t("lines.searchFailed")
+            : t("lines.noProduct")
+      }
+      title={t("lines.product")}
+    />
+  );
+}

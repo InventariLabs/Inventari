@@ -14,10 +14,8 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ServiceRejectionError, TooManyRequestsException
+from app.core.exceptions import LimitReachedError, ServiceRejectionError
 from app.core.logging import get_logger
-from app.i18n import Language
-from app.i18n.service import get_current_lang
 from app.models.ai_usage_log import AIUsageLog
 from app.models.organization import Organization
 from app.services.system_settings_service import (
@@ -93,7 +91,13 @@ class AIUsageLimitExceededError(ServiceRejectionError):
     over. The sentence alone is not enough for a caller: an API can only hand a
     reader back what it was given, and "quota exceeded" with no numbers in it
     sends whoever hit the ceiling looking for the reason in the wrong place.
+
+    The 429 carries those numbers as fields, not only inside the sentence, so
+    a screen can label them without parsing prose. One code for both ceilings;
+    ``limit_key`` says which.
     """
+
+    status_code = 429
 
     def __init__(
         self,
@@ -126,6 +130,20 @@ class AIUsageLimitExceededError(ServiceRejectionError):
         self.limit = limit
         self.period_start = period_start
         self.period_end = period_end
+
+    @property
+    def code(self) -> str:
+        return 'AI_USAGE_LIMIT_EXCEEDED'
+
+    @property
+    def details(self) -> dict[str, object]:
+        return {
+            'limit_key': self.limit_key,
+            'used': self.used,
+            'limit': self.limit,
+            'period_start': self.period_start.date().isoformat(),
+            'period_end': self.period_end.date().isoformat(),
+        }
 
 
 async def get_org_limits_async(
@@ -218,29 +236,6 @@ async def count_usage_async(
     return result or 0
 
 
-def limit_refusal(
-    exc: AIUsageLimitExceededError, lang: Language
-) -> TooManyRequestsException:
-    """The 429: the cause, the numbers, and the period they count over.
-
-    The numbers travel as fields, not only inside the sentence, so a screen can
-    label them without parsing prose; the sentence itself is the catalogue's
-    and arrives in the reader's language.
-    """
-    return TooManyRequestsException(
-        'AI_USAGE_LIMIT_EXCEEDED',
-        exc.sentence(lang),
-        details={
-            'lang': lang,
-            'limit_key': exc.limit_key,
-            'used': exc.used,
-            'limit': exc.limit,
-            'period_start': exc.period_start.date().isoformat(),
-            'period_end': exc.period_end.date().isoformat(),
-        },
-    )
-
-
 async def enforce_ai_limit_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -266,7 +261,7 @@ async def enforce_ai_limit_async(
     try:
         await (check or check_ai_limit_async)(db, organization_id, action_type)
     except AIUsageLimitExceededError as exc:
-        raise limit_refusal(exc, get_current_lang()) from exc
+        raise LimitReachedError(exc) from exc
     except Exception as exc:  # noqa: BLE001 — best-effort limit check, see the docstring
         logger.warning('AI limit check failed (non-blocking): %s', exc)
 

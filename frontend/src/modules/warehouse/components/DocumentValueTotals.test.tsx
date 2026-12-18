@@ -4,6 +4,7 @@ import { DocumentValueTotals } from "./DocumentValueTotals";
 import * as organizationHooks from "@/modules/settings/hooks/useOrganization";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { buildOrganization } from "@/test/factories/organization";
+import { documentLine } from "@/test/factories/documents";
 
 // The data sources are mocked. useDocumentCurrency and
 // useOrganizationCurrency run for real, so the tests below see the whole
@@ -62,6 +63,20 @@ describe("DocumentValueTotals", () => {
     doc.total_gross = null;
     const { container } = render(<DocumentValueTotals document={doc} />);
     expect(container.querySelector("dl")).not.toBeInTheDocument();
+  });
+
+  it("does not point at totals it does not show", () => {
+    const doc = makeDoc({
+      status: "COMPLETED",
+      lines: [{ unit_price: null }] as WarehouseDocument["lines"],
+    });
+    doc.total_net = null;
+    doc.total_gross = null;
+    render(<DocumentValueTotals document={doc} />);
+
+    expect(screen.getByText(/Lines with no price/)).not.toHaveTextContent(
+      /totals/i,
+    );
   });
 
   it("renders nothing for a transfer, whatever its totals hold", () => {
@@ -125,6 +140,55 @@ describe("DocumentValueTotals", () => {
     expect(screen.getByText("PLN 123.00")).toBeInTheDocument();
   });
 
+  it("names the totals planned while a short line still prints the plan's amount", () => {
+    // The stored value of an unposted document is its plan's, while a line
+    // picked short prints the picked quantity above that amount. The card
+    // says the sum is the plan's, so nobody reads it as the picked goods'
+    // worth.
+    render(
+      <DocumentValueTotals
+        document={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              quantity: "800",
+              expected_quantity: "800",
+              done_quantity: "500",
+              unit_price: "0.09",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Planned document totals")).toBeInTheDocument();
+  });
+
+  it("leaves the totals unlabelled once the document is posted", () => {
+    // Posting recomputes the totals from what was done; the plain title is
+    // the one that fits then.
+    render(
+      <DocumentValueTotals
+        document={makeDoc({
+          status: "COMPLETED",
+          lines: [
+            documentLine({
+              quantity: "800",
+              expected_quantity: "800",
+              done_quantity: "500",
+              unit_price: "0.09",
+            }),
+          ],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Document totals")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Planned document totals"),
+    ).not.toBeInTheDocument();
+  });
+
   it("hides tax row when total_tax is null", () => {
     render(<DocumentValueTotals document={makeDoc({ total_tax: null })} />);
 
@@ -150,6 +214,22 @@ describe("DocumentValueTotals", () => {
 
     expect(screen.getByText("€123.00")).toBeInTheDocument();
     expect(screen.queryByText("PLN 123.00")).not.toBeInTheDocument();
+  });
+
+  it("says why a document shows another money than the organization's", () => {
+    render(<DocumentValueTotals document={makeDoc({ currency: "EUR" })} />);
+
+    expect(
+      screen.getByText(
+        /Amounts in EUR stay in the currency written on the document.*not converted to PLN/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about currencies on a document in the organization's own", () => {
+    render(<DocumentValueTotals document={makeDoc()} />);
+
+    expect(screen.queryByText(/not converted/)).not.toBeInTheDocument();
   });
 
   it("falls back to the organization currency when the document has none", () => {

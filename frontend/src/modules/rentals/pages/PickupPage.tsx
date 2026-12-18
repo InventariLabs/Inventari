@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
+import { CheckCircle2, CircleDashed, ScanLine } from "lucide-react";
 
 import {
   Button,
@@ -12,11 +12,16 @@ import {
   QueryError,
   ReadOnlyNotice,
   RecordNotFound,
+  extractApiError,
+  extractApiErrorCode,
+  extractApiErrorRows,
   formatDateInZone,
   isNotFoundError,
   useCanWrite,
+  useFormGuard,
   useModulePageHeader,
   useOrganizationTimezone,
+  StaleRecordNotice,
 } from "@/module-sdk";
 
 import type { AssetOption, Booking, CalendarBar } from "../api/rentals";
@@ -24,6 +29,7 @@ import { rentalsApi } from "../api/rentals";
 import {
   useBooking,
   useCalendar,
+  useKits,
   usePickupBooking,
   useRentalAssets,
 } from "../hooks/useRentals";
@@ -34,6 +40,8 @@ type Slot = {
   itemId: string | null;
   model: string | null;
   label: string;
+  kitId?: string | null;
+  kitName?: string | null;
 };
 
 type TakenUnit = {
@@ -48,19 +56,13 @@ const BAR_KIND_KEYS: Record<string, string> = {
   late: "calendar.legend.late",
   returned: "calendar.legend.returned",
   block: "calendar.legend.block",
+  maintenance: "form.inMaintenance",
   buffer: "calendar.legend.buffer",
 };
 
 function takenUnit(error: unknown): TakenUnit | null {
-  const detail = (
-    error as {
-      response?: {
-        data?: { detail?: { code?: string; units?: TakenUnit[] } };
-      };
-    }
-  )?.response?.data?.detail;
-  if (detail?.code !== "RENTAL_PICKUP_ASSET_TAKEN") return null;
-  return detail.units?.[0] ?? null;
+  if (extractApiErrorCode(error) !== "RENTAL_PICKUP_ASSET_TAKEN") return null;
+  return (extractApiErrorRows(error, "units")?.[0] as TakenUnit) ?? null;
 }
 
 /**
@@ -105,6 +107,69 @@ function useUnitsBusyForHandOut(booking: Booking | undefined) {
   return { busy, isError };
 }
 
+/**
+ * The slots a kit scan fills: its own members, and for a model member the
+ * first free units of that model, so the set leaves as one action.
+ */
+function resolveKit(
+  kitSlots: Slot[],
+  picked: Record<string, string>,
+  assets: AssetOption[],
+  busy: Map<string, CalendarBar>,
+  allSlots: Slot[],
+): Record<string, string> | null {
+  const next = { ...picked };
+  const used = new Set(Object.values(picked));
+  const candidates = (model: string | null) =>
+    assets.filter(
+      (asset) =>
+        asset.model === model &&
+        !used.has(asset.id) &&
+        !busy.has(asset.id) &&
+        !allSlots.some(
+          (entry) => entry.model === null && entry.itemId === asset.id,
+        ),
+    );
+  for (const slot of kitSlots) {
+    if (next[slot.key]) {
+      used.add(next[slot.key]);
+      continue;
+    }
+    let chosen = slot.itemId;
+    if (!chosen) {
+      chosen =
+        candidates(slot.model).find((asset) => !used.has(asset.id))?.id ?? null;
+    }
+    if (!chosen) return null;
+    next[slot.key] = chosen;
+    used.add(chosen);
+  }
+  return next;
+}
+
+function optionsForSlot(
+  slot: Slot,
+  selected: string,
+  assets: AssetOption[],
+  picked: Record<string, string>,
+  busy: Map<string, CalendarBar>,
+  allSlots: Slot[],
+): AssetOption[] {
+  if (slot.itemId) {
+    return assets.filter((asset) => asset.id === slot.itemId);
+  }
+  const taken = new Set(Object.values(picked));
+  return assets.filter(
+    (asset) =>
+      asset.model === slot.model &&
+      (asset.id === selected || !taken.has(asset.id)) &&
+      !busy.has(asset.id) &&
+      !allSlots.some(
+        (entry) => entry.model === null && entry.itemId === asset.id,
+      ),
+  );
+}
+
 export default function PickupPage() {
   const { t } = useTranslation("rentals");
   const { id } = useParams<{ id: string }>();
@@ -114,6 +179,7 @@ export default function PickupPage() {
   const canWrite = useCanWrite("rentals");
   const booking = useBooking(id);
   const assets = useRentalAssets("");
+  const kits = useKits();
   const pickup = usePickupBooking();
   const { busy, isError: calendarFailed } = useUnitsBusyForHandOut(
     booking.data,
@@ -142,6 +208,8 @@ export default function PickupPage() {
           itemId: line.item_id,
           model: null,
           label: line.item_name ?? "",
+          kitId: line.kit_id,
+          kitName: line.kit_name,
         });
         continue;
       }
@@ -152,6 +220,8 @@ export default function PickupPage() {
           itemId: null,
           model: line.model ?? null,
           label: `${line.model} · ${t("pickup.anyUnit")}`,
+          kitId: line.kit_id,
+          kitName: line.kit_name,
         });
       }
     }
@@ -161,6 +231,9 @@ export default function PickupPage() {
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
   const ready = totalSlots > 0 && pickedCount === totalSlots;
+  // A chosen or scanned unit is work the shell's back arrow would drop; once
+  // the hand-out is confirmed the page moves on by itself.
+  useFormGuard(pickedCount > 0 && !pickup.isSuccess, t("pickup.guardName"));
   const assetsById = useMemo(
     () => new Map((assets.data ?? []).map((asset) => [asset.id, asset])),
     [assets.data],
@@ -185,10 +258,37 @@ export default function PickupPage() {
     }
   }
 
+  function handOutKit(kitId: string, kitName: string) {
+    const kitSlots = slots.filter((slot) => slot.kitId === kitId);
+    if (kitSlots.length === 0) return false;
+    const next = resolveKit(kitSlots, picked, assets.data ?? [], busy, slots);
+    if (!next) {
+      setMessage({
+        ok: false,
+        text: t("pickup.kitUnitsMissing", { name: kitName }),
+      });
+      return false;
+    }
+    setPicked(next);
+    setMessage({ ok: true, text: t("pickup.kitScanned", { name: kitName }) });
+    return true;
+  }
+
   async function scan(raw: string) {
     const value = raw.trim();
     if (!value) return;
     setCode("");
+    const kit = kits.isLoading
+      ? undefined
+      : (kits.data ?? []).find(
+          (entry) =>
+            entry.code.toLowerCase() === value.toLowerCase() ||
+            entry.name.toLowerCase() === value.toLowerCase(),
+        );
+    if (kit) {
+      handOutKit(kit.id, kit.name);
+      return;
+    }
     try {
       const matches = await rentalsApi.assets({ search: value });
       const exact =
@@ -246,7 +346,7 @@ export default function PickupPage() {
   }
 
   if (booking.isPending || booking.isLoading) return <LoadingSpinner />;
-  if (booking.isError && !isNotFoundError(booking.error)) {
+  if (booking.isError && !isNotFoundError(booking.error) && !booking.data) {
     return (
       <QueryError
         error={booking.error}
@@ -264,47 +364,50 @@ export default function PickupPage() {
     );
   }
   const data = booking.data;
-
-  const optionsFor = (slot: Slot, selected: string): AssetOption[] => {
-    if (slot.itemId) {
-      return (assets.data ?? []).filter((asset) => asset.id === slot.itemId);
-    }
-    const taken = new Set(Object.values(picked));
-    return (assets.data ?? []).filter(
-      (asset) =>
-        asset.model === slot.model &&
-        (asset.id === selected || !taken.has(asset.id)) &&
-        !busy.has(asset.id) &&
-        !slots.some(
-          (entry) => entry.model === null && entry.itemId === asset.id,
-        ),
+  // Handing out is writing, and the address is one anybody can type, so an
+  // account that may read rentals is told before it scans or picks a unit
+  // for a confirmation the server would refuse.
+  if (!canWrite) {
+    return (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <ReadOnlyNotice module="rentals" />
+      </div>
     );
-  };
+  }
+  // A booking handed out, returned, cancelled or past its window has nothing
+  // to hand out; the booking's page says what happened instead of a form the
+  // server would refuse.
+  if (!data.can_pickup) {
+    return <Navigate to={`/rentals/bookings/${data.id}`} replace />;
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
       <ReadOnlyNotice module="rentals" />
-      {assets.isError || calendarFailed ? (
+      <StaleRecordNotice
+        error={booking.error}
+        onRetry={() => void booking.refetch()}
+      />
+      {assets.isError || kits.isError || calendarFailed ? (
         <p
           role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-red-800"
+          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
         >
           {t("errors.loadChoices")}
         </p>
       ) : null}
-      <Link
-        to={id ? `/rentals/bookings/${id}` : "/rentals"}
-        className="inline-flex min-h-11 items-center gap-1 text-sm"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t("pickup.back")}
-      </Link>
 
       <Card className="flex flex-col gap-0.5 px-4 py-3">
         <span className="text-base font-semibold">{t("pickup.title")}</span>
-        <span className="text-sm text-zinc-500">
-          {data.borrower_name} · {formatDateInZone(data.ends_at, timezone)}{" "}
-          {formatDateInZone(data.ends_at, timezone, { variant: "time" })}
+        <span className="text-sm text-on-muted">
+          {t("pickup.returnBy", {
+            name: data.borrower_name,
+            date: `${formatDateInZone(data.ends_at, timezone)} ${formatDateInZone(
+              data.ends_at,
+              timezone,
+              { variant: "time" },
+            )}`,
+          })}
         </span>
       </Card>
 
@@ -313,24 +416,26 @@ export default function PickupPage() {
           role="status"
           className={`flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-sm ${
             message.ok
-              ? "bg-success-50 text-success-900"
-              : "bg-red-50 text-red-800"
+              ? "bg-success-50 text-on-success"
+              : "bg-red-50 text-on-danger"
           }`}
         >
           <span className="font-semibold">{message.text}</span>
         </div>
       ) : null}
 
+      <ScanCard code={code} onCode={setCode} onScan={scan} />
       <PickupSlots
         slots={slots}
         picked={picked}
         pickedCount={pickedCount}
         totalSlots={totalSlots}
         assetsById={assetsById}
-        optionsFor={optionsFor}
+        optionsFor={(slot, selected) =>
+          optionsForSlot(slot, selected, assets.data ?? [], picked, busy, slots)
+        }
         onAssign={assignSlot}
       />
-      <ScanCard code={code} onCode={setCode} onScan={scan} />
       <ConfirmBar
         ready={ready}
         canWrite={canWrite}
@@ -347,7 +452,10 @@ export default function PickupPage() {
               },
             },
             {
-              onSuccess: () => navigate(`/rentals/bookings/${data.id}`),
+              // The page is replaced, not stacked: Back from the booking
+              // goes where the reader came from, not to a finished hand-out.
+              onSuccess: () =>
+                navigate(`/rentals/bookings/${data.id}`, { replace: true }),
               onError: (failure: unknown) => {
                 const taken = takenUnit(failure);
                 if (taken) {
@@ -371,14 +479,7 @@ export default function PickupPage() {
                 }
                 setMessage({
                   ok: false,
-                  text:
-                    (
-                      failure as {
-                        response?: {
-                          data?: { detail?: { message?: string } };
-                        };
-                      }
-                    )?.response?.data?.detail?.message ?? t("errors.generic"),
+                  text: extractApiError(failure, t("errors.generic")),
                 });
               },
             },
@@ -409,7 +510,7 @@ function PickupSlots({
   const { t } = useTranslation("rentals");
   return (
     <Card className="overflow-hidden">
-      <h2 className="m-0 border-b border-zinc-200 px-3.5 py-3 text-sm font-semibold">
+      <h2 className="m-0 border-b border-border px-3.5 py-3 text-sm font-semibold">
         {t("pickup.toHandOut", {
           count: totalSlots,
           picked: pickedCount,
@@ -422,21 +523,26 @@ function PickupSlots({
         return (
           <div
             key={slot.key}
-            className="flex flex-wrap items-center gap-2.5 border-b border-zinc-100 px-3.5 py-3 last:border-b-0"
+            className="flex flex-wrap items-center gap-2.5 border-b border-border px-3.5 py-3 last:border-b-0"
           >
             {asset ? (
               <CheckCircle2 className="h-5 w-5 flex-none text-success-700" />
             ) : (
-              <CircleDashed className="h-5 w-5 flex-none text-zinc-400" />
+              <CircleDashed className="h-5 w-5 flex-none text-on-muted" />
             )}
             <div className="min-w-0 flex-1">
               <span className="block text-sm font-medium">
                 {asset?.name ?? slot.label}
               </span>
-              <span className="block text-xs text-zinc-500">
+              <span className="block text-xs text-on-muted">
                 {slot.itemId
-                  ? t("pickup.specificUnit")
+                  ? value
+                    ? t("pickup.specificUnitReady")
+                    : t("pickup.specificUnit")
                   : t("pickup.anyUnitLine")}
+                {slot.kitName
+                  ? ` · ${t("pickup.kitPart", { name: slot.kitName })}`
+                  : ""}
               </span>
             </div>
             {slot.itemId && value ? null : (
@@ -496,7 +602,8 @@ function ScanCard({
           {t("pickup.scanButton")}
         </Button>
       </div>
-      <p className="m-0 text-xs text-zinc-500">{t("pickup.scanHint")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("pickup.scanHint")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("pickup.kitScanHint")}</p>
     </Card>
   );
 }
@@ -516,7 +623,7 @@ function ConfirmBar({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] rounded-xl border border-zinc-200 bg-white p-3 md:bottom-2">
+    <div className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] rounded-xl border border-border bg-surface-card p-3 md:bottom-2">
       <Button
         type="button"
         variant="primary"

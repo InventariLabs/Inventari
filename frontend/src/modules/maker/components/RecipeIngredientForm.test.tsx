@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { RecipeIngredientForm } from "./RecipeIngredientForm";
 import { recipeApi } from "@/modules/maker/api/recipes";
+import type { BomLine } from "@/modules/maker/types/maker";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -13,6 +14,24 @@ vi.mock("@/modules/maker/api/recipes", () => ({
 }));
 
 const unitsRead = vi.hoisted(() => ({ failed: false }));
+
+/** What the server answers for a line it added. */
+const addedLine: BomLine = {
+  id: "line-1",
+  organization_id: "org-1",
+  recipe_id: "r-1",
+  parent_template_id: "tpl-out",
+  child_template_id: "tpl-flour",
+  qty_per_batch: "1",
+  unit: "kg",
+  yield_loss_pct: "0",
+  make_fresh: false,
+  notes: null,
+  created_at: "2026-11-29T08:00:00Z",
+  updated_at: "2026-11-29T08:00:00Z",
+  typed_unit_price_in_use: false,
+  unit_mismatch: false,
+};
 vi.mock("@/modules/shared/hooks/useUoms", () => ({
   useFlatUoms: () => ({
     data: unitsRead.failed
@@ -32,8 +51,15 @@ vi.mock("@/modules/shared/hooks/useUoms", () => ({
 }));
 
 vi.mock("@/modules/shared/components/UomSelect", () => ({
-  UomSelect: (props: { convertibleHint?: string }) => (
-    <div data-testid="uom-select" data-hint={props.convertibleHint ?? ""} />
+  UomSelect: (props: {
+    convertibleHint?: string;
+    onChange: (id: string) => void;
+  }) => (
+    <div data-testid="uom-select" data-hint={props.convertibleHint ?? ""}>
+      <button type="button" onClick={() => props.onChange("u1")}>
+        choose the unit
+      </button>
+    </div>
   ),
 }));
 
@@ -79,6 +105,7 @@ function rejectWith(status: number, message: string) {
 
 async function pickAndAdd(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByText("pick a product"));
+  await user.click(screen.getByText("choose the unit"));
   await user.click(screen.getByTestId("maker-composition-add-line"));
 }
 
@@ -101,6 +128,19 @@ describe("RecipeIngredientForm", () => {
       "sm:basis-full",
     );
     expect(screen.getByTestId("uom-select").getAttribute("data-hint")).toBe("");
+  });
+
+  it("puts the unit label on the same label-to-control gap as its neighbours", async () => {
+    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
+
+    const unitLabel = screen.getByText("Unit");
+    expect(unitLabel.parentElement).toHaveClass("space-y-1.5");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByText("pick a product"));
+    const selected = screen.getByTestId("maker-composition-child-selected");
+    expect(selected).toHaveClass("h-11", "md:h-10");
+    expect(selected.parentElement).toHaveClass("space-y-1.5");
   });
 
   it("reads the hint before the Add button on a phone and after the row from sm up", async () => {
@@ -129,6 +169,41 @@ describe("RecipeIngredientForm", () => {
     await user.click(screen.getByText("pick a product"));
 
     expect(screen.queryByTestId("uom-convertible-hint")).toBeNull();
+  });
+
+  it("makes the line stand for a class any product may fill", async () => {
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue(addedLine);
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await user.click(screen.getByText("pick a product"));
+    await user.click(screen.getByText("choose the unit"));
+    await user.click(screen.getByTestId("maker-composition-more-toggle"));
+    await user.type(
+      screen.getByTestId("maker-composition-class-input"),
+      "  Meat class I ",
+    );
+    await user.click(screen.getByTestId("maker-composition-add-line"));
+
+    await waitFor(() =>
+      expect(vi.mocked(recipeApi.addBomLine).mock.calls[0][1]).toMatchObject({
+        group_name: "Meat class I",
+      }),
+    );
+  });
+
+  it("adds a line with no class as no class", async () => {
+    vi.mocked(recipeApi.addBomLine).mockResolvedValue(addedLine);
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await pickAndAdd(user);
+
+    await waitFor(() =>
+      expect(vi.mocked(recipeApi.addBomLine).mock.calls[0][1]).toMatchObject({
+        group_name: null,
+      }),
+    );
   });
 
   it("keeps the backend's refusal on screen, next to the line it is about", async () => {

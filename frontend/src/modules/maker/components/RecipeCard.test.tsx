@@ -49,7 +49,7 @@ afterEach(() => {
 describe("RecipeCard — the unit-cost line names its number", () => {
   it("says after last run when the recipe has one", () => {
     renderCard(baseRecipe);
-    expect(screen.getByText("Unit cost after last run")).toBeInTheDocument();
+    expect(screen.getByText("Unit cost after last batch")).toBeInTheDocument();
     expect(screen.queryByText("Estimated unit cost")).not.toBeInTheDocument();
   });
 
@@ -66,8 +66,25 @@ describe("RecipeCard — the unit-cost line names its number", () => {
     expect(screen.getByText("Estimated unit cost")).toBeInTheDocument();
     expect(screen.getByText("PLN 2.50")).toBeInTheDocument();
     expect(
-      screen.queryByText("Unit cost after last run"),
+      screen.queryByText("Unit cost after last batch"),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps a gram product's unit cost out of whole groszy", () => {
+    // A product kept in grams costs a fraction of a grosz per gram; two
+    // currency places read that as 0.00, which says the salt is free.
+    renderCard({
+      ...baseRecipe,
+      unit_cost: null,
+      uncosted_ingredients: 0,
+      estimated_unit_cost: "0.0070",
+      estimated_uncosted_ingredients: 0,
+      result: null,
+    });
+
+    expect(screen.getByText("PLN 0.007")).toBeInTheDocument();
+    expect(screen.queryByText("PLN 0.00")).toBeNull();
+    expect(screen.queryByText("PLN 0.01")).toBeNull();
   });
 
   it("does not blame the last run for an estimate's missing rates", () => {
@@ -82,12 +99,10 @@ describe("RecipeCard — the unit-cost line names its number", () => {
       result: null,
     });
 
-    expect(
-      screen.getByText(
-        "1 ingredient in this estimate has no purchase cost recorded.",
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByTitle(/in the last run/)).not.toBeInTheDocument();
+    // No cost per unit from part of a recipe: the card says what is missing.
+    expect(screen.getByText("No price for 1 ingredient")).toBeInTheDocument();
+    expect(screen.queryByText(/2[.,]50/)).toBeNull();
+    expect(screen.queryByText(/in the last run/)).not.toBeInTheDocument();
   });
 
   it("keeps the bare label and the dash when there is nothing to compute from", () => {
@@ -136,6 +151,21 @@ describe("RecipeCard result display", () => {
     const resultRow = screen.getByTestId("maker-recipe-card-result");
     expect(resultRow).toHaveTextContent("Margin");
     expect(resultRow).toHaveTextContent("PLN 1.25");
+  });
+
+  it("keeps a gram product's result per unit out of whole groszy", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01 — a tenth more than the recipe earns.
+    renderCard({
+      ...baseRecipe,
+      unit_cost: "0.0007",
+      reference_price: "0.0100",
+      result: "0.0093",
+    });
+
+    const resultRow = screen.getByTestId("maker-recipe-card-result");
+    expect(resultRow).toHaveTextContent("PLN 0.0093");
+    expect(resultRow).not.toHaveTextContent("PLN 0.01");
   });
 
   it("renders nothing when result is null", () => {

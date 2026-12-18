@@ -32,10 +32,15 @@ export type StorageNumberResponse =
 export interface StoragePageParams {
   context_tag?: string;
   exclude_module_contexts?: boolean;
+  /** Only places whose context_tag belongs to a vertical module: what
+   *  `exclude_module_contexts` leaves out. */
+  module_owned_only?: boolean;
   /** Leaves out the places goods are not kept in: a receiving area, a
    *  quarantine location, and everything inside them. */
   exclude_held_back?: boolean;
   module_scope?: string;
+  /** With `module_scope`: also the untagged places every module shares. */
+  include_universal?: boolean;
   usage?: string;
   include_archived?: boolean;
   /** Text the name, code or path contains. */
@@ -50,6 +55,8 @@ export interface StoragePageParams {
   top_level?: boolean;
   /** Only places that set product fields of their own. */
   with_fields?: boolean;
+  /** Only places that track Price, themselves or from a level above. */
+  tracks_price?: boolean;
   /** Only places of these location types. */
   type_ids?: string[];
   /** False leaves every record count at zero and skips the aggregate. */

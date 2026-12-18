@@ -119,6 +119,18 @@ export function useItem(itemId: string) {
 }
 
 /**
+ * The archived product an address points at, for the screen that has to say
+ * which one it is. Asked only once the plain read has answered "archived".
+ */
+export function useArchivedItem(itemId: string, enabled: boolean) {
+  return useQuery<Item>({
+    queryKey: [...queryKeys.items.detail(itemId), "archived"],
+    queryFn: () => itemsApi.getById(itemId, { includeArchived: true }),
+    enabled: enabled && !!itemId,
+  });
+}
+
+/**
  * Search the organization's products.
  *
  * `storageId` narrows the search to one place and everything below it before

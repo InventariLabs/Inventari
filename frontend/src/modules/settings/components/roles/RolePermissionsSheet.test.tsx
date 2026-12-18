@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -433,5 +433,48 @@ describe("RolePermissionsSheet", () => {
     for (const box of screen.getAllByRole("checkbox")) {
       expect(box).toBeDisabled();
     }
+  });
+});
+
+describe("RolePermissionsSheet — leaving with unsaved changes", () => {
+  it("closes at once when no permission was touched", async () => {
+    const user = userEvent.setup();
+    const onClose = renderSheet(role(["items:read"]));
+    await screen.findByRole("checkbox", { name: "General" });
+
+    await user.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away a changed selection, and closes on Discard", async () => {
+    const user = userEvent.setup();
+    const onClose = renderSheet(role(["items:read"]));
+    await user.click(await screen.findByRole("checkbox", { name: "General" }));
+
+    await user.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before a tap on the backdrop or the close button discards it", async () => {
+    const user = userEvent.setup();
+    const onClose = renderSheet(role(["items:read"]));
+    await user.click(await screen.findByRole("checkbox", { name: "General" }));
+
+    const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
+    fireEvent.mouseDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

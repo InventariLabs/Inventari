@@ -41,7 +41,7 @@ export function LanguageSelector({
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex" ref={dropdownRef}>
       <Button
         type="button"
         onClick={() => setIsOpen(!isOpen)}

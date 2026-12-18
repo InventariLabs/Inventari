@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
 import pytest
+import time_machine
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
@@ -208,6 +209,65 @@ class TestARepeatedRecipeIsCookedOnItsOwnDay:
             assert response.status_code == 201, response.text
             entries[slot] = response.json()['id']
         return plan_id, recipe_id, entries
+
+    def test_a_cook_from_the_recipe_page_marks_lunch_before_dinner(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+    ) -> None:
+        plan_id, recipe_id, entries = self._plan_with_lunch_and_dinner(
+            client, auth_headers
+        )
+        session_id = _complete_a_cook(db_session, test_user, recipe_id, date.today())
+
+        by_id = self._entries_by_id(client, auth_headers, plan_id)
+        assert by_id[entries['LUNCH']]['is_completed'] is True
+        assert by_id[entries['LUNCH']]['picking_session_id'] == str(session_id)
+        assert by_id[entries['DINNER']]['is_completed'] is False
+        assert by_id[entries['DINNER']]['picking_session_id'] is None
+
+    def test_a_meal_added_after_the_cook_does_not_read_as_cooked(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        frozen_clock: time_machine.Traveller,
+    ) -> None:
+        today = date.today()
+        plan_id = client.post(
+            PLAN_URL,
+            json=_plan_payload(enabled_slots=['LUNCH']),
+            headers=auth_headers,
+        ).json()['id']
+        recipe_id = client.post(
+            RECIPE_URL,
+            json={'name': 'Tuna Pasta Salad', 'servings': 2, 'ingredients': []},
+            headers=auth_headers,
+        ).json()['id']
+        _complete_a_cook(db_session, test_user, recipe_id, today)
+        frozen_clock.shift(timedelta(minutes=1))
+
+        added = client.post(
+            f'{PLAN_URL}/{plan_id}/entries',
+            json={
+                'date': today.isoformat(),
+                'slot': 'LUNCH',
+                'recipe_id': recipe_id,
+                'order': 0,
+            },
+            headers=auth_headers,
+        )
+        assert added.status_code == 201, added.text
+        assert added.json()['is_completed'] is False
+        assert added.json()['picking_session_id'] is None
+
+        plan = client.get(f'{PLAN_URL}/{plan_id}', headers=auth_headers).json()
+        entry = next(e for e in plan['entries'] if e['id'] == added.json()['id'])
+        assert entry['is_completed'] is False
+        assert entry['picking_session_id'] is None
 
     def test_one_cook_of_a_recipe_planned_twice_in_a_day_reads_alike_everywhere(
         self,

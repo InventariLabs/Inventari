@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@/test/utils";
 import { PartnerInlineCreate } from "./PartnerInlineCreate";
-import { CUSTOMER_ROLE_TYPES } from "../partnerRoles";
+import {
+  CUSTOMER_ROLE_TYPES,
+  PARTNER_TYPES,
+  SUPPLIER_ROLE_TYPES,
+} from "../partnerRoles";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 
 vi.mock("@/modules/partners/hooks/usePartners", () => ({
@@ -122,6 +126,58 @@ describe("PartnerInlineCreate", () => {
   // pair (narrowed options + default): with the old QUICK_TYPES the SUPPLIER
   // option exists and wins. The default line's own guard is the options
   // test below.
+  it.each([
+    [
+      "customer",
+      CUSTOMER_ROLE_TYPES,
+      "New customer",
+      "Quick create a customer",
+      "Add customer",
+    ],
+    [
+      "supplier",
+      SUPPLIER_ROLE_TYPES,
+      "New supplier",
+      "Quick create a supplier",
+      "Add supplier",
+    ],
+  ])(
+    "names the layer for the %s field that opened it",
+    (_role, roleTypes, heading, hint, action) => {
+      render(
+        <PartnerInlineCreate
+          initialName=""
+          roleTypes={roleTypes}
+          onCreated={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      expect(
+        screen.getByRole("heading", { name: heading }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(hint)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: action })).toBeInTheDocument();
+    },
+  );
+
+  it("keeps the generic partner word when the field takes either role", () => {
+    render(
+      <PartnerInlineCreate
+        initialName=""
+        roleTypes={PARTNER_TYPES}
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "New partner" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Quick create a partner")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Add Partner" }),
+    ).toBeInTheDocument();
+  });
+
   it("starts on the first role the calling field accepts, not on supplier", () => {
     render(
       <PartnerInlineCreate
@@ -242,6 +298,36 @@ describe("PartnerInlineCreate", () => {
     expect(getActionButton()).toBeDisabled();
   });
 
+  it("confirms a created customer with the customer word", async () => {
+    const user = userEvent.setup();
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
+        options.onSuccess({
+          id: "new-customer-1",
+          name: "New Customer",
+          type: "CUSTOMER",
+        });
+      },
+    );
+
+    render(
+      <PartnerInlineCreate
+        initialName="New Customer"
+        roleTypes={CUSTOMER_ROLE_TYPES}
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await user.click(getActionButton());
+    });
+
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Customer "New Customer" created. Add their tax ID and address before issuing a document with an address.',
+    );
+  });
+
   it("confirms creation with a sentence that names what is missing", async () => {
     const user = userEvent.setup();
 
@@ -269,6 +355,107 @@ describe("PartnerInlineCreate", () => {
 
     expect(toastSuccess).toHaveBeenCalledWith(
       'Partner "New Supplier" created. Add their tax ID and address before issuing a document with an address.',
+    );
+  });
+
+  it.each([
+    [
+      "a supplier",
+      "SUPPLIER",
+      'Supplier "New Supplier" created. Add their tax ID and address before issuing a document with an address.',
+    ],
+    [
+      "a customer",
+      "CUSTOMER",
+      'Customer "New Supplier" created. Add their tax ID and address before issuing a document with an address.',
+    ],
+    [
+      "a partner that is both",
+      "BOTH",
+      'Partner "New Supplier" created. Add their tax ID and address before issuing a document with an address.',
+    ],
+  ])("names %s by its role in the notice", async (_label, type, text) => {
+    const user = userEvent.setup();
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
+        options.onSuccess({
+          id: "new-1",
+          name: "New Supplier",
+          type,
+          tax_id: null,
+          is_consumer: false,
+        });
+      },
+    );
+    render(
+      <PartnerInlineCreate
+        initialName="New Supplier"
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await user.click(getActionButton());
+    });
+
+    expect(toastSuccess).toHaveBeenCalledWith(text);
+  });
+
+  it("names a supplier in the address-only notice too", async () => {
+    const user = userEvent.setup();
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
+        options.onSuccess({
+          id: "new-1",
+          name: "New Supplier",
+          type: "SUPPLIER",
+          tax_id: "PL5260001246",
+          is_consumer: false,
+        });
+      },
+    );
+    render(
+      <PartnerInlineCreate
+        initialName="New Supplier"
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await user.click(getActionButton());
+    });
+
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Supplier "New Supplier" created. Add their address before issuing a document with an address.',
+    );
+  });
+
+  it.each([
+    ["a typed tax ID", { tax_id: "PL5260001246", is_consumer: false }],
+    ["a private person", { tax_id: null, is_consumer: true }],
+  ])("asks only for the address after %s", async (_name, saved) => {
+    const user = userEvent.setup();
+    mockMutate.mockImplementationOnce(
+      (_data: unknown, options: { onSuccess: (p: object) => void }) => {
+        options.onSuccess({ id: "new-1", name: "New Supplier", ...saved });
+      },
+    );
+    render(
+      <PartnerInlineCreate
+        initialName="New Supplier"
+        onCreated={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    await act(async () => {
+      await user.click(getActionButton());
+    });
+
+    expect(toastSuccess).toHaveBeenCalledWith(
+      'Partner "New Supplier" created. Add their address before issuing a document with an address.',
     );
   });
 });

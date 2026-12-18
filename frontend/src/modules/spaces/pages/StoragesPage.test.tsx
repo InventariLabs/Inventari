@@ -7,6 +7,7 @@ import {
   waitFor,
   fireEvent,
   within,
+  cleanup,
 } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import userEvent from "@testing-library/user-event";
@@ -15,6 +16,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
 import StoragesPage from "./StoragesPage";
+import { RouteFreshAtPath } from "@/App";
 import { useAuthStore } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -23,6 +25,18 @@ import { onePage } from "@/test/mocks/page";
 import type { ReactNode } from "react";
 import { serveLocations } from "@/test/serveLocations";
 import { gate } from "@/test/time";
+import { mockWideViewport } from "@/test/viewport";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.table}
+      {p.cards}
+    </>
+  ),
+}));
 
 vi.mock("sonner", () => ({
   toast: {
@@ -238,14 +252,29 @@ describe("StoragesPage — one screen", () => {
             <MemoryRouter initialEntries={[entry]}>
               <Routes>
                 <Route path="/settings" element={<h1>Settings page</h1>} />
-                <Route path="/inventory/locations" element={<StoragesPage />} />
+                <Route
+                  path="/inventory/locations"
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
+                />
                 <Route
                   path="/inventory/locations/zone/:zoneId"
-                  element={<StoragesPage />}
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
                 />
                 <Route
                   path="/inventory/locations/:id"
-                  element={<StoragesPage />}
+                  element={
+                    <RouteFreshAtPath keepMounted>
+                      <StoragesPage />
+                    </RouteFreshAtPath>
+                  }
                 />
               </Routes>
             </MemoryRouter>
@@ -896,6 +925,27 @@ describe("StoragesPage — one screen", () => {
     expect(locationRequests.some((r) => r.get("q") === "Shelf A")).toBe(true);
   });
 
+  it("keeps the tree's search when the reader opens a result", async () => {
+    renderPage("/inventory/locations/zone");
+
+    const search = await screen.findByLabelText("Search by name or code");
+    await userEvent.type(search, "Shelf A");
+    const results = await screen.findByRole("list", { name: "Locations" });
+    await userEvent.click(
+      within(results).getByRole("button", { name: /Shelf A/ }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Shelf A" }),
+    ).toBeInTheDocument();
+    // Choosing where to go is not a reason to throw away what was typed to
+    // find it: the same screen, a different selection. Read the field again —
+    // a remount would leave a detached node with the old text.
+    expect(screen.getByLabelText("Search by name or code")).toHaveValue(
+      "Shelf A",
+    );
+  });
+
   it("selects the location a scanned label names", async () => {
     server.use(
       http.get("/api/v1/labels/scan/:code", () =>
@@ -1069,6 +1119,39 @@ describe("StoragesPage — one screen", () => {
     expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
   });
 
+  it("says the list leaves locations out on the list, not on one location's page on a phone", async () => {
+    serveLocations([
+      ...summaries,
+      { id: "rack", name: "Server rack", context_tag: "equipment" },
+    ]);
+    const original = vi.mocked(window.matchMedia).getMockImplementation()!;
+    const notice = /1 location is hidden/;
+    try {
+      renderPage("/inventory/locations");
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Server rack \(Equipment Tracking\)/),
+      ).toBeInTheDocument();
+
+      cleanup();
+      queryClient.clear();
+      renderPage("/inventory/locations/zone");
+      // The count is asked for beside the place: wait for both answers, so an
+      // absent notice is not one that has yet to arrive.
+      await screen.findByRole("navigation", { name: "Location path" });
+      await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+      expect(screen.queryByText(notice)).not.toBeInTheDocument();
+
+      cleanup();
+      queryClient.clear();
+      mockWideViewport("(min-width: 768px)");
+      renderPage("/inventory/locations/zone");
+      expect(await screen.findByText(notice)).toBeInTheDocument();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(original);
+    }
+  });
+
   it.each([
     [
       "a module-owned",
@@ -1191,8 +1274,8 @@ describe("StoragesPage — one screen", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Actions for Freezer" }),
     );
-    // The row is chosen by the same press, so the open location's own Move
-    // button is on screen too; the menu's is the one inside its popover.
+    // Opening the menu does not choose the row, so the open location's own
+    // Move button is on screen too; the menu's is the one inside its popover.
     const menu = await screen.findByRole("dialog", {
       name: "Actions for Freezer",
     });
@@ -1211,6 +1294,64 @@ describe("StoragesPage — one screen", () => {
       ).not.toBeInTheDocument(),
     );
     expect(reorgs).toHaveLength(0);
+  });
+
+  it("opens the archive question from a tree row's menu without moving the reader", async () => {
+    const archived: string[] = [];
+    server.use(
+      http.get("/api/v1/locations/:id/summary", ({ params }) =>
+        HttpResponse.json({
+          ...summaries.find((entry) => entry.id === params.id),
+          id: params.id,
+        }),
+      ),
+      http.post("/api/v1/locations/:id/archive", ({ params }) => {
+        archived.push(String(params.id));
+        return HttpResponse.json(detailFor(String(params.id)));
+      }),
+    );
+    renderPage("/inventory/locations/zone?configure=true");
+
+    const treeView = await screen.findByRole("tree", { name: "Locations" });
+    await userEvent.click(
+      within(treeView).getByRole("button", { name: "Actions for Freezer" }),
+    );
+    // The menu acts on Freezer, so it leaves the chosen place and its tab
+    // where they were: the reader's place is not lost before they pick.
+    expect(
+      screen.getByRole("tab", { name: "Settings", hidden: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { name: "Dry Goods", hidden: true }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Archive…" }),
+    );
+
+    const question = await screen.findByRole("alertdialog", {
+      name: "Archive “Freezer”",
+    });
+    // The row's action opens over the same screen; it does not navigate to a
+    // settings tab where archive sits another menu deep. The question hides
+    // the page behind it from the accessibility tree.
+    expect(
+      screen.getByRole("tab", { name: "Settings", hidden: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("heading", { name: "Dry Goods", hidden: true }),
+    ).toBeInTheDocument();
+    // The question cannot be answered until it knows what the place holds.
+    await waitFor(() =>
+      expect(
+        within(question).getByRole("button", { name: "Archive" }),
+      ).toBeEnabled(),
+    );
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Archive" }),
+    );
+
+    await waitFor(() => expect(archived).toEqual(["freezer"]));
   });
 
   it("moves a location to the top level from the picker's 'Top level'", async () => {

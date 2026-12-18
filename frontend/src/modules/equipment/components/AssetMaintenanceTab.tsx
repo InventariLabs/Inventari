@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckCircle2, Plus, Trash2, Wrench } from "lucide-react";
+import { CheckCircle2, Pencil, Plus, Trash2, Wrench } from "lucide-react";
+import { MaintenanceLogModal } from "@/modules/equipment/components/MaintenanceLogModal";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -11,7 +13,7 @@ import {
   useDeleteMaintenanceLog,
 } from "@/modules/equipment/hooks/useEquipment";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useConfirm } from "@/hooks/useConfirm";
+import { useConfirmDialog } from "@/hooks/useConfirm";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { getEquipmentMeta } from "@/modules/equipment/components/assetUtils";
 import type { Item } from "@/types";
@@ -61,22 +63,24 @@ export function MaintenanceTab({
     refetch,
   } = useItemMaintenanceLogs(item.id);
   const deleteMutation = useDeleteMaintenanceLog();
+  // The entry open for correction: a cost is often learnt after the entry is.
+  const [editing, setEditing] = useState<MaintenanceLog | null>(null);
 
-  // The trash icon must confirm before deleting an irreversible row.
-  const { confirm, confirmDialogProps } = useConfirm();
+  // The trash icon must confirm before deleting an irreversible row. The
+  // dialog waits for the request: a refused delete keeps the entry and the
+  // question on screen with the reason, instead of closing on a toast.
+  const { dialogState, showConfirm, closeDialog } = useConfirmDialog();
 
-  async function handleDelete(log: MaintenanceLog): Promise<void> {
-    const ok = await confirm({
+  function handleDelete(log: MaintenanceLog): void {
+    void showConfirm({
       title: t("maintenance.confirmDeleteTitle"),
       message: t("maintenance.confirmDeleteMessage", {
         title: log.title,
       }),
       variant: "danger",
-      confirmLabel: t("common:actions.delete"),
+      confirmText: t("common:actions.delete"),
+      onConfirm: () => deleteMutation.mutateAsync(log.id),
     });
-    if (ok) {
-      deleteMutation.mutate(log.id);
-    }
   }
 
   // the running total is the reason costs get logged at all — it is
@@ -199,18 +203,21 @@ export function MaintenanceTab({
                       {log.description}
                     </p>
                   )}
-                  <div className="mt-1 flex items-center gap-3 text-xs text-on-muted">
-                    <span>
+                  {/* Each label stays with its value; the row wraps between
+                      pairs on a phone instead of splitting "Data:" from the
+                      day it names. */}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
+                    <span className="whitespace-nowrap">
                       {t("maintenance.performed_at")}:{" "}
                       {formatDate(log.performed_at)}
                     </span>
                     {log.performed_by && (
-                      <span>
+                      <span className="whitespace-nowrap">
                         {t("maintenance.performed_by")}: {log.performed_by}
                       </span>
                     )}
                     {log.cost != null && (
-                      <span>
+                      <span className="whitespace-nowrap">
                         {t("maintenance.cost")}:{" "}
                         {formatMoney(
                           log.cost,
@@ -227,6 +234,18 @@ export function MaintenanceTab({
                     </div>
                   )}
                 </div>
+                {canWrite && !archived && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="iconSm"
+                    onClick={() => setEditing(log)}
+                    className="text-on-muted hover:text-on transition-colors"
+                    aria-label={t("common:a11y.editNamed", { name: log.title })}
+                  >
+                    <Pencil size={14} />
+                  </Button>
+                )}
                 {canWrite && (
                   <Button
                     type="button"
@@ -248,7 +267,26 @@ export function MaintenanceTab({
         </div>
       )}
 
-      <ConfirmDialog {...confirmDialogProps} />
+      {editing && (
+        <MaintenanceLogModal
+          itemId={item.id}
+          itemName={item.name}
+          log={editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+
+      <ConfirmDialog
+        open={dialogState.isOpen}
+        title={dialogState.title}
+        message={dialogState.message}
+        confirmLabel={dialogState.confirmText}
+        cancelLabel={dialogState.cancelText}
+        variant={dialogState.variant}
+        onConfirm={dialogState.onConfirm}
+        errorFallback={t("maintenance.delete_failed")}
+        onCancel={closeDialog}
+      />
     </div>
   );
 }

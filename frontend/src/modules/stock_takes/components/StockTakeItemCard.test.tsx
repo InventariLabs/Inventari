@@ -15,6 +15,19 @@ function findWithClass(
   );
 }
 
+function row(overrides: Partial<StockTakeItem>): StockTakeItem {
+  return {
+    id: "sti-1",
+    stock_take_id: "st-1",
+    item_name: "An item",
+    recount_requested: false,
+    is_discrepancy: 0,
+    created_at: "2026-08-13T10:00:00Z",
+    updated_at: "2026-08-13T10:30:00Z",
+    ...overrides,
+  };
+}
+
 /**
  * structural guard for CI (vitest runs on every build, the e2e
  * suite measures the real 390 px geometry). The fix moves the counting
@@ -93,13 +106,11 @@ describe("StockTakeItemCard — two records of one product", () => {
         name: "Bananas",
         effective_expiry_date: expiry,
       })}
-      stockTakeItem={
-        {
-          item_name: "Bananas",
-          shelf_location: "Fridge C",
-          lot_name: lot,
-        } as unknown as StockTakeItem
-      }
+      stockTakeItem={row({
+        item_name: "Bananas",
+        shelf_location: "Fridge C",
+        lot_name: lot,
+      })}
       counted=""
       savedCount={null}
       discrepancy={null}
@@ -146,6 +157,71 @@ describe("StockTakeItemCard — two records of one product", () => {
   });
 });
 
+describe("StockTakeItemCard — blind count shows the unit", () => {
+  const card = (blindMode: boolean, overrides: Partial<StockTakeItem> = {}) => (
+    <StockTakeItemCard
+      itemId="coffee"
+      item={buildItem({ id: "coffee", name: "Ethiopia Sidamo" })}
+      stockTakeItem={row({
+        item_name: "Ethiopia Sidamo",
+        uom_symbol: "pcs",
+        system_quantity: "5.000",
+        counted_quantity: null,
+        ...overrides,
+      })}
+      counted=""
+      savedCount={null}
+      discrepancy={null}
+      isSaved={false}
+      isUnsaved={false}
+      isUpdatePending={false}
+      isInProgress={true}
+      blindMode={blindMode}
+      note=""
+      awaitingRecount={false}
+      counts={[]}
+      onRequestRecount={() => {}}
+      reasonCode=""
+      reasonNote=""
+      showReasonErrors={false}
+      onReasonChange={() => {}}
+      onNoteChange={() => {}}
+      onQuantityChange={() => {}}
+      onQuantityStep={() => {}}
+      onSave={() => {}}
+    />
+  );
+
+  // A blind card shows the unit beside the box; the step buttons' names are
+  // otherwise its only carrier, and "1" for a bag of coffee becomes one gram.
+  it("puts the unit beside the box and keeps the expected quantity out", () => {
+    render(card(true));
+
+    const field = screen.getByRole("textbox", {
+      name: "Counted quantity of Ethiopia Sidamo",
+    });
+    expect(screen.getByText("pcs.")).toBeVisible();
+    expect(field).toHaveAccessibleDescription("pcs.");
+    expect(screen.queryByText(/Expected/)).toBeNull();
+    expect(screen.queryByText(/5 pcs\./)).toBeNull();
+  });
+
+  it("leaves the unit in the figures when the count is not blind", () => {
+    render(card(false));
+    expect(screen.getByText(/5 pcs\./)).toBeInTheDocument();
+    expect(screen.queryByText("pcs.")).toBeNull();
+  });
+
+  it("describes the box by no unit when the row carries none", () => {
+    render(card(true, { uom_symbol: null }));
+    const field = screen.getByRole("textbox", {
+      name: "Counted quantity of Ethiopia Sidamo",
+    });
+    expect(field).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByText("pcs.")).toBeNull();
+  });
+});
+
 describe("StockTakeItemCard — identical records of one product", () => {
   const card = (
     position: number,
@@ -158,12 +234,10 @@ describe("StockTakeItemCard — identical records of one product", () => {
     <StockTakeItemCard
       itemId={`cable-${position}`}
       item={buildItem({ id: `cable-${position}`, name: "USB-C Cable 1m" })}
-      stockTakeItem={
-        {
-          item_name: "USB-C Cable 1m",
-          shelf_location: "Dock",
-        } as unknown as StockTakeItem
-      }
+      stockTakeItem={row({
+        item_name: "USB-C Cable 1m",
+        shelf_location: "Dock",
+      })}
       counted=""
       savedCount={null}
       discrepancy={props.discrepancy ?? null}
@@ -347,5 +421,43 @@ describe("StockTakeItemCard — identical records of one product", () => {
     expect(save()).toBeDisabled();
     rerender(withText("0"));
     expect(save()).toBeEnabled();
+  });
+});
+
+describe("StockTakeItemCard — a line with a difference and a note", () => {
+  it("says which of its two note boxes is the line's", () => {
+    render(
+      <StockTakeItemCard
+        itemId="1"
+        item={undefined}
+        stockTakeItem={row({ item_name: "Flour" })}
+        counted="2"
+        savedCount={2}
+        discrepancy="missing"
+        isSaved={true}
+        isUnsaved={false}
+        isUpdatePending={false}
+        isInProgress={true}
+        blindMode={false}
+        note="Torn bag"
+        awaitingRecount={false}
+        counts={[]}
+        onRequestRecount={() => {}}
+        reasonCode=""
+        reasonNote=""
+        showReasonErrors={false}
+        onReasonChange={() => {}}
+        onNoteChange={() => {}}
+        onQuantityChange={() => {}}
+        onQuantityStep={() => {}}
+        onSave={() => {}}
+      />,
+    );
+
+    expect(
+      screen.getByRole("textbox", { name: "Line note: Flour" }),
+    ).toHaveValue("Torn bag");
+    expect(screen.getByText("Line note")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("");
   });
 });

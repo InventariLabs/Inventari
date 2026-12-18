@@ -10,6 +10,7 @@ here rather than in either of them.
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 #: The namespaced key in ``meta_data``: other modules' keys sit beside it.
@@ -25,6 +26,16 @@ def opened_at(meta_data: dict[str, Any] | None) -> str | None:
 def is_marked_open(meta_data: dict[str, Any] | None) -> bool:
     """Whether the record carries the mark of an opened package."""
     return opened_at(meta_data) is not None
+
+
+def is_open_remainder(quantity: Decimal | None) -> bool:
+    """Whether *quantity* is what is left of one opened package.
+
+    A record holding a fraction below one can only be an opened unit that
+    was partly used: sealed pieces are counted whole, so the fraction is a
+    remainder, not a fraction of a sealed piece.
+    """
+    return quantity is not None and Decimal('0') < quantity < Decimal('1')
 
 
 #: The optional use-by date a person gives when opening a package. It sits in

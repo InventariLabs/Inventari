@@ -13,7 +13,6 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { extractApiError } from "@/lib/errors";
-import { useSettingsStore } from "@/store/settingsStore";
 import { downloadBlob } from "@/utils/helpers";
 import { SendToPrinterButton } from "@/modules/shared/components/SendToPrinterButton";
 import {
@@ -23,12 +22,84 @@ import {
   type BarcodeLabelTarget,
 } from "@/modules/shared/hooks/useBarcodeLabelPreview";
 
+interface LabelPreset {
+  word: string;
+  width: number;
+  height: number;
+  /** Let the server take the width from the labels, for 24 mm tape. */
+  autoWidth: boolean;
+}
+
 /** The pool's wide sizes: a label with bars carries a line of text and a 1D
- *  code. */
-const PRESETS = [
-  { word: "previewModal.preset.standard", width: 50, height: 24 },
-  { word: "previewModal.preset.large", width: 62, height: 29 },
-] as const;
+ *  code. The 18 mm high tape preset fits a 24 mm cassette and takes the
+ *  width its longest code needs. */
+const PRESETS: readonly LabelPreset[] = [
+  {
+    word: "previewModal.preset.standard",
+    width: 50,
+    height: 24,
+    autoWidth: false,
+  },
+  { word: "previewModal.preset.tape", width: 0, height: 18, autoWidth: true },
+  {
+    word: "previewModal.preset.large",
+    width: 62,
+    height: 29,
+    autoWidth: false,
+  },
+];
+
+function presetIsActive(
+  preset: LabelPreset,
+  options: BarcodeLabelOptions,
+): boolean {
+  if (preset.autoWidth)
+    return Boolean(options.autoWidth) && options.height === preset.height;
+  return (
+    !options.autoWidth &&
+    options.width === preset.width &&
+    options.height === preset.height
+  );
+}
+
+function presetOptions(
+  preset: LabelPreset,
+  options: BarcodeLabelOptions,
+): BarcodeLabelOptions {
+  return preset.autoWidth
+    ? { ...options, autoWidth: true, height: preset.height }
+    : {
+        ...options,
+        autoWidth: false,
+        width: preset.width,
+        height: preset.height,
+      };
+}
+
+function presetWidth(preset: LabelPreset, resolvedWidth: number): number {
+  return preset.autoWidth ? resolvedWidth : preset.width;
+}
+
+function resolvedWidthFor(
+  options: BarcodeLabelOptions,
+  previewWidth: number | null,
+): number {
+  return options.autoWidth ? (previewWidth ?? options.width) : options.width;
+}
+
+function optionsWithSize(
+  options: BarcodeLabelOptions,
+  key: "width" | "height",
+  value: number,
+  resolvedWidth: number,
+): BarcodeLabelOptions {
+  return {
+    ...options,
+    autoWidth: false,
+    ...(options.autoWidth && { width: resolvedWidth }),
+    [key]: value,
+  };
+}
 
 interface BarcodeLabelSheetProps {
   target: BarcodeLabelTarget;
@@ -43,6 +114,17 @@ function targetCount(target: BarcodeLabelTarget): number {
   if ("storageIds" in target) return target.storageIds.length;
   if ("lotIds" in target) return target.lotIds.length;
   return target.itemIds.length;
+}
+
+/** The products left out, by name; a mark when there are more than named. */
+function namesLeftOut(preview: {
+  withoutCode: number;
+  namesWithoutCode: string[];
+}): string {
+  const named = preview.namesWithoutCode.join(", ");
+  return preview.withoutCode > preview.namesWithoutCode.length
+    ? `${named}, …`
+    : named;
 }
 
 /** Copies of one label: a batch prints one per unit a run made. */
@@ -62,15 +144,16 @@ export function BarcodeLabelSheet({
   title: givenTitle,
 }: BarcodeLabelSheetProps) {
   const { t } = useTranslation(["labels", "common"]);
-  const defaultWidth = useSettingsStore((s) => s.defaultLabelWidth);
-  const defaultHeight = useSettingsStore((s) => s.defaultLabelHeight);
+  // Labels with bars need the wide standard label; the size remembered for a
+  // QR label does not apply to them.
   const [options, setOptions] = useState<BarcodeLabelOptions>({
-    width: defaultWidth,
-    height: defaultHeight,
+    width: PRESETS[0].width,
+    height: PRESETS[0].height,
     copies: initialCopies,
     details: true,
     qr: false,
     composition: false,
+    autoWidth: false,
   });
   const [downloading, setDownloading] = useState(false);
   const shelves = "storageIds" in target;
@@ -89,6 +172,7 @@ export function BarcodeLabelSheet({
     t("labels:previewModal.previewFailed"),
     fieldNames,
   );
+  const resolvedWidth = resolvedWidthFor(options, preview.width);
   const printable = (count - preview.withoutCode) * options.copies;
   // Spelled out, not built: the i18n gate reads the keys a file names.
   let title = t("labels:productLabel.title");
@@ -107,7 +191,10 @@ export function BarcodeLabelSheet({
   const download = async () => {
     setDownloading(true);
     try {
-      const { blob } = await fetchBarcodeLabels(target, options);
+      const { blob } = await fetchBarcodeLabels(target, {
+        ...options,
+        width: resolvedWidth,
+      });
       downloadBlob(blob, fileName);
     } catch (error) {
       toast.error(
@@ -119,44 +206,44 @@ export function BarcodeLabelSheet({
   };
 
   const setSize = (key: "width" | "height", raw: string) =>
-    setOptions((o) => ({ ...o, [key]: parseFloat(raw) || 0 }));
+    setOptions((o) =>
+      optionsWithSize(o, key, parseFloat(raw) || 0, resolvedWidth),
+    );
 
   return (
     <Sheet open onClose={onClose} maxWidth="3xl" aria-label={title}>
       <SheetHeader title={title} onClose={onClose} />
       <SheetBody className="p-5 space-y-5">
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
-            <Button
-              key={preset.word}
-              size="sm"
-              variant={
-                options.width === preset.width &&
-                options.height === preset.height
-                  ? "default"
-                  : "outline"
-              }
-              aria-pressed={
-                options.width === preset.width &&
-                options.height === preset.height
-              }
-              onClick={() =>
-                setOptions((o) => ({
-                  ...o,
-                  width: preset.width,
-                  height: preset.height,
-                }))
-              }
-            >
-              {`${t(`labels:${preset.word}`)} ${preset.width}×${preset.height}`}
-            </Button>
-          ))}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map((preset) => {
+              const shownWidth = presetWidth(preset, resolvedWidth);
+              return (
+                <Button
+                  key={preset.word}
+                  size="sm"
+                  variant={
+                    presetIsActive(preset, options) ? "default" : "outline"
+                  }
+                  aria-pressed={presetIsActive(preset, options)}
+                  onClick={() => setOptions((o) => presetOptions(preset, o))}
+                >
+                  {`${t(`labels:${preset.word}`)} ${shownWidth}×${preset.height}`}
+                </Button>
+              );
+            })}
+          </div>
+          {options.autoWidth && (
+            <p className="text-sm text-on-muted">
+              {t("labels:previewModal.tapeWidthNote")}
+            </p>
+          )}
         </div>
-        <div className="grid grid-cols-3 gap-3 items-end">
+        <div className="field-row grid grid-cols-3 gap-3">
           <Input
             label={`${t("labels:previewModal.width")} (mm)`}
             type="number"
-            value={options.width}
+            value={resolvedWidth}
             onChange={(e) => setSize("width", e.target.value)}
           />
           <Input
@@ -235,6 +322,7 @@ export function BarcodeLabelSheet({
                 })
               : t("labels:productLabel.withoutCode", {
                   count: preview.withoutCode,
+                  names: namesLeftOut(preview),
                 })}
           </p>
         )}
@@ -256,16 +344,19 @@ export function BarcodeLabelSheet({
         </div>
       </SheetBody>
       <SheetFooter>
-        <SheetActions>
-          <Button variant="ghost" onClick={onClose}>
+        {/* One per line on a phone: side by side their words break. Closing
+            is the header's button there. */}
+        <SheetActions className="grid grid-cols-1 sm:flex">
+          <Button variant="ghost" onClick={onClose} className="max-sm:hidden">
             {t("common:actions.close")}
           </Button>
           <SendToPrinterButton
             target={preview.error ? null : target}
             options={{
               copies: options.copies,
-              width: options.width,
+              width: resolvedWidth,
               height: options.height,
+              autoWidth: options.autoWidth,
               ...(shelves && { bars: true, qr: options.qr }),
               ...(products && { details: options.details }),
               ...((products || batches) && {

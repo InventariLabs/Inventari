@@ -174,25 +174,30 @@ describe("FleetValuationWidget", () => {
     });
   });
 
-  it("renders an exclusion note for foreign-currency assets", async () => {
+  it("names only the reasons that leave assets out of the sum", async () => {
     server.use(
       http.get("/api/v1/equipment/valuation", () =>
-        HttpResponse.json({ ...mockFleetValuation, excluded_count: 3 }),
+        HttpResponse.json({
+          ...mockFleetValuation,
+          excluded_count: 3,
+          excluded_unpriced_count: 2,
+          excluded_retired_count: 1,
+          excluded_currency_count: 0,
+        }),
       ),
     );
 
     render(<FleetValuationWidget />, { wrapper: createWrapper() });
 
-    await waitFor(() => {
-      expect(
-        // Plural forms replaced the "asset(s)" placeholder;
-        // the sentence itself was reworded when the exclusion started naming
-        // every cause — no price, a foreign currency, or retired.
-        screen.getByText(
-          /Not included in the totals: 3 assets without a purchase price, priced in another currency, or retired/,
-        ),
-      ).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(
+        "Left out of the sum: 2 assets without a purchase price",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Left out of the sum: 1 retired asset"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/another currency/)).not.toBeInTheDocument();
   });
 
   it("renders header labels", async () => {
@@ -274,6 +279,8 @@ describe("FleetValuationWidget", () => {
       http.get("/api/v1/equipment/valuation", () =>
         HttpResponse.json({
           ...mockFleetValuation,
+          total_book_value: 3000,
+          total_depreciation: 1200,
           asset_count: 7,
           depreciable_count: 5,
         }),
@@ -285,10 +292,27 @@ describe("FleetValuationWidget", () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          "2 assets without a purchase date or useful life are counted at purchase value only",
+          // 5,000 bought, 3,000 on the books and 1,200 written off: 800 is in
+          // neither, and the note says so.
+          /^2 assets without a purchase date or useful life are counted at purchase value only: \D*800\.00$/,
         ),
       ).toBeInTheDocument();
     });
+  });
+
+  it("names the row of assets without a category itself", async () => {
+    server.use(
+      http.get("/api/v1/equipment/valuation", () =>
+        HttpResponse.json({
+          ...mockFleetValuation,
+          by_category: [
+            { ...mockFleetValuation.by_category[0], category_name: null },
+          ],
+        }),
+      ),
+    );
+    render(<FleetValuationWidget />, { wrapper: createWrapper() });
+    expect(await screen.findByText("No category")).toBeInTheDocument();
   });
 
   it("shows a dash for a category nothing is configured in", async () => {
@@ -334,5 +358,25 @@ describe("FleetValuationWidget", () => {
     expect(screen.getAllByText("Not configured").length).toBeGreaterThanOrEqual(
       2,
     );
+  });
+
+  it("keeps two amounts readable on a phone by moving the count", async () => {
+    server.use(
+      http.get("/api/v1/equipment/valuation", () =>
+        HttpResponse.json(mockFleetValuation),
+      ),
+    );
+
+    render(<FleetValuationWidget />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("Valued")).toHaveClass(
+      "hidden",
+      "sm:table-cell",
+    );
+    expect(screen.getByText("Valued: 3")).toHaveClass("sm:hidden");
+    // A heading breaks between words only.
+    for (const heading of screen.getAllByRole("columnheader")) {
+      expect(heading).not.toHaveClass("hyphens-auto");
+    }
   });
 });

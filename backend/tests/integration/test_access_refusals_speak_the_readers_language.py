@@ -13,7 +13,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import status
 
-from app.core.exceptions import ConflictException
+from app.core.exceptions import CodedConflictError
 from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.i18n import service as i18n_service
 from app.models.organization import Organization
@@ -132,11 +132,11 @@ class TestSoleAdministrator:
             real_async_db_session, org, email='solo-pl@example.com', role='admin'
         )
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await change_member_role(real_async_db_session, admin, 'user', org.id)
 
-        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
-        assert refused.value.detail['message'] == (
+        assert refused.value.answer().detail['code'] == 'SOLE_ADMINISTRATOR'
+        assert refused.value.answer().detail['message'] == (
             'Nie można zmienić roli jedynego administratora. '
             'Najpierw awansuj innego członka.'
         )
@@ -155,11 +155,11 @@ class TestSoleAdministrator:
         org.created_by = admin.id
         await real_async_db_session.flush()
 
-        with pytest.raises(ConflictException) as refused:
+        with pytest.raises(CodedConflictError) as refused:
             await leave_organization(real_async_db_session, admin.id, org.id)
 
-        assert refused.value.detail['code'] == 'SOLE_ADMINISTRATOR'
-        assert refused.value.detail['message'] == (
+        assert refused.value.answer().detail['code'] == 'SOLE_ADMINISTRATOR'
+        assert refused.value.answer().detail['message'] == (
             'Nie możesz opuścić organizacji jako jedyny administrator. '
             'Najpierw wyznacz innego administratora.'
         )

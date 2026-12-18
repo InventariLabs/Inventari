@@ -64,7 +64,9 @@ export function MoveItemModal({
             onSuccess();
           },
           onError: (error: unknown) => {
-            toast.error(extractApiError(error, "Failed to move item"));
+            toast.error(
+              extractApiError(error, t("items:quickActions.moveFailed")),
+            );
           },
         },
       ),
@@ -78,7 +80,7 @@ export function MoveItemModal({
       aria-label={t("items:quickActions.move", { defaultValue: "Move item" })}
       backdropOpacity={60}
     >
-      <div className="bg-primary-50/50 p-6 border-b flex items-center justify-between">
+      <div className="bg-primary-50/50 p-5 border-b flex items-center justify-between">
         <h2 className="text-xl font-semibold text-on flex items-center gap-2">
           <Move size={24} className="text-primary-700" />
           {t("items:quickActions.move")}
@@ -93,7 +95,7 @@ export function MoveItemModal({
         </Button>
       </div>
 
-      <div className="p-6 space-y-4 flex-1 overflow-y-auto">
+      <div className="p-5 space-y-4 flex-1 overflow-y-auto">
         <p className="text-sm text-on-secondary">
           {t("items:quickActions.movePrompt", {
             name: item.name,
@@ -107,6 +109,7 @@ export function MoveItemModal({
             sheet never opens on a value the list cannot name. */}
         <LocationCombobox
           scope={{ purpose: "stock" }}
+          creatable
           value={selectedStorageId}
           onChange={setSelectedStorageId}
           placeholder={t("items:selectStorage", {

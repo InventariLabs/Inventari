@@ -30,10 +30,11 @@ class CostRollup:
     total: Decimal
     ingredient_count: int
     unrated_count: int
-    #: Which answer priced each ingredient — 'layers', 'supplier', 'typed' or
-    #: 'unknown'. A caller showing a fallback price needs to know whether the
-    #: estimate actually reached it.
-    sources: dict[UUID, str] = field(default_factory=dict)
+    #: What priced each leaf of the explosion: the rate per stock unit and
+    #: whether the layers, a supplier or a typed price gave it. A caller
+    #: showing a line's price shows the one the total was added up with. An
+    #: ingredient exploded through its own recipe is not a leaf and has none.
+    estimates: dict[UUID, UnitCostEstimate] = field(default_factory=dict)
 
 
 async def compute_cost_rollup(
@@ -94,10 +95,10 @@ def _rollup_from_flat(
 ) -> CostRollup:
     total = Decimal('0')
     unrated = 0
-    sources: dict[UUID, str] = {}
+    estimates: dict[UUID, UnitCostEstimate] = {}
     for child_id, child_qty, _unit in flat:
         estimate = rates.get(child_id, UnitCostEstimate())
-        sources[child_id] = estimate.source
+        estimates[child_id] = estimate
         if estimate.unit_cost is None:
             unrated += 1
         else:
@@ -106,7 +107,7 @@ def _rollup_from_flat(
         total=total,
         ingredient_count=len(flat),
         unrated_count=unrated,
-        sources=sources,
+        estimates=estimates,
     )
 
 
@@ -158,11 +159,12 @@ async def overheads_for_qty(
     Both scale with the batches the quantity amounts to, the way a run
     records them. Every figure that says what a quantity costs — the
     preview, the cost estimate, the price calculator — adds these two to
-    the ingredients, so they all agree with the recipe page.
+    the ingredients, so they all agree with the recipe page. Unrounded: a
+    caller that derives a unit cost divides the sum before rounding it, so
+    a part batch and its recipe show one figure.
     """
     if recipe.batch_yield_qty <= 0:
         return Decimal('0.00'), Decimal('0.00')
-    from app.core.money import quantise
 
     batches = qty / recipe.batch_yield_qty
     # A plain read of the rate: no settings row yet means no rate, and
@@ -173,6 +175,6 @@ async def overheads_for_qty(
         )
     )
     return (
-        quantise(fixed_cost_per_batch(recipe) * batches),
-        quantise(labour_cost_per_batch(recipe, hourly_rate) * batches),
+        fixed_cost_per_batch(recipe) * batches,
+        labour_cost_per_batch(recipe, hourly_rate) * batches,
     )

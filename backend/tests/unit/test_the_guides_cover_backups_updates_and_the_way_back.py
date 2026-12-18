@@ -141,21 +141,23 @@ class TestTheUpdatingSectionSaysWhoMigratesAndWhatTheStepAdds:
 
 
 class TestQuickDeployHasAnUpdatingSectionThatStartsWithABackup:
-    """A tag alone leaves the old images running; the backup comes first."""
+    """One command updates; the reader is told of the backup it takes."""
 
     @pytest.fixture(scope='class')
     def updating(self) -> str:
         return _section(_QUICK, 'Updating')
 
-    def test_the_backup_is_taken_before_the_full_procedure_is_named(
-        self, updating: str
-    ) -> None:
-        backup = updating.find('BACKUP_ONCE=true db-backup')
+    def test_the_backup_is_named_before_the_full_procedure(self, updating: str) -> None:
+        backup = updating.find('backups/before-update-')
         guide = updating.find('DEPLOYMENT.md#updating')
 
-        assert backup != -1, 'no backup to take before the update'
+        assert backup != -1, 'the backup the update sets aside is not named'
         assert guide != -1, 'the full procedure is not a link away'
         assert backup < guide, 'the guide is pointed at before the backup'
-        assert 'backups/before-update' in updating, (
-            'the backup is not set aside for the rollback'
+
+    def test_the_rollback_section_takes_that_backup(self) -> None:
+        rollback = _subsection(
+            _section(_DEPLOYMENT, 'Updating'), 'When an update fails'
         )
+
+        assert 'backups/before-update-' in rollback

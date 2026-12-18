@@ -227,6 +227,8 @@ def _listing_conditions(
     module_scope: str | None,
     include_archived: bool,
     type_ids: list[UUID] | None = None,
+    include_universal: bool = False,
+    module_owned_only: bool = False,
 ) -> list[ColumnElement[bool]]:
     conditions = [StorageLocation.organization_id == organization_id]
     # Archived rows stay hidden unless the ask names them: a listing that
@@ -238,11 +240,19 @@ def _listing_conditions(
     if type_ids is not None:
         conditions.append(StorageLocation.storage_type_id.in_(type_ids))
     if module_scope is not None:
-        conditions.append(_belongs_to_module(module_scope, organization_id))
+        scope_clause = _belongs_to_module(module_scope, organization_id)
+        if include_universal:
+            # Untagged places are shared by every module. A module's records
+            # may be moved onto one so a warehouse document can take them
+            # from it; the module's pickers need those places beside its own.
+            scope_clause = or_(scope_clause, StorageLocation.context_tag.is_(None))
+        conditions.append(scope_clause)
     elif context_tag == '__none__':
         conditions.append(StorageLocation.context_tag.is_(None))
     elif context_tag:
         conditions.append(StorageLocation.context_tag == context_tag)
+    elif module_owned_only:
+        conditions.append(StorageLocation.context_tag.in_(claimed_tags or set()))
     elif claimed_tags:
         conditions.append(
             or_(
@@ -363,6 +373,11 @@ def _children_index(parents: dict[UUID, UUID | None]) -> dict[UUID, list[UUID]]:
     return children_of
 
 
+#: The keys a location's tracked fields name the purchase price by: the
+#: storage screens store "Price", and the product's own key is taken too.
+_PRICE_KEYS = frozenset({'price', 'purchase_price'})
+
+
 class _PageCounts:
     """The record counts of one page of locations, each map keyed by location."""
 
@@ -446,7 +461,9 @@ async def list_storages_with_counts_async(
     *,
     context_tag: str | None = None,
     claimed_tags: set[str] | None = None,
+    module_owned_only: bool = False,
     module_scope: str | None = None,
+    include_universal: bool = False,
     include_archived: bool = False,
     query: str | None = None,
     ids: list[UUID] | None = None,
@@ -455,6 +472,7 @@ async def list_storages_with_counts_async(
     top_level: bool = False,
     type_ids: list[UUID] | None = None,
     with_fields: bool = False,
+    tracks_price: bool = False,
     with_counts: bool = True,
     exclude_ids: set[UUID] | None = None,
     offset: int = 0,
@@ -509,8 +527,10 @@ async def list_storages_with_counts_async(
                         context_tag=context_tag,
                         claimed_tags=claimed_tags,
                         module_scope=module_scope,
+                        include_universal=include_universal,
                         include_archived=include_archived,
                         type_ids=type_ids,
+                        module_owned_only=module_owned_only,
                     )
                 ).label('listed'),
             ).where(StorageLocation.organization_id == organization_id)
@@ -541,6 +561,21 @@ async def list_storages_with_counts_async(
     )
     if with_fields:
         selected = [row for row in selected if row.field_definitions]
+    if tracks_price:
+        # A location tracks Price when its own fields say so, and everything
+        # below it takes after it; ask of the whole tree and keep the page's
+        # rows that the answer names.
+        priced = set(
+            _descendants_of(
+                [
+                    row.id
+                    for row in tree_rows
+                    if not _PRICE_KEYS.isdisjoint(row.context_schema or [])
+                ],
+                _children_index(all_parents),
+            )
+        )
+        selected = [row for row in selected if row.id in priced]
     total = len(selected)
     page_rows = selected[offset : offset + limit if limit is not None else None]
     page_ids = [row.id for row in page_rows]
@@ -572,7 +607,10 @@ async def list_storages_with_counts_async(
     # locations it keeps still hold module records, and a row counting them
     # disagrees with the list it opens, asked with the same flag.
     narrowed_to_general = (
-        module_scope is None and not context_tag and bool(claimed_tags)
+        module_scope is None
+        and not context_tag
+        and not module_owned_only
+        and bool(claimed_tags)
     )
     counts = (
         await _page_counts_async(

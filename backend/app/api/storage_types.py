@@ -20,7 +20,6 @@ from app.core.deps import (
 from app.core.exceptions import (
     NotFoundException,
     map_service_errors,
-    refusal_exception,
 )
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
@@ -134,12 +133,9 @@ async def create_storage_type(
 ) -> Any:
     """Create a storage location type owned by the caller's organization."""
     require_org(current_user)
-    try:
-        return await core_api.location_types.create_async(
-            db, storage_type_in, current_user, get_current_lang()
-        )
-    except ValueError as exc:
-        raise refusal_exception(exc) from exc
+    return await core_api.location_types.create_async(
+        db, storage_type_in, current_user, get_current_lang()
+    )
 
 
 @router.get('/{location_type_id}', response_model=StorageTypeDTO)

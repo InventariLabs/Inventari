@@ -59,7 +59,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeAvailability:
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
         if not recipe:
@@ -81,7 +81,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeNutrition:
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
         if not recipe:
@@ -90,7 +90,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         result = await get_recipe_nutrition(
             db, recipe, org_id, effective_servings, lang=lang
         )
-        return result
+        return RecipeNutrition.model_validate(result)
 
     @router.post(
         '/{recipe_id}/ingredients/{ingredient_id}/link-template',
@@ -103,7 +103,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeSchema:
         """Link a recipe ingredient to a ProductTemplate.
 
         Availability, cost and picking only work for ingredients with a
@@ -134,7 +134,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         # keep: refresh below re-reads the recipe, so the ingredient change must be flushed first
         await db.flush()
         await db.refresh(recipe)
-        return recipe
+        return RecipeSchema.model_validate(recipe)
 
     @router.post(
         '/shopping-list/add-from-recipes',
@@ -284,7 +284,7 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> Any:
+    ) -> RecipeCost:
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
         if not recipe:
@@ -293,19 +293,21 @@ def register_extras_routes(router: APIRouter) -> None:  # noqa: C901 - route reg
         if not await core_api.settings.get_async(
             db, org_id, 'recipes', 'enable_cost_calculation', default=True
         ):
-            return {
-                'recipe_id': recipe.id,
-                'enabled': False,
-                'servings': effective_servings,
-                'estimated_cost': None,
-                'currency': None,
-                'cost_coverage': 0.0,
-                'mixed_currencies': False,
-                'missing_cost_ingredients': [],
-                'ingredients': [],
-            }
+            return RecipeCost.model_validate(
+                {
+                    'recipe_id': recipe.id,
+                    'enabled': False,
+                    'servings': effective_servings,
+                    'estimated_cost': None,
+                    'currency': None,
+                    'cost_coverage': 0.0,
+                    'mixed_currencies': False,
+                    'missing_cost_ingredients': [],
+                    'ingredients': [],
+                }
+            )
         result = await get_recipe_cost(db, recipe, org_id, effective_servings)
-        return result
+        return RecipeCost.model_validate(result)
 
     @router.get('/{recipe_id}/export')
     async def export_recipe_endpoint(

@@ -123,7 +123,7 @@ async def preview_suggestions(
     Declared above ``GET /{list_id}`` on purpose — below it, "suggestions"
     is parsed as a malformed UUID and answered 422.
     """
-    suggestions = await get_suggestions_for_organization(
+    suggestions, already_listed = await get_suggestions_for_organization(
         require_org(current_user),
         db,
         include_low_stock=include_low_stock,
@@ -131,6 +131,7 @@ async def preview_suggestions(
         include_expiring=include_expiring,
     )
     return ShoppingSuggestionPreview(
+        already_listed_count=already_listed,
         suggestions=[
             ShoppingSuggestionSchema(
                 item_id=s.item_id,
@@ -146,7 +147,7 @@ async def preview_suggestions(
                 notes=s.notes,
             )
             for s in suggestions
-        ]
+        ],
     )
 
 

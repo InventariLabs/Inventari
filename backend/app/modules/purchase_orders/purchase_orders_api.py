@@ -9,24 +9,150 @@ singleton pattern.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import (
+    IncomingSupplyDTO,
     OpenOrderLineDTO,
     PartnerPricelistDTO,
+    ProductTemplateDTO,
     PurchaseOrderCreateInput,
     PurchaseOrderDTO,
     ReorderRuleDTO,
     ReplenishmentAlertDTO,
     ReplenishmentProposalDTO,
+    UomDTO,
     WorkItemDTO,
     WorkItemQueryDTO,
 )
+from app.core.db_utils import ensure_org_visible_ids_async
+from app.core.exceptions import ServiceRejectionError
+from app.core.public_api import core_api
+from app.modules.purchase_orders import reorder_service
+from app.modules.purchase_orders._service_crud import create_purchase_order
+from app.modules.purchase_orders._service_po_completion import recalculate_po_quantities
+from app.modules.purchase_orders._service_workflow import po_net_total
+from app.modules.purchase_orders.models import PurchaseOrder, PurchaseOrderLine
+from app.modules.purchase_orders.pricelist_service import (
+    get_best_price_async,
+    list_for_partner_async,
+    list_for_template_async,
+)
+from app.modules.purchase_orders.reorder_service import create_async, list_for_org_async
+from app.modules.purchase_orders.replenishment_service import (
+    get_replenishment_alerts,
+    get_reserve_move_plan_async,
+    replenishment_work_items_async,
+)
+from app.modules.purchase_orders.schemas import (
+    PurchaseOrderCreate,
+    PurchaseOrderLineCreate,
+    PurchaseOrderTargetSummaryDTO,
+)
+from app.modules.warehouse.warehouse_api import warehouse_api
+
+
+@dataclass(frozen=True)
+class SupplierOffer:
+    """One supplier's price for a quantity, in the unit it is ordered in."""
+
+    partner_id: UUID
+    unit_price: Decimal
+    currency: str
+    uom_id: UUID | None
+    quantity: Decimal  # what to order, in the offer's unit
+    per_stock_unit: Decimal  # price per one stock unit, to compare offers
+    reached: bool = True  # the shortage reaches the offer's minimum quantity
+
+    @property
+    def total(self) -> Decimal:
+        return self.quantity * self.unit_price
+
+
+def best_offer(
+    missing: Decimal,
+    template: ProductTemplateDTO,
+    prices: list[PartnerPricelistDTO],
+    uoms: dict[UUID, UomDTO],
+    house_currency: str,
+) -> SupplierOffer | None:
+    """The cheapest supplier price, compared per stock unit, stated in its own unit.
+
+    Prices are only comparable within one currency, and no rate is held: an
+    offer in the organization's own currency comes first, and when nothing is
+    quoted in it one other currency is chosen whole (alphabetically), so a
+    4.00 in euros never beats 5.00 in zloty on the strength of the number.
+
+    A volume price the shortage does not reach is no price for it: it is
+    passed over for the cheapest offer the shortage does reach, and taken
+    only when the whole order it forces costs less than that one (or when
+    no offer is reached, then the cheapest order in total).
+
+    A supplier sells in its own unit (a 25 kg sack), and the quantity to order
+    is the missing quantity expressed in it, put up to a whole step of that
+    unit and to the supplier's minimum. An offer in a unit that has no bridge
+    to the product's stock unit cannot be compared or ordered and is passed
+    over.
+    """
+    stock_uom = uoms.get(template.uom_id) if template.uom_id else None
+    offers: list[SupplierOffer] = []
+    for entry in prices:
+        offer_uom = uoms.get(entry.uom_id) if entry.uom_id else None
+        if offer_uom is None or stock_uom is None or offer_uom.id == stock_uom.id:
+            # A price that names no unit of its own is a price per the stock
+            # unit, and the order line says which unit that is.
+            quantity, per_stock, unit_uom = (
+                missing,
+                entry.unit_price,
+                entry.uom_id or template.uom_id,
+            )
+        else:
+            converted, ok = core_api.uoms.convert_for_product(
+                missing, stock_uom, offer_uom, template, uoms
+            )
+            one, one_ok = core_api.uoms.convert_for_product(
+                Decimal('1'), offer_uom, stock_uom, template, uoms
+            )
+            if not ok or not one_ok or one <= 0:
+                continue
+            quantity, per_stock, unit_uom = (
+                converted,
+                entry.unit_price / one,
+                entry.uom_id,
+            )
+        quantity = core_api.uoms.round_up(quantity, offer_uom or stock_uom)
+        reached = entry.min_quantity is None or quantity >= entry.min_quantity
+        if entry.min_quantity is not None:
+            quantity = max(quantity, entry.min_quantity)
+        offers.append(
+            SupplierOffer(
+                entry.partner_id,
+                entry.unit_price,
+                entry.currency,
+                unit_uom,
+                quantity,
+                per_stock,
+                reached,
+            )
+        )
+    if not offers:
+        return None
+    # One currency whole: the house one if anyone quotes in it.
+    currency = min((o.currency for o in offers), key=lambda c: (c != house_currency, c))
+    pool = [o for o in offers if o.currency == currency]
+    within_reach = [o for o in pool if o.reached]
+    best = min(within_reach, key=lambda o: o.per_stock_unit) if within_reach else None
+    cheaper = [
+        o for o in pool if not o.reached and (best is None or o.total < best.total)
+    ]
+    return min(cheaper, key=lambda o: o.total) if cheaper else best
 
 
 class PurchaseOrdersAPI:
@@ -40,10 +166,6 @@ class PurchaseOrdersAPI:
         product_template_id: UUID | None = None,
         storage_location_id: UUID | None = None,
     ) -> list[ReorderRuleDTO]:
-        from app.modules.purchase_orders.reorder_service import (
-            list_for_org_async,
-        )
-
         rules = await list_for_org_async(
             db,
             organization_id,
@@ -65,8 +187,6 @@ class PurchaseOrdersAPI:
         preferred_partner_id: UUID | None = None,
         notes: str | None = None,
     ) -> ReorderRuleDTO:
-        from app.modules.purchase_orders.reorder_service import create_async
-
         rule = await create_async(
             db,
             organization_id=organization_id,
@@ -97,9 +217,6 @@ class PurchaseOrdersAPI:
             active_on: If set, only entries valid on that date.
             product_template_id: Optional template filter.
         """
-        from app.modules.purchase_orders.pricelist_service import (
-            list_for_partner_async,
-        )
 
         entries = await list_for_partner_async(
             db,
@@ -125,7 +242,6 @@ class PurchaseOrdersAPI:
         met, the organization's own currency before any other; ``None`` when
         the supplier quotes nothing the order can get.
         """
-        from app.modules.purchase_orders.pricelist_service import get_best_price_async
 
         entry = await get_best_price_async(
             db,
@@ -150,9 +266,6 @@ class PurchaseOrdersAPI:
         currency first, then each other currency whole, cheapest first
         within a currency — never one list sorted across currencies.
         """
-        from app.modules.purchase_orders.pricelist_service import (
-            list_for_template_async,
-        )
 
         entries = await list_for_template_async(
             db, organization_id, product_template_id, active_on=active_on
@@ -176,9 +289,6 @@ class PurchaseOrdersAPI:
         without requiring callers to import the internal
         ``replenishment_service``.
         """
-        from app.modules.purchase_orders.replenishment_service import (
-            get_replenishment_alerts,
-        )
 
         return await get_replenishment_alerts(db, organization_id)
 
@@ -195,10 +305,6 @@ class PurchaseOrdersAPI:
         with an empty plan — the caller decides what an expired proposal
         means to its screen.
         """
-        from app.modules.purchase_orders import reorder_service
-        from app.modules.purchase_orders.replenishment_service import (
-            get_reserve_move_plan_async,
-        )
 
         rule = await reorder_service.get_async(db, organization_id, rule_id)
         if rule is None:
@@ -218,13 +324,6 @@ class PurchaseOrdersAPI:
         template validation, audit log). Does NOT commit — the caller owns the
         transaction. Raises ``ValueError`` on invalid partner/template refs.
         """
-        from app.modules.purchase_orders._service_crud import (
-            create_purchase_order,
-        )
-        from app.modules.purchase_orders.schemas import (
-            PurchaseOrderCreate,
-            PurchaseOrderLineCreate,
-        )
 
         internal = PurchaseOrderCreate(
             partner_id=data.partner_id,
@@ -247,6 +346,54 @@ class PurchaseOrdersAPI:
         po = await create_purchase_order(db, organization_id, internal, user_id)
         return PurchaseOrderDTO.model_validate(po)
 
+    async def open_supply_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        template_ids: list[UUID],
+    ) -> list[IncomingSupplyDTO]:
+        """The lines of confirmed orders still waiting for these products.
+
+        By product and expected day, undated orders last; quantities in the
+        product's stock unit. A line whose unit cannot be converted to it is
+        left out: what it would bring is not known.
+        """
+        if not template_ids:
+            return []
+        return await _supply(
+            db,
+            organization_id,
+            PurchaseOrder.status == 'CONFIRMED',
+            PurchaseOrderLine.product_template_id.in_(template_ids),
+            PurchaseOrderLine.quantity_received < PurchaseOrderLine.quantity_ordered,
+        )
+
+    async def line_supply_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        *,
+        order_ids: list[UUID] | None = None,
+        line_ids: list[UUID] | None = None,
+    ) -> list[IncomingSupplyDTO]:
+        """What became of these order lines, in any state.
+
+        For a module that counts on a delivery and heard its order was
+        confirmed, cancelled, completed or received short
+        (``purchase_order.confirmed``, ``.cancelled``, ``.completed``,
+        ``.received_short``). An order not confirmed yet is ``open`` here, as a
+        delivery a module raised itself is still to come. Lines of other
+        organizations are absent. A draft that is edited gets new line ids.
+        """
+        conditions = []
+        if order_ids is not None:
+            conditions.append(PurchaseOrder.id.in_(order_ids))
+        if line_ids is not None:
+            conditions.append(PurchaseOrderLine.id.in_(line_ids))
+        if not conditions:
+            return []
+        return await _supply(db, organization_id, *conditions)
+
     async def list_work_items_async(
         self,
         db: AsyncSession,
@@ -263,13 +410,6 @@ class PurchaseOrdersAPI:
         Oldest first. ``count`` is the number of lines still outstanding, or
         the quantity a reserve move would carry.
         """
-        from sqlalchemy import func, or_, select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
-        from app.modules.warehouse.warehouse_api import warehouse_api
 
         being_received = select(PurchaseOrderLine.purchase_order_id).where(
             PurchaseOrderLine.id.in_(
@@ -320,9 +460,6 @@ class PurchaseOrdersAPI:
                 .limit(query.limit)
             )
         ).all()
-        from app.modules.purchase_orders.replenishment_service import (
-            replenishment_work_items_async,
-        )
 
         # Reserve moves are tasks too: an alert whose reserve shelf can cover
         # part of the shortage proposes the carry before anything is bought.
@@ -366,13 +503,6 @@ class PurchaseOrdersAPI:
                One IN-query; ``lines`` and ``partner`` are eager (``lazy='selectin'``)
                so the totals and the supplier name cost no extra round trips.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders._service_workflow import po_net_total
-        from app.modules.purchase_orders.models import PurchaseOrder
-        from app.modules.purchase_orders.schemas import (
-            PurchaseOrderTargetSummaryDTO,
-        )
 
         if not target_ids:
             return {}
@@ -395,6 +525,15 @@ class PurchaseOrdersAPI:
                 total_value=po_net_total(po),
                 currency=po.currency,
                 lines_count=len(po.lines),
+                # A line made from a product alone stores no name of its own.
+                line_names=[
+                    name
+                    for line in po.lines[:3]
+                    if (
+                        name := line.name
+                        or (line.product_template and line.product_template.name)
+                    )
+                ],
             )
         return summaries
 
@@ -412,12 +551,6 @@ class PurchaseOrdersAPI:
         The caller decides what to do when the answer is not one currency.
         Ids that are unknown, or belong to somebody else, are absent.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -436,6 +569,34 @@ class PurchaseOrdersAPI:
         for line_id, currency in rows.all():
             currencies[line_id] = currency
         return currencies
+
+    async def ensure_lines_visible_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> None:
+        """Refuse order-line ids that name no line of this organization's orders.
+
+        An order line carries no organization of its own; its order does.
+        ``source_po_line_id`` reaches a document line from the request body,
+        so the write door must ask before storing it: another organization's
+        line is refused as ``po_line_not_found``, exactly as an id no order
+        line has. The refusal names the id the caller sent and says nothing
+        about whether it exists elsewhere.
+        """
+
+        await ensure_org_visible_ids_async(
+            db,
+            org_id,
+            po_line_ids,
+            id_column=PurchaseOrderLine.id,
+            owner_column=PurchaseOrder.organization_id,
+            joins=(PurchaseOrder,),
+            not_found=lambda line_id: ServiceRejectionError(
+                'po_line_not_found', po_line_id=line_id
+            ),
+        )
 
     async def get_ordered_quantities_async(
         self,
@@ -459,13 +620,6 @@ class PurchaseOrdersAPI:
         before the other had written against it. Held in order-line order,
         so two callers naming the same lines cannot deadlock on them.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -494,6 +648,72 @@ class PurchaseOrdersAPI:
             )
         return ordered
 
+    async def get_ordered_quantities_in_line_uom_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """``{po_line_id: quantity ordered}`` as the order line states it.
+
+        What a receipt prints as *ordered* beside what this delivery brought.
+        The quantity stays in the order line's own unit — a receipt line copies
+        that unit when it names the line, so the two print under one symbol
+        without a conversion. Read-only and unlocked: a printout must not hold
+        an order line against a confirmation, and it spends nothing against a
+        ceiling (that is :meth:`get_ordered_quantities_async`, which converts
+        to the stock unit and locks). Ids that are unknown, or belong to
+        somebody else, are absent.
+        """
+
+        if not po_line_ids:
+            return {}
+        rows = await db.execute(
+            select(PurchaseOrderLine.id, PurchaseOrderLine.quantity_ordered)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrderLine.id.in_(po_line_ids),
+                PurchaseOrder.organization_id == org_id,
+            )
+        )
+        return {
+            line_id: Decimal(str(quantity or 0)) for line_id, quantity in rows.all()
+        }
+
+    async def get_order_line_units_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, UUID | None]:
+        """``{po_line_id: uom_id}`` — the unit each order line is stated in.
+
+        A line that names no unit is kept in the product's stock unit, so its
+        value is ``None`` and a caller converts to the stock unit instead. A
+        reader adding receipt quantities to ``quantity_ordered`` or
+        ``quantity_received`` needs this: those columns are numbers in the
+        order line's own unit, while a receipt line may name another.
+        """
+
+        if not po_line_ids:
+            return {}
+        rows = await db.execute(
+            select(PurchaseOrderLine.id, PurchaseOrderLine.uom_id)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrderLine.id.in_(po_line_ids),
+                PurchaseOrder.organization_id == org_id,
+            )
+        )
+        units: dict[UUID, UUID | None] = {}
+        for line_id, uom_id in rows.all():
+            units[line_id] = uom_id
+        return units
+
     async def outstanding_ordered_quantities_async(
         self,
         db: AsyncSession,
@@ -510,13 +730,6 @@ class PurchaseOrdersAPI:
         Lines written in another unit are converted to the product's stock
         unit, the unit a formula's shortage is stated in.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not product_template_ids:
             return {}
@@ -565,13 +778,6 @@ class PurchaseOrdersAPI:
         unit. Lines with nothing outstanding are left out; an order with no
         date comes last.
         """
-        from sqlalchemy import select
-
-        from app.core.public_api import core_api
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not product_template_ids:
             return []
@@ -640,12 +846,6 @@ class PurchaseOrdersAPI:
         and the line's position on it, as the order's own screen lists it.
         Ids that are unknown, or belong to somebody else, are absent.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return {}
@@ -677,12 +877,6 @@ class PurchaseOrdersAPI:
         can lead back to each one. Each order is named once; ids that are
         unknown, or belong to somebody else, name nothing.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not po_line_ids:
             return []
@@ -716,12 +910,6 @@ class PurchaseOrdersAPI:
         A line that already names a product keeps it, and only the lines of
         this organization's orders are touched. Does NOT commit.
         """
-        from sqlalchemy import select
-
-        from app.modules.purchase_orders.models import (
-            PurchaseOrder,
-            PurchaseOrderLine,
-        )
 
         if not products:
             return
@@ -758,12 +946,92 @@ class PurchaseOrdersAPI:
         from a field the client fills in: only the lines of this
         organization's orders are counted.
         """
-        from app.modules.purchase_orders._service_po_completion import (
-            recalculate_po_quantities,
-        )
 
         own = list(await self.get_currencies_for_lines_async(db, org_id, po_line_ids))
         await recalculate_po_quantities(db, org_id, own)
+
+
+async def _supply(
+    db: AsyncSession, organization_id: UUID, *conditions: ColumnElement[bool]
+) -> list[IncomingSupplyDTO]:
+    rows = (
+        await db.execute(
+            select(PurchaseOrderLine, PurchaseOrder)
+            .join(
+                PurchaseOrder, PurchaseOrder.id == PurchaseOrderLine.purchase_order_id
+            )
+            .where(
+                PurchaseOrder.organization_id == organization_id,
+                PurchaseOrderLine.product_template_id.is_not(None),
+                *conditions,
+            )
+            .order_by(
+                PurchaseOrderLine.product_template_id,
+                PurchaseOrder.scheduled_date.asc().nulls_last(),
+                PurchaseOrder.number,
+                PurchaseOrderLine.line_number,
+            )
+        )
+    ).all()
+    if not rows:
+        return []
+    products = await core_api.product_templates.get_many_async(
+        db, organization_id, list({line.product_template_id for line, _ in rows})
+    )
+    uoms = {
+        uom.id: uom
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    received = [line.id for line, _ in rows if line.quantity_received > 0]
+    places: dict[UUID, UUID] = {}
+    # Newest first, so the first receipt that names a line is its latest.
+    for document in await warehouse_api.list_by_source_po_line_ids_async(
+        db, organization_id, received
+    ):
+        if document.status != 'COMPLETED' or document.target_location_id is None:
+            continue
+        for document_line in document.lines:
+            if document_line.source_po_line_id is not None:
+                places.setdefault(
+                    document_line.source_po_line_id, document.target_location_id
+                )
+    supply = []
+    for line, order in rows:
+        product = products.get(line.product_template_id)
+        stock_uom = uoms.get(product.uom_id) if product and product.uom_id else None
+        line_uom = uoms.get(line.uom_id) if line.uom_id else None
+        ordered = line.quantity_ordered
+        arrived = line.quantity_received
+        if line_uom is not None and stock_uom is not None and line_uom != stock_uom:
+            ordered, known = core_api.uoms.convert_for_product(
+                ordered, line_uom, stock_uom, product, uoms
+            )
+            if not known:
+                continue
+            arrived, _ = core_api.uoms.convert_for_product(
+                arrived, line_uom, stock_uom, product, uoms
+            )
+        state: Literal['open', 'done', 'cancelled'] = 'cancelled'
+        if order.status == 'CONFIRMED':
+            state = 'open' if arrived < ordered else 'done'
+        elif order.status in {'DRAFT', 'PENDING_APPROVAL'}:
+            state = 'open'
+        elif order.status == 'COMPLETED':
+            state = 'done'
+        supply.append(
+            IncomingSupplyDTO(
+                source_id=line.id,
+                group_id=order.id,
+                number=order.number,
+                product_template_id=line.product_template_id,
+                day=order.scheduled_date,
+                state=state,
+                planned=ordered,
+                arrived=arrived,
+                location_id=places.get(line.id),
+            )
+        )
+    return supply
 
 
 purchase_orders_api = PurchaseOrdersAPI()

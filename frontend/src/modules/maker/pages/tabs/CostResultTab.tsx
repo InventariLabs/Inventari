@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Check, Pencil, TrendingDown, TrendingUp, X } from "lucide-react";
 import { toast } from "sonner";
@@ -8,18 +9,28 @@ import { Button } from "@/components/ui/Button";
 import { QueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { useBomCostEstimate } from "@/modules/maker/hooks/useBom";
-import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
-import { useResultTerms } from "@/modules/maker/hooks/useResultTerms";
-import { useCanWrite } from "@/hooks/useCanWrite";
+import {
+  useMakerSettings,
+  useUpdateMakerRecipe,
+} from "@/modules/maker/hooks/useRecipes";
+import { resultTerms } from "@/modules/maker/hooks/useResultTerms";
+import { useCanManage } from "@/hooks/useCanWrite";
 import { BreakdownPieChart } from "@/modules/maker/components/BreakdownPieChart";
 import { CostLinesEditor } from "@/modules/maker/components/CostLinesEditor";
 import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
-import type { MakerRecipe } from "@/modules/maker/types/maker";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
+import { readableQty } from "@/modules/maker/lib/readableQty";
+import type {
+  CostBreakdownResponse,
+  MakerRecipe,
+} from "@/modules/maker/types/maker";
 
 interface CostResultTabProps {
+  /** Opens where an ingredient's price is set: the composition tab. */
+  onAddPrices?: () => void;
   recipe: MakerRecipe;
 }
 
@@ -33,12 +44,63 @@ function labourMinutesOf(recipe: MakerRecipe) {
   );
 }
 
-export function CostResultTab({ recipe }: CostResultTabProps) {
-  // The reference price is a field on the recipe, so saving it is
-  // `maker:write` — not the `maker:manage` the page above asks about, which
-  // guards the formula itself. Two rights, two questions, and the page's
-  // answer was never passed down here.
-  const canWrite = useCanWrite("maker");
+/**
+ * The batch's cost per unit. The server divides the unrounded total; dividing
+ * its grosze-rounded total here again is how this tab and the recipe card came
+ * to disagree. The divisor is the yield a run plans at, not the four-place
+ * figure the recipe stores: a new-batch sheet plans the same quantity, and the
+ * two screens quote one cost.
+ *
+ * Null while nothing is priced.
+ */
+function unitCostOf(
+  breakdown: CostBreakdownResponse | undefined,
+  priced: number,
+  batchYieldQty: string,
+  plannedYield: string,
+): number | null {
+  if (!breakdown || priced <= 0) return null;
+  const planned = Number(plannedYield);
+  if (!Number.isFinite(planned) || planned <= 0) return null;
+  const full = Number(batchYieldQty);
+  if (breakdown.unit_cost != null && Number.isFinite(full) && full > 0) {
+    // The server's rate is per the full batch's yield; move it to the yield
+    // the run will plan.
+    return (Number(breakdown.unit_cost) * full) / planned;
+  }
+  return Number(breakdown.total_cost) / planned;
+}
+
+/**
+ * What the recipe's typed price is called. The organization's reference
+ * direction decides what it is — what one unit sells for (margin) or what it
+ * costs in a shop (savings) — and the card asks for that by name.
+ */
+function priceWords(t: TFunction<"maker">, direction: string | undefined) {
+  return direction === "SAVINGS"
+    ? {
+        label: t("detail.cost.shopPrice"),
+        edit: t("detail.cost.editShopPrice"),
+        saved: t("detail.cost.shopPriceSaved"),
+        failed: t("detail.cost.shopPriceSaveFailed"),
+        hint: (unit: string) => t("detail.cost.shopPriceHint", { unit }),
+      }
+    : {
+        label: t("detail.cost.referencePrice"),
+        edit: t("detail.cost.editReferencePrice"),
+        saved: t("detail.cost.referencePriceSaved"),
+        failed: t("detail.cost.referencePriceSaveFailed"),
+        hint: (unit: string) => t("detail.cost.salePriceHint", { unit }),
+      };
+}
+
+export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
+  // The reference price saves through the recipe PATCH, which asks
+  // `maker:manage` like the rest of the formula; offering the pencil under
+  // `maker:write` let a member do the work and meet the refusal on save.
+  // The composition offers its price editor under the same right, so the
+  // way there is only shown to an account that will find it.
+  const canManage = useCanManage("maker");
   const currency = useOrganizationCurrency();
   const { t, i18n } = useTranslation("maker");
   // The estimate is asked for THIS formula at a full batch, so the tab
@@ -55,7 +117,9 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
     recipeId: recipe.id,
     qty: recipe.batch_yield_qty,
   });
-  const resultTerm = useResultTerms();
+  const direction = useMakerSettings().data?.reference_direction;
+  const resultTerm = resultTerms(t, direction);
+  const priceWord = priceWords(t, direction);
   const updateRecipe = useUpdateMakerRecipe();
 
   const [refPriceDraft, setRefPriceDraft] = useState<string | null>(null);
@@ -67,11 +131,20 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
   const priced = (breakdown?.entries.length ?? 0) - unpriced;
   const labourMinutes = labourMinutesOf(recipe);
   // breakdown is a full batch of this formula, its total already carrying
-  // the fixed lines and the labour: one division, batch → unit.
-  const unitCost =
-    breakdown && priced > 0
-      ? Number(breakdown.total_cost) / Number(recipe.batch_yield_qty)
-      : null;
+  // the fixed lines and the labour: one division, batch → unit. The server
+  // divides the unrounded total; dividing its grosze-rounded total here
+  // again is how this tab and the recipe card came to disagree. The divisor
+  // is what a run plans at, the same figure the new-batch sheet plans.
+  const plannedYield = plannedYieldQty(recipe.batch_yield_qty);
+  const yieldUnit =
+    unitLabel(t, recipe.batch_yield_uom_symbol) ||
+    t("create.needs.unitFallback");
+  const unitCost = unitCostOf(
+    breakdown,
+    priced,
+    recipe.batch_yield_qty,
+    plannedYield,
+  );
   const referencePrice = recipe.reference_price
     ? Number(recipe.reference_price)
     : null;
@@ -94,16 +167,9 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
         data: { reference_price: value },
       });
       setRefPriceDraft(null);
-      toast.success(t("detail.cost.referencePriceSaved"));
+      toast.success(priceWord.saved);
     } catch (err) {
-      toast.error(
-        extractApiError(
-          err,
-          t("detail.cost.referencePriceSaveFailed", {
-            defaultValue: "Failed to save reference price",
-          }),
-        ),
-      );
+      toast.error(extractApiError(err, priceWord.failed));
     }
   }
 
@@ -128,17 +194,19 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
               value={unitCost}
               priced={priced}
               unpriced={unpriced}
+              perUnit
               announce={false}
               describedBy="maker-cost-gap-note"
             />
           </p>
-          {/* The figure above is total ÷ batch yield, so it is per unit. The
-              caption is passed the {{qty}} that the translations use. */}
+          {/* The figure above is total ÷ the yield a run plans, so it is per
+              unit. The caption names that unit and the {{qty}} it is per. */}
           <p className="text-xs text-on-muted mt-0.5">
             {t("detail.cost.perYieldUnit", {
+              unit: yieldUnit,
               qty: formatQuantityLocalized(
                 t,
-                recipe.batch_yield_qty,
+                plannedYield,
                 recipe.batch_yield_uom_symbol,
               ),
             })}
@@ -147,21 +215,35 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
             priced={priced}
             unpriced={unpriced}
             id="maker-cost-gap-note"
+            perUnit
           />
+          {breakdown && unpriced > 0 && (
+            <MissingPrices
+              names={breakdown.entries
+                .filter((entry) =>
+                  breakdown.missing_cost_lines.includes(
+                    entry.child_template_id,
+                  ),
+                )
+                .map((entry) => entry.child_template_name ?? "")
+                .filter(Boolean)}
+              onAddPrices={canManage ? onAddPrices : undefined}
+            />
+          )}
         </Card>
 
         <Card className="p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-on-muted uppercase tracking-widest font-medium">
-              {t("detail.cost.referencePrice")}
+              {priceWord.label}
             </p>
             {refPriceDraft === null ? (
-              canWrite && (
+              canManage && (
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setRefPriceDraft(recipe.reference_price ?? "")}
-                  aria-label={t("detail.cost.editReferencePrice")}
+                  aria-label={priceWord.edit}
                   data-testid="maker-ref-price-edit"
                 >
                   <Pencil size={14} />
@@ -172,16 +254,16 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
                 <Input
                   wrapperClassName="w-24"
                   type="number"
-                  step="0.01"
+                  step="any"
                   min="0"
                   value={refPriceDraft}
                   onChange={(e) => setRefPriceDraft(e.target.value)}
-                  className="h-8 text-sm"
-                  aria-label={t("detail.cost.referencePrice")}
+                  aria-label={priceWord.label}
+                  aria-describedby="maker-ref-price-hint"
                   data-testid="maker-ref-price-input"
                 />
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={saveRefPrice}
                   disabled={updateRecipe.isPending}
@@ -190,7 +272,7 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
                   <Check size={16} className="text-accent-600" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => setRefPriceDraft(null)}
                   aria-label={t("common:actions.cancel")}
@@ -202,8 +284,14 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
           </div>
           <p className="text-xl font-semibold text-on mt-1">
             {refPriceDraft === null
-              ? formatMoney(recipe.reference_price, currency, i18n.language)
+              ? // A sale price is a rate for what one unit of output sells
+                // for, so a product kept in grams keeps the places below a
+                // grosz: 0.001 a gram is a price, not 0.00.
+                formatUnitPrice(recipe.reference_price, currency, i18n.language)
               : "—"}
+          </p>
+          <p id="maker-ref-price-hint" className="text-xs text-on-muted mt-0.5">
+            {priceWord.hint(yieldUnit)}
           </p>
           {result !== null && (
             <p
@@ -216,7 +304,10 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
               ) : (
                 <TrendingDown size={12} />
               )}
-              {resultTerm.label}: {formatMoney(result, currency, i18n.language)}
+              {/* The result is a margin or saving per unit, a rate like the
+                  cost it subtracts: 0.0093 a gram is not 0.01. */}
+              {resultTerm.label}:{" "}
+              {formatUnitPrice(result, currency, i18n.language)}
             </p>
           )}
           {result !== null && (
@@ -258,23 +349,34 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
                 {t("detail.cost.emptyLines")}
               </p>
             ) : (
-              breakdown.entries.map((entry) => (
-                <div
-                  key={entry.child_template_id}
-                  className="flex items-center justify-between gap-2 text-sm px-1 py-1"
-                >
-                  <span className="truncate text-on">
-                    {entry.child_template_name ??
-                      entry.child_template_id.slice(0, 8)}
-                  </span>
-                  <span className="text-on-muted shrink-0">
-                    {formatQuantityLocalized(t, entry.consumed_qty, entry.unit)}
-                  </span>
-                  <span className="font-medium text-on shrink-0">
-                    {formatMoney(entry.cost, currency, i18n.language)}
-                  </span>
-                </div>
-              ))
+              // One grid for every row, so the quantities end on one line
+              // down the list and so do the costs.
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 gap-y-2">
+                {breakdown.entries.map((entry, index) => (
+                  <div
+                    key={`${entry.child_template_id}:${index}`}
+                    className="col-span-3 grid grid-cols-subgrid items-center text-sm px-1 py-1"
+                  >
+                    <span className="min-w-0 text-on">
+                      <span className="block truncate">
+                        {entry.child_template_name ??
+                          entry.child_template_id.slice(0, 8)}
+                      </span>
+                      {entry.cost_source === "last_purchase" && (
+                        <span className="block text-xs text-on-muted">
+                          {t("costSource.last_purchase")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-right tabular-nums text-on-muted">
+                      {amountOf(t, entry.consumed_qty, entry.unit)}
+                    </span>
+                    <span className="text-right tabular-nums font-medium text-on">
+                      {formatMoney(entry.cost, currency, i18n.language)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             )}
             <div className="border-t border-border pt-2 flex items-center justify-between text-sm px-1">
               <span className="font-semibold text-on">
@@ -298,4 +400,45 @@ export function CostResultTab({ recipe }: CostResultTabProps) {
       ) : null}
     </div>
   );
+}
+
+/** The ingredients the cost leaves out, by name, and where to price them. */
+function MissingPrices({
+  names,
+  onAddPrices,
+}: {
+  names: string[];
+  onAddPrices?: () => void;
+}) {
+  const { t } = useTranslation("maker");
+  return (
+    <div className="mt-1 space-y-1" data-testid="maker-cost-missing-prices">
+      {names.length > 0 && (
+        <p className="text-xs text-on-secondary">
+          {t("cost.missingPrices", { names: names.join(", ") })}
+        </p>
+      )}
+      {onAddPrices && (
+        <Button
+          variant="link"
+          size="sm"
+          className="px-0"
+          onClick={onAddPrices}
+          data-testid="maker-cost-add-prices"
+        >
+          {t("cost.addPrices")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** A line's amount as a cook writes it: 18 g, not 0.018 kg. */
+function amountOf(
+  t: TFunction,
+  qty: string | number | null | undefined,
+  unit: string | null | undefined,
+): string {
+  const shown = readableQty(qty, unit);
+  return formatQuantityLocalized(t, shown.qty, shown.symbol);
 }

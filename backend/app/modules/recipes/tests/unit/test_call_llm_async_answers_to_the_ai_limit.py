@@ -16,9 +16,8 @@ from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 
-from app.core.exceptions import TooManyRequestsException
+from app.core.exceptions import LimitReachedError
 from app.core.public_api.ai_usage import CoreAIUsageAPI
 from app.i18n.service import get_error_message
 from app.modules.recipes._llm_client import call_llm_async
@@ -51,29 +50,31 @@ class TestCallLlmAsyncAnswersToTheAiLimit:
                 new=AsyncMock(side_effect=_exceeded()),
             ),
         ):
-            with pytest.raises(HTTPException) as exc_info:
+            with pytest.raises(LimitReachedError) as exc_info:
                 await call_llm_async(AsyncMock(), uuid4(), 'parse this')
 
-        assert exc_info.value.status_code == 429
-        detail: Any = exc_info.value.detail
+        answer = exc_info.value.refusal.answer()
+        assert answer.status_code == 429
+        detail: Any = answer.detail
         assert detail['code'] == 'AI_USAGE_LIMIT_EXCEEDED'
         assert detail['limit_key'] == 'ai_requests_monthly'
         assert detail['used'] == 3
         assert detail['limit'] == 2
         client.complete.assert_not_awaited()
 
-    async def test_the_refusal_is_an_app_exception_with_the_whole_body(self) -> None:
+    async def test_the_refusal_answers_with_the_whole_body(self) -> None:
         with patch(
             'app.core.public_api.ai_usage.CoreAIUsageAPI.check_limit_async',
             new=AsyncMock(side_effect=_exceeded()),
         ):
-            with pytest.raises(TooManyRequestsException) as exc_info:
+            with pytest.raises(LimitReachedError) as exc_info:
                 await CoreAIUsageAPI().enforce_limit_async(
                     AsyncMock(), uuid4(), 'recipe_import'
                 )
 
-        assert exc_info.value.status_code == 429
-        assert exc_info.value.detail == {
+        answer = exc_info.value.refusal.answer()
+        assert answer.status_code == 429
+        assert answer.detail == {
             'code': 'AI_USAGE_LIMIT_EXCEEDED',
             'lang': 'en',
             'message': get_error_message(

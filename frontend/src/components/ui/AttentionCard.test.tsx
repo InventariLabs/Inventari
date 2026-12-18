@@ -133,16 +133,18 @@ describe("AttentionCard with something to report", () => {
     );
   });
 
-  it("keeps a card without actions on one row, the link beside the heading", () => {
-    // The wrap exists for the actions. Without them it moved the link under
-    // the heading at 320px, a change nobody asked of the equipment overview.
+  it("drops the link under a heading it would otherwise squeeze", () => {
+    // A long link ("All assets (77)") beside it left the heading and totals a
+    // narrow column at 390px. No floor here: a short link stays beside them,
+    // and one that does not fit at their own width goes under.
     renderCard();
     const heading = screen.getByRole("heading", {
       name: "4 items need attention",
     });
     const group = heading.parentElement?.parentElement;
-    expect(group?.className).not.toContain("basis-48");
-    expect(group?.parentElement?.className).not.toContain("flex-wrap");
+    expect(group?.parentElement?.className).toContain("flex-wrap");
+    expect(group?.className.split(" ")).toContain("grow");
+    expect(group?.className).not.toMatch(/\bbasis-|\bflex-1\b/);
     expect(screen.getByRole("link", { name: "All" }).parentElement).toBe(
       group?.parentElement,
     );
@@ -179,6 +181,16 @@ describe("AttentionCard with something to report", () => {
   it("offers nothing to show when every row is already there", () => {
     renderCard({ showAllLabel: "Show all 4" });
     expect(screen.queryByRole("button", { name: "Show all 4" })).toBeNull();
+  });
+
+  it("says when it holds fewer rows than the heading counts", () => {
+    renderCard({ totalCount: 6 });
+    expect(screen.getByText("4 of 6 records on this card")).toBeInTheDocument();
+  });
+
+  it("says nothing when every counted record has a row", () => {
+    renderCard({ totalCount: 4 });
+    expect(screen.queryByText(/on this card/)).toBeNull();
   });
 
   it("opens a record from the name's link, and from nowhere else on the row", async () => {

@@ -1,21 +1,22 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import { initI18n } from "./i18n/config";
+import { catalogArrived, initI18n } from "./i18n/config";
+import { showCatalogUnavailable } from "./i18n/catalogUnavailable";
 import { dismissToastsOnLanguageChange } from "./i18n/dismissStaleToasts";
 import Root from "./Root";
 import { initWebVitals } from "./utils/webVitals";
 import { watchSystemTheme } from "./store/themeStore";
 import { installToastDefaults } from "./lib/toastDefaults";
+import { unregisterLeftoverServiceWorkers } from "./lib/serviceWorkerCleanup";
 import { installStaleChunkRecovery } from "./lib/staleChunk";
 
-// Clean up old Service Workers (since PWA is currently disabled)
+// Installability comes from the manifest alone, so this build registers no
+// service worker and keeps no cache. Any registration at this origin is a
+// leftover from an earlier build; removing it drops that build's precache
+// and navigation fallback, and the next open fetches the current document.
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then((registrations) => {
-    for (const registration of registrations) {
-      registration.unregister();
-    }
-  });
+  unregisterLeftoverServiceWorkers(navigator.serviceWorker);
 }
 
 initWebVitals();
@@ -37,13 +38,21 @@ watchSystemTheme();
 // of five — so the first render waits for them: rendering before they land is
 // a screen of raw keys. A `.then` rather than a top-level await, which the
 // browsers this builds for do not all have.
-void initI18n().then(() => {
+void initI18n().then((i18n) => {
+  const root = document.getElementById("root")!;
+  // No catalog at all: the application would speak in keys. The boot screen
+  // says what happened instead and offers the reload that fetches them again.
+  if (!catalogArrived()) {
+    showCatalogUnavailable(root, i18n.language);
+    return;
+  }
+
   dismissToastsOnLanguageChange();
 
   // The page's one root. This module declares no component — the tree is
   // `Root` — so the dev server never runs it again in place: a hot update
   // that reaches it reloads the page instead.
-  ReactDOM.createRoot(document.getElementById("root")!).render(
+  ReactDOM.createRoot(root).render(
     <React.StrictMode>
       <Root />
     </React.StrictMode>,

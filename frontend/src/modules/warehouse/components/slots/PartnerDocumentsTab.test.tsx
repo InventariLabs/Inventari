@@ -4,6 +4,8 @@ import { render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { documentRow, warehouseDocument } from "@/test/factories/documents";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
+import { serveLocations } from "@/test/serveLocations";
 import type { Partner } from "@/types";
 import PartnerDocumentsTab from "./PartnerDocumentsTab";
 
@@ -65,6 +67,32 @@ describe("the partner page's Documents tab", () => {
       "href",
       "/warehouse/all?partner_id=p1",
     );
+  });
+
+  it("names each document's places by their paths", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    serveDocuments(
+      [
+        documentRow(
+          warehouseDocument({
+            id: "d1",
+            type: "INT",
+            partner_id: "p1",
+            source_location_id: "shelf-1",
+            source_location_name: "Shelf A",
+            target_location_id: "shelf-2",
+            target_location_name: "Shelf A",
+          }),
+        ),
+      ],
+      1,
+    );
+
+    render(<PartnerDocumentsTab data={{ partner }} />);
+
+    expect(
+      await screen.findByText(/Main Store › Room 1 › Shelf A/),
+    ).toHaveTextContent("Main Store › Room 2 › Shelf A");
   });
 
   it("says no document names the partner yet", async () => {

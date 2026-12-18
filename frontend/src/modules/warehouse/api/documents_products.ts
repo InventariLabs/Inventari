@@ -29,6 +29,16 @@ export const documentsProductsApi = {
     return response.data;
   },
 
+  /** What a supplier's GS1 code says; null for any other code. */
+  readGs1: async (
+    code: string,
+  ): Promise<components["schemas"]["ScannedGoods"] | null> => {
+    const response = await api.get<
+      components["schemas"]["ScannedGoods"] | null
+    >("/warehouse/product-search/gs1", { params: { code } });
+    return response.data;
+  },
+
   /**
    * The stock on hand, narrowed to one location when given: a shelf is
    * exact, a zone also offers the shelves below it.

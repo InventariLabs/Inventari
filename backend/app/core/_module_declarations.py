@@ -133,6 +133,8 @@ class ModuleMetadata(BaseModel):
     is_premium: bool = False
     # Registered and usable, but never offered: see ModuleManifest.is_reference.
     is_reference: bool = False
+    # Shipped but not released: see ModuleManifest.not_released.
+    not_released: bool = False
     categories: list[CategoryDeclaration] = []
     storage_types: list[StorageTypeDeclaration] = []
     default_storage_locations: list[StorageLocationDeclaration] = []

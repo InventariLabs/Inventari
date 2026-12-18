@@ -636,7 +636,8 @@ describe("ApprovalsDashboard", () => {
                 partner_name: "ACME",
                 total_value: "100.00",
                 currency: "USD",
-                lines_count: 1,
+                lines_count: 2,
+                line_names: ["Cane sugar"],
               },
               decisions: [
                 {
@@ -662,6 +663,8 @@ describe("ApprovalsDashboard", () => {
     expect(screen.getByText("IN/2026/9001")).toBeInTheDocument();
     // Partner visible
     expect(screen.getByText("ACME")).toBeInTheDocument();
+    // The card says what the lines are, and that there are more.
+    expect(screen.getByText(/^Cane sugar/)).toHaveTextContent("Cane sugar, …");
     // Decision info: approved by (label + name may be in adjacent nodes)
     const decisionMatches = screen.getAllByText((_, el) =>
       Boolean(
@@ -801,7 +804,7 @@ describe("ApprovalsDashboard", () => {
     await screen.findByText("Document");
     // Reject requires a reason on the UI side.
     fireEvent.click(screen.getByText("Reject"));
-    const reasonInput = screen.getByPlaceholderText("Rejection reason");
+    const reasonInput = screen.getByLabelText("Rejection reason");
     fireEvent.change(reasonInput, { target: { value: "price too high" } });
     fireEvent.click(screen.getByText("Confirm Reject"));
     await waitFor(() => expect(proxyCalled).toBe(true));
@@ -835,7 +838,7 @@ describe("ApprovalsDashboard", () => {
       await screen.findByText("Document");
       fireEvent.click(screen.getByText(trigger));
       if (action === "reject") {
-        fireEvent.change(screen.getByPlaceholderText("Rejection reason"), {
+        fireEvent.change(screen.getByLabelText("Rejection reason"), {
           target: { value: "price too high" },
         });
       }
@@ -878,7 +881,7 @@ describe("ApprovalsDashboard", () => {
     // The dashboard surfaces a human-readable type label.
     expect(
       screen.getAllByText((_, el) =>
-        Boolean(el?.textContent?.includes("Goods Issue")),
+        Boolean(el?.textContent?.includes("Delivery")),
       ).length,
     ).toBeGreaterThan(0);
   });

@@ -119,7 +119,8 @@ describe(" model form", () => {
       />,
     );
 
-    fireEvent.submit(screen.getByRole("button", { name: "Save" }));
+    // The button stands in the footer, outside the form it submits.
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ equipment_meta: { model: "5540" } }),

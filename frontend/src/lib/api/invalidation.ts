@@ -14,9 +14,11 @@ import { queryKeys } from "@/hooks/queries/keys";
  * `setQueryData` / `getQueryData` / `fetchQuery` are not read. Files that still hold a local registry are
  * listed, with an owner and an expiry, in `invalidation-keys-baseline.json`.
  *
- * Stats note: the `["stats"]` prefix covers `["stats", "overview"]` and its
- * siblings. No flat `["stats-overview"]` key exists: nothing reads one, so an
- * invalidation addressed to it would reach a cache entry that does not exist.
+ * Stats note: every statistics answer sits under the `["stats"]` prefix —
+ * `["stats", "overview"]` and its siblings — so a stock write invalidates
+ * `queryKeys.stats.all` and reaches all of them. No flat `["stats-overview"]`
+ * key exists: nothing reads one, so an invalidation addressed to it would
+ * reach a cache entry that does not exist.
  */
 export const invalidation = {
   /** Invalidate the movement ledger — the answer to "what just happened to
@@ -43,13 +45,36 @@ export const invalidation = {
         query.queryKey[1] === "available" ||
         query.queryKey[3] === "availability",
     });
+    // A sales order and the Start screen count the same shelf and what is on
+    // its way, so a stock write changes their answers too. An order opened
+    // before a receipt or a run kept the quantities from before it for the
+    // global five-minute staleTime, and there is no refetch on focus to
+    // shorten that.
+    this.sales(queryClient);
+  },
+
+  /** Invalidate the sales module's answers: orders, the Start screen, the
+   * shelf and what is on its way to a line.
+   *
+   * The module keeps its key registry beside its hooks
+   * (`modules/sales/queryKeys.ts`), as the module guide asks, so Core cannot
+   * name its prefix from `queryKeys`; the guide fixes every key's first part
+   * as the module name, and this predicate follows that one root. An entry
+   * already invalidated is left alone: a document write also names a
+   * purchase order, and the second helper in the same chain must not cancel
+   * and restart a fetch the first one just started. */
+  sales(queryClient: QueryClient) {
+    queryClient.invalidateQueries({
+      predicate: (query) =>
+        query.queryKey[0] === "sales" && !query.state.isInvalidated,
+    });
   },
 
   /** Invalidate item-related caches, optionally scoped to storage or detail. */
   items(queryClient: QueryClient, storageId?: string) {
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.archived });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
     this.stockMoves(queryClient);
     // A created template changes "is the catalog empty" — without this the
     // pricelist/reorder-rule CTAs stay disabled until staleTime expires
@@ -82,7 +107,7 @@ export const invalidation = {
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.tree });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
     if (storageId) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.storages.detail(storageId),
@@ -109,12 +134,12 @@ export const invalidation = {
       predicate: namesOther,
     });
     queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
   },
 
-  /** Invalidate stats and overview. */
+  /** Invalidate every statistics answer, overview included. */
   stats(queryClient: QueryClient) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.stats.overview });
+    queryClient.invalidateQueries({ queryKey: queryKeys.stats.all });
   },
 
   /** Invalidate shopping list caches. */
@@ -164,6 +189,13 @@ export const invalidation = {
   /** Invalidate webhook caches. */
   webhooks(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all });
+    // A test is a delivery, and its toast sends the reader here when it
+    // fails. The delivery pages sit under `["webhook-deliveries", …]`, a root
+    // of their own, so the prefix above never reaches them and a cached page
+    // outlives the test — or the reactivation or edit — the reader just made.
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.webhooks.deliveriesAll,
+    });
   },
 
   /** Invalidate organization caches. */
@@ -224,6 +256,10 @@ export const invalidation = {
         queryKey: queryKeys.purchaseOrders.detail(poId),
       });
     }
+    // An order that is cancelled, moved or received short is what a sales
+    // line is promised from: the order and the Start screen read that change
+    // from this event.
+    this.sales(queryClient);
   },
 
   /** Invalidate equipment caches. */
@@ -237,7 +273,12 @@ export const invalidation = {
     queryClient.invalidateQueries({
       queryKey: queryKeys.equipment.campaigns.list,
     });
-    queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
+    // Retiring, archiving, purging, restoring and importing assets are item
+    // writes: the register, the archived list and every statistics answer
+    // read the records they change. The item helper carries all of those, so
+    // a write through here cannot leave the statistics on the figures from
+    // before it.
+    this.items(queryClient);
     if (itemId) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.equipment.assets.detail(itemId),
@@ -315,12 +356,16 @@ export const invalidation = {
     });
   },
 
-  /** Invalidate stock take caches. */
+  /** Invalidate stock take caches.
+   *
+   * Completing a take posts its count corrections as stock moves, so the take
+   * is also a stock write: the items and every statistics answer read the
+   * quantities it corrected, not the ones from before it. */
   stockTakes(queryClient: QueryClient, id?: string) {
     queryClient.invalidateQueries({
       queryKey: queryKeys.stockTakes.all,
     });
-    this.stockMoves(queryClient);
+    this.items(queryClient);
     if (id) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.stockTakes.detail(id),
@@ -403,6 +448,16 @@ export const invalidation = {
     // else moved. A cache that grows its contents from who is enabled belongs
     // here beside the list itself.
     queryClient.invalidateQueries({ queryKey: queryKeys.storages.types });
+    // The webhook screen reads the same set twice: the catalogue that says
+    // which events must wait for a module, and each endpoint's "silent"
+    // badge, which means every event it listens to belongs to a module that
+    // is off. Both answers are composed on the server from who is enabled, and
+    // both sit under roots of their own — neither the module list's prefix nor
+    // the webhooks helper reaches them — so a module switched off here stayed
+    // offered as available in a form opened afterwards until a reload, and its
+    // badge kept the old verdict for the five-minute staleTime.
+    queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.eventsAll });
   },
 
   /** Invalidate recipe tag caches. */

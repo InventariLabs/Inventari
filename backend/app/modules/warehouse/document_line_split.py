@@ -13,12 +13,12 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ._types import SiblingLine
 from .document_value_service import compute_line_values
 from .models import Document, DocumentLine
 
@@ -42,7 +42,7 @@ async def insert_sibling_lines_async(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    siblings: list[dict[str, Any]],
+    siblings: list[SiblingLine],
 ) -> list[DocumentLine]:
     """Add one sibling of *line* per entry of *siblings*, and renumber the document.
 

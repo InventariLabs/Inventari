@@ -4,11 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.module_sdk import (
+    PRICE_MAX_DIGITS,
+    PRICE_SCALE,
+    ServiceRejectionError,
+)
 from app.schemas.pagination import PaginatedResponse
 
 from ._schemas_bom import BoMLineRead
@@ -28,14 +33,16 @@ CostLineKind = Literal['LABOR', 'PACKAGING', 'OVERHEAD', 'OTHER']
 class ProcessStep(BaseModel):
     """One step of a formula's process, and how long it takes.
 
-    A step is a sentence and an optional duration, so a formula that takes two
-    hours to make says so, and its labour is costed per step instead of as a lump
-    sum typed per batch. The duration is optional: a step nobody timed still
-    reads, and costs no labour.
+    A step is a sentence and two optional durations, in minutes: the work it
+    takes (``minutes``) and the waiting after it (``wait_minutes`` — ten days
+    of curing, a night of proofing). Only the work is labour: the formula's
+    labour is costed from ``minutes`` alone, and a step nobody timed still
+    reads and costs none.
     """
 
     text: str = Field(min_length=1, max_length=2000)
     minutes: Decimal | None = Field(None, ge=0, max_digits=8, decimal_places=2)
+    wait_minutes: Decimal | None = Field(None, ge=0, max_digits=9, decimal_places=2)
 
     @field_validator('text', mode='before')
     @classmethod
@@ -53,18 +60,41 @@ class RecipeCreate(BaseModel):
 
     output_template_id: UUID
     name: str = Field(min_length=1, max_length=200)
-    batch_yield_qty: Decimal = Field(
-        Decimal('1'), gt=0, max_digits=12, decimal_places=4
-    )
+    #: What one batch makes. Left out, a recipe whose batch and output weigh
+    #: makes what goes in, less the loss it states, and follows its
+    #: ingredients as they change; one that cannot be weighed makes 1 unit.
+    batch_yield_qty: Decimal | None = Field(None, gt=0, max_digits=12, decimal_places=4)
     batch_yield_uom_id: UUID | None = None
     #: Accepts a bare sentence as well as a step object, so a caller written
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    #: The sale price of one output unit. A product kept in grams is sold by
+    #: the gram, so the price is a rate like its unit cost: 0.001 a gram is
+    #: a price, and four places hold the same precision the cost subtracts at.
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool = False
     source_recipe_id: UUID | None = None
     consumption_rule: ConsumptionRule = 'WARN'
+    #: The processing loss a batch is expected to have, in percent of what
+    #: goes in; when the ingredients are written, the yield follows from it.
+    expected_loss_pct: Decimal | None = Field(
+        None, ge=0, lt=100, max_digits=5, decimal_places=2
+    )
+    #: The ingredients, written with the recipe in one transaction: a line the
+    #: service refuses leaves no recipe behind, so saving again after the fix
+    #: does not meet the first attempt's name.
+    lines: list[BoMLineCreateForRecipe] = Field(default_factory=list, max_length=200)
+
+    @field_validator('lines')
+    @classmethod
+    def _one_line_per_ingredient(
+        cls, lines: list[BoMLineCreateForRecipe]
+    ) -> list[BoMLineCreateForRecipe]:
+        ingredients = [line.child_template_id for line in lines]
+        if len(set(ingredients)) != len(ingredients):
+            raise ServiceRejectionError('production_estimate_ingredient_twice')
+        return lines
 
 
 class RecipeUpdate(BaseModel):
@@ -77,9 +107,16 @@ class RecipeUpdate(BaseModel):
     #: before steps carried durations keeps working; the service normalises
     #: both to objects before the row is written.
     process_steps: list[ProcessStep | str] | None = None
-    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=2)
+    reference_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
     is_default: bool | None = None
     consumption_rule: ConsumptionRule | None = None
+    #: The processing loss a batch is expected to have, in percent of what
+    #: goes in; the yield then follows from it. ``null`` takes it back: a
+    #: yield somebody gave stays as it stands, one nobody gave becomes what
+    #: goes in. Left out, nothing changes.
+    expected_loss_pct: Decimal | None = Field(
+        None, ge=0, lt=100, max_digits=5, decimal_places=2
+    )
 
 
 class RecipeFromCulinaryCreate(BaseModel):
@@ -142,7 +179,9 @@ class IngredientPriceUpdate(BaseModel):
     reading a stale number somebody meant to remove.
     """
 
-    unit_price: Decimal | None = Field(None, ge=0, max_digits=12, decimal_places=4)
+    unit_price: Decimal | None = Field(
+        None, ge=0, max_digits=PRICE_MAX_DIGITS, decimal_places=PRICE_SCALE
+    )
 
 
 class IngredientPriceRead(BaseModel):
@@ -171,6 +210,9 @@ class BoMLineCreateForRecipe(BaseModel):
     #: An ingredient with a recipe of its own is made fresh on every run and
     #: never taken from its stock. The default takes stock first.
     make_fresh: bool = False
+    #: The class the line stands for ("Meat class I"), which a run started
+    #: from its ingredients may fill with any product; blank for none.
+    group_name: str | None = Field(None, max_length=60)
     notes: str | None = Field(None, max_length=500)
 
 
@@ -183,6 +225,8 @@ class BoMLineUpdate(BaseModel):
         None, ge=0, le=100, max_digits=5, decimal_places=2
     )
     make_fresh: bool | None = None
+    #: An empty text takes the line out of its class.
+    group_name: str | None = Field(None, max_length=60)
     notes: str | None = Field(None, max_length=500)
 
 
@@ -200,6 +244,8 @@ class RecipeRead(BaseModel):
     process_steps: list[ProcessStep] | None
     reference_price: Decimal | None
     consumption_rule: ConsumptionRule = 'WARN'
+    #: What other modules keep on this record, one key per module.
+    meta_data: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator('process_steps', mode='before')
     @classmethod
@@ -218,7 +264,7 @@ class RecipeRead(BaseModel):
             if isinstance(step, str):
                 text = step.strip()
                 if text:
-                    steps.append({'text': text, 'minutes': None})
+                    steps.append({'text': text, 'minutes': None, 'wait_minutes': None})
             else:
                 steps.append(step)
         return steps
@@ -234,6 +280,18 @@ class RecipeRead(BaseModel):
     """Unit of ``batch_yield_qty`` — the recipe's own, or the output
     product's when the recipe does not override it. Without it the yield is
     a bare number next to ingredients that all carry a measure."""
+
+    #: The processing loss the recipe states (the yield follows from it), or
+    #: None when it states its yield instead.
+    expected_loss_pct: Decimal | None = None
+    #: What one batch weighs going in, in grams, and the loss its yield
+    #: implies, in percent; None where something cannot be weighed. Detail
+    #: reads only.
+    batch_weight_g: Decimal | None = None
+    implied_loss_pct: Decimal | None = None
+    #: The ingredients nothing weighs (a casing by the metre), which that
+    #: weight leaves out. Detail reads only.
+    loss_leaves_out: list[str] = Field(default_factory=list)
 
     cost_lines: list[RecipeCostLineRead] = Field(default_factory=list)
     #: The batch's labour, from the timed steps at the organization's hourly

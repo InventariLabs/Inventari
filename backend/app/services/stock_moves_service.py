@@ -244,8 +244,8 @@ def _direction_condition(direction: str) -> ColumnElement[bool]:
 def _not_a_module_record(organization_id: UUID) -> ColumnElement[bool]:
     """Keep a move unless the records it belongs to are a module's.
 
-    A move that names its record (``reference_type='item'``) is judged by
-    that record, the way the lists judge it. Any other move carries only a
+    A move that names its record (``item`` or ``import``) is judged by that
+    record, the way the lists judge it. Any other move carries only a
     product, so the lists' rule is asked of the product: it stays as soon
     as one record is ordinary, and a product with no record at all has
     nothing a module could claim. Deleted records still count, or a
@@ -259,9 +259,14 @@ def _not_a_module_record(organization_id: UUID) -> ColumnElement[bool]:
         Item.organization_id == organization_id,
         Item.id == StockMove.reference_id,
     )
-    names_a_record = (StockMove.reference_type == 'item') & exists().where(
-        *of_the_record
-    )
+    names_a_record = StockMove.reference_type.in_(
+        (
+            StockMoveReferenceType.ITEM,
+            StockMoveReferenceType.IMPORT,
+            StockMoveReferenceType.ITEM_DELETION,
+            StockMoveReferenceType.ITEM_RESTORE,
+        )
+    ) & exists().where(*of_the_record)
     record_is_ordinary = exists().where(
         *of_the_record, unclaimed_by_a_module(claimed_tags)
     )

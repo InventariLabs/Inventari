@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { DateInput } from "@/components/ui/DateInput";
+import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import {
   Sheet,
@@ -20,6 +22,7 @@ import type {
   WmsReceiveLine,
   WmsReceiveScanResult,
   WmsReceiveSession,
+  WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
 import { useDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { floorPutaway } from "@/modules/warehouse/landedLocation";
@@ -32,7 +35,11 @@ import ScanRefusal from "../ScanRefusal";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
 import { receivingRefusal } from "./announceScanResult";
-import { HeldBackNote, PlannedShelfReason } from "./WmsReceiveLineRow";
+import {
+  HeldBackNote,
+  LotPartsNote,
+  PlannedShelfReason,
+} from "./WmsReceiveLineRow";
 
 interface Props {
   documentId: string;
@@ -49,13 +56,29 @@ interface Props {
   ) => Promise<boolean>;
   /** One scan of the product in hand; the answer names the line it matched. */
   onScan: (barcode: string) => Promise<WmsReceiveScanResult | null | undefined>;
-  /** The count on the card is what arrived of this line, in total. */
-  onConfirm: (line: WmsReceiveLine, quantity: number) => Promise<void>;
+  /** The count on the card is what arrived of this line, in total, under the
+   *  lot and date the card shows. */
+  onConfirm: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => Promise<void>;
   /** Close every line not yet confirmed with what arrived of it. */
   onFinishWithoutRest: () => void;
   /** Part of the count on the card is damaged or on hold: the sheet that
    *  records which part, and why, opens with the count already set. */
-  onReportHeld: (line: WmsReceiveLine, quantity: number) => void;
+  onReportHeld: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => void;
+  /** The goods of this line are of several lots: the sheet that shares the
+   *  count between them opens with the count already set. */
+  onSplitLots: (
+    line: WmsReceiveLine,
+    quantity: number,
+    tracking?: WmsReceiveTracking,
+  ) => void;
   onComplete: () => void;
   onClose: () => void;
 }
@@ -88,6 +111,86 @@ function keptCounts(stored: unknown): Record<string, number> {
   ) as Record<string, number>;
 }
 
+/** The lot and date a scanned code named, as the card's two fields hold them. */
+interface CodeLot {
+  lot: string;
+  expiry: string;
+  /** The code carried a lot that could not be read off it. */
+  unclear?: boolean;
+}
+
+/** What travels with the count: only what the fields still say. */
+function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
+  const lot = read?.lot.trim();
+  if (!lot && !read?.expiry) return undefined;
+  return {
+    ...(lot && { batch_number: lot }),
+    ...(read?.expiry && { expiry_date: read.expiry }),
+  };
+}
+
+/**
+ * The lot and date of each line a scan read them for. Kept, like the counts,
+ * across Back and resume in this tab.
+ */
+function useCodeLots(sessionId: string) {
+  const key = `wms-receiving-lots:${sessionId}`;
+  const [lots, setLots] = useState<Record<string, CodeLot>>(() =>
+    readSessionJson<Record<string, CodeLot>>(key, {}),
+  );
+  useEffect(() => {
+    writeSessionJson(key, lots);
+  }, [key, lots]);
+  const fill = (lineId: string, read: CodeLot) =>
+    setLots((prev) => ({ ...prev, [lineId]: read }));
+  const take = (result: WmsReceiveScanResult | null | undefined) => {
+    if (!result?.line_id || result.status !== "identified") return;
+    if (!result.lot_name && !result.expiry_date && !result.lot_unclear) return;
+    fill(result.line_id, {
+      lot: result.lot_name ?? "",
+      expiry: result.expiry_date ?? "",
+      unclear: result.lot_unclear,
+    });
+  };
+  return { lots, fill, take };
+}
+
+/** The lot and date read off the goods, to be checked before the count is
+ *  confirmed. */
+function CodeLotFields({
+  read,
+  onChange,
+}: {
+  read: CodeLot;
+  onChange: (read: CodeLot) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div className="space-y-2">
+      {read.unclear && !read.lot ? (
+        <p role="status" className="text-sm text-on-warning">
+          {t("receive.lotUnclear")}
+        </p>
+      ) : (
+        <p className="text-sm text-on-secondary">
+          {t("receiving.phone.fromCode")}
+        </p>
+      )}
+      <Input
+        label={t("receiving.lotExpiry.lot")}
+        value={read.lot}
+        maxLength={100}
+        onChange={(event) => onChange({ ...read, lot: event.target.value })}
+      />
+      <DateInput
+        label={t("receiving.lotExpiry.expiry")}
+        value={read.expiry}
+        onChange={(expiry) => onChange({ ...read, expiry })}
+      />
+    </div>
+  );
+}
+
 /** What the card offers before anybody touches the buttons: all of it came. */
 function startingCount(line: WmsReceiveLine): number {
   return Math.max(line.expected_quantity, line.received_quantity);
@@ -114,6 +217,12 @@ function expectedFigure(
   return line.from_order
     ? t("receiving.phone.ordered", { quantity })
     : t("receiving.phone.expected", { quantity });
+}
+
+/** A product name whose "200 g" does not end one line with the number and
+ * start the next with the unit. */
+function keepUnitsWithNumbers(name: string | null | undefined) {
+  return name?.replace(/(\d) (?=\p{L}{1,3}(?!\p{L}))/gu, "$1\u00a0");
 }
 
 /** The line under the product's name: its figure, and what was counted. */
@@ -205,46 +314,47 @@ function CountStepper({
     );
 
   return (
-    <div className="flex items-center justify-center gap-3">
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label={t("common:actions.decrease")}
-        title={t("common:actions.decrease")}
-        disabled={quantity <= 0}
-        onClick={() => onChange(by(-1))}
-      >
-        <Minus size={20} aria-hidden="true" />
-      </Button>
-      <div className="flex flex-col items-center gap-1">
+    <div className="space-y-1">
+      {/* The buttons and the box share one top edge and one height; the
+          caption and any error sit under the box and move neither. */}
+      <div className="flex items-start justify-center gap-3">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={t("common:actions.decrease")}
+          title={t("common:actions.decrease")}
+          disabled={quantity <= 0}
+          onClick={() => onChange(by(-1))}
+        >
+          <Minus size={20} aria-hidden="true" />
+        </Button>
         <QuantityInput
           uomSymbol={line.uom_symbol}
           // Zero is an answer: nothing of this line arrived.
           min={0}
-          label={t("receiving.phone.howMany", {
+          aria-label={t("receiving.phone.howMany", {
             name: line.product_name ?? "",
           })}
-          labelClassName="sr-only"
           value={quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          className="text-center text-lg font-semibold"
+          className="h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
-        <span className="text-sm text-on-secondary">
-          {t("receiving.phone.arrived", {
-            unit: unitLabel(t, line.uom_symbol),
-          })}
-        </span>
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label={t("common:actions.increase")}
+          title={t("common:actions.increase")}
+          onClick={() => onChange(by(1))}
+        >
+          <Plus size={20} aria-hidden="true" />
+        </Button>
       </div>
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label={t("common:actions.increase")}
-        title={t("common:actions.increase")}
-        onClick={() => onChange(by(1))}
-      >
-        <Plus size={20} aria-hidden="true" />
-      </Button>
+      <p className="text-center text-sm text-on-secondary">
+        {t("receiving.phone.arrived", {
+          unit: unitLabel(t, line.uom_symbol),
+        })}
+      </p>
     </div>
   );
 }
@@ -344,6 +454,10 @@ function PutawayBlock({
       if (result.action === "set_storage_context" && result.location) {
         onTargetChange(line, result.location.id);
         onElsewhere(false);
+      } else if (result.action === "show_archived_info" && result.location) {
+        toast.error(
+          t("scan:result.archivedLocation", { name: result.location.name }),
+        );
       } else {
         toast.error(t("receiving.phone.notALocation"));
       }
@@ -376,6 +490,7 @@ function PutawayBlock({
           onChoose={() => onElsewhere(true)}
         />
       )}
+      {!shelf && !elsewhere && <BookedAt line={line} />}
       {elsewhere ? (
         <div className="space-y-2">
           <p className="text-sm text-on-secondary">
@@ -419,6 +534,19 @@ function PutawayBlock({
   );
 }
 
+/** Where a line with no shelf to name is booked: the destination picked on
+ * the document, so the card does not ask for a place as if none were chosen. */
+function BookedAt({ line }: { line: WmsReceiveLine }) {
+  const { t } = useTranslation("warehouse");
+  const planned = floorPutaway(line);
+  if (!planned) return null;
+  return (
+    <p className="text-xs text-on-secondary">
+      {t("receive.plan.destination", { location: planned.locationName })}
+    </p>
+  );
+}
+
 /**
  * Receiving a delivery on a phone, one item at a time: scan the product (or
  * take the next one), set how many arrived with big buttons, see where it
@@ -440,6 +568,7 @@ export default function WmsReceivingPhone({
   onConfirm,
   onFinishWithoutRest,
   onReportHeld,
+  onSplitLots,
   onComplete,
   onClose,
 }: Props) {
@@ -459,6 +588,9 @@ export default function WmsReceivingPhone({
   useEffect(() => {
     writeSessionJson(countsKey, counts);
   }, [countsKey, counts]);
+  const codeLots = useCodeLots(session.id);
+  const takeCodeLot = useRef(codeLots.take);
+  takeCodeLot.current = codeLots.take;
   const [askRest, setAskRest] = useState(false);
   // The line whose location is being named. While it is, a scan is a
   // location label, and the product scan steps aside: two fields listening
@@ -481,6 +613,12 @@ export default function WmsReceivingPhone({
     (ln) => ln.status !== "pending" && Number(ln.held_quantity) > 0,
   );
   const done = lines.length - open.length;
+  // "The rest did not come" is said of goods somebody was waiting for. A
+  // line with no order behind it, carrying only a count the sheet typed,
+  // was never owed: its stepper goes to zero instead.
+  const somethingAwaited = open.some(
+    (ln) => ln.from_order || !ln.expected_is_count,
+  );
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
   const quantity = line ? (counts[line.id] ?? startingCount(line)) : 0;
   const isLast = open.length === 1;
@@ -498,6 +636,7 @@ export default function WmsReceivingPhone({
         const rest = prev.filter((other) => other !== code);
         return result ? rest : [...rest, code];
       });
+      takeCodeLot.current(result);
       const refused = receivingRefusal(t, result);
       setRefusal(refused);
       if (refused) buzzRefusal();
@@ -518,11 +657,19 @@ export default function WmsReceivingPhone({
 
   const shelf = line ? cardShelf(t, line, locations) : null;
 
-  const confirm = async () => {
+  // Booking the count, whichever way, books it where the card said.
+  const read = line ? codeLots.lots[line.id] : undefined;
+  const book = async (
+    send: (
+      line: WmsReceiveLine,
+      quantity: number,
+      tracking?: WmsReceiveTracking,
+    ) => void | Promise<void>,
+  ) => {
     if (!line) return;
     setChosenId(line.id);
     if (shelf?.offered && !(await onTargetChange(line, shelf.id))) return;
-    await onConfirm(line, quantity);
+    await send(line, quantity, trackingOf(read));
   };
 
   const note = line ? differenceNote(t, line, quantity) : null;
@@ -580,7 +727,7 @@ export default function WmsReceivingPhone({
         </div>
       </div>
 
-      <SheetBody className="space-y-4 bg-surface p-4">
+      <SheetBody className="space-y-4 bg-surface p-5">
         {error && (
           <p
             role="alert"
@@ -621,14 +768,21 @@ export default function WmsReceivingPhone({
                   </p>
                 )}
                 <h3 className="text-xl font-semibold text-on [overflow-wrap:anywhere]">
-                  {line.product_name}
+                  {keepUnitsWithNumbers(line.product_name)}
                 </h3>
                 {lineFigures(t, line) && (
                   <p className="text-sm text-on-secondary">
                     {lineFigures(t, line)}
                   </p>
                 )}
+                <LotPartsNote line={line} />
               </div>
+              {read && (
+                <CodeLotFields
+                  read={read}
+                  onChange={(next) => codeLots.fill(line.id, next)}
+                />
+              )}
               <CountStepper
                 line={line}
                 quantity={quantity}
@@ -641,7 +795,15 @@ export default function WmsReceivingPhone({
                 variant="ghost"
                 className="w-full"
                 disabled={isLoading}
-                onClick={() => onReportHeld(line, quantity)}
+                onClick={() => void book(onSplitLots)}
+              >
+                {t("receiving.lots.open")}
+              </Button>
+              <Button
+                variant="ghost"
+                className="w-full"
+                disabled={isLoading}
+                onClick={() => onReportHeld(line, quantity, trackingOf(read))}
               >
                 {t("receiving.phone.heldPart")}
               </Button>
@@ -658,15 +820,17 @@ export default function WmsReceivingPhone({
                 onTargetChange={(ln, target) => void onTargetChange(ln, target)}
               />
             </Card>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full"
-              disabled={isLoading}
-              onClick={() => setAskRest(true)}
-            >
-              {t("receiving.phone.rest")}
-            </Button>
+            {somethingAwaited && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                disabled={isLoading}
+                onClick={() => setAskRest(true)}
+              >
+                {t("receiving.phone.rest")}
+              </Button>
+            )}
           </>
         ) : (
           <p className="text-sm text-on-secondary">
@@ -703,7 +867,7 @@ export default function WmsReceivingPhone({
             <Button
               size="lg"
               isLoading={isLoading}
-              onClick={() => void confirm()}
+              onClick={() => void book(onConfirm)}
             >
               {isLast ? t("receiving.phone.finish") : t("receiving.phone.next")}
             </Button>

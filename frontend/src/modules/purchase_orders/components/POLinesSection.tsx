@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useTorchAvailable } from "@/hooks/useScanCamera";
+import { useTorchAvailable } from "@/module-sdk";
 import {
   LineItemsEditor,
   type LineItem,
@@ -32,6 +32,8 @@ export interface POLineInput {
    * the organization's currency), to tell it from one the reader typed.
    */
   proposed_price?: string;
+  /** What that product last cost, to fall back on when no supplier quotes it. */
+  recorded_price?: string;
 }
 
 interface POLinesSectionProps {
@@ -157,7 +159,7 @@ export function POLinesSection({
     emptyHint: t("form.addItemsHint"),
     item: t("form.lineProduct"),
     quantity: t("form.lineQuantity"),
-    unit: t("form.lineUnit"),
+    unitColumn: t("form.lineUnit"),
     unitPrice: currency
       ? `${t("form.lineUnitPrice")} (${currency})`
       : t("form.lineUnitPrice"),
@@ -178,8 +180,13 @@ export function POLinesSection({
   };
 
   const renderUomSelect: RenderUomSelect = useCallback(
-    (value, onChange) => (
-      <UomSelect value={value} onChange={(uomId) => onChange(uomId)} compact />
+    (value, onChange, convertibleTo) => (
+      <UomSelect
+        value={value}
+        onChange={(uomId) => onChange(uomId)}
+        convertibleTo={convertibleTo}
+        compact
+      />
     ),
     [],
   );
@@ -209,13 +216,12 @@ export function POLinesSection({
     const currentPrice = current?.unit_price ?? "";
     const typedByUser =
       currentPrice !== "" && currentPrice !== current?.proposed_price;
-    const price =
-      recordedPriceApplies && product.purchase_price != null
-        ? String(product.purchase_price)
-        : "";
-    let startingPrice: Partial<POLineInput> = {};
+    const recorded =
+      product.purchase_price != null ? String(product.purchase_price) : "";
+    const price = recordedPriceApplies ? recorded : "";
+    let startingPrice: Partial<POLineInput> = { recorded_price: recorded };
     if (!typedByUser) {
-      startingPrice = { proposed_price: price };
+      startingPrice = { recorded_price: recorded, proposed_price: price };
       if (price !== currentPrice) startingPrice.unit_price = price;
     }
     onUpdateData(key, {

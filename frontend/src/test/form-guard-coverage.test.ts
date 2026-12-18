@@ -48,10 +48,11 @@ import { join, relative, sep } from "node:path";
  */
 
 const FIELD =
-  /<(Input|Textarea|Select|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|RadioGroup|Switch|DynamicFieldRenderer|UnifiedFieldRenderer|MetadataFields|UnitQuantityInput|EditableList|ProductFormContent)\b/g;
+  /<(Input|Textarea|Select|Checkbox|DateInput|NumberInput|SearchableCombobox|LocationCombobox|RadioGroup|Switch|DynamicFieldRenderer|UnifiedFieldRenderer|MetadataFields|UnitQuantityInput|UnitPriceInput|EditableList|ProductFormContent)\b/g;
 // A call, not a mention: the evidence is read from code with comments
 // stripped, so a comment naming `setDirtyForm` proves nothing.
-const GUARD = /\b(setDirtyForm|useFormGuard|useNavLeaveGuard)\s*\(/;
+const GUARD =
+  /\b(setDirtyForm|useFormGuard|useNavLeaveGuard|useDiscardGuard)\s*\(/;
 const FIELD_BAR = 4;
 // Every directory that can hold a form. No file-name filter: a form named
 // `OrganizationSettings` or `ProbeScreen` is as much a form as `FooPage`.
@@ -160,27 +161,21 @@ const ALLOWED_BARE: Record<string, string> = {
     "FIELDS: fields of the storage edit dialog; the dialog is the arming site.",
   "src/modules/webhooks/components/WebhookForm.tsx":
     "FIELDS: form inside the webhook sheet on WebhooksPage; the sheet is the arming site.",
+  "src/modules/recipes/components/ImportIngredientRow.tsx":
+    "FIELDS: one parsed ingredient inside ImportReviewModal's review; a controlled view holding no draft of its own. The modal owns the state and is recorded bare below.",
   "src/modules/equipment/components/DynamicFieldsCard.tsx":
     "FIELDS: a controlled view — values and onChange come from the asset form, whose page arms the guard (AddEquipmentPage); this file holds no state of its own.",
   "src/modules/equipment/components/PurchaseNotesSection.tsx":
     "FIELDS: a controlled view — the purchase fields are props of the asset form (`form`, `onSet`), whose page arms the guard (AddEquipmentPage).",
+  "src/modules/sales/components/OrderLinesEditor.tsx":
+    "FIELDS: a controlled view — the lines and onChange come from the order sheet, whose composition roots (NewOrderPage and AddLinesSheet) arm the guard for the lines they hold.",
   "src/modules/inventory/components/labels/LabelSettingsSidebar.tsx":
     "FIELDS: a controlled view of print settings inside LabelPreviewModal; nothing is typed that outlives the preview, and the settings state belongs to the modal.",
   "src/modules/shared/components/BarcodeLabelSheet.tsx":
     "BARE: print settings for a preview — a size, copies and one switch, each starting at a default; nothing typed outlives the download, and a preset click restores the size. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
-  "src/modules/recipes/components/RecipeIngredientRow.tsx":
-    "FIELDS: one row of RecipeForm's ingredient list, controlled through onUpdate; RecipeForm arms the guard for the whole list.",
   // ── Dialog forms recorded bare (the palette reaches over them) ────────
-  "src/modules/equipment/components/CheckoutModal.tsx":
-    "BARE: fields prefilled from the asset being checked out; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/CreateCampaignModal.tsx":
-    "BARE: create form on local state with no dirty tracking; arming needs its comparator. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/equipment/components/ImportEquipmentModal.tsx":
     "BARE: an import preview over parsed rows; the reader's work is the mapping fields, and its dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/MaintenanceLogModal.tsx":
-    "BARE: log form on local state with no dirty tracking; arming needs its comparator. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
-  "src/modules/equipment/components/ModelEditModal.tsx":
-    "BARE: edit form prefilled from the model; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/inventory/components/items/BulkEditModal.tsx":
     "BARE: bulk edit over a selection, prefilled from it; a naive compare asks on values nobody typed. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/partners/components/PartnerFormModal.tsx":
@@ -189,6 +184,8 @@ const ALLOWED_BARE: Record<string, string> = {
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/purchase_orders/components/ReorderRuleFormModal.tsx":
     "BARE: a controlled view — the form state lives in the parent page's `form` prop, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
+  "src/modules/rentals/components/BookingFormSections.tsx":
+    "BARE: a controlled view — the booking state lives in NewBookingPage's sheet, so the arming site is that composition root, not this file. Recorded bare, not exempt — the palette reaches the gate over this sheet.",
   "src/modules/recipes/components/ImportReviewModal.tsx":
     "BARE: review of rows parsed from a file; the reader's decisions are accept/reject per row and the dirty shape is its own decision. Recorded bare, not exempt — the palette reaches the gate over this dialog.",
   "src/modules/stock_takes/components/StockTakeCreateModal.tsx":
@@ -196,8 +193,6 @@ const ALLOWED_BARE: Record<string, string> = {
   // ── Page class, reasoned ───────────────────────────────────────────────
   "src/modules/equipment/components/BulkAddPanel.tsx":
     "PAGE: holds its own entry rows, which the asset page's dirty comparator does not track. Arming the route guard on it needs the panel's state lifted or its own wiring — recorded bare rather than pretending the page's guard covers it.",
-  "src/modules/recipes/pages/ConversionAddForm.tsx":
-    "PAGE: a two-field inline add-row on the conversions page — the commit is one explicit Add click away, below the bar of multi-field work this guard exists for.",
   "src/modules/settings/components/SettingsEmailTab.tsx":
     "PAGE: the SMTP section saves section-scoped settings whose absent-vs-present distinction is server state; a dirty definition has to compare against the server record, not the mount snapshot, so wiring it is its own decision.",
 };

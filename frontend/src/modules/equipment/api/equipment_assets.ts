@@ -42,6 +42,9 @@ export type AssetFilter = components["schemas"]["AssetFilter"];
 
 export type BulkEquipmentEntry = components["schemas"]["BulkEquipmentEntry"];
 
+/** One row a batch create refused, with the serial and the reason. */
+export type BulkEquipmentError = components["schemas"]["BulkEquipmentError"];
+
 /** One row a bulk purge refused. */
 export type BulkPurgeError = components["schemas"]["BulkPurgeError"];
 

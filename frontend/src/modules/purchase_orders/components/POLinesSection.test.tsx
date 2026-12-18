@@ -5,6 +5,38 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { POLinesSection, type POLineInput } from "./POLinesSection";
+import en from "../i18n/en.json";
+
+/** The module's English text for a key, so the test reads what a person sees. */
+function translate(key: string): string {
+  const found = key
+    .split(".")
+    .reduce<unknown>(
+      (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+      en,
+    );
+  return typeof found === "string" ? found : key;
+}
+
+// A purchase order's lines name catalogue products, not opened records, so
+// the quantity field keeps the whole-number rule of a sealed piece.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+}));
 
 vi.mock("@/modules/warehouse/moduleApi", () => ({
   useProductSearch: () => ({
@@ -68,7 +100,7 @@ function renderSection(
           onManualCode={vi.fn()}
           onUpdateData={onUpdateData}
           onRemove={vi.fn()}
-          t={(key) => key}
+          t={translate}
         />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -88,6 +120,17 @@ function pickUpdate(onUpdateData: ReturnType<typeof vi.fn>) {
   );
   return call?.[1];
 }
+
+describe("POLinesSection quantity field", () => {
+  it("refuses a fraction of a sealed piece, as the order line always did", () => {
+    renderSection({ ...emptyLine, quantity_ordered: 0.8 });
+
+    const field = screen.getByRole("spinbutton", { name: "Quantity" });
+
+    expect(field).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/at least 1/i)).toBeInTheDocument();
+  });
+});
 
 describe("POLinesSection product pick", () => {
   it("starts the line's price from what the product last cost", async () => {
@@ -204,7 +247,7 @@ describe("POLinesSection product pick", () => {
     it("drops the price proposed for a product when another one without a price is picked", async () => {
       renderHarness();
       await pick(/ground coffee/i);
-      expect(screen.getAllByDisplayValue("45.00").length).toBeGreaterThan(0);
+      expect(screen.getAllByDisplayValue("45").length).toBeGreaterThan(0);
 
       await clearProduct();
       await pick(/ground cocoa/i);
@@ -212,14 +255,14 @@ describe("POLinesSection product pick", () => {
       // Both the desktop and the mobile layout render a price input, and the
       // state may still be settling right after the pick.
       await waitFor(() =>
-        expect(screen.queryAllByDisplayValue("45.00")).toHaveLength(0),
+        expect(screen.queryAllByDisplayValue("45")).toHaveLength(0),
       );
     });
 
     it("keeps a price typed over the proposed one when another product is picked", async () => {
       renderHarness();
       await pick(/ground coffee/i);
-      const [price] = screen.getAllByDisplayValue("45.00");
+      const [price] = screen.getAllByDisplayValue("45");
       await userEvent.clear(price);
       await userEvent.type(price, "40");
 

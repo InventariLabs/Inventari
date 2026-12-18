@@ -10,6 +10,8 @@ interface PODetailsCardProps {
   partnerName: string | null;
   /** The order's approval request, so the ladder can keep that rung. */
   approval?: POApprovalTrace | null;
+  /** When the last receipt was posted, for the ladder's final step. */
+  completedAt?: string | null;
 }
 
 function Field({
@@ -60,6 +62,7 @@ export function PODetailsCard({
   po,
   partnerName,
   approval,
+  completedAt,
 }: PODetailsCardProps) {
   const { t, i18n } = useTranslation(["purchase_orders", "common"]);
   const currency = useDocumentCurrency(po.currency);
@@ -92,7 +95,12 @@ export function PODetailsCard({
         <Field label={t("form.notes")} value={po.notes} wide />
       </dl>
 
-      <POStatusTimeline po={po} approval={approval} formatDate={showDate} />
+      <POStatusTimeline
+        po={po}
+        approval={approval}
+        completedAt={completedAt}
+        formatDate={showDate}
+      />
     </Card>
   );
 }

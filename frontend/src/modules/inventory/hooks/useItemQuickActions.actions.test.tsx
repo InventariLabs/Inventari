@@ -38,6 +38,7 @@ vi.mock("./useItemMutations", () => ({
     mutateAsync: mocks.discardMutateAsync,
     isPending: false,
   }),
+  useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     isPending: false,
@@ -118,14 +119,13 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     );
   });
 
-  it("speaks an asset's vocabulary and offers no consume on equipment", () => {
+  it("speaks an asset's vocabulary and offers no consume or added unit on equipment", () => {
     const { result } = render(
       item({
         category: { context_tag: "equipment" },
       } as unknown as Partial<Item>),
     );
     expect(result.current.actions.map((a) => a.id)).toEqual([
-      "add_one",
       "move",
       "discard",
     ]);
@@ -140,11 +140,17 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
       item({ metadata: { equipment: null } } as unknown as Partial<Item>),
     );
     expect(result.current.actions.map((a) => a.id)).toEqual([
-      "add_one",
       "move",
       "discard",
     ]);
     expect(result.current.vocabularyNote).toEqual(expect.any(String));
+  });
+
+  it("offers no added unit on a product carrying a serial number", () => {
+    // One serial number names one unit, so a second is not offered from the
+    // row; the API refuses one that is asked for anyway.
+    const { action } = render(item({ serial_number: "SN-ONE-1" }));
+    expect(action("add_one")).toBeUndefined();
   });
 
   it("keeps product vocabulary on a record filed under an ordinary category", () => {
@@ -247,7 +253,10 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });
-    expect(toast.success).toHaveBeenCalledWith("Product added — 3 in total");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Added 1 — 3 in stock",
+      expect.any(Object),
+    );
     expect(onDone).toHaveBeenCalled();
 
     lastOptions(mocks.quantityMutate).onError?.(new Error("x"));

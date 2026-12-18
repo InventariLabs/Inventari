@@ -68,7 +68,12 @@ class StockLot(Base):
 
     @property
     def effective_status(self) -> str:
-        """The state the batch is really in, date included.
+        """The state the batch is really in, read against the server's day.
+
+        A caller that knows the organization's day uses
+        :meth:`effective_status_at` instead; this property is the fallback
+        for a row read outside a request, where there is no organization
+        clock to ask.
 
         ``status`` is what somebody decided; the expiry date is a fact that
         needs no deciding, and nothing in the system ever turned it into
@@ -81,10 +86,21 @@ class StockLot(Base):
         answers a question "expired" does not. The SQL twin of this rule is
         :func:`effective_status_expression` — change both or neither.
         """
+        return self.effective_status_at(datetime.now(UTC).date())
+
+    def effective_status_at(self, today: date) -> str:
+        """The same state, with *today* being the organization's day.
+
+        A lot keeps until the end of its date, so it is expired only once
+        the organization's day has moved past it. Read against the server's
+        UTC day, a batch in New York expired at seven in the evening on the
+        day it was still good, and one in Auckland kept an hour into the day
+        it was not.
+        """
         if self.status != LotStatus.ACTIVE:
             return self.status
         dates = [d for d in (self.use_by_date, self.expiry_date) if d is not None]
-        if dates and min(dates) < datetime.now(UTC).date():
+        if dates and min(dates) < today:
             return LotStatus.EXPIRED
         return self.status
 
@@ -123,23 +139,28 @@ class StockLot(Base):
     )
 
 
-def effective_status_expression() -> ColumnElement[Any]:
-    """SQL twin of :attr:`StockLot.effective_status`.
+def effective_status_expression(today: date | None = None) -> ColumnElement[Any]:
+    """SQL twin of :meth:`StockLot.effective_status_at`.
 
     Written as an expression rather than computed per row so that the batch
     list can both filter and count on it — a status the page can show but
     not narrow to is the empty tab all over again.
+
+    *today* is the organization's day, for a caller that knows it. Left
+    unset, the expression reads the server's day, the same fallback the
+    property keeps for a row read outside a request.
     """
     earliest = func.least(
         func.coalesce(StockLot.use_by_date, StockLot.expiry_date),
         func.coalesce(StockLot.expiry_date, StockLot.use_by_date),
     )
+    day: Any = today if today is not None else func.current_date()
     return case(
         (
             and_(
                 StockLot.status == LotStatus.ACTIVE,
                 earliest.is_not(None),
-                earliest < func.current_date(),
+                earliest < day,
             ),
             LotStatus.EXPIRED.value,
         ),

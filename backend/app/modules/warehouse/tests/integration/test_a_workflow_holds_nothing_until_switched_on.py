@@ -18,7 +18,9 @@ from typing import Any, cast
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -231,6 +233,7 @@ class TestTheListedScopeIsWhatTheGateDoes:
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
+        doc_org: Organization,
         doc_target_location: StorageLocation,
         doc_partner: Partner,
         doc_template: ProductTemplate,
@@ -240,10 +243,13 @@ class TestTheListedScopeIsWhatTheGateDoes:
 
         scope = _listed(client, doc_auth_headers, workflow['id'])['scope']
         assert scope['holds'] == 'some'
-        [condition] = scope['conditions']
-        assert condition['kind'] == 'value_above'
-        assert Decimal(condition['amount']) == Decimal('100')
-        assert condition['unpriced_included'] is True
+        above, foreign = scope['conditions']
+        assert above['kind'] == 'value_above'
+        assert Decimal(above['amount']) == Decimal('100')
+        assert above['unpriced_included'] is True
+        assert above['currency'] == doc_org.currency
+        assert foreign['kind'] == 'foreign_currency'
+        assert foreign['currency'] == above['currency']
         assert scope['required_by_settings'] == ['approval_threshold']
 
         # 4 x 2.50 = 10 is below the line; 4 x 50 = 200 is above it.
@@ -269,6 +275,52 @@ class TestTheListedScopeIsWhatTheGateDoes:
             )
             == DocumentStatus.PENDING_APPROVAL.value
         )
+
+    def test_a_receipt_in_another_currency_is_held_as_the_list_says(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        db_session: Session,
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        """The foreign-currency line the list shows is the gate's own rule."""
+        _set_profile_rule(client, doc_auth_headers, threshold='500')
+        workflow = _create_workflow(client, doc_auth_headers, is_active=True)
+        scope = _listed(client, doc_auth_headers, workflow['id'])['scope']
+        assert scope['conditions'][1] == {
+            'kind': 'foreign_currency',
+            'document_types': [],
+            'amount': None,
+            'currency': doc_org.currency,
+            'unpriced_included': False,
+        }
+
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': '1',
+                        'unit_price': '10.00',
+                    }
+                ],
+            },
+        )
+        # 10 USD is under a 500 limit in the organization's own money; in
+        # another currency it is not compared with the limit at all.
+        doc_org.currency = 'PLN'
+        db_session.commit()
+
+        confirmed = confirm_document(client, doc_auth_headers, created['id'])
+        assert confirmed['status'] == DocumentStatus.PENDING_APPROVAL.value
 
     def test_a_type_list_holds_only_those_types(
         self,

@@ -7,7 +7,10 @@ handlers, configuring CORS/security headers, and including all
 v1 routers (core + dynamic modules).
 """
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -57,6 +60,15 @@ from app.api.websocket import router as websocket_router
 from app.config import settings
 from app.core.audit_actor import audit_actor_scope
 from app.core.db_retry import TransactionRetryMiddleware, sqlstate_of
+from app.core.exceptions import (
+    EntityNotFoundError,
+    LimitReachedError,
+    NotFoundException,
+    PeriodClosedError,
+    ServiceRejectionError,
+    is_reader_facing_value_error,
+    keyed_refusal,
+)
 from app.core.file_storage.service import FileStorageService
 from app.core.label_rendering import LabelRendererUnavailableError
 from app.core.limiter import limiter, rate_limit_exceeded_handler
@@ -68,9 +80,17 @@ from app.core.llm.errors import (
 )
 
 # Configure logging
-from app.core.logging import configure_logging, get_logger
-from app.core.module_identity import ModuleIdentityMiddleware, module_scope
-from app.core.module_registry import module_registry
+from app.core.logging import (
+    configure_logging,
+    get_logger,
+    redact_path_secrets,
+)
+from app.core.module_identity import (
+    ModuleIdentityMiddleware,
+    module_name_from_api_path,
+    module_scope,
+)
+from app.core.module_registry import ModuleRegistry, module_registry
 from app.core.module_safety import core_api_url_names
 from app.core.scan_providers import (
     BarcodeScanProvider,
@@ -121,15 +141,40 @@ app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # typ
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    from sqlalchemy.orm.exc import StaleDataError
+
+    from app.core.edit_version import EDIT_CONFLICT
     from app.i18n.service import get_error_message, get_language_from_accept_header
 
-    logger.exception(
-        f'Unhandled exception on {request.method} {request.url.path}: {exc}'
-    )
     # Read from the request, not the context variable: this handler runs in the
     # outermost middleware, where the language ``LanguageMiddleware`` set deeper
     # in the stack is not visible: read from it, every reader would get English.
     lang = get_language_from_accept_header(request.headers.get('accept-language', ''))
+    if isinstance(exc, StaleDataError):
+        # A write over a versioned row somebody wrote after it was read
+        # (``app.core.edit_version``), which the retry middleware could not
+        # replay — the attempt had an outside effect, or ran out of
+        # attempts. It is a conflict between two people, not a fault: the
+        # reader is told to reload, in the envelope a refused edit uses.
+        logger.warning(
+            'Stale write on %s %s: %s',
+            request.method,
+            redact_path_secrets(request.url.path),
+            exc,
+        )
+        return JSONResponse(
+            status_code=409,
+            content={
+                'detail': {
+                    'code': EDIT_CONFLICT,
+                    'message': get_error_message('edit_conflict', lang),
+                }
+            },
+        )
+    logger.exception(
+        f'Unhandled exception on {request.method} '
+        f'{redact_path_secrets(request.url.path)}: {exc}'
+    )
     # A 500 answers in the same envelope as every refusal. The sentence is the
     # catalogue's generic one — an exception's own text names tables, columns
     # and library internals, and belongs in the log above, not on a screen.
@@ -164,9 +209,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     request language, and the entry says which language that was. Any other
     entry makes no language claim.
     """
-    from fastapi.encoders import jsonable_encoder
-
-    from app.core.exceptions import ServiceRejectionError
     from app.i18n._validation import translate_validation_error
     from app.i18n.service import get_current_lang
 
@@ -191,64 +233,49 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(ValueError)
 async def value_error_handler(request: Request, exc: ValueError):
-    """Map service-layer ``ValueError`` to HTTP 400 (AGENTS.md §3).
+    """Answer a service's refusal (``docs/api/ERRORS.md``).
 
-    Services raise plain ``ValueError`` for business-rule violations; this
-    global handler converts them to a 400 response in the same shape as
-    ``ValidationException`` (``{'detail': {'code': ..., 'message': ...}}``)
-    so routers need no ``except ValueError: raise ...`` blocks of their own.
+    A ``ServiceRejectionError`` is answered as its class says: the status, the
+    upper-cased catalogue key as ``code`` (``STORAGE_TYPE_IN_USE``), which a
+    client can branch on in any language, and the sentence in the request
+    language — also when it was raised inside a validator and arrives wrapped
+    in pydantic's ``ValidationError`` (``keyed_refusal``).
+    ``PeriodClosedError`` is a 409 ``PERIOD_CLOSED``. Every other
+    ``ValueError`` is a 400 ``VALIDATION_ERROR``.
 
-    The ``code`` says why: a ``ServiceRejectionError`` answers with the upper-cased
-    catalogue key it was raised with (``STORAGE_TYPE_IN_USE``), which a client can
-    branch on in any language — also when it was raised inside a validator and
-    arrives wrapped in pydantic's ``ValidationError`` (``keyed_refusal``).
-    ``VALIDATION_ERROR`` remains only for the answers
-    that name no catalogue key: a plain ``ValueError`` still waiting for one, and
-    the generic sentence of a library's subclass.
-
-    What the reader sees is decided by provenance (the owner's
-    decision: 4xx with a generic message, details in the log — never a 500,
-    never the library's words). A sentence this codebase wrote — a plain
-    ``ValueError``, or a subclass defined under ``app.*`` — reaches the
-    reader as-is. A library's subclass is a defect wearing a 400: pydantic's
-    ``ValidationError`` subclasses ``ValueError`` and its text names DTOs and
-    echoes ``input_value``, so it is answered with a translated generic
-    sentence while the traceback goes to the log.
+    What the reader sees is decided by provenance: 4xx with a generic message,
+    details in the log — never a 500, never Python's or a library's words. The
+    text of a subclass defined under ``app.*`` reaches the reader as-is. A
+    built-in ``ValueError`` (``badly formed hexadecimal UUID string``) or a
+    library's subclass (pydantic's ``ValidationError``, whose text names DTOs
+    and echoes ``input_value``) is a defect wearing a 400, answered with the
+    translated generic sentence.
 
     The ``lang`` field is a claim about the message text, so it is only made
-    for text the handler actually produced: a ``ServiceRejectionError`` carries
-    the i18n key it was raised with and gets the translated message plus the
-    language, and so does the generic sentence. A plain ``ValueError`` speaks
-    its own text — an internal sentence this handler never processed — and
-    travels without a language claim rather than a false one.
+    for text translated here.
 
     Everything the handler answers over is logged with its traceback, keyed
     rejections excepted: they are expected refusals, and logging each would
     bury the tracebacks that separate real defects from refusals.
 
-    ``AppException`` subclasses (``ValidationException``, ``NotFoundException``,
-    ``ConflictException``, ...) inherit from ``HTTPException``, not ``ValueError``,
-    so they are NOT caught here — they keep their own status codes. Routers that
-    need to map a ``ValueError`` to a non-400 status (e.g. 404/409) must still
-    catch it explicitly. ``PeriodClosedError`` is caught explicitly upstream
-    (mapped to 409) and is never reached by this handler.
+    ``AppException`` subclasses inherit from ``HTTPException``, not
+    ``ValueError``, and keep their own status codes.
     """
-    from app.core.exceptions import is_reader_facing_value_error, keyed_refusal
     from app.i18n.service import get_current_lang, get_error_message
 
     lang = get_current_lang()
+    status_code = 400
+    headers = None
     keyed = keyed_refusal(exc)
     if keyed is not None:
-        detail: dict[str, str] = {
-            'code': keyed.code,
-            'message': keyed.sentence(lang),
-            'lang': lang,
-        }
+        answer = keyed.answer()
+        status_code, headers = answer.status_code, answer.headers
+        detail: Any = answer.detail
     elif is_reader_facing_value_error(exc):
         logger.warning(
             'ValueError refused %s %s: %s',
             request.method,
-            request.url.path,
+            redact_path_secrets(request.url.path),
             exc,
             exc_info=exc,
         )
@@ -256,12 +283,14 @@ async def value_error_handler(request: Request, exc: ValueError):
             'code': 'VALIDATION_ERROR',
             'message': str(exc) or 'invalid input',
         }
+        if isinstance(exc, PeriodClosedError):
+            status_code, detail['code'] = 409, 'PERIOD_CLOSED'
     else:
         logger.error(
             'Unhandled %s on %s %s answered with the generic message',
             type(exc).__name__,
             request.method,
-            request.url.path,
+            redact_path_secrets(request.url.path),
             exc_info=exc,
         )
         detail = {
@@ -269,7 +298,25 @@ async def value_error_handler(request: Request, exc: ValueError):
             'message': get_error_message('invalid_input', lang),
             'lang': lang,
         }
-    return JSONResponse(status_code=400, content={'detail': detail})
+    # A refusal's data can hold dates and ids.
+    return JSONResponse(
+        status_code=status_code,
+        content={'detail': jsonable_encoder(detail)},
+        headers=headers,
+    )
+
+
+@app.exception_handler(LimitReachedError)
+async def limit_reached_handler(request: Request, exc: LimitReachedError):
+    """A spent limit, answered as the refusal it carries (429)."""
+    return await value_error_handler(request, exc.refusal)
+
+
+@app.exception_handler(EntityNotFoundError)
+async def entity_not_found_handler(request: Request, exc: EntityNotFoundError):
+    """A record a service did not find: 404, ``<RESOURCE>_NOT_FOUND``."""
+    answer = NotFoundException(exc.resource)
+    return JSONResponse(status_code=404, content={'detail': answer.detail})
 
 
 #: What each stock guard is guarding, in words a caller can act on.
@@ -359,7 +406,9 @@ async def unstorable_text_handler(request: Request, exc: DBAPIError):
 
     lang = get_current_lang()
     logger.warning(
-        'Text with a null character refused on %s %s', request.method, request.url.path
+        'Text with a null character refused on %s %s',
+        request.method,
+        redact_path_secrets(request.url.path),
     )
     return JSONResponse(
         status_code=400,
@@ -400,7 +449,7 @@ async def llm_transport_error_handler(request: Request, exc: LlmTransportError):
         '%s on %s %s: %s',
         'Model provider timed out' if timed_out else 'Model provider unreachable',
         request.method,
-        request.url.path,
+        redact_path_secrets(request.url.path),
         exc,
     )
     lang = get_current_lang()
@@ -449,7 +498,7 @@ async def llm_provider_refusal_handler(request: Request, exc: LlmProviderRefusal
     logger.warning(
         'Model provider refused %s %s (%s): %s',
         request.method,
-        request.url.path,
+        redact_path_secrets(request.url.path),
         key,
         exc,
     )
@@ -487,7 +536,8 @@ async def label_renderer_unavailable_handler(
     call sites, which is how the registry docstring already describes it.
     """
     logger.warning(
-        f'Label rendering unavailable on {request.method} {request.url.path}: {exc}'
+        f'Label rendering unavailable on {request.method} '
+        f'{redact_path_secrets(request.url.path)}: {exc}'
     )
     return JSONResponse(
         status_code=503,
@@ -505,6 +555,13 @@ async def label_renderer_unavailable_handler(
 # itself occupies: every first path segment mounted here is a name a dropped
 # module directory may not take (``core_api_url_names``).
 api_v1_router = APIRouter(prefix='/api/v1')
+
+# The notification socket answers under the same surface as every core route.
+# Mounting it here, before discovery, makes its first segment a name a dropped
+# module may not take (``core_api_url_names``): a module named after the
+# socket would otherwise bind the core's route to itself through
+# ``ModuleIdentityMiddleware``.
+api_v1_router.include_router(websocket_router)
 
 # Include core routers in v1
 api_v1_router.include_router(auth_router, prefix='/auth', tags=['Authentication'])
@@ -554,25 +611,44 @@ api_v1_router.include_router(demo_router, prefix='/demo', tags=['Demo'])
 # Discover modules (always — TESTING mode still needs module imports so
 # SQLAlchemy mapper config can resolve cross-module string relationships.
 # Heavier lifecycle (on_startup, Redis, seeding) is gated in lifespan.)
-module_registry.discover_modules(extra_reserved_names=core_api_url_names(api_v1_router))
+# A module's login-free routes mount beside the core's under ``/public/``, so
+# the names the core answers to there are reserved like its ``/api/v1`` ones.
+_core_public_names = frozenset(
+    name
+    for route in invitation_public_router.routes
+    if (name := module_name_from_api_path(getattr(route, 'path', '')))
+)
+module_registry.discover_modules(
+    extra_reserved_names=core_api_url_names(api_v1_router) | _core_public_names
+)
 
 # Register core scan providers with explicit priorities
 scan_registry.register(StorageScanProvider(), priority=10)
 scan_registry.register(LabelPoolScanProvider(), priority=20)
 scan_registry.register(BarcodeScanProvider(), priority=100)  # Fallback
 
+
+def _register_module_contributions(registry: ModuleRegistry) -> None:
+    """Let every module add its contributions.
+
+    A module that raises here is degraded, not fatal: the rest of the app
+    still starts, and the store names this step to an administrator.
+    """
+    for module in registry.get_all():
+        try:
+            with module_scope(module.metadata.name):
+                module.register_contributions()
+        except Exception as exc:  # one broken module must not crash app startup
+            logger.error(
+                f'[Startup] Failed to register contributions for '
+                f'{module.metadata.name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(module.metadata.name, 'contributions')
+
+
 # Register dynamic contributions from modules (e.g. OFFScanProvider with priority 50)
-for module in module_registry.get_all():
-    try:
-        with module_scope(module.metadata.name):
-            module.register_contributions()
-    except Exception as exc:  # one broken module must not crash app startup
-        logger.error(
-            f'[Startup] Failed to register contributions for '
-            f'{module.metadata.name}: {exc}',
-            exc_info=True,
-        )
-        module_registry.mark_degraded(module.metadata.name)
+_register_module_contributions(module_registry)
 
 # Middleware
 # The first middleware added sits innermost. The body-size gate goes in
@@ -608,7 +684,15 @@ app.add_middleware(
     else [settings.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allow_headers=['Content-Type', 'Authorization', 'X-API-Key', 'Accept-Language'],
+    allow_headers=[
+        'Content-Type',
+        'Authorization',
+        'X-API-Key',
+        'Accept-Language',
+        'If-Match',
+    ],
+    # The version an edit names in If-Match (``app.core.edit_version``).
+    expose_headers=['ETag'],
 )
 
 # A cookie that can fail any API call — development only, and only when asked
@@ -640,38 +724,64 @@ app.add_middleware(ApiKeyBearerDeprecationMiddleware)
 # root is created by the storage provider itself (file_storage/providers/local.py).
 app.include_router(uploads_router)
 
+
+def _register_module_routes(registry: ModuleRegistry, router: APIRouter) -> None:
+    """Mount every module's routes under its own prefix.
+
+    A module whose routes raise is degraded, not fatal: the others still
+    answer, and the store names this step to an administrator.
+    """
+    for module in registry.get_all():
+        logger.info(
+            f'[Startup] Registering routes for module: {module.metadata.name}...'
+        )
+        try:
+            m_router = module.register_routes()
+            prefix = f'/{module.metadata.name.replace("_", "-")}'
+            router.include_router(
+                m_router, prefix=prefix, tags=[module.metadata.display_name]
+            )
+            logger.info(f'[Startup] Routes registered for: {module.metadata.name}')
+        except Exception as exc:  # one module's routes must not stop the others
+            logger.error(
+                f'[Startup] Failed to register routes for {module.metadata.name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(module.metadata.name, 'routes')
+
+
 # Register dynamic modules into v1
-for module in module_registry.get_all():
-    logger.info(f'[Startup] Registering routes for module: {module.metadata.name}...')
-    try:
-        m_router = module.register_routes()
-        prefix = f'/{module.metadata.name.replace("_", "-")}'
-        api_v1_router.include_router(
-            m_router, prefix=prefix, tags=[module.metadata.display_name]
-        )
-        logger.info(f'[Startup] Routes registered for: {module.metadata.name}')
-    except Exception as exc:  # one module's routes must not stop the others
-        logger.error(
-            f'[Startup] Failed to register routes for {module.metadata.name}: {exc}',
-            exc_info=True,
-        )
-        module_registry.mark_degraded(module.metadata.name)
+_register_module_routes(module_registry, api_v1_router)
 
 # Mount v1 router to app
 app.include_router(api_v1_router)
 
-# WebSocket routes (registered on app directly)
-app.include_router(websocket_router, prefix='/api/v1')
 
-# Public (unauthenticated) attestation endpoints — registered outside /api/v1/
-try:
-    from app.modules.equipment.router_public import (
-        router_public as attestation_public_router,
-    )
+def _register_module_public_routes(registry: ModuleRegistry, target: FastAPI) -> None:
+    """Mount every module's login-free router under ``/public/<module>/``.
 
-    app.include_router(attestation_public_router)
-except ImportError:
-    pass
+    Outside ``/api/v1``: nothing signed in stands in front of these routes. A
+    module whose router cannot be mounted is degraded like any other.
+    """
+    for module in registry.get_all():
+        name = module.metadata.name
+        try:
+            public = module.register_public_routes()
+            if public is not None:
+                target.include_router(
+                    public,
+                    prefix=f'/public/{name.replace("_", "-")}',
+                    tags=[module.metadata.display_name],
+                )
+        except Exception as exc:  # one module's routes must not stop the others
+            logger.error(
+                f'[Startup] Failed to register public routes for {name}: {exc}',
+                exc_info=True,
+            )
+            registry.mark_degraded(name, 'routes')
+
+
+_register_module_public_routes(module_registry, app)
 
 # Public (unauthenticated) invitation check — registered outside /api/v1/
 app.include_router(invitation_public_router)

@@ -21,6 +21,9 @@
  * leaves a label of the spec's own ("App store") alone.
  *
  * Not reported:
+ *  - a word the screen only showed after a number ("{{count}} run") where no
+ *    number stands before it in the spec: "npm run" and "Run the tests" are
+ *    the verb, not the count,
  *  - a text some catalog of the same language still holds as a value (the
  *    label lives on under another key, or only its interpolation names or its
  *    letter case changed),
@@ -79,6 +82,24 @@ const parts = (value) => value.split(NOT_LITERAL).map((part) => part.trim());
 
 /** A value with its variable names taken out, for "does this text still exist". */
 const shape = (value) => parts(value).join("\u0000").toLowerCase();
+
+/**
+ * True when the screen showed `fragment`, a single word, only right after a
+ * variable: a count's noun, which a spec asks for after a number.
+ */
+const countedNoun = (old, fragment) =>
+  !/\s/.test(fragment) &&
+  new RegExp(
+    `\\{\\{[^}]*\\}\\}\\s*${fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`,
+    "u",
+  ).test(old);
+
+/**
+ * What stands before a count's noun in a literal that asks for it: a digit,
+ * a regex's `\d+`, or a template's `${...}` (left as blanks), and nothing
+ * else but spaces.
+ */
+const AFTER_A_NUMBER = /(?:^\s+|[\d)\]}]|\\d[+*?]?)\s*$/;
 
 const longestFragment = (value) =>
   parts(value).reduce(
@@ -169,7 +190,8 @@ export function findStaleText({ before, after, specs }) {
       const pattern = textPattern(fragment);
       const written = parts(old);
       const entry = { language, path, key, old, next, written };
-      gone.push({ ...entry, fragment, lower, pattern });
+      const counted = countedNoun(old, fragment);
+      gone.push({ ...entry, fragment, lower, pattern, counted });
     }
   }
 
@@ -197,6 +219,8 @@ export function findStaleText({ before, after, specs }) {
         if (!match) continue;
         const [found] = match;
         if (alone && found !== fragment && found === lower) continue;
+        if (gap.counted && !AFTER_A_NUMBER.test(text.slice(0, match.index)))
+          continue;
         const stillShown = held[language].some(
           (part) =>
             part !== lower &&
@@ -216,8 +240,7 @@ export function findStaleText({ before, after, specs }) {
         (gap) =>
           gap.written.some(
             (part) =>
-              phrase.test(part) &&
-              (!literal.quoted || part.includes(spelled)),
+              phrase.test(part) && (!literal.quoted || part.includes(spelled)),
           ) && !held[gap.language].some((part) => part.includes(said)),
       );
       if (quoted) report(spec, literal.line, quoted);

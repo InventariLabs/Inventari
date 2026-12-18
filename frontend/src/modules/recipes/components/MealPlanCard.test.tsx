@@ -50,6 +50,21 @@ describe("MealPlanCard — delete", () => {
   });
 });
 
+describe("MealPlanCard — a plan name on a phone", () => {
+  it("keeps long names on two lines instead of cutting them to one", () => {
+    renderCard({
+      ...basePlan,
+      name: "Boże Narodzenie u babci i dziadka w górach",
+    });
+
+    const heading = screen.getByRole("heading", {
+      name: "Boże Narodzenie u babci i dziadka w górach",
+    });
+    expect(heading).toHaveClass("line-clamp-2");
+    expect(heading).not.toHaveClass("truncate");
+  });
+});
+
 describe("MealPlanCard shopping-list CTA", () => {
   it("styles the link as a real button instead of a token that is white in both themes", () => {
     renderCard({ ...basePlan, shopping_list_id: "sl-1" });

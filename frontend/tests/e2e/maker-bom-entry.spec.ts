@@ -71,7 +71,7 @@ test.describe("Maker — BoM entry from item view", () => {
     await entryLink.click();
   }
 
-  test("product without a formula: lands on the catalog, create sheet preselected", async ({
+  test("product without a formula: lands on the new recipe page with it chosen", async ({
     page,
     authenticatedPage,
   }) => {
@@ -79,21 +79,18 @@ test.describe("Maker — BoM entry from item view", () => {
 
     await clickEntryLink(page, name);
 
-    await expect(page).toHaveURL(/\/maker$/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/maker\/recipes\/new$/, { timeout: 10000 });
 
-    // The sheet is open on this product: the picker is already resolved
-    // (hence the "change" button) and the name is defaulted from it.
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible({ timeout: 10000 });
-    await expect(
-      dialog.getByTestId("maker-recipe-create-change-product"),
-    ).toBeVisible({ timeout: 5000 });
-    await expect(dialog.getByTestId("maker-recipe-create-name")).toHaveValue(
+    // The page opens on this product: what is being made is already chosen.
+    await expect(page.getByTestId("maker-new-recipe-product")).toHaveText(
       name,
+      { timeout: 10000 },
     );
 
-    // And it creates a formula for that product, ending on its detail page.
-    await dialog.getByTestId("maker-recipe-create-submit").click();
+    // And it saves a recipe for that product, ending on its page. The
+    // product is counted, not weighed: how many a batch makes is asked.
+    await page.getByTestId("maker-new-recipe-pieces").fill("1");
+    await page.getByTestId("maker-new-recipe-save").click();
     await expect(page).toHaveURL(/\/maker\/recipes\/[0-9a-f-]{36}$/, {
       timeout: 10000,
     });

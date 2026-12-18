@@ -37,7 +37,7 @@ from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.product_template import ProductTemplate
 from app.models.uom import Uom, UomCategory
-from app.schemas.validators import PRICE_MAX, QUANTITY_MAX
+from app.schemas.validators import PRICE_MAX, PRICE_SCALE, QUANTITY_MAX
 from app.services.uom_service import STOCK_PLACES, convert_quantity, get_uom_async
 
 from .history import log_history_async
@@ -50,9 +50,6 @@ UNIT_CHOSEN_OVER_TEMPLATE = 'unit_chosen_over_template'
 #: a category of their own, and only a piece is what the card's weight or
 #: volume describes (ADR-015) — a pack holds a number of pieces nobody wrote.
 PIECE_CATEGORY = 'Unit'
-
-#: Decimals a record's unit price keeps (``items.purchase_price``).
-PRICE_PLACES = 2
 
 
 class _UnitWords:
@@ -209,7 +206,7 @@ async def keep_in_card_unit_async(
     card: ProductTemplate | None,
     *,
     product_name: str | None,
-) -> None:
+) -> Decimal | None:
     """Restate *data*'s quantity and unit price in the card's unit, in place.
 
     *data* is a record's incoming fields — a create's or an edit's — with
@@ -223,6 +220,9 @@ async def keep_in_card_unit_async(
     A unit that does not convert is refused by name, both units in the
     reader's language, before anything is written: a number the stock
     cannot read is not one to keep beside it.
+
+    Returns how many of the card's units one of the named units is, or
+    ``None`` when there was nothing to convert.
     """
     chosen_uom_id = data.get('uom_id')
     if (
@@ -231,7 +231,7 @@ async def keep_in_card_unit_async(
         or chosen_uom_id is None
         or chosen_uom_id == card.uom_id
     ):
-        return
+        return None
     card_uom = await get_uom_async(db, card.uom_id)
     chosen = await get_uom_async(db, chosen_uom_id)
     ratio = (
@@ -258,7 +258,7 @@ async def keep_in_card_unit_async(
             )
         data['quantity'] = quantity
     if data.get('purchase_price') is not None:
-        price = quantise(Decimal(str(data['purchase_price'])) / ratio, PRICE_PLACES)
+        price = quantise(Decimal(str(data['purchase_price'])) / ratio, PRICE_SCALE)
         # A price per gram restated per kilogram can outgrow the column the
         # request's own bound was checked against.
         if abs(price) > PRICE_MAX:
@@ -270,6 +270,7 @@ async def keep_in_card_unit_async(
             )
         data['purchase_price'] = price
     data['uom_id'] = card.uom_id
+    return ratio
 
 
 __all__ = [

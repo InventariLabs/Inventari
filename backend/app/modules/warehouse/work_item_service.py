@@ -10,15 +10,16 @@ asks for it, at request time, as a ``WorkItemSchema``.
 
 A task keeps no state of its own. Starting a session moves its document to
 ``in_progress``; posting or cancelling the source removes the task; nothing
-here is ticked by hand except a custom task, which has no source to ask. What
-cannot be derived lives in ``WorkItemOverlay``: the person a task is for, and
-the custom tasks themselves.
+here is ticked by hand except a custom task, which has no source to ask. An
+unfinished draft a person typed is their own task, listed only for them.
+What cannot be derived lives in ``WorkItemOverlay``: the person a task is for,
+and the custom tasks themselves.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from datetime import UTC, date, datetime, timedelta
+from collections.abc import Iterable, Mapping
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 from uuid import UUID
 
@@ -39,12 +40,14 @@ from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
 from . import document_types as dt
+from ._document_day import local_day
 from ._schemas_work_items import (
     WorkItemSchema,
     WorkItemsSection,
     WorkItemState,
     WorkItemView,
 )
+from ._types import WorkStage
 from ._wms_session_ops import cancel_empty_session_holding_async
 from .backorder_cover_service import StockCover, backorder_cover_async
 from .document_query_service import LocationEpochs
@@ -72,20 +75,22 @@ def _document_item(
     *,
     kind: str,
     date_to: date,
-    stage: dict[str, Any] | None = None,
+    stage: WorkStage | None = None,
     next_action: str | None = None,
     origin_number: str | None = None,
     scheduled: bool = True,
     done: bool = False,
     tally: tuple[int, int] | None = None,
     stock_cover: StockCover | None = None,
+    zone: tzinfo = UTC,
 ) -> WorkItemSchema:
     """A task made of one document, with the stage the queue derived for it.
 
     A ``done`` one is a document posted lately: it keeps its sentence and asks
     for nothing more. ``tally`` is its lines and the lines done in full,
     counted by the caller (``line_tallies_async``) when the lines were not
-    loaded.
+    loaded. ``zone`` is the organization's clock, which dates an undated
+    document; a caller with no organization to ask leaves the default.
     """
     if tally is None:
         tally = (
@@ -96,8 +101,9 @@ def _document_item(
                 if (line.done_quantity or 0) >= line.expected_quantity
             ),
         )
-    stage = stage or {}
-    due = (doc.scheduled_date or doc.created_at.date()) if scheduled else None
+    # An undated document is due on the organization's day it was written,
+    # the same day the period guard and the register file it under.
+    due = (doc.scheduled_date or local_day(doc.created_at, zone)) if scheduled else None
     inbound = dt.is_receipt(doc.type)
     place = doc.target_location if inbound else doc.source_location
     return WorkItemSchema(
@@ -106,20 +112,21 @@ def _document_item(
         state='done'
         if done
         else 'todo'
-        if stage.get('work_stage', 'to_start') == 'to_start'
+        if stage is None or stage['work_stage'] == 'to_start'
         else 'in_progress',
         source_kind='document',
         source_id=doc.id,
         due_date=due,
         overdue=not done and due is not None and due < date_to,
-        next_action=None if done else stage.get('next_action', next_action),
+        next_action=None if done else stage['next_action'] if stage else next_action,
         subject=_partner_name(doc),
         number=doc.number,
         count=tally[0],
         place=place.name if place else None,
+        place_id=place.id if place else None,
         document_type=doc.type,
         document_status=doc.status,
-        stage_holder_name=stage.get('stage_holder_name'),
+        stage_holder_name=stage['stage_holder_name'] if stage else None,
         origin_number=origin_number,
         stock_cover=stock_cover,
         lines_done=tally[1],
@@ -145,6 +152,7 @@ def _provided_item(row: WorkItemDTO, date_to: date) -> WorkItemSchema:
         count=row.count,
         unit=row.unit,
         place=row.place,
+        place_id=row.place_id,
         sentence=row.sentence,
         action_label=row.action_label,
         action_href=row.action_href,
@@ -256,29 +264,39 @@ def _in_view(
     user_id: UUID,
     state: WorkItemState | None,
     assignee: str | None,
+    holder_id: UUID | None,
 ) -> bool:
+    """Whether a filter shows the task.
+
+    A task is a person's when it was given to them, or when they hold the
+    session that is working on it (``holder_id``). ``UNASSIGNED`` asks only
+    whom it was given to.
+    """
     if state is not None and item.state != state:
         return False
     if assignee == UNASSIGNED and item.assignee_id is not None:
         return False
-    if assignee not in (None, UNASSIGNED) and str(item.assignee_id) != assignee:
+    people = (item.assignee_id, holder_id)
+    if assignee not in (None, UNASSIGNED) and assignee not in map(str, people):
         return False
     if view == 'mine':
-        return item.assignee_id == user_id
+        return user_id in people
     return view == 'all' or item.overdue
 
 
-#: Tasks that wait for somebody's call rather than for a day.
-_DECISION_KINDS = frozenset({'approve', 'backorder'})
+#: Tasks that lead without a day: decisions waiting for a person and the
+#: unfinished drafts that person started.
+_LEADING_KINDS = frozenset({'approve', 'backorder', 'draft'})
 
 
 def _order(item: WorkItemSchema) -> tuple[Any, ...]:
-    """Decisions, then the overdue, then by day, then the undated.
+    """Decisions and unfinished drafts, then the overdue, then by day, then the undated.
 
     A task with no day has nothing that falls due, so it comes after every
-    dated one instead of ahead of the overdue; only a decision, which waits
-    for a person, leads without a day. Among the decisions a backorder whose
-    stock has arrived goes first: it is the one that can be issued now.
+    dated one instead of ahead of the overdue; a decision, which waits for a
+    person, and a draft that person started lead without a day. Among the
+    decisions a backorder whose stock has arrived goes first: it is the one
+    that can be issued now.
     """
     if item.state == 'done':
         # What was finished lately, the latest first; the sources each hand
@@ -287,7 +305,7 @@ def _order(item: WorkItemSchema) -> tuple[Any, ...]:
         return (True, -done_at, item.key)
     return (
         False,
-        item.kind not in _DECISION_KINDS,
+        item.kind not in _LEADING_KINDS,
         item.stock_cover != 'full',
         item.due_date is None,
         item.due_date or date.min,
@@ -310,9 +328,10 @@ async def assemble_work_items_async(
     assignee: str | None = None,
     inbound: list[Document],
     outbound: list[Document],
-    stage_updates: dict[UUID, dict[str, Any]],
+    stage_updates: dict[UUID, WorkStage],
     backorders: list[Document],
     approvals: list[Document],
+    drafts: list[Document],
     documents_total: int,
     location_ids: list[UUID] | None = None,
     location_epochs: LocationEpochs | None = None,
@@ -343,12 +362,30 @@ async def assemble_work_items_async(
     elif include_done:
         done_since = window_start
     cover = await backorder_cover_async(db, org_id, backorders)
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    draft_items = [
+        _document_item(
+            doc,
+            kind='draft',
+            date_to=date_to,
+            zone=tz,
+            next_action='continue_draft',
+            scheduled=False,
+        )
+        for doc in drafts
+    ]
+    for item in draft_items:
+        # The draft belongs to the person who wrote it; that is what puts it
+        # in their *Mine* view without an assignment anybody could change.
+        item.assignee_id = user.id
     items = [
+        *draft_items,
         *(
             _document_item(
                 doc,
                 kind='receive',
                 date_to=date_to,
+                zone=tz,
                 stage=stage_updates.get(doc.id),
             )
             for doc in inbound
@@ -358,6 +395,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='ship',
                 date_to=date_to,
+                zone=tz,
                 stage=stage_updates.get(doc.id),
             )
             for doc in outbound
@@ -367,6 +405,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='backorder',
                 date_to=date_to,
+                zone=tz,
                 next_action='open_draft',
                 origin_number=getattr(doc, 'backorder_of_number', None),
                 scheduled=False,
@@ -379,6 +418,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='approve',
                 date_to=date_to,
+                zone=tz,
                 next_action='review_approval',
                 scheduled=False,
             )
@@ -409,6 +449,7 @@ async def assemble_work_items_async(
                 doc,
                 kind='receive' if dt.is_receipt(doc.type) else 'ship',
                 date_to=date_to,
+                zone=tz,
                 done=True,
                 tally=tallies.get(doc.id, (0, 0)),
             )
@@ -435,8 +476,13 @@ async def assemble_work_items_async(
             items=items[:limit],
             total=documents_total + provided_total + len(custom),
         )
+    holders = {
+        doc_id: stage['stage_holder_id'] for doc_id, stage in stage_updates.items()
+    }
     narrowed = [
-        item for item in items if _in_view(item, view, user.id, state, assignee)
+        item
+        for item in items
+        if _in_view(item, view, user.id, state, assignee, holders.get(item.source_id))
     ]
     return WorkItemsSection(items=narrowed[:limit], total=len(narrowed))
 
@@ -447,7 +493,7 @@ async def _journal_async(
     user_id: UUID,
     action: AuditAction,
     target_id: UUID,
-    snapshot: dict[str, Any],
+    snapshot: Mapping[str, object],
 ) -> None:
     """One row in the organization log: who did what to which task."""
     await core_api.audit_log.log_action_async(
@@ -457,7 +503,7 @@ async def _journal_async(
         action=action,
         target_type=AuditTargetType.WORK_ITEM,
         target_id=target_id,
-        snapshot=snapshot,
+        snapshot=dict(snapshot),
     )
 
 
@@ -469,7 +515,7 @@ async def _assignment_snapshot_async(
     source_id: UUID,
     assignee_id: UUID | None,
     assignee_name: str | None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """What the log keeps of an assignment: the task in words, and the person.
 
     A document's task is known by the document's number and a task somebody

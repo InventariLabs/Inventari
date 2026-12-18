@@ -46,7 +46,13 @@ export default function StorageTreeOccupancySlot({
     return <FillBar cell={node.cell} size="compact" />;
   }
   if (node.summary?.average_fill != null) {
-    return <AverageFill average={node.summary.average_fill} size="compact" />;
+    return (
+      <AverageFill
+        average={node.summary.average_fill}
+        capped={node.summary.over > 0}
+        size="compact"
+      />
+    );
   }
   return null;
 }

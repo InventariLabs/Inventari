@@ -2,6 +2,8 @@ import { useTranslation } from "react-i18next";
 import { CostFigure } from "@/modules/maker/components/CostFigure";
 
 interface UnitCostValueProps {
+  /** The id of a visible sentence about the gap, when the caller prints one. */
+  describedBy?: string;
   /** What the last completed run cost per unit; null when there was no run. */
   value: string | null;
   /** How many of that run's ingredients had no purchase rate. */
@@ -21,12 +23,17 @@ interface UnitCostValueProps {
  * though it were a measurement. The second reading is the dangerous one: it
  * says the product is free to make, and somebody sets a margin on it.
  *
- * A run that priced some ingredients and not others still shows its number,
- * because it is worth something — with a mark saying how much of the recipe
- * it left out. Only a total of zero built entirely from unknowns falls back
- * to "—": that is not a small cost, it is no answer at all.
+ * A cost per unit is complete or no answer: a sausage with four unpriced
+ * ingredients read "0.12 zł" per kilogram, and a rate like that is set a
+ * margin against. While any ingredient has no price the figure is "—" with
+ * the sentence that says how many.
  */
-export function UnitCostValue({ value, uncosted, note }: UnitCostValueProps) {
+export function UnitCostValue({
+  value,
+  uncosted,
+  note,
+  describedBy,
+}: UnitCostValueProps) {
   const { t } = useTranslation("maker");
 
   // One rule, one place: `CostFigure` refuses a figure that no known rate
@@ -41,6 +48,9 @@ export function UnitCostValue({ value, uncosted, note }: UnitCostValueProps) {
       priced={priced}
       unpriced={uncosted}
       note={note ?? t("catalog.unitCostIncomplete", { count: uncosted })}
+      perUnit
+      announce={describedBy === undefined}
+      describedBy={describedBy}
     />
   );
 }

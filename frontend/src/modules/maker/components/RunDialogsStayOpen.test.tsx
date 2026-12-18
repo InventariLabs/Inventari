@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import { act, fireEvent, render, screen, waitFor, within } from "@/test/utils";
+import i18n from "@/i18n/config";
 import { FinishRunAction } from "@/modules/maker/components/FinishRunAction";
 import { ReverseRunAction } from "@/modules/maker/components/ReverseRunAction";
 import type { ProductionOrder } from "@/modules/maker/types/maker";
@@ -60,14 +61,16 @@ describe("a run's dialogs on a refusal", () => {
     });
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The run has already put 7 kg on the shelf.",
     );
-    expect(screen.getByTestId("maker-finish-actual-qty-input")).toHaveValue(5);
+    expect(screen.getByTestId("maker-finish-actual-qty-input")).toHaveValue(
+      "5",
+    );
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 
@@ -76,9 +79,12 @@ describe("a run's dialogs on a refusal", () => {
     render(<FinishRunAction order={run} />);
 
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "4" },
+    });
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "Finish run",
+        name: "Finish batch",
       }),
     );
 
@@ -86,6 +92,33 @@ describe("a run's dialogs on a refusal", () => {
       expect(screen.queryByTestId("maker-finish-actual-qty-input")).toBeNull(),
     );
     expect(mocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it("sends a quantity typed with a decimal comma", async () => {
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      mocks.finish.mockResolvedValueOnce({});
+      render(<FinishRunAction order={run} />);
+
+      fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+      const output = screen.getByTestId("maker-finish-actual-qty-input");
+      fireEvent.change(output, { target: { value: "4,5" } });
+      expect(output).toHaveValue("4,5");
+      const buttons = within(screen.getByRole("alertdialog")).getAllByRole(
+        "button",
+      );
+      fireEvent.click(buttons[buttons.length - 1]);
+
+      await waitFor(() =>
+        expect(mocks.finish).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({ actual_qty: "4.5" }),
+          }),
+        ),
+      );
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("keeps the undo dialog open with the reason it was refused", async () => {
@@ -99,7 +132,7 @@ describe("a run's dialogs on a refusal", () => {
     );
 
     fireEvent.click(screen.getByTestId("maker-detail-reverse-button"));
-    fireEvent.click(screen.getByRole("button", { name: "Yes, undo run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, undo finish" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Some of what it made has already left its location.",

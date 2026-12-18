@@ -285,7 +285,6 @@ export default tseslint.config(
       "src/modules/recipes/components/RecipeForm.tsx",
       "src/modules/shared/components/LineItemsEditor/LineItemRow.tsx",
       "src/modules/shared/components/LineItemsEditor/LineItemsEditor.tsx",
-      "src/modules/shared/components/UomSelect.tsx",
       "src/modules/stats/pages/StatsPage.tsx",
       "src/modules/webhooks/components/WebhookForm.tsx",
     ],

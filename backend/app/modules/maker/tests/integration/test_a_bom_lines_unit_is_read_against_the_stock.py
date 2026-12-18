@@ -188,6 +188,32 @@ class TestSavingALineWhoseUnitCannotBeRead:
         assert 'pcs' in detail['message']
         assert 'g' in detail['message']
 
+    def test_a_unit_ending_in_a_full_stop_does_not_double_the_sentences(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """The Polish piece is "szt.", and the refusal closes with a single stop."""
+        pcs = _uom(db_session, 'pcs')
+        output = _template(db_session, mk_org, name='Sausage')
+        marjoram = _template(db_session, mk_org, name='Marjoram', uom_id=pcs.id)
+        recipe = _recipe(db_session, mk_org, output.id)
+
+        response = _add_line(
+            client,
+            {**mk_auth_headers, 'Accept-Language': 'pl'},
+            recipe.id,
+            marjoram.id,
+            qty='6',
+            unit='g',
+        )
+
+        assert response.status_code == 400, response.text
+        message = response.json()['detail']['message']
+        assert message.endswith('jeden szt.'), message
+
     def test_a_unit_the_catalogue_does_not_know_is_refused(
         self,
         client: TestClient,
@@ -210,6 +236,36 @@ class TestSavingALineWhoseUnitCannotBeRead:
         assert detail['code'] == 'BOM_LINE_UNIT_NOT_CONVERTIBLE'
         assert 'cup' in detail['message']
         assert 'pcs' in detail['message']
+
+    def test_pieces_against_grams_name_both_units_in_the_readers_words(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """A weighed product has no per-piece measure to record, so the
+        refusal names the units as the screen does and offers no such remedy."""
+        g = _uom(db_session, 'g')
+        output = _template(db_session, mk_org, name='Soap')
+        string = _template(db_session, mk_org, name='Jute string', uom_id=g.id)
+        recipe = _recipe(db_session, mk_org, output.id)
+
+        response = _add_line(
+            client,
+            {**mk_auth_headers, 'Accept-Language': 'pl'},
+            recipe.id,
+            string.id,
+            qty='13',
+            unit='pcs',
+        )
+
+        assert response.status_code == 400, response.text
+        message = response.json()['detail']['message']
+        assert 'szt.' in message
+        assert 'pcs' not in message
+        assert 'jeden g' not in message
+        assert response.json()['detail']['code'] == 'BOM_LINE_UNIT_NOT_CONVERTIBLE'
 
     def test_a_unit_that_converts_is_accepted(
         self,

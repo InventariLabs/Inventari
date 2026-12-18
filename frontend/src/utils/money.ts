@@ -10,8 +10,9 @@
  * Two rules, both taken from `app/core/money.py`, which is what actually
  * stores the numbers:
  *
- * - **Round each line, then add.** The printed net and the printed tax have
- *   to be the ones that add up to the printed gross. Adding first and
+ * - **Round each line, then add.** A line's net is rounded to money and its
+ *   tax is a percentage of that rounded net; the gross is their sum. A
+ *   footer is the sum of those printed lines, so it adds up. Adding first and
  *   rounding the total gives a different answer whenever a line's own tax
  *   lands on a half.
  * - **Half away from zero.** `toFixed` rounds the binary float, and not
@@ -48,7 +49,7 @@ export function lineAmounts(
   const price = Number(unitPrice) || 0;
   const rate = Number(taxRatePct) || 0;
   const net = roundHalfUp(qty * price);
-  const tax = roundHalfUp((qty * price * rate) / 100);
+  const tax = roundHalfUp((net * rate) / 100);
   return { net, tax, gross: net + tax };
 }
 

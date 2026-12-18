@@ -12,7 +12,9 @@ import { QueryResult } from "@/components/ui/QueryResult";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
+import { useMediaQuery } from "@/module-sdk";
 import { useReturnTarget } from "@/module-sdk";
+import { invalidation } from "@/lib/api/invalidation";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { storagesApi } from "@/lib/api/storages";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
@@ -55,6 +57,10 @@ export default function ArchivedStoragesPage() {
   // The API checks `locations:write` before it puts a location back, so an
   // account without it was being offered a button that answers 403.
   const canRestore = useCanWrite("locations");
+  // A table of three columns cannot hold a long location name and its
+  // Restore button at 360 px without a sideways scroll, so the phone gets
+  // one card per location instead.
+  const isPhone = useMediaQuery("(max-width: 767px)");
 
   useEffect(() => {
     setHeader({
@@ -92,8 +98,11 @@ export default function ArchivedStoragesPage() {
 
   const restoreMutation = useAppMutation<StorageLocation, string>(
     (id) => storagesApi.unarchive(id),
-    (qc) => {
-      qc.invalidateQueries({ queryKey: queryKeys.storages.all });
+    (qc, _storage, id) => {
+      // The restored place reappears in the tree, in the counts beside it and
+      // in every list the location feeds; refreshing only the archive left
+      // it missing from the tree until a reload.
+      invalidation.storages(qc, id);
     },
     { errorFallback: t("locations:errors.cannotRestore") },
   );
@@ -120,6 +129,50 @@ export default function ArchivedStoragesPage() {
               title={t("locations:archived.emptyTitle")}
               description={t("locations:archived.emptyDescription")}
             />
+          ) : isPhone ? (
+            <ul data-testid="archived-storage-cards" className="space-y-3">
+              {storages.map((storage) => (
+                <li
+                  key={storage.id}
+                  data-testid="archived-storage-card"
+                  className="bg-surface-card rounded-2xl border border-border shadow-sm p-4 space-y-3"
+                >
+                  <div>
+                    <p className="font-medium text-on break-words">
+                      {storage.name}
+                    </p>
+                    {locationPathBelowName(storage) && (
+                      <p className="text-xs text-on-muted mt-0.5 break-words">
+                        {locationPathBelowName(storage)}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-sm text-on-secondary tabular-nums">
+                      {storage.archived_at ? (
+                        formatDate(storage.archived_at)
+                      ) : (
+                        <span className="text-on-muted">—</span>
+                      )}
+                    </span>
+                    {canRestore && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleRestore(storage)}
+                        disabled={restoreMutation.isPending}
+                        aria-label={t("locations:archived.restoreNamed", {
+                          name: storage.name,
+                        })}
+                      >
+                        <RotateCcw className="h-4 w-4 mr-2" />
+                        {t("locations:archived.restore")}
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           ) : (
             <Card>
               <div className="overflow-x-auto">

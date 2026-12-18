@@ -54,7 +54,7 @@ class TestToggleModuleVersionGuard:
 
     async def test_enable_rejected_for_incompatible_community_module(self, monkeypatch):
         from app.core.contracts import UserContextDTO
-        from app.core.exceptions import ValidationException
+        from app.core.exceptions import ServiceRejectionError
         from app.services.module_service import ModuleService
         from tests.unit.test_module_service_toggle import _FakeDb, _FakeOrg
 
@@ -68,7 +68,7 @@ class TestToggleModuleVersionGuard:
             id=uuid4(), organization_id=org.id, role='admin', email='a@t.com'
         )
 
-        with pytest.raises(ValidationException, match='999.0.0'):
+        with pytest.raises(ServiceRejectionError, match='999.0.0'):
             await ModuleService.toggle_module(
                 _FakeDb(org), org, 'some_module', enabled=True, user=user
             )

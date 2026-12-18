@@ -194,6 +194,35 @@ describe("useNotificationsWebSocket", () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
+  it("waits for a different token after an auth refusal, then reconnects", async () => {
+    fakeClock();
+    renderHook(() => useNotificationsWebSocket(), { wrapper: makeWrapper() });
+    await flush();
+
+    const socket = FakeWebSocket.instances[0];
+    act(() =>
+      socket.dispatch("close", { code: 4001, reason: "Token revoked" }),
+    );
+
+    // A refresh event that leaves the same token says nothing changed, so it
+    // must not reopen the socket the server just refused.
+    act(() => window.dispatchEvent(new CustomEvent("auth:token-refreshed")));
+    await passTime(1_500);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+
+    // A new token is the app's sign that the credential is good again; the
+    // socket comes back without a reload.
+    tokenStore.set("rotated-token");
+    act(() => window.dispatchEvent(new CustomEvent("auth:token-refreshed")));
+    await flush();
+
+    expect(FakeWebSocket.instances).toHaveLength(2);
+    expect(FakeWebSocket.instances[1].protocols).toEqual([
+      "bearer",
+      "rotated-token",
+    ]);
+  });
+
   it("reconnects on abnormal close (code 1006) after backoff", async () => {
     fakeClock();
     renderHook(() => useNotificationsWebSocket(), { wrapper: makeWrapper() });

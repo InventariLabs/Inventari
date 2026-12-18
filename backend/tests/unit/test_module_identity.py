@@ -20,6 +20,7 @@ from fastapi import APIRouter
 
 from app.core.module_identity import (
     ModuleIdentityMiddleware,
+    acting_for,
     current_module,
     event_emission_refusal,
     event_registration_refusal,
@@ -73,6 +74,23 @@ class TestTheScope:
         # inside a module's request too, so this must stay readable.
         with module_scope('shelf_notes'):
             assert foreign_module_refusal('core', api='x') is None
+
+
+class TestActingForARegistrant:
+    @pytest.mark.unit
+    def test_the_callback_runs_as_its_owner_and_can_go_back_to_the_caller(self):
+        with module_scope('warehouse'), acting_for('sales') as as_caller:
+            assert current_module() == 'sales'
+            with as_caller():
+                assert current_module() == 'warehouse'
+            assert current_module() == 'sales'
+        assert current_module() is None
+
+    @pytest.mark.unit
+    def test_a_module_the_repository_does_not_ship_may_not_act_for_another(self):
+        with module_scope('shelf_notes'), pytest.raises(PermissionError):
+            with acting_for('equipment'):
+                pass
 
 
 class TestTheEventNamespace:
@@ -228,6 +246,30 @@ class TestTheMiddleware:
         asyncio.run(
             middleware(
                 {'type': 'http', 'path': '/api/v1/purchase-orders/42'},
+                None,
+                None,
+            )
+        )
+
+        assert seen == ['purchase_orders']
+        assert current_module() is None
+
+    @pytest.mark.unit
+    def test_a_websocket_path_binds_the_identity_and_resets_it(self, monkeypatch):
+        seen: list[str | None] = []
+
+        async def inner(scope, receive, send):
+            seen.append(current_module())
+
+        monkeypatch.setattr(
+            'app.core.module_identity._module_mounted_at',
+            lambda name: name if name == 'purchase_orders' else None,
+        )
+        middleware = ModuleIdentityMiddleware(inner)
+
+        asyncio.run(
+            middleware(
+                {'type': 'websocket', 'path': '/api/v1/purchase-orders/stream'},
                 None,
                 None,
             )

@@ -36,6 +36,7 @@ import { useHasPermission } from "@/hooks/useHasPermission";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryError } from "@/components/ui/QueryResult";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 
 const PAGE_SIZE = 50;
 
@@ -84,6 +85,15 @@ function ModuleSettingsLink() {
   );
 }
 
+/** Each count's place by its path: shelves called alike must read apart. */
+function useCountPlaces(stockTakes: StockTakeSummary[]) {
+  const placeName = useStorageLocationLabels(
+    stockTakes.map((stockTake) => stockTake.location_id),
+  );
+  return (stockTake: StockTakeSummary) =>
+    placeName(stockTake.location_id, stockTake.location_name);
+}
+
 /** The launcher's "in progress" row counts those, and opens them here. */
 function urlStatus(params: URLSearchParams): StockTakeStatus | "" {
   return params.get("status") === "in_progress" ? "in_progress" : "";
@@ -116,6 +126,7 @@ export default function StockTakesPage() {
     limit: PAGE_SIZE,
   });
   const total = stockTakesData?.total ?? 0;
+  const placeOf = useCountPlaces(stockTakesData?.items ?? []);
 
   const deleteMutation = useDeleteStockTake();
 
@@ -231,7 +242,7 @@ export default function StockTakesPage() {
                   </h3>
                   <p className="text-xs font-medium text-on-secondary uppercase tracking-wide flex items-center gap-1.5 mt-1">
                     <Package size={12} className="text-on-muted" />
-                    {stockTake.location_name || t("unknownPlace")}
+                    {placeOf(stockTake) || t("unknownPlace")}
                   </p>
                 </div>
 

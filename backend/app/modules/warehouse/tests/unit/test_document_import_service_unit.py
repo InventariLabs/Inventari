@@ -121,7 +121,7 @@ class TestImportLinesFromFile:
         mapping = {'name': 'name', 'barcode': 'barcode', 'quantity': 'quantity'}
         template = MagicMock()
         template.id = uuid4()
-        template.name = 'Widget'
+        template.name = 'Widget, boxed'
         template.brand = 'Brand'
         template.barcode = '123456789'
         template.uom_id = uuid4()
@@ -140,6 +140,8 @@ class TestImportLinesFromFile:
             )
         assert result['matched'] == 1
         assert result['unmatched'] == 0
+        (line,) = result['lines']
+        assert (line['name'], line['product_name']) == ('Widget', 'Widget, boxed')
 
     @pytest.mark.asyncio
     async def test_counts_unmatched_barcodes(self) -> None:

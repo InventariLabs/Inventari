@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Dom i Kuchnia"
+      "title": "Podstawy"
     },
     "shopping_lists": {
       "name": "Listy zakupów",
@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Przepisy",
-      "description": "Twórz i zarządzaj przepisami ze śledzeniem składników."
+      "description": "Gotujesz w domu i planujesz zakupy: przepisy ze składnikami z twojej spiżarni."
     },
     "equipment": {
       "name": "Śledzenie sprzętu",
@@ -42,6 +42,14 @@
     "rentals": {
       "name": "Wypożyczenia",
       "description": "Rezerwuj sprzęt na termin, wydawaj go i przyjmuj zwroty."
+    },
+    "sales": {
+      "name": "Sprzedaż",
+      "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności."
+    },
+    "order_link": {
+      "name": "Zamówienia przez link",
+      "description": "Prywatna strona dla każdego klienta, na której zamawia po swoich cenach; każde zamówienie potwierdzasz."
     },
     "example_widgets": {
       "name": "Przykładowe widżety",
@@ -77,7 +85,7 @@
     },
     "maker": {
       "name": "Produkcja",
-      "description": "Receptury (BOM), plan tygodnia, zlecenia wielodniowe, etykiety i śledzenie partii, koszty."
+      "description": "Robisz coś i chcesz znać koszt i zapas: receptury, plan tygodnia, partie na kilka dni, etykiety, śledzenie partii."
     },
     "items": {
       "name": "Inwentarz"
@@ -97,7 +105,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Pula połączeń LLM współdzielona między modułami. Przypisz jedno do każdego celu poniżej.",
+    "connectionsDescription": "Połączenia z AI, z których mogą korzystać wszystkie moduły. Przypisz jedno do każdego celu poniżej.",
     "addConnection": "Dodaj połączenie",
     "editConnection": "Edytuj połączenie",
     "editConnectionNamed": "Edytuj połączenie {{name}}",
@@ -108,9 +116,9 @@
     "cancel": "Anuluj",
     "save": "Zapisz",
     "saving": "Zapisywanie…",
-    "formDescription": "Skonfiguruj punkt końcowy LLM. Pula jest współdzielona między funkcjami AI.",
+    "formDescription": "Podaj, gdzie działa model AI i jak się z nim połączyć. Z tego połączenia mogą korzystać wszystkie funkcje AI.",
     "fieldName": "Nazwa",
-    "fieldNamePlaceholder": "np. Czujnik na półce w spiżarni",
+    "fieldNamePlaceholder": "np. Główny model",
     "fieldProvider": "Dostawca",
     "fieldApiKey": "Klucz API",
     "fieldApiKeyDocs": "Skąd wziąć klucz {{provider}}",

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/Dialog";
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { InlineQueryError } from "@/components/ui/QueryResult";
+import { SheetActions } from "@/components/ui/Sheet";
 import { productTemplatesApi } from "@/lib/api/productTemplates";
 import type { CatalogueSearchResult } from "@/modules/warehouse/api/documents";
 import { useLocationsById } from "@/module-sdk";
@@ -20,6 +20,7 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { usePutawayTargetStates } from "@/modules/warehouse/hooks/usePutawayTargetStates";
 import type { PutawayTargetState } from "@/modules/warehouse/hooks/usePutawayTargetStates";
 import { formatQuantityLocale } from "@/utils/formatters";
+import { unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
 import {
   ShelfSettingsSheet,
@@ -42,6 +43,8 @@ interface PutawayRuleEditorDialogProps {
   /** server-side rejection (e.g. unknown context tag, 400) rendered
    * inside the dialog so the failure is visible next to the form. */
   serverError?: string | null;
+  /** The form changed: the caller drops the rejection it was showing. */
+  onDraftChange?: () => void;
 }
 
 interface FormState {
@@ -84,8 +87,10 @@ function targetSummary(
         limited: false,
       };
     }
-    const unit = state.limit.unit ? ` ${state.limit.unit}` : "";
-    const pair = `${formatQuantityLocale(state.used ?? "0")} / ${formatQuantityLocale(state.limit.max)}${unit}`;
+    // The symbol on the limit is the catalogue's ("pcs"); the reader's
+    // language writes it, and a unit nobody translated keeps its symbol.
+    const unit = unitLabel(t, state.limit.unit);
+    const pair = `${formatQuantityLocale(state.used ?? "0")} / ${formatQuantityLocale(state.limit.max)}${unit ? ` ${unit}` : ""}`;
     const gloss =
       state.status === "over"
         ? t("putaway.targets.over")
@@ -238,6 +243,7 @@ export function PutawayRuleEditorDialog({
   onSubmit,
   isPending,
   serverError = null,
+  onDraftChange,
 }: PutawayRuleEditorDialogProps) {
   const { t } = useTranslation("warehouse");
   // The target picker follows the same policy as every general list: a rule
@@ -302,9 +308,7 @@ export function PutawayRuleEditorDialog({
 
   // The shelves the rule already aims at are named by id; the picker below
   // searches the rest on the server. The search is not narrowed to shelves:
-  // warehouses are targets too. A receiving area, the quarantine location or a
-  // location that takes no stock is offered as well; the save refuses it and
-  // says why.
+  // warehouses are targets too.
   const { byId: targetPlaces } = useLocationsById(form.location_ids);
   const locationOptions: TargetOption[] = useMemo(() => {
     // A shelf the rule already names carries its own name; one just picked is
@@ -327,8 +331,13 @@ export function PutawayRuleEditorDialog({
     });
   }, [form.location_ids, targetPlaces, rule]);
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  // A refusal answers what was sent. Once the form says something else it
+  // would be read as the answer to that, so any change takes it away.
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    setError(null);
+    onDraftChange?.();
+  };
 
   // The server refuses a rule with no match key (`_validate_match_keys`), so
   // the form does not offer one: a Create button that leads to a 400 makes
@@ -352,7 +361,7 @@ export function PutawayRuleEditorDialog({
       setError(
         t(
           "putaway.errors.match_key_required",
-          "At least one match key is required",
+          "At least one match condition is required",
         ),
       );
       return;
@@ -415,7 +424,9 @@ export function PutawayRuleEditorDialog({
               <LocationField
                 label={t("putaway.fields.target_location", "Target locations")}
                 title={t("putaway.fields.target_location", "Target locations")}
-                scope={{ purpose: "general" }}
+                // The save refuses a receiving area and the quarantine,
+                // so neither is offered.
+                scope={{ purpose: "general", excludeHeldBack: true }}
                 except={form.location_ids}
                 value=""
                 onChange={(id) => {
@@ -492,12 +503,12 @@ export function PutawayRuleEditorDialog({
             <p className="shrink-0 text-xs text-on-secondary">
               {t(
                 "putaway.errors.match_key_required",
-                "At least one match key is required",
+                "At least one match condition is required",
               )}
             </p>
           )}
 
-          <DialogFooter className="shrink-0">
+          <SheetActions className="shrink-0">
             <Button type="button" variant="outline" onClick={onClose}>
               {t("common:actions.cancel", "Cancel")}
             </Button>
@@ -506,7 +517,7 @@ export function PutawayRuleEditorDialog({
                 ? t("common:actions.save", "Save")
                 : t("putaway.actions.create", "Create rule")}
             </Button>
-          </DialogFooter>
+          </SheetActions>
         </form>
         {/* A sheet opened from inside a dialog (the pattern the shared
             combobox uses on a phone). Its `fixed` frame is placed against

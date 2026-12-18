@@ -24,9 +24,12 @@ export function DisputeForm({
   const [reason, setReason] = useState("");
   const [assignmentId, setAssignmentId] = useState("");
 
+  const incomplete =
+    !disputeType || !reason.trim() || (items.length > 1 && !assignmentId);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (items.length > 1 && !assignmentId) return;
+    if (incomplete) return;
     onSubmit(
       disputeType,
       reason,
@@ -47,6 +50,7 @@ export function DisputeForm({
         <div>
           <Select
             label={t("attestation.public.selectItem")}
+            required
             value={assignmentId}
             onChange={(id) => setAssignmentId(id)}
             options={items.map((item) => ({
@@ -102,12 +106,8 @@ export function DisputeForm({
         <Button
           type="submit"
           variant="danger"
-          disabled={
-            !disputeType ||
-            !reason.trim() ||
-            isPending ||
-            (items.length > 1 && !assignmentId)
-          }
+          disabled={incomplete || isPending}
+          aria-describedby={incomplete ? "dispute-submit-reason" : undefined}
         >
           {isPending
             ? t("attestation.public.submitting")
@@ -117,6 +117,11 @@ export function DisputeForm({
           {t("attestation.public.cancel")}
         </Button>
       </div>
+      {incomplete && !isPending && (
+        <p id="dispute-submit-reason" className="text-xs text-on-muted">
+          {t("attestation.public.completeForm")}
+        </p>
+      )}
     </form>
   );
 }

@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StorageDTO
 from app.core.exceptions import (
-    ConflictException,
+    CodedConflictError,
     NotFoundException,
     ServiceRejectionError,
 )
@@ -132,7 +132,7 @@ async def _ensure_area_async(
             db, org_id, name=name, user_id=user_id, parent_id=row.warehouse_id
         )
         area_id = area.id
-    except ConflictException:
+    except CodedConflictError:
         existing = await _existing_child_async(db, org_id, row.warehouse_id, name)
         if existing is None:
             raise

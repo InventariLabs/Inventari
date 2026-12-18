@@ -8,8 +8,10 @@ import {
   useStockTake,
   useCreateStockTake,
   useDeleteStockTake,
+  useCompleteStockTake,
   useAddStockTakeItem,
 } from "./useStockTakes";
+import { queryKeys } from "@/hooks/queries/keys";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import { http, HttpResponse } from "msw";
@@ -41,10 +43,11 @@ const mockStockTake = {
   items: [],
 };
 
-const createWrapper = () => {
-  const queryClient = new QueryClient({
+const createWrapper = (
+  queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  }),
+) => {
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>{children}</BrowserRouter>
@@ -182,5 +185,35 @@ describe("useAddStockTakeItem", () => {
     expect(toast.error).toHaveBeenCalledWith(
       "Item already exists in stock take",
     );
+  });
+});
+
+describe("useCompleteStockTake", () => {
+  it("refreshes every statistics answer, because the count posted corrections", async () => {
+    server.use(
+      http.post("/api/v1/stock-takes/:id/complete", () =>
+        HttpResponse.json({ id: "st-1", adjustments: [] }),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
+    });
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    const { result } = renderHook(() => useCompleteStockTake("st-1"), {
+      wrapper: createWrapper(queryClient),
+    });
+    act(() => result.current.mutate(undefined));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    // The corrections change the stock every statistics figure is built
+    // from; refreshing only the take left those figures at the counts from
+    // before it for the whole five-minute staleTime.
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: queryKeys.stats.all,
+    });
   });
 });

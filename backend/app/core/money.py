@@ -9,10 +9,12 @@ Two decisions this module makes on everyone's behalf:
 * **Rounding is HALF_UP.** Python's default for ``Decimal.quantize`` is
   banker's rounding, which turns 0.005 into 0.00 — correct for statistics,
   surprising on an invoice.
-* **Rounding is optional.** A document line stores rounded amounts because
-  the sum has to match what the tax summary shows; a PDF render context and
-  a list envelope total the raw values and round once at the end. Pass
-  ``places=None`` to keep full precision.
+* **Rounding happens line by line.** A line's net is rounded to money, its tax
+  is a percentage of that rounded net, and its gross is their sum. The same
+  rule stores a document line and prints an order: the tax is charged on the
+  net the document states, a receipt made from the line repeats both figures,
+  and a total is the sum of the printed lines rather than a rounded sum of raw
+  ones, so the footer adds up.
 
 Domain-neutral by construction: quantity × price + percentage tax is the
 same operation for food, equipment and warehouse stock.
@@ -50,25 +52,20 @@ def line_amounts(
     quantity: Decimal,
     unit_price: Decimal | None,
     tax_rate_pct: Decimal | None,
-    *,
-    places: int | None = 2,
 ) -> LineAmounts:
     """Net, tax and gross for *quantity* at *unit_price* with a percentage rate.
 
-    A missing price or rate counts as zero — a line without a price is worth
-    nothing, not an error. ``places=None`` skips rounding for callers that
-    accumulate first and round the total.
+    The unit price is used at the full precision it is stored with: 6000 ml at
+    0.01998 is 119.88, not 120.00. The net is rounded first and the tax is a
+    percentage of that rounded net, the base a document line keeps and a
+    receipt made from the line books. A missing price or rate counts as zero —
+    a line without a price is worth nothing, not an error.
     """
-    net = Decimal(quantity) * Decimal(unit_price if unit_price is not None else ZERO)
+    net = quantise(
+        Decimal(quantity) * Decimal(unit_price if unit_price is not None else ZERO)
+    )
     rate = Decimal(tax_rate_pct if tax_rate_pct is not None else ZERO)
-    tax = net * rate / Decimal('100')
-    gross = net + tax
-    if places is None:
-        return LineAmounts(net=net, tax=tax, gross=gross)
-    # Gross is the sum of the rounded parts, not the rounded sum: the printed
-    # net and tax have to add up to the printed gross.
-    net = quantise(net, places)
-    tax = quantise(tax, places)
+    tax = quantise(net * rate / Decimal('100'))
     return LineAmounts(net=net, tax=tax, gross=net + tax)
 
 

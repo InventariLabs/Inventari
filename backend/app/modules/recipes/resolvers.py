@@ -7,11 +7,12 @@ only on ``Recipe.image_url`` (no attachment row).
 
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contributions import OwnedFileMeta, UploadPathResolver
 
-from ._crud import get_recipe
+from .models import Recipe
 
 _EXT_TO_MIME: dict[str, str] = {
     'jpg': 'image/jpeg',
@@ -26,7 +27,8 @@ class RecipeCoverResolver(UploadPathResolver):
     """Resolve ``<org_id>/recipes/<recipe_id>/cover.<digest>.<ext>`` — the recipe cover
     image.
 
-    Ownership is verified by loading the recipe org-scoped via ``get_recipe``.
+    Ownership is verified by finding the recipe's id in the asking
+    organization: one query per picture, not the recipe with its ingredients.
     The ``<org>`` segment is checked hard: a path whose first segment is not
     the asking organization's id is never resolved here.
 
@@ -55,8 +57,12 @@ class RecipeCoverResolver(UploadPathResolver):
         if not filename.startswith('cover.'):
             return None
 
-        recipe = await get_recipe(db, recipe_id, organization_id)
-        if recipe is None:
+        owned = await db.scalar(
+            select(Recipe.id).where(
+                Recipe.id == recipe_id, Recipe.organization_id == organization_id
+            )
+        )
+        if owned is None:
             return None
 
         ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''

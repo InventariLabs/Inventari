@@ -1,9 +1,12 @@
 import { useTranslation } from "react-i18next";
-import { Bell, CheckCircle, Edit2, Move, Plus, Trash2 } from "lucide-react";
+import { Bell, CircleMinus, Edit2, Move, Plus, Trash2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item, StorageLocationSummary } from "@/types";
+import { oneUnitOf } from "../../hooks/useAddOneUnit";
+import { removeTriggerWords } from "../../lib/removeAmount";
 
 interface ItemActionsSheetProps {
   item: Item;
@@ -55,7 +58,13 @@ export default function ItemActionsSheet({
   canDelete = canWrite,
 }: ItemActionsSheetProps) {
   const { t } = useTranslation(["items", "common", "labels"]);
-  const usedUp = isInVirtualPlace(item.location_id, storages);
+  const oneUnit = oneUnitOf(t, item);
+  // An asset, or a record a serial number names as one unit, takes no second
+  // unit; the row's + is hidden for the same two reasons.
+  const noAddedUnit =
+    isInVirtualPlace(item.location_id, storages) ||
+    isEquipmentRecord(item) ||
+    Boolean(item.serial_number);
   return (
     <Sheet open={open} onClose={onClose} aria-label={item.name}>
       {/* The name in aria-label is read to a screen reader; the reader
@@ -70,15 +79,15 @@ export default function ItemActionsSheet({
             <Button
               variant="ghost"
               className="w-full justify-start"
-              leftIcon={<CheckCircle size={16} />}
+              leftIcon={<CircleMinus size={16} />}
               onClick={() => {
                 onClose();
                 onConsume(item.id);
               }}
             >
-              {t("items:actions.consume1unit")}
+              {removeTriggerWords(t, item).label}
             </Button>
-            {!usedUp && (
+            {!noAddedUnit && (
               <Button
                 variant="ghost"
                 className="w-full justify-start"
@@ -88,7 +97,7 @@ export default function ItemActionsSheet({
                   onAddOne(item.id);
                 }}
               >
-                {t("items:actions.addOneUnit")}
+                {t("items:actions.addOneUnit", { amount: oneUnit })}
               </Button>
             )}
             <Button

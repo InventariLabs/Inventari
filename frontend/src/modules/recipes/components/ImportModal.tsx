@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/Tabs";
 import { Textarea } from "@/components/ui/Textarea";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
+import { cn } from "@/lib/utils";
 
 type ImportMode = "url" | "json";
 
@@ -82,6 +83,9 @@ export function ImportModal({
   if (!isOpen) return null;
 
   const urlTabBlocked = urlNeedsAi && Boolean(urlNeedsAiNotice);
+  // A typed address stays in view: a late registry answer explains the block
+  // under the field instead of replacing what the reader wrote.
+  const showUrlField = !urlTabBlocked || importUrl.trim() !== "";
   const canSubmit = isPreviewPending
     ? false
     : importMode === "url"
@@ -112,16 +116,26 @@ export function ImportModal({
               sheet would otherwise jump, centred, on every switch. */}
           <TabsPanels className="mt-4">
             <TabsContent value="url" stacked className="mt-0">
-              <Input
-                type="url"
-                value={importUrl}
-                onChange={(e) => onUrlChange(e.target.value)}
-                label={urlLabel}
-                placeholder={urlPlaceholder}
-                autoFocus
-              />
+              {/* A field that cannot be imported is not offered: the tab
+                  explains what is missing and where to set it up. A typed
+                  address keeps its field, with the explanation beneath. */}
+              {showUrlField && (
+                <Input
+                  type="url"
+                  value={importUrl}
+                  onChange={(e) => onUrlChange(e.target.value)}
+                  label={urlLabel}
+                  placeholder={urlPlaceholder}
+                  autoFocus
+                />
+              )}
               {urlTabBlocked && (
-                <p className="mt-3 text-sm text-amber-600 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p
+                  className={cn(
+                    "text-sm text-amber-600 flex flex-wrap items-center gap-x-2 gap-y-1",
+                    showUrlField && "mt-3",
+                  )}
+                >
                   <span>{urlNeedsAiNotice}</span>
                   {urlNeedsAiCtaText && (
                     <RouterLink

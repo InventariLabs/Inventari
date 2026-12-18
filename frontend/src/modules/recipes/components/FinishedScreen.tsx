@@ -2,9 +2,10 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChefHat, Star, X } from "lucide-react";
+import { ChefHat, Refrigerator, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Textarea } from "@/components/ui/Textarea";
+import { cn } from "@/lib/utils";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { formatQuantityValue } from "@/utils/formatters";
@@ -16,6 +17,7 @@ import {
   type DeductionOutcome,
 } from "../hooks/useStockDeduction";
 import { recipesApi } from "../api/recipes";
+import { LeftoversSheet } from "./LeftoversSheet";
 
 interface FinishedScreenProps {
   recipeId: string;
@@ -54,10 +56,13 @@ function DeductionSection({
   onDeducted,
   onBusyChange,
   onFailureChange,
+  onSettled,
 }: {
   recipeId: string;
   servings: number;
   onDeducted?: (sessionId: string) => void;
+  /** The shelf question is answered: nothing more will join this dinner. */
+  onSettled: () => void;
   onBusyChange: (busy: boolean) => void;
   onFailureChange: (failure: FailureState | null) => void;
 }) {
@@ -122,9 +127,11 @@ function DeductionSection({
         setOutcome(result.outcome);
         setAnswer("taken");
         onDeducted?.(result.outcome.sessionId);
+        onSettled();
       } else if (result.kind === "blocked") {
         reportFailure(null);
         setBlocked(true);
+        onSettled();
       } else {
         reportFailure({
           message: result.message,
@@ -155,7 +162,10 @@ function DeductionSection({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setAnswer("declined")}
+              onClick={() => {
+                setAnswer("declined");
+                onSettled();
+              }}
               data-testid="deduct-decline"
             >
               {t("cooking_mode.deduct_decline")}
@@ -252,12 +262,17 @@ export function FinishedScreen({
   const [entryFailed, setEntryFailed] = useState(false);
   const [deductBusy, setDeductBusy] = useState(false);
   const [failure, setFailure] = useState<FailureState | null>(null);
+  // Leftovers belong to the dinner's entry, which names the run that took the
+  // ingredients: offered once that is decided.
+  const [deductSettled, setDeductSettled] = useState(!canDeduct);
+  const [puttingAway, setPuttingAway] = useState(false);
+  const [portionsLeft, setPortionsLeft] = useState(servings);
   const patchHistory = usePatchCookingHistory(recipeId);
   const queryClient = useQueryClient();
   // The same three things the cooking screen this one replaces already does:
   // hold the focus, answer Escape, and say what it is. Without them the
   // keyboard walks the page underneath a screen that covers the viewport.
-  const dialogRef = useFocusTrap<HTMLDivElement>(true);
+  const dialogRef = useFocusTrap<HTMLDivElement>(!puttingAway);
 
   /**
    * Every way out records the dinner first — the entry is asked here and no
@@ -323,130 +338,161 @@ export function FinishedScreen({
   );
 
   useEffect(() => {
+    // Escape closes one layer: the leftovers sheet answers it while open.
+    if (puttingAway) return;
     function handleKey(e: KeyboardEvent) {
       if (e.key === "Escape") void resolveScreen(false);
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [resolveScreen]);
+  }, [resolveScreen, puttingAway]);
 
   return createPortal(
-    // The cooking screen swaps to this one in a single frame — a hard cut
-    // between two full-screen layers. The fade says a screen changed.
-    <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="cooking-finished-title"
-      tabIndex={-1}
-      className="fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none animate-in fade-in duration-300 motion-reduce:animate-none"
-    >
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-card flex-shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <ChefHat size={18} className="text-success-500 flex-shrink-0" />
-          <span className="text-base font-semibold text-on truncate">
-            {recipeName}
-          </span>
-        </div>
-        <Button
-          onClick={() => void resolveScreen(false)}
-          variant="ghost"
-          size="icon"
-          className="hover:bg-surface"
-          aria-label={t("cooking_mode.close")}
-        >
-          <X size={16} className="text-on-secondary" />
-        </Button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-5 py-8 flex flex-col items-center gap-6">
-        <div className="text-center">
-          <div className="w-14 h-14 rounded-full bg-accent-50 flex items-center justify-center mx-auto mb-3">
-            <ChefHat size={28} className="text-accent-600" />
-          </div>
-          <h2
-            id="cooking-finished-title"
-            className="text-base font-semibold text-on"
-          >
-            {t("cooking_mode.finished_title")}
-          </h2>
-          <p className="text-sm text-on-muted mt-1">
-            {t("cooking_mode.finished_subtitle")}
-          </p>
-        </div>
-
-        {canDeduct && (
-          <DeductionSection
-            recipeId={recipeId}
-            servings={servings ?? 1}
-            onDeducted={onDeducted}
-            onBusyChange={setDeductBusy}
-            onFailureChange={setFailure}
-          />
+    <>
+      {/* The cooking screen swaps to this one in a single frame — a hard cut
+          between two full-screen layers. The fade says a screen changed.
+          While the leftovers sheet is open this screen steps aside: the
+          sheet's pickers open on layers below a full-screen one. It stays
+          mounted, so the answered shelf question is not asked again. */}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cooking-finished-title"
+        tabIndex={-1}
+        className={cn(
+          "fixed inset-0 z-[var(--z-fullscreen)] bg-surface flex flex-col outline-none animate-in fade-in duration-300 motion-reduce:animate-none",
+          puttingAway && "invisible",
         )}
-
-        <div className="flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Button
-              key={star}
-              onClick={() => setRating(star === rating ? 0 : star)}
-              variant="ghost"
-              size="iconSm"
-              aria-label={t("cooking.rateSession", { count: star })}
-              title={t("cooking.rateSession", { count: star })}
-            >
-              <Star
-                size={16}
-                className={
-                  star <= rating
-                    ? "text-amber-400 fill-amber-400"
-                    : "text-on-muted"
-                }
-              />
-            </Button>
-          ))}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-card flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <ChefHat size={18} className="text-success-500 flex-shrink-0" />
+            <span className="text-base font-semibold text-on truncate">
+              {recipeName}
+            </span>
+          </div>
+          <Button
+            onClick={() => void resolveScreen(false)}
+            variant="ghost"
+            size="icon"
+            className="hover:bg-surface"
+            aria-label={t("cooking_mode.close")}
+          >
+            <X size={16} className="text-on-secondary" />
+          </Button>
         </div>
 
-        {/* The width belongs to the box: `max-w-md` on the control narrows the
+        <div className="flex-1 overflow-y-auto px-5 py-8 flex flex-col items-center gap-6">
+          <div className="text-center">
+            <div className="w-14 h-14 rounded-full bg-accent-50 flex items-center justify-center mx-auto mb-3">
+              <ChefHat size={28} className="text-accent-600" />
+            </div>
+            <h2
+              id="cooking-finished-title"
+              className="text-base font-semibold text-on"
+            >
+              {t("cooking_mode.finished_title")}
+            </h2>
+            <p className="text-sm text-on-muted mt-1">
+              {t("cooking_mode.finished_subtitle")}
+            </p>
+          </div>
+
+          {canDeduct && (
+            <DeductionSection
+              recipeId={recipeId}
+              servings={servings ?? 1}
+              onDeducted={onDeducted}
+              onBusyChange={setDeductBusy}
+              onFailureChange={setFailure}
+              onSettled={() => setDeductSettled(true)}
+            />
+          )}
+
+          {deductSettled &&
+            (portionsLeft === undefined || portionsLeft > 0) && (
+              <Button
+                variant="outline"
+                leftIcon={<Refrigerator size={16} />}
+                onClick={() => setPuttingAway(true)}
+              >
+                {t("leftovers.open")}
+              </Button>
+            )}
+
+          <div className="flex items-center gap-1">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Button
+                key={star}
+                onClick={() => setRating(star === rating ? 0 : star)}
+                variant="ghost"
+                size="iconSm"
+                aria-label={t("cooking.rateSession", { count: star })}
+                title={t("cooking.rateSession", { count: star })}
+              >
+                <Star
+                  size={16}
+                  className={
+                    star <= rating
+                      ? "text-amber-400 fill-amber-400"
+                      : "text-on-muted"
+                  }
+                />
+              </Button>
+            ))}
+          </div>
+
+          {/* The width belongs to the box: `max-w-md` on the control narrows the
             textarea inside a wrapper still spanning the row, so `items-center`
             has nothing to centre and the note sits at the left edge. `w-full`
             is gone from `className` because the control already is. */}
-        {entryFailed && (
-          <p role="alert" className="text-sm text-on-danger text-center">
-            {t("cooking_mode.entry_failed")}
-          </p>
-        )}
-        {saveFailed && (
-          <p role="alert" className="text-sm text-on-danger text-center">
-            {t("cooking_mode.save_failed")}
-          </p>
-        )}
+          {entryFailed && (
+            <p role="alert" className="text-sm text-on-danger text-center">
+              {t("cooking_mode.entry_failed")}
+            </p>
+          )}
+          {saveFailed && (
+            <p role="alert" className="text-sm text-on-danger text-center">
+              {t("cooking_mode.save_failed")}
+            </p>
+          )}
 
-        <Textarea
-          wrapperClassName="max-w-md"
-          aria-label={t("cooking_mode.notes_placeholder")}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={t("cooking_mode.notes_placeholder")}
-          className="h-32 rounded-xl border border-border bg-surface-card px-4 py-3 text-sm text-on placeholder:text-on-muted resize-none focus:outline-none focus:ring-2 focus:ring-primary-300"
-        />
+          <Textarea
+            wrapperClassName="max-w-md"
+            aria-label={t("cooking_mode.notes_placeholder")}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t("cooking_mode.notes_placeholder")}
+            className="h-32 rounded-xl border border-border bg-surface-card px-4 py-3 text-sm text-on placeholder:text-on-muted resize-none focus:outline-none focus:ring-2 focus:ring-primary-300"
+          />
+        </div>
+
+        <SheetFooter>
+          <SheetActions>
+            <Button
+              variant="outline"
+              onClick={() => void resolveScreen(false)}
+              disabled={saving}
+            >
+              {t("cooking_mode.skip_notes")}
+            </Button>
+            <Button onClick={() => void resolveScreen(true)} isLoading={saving}>
+              {t("cooking_mode.save_and_close")}
+            </Button>
+          </SheetActions>
+        </SheetFooter>
       </div>
-
-      <SheetFooter>
-        <SheetActions>
-          <Button
-            variant="outline"
-            onClick={() => void resolveScreen(false)}
-            disabled={saving}
-          >
-            {t("cooking_mode.skip_notes")}
-          </Button>
-          <Button onClick={() => void resolveScreen(true)} isLoading={saving}>
-            {t("cooking_mode.save_and_close")}
-          </Button>
-        </SheetActions>
-      </SheetFooter>
-    </div>,
+      {puttingAway && (
+        <LeftoversSheet
+          recipeId={recipeId}
+          getSessionId={ensureEntry}
+          portionsLeft={portionsLeft}
+          onSaved={(saved) => setPortionsLeft(Number(saved.portions_left))}
+          onClose={() => setPuttingAway(false)}
+        />
+      )}
+    </>,
     document.body,
   );
 }

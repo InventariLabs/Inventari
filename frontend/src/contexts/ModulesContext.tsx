@@ -221,6 +221,17 @@ export const useEnabledModulesOptional = (): string[] => {
   return context?.enabledModules ?? EMPTY_MODULES;
 };
 
+/**
+ * The module the organization is focused on, or null without a provider.
+ *
+ * Read from the shell's own focus query, so a screen that only asks which
+ * module owns it does not load the settings screen's module calls.
+ */
+export const useFocusModuleOptional = (): string | null => {
+  const context = useContext(ModulesContext);
+  return context?.focusModule ?? null;
+};
+
 /** Stable identity so consumers' useCallback deps do not change every render. */
 const EMPTY_MODULES: string[] = [];
 

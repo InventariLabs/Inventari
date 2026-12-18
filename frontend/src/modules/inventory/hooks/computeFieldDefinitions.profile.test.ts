@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { computeFieldDefinitions } from "./computeFieldDefinitions";
 import { buildSubmissionPayload } from "./buildSubmissionPayload";
+import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocationSummary } from "@/types";
 
 const baseContext = {
@@ -10,24 +11,27 @@ const baseContext = {
 } as const;
 
 /**
- * The purchase price feeds one thing: the stock value the stats module's
- * "Show inventory value" switch puts on screen. Where that switch is off the
- * record overview, the list footer and the stock-as-of report hide the value,
- * so the form hides the field too — a price typed there feeds nothing, and a
- * stored one would show on the edit form the overview has just hidden. Where
- * the switch is on the field is offered whatever the profile: a home pantry
- * whose admin turned the value back on can type the price that feeds it.
+ * The stats module's "Show inventory value" switch decides whether aggregated
+ * stock value is on screen. Where it is off (the home profile presets it so),
+ * the purchase price is not offered on its own: a home form stays short. The
+ * price of one product still follows the field rules, so a location that
+ * tracks Price — itself or on a level above — gets the field. Where the
+ * switch is on the field is offered whatever the profile.
  */
-describe("computeFieldDefinitions — the purchase price follows the inventory-value switch", () => {
+describe("computeFieldDefinitions — the purchase price and the inventory-value switch", () => {
   const priceVisible = (fields: ReturnType<typeof computeFieldDefinitions>) =>
     fields.find((f) => f.key === "purchase_price")?.visible;
+  const withSwitchOff = (selectedStorage?: StorageLocationSummary) =>
+    priceVisible(
+      computeFieldDefinitions({
+        ...baseContext,
+        selectedStorage,
+        showInventoryValue: false,
+      }),
+    );
 
   it("hides purchase_price where the inventory value is not shown", () => {
-    expect(
-      priceVisible(
-        computeFieldDefinitions({ ...baseContext, showInventoryValue: false }),
-      ),
-    ).toBe(false);
+    expect(withSwitchOff()).toBe(false);
   });
 
   it("offers purchase_price where the value is shown, and by default", () => {
@@ -39,21 +43,39 @@ describe("computeFieldDefinitions — the purchase price follows the inventory-v
     expect(priceVisible(computeFieldDefinitions(baseContext))).toBe(true);
   });
 
-  it("keeps it hidden whatever the storage's field list says", () => {
-    const storage = {
-      id: "sl-1",
-      name: "Shop floor",
-      context_schema: ["purchase_price"],
-    } as unknown as StorageLocationSummary;
-    expect(
-      priceVisible(
-        computeFieldDefinitions({
-          ...baseContext,
-          selectedStorage: storage,
-          showInventoryValue: false,
-        }),
-      ),
-    ).toBe(false);
+  it("offers it with the switch off where the location tracks Price", () => {
+    const fridge = makeStorageSummary({
+      name: "Fridge",
+      context_schema: ["price"],
+    });
+
+    expect(withSwitchOff(fridge)).toBe(true);
+  });
+
+  it("offers it with the switch off where a level above tracks Price", () => {
+    const shelf = makeStorageSummary({
+      name: "Top shelf",
+      inherited_context_schema: [
+        { key: "price", from_id: "fridge", from_name: "Fridge" },
+      ],
+    });
+
+    expect(withSwitchOff(shelf)).toBe(true);
+  });
+
+  it("keeps it hidden with the switch off where the location tracks other fields only", () => {
+    const pantry = makeStorageSummary({
+      name: "Pantry",
+      context_schema: ["notes", "barcode"],
+    });
+
+    expect(withSwitchOff(pantry)).toBe(false);
+  });
+
+  it("keeps it hidden with the switch off where the location tracks nothing", () => {
+    expect(withSwitchOff(makeStorageSummary({ context_schema: [] }))).toBe(
+      false,
+    );
   });
 
   it("leaves every other field the switch has no opinion about alone", () => {
@@ -89,6 +111,16 @@ describe("computeFieldDefinitions — the purchase price follows the inventory-v
       computeFieldDefinitions({ ...baseContext, showInventoryValue: false }),
     );
     expect("purchase_price" in hidden).toBe(false);
+
+    const asked = buildSubmissionPayload(
+      formData,
+      computeFieldDefinitions({
+        ...baseContext,
+        selectedStorage: makeStorageSummary({ context_schema: ["price"] }),
+        showInventoryValue: false,
+      }),
+    );
+    expect(asked.purchase_price).toBe(3.5);
   });
 });
 

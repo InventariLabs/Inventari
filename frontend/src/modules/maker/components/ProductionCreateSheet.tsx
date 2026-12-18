@@ -12,7 +12,12 @@ import {
   useProductionForm,
   useProductionSave,
   type PreselectedProduct,
+  type ProductionForm,
 } from "@/modules/maker/hooks/useProductionSheet";
+import {
+  useOverproductionGuard,
+  type OverproductionBasis,
+} from "@/modules/maker/components/OverproductionGuard";
 import type { ProductionMode } from "@/modules/maker/types/maker";
 import { ProductionPreviewSheet } from "./ProductionPreviewSheet";
 import { PricingCalculator } from "./PricingCalculator";
@@ -60,6 +65,10 @@ export function ProductionCreateSheet({
   );
   const [showPreview, setShowPreview] = useState(false);
   const [showPricing, setShowPricing] = useState(false);
+  const pricedRun = pricingRun(form);
+  // A run recorded as made from its ingredients closes here in one step, so
+  // the same question the closing dialogs ask is asked of this save too.
+  const overproduction = useRecordingGuard(form);
 
   useEffect(() => {
     if (open) return;
@@ -79,7 +88,7 @@ export function ProductionCreateSheet({
   // accepted, and its completion is refused until ingredients are added.
   const recipeState = form.preview.data?.recipe_state;
   let blockedReason: string | null = null;
-  if (recipeState === "no_recipe") blockedReason = t("create.submitNeedsBom");
+  if (form.noRecipe) blockedReason = t("create.submitNeedsBom");
   else if (recipeState === "empty" && form.mode === "made")
     blockedReason = t("create.submitNeedsIngredients");
   let submitLabel = t("create.submitPlanned");
@@ -105,6 +114,7 @@ export function ProductionCreateSheet({
         <div className="flex-1 min-h-0 overflow-y-auto p-6 grid gap-6 md:grid-cols-2">
           <ProductionRunFields
             form={form}
+            overproduction={overproduction}
             locationField={
               <LocationField
                 locations={locations}
@@ -127,6 +137,8 @@ export function ProductionCreateSheet({
               isLoading={form.preview.isFetching}
               error={form.preview.error ?? null}
               outputProduct={form.selected}
+              noRecipe={form.noRecipe}
+              requirements={form.requirements}
             />
           </section>
         </div>
@@ -153,6 +165,7 @@ export function ProductionCreateSheet({
                 !form.canPreview ||
                 isSaving ||
                 !!blockedReason ||
+                overproduction.blocked ||
                 (form.mode === "made" &&
                   (form.used.invalid || form.used.blocked))
               }
@@ -183,6 +196,10 @@ export function ProductionCreateSheet({
         templateId={form.selected?.product_template_id}
         producedQty={producedQuantity(form)}
         product={form.selected}
+        recipeId={pricedRun.recipeId}
+        fromIngredients={pricedRun.fromIngredients}
+        pricesRecipe={pricedRun.pricesRecipe}
+        outputLocationId={pricedRun.outputLocationId}
       />
 
       {shortageState && (
@@ -206,10 +223,43 @@ export function ProductionCreateSheet({
   );
 }
 
+/**
+ * The overproduction question for a run recorded as made from its
+ * ingredients: the live estimate of what they give is what it is judged
+ * against, and only a made run has an output quantity to judge.
+ */
+function useRecordingGuard(form: ProductionForm) {
+  const estimate = form.ingredients.estimate;
+  const basis: OverproductionBasis = {
+    planned_qty: estimate?.planned_qty ?? null,
+    output_uom_symbol: estimate?.output_uom_symbol ?? null,
+    fromIngredients: form.source === "ingredients",
+    put_in_qty: estimate?.put_in_qty ?? null,
+  };
+  return useOverproductionGuard(
+    basis,
+    form.mode === "made" && form.source === "ingredients" ? form.qty : "",
+  );
+}
+
 /** What the calculator prices: what came out or should, else one unit. */
 function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
   if (form.asksQuantity && form.parsedQty > 0) return String(form.parsedQty);
   return form.ingredients.planned ?? "1";
+}
+
+/** The run a price belongs to: a run sized by its ingredients is priced on them. */
+function pricingRun(form: ReturnType<typeof useProductionForm>) {
+  const fromIngredients =
+    form.source === "ingredients" ? form.ingredients.input : null;
+  return {
+    recipeId: form.ingredients.recipeId ?? form.payload?.recipe_id,
+    fromIngredients,
+    // The form is sized by its ingredients but they cannot be estimated yet:
+    // the calculator falls back to the formula, and says so.
+    pricesRecipe: form.source === "ingredients" && fromIngredients === null,
+    outputLocationId: form.storageId || null,
+  };
 }
 
 /**
@@ -243,6 +293,7 @@ function LocationField({
           id="maker-create-storage"
           label={t("create.storageLabel")}
           scope={OUTPUT_LOCATION_SCOPE}
+          creatable
           value={value}
           onChange={onChange}
           title={t("create.storageLabel")}

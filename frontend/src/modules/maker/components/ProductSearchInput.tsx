@@ -18,14 +18,6 @@ interface ProductSearchInputProps {
   /** Test id prefix for the input + result buttons. */
   testId?: string;
   /**
-   * Unit of measure to seed the quick-create select with. Callers that
-   * already hold a unit for the line (the recipe ingredient form) pass it
-   * down, so the panel does not re-ask for an answer that is on screen.
-   */
-  defaultUomId?: string | null;
-  /** See `ProductQuickCreateSearch`: the caller asks the unit itself. */
-  formUnit?: { uomId: string | null; missingHint: string };
-  /**
    * A product the picked one cannot be: the composition form passes the
    * recipe's own output product, which the server refuses as a self-reference
    * — offering it invited a 400 the search could have prevented.
@@ -38,7 +30,14 @@ interface ProductSearchInputProps {
    * the pick, not after.
    */
   formulaBadge?: boolean;
+  /** Hears the text in the box while no product is picked. */
+  onQueryChange?: (query: string) => void;
 }
+
+/** How many products the list shows. */
+const SHOWN = 10;
+/** The most the product search gives in one answer. */
+const SEARCH_MOST = 50;
 
 /**
  * The maker module's product search: the shared quick-create search wired to
@@ -54,10 +53,9 @@ export function ProductSearchInput({
   label,
   placeholder,
   testId = "maker-product-search",
-  defaultUomId,
-  formUnit,
   excludeTemplateId,
   formulaBadge = false,
+  onQueryChange,
 }: ProductSearchInputProps) {
   const { t } = useTranslation("maker");
   const {
@@ -72,20 +70,39 @@ export function ProductSearchInput({
     <div className="space-y-1.5">
       <ProductQuickCreateSearch
         onSelect={onSelect}
+        onQueryChange={onQueryChange}
         search={async (query) => {
-          const products = await makerProductsApi.search(query, 10);
-          return excludeTemplateId
-            ? products.filter(
-                (product) => product.product_template_id !== excludeTemplateId,
-              )
+          // What can be made is what the reader looks for when making it:
+          // a product with a formula comes before the raw material it is
+          // made from ("Smoked bacon" above "Pork belly"). It is looked for
+          // among as many matches as the search gives, not only among the
+          // ten shown, or a common word would rank it out of the list.
+          const products = (
+            await makerProductsApi.search(
+              query,
+              formulaBadge ? SEARCH_MOST : SHOWN,
+            )
+          ).filter(
+            (product) => product.product_template_id !== excludeTemplateId,
+          );
+          return formulaBadge
+            ? [
+                ...products.filter((p) =>
+                  formulaIds.has(p.product_template_id),
+                ),
+                ...products.filter(
+                  (p) => !formulaIds.has(p.product_template_id),
+                ),
+              ].slice(0, SHOWN)
             : products;
         }}
         createProduct={makerProductsApi.create}
         label={label}
         placeholder={placeholder ?? t("create.searchPlaceholder")}
         testId={testId}
-        defaultUomId={defaultUomId}
-        formUnit={formUnit}
+        // Production weighs most of what it makes and uses: a product
+        // created here starts in kilograms, and the panel offers the rest.
+        defaultUomSymbol="kg"
         renderOptionMeta={
           formulaBadge
             ? (product) =>

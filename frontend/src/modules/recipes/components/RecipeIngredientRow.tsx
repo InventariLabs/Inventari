@@ -5,7 +5,6 @@ import {
   Flame,
   Pencil,
   Check,
-  Coins,
   Link2,
   ChevronDown,
   ChevronUp,
@@ -20,32 +19,45 @@ import {
 } from "@/modules/shared/hooks/useUoms";
 import type { IngredientStockUnit } from "@/modules/recipes/hooks/useIngredientStockUnits";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import {
-  formatMoney,
-  formatNumberLocale,
-  formatQuantityLocale,
-} from "@/utils/formatters";
+import { formatQuantityLocale } from "@/utils/formatters";
 import IngredientTemplateCombobox from "./IngredientTemplateCombobox";
 import { AllergenPicker } from "./AllergenPicker";
 import { ExclusionToggle } from "./ExclusionToggle";
+import { RecipeIngredientPrice } from "./RecipeIngredientPrice";
+import {
+  conversionForLine,
+  convertedAmount,
+  householdUomIds,
+  metricUomIdForRow,
+} from "@/modules/recipes/householdUnits";
 import type { RecipeIngredientCreate } from "@/modules/recipes/types/core";
+import type { UnitConversion } from "@/modules/recipes/types/nutrition-defaults";
 import type { Uom, UomCategory } from "@/types";
 import type { TFunction } from "i18next";
 import { unitLabel } from "@/lib/i18nHelpers";
 
 export interface IngredientDraft extends Omit<
   RecipeIngredientCreate,
-  "quantity" | "calories_kcal_per_100g" | "price" | "picking_skip"
+  | "quantity"
+  | "calories_kcal_per_100g"
+  | "price"
+  | "price_uom_id"
+  | "picking_skip"
 > {
   _key: number;
   quantity: string;
   calories_kcal_per_100g: string;
+  /** The price as a rate per `price_uom_id`; empty when none is typed. */
   price: string;
+  /** The unit the price is per — the price's own, so writing the line in
+   *  another unit never reads the same number per a different unit. */
+  price_uom_id: string | null;
   /** The row's tri-state exclusion: null leaves it to the server's heuristic. */
   picking_skip: boolean | null;
   // The wire keeps the unit's symbol optional-nullable, and so does the draft.
   uom_symbol?: string | null;
+  /** The linked product's name, kept beside a line the cook renamed over it. */
+  template_name?: string | null;
   allergens: string[];
 }
 
@@ -118,6 +130,8 @@ interface RecipeIngredientRowProps {
    * the refusal naming what it does not.
    */
   stockUnit?: IngredientStockUnit;
+  /** The conversion table the picker reads its household measures from. */
+  conversions?: UnitConversion[];
 }
 
 export default function RecipeIngredientRow({
@@ -128,8 +142,9 @@ export default function RecipeIngredientRow({
   onRemove,
   onNameBlur,
   stockUnit,
+  conversions = [],
 }: RecipeIngredientRowProps) {
-  const { t, i18n } = useTranslation(["recipes", "common"]);
+  const { t } = useTranslation(["recipes", "common"]);
   const { data: uoms = [], isError: uomsFailed } = useFlatUoms();
   // The stock unit's category tells a counted unit from a kilogram, so the
   // hint can name the card's per-unit measure only where it would unlock a
@@ -142,11 +157,44 @@ export default function RecipeIngredientRow({
     uomCategories,
     uomsFailed || categoriesFailed,
   );
-  const currency = useOrganizationCurrency();
-  const lang = i18n.language?.substring(0, 2) ?? "en";
   const [kcalEditing, setKcalEditing] = useState<Set<number>>(new Set());
-  const [priceEditing, setPriceEditing] = useState<Set<number>>(new Set());
   const [moreOptions, setMoreOptions] = useState<Set<number>>(new Set());
+
+  // The unit the line is written in, by id — the draft's stored symbol is a
+  // convenience, the catalogue is the truth.
+  const lineSymbol =
+    uoms.find((uom) => uom.id === ing.uom_id)?.symbol ?? ing.uom_symbol ?? null;
+  // The table's row for this ingredient in the selected unit, and what the
+  // amount comes to in the ingredient's own measure. A line in grams has no
+  // row and shows nothing.
+  const householdConversion = conversionForLine(
+    conversions,
+    ing.name,
+    lineSymbol,
+  );
+  const ownSymbol = stockUnit
+    ? uoms.find((uom) => uom.id === stockUnit.uomId)?.symbol
+    : null;
+  const converted = householdConversion
+    ? convertedAmount(ing.quantity, householdConversion, uoms, ownSymbol)
+    : null;
+  // Every household measure the table holds for this ingredient — or, when
+  // it names none, the ones it holds generally — so the picker can offer a
+  // tablespoon beside the grams it cannot convert into.
+  const householdIds = householdUomIds(conversions, ing.name, uoms);
+  // The measure the table states this line's household unit in — grams for a
+  // tablespoon of flour. The price is asked in it (or the thousand of it):
+  // nobody knows the price of a tablespoon, and the row is what puts the
+  // tablespoon on the kilogram's scale.
+  const householdMeasureUomId = metricUomIdForRow(householdConversion, uoms);
+  // The hint as one sentence, built here: the amount goes through the
+  // reader's number format, the unit through the unit catalogue.
+  const convertedText = converted
+    ? `\u2248 ${formatQuantityLocale(converted.amount)} ${unitLabel(
+        t,
+        converted.symbol,
+      )}`
+    : null;
 
   const toggleMoreOptions = (key: number) =>
     setMoreOptions((prev) => {
@@ -166,16 +214,6 @@ export default function RecipeIngredientRow({
       return next;
     });
 
-  const startPriceEdit = (key: number) =>
-    setPriceEditing((prev) => new Set(prev).add(key));
-
-  const stopPriceEdit = (key: number) =>
-    setPriceEditing((prev) => {
-      const next = new Set(prev);
-      next.delete(key);
-      return next;
-    });
-
   return (
     <div className="rounded-xl border border-border bg-surface-card overflow-hidden">
       {/* Name row. The name keeps a floor and the chip and actions wrap
@@ -189,6 +227,11 @@ export default function RecipeIngredientRow({
           value={ing.template_id ?? null}
           onChange={(templateId, templateName) => {
             onUpdate(ing._key, "template_id", templateId);
+            onUpdate(
+              ing._key,
+              "template_name",
+              templateId ? templateName : null,
+            );
             // The name is a read key downstream, not a caption: nutrition
             // defaults, the shopping list and the shortage modal all match
             // on it. Linking takes the product's name, so one thing carries one
@@ -202,11 +245,13 @@ export default function RecipeIngredientRow({
         />
         {ing.template_id ? (
           <span
-            className="inline-flex items-center gap-1 text-xs text-on-success bg-success-50 rounded-full px-2 py-0.5 shrink-0 mr-auto"
+            className="inline-flex max-w-full items-center gap-1 text-xs text-on-success bg-success-50 rounded-full px-2 py-0.5 shrink-0 mr-auto"
             title={t("form.ingredient_linked_tooltip")}
           >
             <Link2 size={10} />
-            {t("form.ingredient_linked")}
+            {ing.template_name
+              ? t("availability.linked_product", { name: ing.template_name })
+              : t("form.ingredient_linked")}
           </span>
         ) : (
           <span
@@ -273,6 +318,7 @@ export default function RecipeIngredientRow({
           <UomSelect
             compact
             inline
+            amount={ing.quantity}
             value={ing.uom_id ?? null}
             onChange={(id, uom) => {
               onUpdate(ing._key, "uom_id", id);
@@ -280,17 +326,21 @@ export default function RecipeIngredientRow({
             }}
             error={errors[`ing_uom_${idx}`]}
             convertibleTo={pickerUnitIds(stockUnit, uomCategories)}
+            convertibleHint={convertibleHint}
+            alsoOffer={householdIds}
           />
         </div>
-        {/* Said at the full row width: inside the 7rem unit column the sentence
-            wrapped to a ribbon of five words a line beside empty space. */}
-        {convertibleHint && (
-          <p
-            className="basis-full text-xs text-on-muted"
-            data-testid="uom-convertible-hint"
+        {/* The household measure the table knows, restated in the unit the
+            ingredient is kept in: "2 łyżki" beside "≈ 19 g". The number in
+            the quantity field stays what the cook wrote. */}
+        {convertedText && (
+          <span
+            className="text-xs text-on-muted whitespace-nowrap tabular-nums"
+            data-testid="line-conversion"
+            title={t("form.household_conversion_hint")}
           >
-            {convertibleHint}
-          </p>
+            {convertedText}
+          </span>
         )}
       </div>
 
@@ -356,79 +406,24 @@ export default function RecipeIngredientRow({
                 {kcalEditing.has(ing._key) && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="inline"
+                    variant="outline"
+                    size="sm"
                     onClick={() => stopKcalEdit(ing._key)}
-                    className="p-0.5 rounded text-primary-500 hover:text-primary-700"
-                    aria-label={t("common:a11y.confirm")}
+                    leftIcon={<Check size={16} />}
+                    aria-label={t("form.confirm_named", { name: ing.name })}
                   >
-                    <Check size={16} />
+                    {t("common:actions.confirm")}
                   </Button>
                 )}
               </div>
             )}
           </div>
 
-          {/* Price */}
-          <div className="flex items-center gap-1 shrink-0">
-            <Coins size={11} className="text-success-500 shrink-0" />
-            {ing.price !== "" && !priceEditing.has(ing._key) ? (
-              <>
-                <span className="text-xs text-on-secondary tabular-nums">
-                  {formatMoney(ing.price, currency, lang)}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="inline"
-                  onClick={() => startPriceEdit(ing._key)}
-                  className="p-0.5 rounded text-on-muted hover:text-primary-500"
-                  aria-label={t("form.ingredient_price_label")}
-                >
-                  <Pencil size={16} />
-                </Button>
-              </>
-            ) : (
-              <div className="flex items-center gap-1">
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  autoFocus={priceEditing.has(ing._key)}
-                  aria-label={t("form.ingredient_price_label")}
-                  value={ing.price}
-                  onFocus={() => startPriceEdit(ing._key)}
-                  onChange={(e) => onUpdate(ing._key, "price", e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === "Escape")
-                      stopPriceEdit(ing._key);
-                  }}
-                  placeholder={formatNumberLocale(0, 2)}
-                  wrapperClassName="w-20 shrink-0"
-                  className="w-full px-2 py-1.5 text-xs"
-                />
-                <span className="text-xs text-on-muted shrink-0">
-                  {ing.uom_symbol
-                    ? t("form.ingredient_price_per", {
-                        unit: unitLabel(t, ing.uom_symbol),
-                      })
-                    : t("form.ingredient_price_label")}
-                </span>
-                {priceEditing.has(ing._key) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="inline"
-                    onClick={() => stopPriceEdit(ing._key)}
-                    className="p-0.5 rounded text-primary-500 hover:text-primary-700"
-                    aria-label={t("common:a11y.confirm")}
-                  >
-                    <Check size={16} />
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+          <RecipeIngredientPrice
+            ing={ing}
+            onUpdate={onUpdate}
+            measureUomId={householdMeasureUomId}
+          />
 
           <span className="ml-auto">
             <ExclusionToggle name={ing.name} templateId={ing.template_id} />

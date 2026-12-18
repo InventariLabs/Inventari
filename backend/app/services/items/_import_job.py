@@ -28,7 +28,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import worker_recycle
 from app.core.contracts import UserContextDTO
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
 from app.i18n._types import Language
 from app.i18n.service import get_current_lang, get_error_message
@@ -206,7 +209,7 @@ async def read_job_async(
         or job.organization_id != user.organization_id
         or job.user_id != user.id
     ):
-        raise NotFoundException('import_job', get_current_lang())
+        raise EntityNotFoundError('import_job')
     lost_before = datetime.now(UTC) - STALE_AFTER
     if job.status == 'running' and job.updated_at < lost_before:
         # The statement decides again under the row's lock: a worker that is

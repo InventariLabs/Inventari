@@ -15,7 +15,11 @@ from app.core.deps import (
     read_only_post,
     require_org,
 )
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    NotFoundException,
+    ServiceRejectionError,
+    template_render_refusal,
+)
 from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.print_identity import IssuerContext
@@ -27,9 +31,14 @@ from app.core.template_schemas import (
     PlaceholderInfo,
 )
 from app.core.utils import content_disposition
-from app.i18n.service import get_current_lang
+from app.i18n.service import (
+    get_current_lang,
+    get_language_from_accept_header,
+    get_unit_label,
+)
 
 from . import _template_transfer as template_transfer
+from ._pdf_labels import _get_example_words
 from .document_pdf_service import (
     _TEMPLATES_DIR,
     build_pdf_context,
@@ -157,7 +166,8 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
     'document.lines': {
         'description': (
             'The lines, for {% for line in document.lines %} — each carries '
-            'name, quantity, done_quantity, uom and the value columns'
+            'name, quantity, expected_quantity, ordered_quantity (what its '
+            'order line asked for), done_quantity, uom and the value columns'
         ),
         'possibly_empty': False,
     },
@@ -209,15 +219,23 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
         'description': 'Sum of expected quantities across all lines',
         'possibly_empty': False,
     },
+    'total_ordered': {
+        'description': (
+            'Sum of the quantities the lines that name an order asked for; '
+            '0 when no line names one'
+        ),
+        'possibly_empty': False,
+    },
     'total_done': {
         'description': 'Sum of done quantities across all lines',
         'possibly_empty': False,
     },
     'totals_by_unit': {
         'description': (
-            'Quantity totals grouped by unit — [{symbol, expected, done}] — '
-            'one entry per unit; quantities in different units have no '
-            'common sum, so a layout printing a total prints these'
+            'Quantity totals grouped by unit — [{symbol, expected, ordered, '
+            'done}] — one entry per unit, ordered counting only lines that '
+            'name an order; quantities in different units have no common '
+            'sum, so a layout printing a total prints these'
         ),
         'possibly_empty': True,
     },
@@ -435,25 +453,29 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         number='IN/2026/001',
         status='DRAFT',
     )
+    words = _get_example_words(lang)
     doc.partner_snapshot = {
-        'name': 'Acme Supplies',
+        'name': words['partner'],
         'code': 'SUP-001',
         'tax_id': 'PL1234567890',
         'address': {
-            'street': 'Cold Storage Rd 1',
-            'city': 'Warsaw',
+            'street': words['street'],
+            'city': words['city'],
             'postal_code': '00-001',
             'country': 'PL',
         },
     }
     line = DocumentLine(
         id=UUID('00000000-0000-0000-0000-000000000002'),
-        name='Example Item',
+        name=words['item'],
         quantity=2,
         expected_quantity=2,
         done_quantity=0,
         line_number=1,
     )
+    # What an order line asked for, as the read path puts it on a receipt
+    # line; the catalog and the import check read a layout that prints it.
+    line.ordered_quantity = 2  # type: ignore[attr-defined]
     doc.lines.append(line)
     # One package holding the line, so a packing slip previews with a sheet
     # rather than an empty page.
@@ -463,7 +485,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         lines=[DocumentPackageLine(document_line_id=line.id, quantity=2)],
     )
     issuer = IssuerContext(
-        name='Acme Supplies',
+        name=words['partner'],
         tax_id='PL1234567890',
         # Formatted for the print language, as a real issuer's is: a fixed
         # "Poland" sat above the partner's "Polska" on a Polish preview.
@@ -477,9 +499,9 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
         [
             {
                 'shelf_code': 'A-01',
-                'shelf_name': 'Shelf A-01',
-                'quantity': 2,
-                'unit': 'pcs',
+                'shelf_name': words['shelf'],
+                'quantity': Decimal('2'),
+                'unit': get_unit_label('pcs', get_language_from_accept_header(lang)),
                 'name': line.name,
                 'sku': 'SKU-001',
                 'lot': None,
@@ -502,7 +524,7 @@ def _example_context(lang: str = 'en') -> dict[str, Any]:
     }
 
 
-def _format_scalar(value: Any) -> str:
+def _format_scalar(value: object) -> str:
     """One value as a reader writes it: no ``Decimal(...)``, no ``None``."""
     if value is None:
         return ''
@@ -515,7 +537,7 @@ def _format_scalar(value: Any) -> str:
     return str(value)
 
 
-def _format_example(value: Any) -> str:
+def _format_example(value: object) -> str:
     """A short printable example value from a context value."""
     if isinstance(value, list):
         # A list of rows is shown as what each row carries, never as the
@@ -526,7 +548,7 @@ def _format_example(value: Any) -> str:
     return text if len(text) <= 80 else f'{text[:77]}…'
 
 
-def _format_row_example(row: Any) -> str:
+def _format_row_example(row: object) -> str:
     """One row of a list-valued placeholder.
 
     A line reads ``name × quantity``; a record (``totals_by_unit``,
@@ -548,7 +570,7 @@ def _format_row_example(row: Any) -> str:
     return str(name if name is not None else row)
 
 
-def _catalog_entry(key: str, value: Any) -> PlaceholderInfo:
+def _catalog_entry(key: str, value: object) -> PlaceholderInfo:
     meta = _PLACEHOLDER_META.get(key, {})
     example = _format_example(value)
     return PlaceholderInfo(
@@ -625,9 +647,7 @@ async def preview_template(
     except Exception as exc:  # a draft template is user input
         # A half-written layout is the normal state of the editor; saying
         # which line Jinja objected to beats an empty frame.
-        raise ServiceRejectionError(
-            'template_import_not_renderable', detail=str(exc)
-        ) from exc
+        raise template_render_refusal(exc) from exc
     return TemplatePreviewResponse(html=html)
 
 
@@ -648,7 +668,7 @@ async def list_templates(
     offset: int = Query(0, ge=0),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> PaginatedResponse[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     # Passing the built-ins is what lets a copy be told from the layout it
     # came from — nothing is rewritten, the screen just stops being
@@ -687,7 +707,7 @@ def _read_built_ins() -> list[tuple[str, str, str]]:
 )
 async def list_built_in_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> list[BuiltInTemplate]:
     """The built-in layouts, readable before anyone copies them.
 
     Without this the only way to find out what a printed document looks like
@@ -730,7 +750,7 @@ async def import_template(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Save a template from an exported file: validated, then the ordinary door.
 
     The file is untrusted data. It is parsed, its field references are
@@ -765,7 +785,7 @@ async def import_template(
 async def seed_default_templates(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> list[DocumentTemplateSchema]:
     org_id = require_org(current_user)
     built_ins = _read_built_ins()
 
@@ -787,7 +807,7 @@ async def refresh_builtin_copy(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Copy the current built-in next to an organization's older copy.
 
     Alongside, not over: whatever the organization has edited into its own
@@ -810,7 +830,7 @@ async def reset_template_to_built_in(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     """Put a copy back as the built-in it came from, in place.
 
     Whatever was written into the copy is gone; its name, its place among
@@ -833,7 +853,7 @@ async def get_template(
     template_id: UUID,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     tpl = await core_api.templates.get_async(
         db, org_id, template_id, module='warehouse'
@@ -850,7 +870,7 @@ async def create_template(
     data: DocumentTemplateCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     if data.module != 'warehouse':
         raise ServiceRejectionError('document_template_wrong_module')
@@ -874,7 +894,7 @@ async def update_template(
     data: DocumentTemplateUpdate,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
-) -> Any:
+) -> DocumentTemplateSchema:
     org_id = require_org(current_user)
     return await core_api.templates.update_async(
         db=db,

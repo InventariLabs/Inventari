@@ -1,6 +1,6 @@
 [project]
 name = "inventari-backend"
-version = "0.13.0"
+version = "0.14.0"
 description = "Inventari — Modular Inventory Management API (FastAPI Core)"
 requires-python = ">=3.14"
 license = "AGPL-3.0-only"
@@ -31,7 +31,7 @@ dependencies = [
     "pyarrow>=17.0.0",
     "openpyxl>=3.1.5",
     "slowapi>=0.1.9",
-    "google-genai>=1.0.0",
+    "google-genai[httpx]>=3.0.0",  # the client injects httpx; 3.x defaults to httpx2
     "aioboto3>=12.4.0",
     "botocore>=1.40.61",  # the S3 client's error types are matched on in providers/s3
     "typer[all]>=0.27.1",
@@ -713,6 +713,10 @@ exclude = [
     # see being used.
     "app/i18n/_types.py",
     "app/i18n/_email_content.py",
+    "app/core/_file_import_types.py",
+    "app/modules/equipment/_types.py",
+    "app/modules/recipes/_types.py",
+    "app/modules/warehouse/_types.py",
     # Pydantic DTO/schema fields are consumed by (de)serialization, not by
     # attribute access — inherent false positives. Functions still get
     # scanned everywhere else, so real orphans in services are not masked.
@@ -780,6 +784,10 @@ ignore_names = [
     # that declare them are excluded above.
     "source_location_name",
     "target_location_name",
+    # Written on a promise when its source moves, and read only by the
+    # serializer of the sales module's ``PromiseOut`` (``from_attributes``);
+    # the column and the schema are both excluded above.
+    "previous_date",
     # Settings fields read only through settings.model_dump() by the startup
     # check that refuses example placeholders (app/config.py): the backend
     # connects through DATABASE_URL and never names them.
@@ -794,6 +802,11 @@ ignore_names = [
     # "*/migrations/*" is excluded above (app/core/autogenerate_scope.py).
     "include_object",
     "load_model_metadata",
+    # The production module's creation door for add-ons (maker_api): the
+    # callers are modules outside this tree (examples/cured_meats and trade
+    # add-ons) and the tests, which are excluded above.
+    "create_recipe_async",
+    "create_batch_async",
     # Used from app/models/item.py — models are excluded from the vulture
     # scan, so these look orphaned although production code calls them.
     "quantity_as_weight",
@@ -849,9 +862,49 @@ ignore_names = [
     # exclude above covers, only the assignment sits in a scanned service.
     "reversed_by_id",
     "reversed_by_number",
-    # The same, on a line: what a return can still take, stamped by the
-    # document read and serialized by ``DocumentLineSchema``.
+    # The same class: the warning a warehouse document carries on the read
+    # path and the confirm/post transitions when the country's default asks
+    # for the partner's tax id and the partner has none. ``DocumentSchema``
+    # serializes it and the screen renders it; the assignment is the only
+    # place the scan sees.
+    "partner_tax_id_warning",
+    # The same, on a line: what a return can still take, what the shelf still
+    # holds and which document already restates it — stamped by the document
+    # read and serialized by ``DocumentLineSchema``.
     "returnable_quantity",
+    "returnable_on_shelf",
+    "returnable_held_by",
+    # A production line's own cost basis, written when the line is created
+    # and again when a closing correction re-rates it
+    # (production_service.py). The ingredients page reads it from the API
+    # response to label the line's rate; the schema that carries it is
+    # excluded above, so the scan sees only the assignment.
+    "cost_source",
+    # The sales module's order and price screens: fields the services stamp onto
+    # the ORM row or the response model after it is built (where a price came from,
+    # the margin of a price line, the balance to return on an ended order, the
+    # goods on the shelf for a line, who ended an order). The row and the schema
+    # sit in files excluded above and the consumers are the screens reading the
+    # API response, so the scan sees only the assignment.
+    "price_source",
+    "price_source_name",
+    "no_cost",
+    "margin_percent",
+    "balance_to_return",
+    "goods_available",
+    "ended_by_user",
+    # The doors another module calls for a customer ordering by itself
+    # (sales/sales_api.py): what it may order and at what price, sending the order
+    # and taking it back, its own orders and last goods, and the line in the
+    # order's history. The module that sends orders from a customer's link is the
+    # caller; the tests call them today.
+    "add_order_history_async",
+    "customer_offer_async",
+    "last_confirmed_lines_async",
+    "partner_orders_async",
+    "price_basket_async",
+    "submit_order_async",
+    "withdraw_order_async",
 ]
 
 # ---------------------------------------------------------------------------

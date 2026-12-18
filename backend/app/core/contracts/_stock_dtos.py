@@ -3,10 +3,43 @@ from __future__ import annotations
 from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class IncomingSupplyDTO(BaseModel):
+    """Goods on their way to the shelf: a planned run, or a purchase order line.
+
+    What production and purchasing answer a module that promises goods it does
+    not hold yet. Quantities are in the product's stock unit.
+    """
+
+    #: The run, or the purchase order line.
+    source_id: UUID
+    #: What the module's events name: the run, or the purchase order.
+    group_id: UUID
+    number: str | None = None
+    product_template_id: UUID
+    #: The day the goods are expected, when somebody said one.
+    day: date | None = None
+    #: ``open`` while goods are still to come, ``done`` once no more will,
+    #: ``cancelled`` when the run or the order was called off.
+    state: Literal['open', 'done', 'cancelled']
+    #: The whole quantity planned or ordered.
+    planned: Decimal
+    #: What of it has reached the shelf so far.
+    arrived: Decimal = Decimal('0')
+    #: Where it goes, or went.
+    location_id: UUID | None = None
+
+    @property
+    def expected(self) -> Decimal:
+        """What is still to come."""
+        if self.state != 'open':
+            return Decimal('0')
+        return max(self.planned - self.arrived, Decimal('0'))
 
 
 class StockQuantDTO(BaseModel):
@@ -27,6 +60,17 @@ class StockQuantDTO(BaseModel):
     @property
     def available_quantity(self) -> Decimal:
         return self.quantity - self.reserved_quantity
+
+
+class DocumentLineCostDTO(BaseModel):
+    """What the goods one document line dispatched had cost, from its cost layers."""
+
+    #: ``None`` when nobody knows the cost: never read it as zero.
+    value: Decimal | None
+    #: The currency of ``value``; ``None`` is the organization's own.
+    currency: str | None
+    #: The layers' own basis (``CostBasis``); ``unknown`` when any of them is.
+    cost_basis: str
 
 
 class ShelfContentsDTO(BaseModel):
@@ -183,11 +227,14 @@ class RecordPostDTO(BaseModel):
 
     item_id: UUID
     new_quantity: Decimal
+    #: The change's history row. An addition the caller bought — not one it
+    #: moved or made — says ``purchase: True`` here; the reports of what was
+    #: spent count the added quantity in the window it happened.
     history: dict[str, Any] | None = None
     source_document_id: UUID | None = None
     #: A record the movement leaves with nothing is filed under the Consumed
     #: place, like one used up by hand (a run's reversal taking its output
-    #: back). A document's correction leaves its record where it stands.
+    #: back, a correction undoing a receipt).
     file_when_emptied: bool = False
 
 
@@ -231,6 +278,9 @@ class StockMoveReferenceType(StrEnum):
       - ``document``        — document execution (receipt/delivery lines)
       - ``item``            — direct ``Item.quantity`` edit via
         ``_post_the_change_async``
+      - ``item_deletion``   — what a record held, leaving as it is deleted
+      - ``item_restore``    — the same stock coming back as it is restored
+        (for both, ``reference_id`` is the record)
       - ``adjustment``      — stock-take correction
       - ``maker_production``— maker production consumption and output
       - ``recipe_picking``  — ingredients taken for cooking, and put back when
@@ -241,6 +291,8 @@ class StockMoveReferenceType(StrEnum):
         it, posted once by the archived ``openbal01`` migration and since by every door
         that adopts a card for a record that predates one
         (``reference_id`` is then that record)
+      - ``import``          — the stock a record brought in from a file arrived
+        with (``reference_id`` is that record)
       - ``location_relocation`` — a location that physically moved with the
         stock inside it: one movement per product, the shelf on both ends,
         quantity unchanged (``reference_id`` is the ``LocationRelocation``,
@@ -266,7 +318,10 @@ class StockMoveReferenceType(StrEnum):
     RECIPE_PICKING = 'recipe_picking'
     ITEM_HISTORY = 'item_history'
     OPENING_BALANCE = 'opening_balance'
+    IMPORT = 'import'
     LOCATION_RELOCATION = 'location_relocation'
+    ITEM_DELETION = 'item_deletion'
+    ITEM_RESTORE = 'item_restore'
 
 
 class StockMoveDTO(BaseModel):
@@ -511,6 +566,13 @@ class StockAsOfReportDTO(BaseModel):
     #: Rows left out of the total because their currency is not the
     #: organization's — two currencies do not add.
     excluded_currency_rows: int = 0
+    #: Products whose priced cost history is kept only in another currency.
+    #: Their amounts are left out for that reason, not because no history
+    #: exists, and the screen says so.
+    excluded_currency_products: int = 0
+    #: The currencies those rows and products are priced in, so the reader
+    #: sees which money the amounts are in instead of a bare zero.
+    excluded_currencies: list[str] = []
     #: The value of every row, whichever page ``items`` holds, plus what
     #: production runs that were started and not yet finished still held.
     total_value: Decimal | None = None
@@ -555,12 +617,23 @@ class StockValueMovementDTO(BaseModel):
     #: Receipts in the period left out because their currency is not the
     #: organization's — two currencies do not add.
     excluded_currency_receipts: int = 0
+    #: Issues in the period left out for the same reason. An outflow posted
+    #: before a currency change is not an issue of the new currency either.
+    excluded_currency_issues: int = 0
+    #: Products on the last day whose priced history is kept only in another
+    #: currency. A period in which nothing moved still has a shelf, and its
+    #: amounts are left out for their currency, not because no history exists.
+    excluded_currency_products: int = 0
+    #: The currencies those movements and products are priced in, named for
+    #: the reader.
+    excluded_currencies: list[str] = []
     #: The stock-on-a-date figure for the evening before ``date_from``.
     opening_value: Decimal | None = None
     #: Goods that came in from outside.
     receipts: Decimal | None = None
     #: Goods the organization's own books put back on the shelf: what a
-    #: production run made, ingredients returned, a return taken in.
+    #: production run made, ingredients returned, a return taken in, a
+    #: quantity raised by hand or by a count.
     internal_receipts: Decimal | None = None
     used: Decimal | None = None
     disposed: Decimal | None = None

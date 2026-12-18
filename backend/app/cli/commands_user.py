@@ -262,7 +262,10 @@ def provision_admin(
     from app.database import SessionLocal
     from app.models.organization import Organization
     from app.models.user import User
-    from app.services.auth_service import get_password_hash
+    from app.services.auth_service import (
+        default_organization_name,
+        get_password_hash,
+    )
 
     _refuse_unusable_input(password, lang, allow_weak_password)
 
@@ -316,7 +319,11 @@ def provision_admin(
         db.add(user)
         db.flush()
 
-        organization = Organization(name='My Organization', created_by=user.id)
+        # Named in the account's language, as a self-registered one is: the
+        # first screen of a Polish install read "My Organization".
+        organization = Organization(
+            name=default_organization_name(None, lang), created_by=user.id
+        )
         db.add(organization)
         db.flush()
 

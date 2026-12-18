@@ -164,10 +164,9 @@ describe("useStockTakeCounting", () => {
     expect(result.current.countedQuantities["item-1"]).toBe("3.35");
   });
 
-  // A refused save puts the previous count back. It came off the wire as
-  // "2.150" — the scale the column is stored in, not the one the box shows
-  // everywhere else.
-  it("puts a refused count back the way the box writes it", async () => {
+  // A refused save keeps the number in the box and marks the row with the
+  // reason, so the reader can retry without retyping.
+  it("keeps a refused count in its box and records the row's error", async () => {
     server.use(
       http.get("/api/v1/stock-takes/:id", () =>
         HttpResponse.json({
@@ -190,8 +189,9 @@ describe("useStockTakeCounting", () => {
     });
 
     await waitFor(() =>
-      expect(result.current.countedQuantities["item-1"]).toBe("2.15"),
+      expect(result.current.saveErrors["item-1"]).toBe("refused"),
     );
+    expect(result.current.countedQuantities["item-1"]).toBe("7");
   });
 
   it("names the row whose count could not be saved, not only its product", async () => {
@@ -402,6 +402,74 @@ describe("useStockTakeCounting", () => {
     await waitFor(() => {
       expect(result.current.outsideItems.map((i) => i.id)).toEqual(["item-8"]);
     });
+  });
+
+  // A record the bar offers joins the count as a row, not as a number: its
+  // unit, batch and expected quantity say what is there, the box is empty,
+  // and the bar stops listing it as outside.
+  it("adds a find from the bar without a prefilled count", async () => {
+    let listed = false;
+    const posts: Record<string, unknown>[] = [];
+    server.use(
+      http.get("/api/v1/stock-takes/:id", () =>
+        HttpResponse.json({
+          ...mockStockTake,
+          items: listed
+            ? [
+                ...mockStockTake.items,
+                {
+                  id: "sti-9",
+                  item_id: "item-9",
+                  item_name: "New Arrival",
+                  system_quantity: 2,
+                  counted_quantity: null,
+                  lot_name: "LOT-9",
+                  uom_symbol: "kg",
+                },
+              ]
+            : mockStockTake.items,
+        }),
+      ),
+      http.get("/api/v1/locations/1/items", () =>
+        HttpResponse.json(
+          onePage([
+            { id: "item-1", name: "Test Item", quantity: 5 },
+            { id: "item-9", name: "New Arrival", quantity: 2 },
+          ]),
+        ),
+      ),
+      http.post("/api/v1/stock-takes/:id/items", async ({ request }) => {
+        posts.push((await request.json()) as Record<string, unknown>);
+        listed = true;
+        return HttpResponse.json(
+          {
+            id: "sti-9",
+            item_id: "item-9",
+            item_name: "New Arrival",
+            system_quantity: 2,
+            counted_quantity: null,
+            lot_name: "LOT-9",
+            uom_symbol: "kg",
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    const { result } = await renderLoaded();
+    await waitFor(() =>
+      expect(result.current.outsideItems.map((item) => item.id)).toEqual([
+        "item-9",
+      ]),
+    );
+
+    act(() => {
+      result.current.handleAddItem(result.current.outsideItems[0]);
+    });
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ item_id: "item-9" });
+    expect(result.current.countedQuantities["item-9"]).toBe("");
+    await waitFor(() => expect(result.current.outsideItems).toHaveLength(0));
   });
 
   // Creating a product on the fly must POST /items in the

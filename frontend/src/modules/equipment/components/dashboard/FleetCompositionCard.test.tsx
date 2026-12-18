@@ -46,3 +46,27 @@ describe("FleetCompositionCard — an empty fleet is not an empty register", () 
     expect(screen.queryByText(/no assets yet/i)).not.toBeInTheDocument();
   });
 });
+
+describe("FleetCompositionCard — more categories than it draws", () => {
+  it("says how many are left out", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => ({
+      key: `row-${i}`,
+      category: null,
+      count: 1,
+      segments: { issued: 0, service: 0, warn: 0, ok: 1 },
+    }));
+
+    render(
+      <FleetCompositionCard
+        rows={rows}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText("2 more categories are not shown here"),
+    ).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -17,7 +17,7 @@ import {
   extractApiErrorRows,
   isNotFoundError,
 } from "@/lib/errors";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -95,26 +95,30 @@ function CopyPlanButton({
   // shopping lists module.
   const { isModuleEnabled } = useModules();
   const offersShoppingList = isModuleEnabled("shopping_lists");
+  const hint = offersShoppingList
+    ? t("meal_planner.needs_meals_hint")
+    : t("meal_planner.needs_meals_hint_copy_only");
   return (
-    <div className="flex flex-col items-end gap-1">
+    <>
       <Button
         variant="outline"
         size="sm"
         onClick={onCopy}
         disabled={!hasMeals}
         aria-describedby={hasMeals ? undefined : "meal-plan-needs-meals"}
+        title={hasMeals ? undefined : hint}
         leftIcon={<Copy size={16} />}
       >
         {t("meal_planner.copy_to_week")}
       </Button>
+      {/* A header action has no second line for the reason, so it travels as
+          the button's tooltip and its accessible description. */}
       {!hasMeals && (
-        <p id="meal-plan-needs-meals" className="text-xs text-on-muted">
-          {offersShoppingList
-            ? t("meal_planner.needs_meals_hint")
-            : t("meal_planner.needs_meals_hint_copy_only")}
-        </p>
+        <span id="meal-plan-needs-meals" className="sr-only">
+          {hint}
+        </span>
       )}
-    </div>
+    </>
   );
 }
 
@@ -158,40 +162,79 @@ export default function MealPlanDetailPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("recipes");
 
+  const openCopyModal = () => {
+    if (!plan) return;
+    // Default: the week right after the current plan range, clamped to
+    // today — the backend rejects target start dates in the past.
+    const afterPlan = addDays(parseISO(plan.end_date), 1);
+    const start = isBefore(afterPlan, startOfToday())
+      ? startOfToday()
+      : afterPlan;
+    const spanDays = Math.max(
+      0,
+      Math.min(
+        13,
+        Math.round(
+          (parseISO(plan.end_date).getTime() -
+            parseISO(plan.start_date).getTime()) /
+            86400000,
+        ),
+      ),
+    );
+    setCopyStart(format(start, "yyyy-MM-dd"));
+    setCopyEnd(format(addDays(start, spanDays), "yyyy-MM-dd"));
+    setShowCopy(true);
+  };
+  // The header effect must not re-register on every render for a handler it
+  // only invokes later; the ref carries the latest one.
+  const openCopyModalRef = useRef(openCopyModal);
+  openCopyModalRef.current = openCopyModal;
+
   // Depend on what the title is made of, never on the plan object: the query
   // hands back a fresh reference on every refetch, and this effect calls
   // setHeader, so an object dependency renders in a loop.
   const planName = plan?.name;
   const planArrived = plan !== undefined;
+  const hasMeals = (plan?.entries.length ?? 0) > 0;
 
   useEffect(() => {
+    // A plan that has not arrived names nothing yet: the shell renders its
+    // own header, and the not-found answer below says what is missing. The
+    // copy and settings actions belong to a plan that exists.
+    if (!planArrived) return;
     setHeader({
-      // "Unnamed Plan" is a statement about a plan, and only a plan
-      // that arrived can support it. Until then the section names
-      // itself and claims nothing about the record.
-      title: planArrived
-        ? planName || t("meal_planner.unnamed_plan")
-        : t("meal_planner.page_title"),
+      // "Unnamed Plan" is a statement about a plan, and only a plan that
+      // arrived can support it.
+      title: planName || t("meal_planner.unnamed_plan"),
       backTo: "/recipes/meal-planner",
-      // The panel behind it only holds controls that save on change.
+      // The plan's own actions sit together here, beside the settings they
+      // pair with.
       actions: canWrite ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setShowSettings((p) => !p)}
-          aria-label={t("meal_planner.open_settings")}
-        >
-          <Settings size={16} />
-        </Button>
+        <div className="flex items-center gap-2">
+          <CopyPlanButton
+            hasMeals={hasMeals}
+            onCopy={() => openCopyModalRef.current()}
+            t={t}
+          />
+          {/* The panel behind it only holds controls that save on change. */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowSettings((p) => !p)}
+            aria-label={t("meal_planner.open_settings")}
+          >
+            <Settings size={16} />
+          </Button>
+        </div>
       ) : undefined,
     });
-  }, [planName, planArrived, t, setHeader, canWrite]);
+  }, [planName, planArrived, hasMeals, t, setHeader, canWrite]);
 
   if (isLoading) {
     return <LoadingSpinner />;
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !plan) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -330,30 +373,6 @@ export default function MealPlanDetailPage() {
     }
   }
 
-  const openCopyModal = () => {
-    if (!plan) return;
-    // Default: the week right after the current plan range, clamped to
-    // today — the backend rejects target start dates in the past.
-    const afterPlan = addDays(parseISO(plan.end_date), 1);
-    const start = isBefore(afterPlan, startOfToday())
-      ? startOfToday()
-      : afterPlan;
-    const spanDays = Math.max(
-      0,
-      Math.min(
-        13,
-        Math.round(
-          (parseISO(plan.end_date).getTime() -
-            parseISO(plan.start_date).getTime()) /
-            86400000,
-        ),
-      ),
-    );
-    setCopyStart(format(start, "yyyy-MM-dd"));
-    setCopyEnd(format(addDays(start, spanDays), "yyyy-MM-dd"));
-    setShowCopy(true);
-  };
-
   async function handleCopyToWeek() {
     if (!id || !copyStart || !copyEnd) return;
     if (copyEnd < copyStart) {
@@ -383,6 +402,7 @@ export default function MealPlanDetailPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {showSettings && canWrite && (
         <div className="rounded-lg border border-border p-4 flex flex-col gap-2">
           <SlotConfigToggle
@@ -420,14 +440,6 @@ export default function MealPlanDetailPage() {
         }}
         t={t}
       />
-
-      {canWrite && (
-        <CopyPlanButton
-          hasMeals={plan.entries.length > 0}
-          onCopy={openCopyModal}
-          t={t}
-        />
-      )}
 
       <MealPlanCalendar
         plan={plan}
@@ -483,6 +495,9 @@ export default function MealPlanDetailPage() {
         <CopyPlanModal
           copyStart={copyStart}
           copyEnd={copyEnd}
+          planName={plan.name || t("meal_planner.unnamed_plan")}
+          sourceStart={plan.start_date}
+          sourceEnd={plan.end_date}
           isPending={copyPlan.isPending}
           onStartChange={setCopyStart}
           onEndChange={setCopyEnd}

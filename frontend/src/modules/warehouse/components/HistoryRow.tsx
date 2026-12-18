@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import { describeHistoryEntry } from "@/modules/warehouse/historyEntry";
 import {
-  showsDocumentValue,
+  listsDocumentValue,
   type WarehouseDocumentRow,
 } from "@/modules/warehouse/types";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ import {
 /** The row's columns at desktop width, a module's own among them. */
 function gridColumns(tracksValue: boolean, extra: number): string {
   return [
-    "8rem minmax(0,1fr) 9rem 6rem",
+    "8rem minmax(0,1fr) 9rem var(--history-author)",
     ...Array.from({ length: extra }, () => "minmax(0,9rem)"),
     ...(tracksValue ? ["6rem"] : []),
   ].join(" ");
@@ -53,7 +53,7 @@ export function HistoryRow({
   const lang = i18n.language?.substring(0, 2) ?? "en";
   const { sentence, detail } = describeHistoryEntry(doc, t);
   // Only a document whose lines carry a price has an amount to quote.
-  const quotesAmount = showsDocumentValue(doc.type, tracksValue);
+  const quotesAmount = listsDocumentValue(doc.type, tracksValue);
   const completed = doc.status === "COMPLETED";
   // The moment it was done, or for work not done yet the moment it was typed.
   const when = formatDateTime(
@@ -68,9 +68,11 @@ export function HistoryRow({
     <li
       className={cn(
         "flex flex-col gap-1 px-4 py-3 sm:grid sm:items-start sm:gap-x-3",
+        // A wide screen gives the author room for a whole name.
+        "[--history-author:6rem] xl:[--history-author:15rem]",
         tracksValue
-          ? "sm:grid-cols-[8rem_minmax(0,1fr)_9rem_6rem_6rem]"
-          : "sm:grid-cols-[8rem_minmax(0,1fr)_9rem_6rem]",
+          ? "sm:grid-cols-[8rem_minmax(0,1fr)_9rem_var(--history-author)_6rem]"
+          : "sm:grid-cols-[8rem_minmax(0,1fr)_9rem_var(--history-author)]",
       )}
       // A module's column widens the grid by one track; the template is
       // only read at desktop width, where the row is a grid at all.

@@ -1,4 +1,4 @@
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Response, status
@@ -161,7 +161,7 @@ async def put_away_work_item(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PutawayDone:
     """Put away what one receipt line left in a receiving area: post the move (MM).
 
     The answer carries ``home_shelf`` when the shelf used is worth asking about.

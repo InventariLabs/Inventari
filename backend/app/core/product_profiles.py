@@ -366,7 +366,9 @@ PRODUCT_PROFILES: dict[str, ProductProfile] = {
             'categories': 'business',
             'stock_takes': 'business',
             'equipment': 'business',
-            'warehouse': 'business',
+            # Beside Inventory in the first section: the two this mode is
+            # opened for lead the launcher, however many modules follow.
+            'warehouse': 'core',
             'partners': 'business',
             'purchase_orders': 'business',
             'approvals': 'business',
@@ -402,10 +404,10 @@ PRODUCT_PROFILES: dict[str, ProductProfile] = {
         },
         branding={'subtitle_key': 'profiles.equipment_wms.subtitle'},
         # One location, and it is the shelf this profile's own receipts need:
-        # the rooms a warehouse holds goods in are the equipment module's to
-        # seed (Server Room, IT Storage, Main Warehouse, through
-        # ``system_on_enable``), while where a damaged unit waits is a
-        # documents answer — a document profile with no quarantine location
+        # the neutral warehouse a workplace holds goods in is the equipment
+        # module's to seed (Main Warehouse, through ``system_on_enable``),
+        # while where a damaged unit waits is a documents answer — a document
+        # profile with no quarantine location
         # names refuses to complete such a receipt, and the refusal lands on
         # the floor after the whole receiving session is done. Onboarding
         # names this one on the document profile (see

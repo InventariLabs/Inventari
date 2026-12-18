@@ -7,7 +7,9 @@ import { Select } from "@/components/ui/Select";
 import { DateInput } from "@/components/ui/DateInput";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { Textarea } from "@/components/ui/Textarea";
+import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import FieldBuilder from "@/components/ui/FieldBuilder";
+import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
 
 /**
  * A dialog held two 40px/8px-radius selects with a 44px/12px-radius date field
@@ -18,10 +20,15 @@ import FieldBuilder from "@/components/ui/FieldBuilder";
  */
 
 const SCALE = ["h-11", "md:h-10", "rounded-lg"];
+/**
+ * The same 44px/40px floor, kept as a minimum rather than a fixed height: a
+ * control whose chosen name wraps grows by a line instead of clipping it.
+ */
+const GROWING_SCALE = ["min-h-11", "md:min-h-10", "rounded-lg"];
 const OFF_SCALE = ["border-2", "rounded-xl", "rounded-2xl"];
 
-function expectOnScale(el: HTMLElement) {
-  for (const cls of SCALE) expect(el.className.split(/\s+/)).toContain(cls);
+function expectOnScale(el: HTMLElement, scale: string[] = SCALE) {
+  for (const cls of scale) expect(el.className.split(/\s+/)).toContain(cls);
   for (const cls of OFF_SCALE)
     expect(el.className.split(/\s+/)).not.toContain(cls);
 }
@@ -70,7 +77,12 @@ describe("form controls share one geometry scale", () => {
         title="All storages"
       />,
     );
-    expectOnScale(screen.getByRole("combobox", { name: "All storages" }));
+    // The selected name wraps inside the trigger, so its 44px/40px floor is
+    // a minimum: a fixed height would cut the second line off the box.
+    expectOnScale(
+      screen.getByRole("combobox", { name: "All storages" }),
+      GROWING_SCALE,
+    );
   });
 });
 
@@ -251,5 +263,62 @@ describe("labelled controls own the label-to-field gap", () => {
     );
     // With fields, the count is information the title does not carry.
     expect(screen.getByRole("button").querySelectorAll("p")).toHaveLength(1);
+  });
+});
+
+describe("a form label sits flush with the field it names", () => {
+  it("carries no left indent", () => {
+    // `ml-1` pushed every label 4 px right of the box under it, so the two
+    // columns never lined up.
+    const classes = FIELD_LABEL_CLASS.split(/\s+/);
+    expect(classes).toContain("block");
+    expect(classes).not.toContain("ml-1");
+  });
+
+  it("keeps field hints and errors flush with the control as well", () => {
+    const notes = [
+      <Input key="input" label="Name" description="As printed" error="Bad" />,
+      <NativeSelect
+        key="select"
+        label="Unit"
+        description="As printed"
+        error="Bad"
+      >
+        <option value="pcs">pcs</option>
+      </NativeSelect>,
+      <Textarea key="textarea" label="Notes" error="Bad" />,
+      <DateInput
+        key="date"
+        label="Date"
+        value=""
+        onChange={vi.fn()}
+        error="Bad"
+      />,
+      <SearchableCombobox
+        key="combobox"
+        options={[{ id: "1", name: "Cold Storage" }]}
+        value=""
+        onChange={vi.fn()}
+        label="Storage"
+        title="Storage"
+        error="Bad"
+      />,
+      <ChoiceGroup
+        key="choice"
+        label="Condition"
+        hint="As printed"
+        value="good"
+        onChange={vi.fn()}
+        options={[{ id: "good", label: "Good" }]}
+      />,
+    ];
+    for (const element of notes) {
+      const { unmount } = render(element);
+      for (const text of ["As printed", "Bad"]) {
+        const note = screen.queryByText(text);
+        if (note) expect(note.className.split(/\s+/)).not.toContain("ml-1");
+      }
+      unmount();
+    }
   });
 });

@@ -11,6 +11,7 @@ const honey: IngredientBatchPlan = {
   template_name: "Honey",
   uom_symbol: "kg",
   needed: "6.0000",
+  removal_strategy: "FEFO",
   plan: [{ lot_id: "early", lot_name: "H-EARLY", quantity: "6.0000" }],
   batches: [
     { lot_id: "early", lot_name: "H-EARLY", available: "10.0000" },
@@ -23,6 +24,7 @@ const sugar: IngredientBatchPlan = {
   template_name: "Sugar",
   uom_symbol: "kg",
   needed: "2.0000",
+  removal_strategy: "FIFO",
   // Kept outside any batch: there is no batch to name.
   plan: [{ lot_id: null, lot_name: null, quantity: "2.0000" }],
   batches: [],

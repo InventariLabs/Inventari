@@ -29,6 +29,7 @@
   "moves": {
     "title": "Lagerbewegungen",
     "subtitle": "Was einging, was ausging und was zwischen eigenen Lagerorten wechselte",
+    "staleNotice": "Diese Bewegungen konnten nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
     "outsideFrom": "von außen",
     "expires": "Haltbar bis {{date}}",
     "outsideTo": "nach außen",
@@ -54,8 +55,11 @@
       "maker_production": "Produktion",
       "item_history": "Historischer Eintrag",
       "opening_balance": "Anfangsbestand",
+      "import": "Import",
       "recipe_picking": "Kochen",
-      "location_relocation": "Mit Lagerort umgezogen"
+      "location_relocation": "Mit Lagerort umgezogen",
+      "item_deletion": "Löschung",
+      "item_restore": "Wiederherstellung"
     },
     "filters": {
       "location": "Lagerort",
@@ -86,7 +90,9 @@
       "locationDescription": "Bewegungen entstehen, wenn Ware hier eingeht, ausgegeben oder umgelagert wird.",
       "documentTitle": "Dieses Dokument hat nichts bewegt",
       "documentDescription": "Seine Positionen wurden nicht auf den Bestand gebucht, also trägt keine Bewegung seinen Namen.",
-      "documentRecordOnlyDescription": "Der Bestand wurde bereits in dem Schritt geändert, den dieses Dokument festhält. Das Dokument hält ihn nur fest, also trägt keine Bewegung seinen Namen."
+      "documentRecordOnlyDescription": "Der Bestand wurde bereits in dem Schritt geändert, den dieses Dokument festhält. Das Dokument hält ihn nur fest, also trägt keine Bewegung seinen Namen.",
+      "productTitleEverywhere": "Dieses Produkt wurde nicht bewegt",
+      "productDescriptionEverywhere": "Eingänge, Ausgänge und Umlagerungen dieses Produkts erscheinen hier, wo auch immer sie stattgefunden haben."
     },
     "tab": "Bewegungen",
     "itemCaption": "Bewegungen dieses Produkts in {{location}}. Zwei Datensätze desselben Produkts an einem Lagerort teilen sich diese Zeilen.",
@@ -100,7 +106,8 @@
     "movements_one": "Bewegung",
     "movements_other": "Bewegungen",
     "movedWith": "Mit {{name}} umgezogen",
-    "topLevel": "Oberste Ebene"
+    "topLevel": "Oberste Ebene",
+    "itemCaptionEverywhere": "Bewegungen dieses Produkts an allen Lagerorten. Der Datensatz steht an einem Systemlagerort, der keine eigenen Bewegungen hat."
   },
   "lot": {
     "pageTitle": "Charge",
@@ -134,6 +141,7 @@
     "trace": {
       "heading": "Rückverfolgung für einen Rückruf",
       "caption": "Wer diese Charge geliefert hat und an wen sie ging, mit Datum und Menge. Umlagerungen zwischen eigenen Orten sind ausgelassen; ein Produktionslauf führt zur Charge, die er hergestellt hat.",
+      "staleNotice": "Diese Rückverfolgung konnte nicht aktualisiert werden. Die angezeigten Daten sind möglicherweise veraltet.",
       "cameIn": "Eingegangen",
       "wentOut": "Ausgegangen",
       "nothingCameIn": "Unter dieser Charge ist nichts von außen eingegangen.",
@@ -178,11 +186,9 @@
         "search": "Suche: {{value}}"
       }
     },
-    "whereItLies": "Wo es liegt",
-    "seeForProduct": "An allen Lagerorten",
     "seeForLocation": "Bestände dieses Lagerorts",
-    "rows_one": "Datensatz",
-    "rows_other": "Datensätze",
+    "rows_one": "Bestandszeile",
+    "rows_other": "Bestandszeilen",
     "atPartner": "bei {{partner}}"
   },
   "lots": {
@@ -197,7 +203,13 @@
     },
     "statusChanged": "Charge markiert als {{status}}",
     "reasonDialog": {
-      "title": "Charge {{name}} als {{status}} kennzeichnen?",
+      "title": {
+        "active": "Charge {{name}} als aktiv kennzeichnen?",
+        "quarantined": "Charge {{name}} in Quarantäne nehmen?",
+        "held": "Charge {{name}} als gesperrt kennzeichnen?",
+        "expired": "Charge {{name}} als abgelaufen kennzeichnen?",
+        "recalled": "Charge {{name}} als zurückgerufen kennzeichnen?"
+      },
       "message": "Der Grund bleibt bei der Charge und steht neben ihrem Status.",
       "label": "Warum",
       "placeholder": "Lieferantenmeldung 41/26 — Glas in Glas 12 gefunden",
@@ -239,11 +251,14 @@
     "searchPlaceholder": "Produkt suchen…",
     "print": "Drucken",
     "total": "Summe",
+    "workInProgress": "Laufende Produktion",
     "caption": "Bestand von {{organization}} am {{date}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
     "noValueSource": "Es wird keine Kostenhistorie geführt, daher wird kein Wert genannt. Ein Einkaufspreis ist heute ein Formularfeld; er kann nicht sagen, was ein Regal letzten Monat wert war.",
-    "excludedCurrency_one": "{{count}} Zeile nicht in der Summe: ihre Währung ist nicht die der Organisation.",
-    "excludedCurrency_other": "{{count}} Zeilen nicht in der Summe: ihre Währung ist nicht die der Organisation.",
+    "excludedCurrency_one": "{{count}} Zeile nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
+    "excludedCurrency_other": "{{count}} Zeilen nicht in der Summe: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
+    "formerCurrency_one": "{{count}} Produkt ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet und nicht in die Summe aufgenommen.",
+    "formerCurrency_other": "{{count}} Produkte sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet und nicht in die Summe aufgenommen.",
     "cannotAnswer": "Für dieses Datum gibt es keine Antwort.",
     "empty": {
       "title": "Nichts lag im Lager",
@@ -272,15 +287,19 @@
     "noValueSource": "Es wird keine Kostenhistorie geführt, daher gibt es keinen Wert, den man nennen könnte. Die Aufstellung entsteht aus der Kostenhistorie der Zu- und Abgänge.",
     "valueHidden": "Der Arbeitsbereich zeigt den Bestandswert nicht an, daher gibt es hier keine Aufstellung.",
     "cannotAnswer": "Für diesen Zeitraum gibt es keine Antwort.",
-    "excludedCurrency_one": "{{count}} Zugang ausgelassen: Seine Währung ist nicht die der Organisation.",
-    "excludedCurrency_other": "{{count}} Zugänge ausgelassen: Ihre Währung ist nicht die der Organisation.",
+    "excludedCurrency_one": "{{count}} Bewegung ausgelassen: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
+    "excludedCurrency_other": "{{count}} Bewegungen ausgelassen: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
+    "formerCurrency_one": "{{count}} Bewegung in diesem Zeitraum ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
+    "formerCurrency_other": "{{count}} Bewegungen in diesem Zeitraum sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
+    "formerCurrencyProducts_one": "{{count}} Produkt im Bestand ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
+    "formerCurrencyProducts_other": "{{count}} Produkte im Bestand sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht umgerechnet, daher hat die Aufstellung keine Zahlen.",
     "columns": {
       "line": "Position",
       "value": "Wert"
     },
     "lines": {
       "receipts": "Zugänge",
-      "internal_receipts": "Produziert und zurück auf Lager",
+      "internal_receipts": "Produktion, Rückgaben und Korrekturen",
       "used": "Verbrauch",
       "disposed": "Entsorgung",
       "dispatched": "Lieferungen",

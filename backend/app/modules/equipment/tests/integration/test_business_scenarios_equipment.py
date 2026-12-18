@@ -713,17 +713,17 @@ class TestE6AttestationCampaignLaunchConfirmComplete:
         token = audit_response.token
 
         # Step 6: GET public attestation with token → status=PENDING
-        resp = client.get(f'/public/attestation/{token}')
+        resp = client.get(f'/public/equipment/attestation/{token}')
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.json()['status'] == 'PENDING'
 
         # Step 7: POST confirm → status=CONFIRMED
-        resp = client.post(f'/public/attestation/{token}/confirm')
+        resp = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.json()['status'] == 'CONFIRMED'
 
         # Step 8: Idempotent confirm again → still CONFIRMED
-        resp = client.post(f'/public/attestation/{token}/confirm')
+        resp = client.post(f'/public/equipment/attestation/{token}/confirm')
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.json()['status'] == 'CONFIRMED'
 
@@ -815,13 +815,13 @@ class TestE7AttestationCampaignDisputePath:
         token = audit_response.token
 
         # Step 2: Get attestation page (PENDING)
-        resp = client.get(f'/public/attestation/{token}')
+        resp = client.get(f'/public/equipment/attestation/{token}')
         assert resp.status_code == status.HTTP_200_OK, resp.text
         assert resp.json()['status'] == 'PENDING'
 
         # Step 3: POST dispute with type and reason
         resp = client.post(
-            f'/public/attestation/{token}/dispute',
+            f'/public/equipment/attestation/{token}/dispute',
             json={'dispute_type': 'MISSING', 'reason': 'Nie mam tego sprzętu'},
         )
         assert resp.status_code == status.HTTP_200_OK, resp.text

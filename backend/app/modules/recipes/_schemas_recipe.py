@@ -14,11 +14,11 @@ from ._allergens import ALLERGEN_KEYS, ALLERGEN_SET
 INGREDIENT_QUANTITY_MAX = Decimal('9999999.999')
 
 #: The largest size each numeric ingredient column holds: ``price`` is
-#: numeric(10, 2), the calories numeric(8, 2).
+#: numeric(12, 4), the calories numeric(8, 2).
 _COLUMN_CEILINGS = {
     'quantity': INGREDIENT_QUANTITY_MAX,
     'original_quantity': INGREDIENT_QUANTITY_MAX,
-    'price': Decimal('99999999.99'),
+    'price': Decimal('99999999.9999'),
     'calories_kcal_per_100g': Decimal('999999.99'),
 }
 _CEILING_REFUSALS = {
@@ -79,6 +79,13 @@ class RecipeIngredientCreate(RecipeIngredientBase):
     to what they actually consumed. Omit it and the ingredient is created."""
 
     # On the write schema only: a response fills the same fields from a stored
+    # row, which is answered as it is. A stored negative figure is not a
+    # measurement, but it must still load; the nutrition and cost services
+    # leave it out of their totals.
+    calories_kcal_per_100g: Decimal | None = Field(default=None, ge=0)
+    price: Decimal | None = Field(default=None, ge=0)
+
+    # On the write schema only: a response fills the same fields from a stored
     # row, which is answered as it is.
     @field_validator(*_COLUMN_CEILINGS)
     @classmethod
@@ -104,6 +111,9 @@ class RecipeIngredient(RecipeIngredientBase):
 
     # Enriched at read time
     uom_symbol: str | None = None
+    #: The linked product's name, even when the line itself was renamed — the
+    #: product whose stock and cost still answer for this ingredient.
+    template_name: str | None = None
 
 
 # === Recipe ===
@@ -247,6 +257,8 @@ class Recipe(RecipeBase):
     created_at: datetime
     updated_at: datetime
     source_url: str | None = None
+    #: The product this dish's leftovers are put into stock as, once named.
+    dish_template_id: UUID | None = None
     ingredients: list[RecipeIngredient] = []
     # Computed at read time as the union of ingredient allergens
     allergens: list[str] = []

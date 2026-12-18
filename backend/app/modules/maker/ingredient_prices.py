@@ -44,7 +44,7 @@ async def typed_rates_async(
 
 
 def order_line_price(price: Decimal | None) -> Decimal | None:
-    """A price as a purchase order line keeps it: to two decimals.
+    """A price as a purchase order proposal states it: to two decimals.
 
     A price per a small unit can round away to nothing; the line then carries
     no price for the buyer to fill in, since zero would order it as free.

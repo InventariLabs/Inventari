@@ -106,7 +106,7 @@ describe("PurchaseOrderFormModal", () => {
 
   it("uses the shared wide sheet container", () => {
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
-    expect(screen.getByRole("dialog")).toHaveClass("max-w-6xl");
+    expect(screen.getByRole("dialog")).toHaveClass("sm:max-w-6xl");
   });
 
   it("calls onClose when cancel is clicked", async () => {
@@ -163,7 +163,7 @@ describe("PurchaseOrderFormModal", () => {
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
 
     await user.click(
-      screen.getByRole("button", { name: "+ Create new partner" }),
+      screen.getByRole("button", { name: "Create new partner" }),
     );
 
     expect(screen.getByTestId("partner-inline-create")).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe("PurchaseOrderFormModal", () => {
     await user.type(screen.getByPlaceholderText("Product"), "Custom Widget");
 
     await user.click(
-      screen.getByRole("button", { name: "+ Create new partner" }),
+      screen.getByRole("button", { name: "Create new partner" }),
     );
     await user.click(screen.getByRole("button", { name: /confirm partner/i }));
 
@@ -199,7 +199,7 @@ describe("PurchaseOrderFormModal", () => {
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
 
     await user.click(
-      screen.getByRole("button", { name: "+ Create new partner" }),
+      screen.getByRole("button", { name: "Create new partner" }),
     );
     // A CUSTOMER is a role the order's supplier field never offers; the form
     // must not take it quietly — beneath the placeholder it would look empty

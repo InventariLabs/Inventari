@@ -1,0 +1,1039 @@
+import { describe, expect, it, vi } from "vitest";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { MemoryRouter } from "react-router-dom";
+
+import i18n from "@/i18n/config";
+import { server } from "@/test/mocks/server";
+import { QueryWrapper } from "@/test/queryWrapper";
+import type { components } from "@/types/api-generated";
+
+import PublicOrderPage from "../pages/PublicOrderPage";
+
+type Page = components["schemas"]["OrderLinkPage"];
+type Content = components["schemas"]["PageContent"];
+type Order = components["schemas"]["PageOrder"];
+
+const order: Order = {
+  id: "o-1",
+  number: "ZK/1",
+  state: "waiting",
+  sent_at: "2026-11-28T09:14:00Z",
+  currency: "PLN",
+  total_gross: "26.10",
+  asked_total_gross: null,
+  wanted_date: "2026-11-30",
+  promised_date: null,
+  confirmed_at: null,
+  ended_at: null,
+  shipped_on: null,
+  customer_reference: null,
+  note: null,
+  reason: null,
+  lines: [
+    {
+      name: "Jam",
+      unit: "pcs",
+      quantity: "2.000",
+      asked_quantity: null,
+      line_gross: "26.10",
+    },
+  ],
+};
+
+const content: Content = {
+  customer_name: "Corner Cafe",
+  can_email: true,
+  delivery_address: null,
+  currency: "PLN",
+  products: [
+    {
+      product_id: "p-1",
+      name: "Jam",
+      category: "Preserves",
+      category_code: "preserves",
+      unit: "pcs",
+      net_price: "13.05",
+      gross_price: "14.09",
+      min_quantity: null,
+      breaks: [],
+      in_stock: true,
+      free_quantity: null,
+    },
+  ],
+  today: "2026-11-28",
+  earliest_day: "2026-11-30",
+  latest_day: "2026-12-15",
+  cutoff_hour: 12,
+  delivery_days: [0, 1, 2, 3, 4],
+  orders: [],
+  last_order: null,
+  waiting: 0,
+};
+
+const live = (changes: Partial<Content> = {}): Page => ({
+  status: "live",
+  seller: { name: "Zofia Preserves", phone: null, email: null },
+  content: { ...content, ...changes },
+});
+
+const ROOT = "*/public/order-link";
+
+function open(address = "/public/order#tok-1") {
+  return render(
+    <QueryWrapper>
+      <MemoryRouter initialEntries={[address]}>
+        <PublicOrderPage />
+      </MemoryRouter>
+    </QueryWrapper>,
+  );
+}
+
+const quantity = () => screen.findByRole("textbox", { name: "Quantity: Jam" });
+
+const REFUSAL =
+  "A quantity is larger than one order line can take; lower it or split the order";
+
+const priced = () =>
+  HttpResponse.json({
+    currency: "PLN",
+    lines: [
+      {
+        product_id: "p-1",
+        name: "Jam",
+        unit: "pcs",
+        quantity: "2.000",
+        unit_price: "13.05",
+        net: "26.10",
+        gross: "28.19",
+        short: false,
+      },
+    ],
+    total_net: "26.10",
+    total_tax: "2.09",
+    total_gross: "28.19",
+  });
+
+const refused = () =>
+  HttpResponse.json(
+    { detail: { code: "ORDER_LINK_QUANTITY_TOO_LARGE", message: REFUSAL } },
+    { status: 409 },
+  );
+
+describe("the customer's order page", () => {
+  it("names a seeded category in the reader's language through its code", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                category: "Deli",
+                category_code: "deli",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByRole("heading", { name: "Cold cuts" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Deli" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows gross prices with net beside them and a gross line sum that matches the total", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "90.00",
+                gross_price: "94.50",
+                breaks: [
+                  {
+                    min_quantity: "12.000",
+                    net_price: "85.00",
+                    gross_price: "89.25",
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [
+            {
+              product_id: "p-1",
+              name: "Jam",
+              unit: "pcs",
+              quantity: "2.000",
+              unit_price: "90.00",
+              net: "180.00",
+              gross: "189.00",
+              short: false,
+            },
+          ],
+          total_net: "180.00",
+          total_tax: "9.00",
+          total_gross: "189.00",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    const input = await quantity();
+    expect(
+      screen.getByText("Prices include tax; net shown beside each"),
+    ).toBeInTheDocument();
+    const row = input.closest("li");
+    expect(row).not.toBeNull();
+    expect(
+      within(row!).getByText(/^PLN\s94\.50\s\/\spcs\.$/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
+    expect(
+      within(row!).getByText(/^from 12 pcs\. at PLN\s89\.25/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/net\sPLN\s85\.00$/)).toBeInTheDocument();
+
+    await user.type(input, "2");
+
+    expect(
+      await within(row!).findByText(
+        /2 pcs\. × PLN\s90\.00 net · PLN\s189\.00 gross/,
+      ),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^PLN\s189\.00$/)).toBeInTheDocument();
+
+    const summary = screen.getByText("Net").closest("dl");
+    expect(summary).not.toBeNull();
+    const amount = (label: string) =>
+      within(summary!).getByText(label).nextElementSibling?.textContent;
+    expect(amount("Net")).toMatch(/180\.00/);
+    expect(amount("Tax")).toMatch(/9\.00/);
+    expect(amount("Total")).toMatch(/189\.00/);
+  });
+
+  it("does not claim tax is included when the offer charges none", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                net_price: "90.00",
+                gross_price: "90.00",
+                breaks: [
+                  {
+                    min_quantity: "12.000",
+                    net_price: "85.00",
+                    gross_price: "85.00",
+                  },
+                ],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const input = await quantity();
+    const row = input.closest("li");
+    expect(row).not.toBeNull();
+    expect(screen.getByText("Net prices; no tax is added")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Prices include tax; net shown beside each"),
+    ).not.toBeInTheDocument();
+    expect(
+      within(row!).getByText(/^PLN\s90\.00\s\/\spcs\.$/),
+    ).toBeInTheDocument();
+    expect(within(row!).getByText(/^net\sPLN\s90\.00$/)).toBeInTheDocument();
+  });
+
+  it("sends the token in its own header, prices on the server and sends the order", async () => {
+    const seen: { url: string; token: string | null }[] = [];
+    const sent: unknown[] = [];
+    let orders: Order[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, ({ request }) => {
+        seen.push({
+          url: request.url,
+          token: request.headers.get("X-Order-Link"),
+        });
+        return HttpResponse.json(live({ orders }));
+      }),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [
+            {
+              product_id: "p-1",
+              name: "Jam",
+              unit: "pcs",
+              quantity: "2.000",
+              unit_price: "13.05",
+              net: "26.10",
+              gross: "28.19",
+              short: true,
+            },
+          ],
+          total_net: "26.10",
+          total_tax: "2.09",
+          total_gross: "28.19",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        sent.push(await request.json());
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: true },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    expect((await screen.findAllByText(/28\.19/)).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Not all at once/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        key: expect.stringMatching(/^[0-9a-f]{32}$/),
+        wanted_date: "2026-11-30",
+        customer_reference: null,
+        note: null,
+        lines: [{ product_id: "p-1", quantity: "2" }],
+      },
+    ]);
+    expect(seen[0].token).toBe("tok-1");
+    expect(seen[0].url).not.toContain("tok-1");
+  });
+
+  it("sends an order although earlier orders still wait", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ waiting: 4, orders: [order] })),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, () =>
+        HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    expect(
+      await screen.findByRole("button", { name: "Send order" }),
+    ).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/orders are already waiting/)).toBeNull();
+    expect(screen.queryByText(/wait at once/)).toBeNull();
+    expect(document.body.textContent).not.toContain("sent.");
+  });
+
+  it("says in its own words that the limiter refused", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          { error: "Rate limit exceeded: 30 per 1 minute" },
+          { status: 429 },
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many requests in a short time. Wait a minute and try again.",
+    );
+    expect(screen.queryByText(/Rate limit exceeded/)).not.toBeInTheDocument();
+  });
+
+  it("offers no delivery day past the last day the server takes", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            earliest_day: "2026-10-05",
+            latest_day: "2026-11-16",
+            delivery_days: [0],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    const options = await screen.findAllByRole("option");
+
+    expect(options.map((option) => option.getAttribute("value"))).toEqual([
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+    ]);
+  });
+
+  it("clears the send refusal when the customer lowers the quantity", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live())),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, refused),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "9999999");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+
+    await user.clear(await quantity());
+    await user.type(await quantity(), "2");
+
+    await waitFor(() =>
+      expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument(),
+    );
+    expect((await screen.findAllByText(/28\.19/)).length).toBeGreaterThan(0);
+  });
+
+  it("clears the send refusal when another part of the order changes", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            last_order: {
+              number: "ZK/0",
+              lines: [
+                {
+                  product_id: "p-1",
+                  name: "Jam",
+                  quantity: "2.000",
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, refused),
+    );
+    const user = userEvent.setup();
+    open();
+    await user.type(await quantity(), "1");
+
+    const sendAgain = async () => {
+      await user.click(screen.getByRole("button", { name: "Send order" }));
+      expect(await screen.findByText(REFUSAL)).toBeInTheDocument();
+    };
+
+    await sendAgain();
+    await user.type(
+      screen.getByRole("textbox", { name: "Your order number" }),
+      "A",
+    );
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+
+    await sendAgain();
+    await user.type(
+      screen.getByRole("textbox", { name: "Notes" }),
+      "Call first",
+    );
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+
+    await sendAgain();
+    await user.click(screen.getByRole("button", { name: "Same as last time" }));
+    expect(screen.queryByText(REFUSAL)).not.toBeInTheDocument();
+    expect(await quantity()).toHaveValue("2");
+  });
+
+  it("offers the new earliest day when the shown one has passed", async () => {
+    let earliest = "2026-11-30";
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ earliest_day: earliest })),
+      ),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        earliest = "2026-12-01";
+        return HttpResponse.json(
+          { detail: { code: "ORDER_LINK_DAY_PASSED", message: "Passed" } },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("The order was not sent"),
+    ).toBeInTheDocument();
+    expect(await quantity()).toHaveValue("1");
+    expect(screen.getByRole("button", { name: "Send order" })).toBeDisabled();
+    await user.click(await screen.findByRole("button", { name: /^Set / }));
+    expect(screen.getByRole("button", { name: "Send order" })).toBeEnabled();
+  });
+
+  it("keeps the asked value beside what was confirmed differently", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], asked_quantity: "3.000" }],
+                promised_date: "2026-12-01",
+                confirmed_at: "2026-11-28T12:40:00Z",
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText("Changed at confirmation"),
+    ).toBeInTheDocument();
+    const struck = document.querySelectorAll("del");
+    expect([...struck].map((node) => node.textContent)).toContain("3 pcs.");
+    expect(struck).toHaveLength(2);
+  });
+
+  it("shows a chevron on the lines toggle that turns as the lines open and close", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ orders: [order] })),
+      ),
+    );
+    const user = userEvent.setup();
+    open();
+
+    const summary = (await screen.findByText("Lines")).closest("summary");
+    expect(summary).not.toBeNull();
+    const details = summary?.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveClass("group");
+    const chevron = summary!.querySelector("svg.lucide-chevron-down");
+    expect(chevron).not.toBeNull();
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    expect(chevron).toHaveClass("group-open:rotate-180");
+
+    await user.click(summary!);
+    expect(details).toHaveAttribute("open");
+    await user.click(summary!);
+    expect(details).not.toHaveAttribute("open");
+  });
+
+  it("writes product units in the reader's language", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            products: [
+              {
+                ...content.products[0],
+                min_quantity: "1.000",
+                free_quantity: "6.000",
+              },
+            ],
+            orders: [
+              {
+                ...order,
+                state: "confirmed",
+                lines: [{ ...order.lines[0], asked_quantity: "3.000" }],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+
+    expect(await screen.findByText("co najmniej 1 szt.")).toBeInTheDocument();
+    expect(screen.getByText("wolne: 6 szt.")).toBeInTheDocument();
+    expect(screen.getByText(/\/ szt\.$/)).toBeInTheDocument();
+    expect(
+      [...document.querySelectorAll("del")].map((node) => node.textContent),
+    ).toContain("3 szt.");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("fills the last order's quantities with the reader's decimal mark", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            last_order: {
+              number: "ZK/0",
+              lines: [
+                {
+                  product_id: "p-1",
+                  name: "Jam",
+                  quantity: "2.500",
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Jak ostatnio" }),
+    );
+
+    expect(
+      await screen.findByRole("textbox", { name: "Ilość: Jam" }),
+    ).toHaveValue("2,5");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("says nothing was changed about an order that was never confirmed", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [
+              { ...order, state: "withdrawn", asked_total_gross: "26.10" },
+            ],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByText("Withdrawn")).toBeInTheDocument();
+    expect(screen.queryByText("Changed at confirmation")).toBeNull();
+  });
+
+  it.each([
+    [
+      "confirmed",
+      "Confirmed",
+      "The order is already confirmed, so it cannot be withdrawn",
+    ],
+    ["refused", "Refused", "The order is no longer waiting"],
+    ["cancelled", "Cancelled", "The order is no longer waiting"],
+  ] as const)(
+    "keeps the refusal beside an order the seller made %s meanwhile",
+    async (nextState, badge, message) => {
+      let state: Order["state"] = "waiting";
+      let reads = 0;
+      server.use(
+        http.get(`${ROOT}/page`, () => {
+          reads += 1;
+          return HttpResponse.json(live({ orders: [{ ...order, state }] }));
+        }),
+        http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+          state = nextState;
+          return HttpResponse.json(
+            {
+              detail: {
+                code:
+                  nextState === "confirmed"
+                    ? "ORDER_LINK_ORDER_CONFIRMED"
+                    : "ORDER_LINK_ORDER_CLOSED",
+                message,
+              },
+            },
+            { status: 409 },
+          );
+        }),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.click(
+        await screen.findByRole("button", { name: "Withdraw order" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+      expect(await screen.findByText(badge)).toBeInTheDocument();
+      await waitFor(() => expect(reads).toBeGreaterThan(1));
+      expect(screen.getByRole("alert")).toHaveTextContent(message);
+      expect(
+        screen.queryByRole("button", { name: "Withdraw order" }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it("keeps the refusal in the just-sent view after a refetch", async () => {
+    let orders: Order[] = [];
+    let state: Order["state"] = "waiting";
+    let reads = 0;
+    server.use(
+      http.get(`${ROOT}/page`, () => {
+        reads += 1;
+        return HttpResponse.json(
+          live({ orders: orders.map((one) => ({ ...one, state })) }),
+        );
+      }),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+      http.post(`${ROOT}/orders/o-1/withdraw`, () => {
+        state = "confirmed";
+        return HttpResponse.json(
+          {
+            detail: {
+              code: "ORDER_LINK_ORDER_CONFIRMED",
+              message:
+                "The order is already confirmed, so it cannot be withdrawn",
+            },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    const readsAfterSend = reads;
+
+    await user.click(screen.getByRole("button", { name: "Withdraw order" }));
+    await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
+
+    await waitFor(() => expect(reads).toBeGreaterThan(readsAfterSend));
+    const card = screen.getByRole("status");
+    expect(card).not.toHaveTextContent("Waiting for confirmation");
+    expect(
+      within(card).getByText("Order ZK/1 is confirmed."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The order is already confirmed, so it cannot be withdrawn",
+    );
+  });
+
+  it.each([
+    ["waiting", "We have your order ZK/1", true],
+    ["confirmed", "Order ZK/1 is confirmed.", true],
+    ["partly_shipped", "Order ZK/1 is partly sent out.", true],
+    ["shipped", "Order ZK/1 has been sent out.", true],
+    ["closed", "Order ZK/1 is closed.", true],
+    ["refused", "Order ZK/1 was refused.", false],
+    ["withdrawn", "Order ZK/1 has been withdrawn.", false],
+    ["cancelled", "Order ZK/1 was cancelled.", false],
+  ] as const)(
+    "says in the just-sent card's heading and icon that the order is %s",
+    async (state, title, accepted) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [{ ...order, state }] })),
+        ),
+        http.post(`${ROOT}/basket`, () =>
+          HttpResponse.json({
+            currency: "PLN",
+            lines: [],
+            total_net: "13.05",
+            total_tax: "0.00",
+            total_gross: "13.05",
+          }),
+        ),
+        http.post(`${ROOT}/orders`, () =>
+          HttpResponse.json(
+            { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+            { status: 201 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.type(await quantity(), "1");
+      await user.click(
+        await screen.findByRole("button", { name: "Send order" }),
+      );
+
+      const card = await screen.findByRole("status");
+      expect(
+        within(card).getByRole("heading", { name: title }),
+      ).toBeInTheDocument();
+      expect(
+        card.querySelector(
+          accepted ? ".lucide-circle-check" : ".lucide-circle-x",
+        ),
+      ).not.toBeNull();
+      expect(
+        card.querySelector(
+          accepted ? ".lucide-circle-x" : ".lucide-circle-check",
+        ),
+      ).toBeNull();
+      if (state === "waiting") {
+        expect(card).toHaveTextContent("Waiting for confirmation.");
+      } else {
+        expect(card).not.toHaveTextContent("We have your order");
+        expect(card).not.toHaveTextContent("Waiting for confirmation");
+      }
+    },
+  );
+
+  it("returns the sent view and the new form to their top heading", async () => {
+    const scroll = vi.spyOn(HTMLElement.prototype, "scrollIntoView");
+    let orders: Order[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live({ orders }))),
+      http.post(`${ROOT}/basket`, () =>
+        HttpResponse.json({
+          currency: "PLN",
+          lines: [],
+          total_net: "13.05",
+          total_tax: "0.00",
+          total_gross: "13.05",
+        }),
+      ),
+      http.post(`${ROOT}/orders`, () => {
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: true },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "1");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+
+    const sentHeading = await screen.findByRole("heading", {
+      name: "We have your order ZK/1",
+    });
+    expect(sentHeading).toHaveFocus();
+    expect(sentHeading).toHaveAttribute("tabindex", "-1");
+    expect(scroll).toHaveBeenCalled();
+
+    scroll.mockClear();
+    await user.click(
+      screen.getByRole("button", { name: "Send another order" }),
+    );
+
+    const formHeading = await screen.findByRole("heading", { name: "Offer" });
+    expect(formHeading).toHaveFocus();
+    expect(formHeading).toHaveAttribute("tabindex", "-1");
+    expect(scroll).toHaveBeenCalled();
+    scroll.mockRestore();
+  });
+
+  it("promises confirmation by e-mail only when a mail can be sent", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ can_email: false })),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(
+        /the seller will confirm the quantities and the day by phone or another way, and the confirmation also shows on this page/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/by e-mail/)).not.toBeInTheDocument();
+    expect(await quantity()).toBeInTheDocument();
+  });
+
+  it("shows the e-mail promise when a mail can be sent", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(live({ can_email: true })),
+      ),
+    );
+    open();
+
+    expect(
+      await screen.findByText(
+        /we will confirm quantities and the day by e-mail and on this page/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, "comes by e-mail", "phone or another way"],
+    [false, "phone or another way", "by e-mail"],
+  ] as const)(
+    "says the waiting order's confirmation comes by e-mail only when mailed is %s",
+    async (mailed, shown, hidden) => {
+      server.use(
+        http.get(`${ROOT}/page`, () =>
+          HttpResponse.json(live({ orders: [order] })),
+        ),
+        http.post(`${ROOT}/basket`, () =>
+          HttpResponse.json({
+            currency: "PLN",
+            lines: [],
+            total_net: "13.05",
+            total_tax: "0.00",
+            total_gross: "13.05",
+          }),
+        ),
+        http.post(`${ROOT}/orders`, () =>
+          HttpResponse.json(
+            { order_id: "o-1", number: "ZK/1", receipt_mailed: mailed },
+            { status: 201 },
+          ),
+        ),
+      );
+      const user = userEvent.setup();
+      open();
+
+      await user.type(await quantity(), "1");
+      await user.click(
+        await screen.findByRole("button", { name: "Send order" }),
+      );
+
+      const card = await screen.findByRole("status");
+      expect(card).toHaveTextContent(shown);
+      expect(card).not.toHaveTextContent(hidden);
+    },
+  );
+
+  it("sends the current link from a replaced one, asking for nothing", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json({ ...live(), status: "replaced", content: null }),
+      ),
+      http.post(`${ROOT}/resend`, () => HttpResponse.json({ message: "Sent" })),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Send the current link" }),
+    );
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Sent.");
+    expect(screen.queryByText("Corner Cafe")).not.toBeInTheDocument();
+  });
+
+  it("ends each sentence about days with one full stop", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    // Polish weekday names and German dates end in a dot of their own.
+    for (const lang of ["pl", "de"]) {
+      await act(() => i18n.changeLanguage(lang));
+      const view = open();
+      const hint = await screen.findByText(/12:00/);
+      expect(hint.textContent).not.toContain("..");
+      view.unmount();
+    }
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("paints the page with the seller's profile palette", async () => {
+    const seller = {
+      ...live().seller,
+      theme: { "--color-primary-700": "4 120 87" },
+    };
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json({ ...live(), seller })),
+    );
+    const view = open();
+
+    await quantity();
+    expect(
+      document.documentElement.style.getPropertyValue("--color-primary-700"),
+    ).toBe("4 120 87");
+    view.unmount();
+    expect(
+      document.documentElement.style.getPropertyValue("--color-primary-700"),
+    ).toBe("");
+  });
+
+  it("centres each quantity field with its row text", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    open();
+
+    const field = await quantity();
+    const row = field.closest("li");
+    expect(row).toHaveClass("items-center");
+    expect(field.closest(".col-start-2")).not.toHaveClass("row-span-5");
+  });
+
+  it("asks crawlers not to index the page while it is open", async () => {
+    server.use(http.get(`${ROOT}/page`, () => HttpResponse.json(live())));
+    const view = open();
+
+    await quantity();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      "noindex",
+    );
+
+    view.unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+
+  it("knows nothing about an address with no token", async () => {
+    open("/public/order");
+
+    expect(
+      await screen.findByText("We do not know this link"),
+    ).toBeInTheDocument();
+  });
+});

@@ -21,7 +21,10 @@ vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
 }));
 
 let canWrite = true;
-vi.mock("@/hooks/useCanWrite", () => ({ useCanWrite: () => canWrite }));
+vi.mock("@/hooks/useCanWrite", () => ({
+  useCanWrite: () => canWrite,
+  useCanManage: () => canWrite,
+}));
 
 // Which modules the organization has on; the registry itself is the real one.
 const enabled = vi.hoisted(() => ({ modules: [] as string[] }));
@@ -174,6 +177,30 @@ describe("DocumentHistoryPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("quotes what a correction and a write-off are worth", () => {
+    valueTracking = true;
+    answer([
+      doc({
+        id: "fix",
+        type: "CORRECTION",
+        total_gross: "-83.70",
+        currency: "PLN",
+        lines: [line("Packing tape 48mm", "-8")],
+      }),
+      doc({
+        id: "scrap",
+        type: "SCRAP",
+        total_gross: "12.40",
+        currency: "PLN",
+        lines: [line("Stretch film", "3")],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(screen.getByText(/83\.70/)).toBeInTheDocument();
+    expect(screen.getByText(/12\.40/)).toBeInTheDocument();
+  });
+
   it("states a correction's stock change, not the delta on its original", () => {
     // Taking one off an issue put it back on the shelf.
     answer([
@@ -190,6 +217,60 @@ describe("DocumentHistoryPage", () => {
     expect(
       screen.getByText("Corrected Coffee beans by +1 pcs."),
     ).toBeInTheDocument();
+  });
+
+  it("names the difference a stock take wrote down, with its sign", () => {
+    answer([
+      doc({
+        id: "adj",
+        number: "ADJ/2026/001",
+        type: "ADJUSTMENT",
+        lines: [line("Coffee beans", "-28", "g")],
+      }),
+      doc({
+        id: "adj-up",
+        number: "ADJ/2026/002",
+        type: "ADJUSTMENT",
+        lines: [line("Stretch film", "3")],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(
+      screen.getByText("Adjusted stock: Coffee beans by −28 g"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Adjusted stock: Stretch film by +3 pcs."),
+    ).toBeInTheDocument();
+  });
+
+  it("states each named product's difference on a stock take of several lines", () => {
+    answer([
+      doc({
+        id: "adj-many",
+        number: "ADJ/2026/003",
+        type: "ADJUSTMENT",
+        lines: [
+          line("Coffee beans", "-28", "g"),
+          line("Stretch film", "3"),
+          line("Packing tape", "-1"),
+        ],
+      }),
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(screen.getByText("Adjusted stock: 3 products")).toBeInTheDocument();
+    expect(
+      screen.getByText("Coffee beans −28 g, Stretch film +3 pcs. and 1 other", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    // The rest of the count is one click away: the row's document number
+    // opens the page that lists every line and its difference.
+    expect(screen.getByRole("link", { name: "ADJ/2026/003" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/adj-many",
+    );
   });
 
   it("shows the value only where value is tracked", () => {
@@ -376,6 +457,22 @@ describe("DocumentHistoryPage", () => {
     // six, so the write-off read as an offer the panel never mentioned.
     expect(manual).toHaveTextContent(
       "Receipt, Delivery, Transfer, Internal receipt, Internal issue, Scrap",
+    );
+  });
+
+  it("tells a read-only account nothing to do about an entry or a month", () => {
+    canWrite = false;
+    renderWithProviders(<DocumentHistoryPage />);
+
+    expect(
+      screen.queryByText("Something wrong in an entry?"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Close month/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Closed months/ })).toHaveAttribute(
+      "href",
+      "/warehouse/periods",
     );
   });
 

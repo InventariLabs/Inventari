@@ -132,7 +132,9 @@ def test_a_skipped_line_is_not_signed_off_as_delivered(
             json=body,
         )
         assert completed.status_code == status.HTTP_400_BAD_REQUEST, completed.text
-        assert '1' in completed.json()['detail']['message']
+        message = completed.json()['detail']['message']
+        assert f'Skipped line numbers: 1 ({line.name}).' in message
+        assert 'complete_as_planned' not in message
 
     line = _doc_line(db_session, doc['id'])
     assert line.done_quantity == Decimal('0')

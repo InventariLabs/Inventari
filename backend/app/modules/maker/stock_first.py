@@ -25,7 +25,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UomDTO
+from app.core.contracts import ProductTemplateDTO, UomDTO
 from app.core.public_api import core_api
 
 
@@ -34,7 +34,7 @@ class _Loaded:
 
     def __init__(self) -> None:
         self.stock: dict[UUID, Decimal] = {}
-        self.stock_uom_ids: dict[UUID, UUID | None] = {}
+        self.products: dict[UUID, ProductTemplateDTO | None] = {}
         self.uoms: dict[UUID, UomDTO] | None = None
 
 
@@ -72,9 +72,7 @@ class StockPool:
     async def ensure(self, template_ids: Iterable[UUID]) -> None:
         """Read the stock of the templates not read yet, in one round."""
         loaded = self._loaded
-        missing = sorted(
-            {tid for tid in template_ids if tid not in loaded.stock_uom_ids}
-        )
+        missing = sorted({tid for tid in template_ids if tid not in loaded.products})
         if not missing:
             return
         quants = await core_api.stock.list_quants_async(
@@ -94,8 +92,7 @@ class StockPool:
             self._db, self._org, missing
         )
         for tid in missing:
-            template = templates.get(tid)
-            loaded.stock_uom_ids[tid] = template.uom_id if template else None
+            loaded.products[tid] = templates.get(tid)
         if loaded.uoms is None:
             loaded.uoms = {
                 uom.id: uom
@@ -113,12 +110,13 @@ class StockPool:
         case in which :meth:`take` takes nothing.
         """
         qty = self.on_hand(template_id)
-        stock_uom_id = self._loaded.stock_uom_ids.get(template_id)
+        product = self._loaded.products.get(template_id)
+        stock_uom_id = product.uom_id if product else None
         if line_uom_id is None or stock_uom_id is None or line_uom_id == stock_uom_id:
             return qty
         uoms = self._loaded.uoms or {}
-        converted, ok = core_api.uoms.convert_quantity(
-            qty, uoms.get(stock_uom_id), uoms.get(line_uom_id)
+        converted, ok = core_api.uoms.convert_for_product(
+            qty, uoms.get(stock_uom_id), uoms.get(line_uom_id), product, uoms
         )
         return converted if ok else None
 
@@ -134,7 +132,8 @@ class StockPool:
         if qty <= 0:
             return Decimal('0')
         loaded = self._loaded
-        stock_uom_id = loaded.stock_uom_ids.get(template_id)
+        product = loaded.products.get(template_id)
+        stock_uom_id = product.uom_id if product else None
         need_in_stock_unit = qty
         if (
             line_uom_id is not None
@@ -142,10 +141,12 @@ class StockPool:
             and line_uom_id != stock_uom_id
         ):
             uoms = loaded.uoms or {}
-            need_in_stock_unit, ok = core_api.uoms.convert_quantity(
+            need_in_stock_unit, ok = core_api.uoms.convert_for_product(
                 qty,
                 uoms.get(line_uom_id),
                 uoms.get(stock_uom_id),
+                product,
+                uoms,
             )
             if not ok:
                 return Decimal('0')

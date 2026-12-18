@@ -11,7 +11,8 @@
  * broke the moment stats was disabled.
  *
  * The same file records the second boundary: a module reaches Core through
- * `@/module-sdk` and through nothing else. `module-sdk` re-exports the registry,
+ * `@/module-sdk` — a page without an account through `@/module-public-sdk` —
+ * and through nothing else. `module-sdk` re-exports the registry,
  * its contract types, the API client, the design system and the hooks a module
  * screen needs; an `@/components/ui/Button` import in a module file is the
  * doorway the SDK exists to close. The modules written before the SDK existed
@@ -169,11 +170,14 @@ export function edgesIn(files, readFile) {
   return edges.sort();
 }
 
-/** The one specifier a module may use to reach Core. */
-export const MODULE_SDK = "@/module-sdk";
+/**
+ * The specifiers a module may use to reach Core: the SDK, and the narrower one
+ * of a page without an account, which the SDK would pull the application into.
+ */
+export const MODULE_SDKS = new Set(["@/module-sdk", "@/module-public-sdk"]);
 
 /**
- * The one other specifier a module may write: the declaration that adds its
+ * One other specifier a module may write: the declaration that adds its
  * own slot to `SlotDataMap`,
  *
  *     export {};
@@ -246,7 +250,7 @@ export function coreImports(rel, text) {
   text = text.replace(SLOT_AUGMENTATION_RE, "");
   for (const match of text.matchAll(CORE_ALIAS_RE)) {
     const path = match[1];
-    if (`@/${path}` === MODULE_SDK || path.startsWith("modules/")) continue;
+    if (MODULE_SDKS.has(`@/${path}`) || path.startsWith("modules/")) continue;
     found.add(`@/${path}`);
   }
   for (const match of text.matchAll(RELATIVE_IMPORT_RE)) {

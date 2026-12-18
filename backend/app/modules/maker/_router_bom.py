@@ -83,7 +83,7 @@ async def _attach_child_names(
 
 async def _attach_unit_mismatch(
     db: AsyncSession, org_id: UUID, lines: Sequence[BoMLine]
-) -> None:
+) -> dict[UUID, UUID | None]:
     """Set the transient ``unit_mismatch`` a line read carries to its page.
 
     A line's unit has to be readable as its ingredient's stock unit, or a run
@@ -98,9 +98,12 @@ async def _attach_unit_mismatch(
     counted in the stock unit, and text the catalogue cannot resolve is a
     mismatch. A product whose card names no stock unit has nothing to compare
     and is left alone, as it is everywhere else.
+
+    Returns each ingredient's stock unit, read here anyway, for a caller that
+    shows a price typed per that unit.
     """
     if not lines:
-        return
+        return {}
     templates = await core_api.product_templates.get_many_async(
         db, org_id, sorted({line.child_template_id for line in lines})
     )
@@ -121,8 +124,11 @@ async def _attach_unit_mismatch(
                 uoms.get(line_uom_id) if line_uom_id is not None else None,
                 line.unit,
                 stock_uom,
+                product=template,
+                uoms=uoms,
             ),
         )
+    return {template_id: template.uom_id for template_id, template in templates.items()}
 
 
 def _collect_tree_lines(node: dict[str, Any], acc: list[BoMLine]) -> None:
@@ -132,6 +138,14 @@ def _collect_tree_lines(node: dict[str, Any], acc: list[BoMLine]) -> None:
         acc.append(line)
     for child in node.get('children', []):
         _collect_tree_lines(child, acc)
+
+
+def _state_amounts_taken(node: BomTreeNode, taken: dict[UUID, Decimal]) -> None:
+    """Put on every line of a tree what one batch at its root takes of it."""
+    if node.line is not None:
+        node.line = node.line.model_copy(update={'qty_taken': taken[node.line.id]})
+    for child in node.children:
+        _state_amounts_taken(child, taken)
 
 
 def _sub_assembly_nodes(node: BomTreeNode, acc: list[BomTreeNode]) -> None:
@@ -346,6 +360,7 @@ async def get_bom_tree(
     await _attach_child_names(db, org_id, tree_lines)
     await _attach_unit_mismatch(db, org_id, tree_lines)
     root_node = BomTreeNode.model_validate(tree)
+    _state_amounts_taken(root_node, await bom_tree.amounts_taken(db, org_id, tree))
     # What the shelf holds of each intermediate: a run takes that first and
     # makes only the rest through the recipe the tree shows below it.
     sub_assemblies: list[BomTreeNode] = []

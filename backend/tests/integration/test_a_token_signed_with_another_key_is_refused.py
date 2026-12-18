@@ -90,9 +90,9 @@ class TestATokenSignedWithAnotherKeyIsRefused:
         with client.websocket_connect(url, subprotocols=['bearer', genuine]) as ws:
             assert ws.accepted_subprotocol == 'bearer'
         forged = _signed_with_another_key(genuine)
-        with pytest.raises(WebSocketDisconnect) as refused:
-            with client.websocket_connect(url, subprotocols=['bearer', forged]):
-                pass
+        with client.websocket_connect(url, subprotocols=['bearer', forged]) as ws:
+            with pytest.raises(WebSocketDisconnect) as refused:
+                ws.receive_text()
         assert refused.value.code == 4001
         assert refused.value.reason == 'Invalid token'
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
-import { render, screen } from "@/test/utils";
+import { fireEvent, render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { DocumentLinesEditor } from "./DocumentLinesEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
@@ -13,6 +14,26 @@ const { searchResults, elsewhereResults, priceHint } = vi.hoisted(() => ({
 const torch = vi.hoisted(() => ({ available: true }));
 vi.mock("@/hooks/useTorchAvailable", () => ({
   useTorchAvailable: () => torch.available,
+}));
+
+// A document line may name the record of an opened package, whose fraction
+// below one is stock the document takes.
+vi.mock("@/hooks/useUomPrecision", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useUomPrecision: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
+  useUomPrecisionBySymbol: () => ({
+    stepString: "1",
+    step: 1,
+    min: 1,
+    isInteger: true,
+    decimalPlaces: 0,
+  }),
 }));
 
 vi.mock("@/modules/warehouse/hooks/useProductSearch", () => ({
@@ -130,6 +151,23 @@ describe("DocumentLinesEditor", () => {
     expect(onManualCode).toHaveBeenCalledWith("STM-0001");
   });
 
+  it.each([
+    [false, 1],
+    [true, 0],
+  ])(
+    "promises to keep a typed name only where the screen takes one (stock only: %s)",
+    async (needsStockRow, promises) => {
+      renderEditor({ needsStockRow });
+
+      await userEvent.type(screen.getByRole("combobox"), "x");
+
+      expect(await screen.findByText(/No items found/)).toBeInTheDocument();
+      expect(screen.queryAllByTestId("line-item-adhoc-hint")).toHaveLength(
+        promises,
+      );
+    },
+  );
+
   it("shows empty state when no lines", () => {
     renderEditor({ lines: [] });
     expect(screen.getByText(/search for existing items/i)).toBeInTheDocument();
@@ -141,6 +179,62 @@ describe("DocumentLinesEditor", () => {
       screen.getByTestId("document-line-card-layout-0"),
     ).toBeInTheDocument();
     expect(screen.getByDisplayValue("Widget")).toBeInTheDocument();
+  });
+
+  it("accepts a fraction below one on a line that may name an opened package", () => {
+    renderEditor({
+      lines: [{ ...emptyLine, uom_id: "uom-pcs", quantity: 0.8 }],
+    });
+
+    const field = screen.getByRole("spinbutton", { name: /quantity/i });
+
+    expect(field).not.toHaveAttribute("aria-invalid", "true");
+    expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
+  });
+
+  it("asks a gram line for the price of a kilogram and stores the gram rate", async () => {
+    const onUpdateLine = vi.fn();
+    renderEditor({
+      lines: [{ ...emptyLine, uom_id: "1", unit_price: "0.0789" }],
+      showValueFields: true,
+      onUpdateLine,
+    });
+
+    // The desktop and the phone field both read the stored rate per kilogram.
+    expect(await screen.findAllByDisplayValue("78.9")).toHaveLength(2);
+    expect(screen.getAllByText("/ kg").length).toBeGreaterThan(0);
+
+    fireEvent.change(screen.getAllByLabelText("Unit price")[0], {
+      target: { value: "78.91" },
+    });
+
+    expect(onUpdateLine).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ unit_price: "0.07891" }),
+    );
+  });
+
+  it("takes a gram line's price with the decimal comma the issue screen types", async () => {
+    await withLanguage("pl", async () => {
+      const onUpdateLine = vi.fn();
+      renderEditor({
+        lines: [{ ...emptyLine, uom_id: "1", unit_price: "0.125" }],
+        showValueFields: true,
+        onUpdateLine,
+      });
+
+      // The stored 0,125 a gram reads as 125 a kilogram; the comma is the
+      // reader's decimal mark, not a thousands separator.
+      const price = (await screen.findAllByDisplayValue("125"))[0];
+      expect(price).toHaveValue("125");
+
+      fireEvent.change(price, { target: { value: "125,5" } });
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({ unit_price: "0.1255" }),
+      );
+    });
   });
 
   it("renders multiple line rows", () => {

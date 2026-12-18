@@ -6,7 +6,11 @@ import { ListChecks } from "lucide-react";
 import { toast } from "sonner";
 import { todayIso } from "@/utils/formatters";
 import { Card } from "@/components/ui/Card";
-import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
+import {
+  InlineQueryError,
+  QueryError,
+  StaleRecordNotice,
+} from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { makeTDynamic } from "@/lib/i18nHelpers";
@@ -17,6 +21,7 @@ import { DocumentExecutionSection } from "@/modules/warehouse/components/Documen
 import { ApprovalRequiredNotice } from "@/modules/warehouse/components/ApprovalRequiredNotice";
 import { DocumentApprovalCard } from "@/modules/warehouse/components/DocumentApprovalCard";
 import { DocumentDetailLinesCard } from "@/modules/warehouse/components/DocumentDetailLinesCard";
+import { RECEIPT_TYPES } from "@/modules/warehouse/components/LineTargetPicker";
 import { DocumentValueTotals } from "@/modules/warehouse/components/DocumentValueTotals";
 import { DocumentCorrectionsSection } from "@/modules/warehouse/components/DocumentCorrectionsSection";
 import { DocumentDeliveryCosts } from "@/modules/warehouse/components/DocumentDeliveryCosts";
@@ -33,9 +38,11 @@ import {
   formatQuantityLocale,
 } from "@/utils/formatters";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
+import { DocumentPartnerTaxIdWarning } from "@/modules/warehouse/components/PartnerTaxIdWarning";
 import { managerOnlyNoteKey } from "@/modules/warehouse/components/DocumentActionButtons";
 import {
   executionPanelVisible,
+  requirementUnknown,
   useApprovalGate,
   workingStatus,
 } from "@/modules/warehouse/components/documentApprovalGate";
@@ -44,12 +51,13 @@ import { DocumentStatusTimeline } from "@/modules/warehouse/components/DocumentS
 import DocumentDetailModals from "@/modules/warehouse/components/DocumentDetailModals";
 import { DocumentScanSessionNotice } from "@/modules/warehouse/components/DocumentScanSessionNotice";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
-import { useDocumentPlaceNames } from "@/modules/warehouse/hooks/useDocumentPlaces";
+import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
   cancelReleasesStock,
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  postedNothing,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import {
@@ -69,6 +77,7 @@ import {
 } from "@/modules/warehouse/hooks/useDocumentApproval";
 import { DocumentApprovalRejectedBanner } from "@/modules/warehouse/components/DocumentApprovalRejectedBanner";
 import { useDocumentActions } from "@/modules/warehouse/hooks/useDocumentActions";
+import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import { useDocumentDetailHashOpen } from "@/modules/warehouse/hooks/useDocumentDetailHashOpen";
 import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
@@ -183,6 +192,28 @@ function DocumentApprovalSlot({
   );
 }
 
+/** Why a draft's posting is held back, with the way to ask again. */
+function ApprovalCheckFailed({
+  isDraft,
+  unknown,
+  query,
+}: {
+  isDraft: boolean;
+  unknown: boolean;
+  query: ReturnType<typeof useDocumentApprovalRequirement>;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (!isDraft || !unknown) return null;
+  return (
+    <InlineQueryError
+      // Null while a retry is in flight: the plain failure line stays.
+      error={query.error}
+      message={t("detail.approvalCheckFailed")}
+      onRetry={() => void query.refetch()}
+    />
+  );
+}
+
 /**
  * The facts the confirm sentence is built from, read once.
  *
@@ -207,11 +238,13 @@ function confirmFacts(
     | undefined,
   profile: { approval_threshold?: string | number | null } | undefined,
   approvalsEnabled: boolean,
+  canConfigureApprovals: boolean,
 ): ConfirmFacts {
   const threshold = profile?.approval_threshold;
   return {
     required: approvalsEnabled && (requirement?.approval_required ?? false),
     workflowConfigured: requirement?.workflow_configured ?? false,
+    canConfigureApprovals,
     hasThreshold: threshold != null && String(threshold).trim() !== "",
     approvalsEnabled,
     deadEnd:
@@ -257,6 +290,8 @@ function confirmDialogVariant(
 interface ConfirmFacts {
   required: boolean;
   workflowConfigured: boolean;
+  /** The reader may add the missing workflow. */
+  canConfigureApprovals?: boolean;
   hasThreshold: boolean;
   approvalsEnabled: boolean;
   /**
@@ -265,6 +300,26 @@ interface ConfirmFacts {
    * promising a queue the request would never reach.
    */
   deadEnd?: { reason: string | null; stage: string | null } | null;
+}
+
+/** Reversing takes a receipt's goods off stock, sends a move's goods back
+ *  where they were, and puts an issue's or a write-off's back on. */
+function undoDialogMessage(type: string, t: (key: string) => string): string {
+  if (RECEIPT_TYPES.includes(type))
+    return t("confirmDialog.undoReceiveMessage");
+  if (type === "INT") return t("confirmDialog.undoMoveMessage");
+  return t("confirmDialog.undoMessage");
+}
+
+/** The refusal to come when nobody can give the approval, worded for whether
+ * the reader is the one who can change that. */
+function noWorkflowMessage(
+  facts: ConfirmFacts,
+  t: (key: string) => string,
+): string {
+  return facts.canConfigureApprovals
+    ? t("confirmDialog.confirmMessageNoWorkflowAdmin")
+    : t("confirmDialog.confirmMessageNoWorkflow");
 }
 
 /** The sentence the confirm dialog asks with, kept here so the page's render
@@ -296,7 +351,7 @@ export function confirmDialogMessage(
       // exactly as the confirm dialog says; promising the queue here was a
       // promise the server disproved.
       if (!facts.workflowConfigured) {
-        return t("confirmDialog.confirmMessageNoWorkflow");
+        return noWorkflowMessage(facts, t);
       }
       // Same verdict the confirm dialog reads: the press parks the document
       // either way, and the sentence must not call a dead end "the queue".
@@ -326,16 +381,14 @@ export function confirmDialogMessage(
     }
     return t("confirmDialog.postNowMessage");
   }
-  if (confirmAction === "undo") {
-    return t("confirmDialog.undoMessage");
-  }
+  if (confirmAction === "undo") return undoDialogMessage(doc.type, t);
   if (confirmAction === "confirm") {
     if (facts.required) {
       // Confirmation is refused outright while the profile demands an
       // approval nobody can give, so promising a place in the queue here
       // was a promise the next click disproved with a 400.
       if (!facts.workflowConfigured) {
-        return t("confirmDialog.confirmMessageNoWorkflow");
+        return noWorkflowMessage(facts, t);
       }
       // The same verdict the parked request would carry, asked before the
       // request exists: confirming parks the document either way, and the
@@ -380,6 +433,20 @@ function DocumentLoadFailed({
       onRetry={onRetry}
     />
   );
+}
+
+/** The line under the title: the document's kind, unless the title already
+ * names it, as a draft's does. */
+function headerSubtitle(
+  t: Parameters<typeof documentTitle>[0],
+  doc: { number: string; type: string; is_opening?: boolean },
+): string | undefined {
+  const kind =
+    documentTitle(t, doc) === doc.number
+      ? t(`types.${doc.type}`, { defaultValue: doc.type })
+      : undefined;
+  const opening = doc.is_opening ? t("openingStock.badge") : undefined;
+  return [kind, opening].filter(Boolean).join(" · ") || undefined;
 }
 
 /** Whether the page shows the corrections card: a completed document the API
@@ -450,7 +517,10 @@ function offersUndo(
         status: string;
         reversed_by_id?: string | null;
         stock_already_applied?: boolean;
-        lines?: ReadonlyArray<{ held_quantity?: number | string | null }>;
+        lines?: ReadonlyArray<{
+          held_quantity?: number | string | null;
+          done_quantity?: number | string | null;
+        }>;
       }
     | undefined,
   corrections: { status: string }[] | undefined,
@@ -464,6 +534,7 @@ function offersUndo(
   // Goods a receipt held back are on the quarantine shelf, out of the
   // reversal's reach: the server refuses, so the button is not offered.
   if (holdsGoodsBack(doc.lines)) return false;
+  if (postedNothing(doc.lines)) return false;
   if (doc.reversed_by_id) return false;
   if (correctionsFailed) return false;
   return !(corrections ?? []).some((c) => c.status !== "CANCELLED");
@@ -495,7 +566,13 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const { t } = useTranslation("warehouse");
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
-  const key = managerOnlyNoteKey(doc.type, doc.status);
+  const canDeleteDraft = useCanDeleteDraft({
+    createdBy: doc.created_by,
+    backorderId: doc.backorder_id,
+    createdByModule: doc.created_by_module,
+    stockAlreadyApplied: doc.stock_already_applied,
+  });
+  const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
 }
@@ -551,9 +628,14 @@ export default function DocumentDetailPage() {
   // neither, an active approval workflow for documents. The page asks the
   // server for that answer rather than recomputing the workflow half from the
   // approvals module's list, which would be a second definition of one rule.
-  const { data: approvalRequirement } = useDocumentApprovalRequirement(id, {
+  const requirementQuery = useDocumentApprovalRequirement(id, {
     enabled: isModuleEnabled("approvals"),
   });
+  const approvalRequirement = requirementQuery.data;
+  const approvalUnknown = requirementUnknown(
+    isModuleEnabled("approvals"),
+    requirementQuery,
+  );
   const { data: documentProfile } = useDocumentProfile();
   const status = doc ? workingStatus(doc) : undefined;
   const gate = useApprovalGate(status, approvalRequirement, approval);
@@ -563,13 +645,13 @@ export default function DocumentDetailPage() {
     approvalRequirement,
     documentProfile,
     isModuleEnabled("approvals"),
+    !!gate.canConfigureApprovals,
   );
   const { data: corrections, isError: correctionsFailed } =
     useDocumentCorrections(doc?.status === "COMPLETED" ? (id ?? "") : "");
-  const { fieldProps: pp } = useDocumentPartnerOptions(doc); // the form's picker
-  // The grid names the two places the document stands between; each line's
-  // picker searches the shelves on the server (see DocumentFormModal).
-  const storages = useDocumentPlaceNames(doc);
+  const { fieldProps: pp, partnerRole } = useDocumentPartnerOptions(doc); // the form's picker
+  // What the page prints names places by path; the forms keep the record.
+  const byPath = useDocumentByPath(doc);
   const setLineTarget = useSetLineTarget();
   const {
     confirmDocument,
@@ -621,9 +703,7 @@ export default function DocumentDetailPage() {
     setHeader({
       backTo: "/warehouse",
       title: documentTitle(t, doc),
-      subtitle: doc.is_opening
-        ? `${t(`types.${doc.type}`, { defaultValue: doc.type })} · ${t("openingStock.badge")}`
-        : t(`types.${doc.type}`, { defaultValue: doc.type }),
+      subtitle: headerSubtitle(t, doc),
       statusBadge: <DocumentStatusBadge status={doc.status} />,
       actions: (
         <DocumentHeaderActions
@@ -635,6 +715,7 @@ export default function DocumentDetailPage() {
           isPostNowPending={postDocumentNow.isPending}
           isPlanned={mayBePlanned(doc.type, doc.scheduled_date, todayIso())}
           approvalRequired={facts.required}
+          approvalUnknown={approvalUnknown}
           isPdfDownloading={isPdfDownloading}
           // any active (non-terminal) approval request blocks
           // execution — PENDING alone missed IN_PROGRESS requests.
@@ -669,6 +750,7 @@ export default function DocumentDetailPage() {
     postDocumentNow.isPending,
     duplicateMutation.isPending,
     facts.required,
+    approvalUnknown,
     canUndo,
     isUndoPending,
     handleApplyCorrection,
@@ -699,7 +781,7 @@ export default function DocumentDetailPage() {
     );
   }
 
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !doc) {
     // A network failure is not a deleted document.
     return <DocumentLoadFailed error={error} onRetry={() => void refetch()} />;
   }
@@ -723,9 +805,16 @@ export default function DocumentDetailPage() {
   const showApprovalSlot =
     !isDraft && doc.status !== "COMPLETED" && doc.status !== "CANCELLED";
 
+  const printed = byPath(doc);
+
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="warehouse" />
+      <StaleRecordNotice
+        error={error}
+        message={t("errors.staleDocument")}
+        onRetry={() => void refetch()}
+      />
       <DocumentStateNotes doc={doc} />
       {approval && approval.status === "REJECTED" && (
         <DocumentApprovalRejectedBanner
@@ -758,6 +847,16 @@ export default function DocumentDetailPage() {
         </DocumentApprovalCard>
       )}
       <ApprovalRequiredNotice gate={gate} />
+      <ApprovalCheckFailed
+        isDraft={isDraft}
+        unknown={approvalUnknown}
+        query={requirementQuery}
+      />
+      <DocumentPartnerTaxIdWarning
+        document={doc}
+        partners={pp.partners}
+        role={partnerRole}
+      />
 
       {/* The session is open over the document: say so where the reader
           lands, with the two ways out — the same two the scanning sheet
@@ -779,10 +878,9 @@ export default function DocumentDetailPage() {
 
       <Card className="p-4 sm:p-6 space-y-5">
         <DocumentMetadataGrid
-          doc={doc}
+          doc={printed}
           isDraft={isDraft}
           {...pp}
-          storages={storages}
           notesEditValue={notesEditValue}
           onNotesChange={setNotesEditValue}
           onNotesBlur={() => {
@@ -844,7 +942,7 @@ export default function DocumentDetailPage() {
       />
 
       <DocumentDetailLinesCard
-        document={doc}
+        document={printed}
         formatQuantity={formatQuantity}
         targetChangePending={setLineTarget.isPending}
         onLineTargetChange={(lineId, target) =>

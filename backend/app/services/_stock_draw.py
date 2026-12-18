@@ -24,10 +24,12 @@ from uuid import UUID
 
 from sqlalchemy import (
     Numeric,
+    column,
     exists,
     func,
     literal,
     select,
+    table,
     true,
     tuple_,
     union_all,
@@ -45,6 +47,7 @@ from app.services._stock_quant_query import (
     earliest_lot_date,
     owner_predicate,
 )
+from app.services.analytics._common import org_today_async
 from app.services.stock_strategy import resolve_removal_strategy
 
 #: Places (a product on a shelf) one statement asks about; the bind parameters
@@ -201,6 +204,47 @@ async def records_by_grain_async(
     }
 
 
+#: The warehouse's document lines, for the record a reservation's line names. Core
+#: cannot import the module's model.
+_LINES = table('document_lines', column('id'), column('item_id'))
+
+
+async def _held_by_record_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    record_ids: Sequence[UUID],
+    except_document_id: UUID | None,
+) -> dict[UUID, Decimal]:
+    """What reservation lines hold of each of these records by name."""
+
+    stmt = (
+        select(_LINES.c.item_id, func.sum(StockReservation.quantity))
+        .join(_LINES, _LINES.c.id == StockReservation.document_line_id)
+        .where(
+            StockReservation.organization_id == organization_id,
+            _LINES.c.item_id.in_(record_ids),
+        )
+        .group_by(_LINES.c.item_id)
+    )
+    if except_document_id is not None:
+        stmt = stmt.where(StockReservation.document_id != except_document_id)
+    return dict((await db.execute(stmt)).tuples().all())
+
+
+def _unheld(
+    records: Iterable[tuple[UUID, Grain, Decimal]], spoken_for: dict[UUID, Decimal]
+) -> tuple[dict[UUID, Decimal], dict[Grain, Decimal]]:
+    """What each record may still give by name, and their sum per grain."""
+
+    unheld: dict[UUID, Decimal] = {}
+    giving: dict[Grain, Decimal] = {}
+    for record_id, grain, quantity in records:
+        held = spoken_for.get(record_id, Decimal('0'))
+        unheld[record_id] = max(quantity - held, Decimal('0'))
+        giving[grain] = giving.get(grain, Decimal('0')) + unheld[record_id]
+    return unheld, giving
+
+
 async def plan_draw_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -215,6 +259,7 @@ async def plan_draw_async(
     require_active_lot: bool = True,
     except_document_id: UUID | None = None,
     among_shelves: Sequence[UUID] | None = None,
+    expires_from: date | None = None,
 ) -> DrawPlan:
     """Plan a draw of *quantity* of a product from its records, in *strategy*'s order.
 
@@ -252,6 +297,10 @@ async def plan_draw_async(
     stock, but nobody else is offered them. A draw that names the place, or
     a zone the caller chose, reaches what stands there.
 
+    *expires_from* leaves out every record whose expiry date is earlier, and
+    every record that has none: it cannot be shown to last that long. ``free``
+    then counts only what the remaining records can give.
+
     *quantity* None plans everything free. A plan that falls short is not
     refused here; the caller decides what a short draw means.
     """
@@ -284,7 +333,11 @@ async def plan_draw_async(
         earliest_lot_date(Item.effective_expiry_date).label('expiry_date'),
     ).where(*place)
     if require_active_lot:
-        candidates = candidates.where(active_lot_predicate(Item.lot_id))
+        candidates = candidates.where(
+            active_lot_predicate(
+                Item.lot_id, await org_today_async(db, organization_id)
+            )
+        )
     else:
         # Only a door that names its batch may lift the demand, and then
         # only that batch's records are candidates.
@@ -313,7 +366,29 @@ async def plan_draw_async(
         left[grain] = left.get(grain, Decimal('0')) + record.quantity
     for grain, on_hand in left.items():
         left[grain] = max(on_hand - held.get(grain, Decimal('0')), Decimal('0'))
-    free = sum(left.values(), Decimal('0'))
+    # A hold names its grain, not a record. Where only some records of a grain will do,
+    # what a line holds of one of them by name is not free a second time.
+    spoken_for: dict[UUID, Decimal] = {}
+    if expires_from is not None:
+        # An undated record cannot be shown to last.
+        records = [
+            record
+            for record in records
+            if record.expiry_date is not None and record.expiry_date >= expires_from
+        ]
+        spoken_for = await _held_by_record_async(
+            db, organization_id, [record.id for record in records], except_document_id
+        )
+    unheld, giving = _unheld(
+        (
+            (r.id, (r.storage_location_id, r.lot_id, r.owner_id), r.quantity)
+            for r in records
+        ),
+        spoken_for,
+    )
+    free = sum(
+        (min(left[grain], lasting) for grain, lasting in giving.items()), Decimal('0')
+    )
 
     wanted = free if quantity is None else quantity
     draws: list[RecordDraw] = []
@@ -321,7 +396,7 @@ async def plan_draw_async(
         if wanted <= 0:
             break
         grain = (record.storage_location_id, record.lot_id, record.owner_id)
-        take = min(record.quantity, left[grain], wanted)
+        take = min(unheld[record.id], left[grain], wanted)
         if take <= 0:
             continue
         left[grain] -= take

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, type Mock } from "vitest";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { invalidation } from "./invalidation";
 import { queryKeys } from "@/hooks/queries/keys";
+import { queryKeys as salesQueryKeys } from "@/modules/sales/queryKeys";
 import { attentionCountsQuery } from "@/modules/shared/hooks/useAttentionCounts";
 
 const makeClient = () => {
@@ -21,7 +22,7 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.items.all);
-      expect(keys).toContainEqual(queryKeys.stats.overview);
+      expect(keys).toContainEqual(queryKeys.stats.all);
     });
 
     it("marks the short-product rows stale, whichever module setting they were fetched under", () => {
@@ -83,7 +84,7 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.storages.all);
       expect(keys).toContainEqual(queryKeys.storages.tree);
       expect(keys).toContainEqual(queryKeys.items.all);
-      expect(keys).toContainEqual(queryKeys.stats.overview);
+      expect(keys).toContainEqual(queryKeys.stats.all);
     });
 
     it("also invalidates individual storage when storageId provided", () => {
@@ -110,7 +111,7 @@ describe("invalidation helpers", () => {
         [...queryKeys.storages.all, "page", { limit: 50 }],
         [...queryKeys.storages.tree, "children", "s-parent"],
         queryKeys.items.all,
-        queryKeys.stats.overview,
+        queryKeys.stats.all,
       ];
       for (const key of [...asksForGone, ...lists]) qc.setQueryData(key, {});
 
@@ -132,7 +133,51 @@ describe("invalidation helpers", () => {
       const keys = (qc.invalidateQueries as unknown as Mock).mock.calls.map(
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
-      expect(keys).toContainEqual(queryKeys.stats.overview);
+      expect(keys).toContainEqual(queryKeys.stats.all);
+    });
+  });
+
+  describe("statistics freshness after a stock write", () => {
+    // The stats prefix is the fix: naming the overview alone left the other
+    // answers on their five-minute staleTime, and no refetch on focus ever
+    // took them off it.
+    const statisticsAnswers = [
+      queryKeys.stats.overview,
+      queryKeys.stats.byStorage,
+      queryKeys.stats.byCategory,
+      queryKeys.stats.expiryForecast,
+      queryKeys.stats.costAnalysis("month"),
+      queryKeys.stats.rotationAnalysis,
+      queryKeys.stats.smartAlerts,
+      queryKeys.stats.expenseForecast("month"),
+      queryKeys.stats.purchasePatterns,
+      queryKeys.stats.reconciliation,
+    ];
+
+    it.each([
+      ["items", (qc: QueryClient) => invalidation.items(qc)],
+      ["storages", (qc: QueryClient) => invalidation.storages(qc)],
+      [
+        "storageDeleted",
+        (qc: QueryClient) => invalidation.storageDeleted(qc, "s-1"),
+      ],
+      ["stats", (qc: QueryClient) => invalidation.stats(qc)],
+      ["stockTakes", (qc: QueryClient) => invalidation.stockTakes(qc)],
+      ["equipment", (qc: QueryClient) => invalidation.equipment(qc)],
+    ])("%s marks every statistics answer stale", (_name, write) => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { staleTime: 300_000 } },
+      });
+      for (const key of statisticsAnswers) qc.setQueryData(key, {});
+      expect(qc.getQueryState(queryKeys.stats.byStorage)?.isInvalidated).toBe(
+        false,
+      );
+
+      write(qc);
+
+      for (const key of statisticsAnswers) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
     });
   });
 
@@ -535,6 +580,27 @@ describe("invalidation helpers", () => {
       );
       expect(keys).toContainEqual(queryKeys.stockTakes.detail("st-1"));
     });
+
+    it("marks the stock a completed count corrected stale, not only the take", () => {
+      // Completing a take posts count corrections: the quantity on an open
+      // item card, the archived list and every statistics answer read the
+      // corrected stock, not the one from before the completion.
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const itemDetail = queryKeys.items.detail("it-1");
+      const archived = queryKeys.items.archived;
+      const byCategory = queryKeys.stats.byCategory;
+      for (const key of [itemDetail, archived, byCategory]) {
+        qc.setQueryData(key, {});
+      }
+
+      invalidation.stockTakes(qc, "st-1");
+
+      for (const key of [itemDetail, archived, byCategory]) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
   });
 
   describe("announcements()", () => {
@@ -597,6 +663,29 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.storages.types);
       expect(keys).toContainEqual(queryKeys.modules.focus);
     });
+
+    it("also invalidates the webhook answers composed from the set", () => {
+      // The Add webhook catalogue marks the events of modules that are off,
+      // and each endpoint card says whether everything it listens to is
+      // silent. Both are the server's answer to "who is enabled", so a
+      // switch must refresh them as well, or a form opened afterwards keeps
+      // offering the old set.
+      const qc = new QueryClient();
+      qc.setQueryData(queryKeys.webhooks.all, []);
+      qc.setQueryData(queryKeys.webhooks.events("pl"), []);
+      qc.setQueryData(queryKeys.webhooks.events("en"), []);
+      invalidation.modules(qc);
+      expect(qc.getQueryState(queryKeys.webhooks.all)?.isInvalidated).toBe(
+        true,
+      );
+      // Every language the form may have asked in: the switch cannot know it.
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("pl"))?.isInvalidated,
+      ).toBe(true);
+      expect(
+        qc.getQueryState(queryKeys.webhooks.events("en"))?.isInvalidated,
+      ).toBe(true);
+    });
   });
 
   describe("recipeTags()", () => {
@@ -638,6 +727,58 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.purchaseOrders.detail("po-1"));
+    });
+  });
+
+  describe("sales freshness after goods move", () => {
+    // An order or the Start screen answers from its own cache entry: the
+    // shelf, what is on its way and what a WZ holds. A receipt, a run change
+    // or a purchase-order change moves those figures, and under the global
+    // five-minute staleTime — with no refetch on focus — the entry kept the
+    // figures from before the event until a reload. Each event helper has to
+    // mark the sales entries stale.
+    const salesKeys = () => [
+      salesQueryKeys.sales.start(),
+      salesQueryKeys.sales.orders({ status: "CONFIRMED" }),
+      salesQueryKeys.sales.order("order-1"),
+      salesQueryKeys.sales.supply("product-1", "storage-1"),
+    ];
+
+    it.each([
+      ["documents", (qc: QueryClient) => invalidation.documents(qc, "doc-1")],
+      ["maker", (qc: QueryClient) => invalidation.maker(qc, "run-1")],
+      [
+        "purchaseOrders",
+        (qc: QueryClient) => invalidation.purchaseOrders(qc, "po-1"),
+      ],
+    ])("%s marks an open order and Start stale", (_name, write) => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const keys = salesKeys();
+      for (const key of keys) qc.setQueryData(key, {});
+      expect(qc.getQueryState(keys[0])?.isInvalidated).toBe(false);
+
+      write(qc);
+
+      for (const key of keys) {
+        expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
+      }
+    });
+
+    it("sales() reaches the module's root and leaves another module alone", () => {
+      const qc = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: 300_000 } },
+      });
+      const salesKey = salesQueryKeys.sales.order("order-1");
+      const itemKey = queryKeys.items.detail("item-1");
+      qc.setQueryData(salesKey, {});
+      qc.setQueryData(itemKey, {});
+
+      invalidation.sales(qc);
+
+      expect(qc.getQueryState(salesKey)?.isInvalidated).toBe(true);
+      expect(qc.getQueryState(itemKey)?.isInvalidated).toBe(false);
     });
   });
 });

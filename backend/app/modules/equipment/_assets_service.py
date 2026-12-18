@@ -10,6 +10,7 @@ page) disagree. This module-level endpoint adds both filters; the
 assignment table is the source of truth for "checked out".
 """
 
+from collections.abc import Collection
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -156,6 +157,7 @@ async def list_equipment_assets_async(
     status: str | None = None,
     checked_out: bool = False,
     hide_retired: bool = False,
+    item_ids: Collection[UUID] | None = None,
     sort: str | None = None,
     sort_dir: str = 'desc',
     limit: int = 50,
@@ -176,6 +178,8 @@ async def list_equipment_assets_async(
         checked_out=checked_out,
         hide_retired=hide_retired,
     )
+    if item_ids is not None:
+        clauses.append(Item.id.in_(item_ids))
     query = (
         select(Item)
         .options(

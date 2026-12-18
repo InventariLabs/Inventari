@@ -94,6 +94,7 @@ export default function StatsOverviewTab({
         needsAttentionCount={needsAttentionCount}
         lowStockCount={attentionCounts.low_stock}
         totalInventoryValue={totalInventoryValue}
+        workInProgressValue={overview?.work_in_progress_value ?? 0}
         excludedOtherCurrencyCount={
           overview?.excluded_other_currency_count ?? 0
         }

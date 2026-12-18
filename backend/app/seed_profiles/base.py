@@ -48,6 +48,7 @@ def seed_uom(
     db: Session,
     *,
     units: list[dict] | None = None,
+    categories: list[dict] | None = None,
     insert_only: bool = False,
     commit: bool = True,
 ) -> None:
@@ -58,6 +59,10 @@ def seed_uom(
         units: Catalogue to seed; defaults to the neutral ``UOM_UNITS``.
             The food profile passes its kitchen measures here so the neutral
             base stays free of one vertical's vocabulary.
+        categories: Extra categories the catalogue needs, beside the neutral
+            ``UOM_CATEGORIES``. A category exists for the units that name it:
+            the food profile's household measures each stand in a category of
+            their own, so no factor-ratio conversion reads them as one another.
         insert_only: When True, existing records are left untouched; only
             missing rows are inserted. Used by profile switching to avoid
             overwriting user customisations.
@@ -73,7 +78,7 @@ def seed_uom(
         units = UOM_UNITS
 
     cat_map = {}
-    for c_data in UOM_CATEGORIES:
+    for c_data in [*UOM_CATEGORIES, *(categories or [])]:
         cat = db.scalars(
             select(UomCategory).where(UomCategory.name == c_data['name'])
         ).first()

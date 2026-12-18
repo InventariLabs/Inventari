@@ -1,9 +1,11 @@
+import { act, type ReactNode } from "react";
 import "@/modules/shopping_lists/module";
 import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, it, expect } from "vitest";
+import { beforeAll, beforeEach, describe, it, expect } from "vitest";
 import { render } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { DocumentDetailLinesCard } from "./DocumentDetailLinesCard";
 import { userEvent } from "@testing-library/user-event";
 import { vi } from "vitest";
@@ -13,10 +15,88 @@ import type {
 } from "@/modules/warehouse/types";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import * as modulesCtx from "@/contexts/ModulesContext";
+import "@/modules/stock_takes/module";
+import { formatDate } from "@/utils/formatters";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { api } from "@/lib/api/client";
 import { serveLocations } from "@/test/serveLocations";
+import type { UomCategory } from "@/types";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
+
+// The weight and volume units a price is read in, so a gram or millilitre
+// rate is shown as the kilogram or litre figure a buyer knows.
+const uomCatalogue = vi.hoisted<UomCategory[]>(() => [
+  {
+    id: "weight",
+    name: "Weight",
+    uoms: [
+      {
+        id: "1",
+        category_id: "weight",
+        name: "Gram",
+        symbol: "g",
+        factor: "1",
+        is_reference: true,
+        is_system: true,
+        rounding: "0.001",
+      },
+      {
+        id: "2",
+        category_id: "weight",
+        name: "Kilogram",
+        symbol: "kg",
+        factor: "1000",
+        is_reference: false,
+        is_system: true,
+        rounding: "0.001",
+      },
+    ],
+  },
+  {
+    id: "volume",
+    name: "Volume",
+    uoms: [
+      {
+        id: "3",
+        category_id: "volume",
+        name: "Millilitre",
+        symbol: "ml",
+        factor: "1",
+        is_reference: true,
+        is_system: true,
+        rounding: "0.001",
+      },
+      {
+        id: "4",
+        category_id: "volume",
+        name: "Litre",
+        symbol: "l",
+        factor: "1000",
+        is_reference: false,
+        is_system: true,
+        rounding: "0.001",
+      },
+    ],
+  },
+]);
+vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/shared/hooks/useUoms")>()),
+  useUoms: () => ({
+    data: uomCatalogue,
+    isError: false,
+  }),
+}));
 
 // The price columns follow the profile as well as the document type, so the
 // profile is the test's to state.
@@ -89,6 +169,19 @@ function renderCard(
   );
 }
 
+// The counting module puts a lazily loaded slot on every line. Left to finish
+// on its own it lands inside whichever test happens to run next, and the
+// console gate fails that one with "a suspended resource finished loading
+// inside a test" — so which test failed depended on how fast the machine
+// was. Render one card here, outside act, and wait for the import to settle.
+beforeAll(async () => {
+  const { unmount } = renderCard([line({})]);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  unmount();
+});
+
 describe("DocumentDetailLinesCard — a correction's line", () => {
   it("reads in stock terms, like the summary above it", () => {
     // Less issued puts goods back: the line said "-1" under "+1 / −0".
@@ -141,6 +234,80 @@ describe("DocumentDetailLinesCard — quantity column", () => {
     expect(
       screen.getAllByText(/done 4 \/ planned 10/i).length,
     ).toBeGreaterThanOrEqual(2);
+  });
+
+  it("names the shortage a lot's line carries beside its plan", () => {
+    // A delivery short of its total keeps the whole shortfall on the first
+    // lot's line, so that line's plan alone read as a plan for the lot. The
+    // shortage belongs to the lot the line names, and the label says so.
+    renderCard(
+      [
+        line({
+          id: "l1",
+          name: "Jars",
+          quantity: "25",
+          expected_quantity: "25",
+          done_quantity: "10",
+          batch_number: "A",
+          discrepancy_code: "SHORTAGE",
+        }),
+        line({
+          id: "l2",
+          line_number: 2,
+          name: "Jars",
+          quantity: "15",
+          expected_quantity: "15",
+          done_quantity: "15",
+          batch_number: "B",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(
+      screen.getAllByText("Done 10 / planned 25 · shortage on this lot: 15"),
+    ).toHaveLength(2);
+  });
+
+  it("does not call a lot short while the receipt is still being worked", () => {
+    // While a receipt is in progress, done < planned is work left, not a
+    // shortage: neither the lot nor the document has said anything is short.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText(/done 3 \/ planned 10/i).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/shortage on this lot/i)).not.toBeInTheDocument();
+  });
+
+  it("names a declared shortage on a lot before the document completes", () => {
+    // A receiver recorded the shortage on the line, so the missing rest is a
+    // fact to name even while the rest of the document is still being worked.
+    renderCard([
+      line({
+        id: "l1",
+        name: "Jars",
+        quantity: "10",
+        expected_quantity: "10",
+        done_quantity: "3",
+        batch_number: "A",
+        discrepancy_code: "SHORTAGE",
+      }),
+    ]);
+
+    expect(
+      screen.getAllByText("Done 3 / planned 10 · shortage on this lot: 7"),
+    ).toHaveLength(2);
   });
 
   it("prints done 0 for an untouched line while its neighbours have moved", () => {
@@ -622,6 +789,58 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
     expect(screen.getByText("Gross value")).toBeInTheDocument();
   });
 
+  it("calls the amount a short line prints the plan's", () => {
+    // Until the document is posted its lines are worth what they plan, while
+    // the quantity column prints what was picked: 75.60 beside 500 g read as
+    // the value of the 500 g. The table and the phone's cards both say which
+    // figure the amount is.
+    renderCard(
+      [
+        line({
+          expected_quantity: "800",
+          done_quantity: "500",
+          unit_price: "0.09",
+          line_value: "72.00",
+          line_tax: "3.60",
+          line_gross: "75.60",
+        }),
+      ],
+      { status: "CONFIRMED" },
+    );
+
+    expect(screen.getAllByText("Planned value")).toHaveLength(2);
+  });
+
+  it("stops calling the amount planned once the document is posted", () => {
+    // Posting recomputes the value from what was done, so 500 g is worth
+    // 45.00 and the label would name a figure this document has left behind.
+    renderCard(
+      [
+        line({
+          expected_quantity: "800",
+          done_quantity: "500",
+          unit_price: "0.09",
+          line_value: "45.00",
+          line_tax: "2.25",
+          line_gross: "47.25",
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    expect(screen.queryByText("Planned value")).not.toBeInTheDocument();
+  });
+
+  it("leaves a line that matched its plan unlabelled", () => {
+    // The planned amount of a full line is the value of the quantity beside
+    // it; calling it planned would raise a doubt that is not there.
+    renderCard([
+      line({ done_quantity: "10", unit_price: "10.00", line_gross: "12.30" }),
+    ]);
+
+    expect(screen.queryByText("Planned value")).not.toBeInTheDocument();
+  });
+
   it("shows nothing of price or VAT on a transfer, whatever it holds", () => {
     // A move between shelves asks for no price, so nothing here quotes one
     // — the stored figures stay in the register, untouched.
@@ -644,6 +863,70 @@ describe("DocumentDetailLinesCard — price and VAT columns", () => {
 
     expect(screen.queryByText("Unit price")).not.toBeInTheDocument();
     expect(screen.queryByText(/10\.00/)).not.toBeInTheDocument();
+  });
+
+  it("shows a gram line's rate as the price of a kilogram", async () => {
+    await withLanguage("pl", async () => {
+      renderCard(
+        [
+          line({
+            unit_price: "0.0789",
+            uom_id: "1",
+            uom: {
+              id: "1",
+              symbol: "g",
+              name: "Gram",
+              rounding: "0.001",
+            },
+          }),
+        ],
+        { type: "IN", status: "CONFIRMED", currency: "PLN" },
+      );
+
+      expect((await screen.findAllByText(/78,90\s*zł/)).length).toBeGreaterThan(
+        0,
+      );
+      expect(screen.getAllByText(/\/\s*kg/).length).toBeGreaterThan(0);
+    });
+  });
+
+  it("shows the exact gram and millilitre rates a document saved", async () => {
+    await withLanguage("pl", async () => {
+      renderCard(
+        [
+          line({
+            id: "l1",
+            line_number: 1,
+            unit_price: "0.125",
+            uom_id: "1",
+            uom: { id: "1", symbol: "g", name: "Gram", rounding: "0.001" },
+          }),
+          line({
+            id: "l2",
+            line_number: 2,
+            name: "Rose Water",
+            unit_price: "0.01998",
+            uom_id: "3",
+            uom: {
+              id: "3",
+              symbol: "ml",
+              name: "Millilitre",
+              rounding: "0.001",
+            },
+          }),
+        ],
+        { type: "IN", status: "CONFIRMED", currency: "PLN" },
+      );
+
+      // 0,125 a gram reads as 125,00 a kilogram; 0,01998 a millilitre as
+      // 19,98 a litre, in the reader's number format.
+      expect(
+        (await screen.findAllByText(/125,00\s*zł/)).length,
+      ).toBeGreaterThan(0);
+      expect(screen.getAllByText(/\/\s*kg/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/19,98\s*zł/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/\/\s*l/).length).toBeGreaterThan(0);
+    });
   });
 });
 
@@ -748,5 +1031,77 @@ describe("DocumentDetailLinesCard — what another module says about a line", ()
       { number: "C-9" },
     );
     put.mockRestore();
+  });
+});
+
+describe("DocumentDetailLinesCard — an adjustment's lines", () => {
+  beforeEach(() => {
+    serveLocations([{ id: "cold", name: "Cold room" }]);
+  });
+
+  it("tells each line's shelf and expiry date apart", async () => {
+    renderCard(
+      [
+        line({
+          target_location_id: "cold",
+          expiry_date: "2026-12-12",
+          quantity: "-1",
+          expected_quantity: "-1",
+        }),
+      ],
+      { type: "ADJUSTMENT", status: "COMPLETED" },
+    );
+
+    // Once in the table and once in the card.
+    expect(await screen.findAllByText("Location: Cold room")).toHaveLength(2);
+    expect(
+      screen.getAllByText(new RegExp(formatDate("2026-12-12"))),
+    ).toHaveLength(2);
+    expect(screen.queryByText(/2026-12-12/)).not.toBeInTheDocument();
+  });
+
+  it("names the reason picked at the count, from the stock take module", async () => {
+    vi.spyOn(modulesCtx, "useModules").mockReturnValue({
+      enabledModules: ["warehouse", "stock_takes"],
+      isModuleEnabled: () => true,
+      isLoading: false,
+      refreshModules: vi.fn(),
+      focusModule: null,
+      hiddenModules: [],
+    });
+
+    renderCard(
+      [
+        line({
+          meta_data: {
+            stock_takes: { discrepancy_reason_code: "DAMAGE" },
+          },
+        }),
+      ],
+      { type: "ADJUSTMENT", status: "COMPLETED" },
+    );
+
+    expect(
+      await screen.findAllByText("Reason for the difference: Damaged"),
+    ).toHaveLength(2);
+  });
+});
+
+describe("DocumentDetailLinesCard — a cancelled document", () => {
+  it("calls none of its lines done", () => {
+    renderCard(
+      [
+        line({
+          quantity: "7",
+          expected_quantity: "7",
+          done_quantity: "7",
+          line_status: "DONE",
+        }),
+      ],
+      { status: "CANCELLED" },
+    );
+
+    expect(screen.queryByText("Done")).not.toBeInTheDocument();
+    expect(screen.queryByText("Status")).not.toBeInTheDocument();
   });
 });

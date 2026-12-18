@@ -50,7 +50,7 @@ export function NutritionAddForm({
           />
         )}
       </div>
-      <div className="grid grid-cols-2 items-end sm:grid-cols-4 gap-3">
+      <div className="field-row grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="col-span-2 sm:col-span-4">
           <Input
             label={t("recipes:ingredient_defaults.field_name")}

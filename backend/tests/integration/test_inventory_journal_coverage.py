@@ -96,7 +96,11 @@ class TestItemMovementsAreRecorded:
         # The audit snapshot carries the exact Decimals as strings.
         assert entry['snapshot']['before'] == {'quantity': '4.000'}
         assert entry['snapshot']['after'] == {'quantity': '2.000'}
+        # A figure without its unit says nothing to whoever reads it back.
+        assert entry['snapshot']['quantity_unit'] == 'pcs'
         assert entry['user_email'] == admin.email
+        created = next(e for e in entries if e['action'] == 'CREATE')
+        assert created['snapshot']['quantity_unit'] == 'pcs'
 
     async def test_an_update_says_which_record_it_is_about(
         self, real_async_client, admin, created_item
@@ -312,11 +316,18 @@ class TestStorageAndCategoryActsAreRecorded:
         assert deleted.status_code == 204
 
         entries = await _entries(real_async_client, admin, target_type='category')
+        creation = next(
+            e
+            for e in entries
+            if e['action'] == 'CREATE' and e['target_id'] == category['id']
+        )
         entry = next(
             e
             for e in entries
             if e['action'] == 'HARD_DELETE' and e['target_id'] == category['id']
         )
+        # The creation names the same fields as the deletion does.
+        assert creation['snapshot'] == entry['snapshot']
         snapshot = entry['snapshot']
         assert snapshot['name'] == category['name']
         assert snapshot['icon'] == 'flame'

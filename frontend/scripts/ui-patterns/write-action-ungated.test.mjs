@@ -34,14 +34,14 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual([]);
   });
 
-  it("leaves a page mounted in the public tree, where there is no account", () => {
+  it("leaves a page a module declares as public, where there is no account", () => {
     const files = [
       page(WRITES, "modules/equipment/pages/AttestationPublicPage.tsx"),
       {
-        path: "PublicApp.tsx",
-        text: `const AttestationPublicPage = lazy(
-          () => import("@/modules/equipment/pages/AttestationPublicPage"),
-        );`,
+        path: "modules/equipment/public.ts",
+        text: `export default {
+          page: () => import("./pages/AttestationPublicPage"),
+        };`,
       },
     ];
 
@@ -53,10 +53,13 @@ describe("write-action-ungated", () => {
     expect(considered).toBe(0);
   });
 
-  it("still reports the other pages when the public tree is present", () => {
+  it("still reports the other pages when a declaration is present", () => {
     const files = [
       page(WRITES),
-      { path: "PublicApp.tsx", text: `import("@/modules/other/pages/Bare");` },
+      {
+        path: "modules/other/public.ts",
+        text: `page: () => import("./pages/Bare"),`,
+      },
     ];
 
     const { findings } = writeActionUngated.run(files);
@@ -278,7 +281,9 @@ describe("write-action-ungated", () => {
 
   it("does not call an anchor to a settings section a write", () => {
     const { considered, findings } = writeActionUngated.run([
-      page(`<Button onClick={() => navigate("/settings#module-data")}>Open</Button>`),
+      page(
+        `<Button onClick={() => navigate("/settings#module-data")}>Open</Button>`,
+      ),
     ]);
 
     expect(considered).toBe(0);
@@ -302,6 +307,110 @@ describe("write-action-ungated", () => {
     expect(findings).toEqual([]);
   });
 
+  describe("a page's own helper under pages/", () => {
+    const helper = (text, path = "modules/things/pages/tabs/ThingTab.tsx") => ({
+      path,
+      text,
+    });
+    const WRITER = {
+      path: "modules/things/components/ThingEditor.tsx",
+      text: `import { useSaveThing } from "@/modules/things/hooks/useThings";
+        export function ThingEditor() {
+          const save = useSaveThing();
+          return <Button onClick={() => save.mutate({})}>Save</Button>;
+        }`,
+    };
+    const HOOK = {
+      path: "modules/things/hooks/useThings.ts",
+      text: `export function useSaveThing() {
+          return useAppMutation(save);
+        }`,
+    };
+
+    it("reports a writer mounted below a question about another right", () => {
+      // The cost tab's shape: the helper asks maker:write for the reference
+      // price and mounts the fixed-cost editor, which asks nothing and whose
+      // endpoints want maker:manage.
+      const { findings } = writeActionUngated.run([
+        helper(`import { useCanWrite } from "@/hooks/useCanWrite";
+          import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            const canWrite = useCanWrite("things");
+            return <ThingEditor />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual(["modules/things/pages/tabs/ThingTab.tsx"]);
+    });
+
+    it("leaves the mount alone when the helper hands the answer down", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { useCanWrite } from "@/hooks/useCanWrite";
+          import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            const canWrite = useCanWrite("things");
+            return <ThingEditor canWrite={canWrite} />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("leaves a writer that asks for itself", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            return <ThingEditor />;
+          }`),
+        {
+          path: "modules/things/components/ThingEditor.tsx",
+          text: `import { useCanManage } from "@/hooks/useCanWrite";
+            import { useSaveThing } from "@/modules/things/hooks/useThings";
+            export function ThingEditor() {
+              const canManage = useCanManage("things");
+              const save = useSaveThing();
+              return canManage ? (
+                <Button onClick={() => save.mutate({})}>Save</Button>
+              ) : null;
+            }`,
+        },
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("leaves a writer whose open state the helper owns", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { ThingEditor } from "@/modules/things/components/ThingEditor";
+          export function ThingTab() {
+            return <ThingEditor open={open} onClose={close} />;
+          }`),
+        WRITER,
+        HOOK,
+      ]);
+
+      expect(findings).toEqual([]);
+    });
+
+    it("reports the helper itself when it writes and asks nothing", () => {
+      const { findings } = writeActionUngated.run([
+        helper(`import { useSaveThing } from "@/modules/things/hooks/useThings";
+          export function ThingTab() {
+            const save = useSaveThing();
+            return <Button onClick={() => save.mutate({})}>Save</Button>;
+          }`),
+        HOOK,
+      ]);
+
+      expect(findings).toEqual(["modules/things/pages/tabs/ThingTab.tsx"]);
+    });
+  });
+
   describe("a component that threads the gate and guards nothing", () => {
     const component = (text, path = "modules/things/components/Row.tsx") => ({
       path,
@@ -318,7 +427,9 @@ describe("write-action-ungated", () => {
 
     it("reports a click handed down by the page when the gate is only passed on", () => {
       const { findings } = writeActionUngated.run([
-        row(`<Child canWrite={canWrite} /><Button onClick={onEdit}>Edit</Button>`),
+        row(
+          `<Child canWrite={canWrite} /><Button onClick={onEdit}>Edit</Button>`,
+        ),
       ]);
 
       expect(findings).toEqual(["modules/things/components/Row.tsx"]);
@@ -369,7 +480,8 @@ describe("write-action-ungated", () => {
       // in the draft branch ungated — a viewer saw all four and met the
       // refusal after doing the work.
       const { findings } = writeActionUngated.run([
-        component(`export function RunActions({ canWrite, isDraft, onEdit, onComplete, onDuplicate }) {
+        component(
+          `export function RunActions({ canWrite, isDraft, onEdit, onComplete, onDuplicate }) {
           return (
             <div>
               {isDraft && <Button onClick={onEdit}>Edit</Button>}
@@ -377,7 +489,9 @@ describe("write-action-ungated", () => {
               {canWrite && <Button onClick={onDuplicate}>Duplicate</Button>}
             </div>
           );
-        }`, "modules/things/components/RunActions.tsx"),
+        }`,
+          "modules/things/components/RunActions.tsx",
+        ),
       ]);
 
       expect(findings).toEqual(["modules/things/components/RunActions.tsx"]);

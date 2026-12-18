@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/CompositionBar";
 import { QueryError } from "@/components/ui/QueryResult";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
 
@@ -67,10 +68,24 @@ export default function DashboardStorages({
   const rows = zones.map((zone) => {
     const c = byZone.get(zone.id);
     const count = c?.count ?? zone.subtree_items_count;
-    const segments = c?.segments ?? { bad: 0, warn: 0, low: 0, ok: count };
+    // A zone with no composition yet (its reads are still on their way, or
+    // one failed) has no "in order" share to draw: the bar stays a neutral
+    // track rather than claiming the place holds nothing to report.
+    const segments = c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 };
     return { zone, count, segments };
   });
   const maxCount = Math.max(0, ...rows.map((r) => r.count));
+  // Two warehouses each have a "Rack R-1": a name the card holds twice is
+  // told apart by the path above it.
+  const names = storageZones.map((zone) => zone.name);
+  const placeName = useStorageLocationLabels(
+    rows
+      .map((r) => r.zone)
+      .filter(
+        (zone) => names.indexOf(zone.name) !== names.lastIndexOf(zone.name),
+      )
+      .map((zone) => zone.id),
+  );
 
   return (
     <Card className="p-4 sm:p-5">
@@ -107,7 +122,7 @@ export default function DashboardStorages({
                     iconOf.get(zone.location_type_id)) ||
                   "Package"
                 }
-                name={zone.name}
+                name={placeName(zone.id, zone.name) ?? zone.name}
                 href={`/inventory/locations/${zone.id}`}
                 meta={zoneMeta(t, zone, segments)}
                 count={count}

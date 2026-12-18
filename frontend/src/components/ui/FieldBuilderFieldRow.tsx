@@ -42,9 +42,9 @@ export default function FieldBuilderFieldRow({
           tabIndex={0}
           aria-labelledby={nameId}
           aria-describedby={ownedHintId}
-          className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-default rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+          className="flex flex-1 min-w-0 items-start gap-2.5 text-left cursor-default rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
         >
-          <span id={nameId} className="font-semibold text-sm text-on truncate">
+          <span id={nameId} className="row-name font-semibold text-sm text-on">
             {name}
           </span>
           <span className="shrink-0 text-[10px] font-medium text-on-secondary bg-surface-raised border border-border px-1.5 py-0.5 rounded uppercase">
@@ -70,9 +70,9 @@ export default function FieldBuilderFieldRow({
           <button
             type="button"
             onClick={onEdit}
-            className="flex items-center gap-2.5 flex-1 min-w-0 text-left"
+            className="flex flex-1 min-w-0 items-start gap-2.5 text-left"
           >
-            <span className="font-semibold text-sm text-on truncate">
+            <span className="row-name font-semibold text-sm text-on">
               {field.label}
             </span>
             <span className="shrink-0 text-[10px] font-medium text-on-secondary bg-surface-raised border border-border px-1.5 py-0.5 rounded uppercase">

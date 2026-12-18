@@ -59,6 +59,30 @@ describe("selectSpecs", () => {
     );
   });
 
+  it("selects the form row scan for a changed form component", () => {
+    const sources = {
+      [spec("a11y-axe")]: "",
+      "src/components/ui/Row.tsx": '<Input label="a" />',
+      "src/components/ui/Chip.tsx": "<span />",
+      "src/components/ui/Row.test.tsx": "<input />",
+    };
+    const selected = (path) => [
+      ...selectSpecs({
+        changed: [`frontend/${path}`],
+        specs: [spec("a11y-axe")],
+        read: (file) => sources[file] ?? null,
+      }).specs.keys(),
+    ];
+    for (const path of ["src/components/ui/Row.tsx", "src/index.css"])
+      expect(selected(path)).toEqual([spec("a11y-axe")]);
+    for (const path of [
+      "src/components/ui/Chip.tsx",
+      "src/components/ui/Row.test.tsx",
+      "src/components/ui/Gone.tsx",
+    ])
+      expect(selected(path)).toEqual([]);
+  });
+
   it("selects the specs that import a changed helper, however far", () => {
     for (const changed of [
       "frontend/tests/e2e/helpers/receive-seed.ts",

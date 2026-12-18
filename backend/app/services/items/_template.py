@@ -15,14 +15,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
 
-from app.core.db_utils import get_org_owned_or_404
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.money import quantise
 from app.core.product_template_metadata import (
     get_template_nutrition,
     set_template_nutrition,
 )
-from app.i18n.service import get_current_lang
 from app.models.category import Category
 from app.models.product_template import ProductTemplate
 from app.schemas.item import ItemCreate
@@ -52,7 +54,7 @@ async def resolve_template_by_id_async(
     """
     template = await db.get(ProductTemplate, template_id)
     if template is None or template.organization_id not in (None, org_id):
-        raise NotFoundException('template', get_current_lang())
+        raise EntityNotFoundError('template')
     return template
 
 
@@ -61,7 +63,7 @@ def _write_card_product_fields(
     template: ProductTemplate,
     item_data: dict[str, Any],
     org_id: UUID,
-) -> None:
+) -> dict[str, tuple[Any, Any]]:
     """The payload's product-level fields, written to the card the record joins.
 
     One writer for both doors — the card the caller *named* and the card the
@@ -74,6 +76,10 @@ def _write_card_product_fields(
     shared card does not already read is refused rather than dropped
     (:func:`refuse_a_shared_strategy_change`, :func:`refuse_a_shared_weight_
     change`).
+
+    Returns the fields that actually moved, so the create path can move the
+    version of the records that were already on the card: a copy of any of
+    them made before this request would write the old value back.
     """
     named_shelf_life = {
         field: item_data[field]
@@ -90,7 +96,8 @@ def _write_card_product_fields(
                 template, item_data['weight_value'], item_data.get('weight_uom_id')
             )
         refuse_a_shared_shelf_life_change(template, named_shelf_life)
-        return
+        return {}
+    changed: dict[str, tuple[Any, Any]] = {}
     # A scan's figures belong to the product too: a recipe reads the product,
     # not the record. Only a product with none of its own takes them, so a
     # figure typed on it is never overwritten. A cleared panel is stored as
@@ -103,18 +110,34 @@ def _write_card_product_fields(
             set_template_nutrition(template, nutrition)
             db.add(template)
     if item_data.get('min_quantity') is not None:
+        before_quantity = template.min_quantity
         template.min_quantity = float(item_data.get('min_quantity') or 0)
+        if before_quantity != template.min_quantity:
+            changed['min_quantity'] = (before_quantity, template.min_quantity)
         db.add(template)
     if item_data.get('weight_value') is not None:
+        before_weight = template.weight_value
+        before_weight_uom_id = template.weight_uom_id
         template.weight_value = Decimal(str(item_data['weight_value']))
         template.weight_uom_id = item_data.get('weight_uom_id')
+        if before_weight != template.weight_value:
+            changed['weight_value'] = (before_weight, template.weight_value)
+        if before_weight_uom_id != template.weight_uom_id:
+            changed['weight_uom_id'] = (before_weight_uom_id, template.weight_uom_id)
         db.add(template)
     if item_data.get('removal_strategy') is not None:
+        before_strategy = template.removal_strategy
         template.removal_strategy = item_data['removal_strategy']
+        if before_strategy != template.removal_strategy:
+            changed['removal_strategy'] = (before_strategy, template.removal_strategy)
         db.add(template)
     for field, days in named_shelf_life.items():
+        before_days = getattr(template, field)
         setattr(template, field, days)
+        if before_days != days:
+            changed[field] = (before_days, days)
         db.add(template)
+    return changed
 
 
 async def refuse_sku_in_use_async(
@@ -136,7 +159,7 @@ async def refuse_sku_in_use_async(
     if except_template_id is not None:
         stmt = stmt.where(ProductTemplate.id != except_template_id)
     if await db.scalar(stmt.limit(1)) is not None:
-        raise ServiceRejectionError('sku_in_use', sku=sku)
+        raise ConflictRejectionError('sku_in_use', sku=sku)
 
 
 async def _write_card_sku_async(
@@ -144,19 +167,24 @@ async def _write_card_sku_async(
     template: ProductTemplate,
     item_data: dict[str, Any],
     org_id: UUID,
-) -> None:
+) -> dict[str, tuple[Any, Any]]:
     """The payload's SKU, written to the card the record joins.
 
     Only an organization's own card takes it, and only when it differs: a
     shared card's SKU is every organization's, the same reason its threshold
     is not written. A payload that names no SKU leaves the card's as it is.
+
+    Returns the change, so the create path can move the version of the
+    records already on the card, as it does for the card's other fields.
     """
     sku = item_data.get('sku')
     if not sku or template.organization_id != org_id or template.sku == sku:
-        return
+        return {}
     await refuse_sku_in_use_async(db, org_id, sku, except_template_id=template.id)
+    before = template.sku
     template.sku = sku
     db.add(template)
+    return {'sku': (before, sku)}
 
 
 def refuse_a_shared_strategy_change(current: str | None, requested: str | None) -> None:
@@ -214,7 +242,7 @@ async def resolve_template_for_create_async(
     item_in: ItemCreate,
     item_data: dict[str, Any],
     org_id: UUID,
-) -> tuple[ProductTemplate, bool]:
+) -> tuple[ProductTemplate, bool, dict[str, tuple[Any, Any]]]:
     """The card a new record joins: the one the caller named, else the match.
 
     A named card binds the record directly — barcode and name matching do
@@ -222,21 +250,25 @@ async def resolve_template_for_create_async(
     template_by_id_async` holds the visibility rule and its refusal).
     Without a named card the resolver matches, and the card it chose is
     written back onto the payload.
+
+    The third value is what the payload changed on the card. A card the
+    record just minted has no earlier copies to refuse; a card that existed
+    before this request does, so the caller moves their version too.
     """
     if item_in.template_id is not None:
         template = await resolve_template_by_id_async(db, item_in.template_id, org_id)
         # The named card takes the payload's product-level fields exactly as
         # the matched one does below — one writer, two doors, one answer.
-        _write_card_product_fields(db, template, item_data, org_id)
-        await _write_card_sku_async(db, template, item_data, org_id)
-        return template, False
-    template, template_created = await resolve_template_default_async(
+        changes = _write_card_product_fields(db, template, item_data, org_id)
+        changes |= await _write_card_sku_async(db, template, item_data, org_id)
+        return template, False, changes
+    template, template_created, changes = await resolve_template_default_async(
         db, item_data, org_id
     )
     if not template_created:
-        await _write_card_sku_async(db, template, item_data, org_id)
+        changes |= await _write_card_sku_async(db, template, item_data, org_id)
     item_data['template_id'] = template.id
-    return template, template_created
+    return template, template_created, changes
 
 
 async def find_template_async(
@@ -302,7 +334,7 @@ async def resolve_template_default_async(
     db: AsyncSession,
     item_data: dict[str, Any],
     org_id: UUID,
-) -> tuple[ProductTemplate, bool]:
+) -> tuple[ProductTemplate, bool, dict[str, tuple[Any, Any]]]:
     """Find the template this item belongs to, creating one if none matches.
 
     Matching goes by barcode first, then by name (and brand, when given),
@@ -311,6 +343,10 @@ async def resolve_template_default_async(
     a caller that fills in a unit after the fact may only write it on a
     template it just created — an older record, and a shared one above
     all, keeps whatever history gave it.
+
+    The third value is what the payload changed on a card that already
+    existed, for the caller that has to move the version of the records
+    already on it; a minted card moved nothing.
     """
     from app.services.sku_service import SkuService
 
@@ -395,12 +431,12 @@ async def resolve_template_default_async(
             )
             if template is None:
                 raise
-            _write_card_product_fields(db, template, item_data, org_id)
-            return template, False
-        return template, True
-    _write_card_product_fields(db, template, item_data, org_id)
+            changes = _write_card_product_fields(db, template, item_data, org_id)
+            return template, False, changes
+        return template, True, {}
+    changes = _write_card_product_fields(db, template, item_data, org_id)
 
-    return template, False
+    return template, False, changes
 
 
 def update_product_template_nutrition(
@@ -411,14 +447,14 @@ def update_product_template_nutrition(
 ) -> ProductTemplate:
     """Update nutrition_info on a ProductTemplate scoped to the organization."""
 
-    template = get_org_owned_or_404(
-        db,
-        ProductTemplate,
-        template_id,
-        org_id,
-        resource='template',
-        lang=get_current_lang(),
+    template = db.scalar(
+        select(ProductTemplate).where(
+            ProductTemplate.id == template_id,
+            ProductTemplate.organization_id == org_id,
+        )
     )
+    if template is None:
+        raise EntityNotFoundError('template')
 
     set_template_nutrition(template, nutrition_info)
     db.flush()

@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Haus & Küche"
+      "title": "Grundlagen"
     },
     "shopping_lists": {
       "name": "Einkaufslisten",
@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Rezepte",
-      "description": "Rezepte mit Zutatenverfolgung erstellen und verwalten."
+      "description": "Sie kochen zu Hause und planen den Einkauf: Rezepte mit Zutaten aus Ihrem Vorrat."
     },
     "equipment": {
       "name": "Geräteverfolgung",
@@ -42,6 +42,14 @@
     "rentals": {
       "name": "Verleih",
       "description": "Geräte für einen Zeitraum reservieren, ausgeben und zurücknehmen."
+    },
+    "sales": {
+      "name": "Verkauf",
+      "description": "Angebote und Aufträge, die die Ware über einen Lieferschein reservieren, Kundenpreise, Teillieferungen und Zahlungen."
+    },
+    "order_link": {
+      "name": "Bestelllink",
+      "description": "Eine private Seite für jeden Kunden, auf der er zu seinen Preisen bestellt; jede Bestellung bestätigen Sie."
     },
     "example_widgets": {
       "name": "Beispiel-Widgets",
@@ -77,7 +85,7 @@
     },
     "maker": {
       "name": "Produktion",
-      "description": "Formeln (BOM), Wochenplan, mehrtägige Läufe, Chargenetiketten, Rückverfolgung und Kosten."
+      "description": "Sie stellen etwas her und wollen Kosten und Bestand kennen: Formeln, Wochenplan, mehrtägige Chargen, Etiketten, Rückverfolgung."
     },
     "items": {
       "name": "Inventar"
@@ -97,7 +105,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Pool von LLM-Verbindungen, die von allen Modulen gemeinsam genutzt werden. Ordnen Sie unten jeweils eine einem Zweck zu.",
+    "connectionsDescription": "KI-Verbindungen, die alle Module nutzen können. Ordnen Sie unten jeweils eine einem Zweck zu.",
     "addConnection": "Verbindung hinzufügen",
     "editConnection": "Verbindung bearbeiten",
     "editConnectionNamed": "Verbindung {{name}} bearbeiten",
@@ -108,9 +116,9 @@
     "cancel": "Abbrechen",
     "save": "Speichern",
     "saving": "Speichern…",
-    "formDescription": "Konfigurieren Sie einen LLM-Endpunkt. Der Pool wird von allen KI-Funktionen gemeinsam genutzt.",
+    "formDescription": "Geben Sie an, wo das KI-Modell läuft und wie es erreichbar ist. Alle KI-Funktionen können diese Verbindung nutzen.",
     "fieldName": "Name",
-    "fieldNamePlaceholder": "z. B. Sensor im Vorratsregal",
+    "fieldNamePlaceholder": "z. B. Hauptmodell",
     "fieldProvider": "Anbieter",
     "fieldApiKey": "API-Schlüssel",
     "fieldApiKeyDocs": "Woher ein {{provider}}-Schlüssel kommt",

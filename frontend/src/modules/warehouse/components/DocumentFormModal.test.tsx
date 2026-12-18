@@ -3,6 +3,7 @@ import "@/modules/nutrition/module";
 import "@/modules/announcements/module";
 import { act, createElement } from "react";
 import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import DocumentFormModal from "./DocumentFormModal";
@@ -15,6 +16,7 @@ import type * as RealEditorModule from "@/modules/warehouse/components/DocumentL
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
+import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import { rememberLastUsedLocations } from "@/modules/warehouse/lib/lastUsedLocations";
 import * as itemHooks from "@/modules/inventory/hooks/useItems";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -714,7 +716,7 @@ describe("DocumentFormModal", () => {
     });
 
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -724,6 +726,27 @@ describe("DocumentFormModal", () => {
     ).toBeInTheDocument();
     expect(createMutate).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["IN", "Create receipt", "Supplier is required for this document type"],
+    ["OUT", "Create dispatch", "Customer is required for this document type"],
+  ] as const)(
+    "names the %s partner role in the submit toast as well as the field",
+    async (type, submitLabel, message) => {
+      const user = userEvent.setup();
+
+      await act(async () => {
+        render(<DocumentFormModal initialType={type} onClose={vi.fn()} />);
+      });
+
+      await act(async () => {
+        await user.click(screen.getByRole("button", { name: submitLabel }));
+      });
+
+      expect(toastError).toHaveBeenCalledWith(message);
+      expect(screen.getByText(message)).toBeInTheDocument();
+    },
+  );
 
   it("clears individual field errors when the user fixes each one (live update)", async () => {
     const user = userEvent.setup();
@@ -738,7 +761,7 @@ describe("DocumentFormModal", () => {
 
     // All three errors present.
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Supplier is required for this document type"),
     ).toBeInTheDocument();
     expect(
       screen.getByText("To location is required for this document type"),
@@ -754,7 +777,7 @@ describe("DocumentFormModal", () => {
     });
     await waitFor(() => {
       expect(
-        screen.queryByText("Partner is required for this document type"),
+        screen.queryByText("Supplier is required for this document type"),
       ).not.toBeInTheDocument();
     });
     expect(
@@ -1268,7 +1291,7 @@ describe("DocumentFormModal", () => {
       render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
     });
 
-    const createBtn = screen.getByText("+ Create new partner");
+    const createBtn = screen.getByText("Create new supplier");
     await act(async () => {
       await user.click(createBtn);
     });
@@ -1300,7 +1323,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("+ Create new partner"));
+      await user.click(screen.getByText("Create new customer"));
     });
     await act(async () => {
       await user.click(screen.getByText("Simulate Create"));
@@ -1313,7 +1336,7 @@ describe("DocumentFormModal", () => {
       await user.click(screen.getByRole("button", { name: "Create dispatch" }));
     });
     expect(
-      screen.getByText("Partner is required for this document type"),
+      screen.getByText("Customer is required for this document type"),
     ).toBeInTheDocument();
   });
 
@@ -1328,7 +1351,7 @@ describe("DocumentFormModal", () => {
     });
 
     await act(async () => {
-      await user.click(screen.getByText("+ Create new partner"));
+      await user.click(screen.getByText("Create new supplier"));
     });
     expect(screen.getByTestId("partner-inline-create")).toBeInTheDocument();
 
@@ -1384,6 +1407,61 @@ describe("DocumentFormModal", () => {
 
     expect(onCreated).toHaveBeenCalledWith(created);
     expect(onClose).not.toHaveBeenCalled();
+  });
+  it("names the copy it saves, and refreshes into the newer one when refused", async () => {
+    const onClose = vi.fn();
+    const existing = warehouseDocument({
+      partner_id: "partner-1",
+      target_location_id: "loc-1",
+      notes: "Dock 2",
+      version: 7,
+      lines: [
+        documentLine({
+          product_template_id: "tpl-1",
+          name: "Widget",
+          quantity: "10",
+        }),
+      ],
+    });
+    const savedOver = new AxiosError(
+      "Conflict",
+      "ERR_BAD_REQUEST",
+      undefined,
+      null,
+      {
+        status: 409,
+        statusText: "Conflict",
+        headers: {},
+        config: { headers: new AxiosHeaders() },
+        data: {
+          detail: { code: "EDIT_CONFLICT", message: "Saved meanwhile." },
+        },
+      },
+    );
+    updateMutate.mockImplementation(
+      (_vars: unknown, options: { onError: (error: Error) => void }) =>
+        options.onError(savedOver),
+    );
+    await act(async () => {
+      render(<DocumentFormModal document={existing} onClose={onClose} />);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(updateMutate.mock.calls[0][0]).toMatchObject({
+      id: "doc-1",
+      version: 7,
+    });
+    expect(
+      await screen.findByText(/saved this document while you were editing it/),
+    ).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    });
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 
@@ -1979,6 +2057,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     // A move between shelves changes where the goods stand, not what they
     // are worth: no price field, no VAT field, and no warning that the
@@ -1998,6 +2081,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     expect(screen.getAllByText(/unit price/i).length).toBeGreaterThan(0);
     expect(document.getElementById("line-item-0-tax-rate")).not.toBeNull();
@@ -2014,6 +2102,11 @@ describe("DocumentFormModal — the amounts it shows are the amounts it saves", 
     await act(async () => {
       await user.click(screen.getByRole("button", { name: "Add line" }));
     });
+    // A line that names something, so an unpriced one is worth a warning.
+    await user.type(
+      screen.getAllByRole("combobox", { name: "Item" })[0],
+      "Bolts",
+    );
 
     expect(screen.queryByText(/unit price/i)).not.toBeInTheDocument();
     expect(document.getElementById("line-item-0-tax-rate")).toBeNull();
@@ -2092,13 +2185,36 @@ describe("DocumentFormModal — the empty-price warning speaks for its lines", (
     } as unknown as ReturnType<typeof profileHooks.useDocumentProfile>);
   });
 
+  it("neither counts nor prices the empty line a new form opens with", async () => {
+    const user = userEvent.setup();
+    await act(async () => {
+      render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
+    });
+    const warning =
+      "Some lines have no unit price — this document has no accounting value.";
+
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    expect(screen.queryByText("1 item")).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole("combobox", { name: "Item" }), "Bolts");
+
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    expect(screen.getByText("1 item")).toBeInTheDocument();
+  });
+
   it("says what the price sources answered under the line they answered for", async () => {
     // One sentence under the table could not be true of a line that asked and
     // found nothing and of an empty line beside it, which has not asked yet.
     const user = userEvent.setup();
     editorStub.enabled = true;
     await act(async () => {
-      render(<DocumentFormModal initialType="IN" onClose={vi.fn()} />);
+      render(
+        <DocumentFormModal
+          initialType="IN"
+          initialLines={[{ item_id: "item-1", name: "Milk", quantity: "3" }]}
+          onClose={vi.fn()}
+        />,
+      );
     });
     const [first] = editorStub.lineKeys;
     await user.click(

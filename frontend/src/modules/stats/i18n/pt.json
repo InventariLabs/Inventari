@@ -18,9 +18,12 @@
     "spent": "Gasto",
     "wasted": "Desperdiçado",
     "waste": "Desperdício (% do valor)",
-    "savings": "Economia",
+    "savings_one": "Sugestão",
+    "savings_many": "Sugestões",
+    "savings_other": "Sugestões",
     "topCategories": "Categorias mais caras",
     "savingsOpportunities": "Sugestões de economia",
+    "savingsHint": "Considere embalagens menores ou planeje melhor esta compra.",
     "monthlyTrend": "Tendência mensal",
     "excludedOtherCurrency_one": "Um produto tem preço em outra moeda e não é contabilizado aqui.",
     "excludedOtherCurrency_other": "{{count}} produtos têm preço em outra moeda e não são contabilizados aqui.",
@@ -30,7 +33,28 @@
     "categoryUnpriced_one": "Uma posição não tem preço no registro e não entra na soma.",
     "categoryUnpriced_other": "{{count}} posições não têm preço nos registros e não entram na soma."
   },
+  "waste": {
+    "period": "Período",
+    "days_one": "{{count}} dia",
+    "days_many": "{{count}} dias",
+    "days_other": "{{count}} dias",
+    "products": "Produtos jogados fora",
+    "weight": "Peso",
+    "volume": "Volume",
+    "value": "Valor",
+    "unmeasured_one": "{{count}} produto não tem peso nem volume conhecido, por isso o peso e o volume não o incluem.",
+    "unmeasured_many": "{{count}} produtos não têm peso nem volume conhecido, por isso o peso e o volume não os incluem.",
+    "unmeasured_other": "{{count}} produtos não têm peso nem volume conhecido, por isso o peso e o volume não os incluem.",
+    "unpriced_one": "{{count}} produto não tem preço, ou só em parte; o valor conta o que tem preço.",
+    "unpriced_many": "{{count}} produtos não têm preço, ou só em parte; o valor conta o que tem preço.",
+    "unpriced_other": "{{count}} produtos não têm preço, ou só em parte; o valor conta o que tem preço.",
+    "partlyPriced": "preço parcial",
+    "empty": "Nada foi jogado fora",
+    "emptyDescription": "Neste período nada foi registrado como jogado fora, vencido ou danificado.",
+    "truncated": "Mostrando {{shown}} de {{total}} produtos."
+  },
   "tabs": {
+    "waste": "Desperdício",
     "overview": "Visão geral",
     "analytics": "Análises",
     "reconciliation": "Conciliação"
@@ -82,7 +106,7 @@
       "wasteReduction": "Potencial de redução do desperdício",
       "noData": "Histórico de compras insuficiente",
       "monthlyAvg": "Média mensal",
-      "wasteReductionHint": "Economia potencial ao reduzir o desperdício",
+      "wasteReductionHint": "Poupança anual se reduzir para metade o desperdício todos os meses, com base nos últimos 30 dias",
       "confidence": "Confiança da previsão",
       "quarter": "Trimestre",
       "trends": {
@@ -105,12 +129,15 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Não foi possível carregar o que foi jogado fora",
     "failedToLoadRotationAnalysis": "Não foi possível carregar a análise de giro",
     "failedToLoadAlerts": "Não foi possível carregar os alertas",
     "failedToLoadStorageDistribution": "Não foi possível carregar a distribuição por local",
     "failedToLoadCategoryDistribution": "Não foi possível carregar a distribuição por categoria",
     "failedToLoadExpiryForecast": "Não foi possível carregar a previsão de vencimentos",
     "failedToLoadCostAnalysis": "Não foi possível carregar a análise de custos",
+    "failedToLoadExpenseForecast": "Não foi possível carregar a previsão de gastos",
+    "failedToLoadPurchasePatterns": "Não foi possível carregar os padrões de compra",
     "failedToLoadReconciliation": "Não foi possível carregar a conciliação de estoque"
   },
   "health": {
@@ -122,6 +149,7 @@
     "totalValue": "Valor estimado",
     "totalValueHint": "Valor total aproximado de todos os itens.",
     "totalValueHintLedger": "Quanto custou o estoque disponível, segundo o livro de custos — a organização inteira, não apenas os locais contados acima.",
+    "workInProgress": "Inclui a produção em curso: {{amount}}.",
     "actionsHint": "Use como sua verificação rápida do dia a dia. Abra os detalhes só quando precisar.",
     "hideDetails": "Ocultar estatísticas detalhadas",
     "showDetails": "Mostrar estatísticas detalhadas",
@@ -140,17 +168,17 @@
     "enableAnalytics": "Ativar análises",
     "enableAnalyticsDescription": "Mostra a aba de análises (giro, previsão de gastos, padrões de compra). Desative em inventários domésticos pequenos, em que não há histórico suficiente para que sejam relevantes.",
     "showInventoryValue": "Mostrar valor do inventário",
-    "showInventoryValueDescription": "Mostra os valores do estoque em todo o aplicativo: na visão geral das estatísticas, nas telas dos produtos e nas exportações e impressões. É uma métrica de negócio — desative em inventários domésticos que não guardam preços de compra para somar."
+    "showInventoryValueDescription": "Mostra os valores agregados do estoque em todo o aplicativo: na visão geral das estatísticas, nas telas dos produtos e nas exportações e impressões. É uma métrica de negócio — desative em inventários domésticos que não guardam preços de compra para somar. O preço de compra de um produto não depende deste ajuste: ele segue os campos que o local do produto controla, então um local que controla Preço continua pedindo esse preço."
   },
   "navigation": {
     "settings": "Estatísticas"
   },
   "reconciliation": {
     "title": "Conciliação de estoque",
-    "subtitle_one": "Medido ao abrir esta tela, sobre {{count}} registro. Aqui conta cada registro, inclusive os de módulos como equipamentos; a Visão geral conta só registros de produto.",
-    "subtitle_other": "Medido ao abrir esta tela, sobre {{count}} registros. Aqui conta cada registro, inclusive os de módulos como equipamentos; a Visão geral conta só registros de produto.",
+    "subtitle_one": "Verificado agora há pouco, em {{count}} registro. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
+    "subtitle_other": "Verificado agora há pouco, em {{count}} registros. Equipamentos e outras coisas dos módulos também contam; a Visão geral conta só produtos.",
     "tableCaption": "As duas comparações em pares e o que cada uma encontrou",
-    "expectedGap": "Uma diferença permanente aqui é intencional; o número a observar é aquele que cresce.",
+    "expectedGap": "Uma diferença que não muda é normal; o que preocupa é a que cresce.",
     "columns": {
       "pair": "Comparado",
       "count": "Divergências",
@@ -159,17 +187,17 @@
     "pairs": {
       "quantMove": {
         "name": "A prateleira x o livro de movimentações",
-        "meaning": "O que as movimentações somam em comparação com o que a prateleira contém."
+        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque."
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
-        "meaning": "Quanto da prateleira as camadas de custo não cobrem."
+        "meaning": "Quanto do que há em estoque não tem histórico de custo registrado."
       }
     },
     "previousLine": "Medição anterior ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "aumentou",
     "shrunk": "diminuiu",
     "standing": "estável",
-    "noPrevious": "Ainda não há medição anterior — a tarefa agendada fará a primeira."
+    "noPrevious": "Ainda não há com o que comparar. Os números são verificados de novo automaticamente, e então se verá se uma diferença cresce."
   }
 }

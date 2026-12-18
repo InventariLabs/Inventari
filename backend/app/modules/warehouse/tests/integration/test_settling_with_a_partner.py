@@ -269,6 +269,53 @@ def test_the_partners_page_reads_what_sold_over_a_period(
 
 
 @pytest.mark.usefixtures('frozen_clock')
+def test_a_settlement_books_the_full_rate_it_was_given(
+    client: TestClient,
+    h: ModuleTestHelper,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    cafe: _Cafe,
+) -> None:
+    """6000 ml at 0.01998 a millilitre is 119.88, not the 120.00 a grosz rate gives."""
+    oil = h.create_template(doc_org, name='Rapeseed oil', uom_id=h.get_uom('ml').id)
+    post_on_shelf(client, doc_auth_headers, oil, cafe.place.id, 6000)
+
+    settled = _settle(
+        client,
+        doc_auth_headers,
+        cafe,
+        {
+            'product_template_id': str(oil.id),
+            'sold_quantity': '6000',
+            'unit_price': '0.01998',
+        },
+    )
+    assert settled.status_code == status.HTTP_201_CREATED, settled.text
+    line = next(
+        row
+        for row in settled.json()['lines']
+        if row['product_template_id'] == str(oil.id)
+    )
+    assert Decimal(line['line_value']) == Decimal('119.88')
+
+    today = datetime.now(UTC).date()
+    sold = client.get(
+        f'{_SETTLE}/sold',
+        headers=doc_auth_headers,
+        params={
+            'partner_id': str(cafe.partner.id),
+            'date_from': str(today - timedelta(days=7)),
+            'date_to': str(today),
+        },
+    )
+    assert sold.status_code == status.HTTP_200_OK, sold.text
+    reported = next(
+        row for row in sold.json()['lines'] if row['product_name'] == 'Rapeseed oil'
+    )
+    assert Decimal(reported['value']) == Decimal('119.88')
+
+
+@pytest.mark.usefixtures('frozen_clock')
 def test_a_sale_counts_in_the_period_of_the_date_its_dispatch_is_filed_under(
     client: TestClient,
     db_session: Session,
@@ -604,3 +651,57 @@ def test_a_sheet_imported_into_a_zone_dispatch_names_an_own_record(
     assert [line['item_id'] for line in imported.json()['lines']] == [
         str(warehouse.record.id)
     ]
+
+
+@pytest.mark.usefixtures('frozen_clock')
+def test_sales_of_one_product_add_up_in_its_stock_unit(
+    client: TestClient,
+    h: ModuleTestHelper,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    cafe: _Cafe,
+) -> None:
+    """5000 g and 2 kg of a product kept in kilograms are seven kilograms sold."""
+    seeds = h.create_template(doc_org, name='Sesame', uom_id=h.get_uom('kg').id)
+    record = post_on_shelf(client, doc_auth_headers, seeds, cafe.place.id, 10)
+
+    for quantity, unit in (
+        ('5000', h.get_uom('g').id),
+        ('2', h.get_uom('kg').id),
+    ):
+        posted = client.post(
+            '/api/v1/warehouse/documents/post',
+            headers=doc_auth_headers,
+            json={
+                'type': 'OUT',
+                'partner_id': str(cafe.partner.id),
+                'source_location_id': str(cafe.place.id),
+                'lines': [
+                    {
+                        'item_id': record['id'],
+                        'product_template_id': str(seeds.id),
+                        'expected_quantity': quantity,
+                        'uom_id': str(unit),
+                    }
+                ],
+            },
+        )
+        assert posted.status_code == status.HTTP_201_CREATED, posted.text
+        assert posted.json()['status'] == 'COMPLETED'
+
+    today = datetime.now(UTC).date()
+    sold = client.get(
+        f'{_SETTLE}/sold',
+        headers=doc_auth_headers,
+        params={
+            'partner_id': str(cafe.partner.id),
+            'date_from': str(today),
+            'date_to': str(today),
+        },
+    )
+    assert sold.status_code == status.HTTP_200_OK, sold.text
+    assert [
+        (line['product_name'], Decimal(line['quantity']), line['uom_symbol'])
+        for line in sold.json()['lines']
+        if line['product_name'] == 'Sesame'
+    ] == [('Sesame', Decimal('7'), 'kg')]

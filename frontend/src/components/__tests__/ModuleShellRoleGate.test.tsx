@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Package, Settings } from "lucide-react";
@@ -10,8 +10,13 @@ import ModuleShell from "@/components/ModuleShell";
  * refused, and the refusal arrived looking like the server had broken.
  */
 
-const mockAuthState: { user: { role: string; is_superuser: boolean } | null } =
-  { user: { role: "admin", is_superuser: false } };
+const mockAuthState: {
+  user: {
+    role: string;
+    is_superuser: boolean;
+    permissions?: string[];
+  } | null;
+} = { user: { role: "admin", is_superuser: false } };
 
 vi.mock("@/store/authStore", () => ({
   useAuthStore: (selector?: (s: typeof mockAuthState) => unknown) =>
@@ -92,6 +97,30 @@ describe("role-gated module nav entries", () => {
     const band = renderShell();
 
     expect(band.getByText("Module settings")).toBeInTheDocument();
+  });
+
+  it("lists a permission-gated entry only to who holds the permission", () => {
+    getModuleNav.mockReturnValue({
+      ...nav,
+      items: [
+        ...nav.items,
+        {
+          path: "/equipment/costs",
+          labelKey: "Costs",
+          icon: Package,
+          permission: "equipment:costs",
+        },
+      ],
+    });
+    mockAuthState.user = { role: "user", is_superuser: false };
+    expect(renderShell().queryByText("Costs")).not.toBeInTheDocument();
+    cleanup();
+    mockAuthState.user = {
+      role: "user",
+      is_superuser: false,
+      permissions: ["equipment:costs"],
+    };
+    expect(renderShell().getByText("Costs")).toBeInTheDocument();
   });
 
   it("leaves ungated entries alone", () => {

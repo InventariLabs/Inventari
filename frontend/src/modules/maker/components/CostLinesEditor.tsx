@@ -12,6 +12,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { formatMoney } from "@/utils/formatters";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+import { useCanManage } from "@/hooks/useCanWrite";
 import {
   useAddCostLine,
   useUpdateCostLine,
@@ -61,6 +62,27 @@ const EMPTY_DRAFT: DraftLine = {
   amount: "",
 };
 
+/**
+ * The door to a new line. It asks maker:manage itself, like the reference
+ * price next door, since both write through endpoints guarded by that right.
+ */
+function CostLineAddButton({ onAdd }: { onAdd: () => void }) {
+  const { t } = useTranslation("maker");
+  const canManage = useCanManage("maker");
+  if (!canManage) return null;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      onClick={onAdd}
+      leftIcon={<Plus size={14} />}
+      data-testid="maker-cost-line-add"
+    >
+      {t("detail.cost.addLine")}
+    </Button>
+  );
+}
+
 export function CostLinesEditor({
   recipeId,
   lines,
@@ -69,6 +91,10 @@ export function CostLinesEditor({
 }: CostLinesEditorProps) {
   const { t, i18n } = useTranslation("maker");
   const currency = useOrganizationCurrency();
+  // The cost lines are the formula's own price, and the endpoints guard them
+  // with maker:manage, as they guard the reference price above. They stay
+  // readable for everybody; only their controls ask this.
+  const canManage = useCanManage("maker");
   const { mutateAsync: addLine } = useAddCostLine();
   const { mutateAsync: updateLine } = useUpdateCostLine();
   const { mutate: deleteLine } = useDeleteCostLine();
@@ -115,7 +141,7 @@ export function CostLinesEditor({
         extractApiError(
           err,
           t("detail.cost.lineSaveFailed", {
-            defaultValue: "Failed to save cost line",
+            defaultValue: "Failed to save the extra cost",
           }),
         ),
       );
@@ -136,7 +162,7 @@ export function CostLinesEditor({
             extractApiError(
               err,
               t("detail.cost.lineDeleteFailed", {
-                defaultValue: "Failed to delete cost line",
+                defaultValue: "Failed to delete the extra cost",
               }),
             ),
           );
@@ -159,15 +185,7 @@ export function CostLinesEditor({
             </p>
           )}
           {draft === null && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDraft({ ...EMPTY_DRAFT })}
-              leftIcon={<Plus size={14} />}
-              data-testid="maker-cost-line-add"
-            >
-              {t("detail.cost.addLine")}
-            </Button>
+            <CostLineAddButton onAdd={() => setDraft({ ...EMPTY_DRAFT })} />
           )}
         </div>
       </div>
@@ -256,38 +274,45 @@ export function CostLinesEditor({
                   <span className="text-sm font-medium text-on">
                     {formatMoney(line.amount, currency, i18n.language)}
                   </span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      setDraft({
-                        id: line.id,
-                        kind: line.kind as RecipeCostLineKind,
-                        label: line.label,
-                        amount: line.amount,
-                      })
-                    }
-                    aria-label={t("detail.edit")}
-                  >
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghostDanger"
-                    onClick={() => setPendingDelete(line)}
-                    aria-label={t("common:actions.delete")}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
+                  {canManage && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() =>
+                          setDraft({
+                            id: line.id,
+                            kind: line.kind as RecipeCostLineKind,
+                            label: line.label,
+                            amount: line.amount,
+                          })
+                        }
+                        aria-label={t("detail.edit")}
+                      >
+                        <Pencil size={14} />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghostDanger"
+                        onClick={() => setPendingDelete(line)}
+                        aria-label={t("common:actions.delete")}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             );
           })}
 
           {draft && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200">
+            <div
+              className="flex flex-wrap items-start gap-2 px-3 py-2 rounded-lg bg-surface-raised/40 border border-accent-200 sm:items-center"
+              data-testid="maker-cost-line-draft"
+            >
               <NativeSelect
-                wrapperClassName="w-32"
+                wrapperClassName="w-32 min-w-0"
                 value={draft.kind}
                 onChange={(e) =>
                   setDraft({
@@ -295,7 +320,6 @@ export function CostLinesEditor({
                     kind: e.target.value as RecipeCostLineKind,
                   })
                 }
-                className="h-8 text-sm"
                 aria-label={t("detail.cost.lineKind")}
                 data-testid="maker-cost-line-kind"
               >
@@ -305,17 +329,19 @@ export function CostLinesEditor({
                   </option>
                 ))}
               </NativeSelect>
+              {/* The description takes a line of its own on a phone: sharing
+                  one with the kind, the amount and two buttons left it 26 px
+                  wide, so a cost line could not be typed. */}
               <Input
-                wrapperClassName="flex-1 min-w-0"
+                wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
                 value={draft.label}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                className="h-8 text-sm"
                 placeholder={t("detail.cost.lineLabelPlaceholder")}
                 aria-label={t("detail.cost.lineLabel")}
                 data-testid="maker-cost-line-label"
               />
               <Input
-                wrapperClassName="w-28"
+                wrapperClassName="w-28 min-w-0"
                 type="number"
                 step="0.01"
                 min="0"
@@ -328,7 +354,6 @@ export function CostLinesEditor({
                   });
                 }}
                 error={draft.amountError}
-                className="h-8 text-sm"
                 aria-label={t("detail.cost.lineAmount")}
                 // The only money field in the app that did not say which
                 // currency it was in — while the line it saves is rendered
@@ -340,23 +365,25 @@ export function CostLinesEditor({
                 }
                 data-testid="maker-cost-line-amount"
               />
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={saveDraft}
-                disabled={!draftValid}
-                aria-label={t("common:actions.save")}
-              >
-                <Check size={16} className="text-accent-600" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setDraft(null)}
-                aria-label={t("common:actions.cancel")}
-              >
-                <X size={16} />
-              </Button>
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={saveDraft}
+                  disabled={!draftValid}
+                  aria-label={t("common:actions.save")}
+                >
+                  <Check size={16} className="text-accent-600" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => setDraft(null)}
+                  aria-label={t("common:actions.cancel")}
+                >
+                  <X size={16} />
+                </Button>
+              </div>
             </div>
           )}
         </div>

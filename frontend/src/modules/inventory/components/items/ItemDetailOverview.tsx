@@ -24,20 +24,23 @@ import {
 } from "@/lib/i18nHelpers";
 import { computeFieldDefinitions } from "@/modules/inventory/hooks/computeFieldDefinitions";
 import { getLabel } from "@/modules/inventory/components/FieldRenderers/helpers";
-import { useMoney } from "@/hooks/useMoney";
+import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
+import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useProductTemplateStock } from "@/modules/inventory/hooks/useProductTemplateStock";
 import {
   quantityText,
   usePartialPackage,
 } from "@/modules/shared/hooks/usePartialPackage";
-import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
 import { getStorageLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import { formatDate, toAmount } from "@/utils/formatters";
+import { removalStrategyLabel } from "@/modules/inventory/lib/removalStrategy";
+import type { TranslateFn } from "@/types/i18n";
 import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { isContinuousUomCategory } from "@/modules/shared/hooks/useUoms";
 
 interface ItemDetailOverviewProps {
   item: Item;
@@ -45,12 +48,11 @@ interface ItemDetailOverviewProps {
   categories: CategoryDTO[] | undefined;
 }
 
-/** The product's issue order. FIFO answers when nothing was set — the same
- *  reading the stock engine gives an empty one; a record without a product
- *  has no row. */
-function removalStrategyText(item: Item): string | null {
+/** The product's issue order, in words; a record without a product has no
+ *  row. */
+function removalStrategyText(t: TranslateFn, item: Item): string | null {
   if (!item.template) return null;
-  return item.template.removal_strategy ?? "FIFO";
+  return removalStrategyLabel(t, item.template.removal_strategy);
 }
 
 /** One labelled value. Rows with nothing in them are not rendered at all. */
@@ -172,19 +174,21 @@ function LabelCodeField({ item }: { item: Item }) {
  * A field the record does not carry is absent rather than empty: a column of
  * blank rows buries the handful that have values.
  */
-/** The record's place; a used-up one has no shelf to name. */
+/** The record's place; a virtual one is named by what happened to the stock. */
 function RecordLocation({
   storage,
   shelfLocation,
-  usedUp,
+  virtualUsage,
 }: {
   storage: StorageLocationSummary | undefined;
   shelfLocation: string | null | undefined;
-  usedUp: boolean;
+  virtualUsage: string | null;
 }) {
   const { t } = useTranslation(["items", "locations"]);
   const atPartner = useAtPartnerName();
-  if (usedUp) return <>{t("items:usedUpPlace")}</>;
+  // A record emptied by a disposal reads "Inventory loss", not "Consumed":
+  // the place's own role is the only witness of what emptied it.
+  if (virtualUsage) return <>{virtualUsageLabel(t, virtualUsage)}</>;
   if (!storage) return null;
   const path = getStorageLocationPath(storage, shelfLocation);
   return (
@@ -206,8 +210,9 @@ function RecordLocation({
  *
  * The shelves say where the product is, in every place that holds it and out
  * of which batch; that link is only offered where an organization keeps the
- * record at all (ADR-004). A product held in several records has one row for
- * both answers: its total, which is the link to those shelves.
+ * record at all (ADR-004). Only a product held in more than this record has
+ * such an answer: a record that is the whole product names its one place in
+ * the row below, and a total equal to its own quantity says nothing.
  */
 function ProductStockRow({
   item,
@@ -216,18 +221,15 @@ function ProductStockRow({
   item: Item;
   productTotal: { total_quantity: string; uom_symbol?: string | null } | null;
 }) {
-  const { t } = useTranslation(["items", "inventory"]);
+  const { t } = useTranslation("items");
   const enabledModules = useEnabledModulesOptional();
-  const totalText = productTotal
-    ? formatQuantityLocalized(
-        t,
-        productTotal.total_quantity,
-        productTotal.uom_symbol,
-      )
-    : null;
-  const label = productTotal
-    ? t("items:detail.productTotal")
-    : t("inventory:stock.whereItLies");
+  if (!productTotal) return null;
+  const totalText = formatQuantityLocalized(
+    t,
+    productTotal.total_quantity,
+    productTotal.uom_symbol,
+  );
+  const label = t("items:detail.productTotal");
   if (!item.template_id || !recordsMovements(enabledModules)) {
     return <Field label={label}>{totalText}</Field>;
   }
@@ -237,8 +239,44 @@ function ProductStockRow({
         to={`/inventory/stock?template=${item.template_id}`}
         className="inline-flex min-h-6 items-center text-on-primary hover:underline"
       >
-        {totalText ?? t("inventory:stock.seeForProduct")}
+        {totalText}
       </Link>
+    </Field>
+  );
+}
+
+/**
+ * The weight of a line counted in pieces; one counted in kg or l says it in
+ * its quantity. A total in litres is a volume and is called one.
+ */
+function WeightField({ item, counted }: { item: Item; counted: boolean }) {
+  const { t } = useTranslation("items");
+  const unit = item.weight_unit ?? "kg";
+  return (
+    <Field label={unit === "l" ? t("items:itemVolume") : t("items:itemWeight")}>
+      {/* The weight is converted, not stored, and arrives with the scale of
+          the conversion — "1.600" for an item weighing 1.6 kg. The number of
+          digits is not a claim about the scale it was weighed on. */}
+      {item.weight != null && counted
+        ? formatQuantityLocalized(t, item.weight, unit)
+        : null}
+    </Field>
+  );
+}
+
+/** The record's purchase price, read per the unit people quote it in. */
+function PurchasePriceField({ item }: { item: Item }) {
+  const { t } = useTranslation("items");
+  const orgCurrency = useOrganizationCurrency();
+  if (item.purchase_price == null) return null;
+  return (
+    <Field label={t("fields.purchase_price")}>
+      <UnitPriceText
+        amount={item.purchase_price}
+        currency={item.currency ?? orgCurrency}
+        uomId={item.uom_id}
+        uomSymbol={item.uom?.symbol}
+      />
     </Field>
   );
 }
@@ -248,16 +286,8 @@ export default function ItemDetailOverview({
   storages,
   categories,
 }: ItemDetailOverviewProps) {
-  const { t } = useTranslation([
-    "items",
-    "categories",
-    "common",
-    "locations",
-    "inventory",
-  ]);
-  const money = useMoney();
+  const { t } = useTranslation(["items", "categories", "common", "locations"]);
   const partial = usePartialPackage()(item);
-  const showInventoryValue = useShowInventoryValue();
   const { data: productStock } = useProductTemplateStock(item.template_id);
   // Said only when the product has more than this record: a search result
   // reads "2 pcs. in 2 records", and the record it opens owes that total.
@@ -269,6 +299,9 @@ export default function ItemDetailOverview({
 
   const storage = storages?.find((s) => s.id === item.location_id);
   const category = categories?.find((c) => c.id === item.category_id);
+  // A line counted in a weight or volume unit carries its weight in the
+  // quantity itself: a separate weight row would only repeat the quantity.
+  const quantityIsMeasure = isContinuousUomCategory(item.uom?.category_name);
   const categorySource = category ?? item.category;
   const categoryName = categorySource
     ? categoryLabel(t, categorySource.code, categorySource.name)
@@ -277,10 +310,10 @@ export default function ItemDetailOverview({
   // The system moved the record here itself when the last unit left — this
   // row is the only witness on the record's own screen, and the way back
   // (Move to a shelf, then Add) has to be discoverable from it.
+  const virtualUsage =
+    storage && isVirtualUsage(storage.usage) ? (storage.usage ?? null) : null;
   const inVirtualStorage =
-    storage !== undefined &&
-    isVirtualUsage(storage.usage) &&
-    (toAmount(item.quantity) ?? 0) <= 0;
+    virtualUsage !== null && (toAmount(item.quantity) ?? 0) <= 0;
 
   return (
     <Card className="p-6">
@@ -295,7 +328,7 @@ export default function ItemDetailOverview({
           <RecordLocation
             storage={storage}
             shelfLocation={item.shelf_location}
-            usedUp={inVirtualStorage}
+            virtualUsage={virtualUsage}
           />
         </Field>
         <Field label={t("items:itemShelfLocation")}>
@@ -307,31 +340,19 @@ export default function ItemDetailOverview({
         <Field label={t("items:fields.barcode")}>{productCode(item)}</Field>
         <Field label="SKU">{itemSku(item)}</Field>
         <LabelCodeField item={item} />
-        {/* The purchase price is a stock-value figure; a profile that does
-            not show stock value does not show it here either, the way the
-            add form already leaves it out on that profile. */}
-        <Field label={t("items:fields.purchase_price")}>
-          {showInventoryValue && item.purchase_price != null
-            ? money(item.purchase_price)
-            : null}
-        </Field>
+        {/* The price of this one product, shown when it is set. The
+            "Show inventory value" switch decides aggregated value — totals,
+            valuation, stock-as-of — not this row. */}
+        <PurchasePriceField item={item} />
         <Field label={t("items:detail.minQuantity")}>
           {item.min_quantity != null
             ? formatQuantityLocalized(t, item.min_quantity, item.uom?.symbol)
             : null}
         </Field>
         <Field label={t("items:detail.removalStrategy")}>
-          {removalStrategyText(item)}
+          {removalStrategyText(t, item)}
         </Field>
-        <Field label={t("items:itemWeight")}>
-          {/* The weight is converted, not stored, and arrives with the
-              scale of the conversion — "1.600" for an item weighing 1.6 kg.
-              The number of digits is not a claim about the scale it was
-              weighed on. */}
-          {item.weight != null
-            ? formatQuantityLocalized(t, item.weight, item.weight_unit ?? "kg")
-            : null}
-        </Field>
+        <WeightField item={item} counted={!quantityIsMeasure} />
         <Field label={t("items:itemExpiryDate")}>
           {effectiveExpiry(item) ? formatDate(effectiveExpiry(item)) : null}
         </Field>
@@ -346,9 +367,11 @@ export default function ItemDetailOverview({
         </Field>
         <FieldAnswers item={item} storage={storage} category={category} />
         <Field label={t("items:detail.description")}>{item.description}</Field>
-        {inVirtualStorage && (
+        {inVirtualStorage && virtualUsage && (
           <div className="sm:col-span-2 rounded-xl bg-surface-inset px-4 py-3 text-sm text-on-secondary">
-            {t("items:detail.virtualStorageHint")}
+            {t("items:detail.virtualStorageHint", {
+              location: virtualUsageLabel(t, virtualUsage),
+            })}
           </div>
         )}
       </dl>

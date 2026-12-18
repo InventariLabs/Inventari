@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { http, HttpResponse, type JsonBodyType } from "msw";
+import type { LabelAssignRequest } from "@/types";
 import { server } from "@/test/mocks/server";
 import { labelsApi } from "./labels";
 
@@ -127,17 +128,27 @@ describe("scanning a label", () => {
     expect(seen[0].path).toBe("/api/v1/labels/scan/a%2Fb");
   });
 
+  const assignment: LabelAssignRequest = {
+    name: "Milk",
+    location_id: "l1",
+  };
+
   it("assigns a scanned label by posting the assignment to its route", async () => {
     const seen = stub("post", "/labels/scan/:code/assign", { id: "i1" });
-    const data = { name: "Milk", location_id: "l1" } as unknown as Parameters<
-      typeof labelsApi.assign
-    >[1];
 
-    expect(await labelsApi.assign("AB12", data)).toEqual({ id: "i1" });
+    expect(await labelsApi.assign("AB12", assignment)).toEqual({ id: "i1" });
     expect(seen[0]).toMatchObject({
       path: "/api/v1/labels/scan/AB12/assign",
-      body: data,
+      body: assignment,
     });
+  });
+
+  it("encodes the scanned code when saving it, so a code with reserved characters reaches its route", async () => {
+    const seen = stub("post", "/labels/scan/*", { id: "i1" });
+
+    await labelsApi.assign("BRG/2026#7", assignment);
+
+    expect(seen[0].path).toBe("/api/v1/labels/scan/BRG%2F2026%237/assign");
   });
 });
 

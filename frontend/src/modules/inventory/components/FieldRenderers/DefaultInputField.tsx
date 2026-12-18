@@ -4,6 +4,7 @@ import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/Input";
+import { UnitPriceInput } from "@/modules/shared/components/UnitPrice";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { FieldDefinition, UomCategory, Uom } from "@/types";
 import { getPlaceholder, getLabel } from "./helpers";
@@ -16,6 +17,8 @@ interface DefaultInputFieldProps {
   quantity?: unknown;
   uomId?: string;
   uomCategories?: UomCategory[];
+  /** The money a price field's figure is in; absent where it is not known. */
+  currency?: string | null;
   error?: string;
   /** Id of a hint the caller renders beside the field that describes it. */
   describedBy?: string;
@@ -26,7 +29,45 @@ interface DefaultInputFieldProps {
  * Default field renderer for text and number inputs
  * Includes special handling for shelf_location (icon), weight (suffix), and hints
  */
-export function DefaultInputField({
+export function DefaultInputField(props: DefaultInputFieldProps) {
+  if (props.field.key === "purchase_price" && props.field.type === "number") {
+    return <PurchasePriceField {...props} />;
+  }
+  return <PlainDefaultInputField {...props} />;
+}
+
+/** The saved price per the record's unit, asked in the unit people quote. */
+function PurchasePriceField({
+  id,
+  field,
+  value,
+  uomId,
+  uomCategories,
+  currency,
+  describedBy,
+  onChange,
+}: DefaultInputFieldProps) {
+  const { t } = useTranslation(["items"]);
+  const tDyn = makeTDynamic(t);
+  const unit = uomCategories
+    ?.flatMap((category) => category.uoms ?? [])
+    .find((uom) => uom.id === uomId)?.symbol;
+
+  return (
+    <UnitPriceInput
+      id={id}
+      value={String(value ?? "")}
+      uomId={uomId}
+      currency={currency}
+      aria-label={getLabel(field, tDyn)}
+      aria-describedby={describedBy}
+      placeholder={getPlaceholder(field, unit, tDyn)}
+      onChange={(next) => onChange(next === "" ? null : next)}
+    />
+  );
+}
+
+function PlainDefaultInputField({
   id,
   field,
   value,

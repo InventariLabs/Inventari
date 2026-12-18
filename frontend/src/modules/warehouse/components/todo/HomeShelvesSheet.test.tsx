@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { HomeShelvesSheet } from "./HomeShelvesSheet";
+import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 
 vi.mock("sonner", () => ({
@@ -29,6 +31,8 @@ const rice = offer({
   location_id: "l-2",
   location_name: "Dry Store",
   kind: "change",
+  usual_location_id: "l-9",
+  usual_location_name: "Back Room",
 });
 
 describe("HomeShelvesSheet", () => {
@@ -39,8 +43,58 @@ describe("HomeShelvesSheet", () => {
       screen.getByText(/Flour has no home location yet.*Cold Room/),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Rice usually goes elsewhere.*Dry Store/),
+      screen.getByText(/Rice's home location is Back Room.*Dry Store/),
     ).toBeInTheDocument();
+  });
+
+  it("draws the answers at the same height as the close button beside them", () => {
+    render(<HomeShelvesSheet offers={[flour]} onDone={vi.fn()} />);
+
+    // `sm` is 32 px above `md:` while the sheet's Close button keeps the
+    // 40 px default; a row of two sizes read as a mistake on a wide screen.
+    for (const name of ["Yes, make it the home: Flour", "No: Flour"]) {
+      expect(screen.getByRole("button", { name })).not.toHaveClass("md:h-8");
+    }
+    expect(screen.getByRole("button", { name: "No: Flour" })).toHaveClass(
+      "md:h-10",
+    );
+  });
+
+  it("names each product's shelf by its path, read once for the sheet", async () => {
+    const requests = serveLocations(SAME_NAMED_SHELVES);
+    const onShelf = { location_name: "Shelf A" };
+    render(
+      <HomeShelvesSheet
+        offers={[
+          { ...flour, ...onShelf, location_id: "shelf-1" },
+          { ...rice, ...onShelf, location_id: "shelf-2" },
+        ]}
+        onDone={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText(
+        /Flour has no home location yet.*Main Store › Room 1 › Shelf A/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Rice's home location is Back Room.*Main Store › Room 2 › Shelf A/,
+      ),
+    ).toBeInTheDocument();
+
+    // An answered row leaves; the places already named are not read again.
+    await userEvent.click(screen.getByRole("button", { name: "No: Flour" }));
+    expect(
+      screen.getByText(/Main Store › Room 2 › Shelf A/),
+    ).toBeInTheDocument();
+    // An earlier test's read may still be arriving; only these shelves count.
+    expect(
+      requests.filter((query) =>
+        query.getAll("ids").some((id) => id.startsWith("shelf-")),
+      ),
+    ).toHaveLength(1);
   });
 
   it("makes the answered product's shelf its home and keeps asking about the rest", async () => {
@@ -66,9 +120,9 @@ describe("HomeShelvesSheet", () => {
       location_id: "l-1",
     });
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining("Cold Room is now the home of Flour"),
+      expect.stringContaining("Cold Room is now the home location of Flour"),
     );
-    expect(screen.getByText(/Rice usually goes elsewhere/)).toBeInTheDocument();
+    expect(screen.getByText(/Rice's home location is/)).toBeInTheDocument();
     expect(onDone).not.toHaveBeenCalled();
   });
 

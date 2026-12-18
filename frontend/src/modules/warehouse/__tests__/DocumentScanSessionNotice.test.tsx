@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryWrapper } from "@/test/queryWrapper";
@@ -43,6 +43,8 @@ function session(kind: DocumentScanSession["kind"]): DocumentScanSession {
     assigned_to: "user-1",
     doneLines: 2,
     totalLines: 3,
+    skippedLines: 0,
+    nothingCounted: false,
   };
 }
 
@@ -138,6 +140,16 @@ describe("DocumentScanSessionNotice", () => {
         />
       </QueryWrapper>,
     );
+
+    expect(
+      screen.queryByTestId("open-scan-session-notice"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("says nothing over a document somebody already completed", () => {
+    // The last session's answer stays cached while the completed document
+    // needs no continuation; the notice must not bring its doors back.
+    renderNotice("receiving", {}, { status: "COMPLETED" });
 
     expect(
       screen.queryByTestId("open-scan-session-notice"),
@@ -266,6 +278,67 @@ describe("DocumentScanSessionNotice", () => {
         screen.queryByRole("button", { name: "Complete and post stock" }),
       ).not.toBeInTheDocument();
     });
+
+    it.each([
+      ["receiving", "IN", "active", 0],
+      ["receiving", "IN", "paused", 1],
+      ["picking", "INT", "active", 0],
+      ["picking", "OUT", "paused", 0],
+    ] as const)(
+      "promises no completion it does not offer (%s %s, %s, %i skipped)",
+      (kind, type, status, skippedLines) => {
+        renderNotice(kind, { status, skippedLines }, { type });
+
+        const notice = screen.getByTestId("open-scan-session-notice");
+        expect(notice).toHaveTextContent(/is in progress/);
+        expect(notice).not.toHaveTextContent(/complete the document/);
+      },
+    );
+
+    it("asks before completing a receipt that received nothing", async () => {
+      const { onComplete } = renderNotice("receiving", {
+        status: "paused",
+        nothingCounted: true,
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Complete and post stock" }),
+      );
+
+      const question = screen.getByRole("alertdialog");
+      expect(question).toHaveTextContent(/Nothing was received/);
+      expect(question).toHaveTextContent(/Nothing will be booked/);
+      expect(question).toHaveTextContent(/backorder/);
+      expect(onComplete).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(onComplete).not.toHaveBeenCalled();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Complete and post stock" }),
+      );
+      await userEvent.click(
+        within(screen.getByRole("alertdialog")).getByRole("button", {
+          name: "Complete and post stock",
+        }),
+      );
+
+      expect(onComplete).toHaveBeenCalledTimes(1);
+      await waitFor(() =>
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("offers no completion while a skipped line waits for its answer", () => {
+      renderNotice("receiving", { status: "paused", skippedLines: 1 });
+
+      expect(
+        screen.queryByRole("button", { name: "Complete and post stock" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Continue (2/3)" }),
+      ).toBeInTheDocument();
+    });
   });
 
   describe("a finished scan over a document nobody completed", () => {
@@ -301,6 +374,46 @@ describe("DocumentScanSessionNotice", () => {
       expect(
         screen.queryByRole("button", { name: "Complete and post stock" }),
       ).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ["receiving", "IN", "onResumeReceiving"],
+      ["picking", "INT", "onResumePicking"],
+    ] as const)(
+      "leads a finished %s scan with a skipped line back to the summary",
+      async (kind, type, door) => {
+        const doors = renderNotice(
+          kind,
+          { status: "finished", skippedLines: 1 },
+          { type },
+        );
+
+        expect(
+          screen.queryByRole("button", { name: "Complete and post stock" }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(
+          screen.getByRole("button", { name: "Answer the skipped lines" }),
+        );
+
+        expect(doors[door]).toHaveBeenCalledTimes(1);
+        expect(doors.onComplete).not.toHaveBeenCalled();
+      },
+    );
+
+    it("asks before completing a finished receipt that received nothing", async () => {
+      const { onComplete } = renderNotice("receiving", {
+        status: "finished",
+        nothingCounted: true,
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Complete and post stock" }),
+      );
+
+      expect(screen.getByRole("alertdialog")).toHaveTextContent(
+        /Nothing was received/,
+      );
+      expect(onComplete).not.toHaveBeenCalled();
     });
 
     it("says nothing while the document waits for approval", () => {

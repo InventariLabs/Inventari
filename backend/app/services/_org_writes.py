@@ -9,12 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.exceptions import (
-    NotFoundException,
-    catalogue_refusal,
+    EntityNotFoundError,
+    ServiceRejectionError,
 )
 from app.core.file_storage.service import FileStorageService
 from app.core.logging import get_logger
-from app.i18n.service import get_current_lang
 from app.models.organization import Organization
 from app.models.user import User
 from app.schemas._smtp import SmtpConfig
@@ -188,7 +187,7 @@ def refuse_smtp_settings_in_demo(settings_blob: dict[str, Any] | None) -> None:
     if not settings.INVENTARI_DEMO or not settings_blob:
         return
     if 'smtp' in settings_blob:
-        raise catalogue_refusal('demo_smtp_settings_locked')
+        raise ServiceRejectionError('demo_smtp_settings_locked')
 
 
 def changed_fields(
@@ -250,13 +249,13 @@ async def update_organization_audited(
         try:
             SmtpConfig(**org_in.settings['smtp'])
         except PydanticValidationError as exc:
-            raise catalogue_refusal(
+            raise ServiceRejectionError(
                 'smtp_config_invalid', reason=exc.errors()[0]['msg']
             ) from exc
 
     organization = await get_by_id_async(db, organization_id)
     if not organization:
-        raise NotFoundException('organization', get_current_lang())
+        raise EntityNotFoundError('organization')
 
     before = _audited_view(organization)
     await apply_organization_update(db, organization, org_in)
@@ -291,7 +290,7 @@ async def set_organization_logo(
     """
     organization = await get_by_id_async(db, organization_id)
     if not organization:
-        raise NotFoundException('organization', get_current_lang())
+        raise EntityNotFoundError('organization')
 
     previous = organization.logo_url
     organization.logo_url = path

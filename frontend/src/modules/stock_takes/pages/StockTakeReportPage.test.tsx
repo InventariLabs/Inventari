@@ -227,6 +227,16 @@ describe("StockTakeReportPage", () => {
     expect(screen.queryByRole("link", { name: /ADJ/ })).not.toBeInTheDocument();
   });
 
+  it("sets the tolerance badge apart from the difference it is about", async () => {
+    renderPage();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /show all/i }),
+    );
+
+    const row = screen.getByText("Bananas").parentElement!.parentElement!;
+    expect(row).toHaveTextContent(/Within tolerance -0\.2/);
+  });
+
   it("renders the summary numbers", async () => {
     renderPage();
     await waitFor(() => {
@@ -245,7 +255,7 @@ describe("StockTakeReportPage", () => {
     // text-amber-600 on the white card was ~3.7:1 at this size.
     renderPage();
     const label = await screen.findByText("Understock");
-    const value = label.parentElement?.querySelector("p:nth-of-type(2)");
+    const value = label.nextElementSibling;
     expect(value).toHaveClass("text-on-warning");
     expect(value?.className).not.toContain("amber-600");
   });
@@ -254,7 +264,7 @@ describe("StockTakeReportPage", () => {
     // text-primary-700 has no dark variant: 2.97:1 on the dark card.
     renderPage();
     const label = await screen.findByText("Overstock");
-    const value = label.parentElement?.querySelector("p:nth-of-type(2)");
+    const value = label.nextElementSibling;
     expect(value).toHaveClass("text-on-info");
     expect(value?.className).not.toContain("primary-700");
   });

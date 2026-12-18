@@ -76,9 +76,14 @@ export function useScanCounting({
         }
         return true;
       }
-      // A document printout is not a product to count: the shared offer says
-      // what it is and where it opens.
-      if (result.action === "open_document") return false;
+      // An archived shelf cannot be counted, and a document printout is not a
+      // product to count: the shared offer says what each is and where it
+      // opens.
+      if (
+        result.action === "open_document" ||
+        (result.action === "show_archived_info" && result.location)
+      )
+        return false;
       const named = new Set(recordsNamedBy(result));
       const anywhere = lines.filter(
         (row) => row.item_id && named.has(row.item_id),

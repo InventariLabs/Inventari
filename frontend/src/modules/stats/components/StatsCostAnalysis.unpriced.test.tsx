@@ -7,7 +7,7 @@ import type {
   CostAnalysis,
 } from "@/modules/stats/types/analytics";
 import enStats from "@/modules/stats/i18n/en.json";
-import { tFor } from "@/test/mocks/i18n";
+import { tFor, withLanguage } from "@/test/mocks/i18n";
 
 vi.mock("@/hooks/useMoney", () => ({
   useMoney: () => (value: number) => `${value.toFixed(2)} zł`,
@@ -147,7 +147,7 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
               wasted_amount: 3,
               suggestion: "Freeze half",
             },
-          ] as never,
+          ],
         })}
       />,
     );
@@ -157,9 +157,65 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Fresh milk")).toBeInTheDocument();
     expect(screen.getByText("-12.50 zł")).toBeInTheDocument();
-    expect(screen.getByText("Buy smaller packs")).toBeInTheDocument();
+    // The advice is the screen's own sentence: the one the server sends is
+    // English for every reader.
+    expect(screen.getAllByText(enStats.costAnalysis.savingsHint)).toHaveLength(
+      2,
+    );
+    expect(screen.queryByText("Buy smaller packs")).not.toBeInTheDocument();
     expect(screen.getByText("Bread")).toBeInTheDocument();
     expect(screen.getByText("-3.00 zł")).toBeInTheDocument();
+  });
+
+  /**
+   * The card sits behind `text-red-600`, which the theme turns pale in dark.
+   * Tailwind's own `bg-yellow-50` keeps its light value there, so the amount
+   * measured 1.8:1; `bg-amber-50` and `border-amber-200` are theme colours
+   * and flip, which also carries the `text-on` name they hold.
+   */
+  it("draws the wasted amount on a fill that follows the theme", () => {
+    render(
+      <StatsCostAnalysis
+        t={t}
+        costAnalysis={analysis([category()], {
+          savings_opportunities: [
+            {
+              product_name: "Fresh milk",
+              category_name: "Dairy",
+              category_code: null,
+              wasted_amount: 12.5,
+              suggestion: "Buy smaller packs",
+            },
+          ],
+        })}
+      />,
+    );
+
+    const card = screen.getByText("Fresh milk").closest("div.p-4");
+    expect(card).not.toBeNull();
+    expect(card).toHaveClass("bg-amber-50", "border-amber-200");
+    expect(card?.className).not.toMatch(/bg-yellow/);
+  });
+
+  it("counts the suggestions in the reader's own plural", async () => {
+    const opportunity = (product_name: string) => ({
+      product_name,
+      category_name: "Dairy",
+      category_code: null,
+      wasted_amount: 3,
+      suggestion: "Buy smaller packs",
+    });
+    await withLanguage("pl", () => {
+      render(
+        <StatsCostAnalysis
+          t={t}
+          costAnalysis={analysis([category()], {
+            savings_opportunities: [opportunity("Milk"), opportunity("Bread")],
+          })}
+        />,
+      );
+      expect(screen.getByText("Sugestie")).toBeInTheDocument();
+    });
   });
 
   it("shows what was spent each month, and the waste only in months that had some", () => {
@@ -170,14 +226,14 @@ describe("StatsCostAnalysis — savings and the monthly trend", () => {
           monthly_trend: [
             { month: "2026-08", spent: 100, wasted: 0 },
             { month: "2026-09", spent: 80, wasted: 15 },
-          ] as never,
+          ],
         })}
       />,
     );
 
-    expect(screen.getByText("2026-08")).toBeInTheDocument();
+    expect(screen.getByText("August 2026")).toBeInTheDocument();
     expect(screen.getByText("100.00 zł")).toBeInTheDocument();
-    expect(screen.getByText("2026-09")).toBeInTheDocument();
+    expect(screen.getByText("September 2026")).toBeInTheDocument();
     expect(screen.getByText("80.00 zł")).toBeInTheDocument();
     expect(screen.getByText("-15.00 zł")).toBeInTheDocument();
     // The clean month prints no "-0.00".

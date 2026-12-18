@@ -33,6 +33,7 @@
     "noLabels": "Aún no hay etiquetas",
     "scans": "Escaneos de etiquetas",
     "noLabelsSubtitle": "Genera etiquetas para empezar a marcar tus productos, equipos y ubicaciones.",
+    "noLabelsReadOnlySubtitle": "Las etiquetas marcan productos, equipos y ubicaciones.",
     "generateFirst": "Generar las primeras etiquetas",
     "itemInUse": "Producto en uso",
     "purposeInUse": "{{purpose}} en uso",
@@ -78,12 +79,15 @@
     "labelDescriptionPlaceholder": "Descripción de la etiqueta…",
     "copies": "Copias por etiqueta",
     "copiesSuggest": "Fijar a la cantidad del producto",
+    "copiesCapped": "En el campo caben como máximo {{max}} copias; este botón pone ese máximo.",
     "copiesTotal": "Total de etiquetas a imprimir",
     "tipTitle": "Consejo:",
     "previewFailed": "No se pudo generar la vista previa.",
     "rerendering": "Actualizando…",
     "sheetAlt": "Vista previa de la hoja de etiquetas",
     "labelContent": "Contenido de la etiqueta",
+    "descriptionTooNarrow": "Este tamaño no tiene espacio para una descripción. Necesita una etiqueta de al menos {{min}} mm de ancho.",
+    "tapeWidthNote": "El ancho se ajusta al código más largo.",
     "content": {
       "description": "Descripción",
       "descriptionAndCode": "Descripción y código corto",
@@ -95,7 +99,9 @@
       "small": "Pequeña",
       "large": "Grande",
       "narrow": "Estrecha",
-      "square": "Cuadrada"
+      "square": "Cuadrada",
+      "tape": "Cinta",
+      "tapeWithoutDescription": "Cinta sin descripción"
     }
   },
   "quickAdd": {
@@ -115,7 +121,6 @@
     "noLocations": "Sin ubicaciones",
     "noLocationsHint": "Antes de agregar un producto, cree al menos una ubicación.",
     "configureStorages": "Configurar ubicaciones",
-    "successTotal": "Producto añadido — {{total}} en total",
     "scannedCode": "Código escaneado",
     "visionHelpNoAi": "Aún no hay ninguna conexión de IA configurada, así que nada se rellena solo. Configura una y el nombre, la marca y la fecha de caducidad podrán leerse desde tu foto.",
     "visionSettingsLink": "Configúrala en Ajustes",
@@ -134,7 +139,7 @@
   },
   "stockActions": {
     "inStock": "En stock",
-    "consume": "Retirar 1 (caduca primero)",
+    "consume": "Retirar {{amount}} (envase abierto primero)",
     "viewDetails": "Ver todos los detalles",
     "firstExpiry": "Primer vencimiento: {{date}}",
     "outOfStock": "Sin stock",
@@ -158,8 +163,8 @@
     "save": "Guardar",
     "markOpened": "Marcar como abierto",
     "finished": "Terminado",
-    "consume1Named": "Retirar 1 de {{location}}",
-    "add1Named": "Agregar 1 a {{location}}"
+    "consume1Named": "Retirar {{amount}} de {{location}}",
+    "add1Named": "Agregar {{amount}} a {{location}}"
   },
   "assignLabel": "Asignar etiqueta",
   "attachToItem": {
@@ -179,9 +184,9 @@
     "title": "Etiquetas de producto",
     "details": "Lote y fecha de caducidad",
     "noDetails": "Los productos elegidos no tienen lote ni fecha de caducidad, así que no hay nada que añadir.",
-    "withoutCode_one": "{{count}} de los productos elegidos no tiene código y se omite. Genere uno en su formulario.",
-    "withoutCode_many": "{{count}} de los productos elegidos no tienen código y se omiten. Genere uno en su formulario.",
-    "withoutCode_other": "{{count}} de los productos elegidos no tienen código y se omiten. Genere uno en su formulario.",
+    "withoutCode_one": "{{count}} de los productos elegidos no tiene código y se omite: {{names}}. Genere uno en su formulario.",
+    "withoutCode_many": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
+    "withoutCode_other": "{{count}} de los productos elegidos no tienen código y se omiten: {{names}}. Genere uno en su formulario.",
     "previewAlt": "Vista previa de las etiquetas de producto"
   },
   "batchLabel": {
@@ -204,6 +209,7 @@
   "openScanActions": "Abrir acciones de escaneo",
   "scanNotFound": "Etiqueta no encontrada",
   "scanNotFoundDesc": "Ninguna etiqueta coincide con este código. Pruebe otro código o cree una etiqueta nueva.",
+  "scanNotFoundReadOnlyDesc": "Ninguna etiqueta coincide con este código. Pruebe otro código.",
   "statusAssigned": "Asignada",
   "statusUnassigned": "Sin asignar",
   "viewPool": "Ver grupo de etiquetas",
@@ -211,6 +217,15 @@
   "deleteOne": "¿Eliminar la etiqueta {{code}}? Una pegatina ya impresa con este código dejará de reconocerse al escanearla.",
   "deleteMany_one": "¿Eliminar {{count}} etiqueta? Una pegatina ya impresa con su código dejará de reconocerse al escanearla.",
   "deleteMany_other": "¿Eliminar {{count}} etiquetas? Las pegatinas ya impresas con esos códigos dejarán de reconocerse al escanearlas.",
+  "deleteManySkipped_one": "{{count}} etiqueta en uso se queda fuera: {{codes}}. Libere la etiqueta primero si quiere eliminarla.",
+  "deleteManySkipped_other": "{{count}} etiquetas en uso se quedan fuera: {{codes}}. Libere las etiquetas primero si quiere eliminarlas.",
+  "deleteAssignedOnly_one": "Nada que eliminar: la etiqueta elegida está en uso ({{codes}}). Libere la etiqueta primero — el producto permanece.",
+  "deleteAssignedOnly_other": "Nada que eliminar: las {{count}} etiquetas elegidas están en uso ({{codes}}). Libere las etiquetas primero — el producto permanece.",
+  "deleteManySkippedArchived_one": "{{count}} etiqueta de un producto archivado se queda fuera: {{codes}}. Libere la etiqueta primero si quiere eliminarla.",
+  "deleteManySkippedArchived_other": "{{count}} etiquetas de productos archivados se quedan fuera: {{codes}}. Libere las etiquetas primero si quiere eliminarlas.",
+  "deleteAssignedOnlyArchived_one": "Nada que eliminar: la etiqueta elegida pertenece a un producto archivado ({{codes}}). Libere la etiqueta primero — el producto archivado permanece.",
+  "deleteAssignedOnlyArchived_other": "Nada que eliminar: las {{count}} etiquetas elegidas pertenecen a productos archivados ({{codes}}). Libere las etiquetas primero — los productos archivados permanecen.",
+  "bulkDeleteResult": "Eliminadas: {{deleted}}. No eliminadas: {{failed}} — {{details}}",
   "printQueue": {
     "send": "Enviar a la impresora",
     "choose": "Elige una impresora",

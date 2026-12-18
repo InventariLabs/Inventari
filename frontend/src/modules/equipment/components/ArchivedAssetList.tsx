@@ -20,7 +20,7 @@ export function ArchivedAssetList({
   ...rowProps
 }: ArchivedAssetListProps) {
   return (
-    <div className="divide-y divide-border">
+    <div className="space-y-2">
       {items.map((item) => (
         <ArchivedAssetRow
           key={item.id}

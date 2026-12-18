@@ -54,9 +54,9 @@ describe("ReorderRulesTable", () => {
 
     const row = screen.getByText("Latte cups").closest("tr") as HTMLElement;
     // "20 | 40 | 10.000" — the third figure kept the padding the other two lose.
-    expect(within(row).getByText("20")).toBeInTheDocument();
-    expect(within(row).getByText("40")).toBeInTheDocument();
-    expect(within(row).getByText("10")).toBeInTheDocument();
+    expect(within(row).getByText("20 pcs.")).toBeInTheDocument();
+    expect(within(row).getByText("40 pcs.")).toBeInTheDocument();
+    expect(within(row).getByText("10 pcs.")).toBeInTheDocument();
     expect(within(row).queryByText("10.000")).not.toBeInTheDocument();
   });
 
@@ -67,13 +67,13 @@ describe("ReorderRulesTable", () => {
       ]);
 
       const row = screen.getByText("Latte cups").closest("tr") as HTMLElement;
-      expect(within(row).getByText("12,5")).toBeInTheDocument();
+      expect(within(row).getByText("12,5 szt.")).toBeInTheDocument();
     });
   });
 });
 
 describe("ReorderRulesTable with no rules yet", () => {
-  const renderEmpty = (catalogEmpty: boolean) =>
+  const renderEmpty = (catalogEmpty: boolean, readOnly = false) =>
     render(
       <ReorderRulesTable
         rules={[]}
@@ -85,6 +85,7 @@ describe("ReorderRulesTable with no rules yet", () => {
         onDelete={vi.fn()}
         isFiltered={false}
         onCreate={vi.fn()}
+        readOnly={readOnly}
         catalogEmpty={catalogEmpty}
       />,
     );
@@ -99,6 +100,18 @@ describe("ReorderRulesTable with no rules yet", () => {
     expect(add).toHaveClass("border");
     expect(add).not.toHaveClass("bg-primary-700");
   });
+
+  it.each([false, true])(
+    "asks nothing of an account that only reads (no products: %s)",
+    (catalogEmpty) => {
+      renderEmpty(catalogEmpty, true);
+
+      expect(
+        screen.getByText(/Reorder rules raise an alert/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/\badd\b/i)).toBeNull();
+    },
+  );
 
   it("sends an organization with no products to Inventory", () => {
     renderEmpty(true);

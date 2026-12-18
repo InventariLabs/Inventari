@@ -94,7 +94,7 @@ class TestStorageTypesCreate:
             json={'name': 'Another Freezer', 'type_code': 'FREEZER'},
         )
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.status_code == status.HTTP_409_CONFLICT
         assert 'exists' in response.json()['detail']['message']
 
     def test_create_storage_type_case_insensitive(self, client, auth_headers):

@@ -2,9 +2,11 @@ import type { TFunction } from "i18next";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
 
 /**
- * How many open drafts read a BOM when they close (null while unknown). A draft takes its
- * ingredients and yield from the BOM at that moment, so an edit to the BOM
- * changes each of them; the confirmations of such edits say how many.
+ * How many open drafts read a BOM when they close (null while unknown).
+ *
+ * A draft takes its ingredients from the BOM at that moment, so an edit to
+ * the BOM changes each of them; the amount it was planned at stays its own.
+ * The confirmations of such edits say how many, and which of the two moves.
  */
 export function useOpenDraftsOfRecipe(
   recipe: { id: string; output_template_id: string },
@@ -25,6 +27,17 @@ export function useOpenDraftsOfRecipe(
 }
 
 /**
+ * What a change to a recipe does to the open drafts, as their confirmation
+ * says it.
+ *
+ * ``keep-plan`` is for a change to what a batch makes: the drafts keep the
+ * amount they were planned at, and the recipe is read again when they close.
+ * ``change`` is for a change to what goes in, which moves the ingredients a
+ * draft takes.
+ */
+export type OpenDraftsEffect = "change" | "keep-plan";
+
+/**
  * What a confirmation says about the open drafts: their count, nothing when
  * there are none, and that the count is unknown when the read has not
  * answered — an unknown count is not "no drafts".
@@ -32,8 +45,16 @@ export function useOpenDraftsOfRecipe(
 export function openDraftsSentence(
   t: TFunction,
   openDrafts: number | null,
+  effect: OpenDraftsEffect = "change",
 ): string | null {
-  if (openDrafts === null) return t("maker:composition.openDraftsUnknown");
+  const keepsPlan = effect === "keep-plan";
+  if (openDrafts === null) {
+    return keepsPlan
+      ? t("maker:composition.openDraftsKeepPlanUnknown")
+      : t("maker:composition.openDraftsUnknown");
+  }
   if (openDrafts === 0) return null;
-  return t("maker:composition.openDraftsChange", { number: openDrafts });
+  return keepsPlan
+    ? t("maker:composition.openDraftsKeepPlan", { number: openDrafts })
+    : t("maker:composition.openDraftsChange", { number: openDrafts });
 }

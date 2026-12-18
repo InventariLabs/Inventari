@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { ScanCameraPanel } from "@/components/ui/ScanCameraPanel";
 import { useUomPrecision } from "@/hooks/useUomPrecision";
+import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type {
@@ -142,6 +143,9 @@ function CandidateCard({
           labelClassName="sr-only"
           value={line.quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
+          // The line names the warehouse record, which may be an opened
+          // package whose remainder is stock.
+          allowOpenRemainder
           className="text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
@@ -186,6 +190,7 @@ export function PhoneLineByLine({
   onRemove,
 }: PhoneLineByLineProps) {
   const { t } = useTranslation(["warehouse", "common"]);
+  const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
   // A scan is answered after a lookup: its answer meets the card of now.
@@ -356,7 +361,11 @@ export function PhoneLineByLine({
                     </p>
                     <p className="text-sm text-on-secondary">
                       {t("action.phone.lineQuantity", {
-                        quantity: line.quantity,
+                        quantity: formatQuantityLocalized(
+                          t,
+                          line.quantity,
+                          uoms?.find((uom) => uom.id === line.uom_id)?.symbol,
+                        ),
                       })}
                     </p>
                     {(error?.name || error?.quantity) && (

@@ -15,6 +15,7 @@ import type {
   ProductionOrderListResponse,
   ProductionOrderUpdate,
   StockMove,
+  ProductionPreviewInput,
   ProductionPreviewResponse,
   ShortageShoppingListResponse,
 } from "@/modules/maker/types/maker";
@@ -158,7 +159,7 @@ export const productionApi = {
   },
 
   preview: async (
-    data: ProductionOrderCreateInput,
+    data: ProductionPreviewInput,
   ): Promise<ProductionPreviewResponse> => {
     const response = await api.post<ProductionPreviewResponse>(
       "/maker/production/orders/preview",

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useTorchAvailable } from "@/hooks/useScanCamera";
+import { useTorchAvailable } from "@/module-sdk";
 import {
   LineItemsEditor,
   type LineItem,
@@ -245,7 +245,7 @@ export function DocumentLinesEditor({
     emptyHint: t("picker.addItemsHint"),
     item: t("lines.item"),
     quantity: t("lines.quantity"),
-    unit: t("lines.unit"),
+    unitColumn: t("lines.unit"),
     unitPrice: t("lines.unitPrice"),
     lineValue: t("lines.lineValue"),
     taxRate: t("lines.taxRate"),
@@ -253,7 +253,8 @@ export function DocumentLinesEditor({
     removeLine: t("lines.removeLine"),
     clearProduct: t("common:actions.clear"),
     noResults: t("picker.noResults"),
-    noResultsAdHoc: t("picker.noResultsAdHoc"),
+    // A screen that moves stock refuses a typed name, so it promises nothing.
+    noResultsAdHoc: needsStockRow ? undefined : t("picker.noResultsAdHoc"),
     inStock: t("picker.inStock"),
     addedLabel: t("picker.added"),
     expiryLabel: t("lines.expiryDate"),
@@ -276,10 +277,11 @@ export function DocumentLinesEditor({
   };
 
   const renderUomSelect: RenderUomSelect = useCallback(
-    (value, onChange) => (
+    (value, onChange, convertibleTo) => (
       <UomSelect
         value={value}
         onChange={(_uomId, uom) => onChange(uom.id)}
+        convertibleTo={convertibleTo}
         compact
       />
     ),
@@ -465,6 +467,9 @@ export function DocumentLinesEditor({
         optionalPanel: (index) => `document-line-optional-panel-${index}`,
       }}
       lineErrors={lineErrors}
+      // A document line may name the record of an opened package, and the
+      // server's resolver reads that remainder from the record itself.
+      allowOpenRemainder
       onAddLine={onAddEmptyLine}
       onRemoveLine={handleRemoveLine}
       onUpdateLine={handleUpdateLine}

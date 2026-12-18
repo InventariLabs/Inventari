@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,7 @@ import {
 import { PartnerAddressSection } from "@/modules/partners/components/PartnerAddressSection";
 import { PARTNER_TYPES } from "@/modules/partners/partnerRoles";
 import type { Partner, PartnerAddress, PartnerCreate } from "@/types";
+import { useFocusOnMount } from "@/module-sdk";
 
 // Deliberately loose: these guard against a typo, not against every address
 // the RFCs allow. Anything stricter starts rejecting valid addresses.
@@ -55,6 +56,8 @@ function toForm(partner?: Partner): PartnerCreate {
 export default function PartnerFormModal({ partner, onClose }: Props) {
   const { t } = useTranslation(["partners", "common"]);
   const isEdit = !!partner;
+  const nameRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(nameRef, true);
 
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
@@ -192,9 +195,10 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
       >
         <div className="flex-1 min-h-0 space-y-4 overflow-y-auto p-5">
           {/* Name + Type */}
-          <div className="grid grid-cols-1 items-end sm:grid-cols-2 gap-3">
+          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
+                ref={nameRef}
                 id={NAME_FIELD_ID}
                 label={isEmployee ? t("fields.fullName") : t("fields.name")}
                 error={fieldErrors.name}
@@ -230,7 +234,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
           {/* Tax ID and private person — hidden for employees */}
           {!isEmployee && (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+              <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <Input
                     label={t("fields.taxId")}
@@ -272,7 +276,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
           )}
 
           {/* Email + Phone */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 items-end gap-3">
+          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <Input
                 id={EMAIL_FIELD_ID}

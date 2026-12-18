@@ -44,6 +44,7 @@ const order: ProductionOrder = {
   result_per_batch: null,
   lines: [],
   uncosted_ingredients: 0,
+  good_batch: false,
 };
 
 /**
@@ -92,6 +93,19 @@ describe("ProductionTable — the row opens through a link", () => {
 
     expect(screen.queryByText("ORDER DETAIL")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Jar" })).toBeInTheDocument();
+  });
+});
+
+describe("ProductionTable — the price cell", () => {
+  it("keeps the cost level with the rest of the row", () => {
+    render(
+      <MemoryRouter>
+        <ProductionTable orders={[order]} isDuplicating={false} />
+      </MemoryRouter>,
+    );
+
+    const costCell = screen.getAllByRole("cell")[3];
+    expect(costCell.className).not.toContain("align-top");
   });
 });
 

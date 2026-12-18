@@ -1,6 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, type Mock } from "vitest";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+import { turns } from "@/test/time";
+import { mockWideViewport } from "@/test/viewport";
 
 const OPTIONS = [
   { id: "1", name: "Apple", icon: "Apple" },
@@ -49,9 +51,48 @@ describe("SearchableCombobox", () => {
     ).toBeInTheDocument();
   });
 
+  it("titles the open list after the field when no title is given", () => {
+    render(<SearchableCombobox {...baseProps} label="Location" />);
+    fireEvent.click(screen.getByRole("combobox", { name: "Location" }));
+    expect(
+      screen.getByRole("heading", { name: "Location" }),
+    ).toBeInTheDocument();
+  });
+
   it("renders selected option name in trigger when value is set", () => {
     render(<SearchableCombobox {...baseProps} value="2" />);
     expect(screen.getByText("Banana")).toBeInTheDocument();
+  });
+
+  it("shows the selected name whole in the trigger instead of clipping it", () => {
+    // A phone has no hover, so the `title` on the trigger is not a way to
+    // learn which place is chosen. The name that names the record has to
+    // wrap inside the trigger, the same as a row-name in any other row.
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+        value="1"
+      />,
+    );
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toContain("truncate");
+  });
+
+  it("shows an option's whole name in the picker instead of clipping it", () => {
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name");
+    expect(name.className).not.toContain("truncate");
   });
 
   it("keeps a neutral border and weight when filled (§2.10)", () => {
@@ -134,6 +175,25 @@ describe("SearchableCombobox", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("skips the trigger's hand-back when the caller places the focus after a pick", async () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockWideViewport();
+    try {
+      render(
+        <SearchableCombobox {...baseProps} onAfterSelect={() => undefined} />,
+      );
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.click(screen.getByText("Banana"));
+      const trigger = screen.getByRole("combobox");
+      // The popover hands focus back in a task of its own, after the panel is
+      // gone; the caller's move must not be undone by it.
+      await turns();
+      expect(trigger).not.toHaveFocus();
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+
   it("closes modal on Escape key", () => {
     render(<SearchableCombobox {...baseProps} title="Choose fruit" />);
     fireEvent.click(screen.getByRole("combobox"));
@@ -205,6 +265,26 @@ describe("SearchableCombobox", () => {
     const searchInput = screen.getByRole("textbox");
     fireEvent.change(searchInput, { target: { value: "mango" } });
     expect(screen.getByText("Create new fruit")).toBeInTheDocument();
+  });
+
+  it("can offer the create door at the end of a filled list before anything is typed", () => {
+    // A field whose register is short enough to read must still end with the
+    // way to add to it, not hide that door behind a search nobody needs.
+    const onCreateNew = vi.fn();
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        onCreateNew={onCreateNew}
+        createLabel="Create new fruit"
+        alwaysOfferCreate
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+
+    expect(screen.getByText("Apple")).toBeInTheDocument();
+    const door = screen.getByRole("button", { name: "Create new fruit" });
+    fireEvent.click(door);
+    expect(onCreateNew).toHaveBeenCalledWith("");
   });
 
   it("an empty list carries the create door even before anything is typed", () => {
@@ -543,5 +623,60 @@ describe("SearchableCombobox panel placement", () => {
 
       expect(onChange).not.toHaveBeenCalled();
     });
+
+    it("picks the first row once the answer to the Entered query arrives", () => {
+      // A scanner sends the code and Enter together: the pick has to be the
+      // first row of that code's answer, not of the previous list.
+      const onChange = vi.fn();
+      const onSearchChange = vi.fn();
+      const { rerender } = render(
+        <SearchableCombobox
+          {...baseProps}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+          loading
+        />,
+      );
+      fireEvent.click(screen.getByRole("combobox"));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "app" },
+      });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+      expect(onChange).not.toHaveBeenCalled();
+
+      rerender(
+        <SearchableCombobox
+          {...baseProps}
+          options={[{ id: "apple", name: "Apple" }]}
+          onChange={onChange}
+          onSearchChange={onSearchChange}
+        />,
+      );
+
+      expect(onChange).toHaveBeenCalledWith("apple");
+    });
+  });
+
+  it("keeps the icon's place on a row without one, so the names line up", () => {
+    render(<SearchableCombobox {...baseProps} />);
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    const placeholder = row.firstElementChild;
+    expect(placeholder).toHaveAttribute("aria-hidden", "true");
+    expect(placeholder).toHaveClass("w-8", "shrink-0");
+  });
+
+  it("keeps no empty place in a list without icons", () => {
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "2", name: "Banana" }]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox"));
+
+    const row = screen.getByRole("button", { name: "Banana" });
+    expect(row.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

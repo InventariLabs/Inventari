@@ -28,7 +28,11 @@ import {
   type SheetZTier,
 } from "@/components/ui/Sheet";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { formatDate, formatLocale } from "@/utils/formatters";
+import {
+  formatDate,
+  formatDateNumeric,
+  formatLocale,
+} from "@/utils/formatters";
 
 /**
  * The date field for the whole app.
@@ -55,6 +59,8 @@ import { formatDate, formatLocale } from "@/utils/formatters";
 export type DatePresetId =
   | "today"
   | "yesterday"
+  | "plus1Day"
+  | "plus3Days"
   | "plus1Week"
   | "plus2Weeks"
   | "plus1Month"
@@ -69,6 +75,8 @@ export type DatePresetId =
 const PRESET_OFFSETS: Record<DatePresetId, (from: Date) => Date> = {
   today: (d) => d,
   yesterday: (d) => addDays(d, -1),
+  plus1Day: (d) => addDays(d, 1),
+  plus3Days: (d) => addDays(d, 3),
   plus1Week: (d) => addWeeks(d, 1),
   plus2Weeks: (d) => addWeeks(d, 2),
   plus1Month: (d) => addMonths(d, 1),
@@ -120,6 +128,12 @@ interface DateInputProps {
    * space around it. `className` describes the trigger itself.
    */
   wrapperClassName?: string;
+  /**
+   * How the chosen day reads in the trigger. `"date"` is the app's usual
+   * date wording; `"numeric"` is the compact numeric day of the reader's
+   * locale, for a field boxed tightly enough that the month cannot be written.
+   */
+  displayFormat?: "date" | "numeric";
   id?: string;
   "aria-label"?: string;
 }
@@ -180,6 +194,7 @@ export function DateInput({
   unavailable,
   className,
   wrapperClassName,
+  displayFormat = "date",
   id,
   "aria-label": ariaLabel,
 }: DateInputProps) {
@@ -210,7 +225,11 @@ export function DateInput({
 
   // The same numeric day every other screen prints — the picker must not
   // spell it as "25 lis 2026" beside "30.11.2026" on the page behind it.
-  const formatted = selected ? formatDate(value) : "";
+  const formatted = selected
+    ? displayFormat === "numeric"
+      ? formatDateNumeric(value)
+      : formatDate(value)
+    : "";
 
   const monthLabel = useMemo(
     () =>
@@ -438,7 +457,7 @@ export function DateInput({
       {label && (
         <label
           htmlFor={triggerId}
-          className="text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block"
+          className="text-xs font-medium uppercase text-on-secondary tracking-wide block"
         >
           {label}
           {required && <RequiredStar />}
@@ -449,7 +468,7 @@ export function DateInput({
         <p
           id={errorId}
           role="alert"
-          className="text-xs text-red-600 font-medium ml-1"
+          className="text-xs text-red-600 font-medium"
         >
           {error}
         </p>

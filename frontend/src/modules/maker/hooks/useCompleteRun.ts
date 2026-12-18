@@ -8,7 +8,7 @@ import { withUsedAmounts } from "@/modules/maker/lib/batchChoice";
 import { useUsedIngredients } from "@/modules/maker/hooks/useUsedIngredients";
 import { rowsFromPlans } from "@/modules/maker/lib/usedIngredients";
 import { useProposedBestBefore } from "@/modules/maker/hooks/useProposedBestBefore";
-import { todayIso } from "@/utils/formatters";
+import { todayIso, typedDecimal } from "@/utils/formatters";
 import {
   parseEmptyBomError,
   parseShortageError,
@@ -33,7 +33,13 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   const completeMutation = useCompleteProduction();
 
   const [showConfirm, setShowConfirmState] = useState(false);
-  const [actualQty, setActualQty] = useState("");
+  // Kept as typed, decimal comma and all, for the field; read as the API
+  // writes a number everywhere else.
+  const [actualQtyText, setActualQty] = useState("");
+  const actualQty = typedDecimal(actualQtyText);
+  // The batch the output goes into: the one the run was planned with until
+  // the person names another.
+  const [lotName, setLotName] = useState("");
   // The day the goods were made: today until the person names another. The
   // plan's day is where the run was meant to happen, not where it did.
   const [madeOn, setMadeOn] = useState(todayIso());
@@ -72,6 +78,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       // leaves nothing behind to be confirmed again by accident), today as
       // the day made and the best-before proposed from that day.
       setActualQty("");
+      setLotName(order?.output_lot_name ?? "");
       setMadeOn(todayIso());
       proposed.reset();
       used.reset();
@@ -83,6 +90,9 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   // creation, so the dialog says "never enough" when it is true and "ran
   // out since the draft was created" only when that is what happened.
   const [shortAtCreate, setShortAtCreate] = useState<boolean | null>(null);
+  // Which door was refused: starting takes the ingredients off the shelf as
+  // finishing does, and the same list then says it could not start.
+  const [refusedAt, setRefusedAt] = useState<"start" | "complete">("complete");
 
   /**
    * Resolves when the run is closed or when the refusal was handed to its own
@@ -95,6 +105,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
       ...(actualQty.trim() !== "" && { actual_qty: actualQty.trim() }),
       ...(madeOn && { made_on: madeOn }),
       ...(bestBefore && { best_before: bestBefore }),
+      ...(lotName.trim() !== "" && { output_lot_name: lotName.trim() }),
       ...(batches.payload.length > 0 && { ingredient_lots: batches.payload }),
       ...(used.payload.length > 0 && {
         used: used.payload,
@@ -111,6 +122,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
         setShowConfirm(false);
         setShortages(shortageInfo.shortages);
         setShortAtCreate(shortageInfo.shortAtCreate ?? null);
+        setRefusedAt("complete");
         return;
       }
       // A BOM with no ingredients is refused: the run would create the
@@ -140,6 +152,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
   function showShortage(entries: ShortageEntry[], born: boolean) {
     setShortages(entries);
     setShortAtCreate(born);
+    setRefusedAt("start");
   }
 
   return {
@@ -147,7 +160,10 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     showConfirm,
     setShowConfirm,
     actualQty,
+    actualQtyText,
     setActualQty,
+    lotName,
+    setLotName,
     madeOn,
     setMadeOn,
     bestBefore,
@@ -157,6 +173,7 @@ export function useCompleteRun(order: ProductionOrder | undefined) {
     shortages,
     setShortages,
     shortAtCreate,
+    refusedAt,
     complete,
   };
 }

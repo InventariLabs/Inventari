@@ -7,6 +7,7 @@ work cost. The rate is the organization's; the time is each step's.
 """
 
 import uuid
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -121,7 +122,7 @@ def test_the_recipe_shows_its_labour_from_step_time_at_the_rate(
     assert body['labour_cost'] == '40.00'
     assert [step['minutes'] for step in body['process_steps']] == ['30', '90']
     # 2 kg at 2.00 (4.00) + 5.00 of packaging + 40.00 of labour, over 10 units.
-    assert body['estimated_unit_cost'] == '4.900000'
+    assert Decimal(body['estimated_unit_cost']) == Decimal('4.9')
 
 
 def test_a_completed_run_carries_its_labour_beside_the_ingredients(
@@ -186,8 +187,8 @@ def test_a_completed_run_carries_its_labour_beside_the_ingredients(
     assert body['estimated_total_cost'] == '48.20'
     line = body['lines'][0]
     assert line['estimated_qty'] == '1.6000'
-    assert line['estimated_unit_cost_snapshot'] == '2.0000'
-    assert line['unit_cost_snapshot'] == '2.0000'
+    assert line['estimated_unit_cost_snapshot'] == '2.000000'
+    assert line['unit_cost_snapshot'] == '2.000000'
 
 
 def test_a_step_saved_as_a_bare_sentence_still_reads(
@@ -216,8 +217,8 @@ def test_a_step_saved_as_a_bare_sentence_still_reads(
         f'/api/v1/maker/recipes/{recipe.json()["id"]}', headers=mk_auth_headers
     ).json()
     assert body['process_steps'] == [
-        {'text': 'Melt', 'minutes': None},
-        {'text': 'Pour', 'minutes': None},
+        {'text': 'Melt', 'minutes': None, 'wait_minutes': None},
+        {'text': 'Pour', 'minutes': None, 'wait_minutes': None},
     ]
     assert body['labour_cost'] == '0'
 
@@ -258,8 +259,8 @@ def test_a_step_stored_before_durations_still_reads(
     detail = client.get(f'/api/v1/maker/recipes/{recipe_id}', headers=mk_auth_headers)
     assert detail.status_code == 200, detail.text
     assert detail.json()['process_steps'] == [
-        {'text': 'Melt the wax', 'minutes': None},
-        {'text': 'Pour', 'minutes': None},
+        {'text': 'Melt the wax', 'minutes': None, 'wait_minutes': None},
+        {'text': 'Pour', 'minutes': None, 'wait_minutes': None},
     ]
 
     catalogue = client.get('/api/v1/maker/recipes', headers=mk_auth_headers)
@@ -308,4 +309,4 @@ def test_the_preview_prices_the_labour_before_anything_is_saved(
     body = preview.json()
     # 2 kg at 1.00, 120 minutes at 30.00 an hour, over the batch's 10 units.
     assert body['labour_cost'] == '60.00'
-    assert body['unit_cost'] == '6.2000'
+    assert body['unit_cost'] == '6.200000'

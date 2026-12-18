@@ -3,8 +3,11 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 import { TriangleAlert } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatMoney } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatMoney, formatUnitPrice } from "@/utils/formatters";
+import { roundHalfUp } from "@/module-sdk";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { readableQty } from "@/modules/maker/lib/readableQty";
+import { effectsOf } from "@/modules/maker/lib/lineEffects";
 import type {
   CostBreakdownEntry,
   PlannedDraw,
@@ -47,6 +50,11 @@ interface ProductionIngredientsTableProps {
    * present it decides what the banner says.
    */
   shortageCount?: number | null;
+  /**
+   * A closed run's total. What it holds beyond the lines is labour and the
+   * formula's fixed costs, listed under them so the figures add up to it.
+   */
+  totalCost?: string | null;
 }
 
 interface Row {
@@ -92,7 +100,14 @@ function fromLine(line: ProductionOrderLine): Row {
     lineCost:
       priced || nothingTaken
         ? String(
-            Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            // A rate and a quantity are decimals on the wire, and their
+            // product can land on half a grosz: 67.5 g at 0.018 is 1.215,
+            // which the server rounds to 1.22. Multiplying the two floats
+            // gives 1.2149999…, which the currency's two places read as
+            // 1.21 beside the run's own 1.22.
+            roundHalfUp(
+              Number(line.unit_cost_snapshot ?? 0) * Number(line.consumed_qty),
+            ),
           )
         : null,
     costSource: nothingTaken && !priced ? null : line.cost_source,
@@ -105,42 +120,6 @@ function fromLine(line: ProductionOrderLine): Row {
   };
 }
 
-/**
- * Split the difference between the estimate and the actual into the part
- * that came from a price and the part that came from a quantity.
- *
- * The identity is exact: estimated (rate × standard qty) + price effect +
- * quantity effect = actual (rate × consumed qty). A run that produced less
- * than it planned consumed its full planned ingredients, so the standard
- * quantity for what came out is lower and the extra material reads as a
- * quantity difference; one that produced more reads as a saving there.
- */
-function effectsOf(line: ProductionOrderLine): {
-  priceEffect: number | null;
-  qtyEffect: number | null;
-} {
-  const estimatedRate = line.estimated_unit_cost_snapshot;
-  // With nothing taken there is no price to differ: the whole difference is
-  // the quantity.
-  const actualRate =
-    Number(line.consumed_qty) === 0 ? estimatedRate : line.unit_cost_snapshot;
-  if (actualRate === null || estimatedRate === null) {
-    return { priceEffect: null, qtyEffect: null };
-  }
-  const consumed = Number(line.consumed_qty);
-  const standardQty =
-    line.estimated_qty === null || line.estimated_qty === undefined
-      ? null
-      : Number(line.estimated_qty);
-  return {
-    priceEffect: (Number(actualRate) - Number(estimatedRate)) * consumed,
-    qtyEffect:
-      standardQty === null
-        ? null
-        : (consumed - standardQty) * Number(estimatedRate),
-  };
-}
-
 function formatSigned(
   value: number,
   currency: string | null | undefined,
@@ -150,18 +129,91 @@ function formatSigned(
   return `${prefix}${formatMoney(value, currency, language)}`;
 }
 
-function fromEntry(entry: CostBreakdownEntry): Row {
+function fromEntry(entry: CostBreakdownEntry, index: number): Row {
   return {
-    key: entry.child_template_id,
+    // A run may take one ingredient on two lines, so the id alone is no key.
+    key: `${entry.child_template_id}:${index}`,
     name: entry.child_template_name ?? null,
     id: entry.child_template_id,
     qty: entry.consumed_qty,
     unit: entry.unit,
     unitCost: entry.unit_cost ?? null,
     lineCost: entry.cost ?? null,
-    costSource: null,
+    // A planned row names its source only where the figure is not the cost of
+    // stock on the shelf: nothing is left, so it is what was last paid.
+    costSource:
+      entry.cost_source === "last_purchase" ? entry.cost_source : null,
     plannedDraws: entry.planned_draws,
   };
+}
+
+/**
+ * The part of a closed run's total that no ingredient line carries, or null
+ * when the lines already add up to it. A run closed with its lines summed
+ * before rounding can be a grosz off per line, which is not a cost.
+ */
+function costBeyondLines(
+  totalCost: string | null | undefined,
+  rows: Row[],
+): number | null {
+  if (totalCost == null) return null;
+  const listed = rows.reduce((sum, row) => sum + Number(row.lineCost ?? 0), 0);
+  const rest = roundHalfUp(Number(totalCost) - listed);
+  return rest > rows.length * 0.005 ? rest : null;
+}
+
+/**
+ * The estimate kept when the run closed, where it says something the cost
+ * does not, and what the difference came from. A run that closed before the
+ * estimate was kept has nothing to compare, and an invented zero would read
+ * as a perfect guess.
+ */
+function EstimateNote({
+  row,
+  currency,
+}: {
+  row: Row;
+  currency: string | null | undefined;
+}) {
+  const { t, i18n } = useTranslation("maker");
+  if (row.estimatedUnitCost == null || row.estimatedQty == null) return null;
+  // A rate and a quantity are decimals on the wire, and their product can land
+  // on half a grosz: it is rounded as the server rounds it.
+  const estimated = roundHalfUp(
+    Number(row.estimatedUnitCost) * Number(row.estimatedQty),
+  );
+  const apart = (value: number | null | undefined): value is number =>
+    value != null && Math.abs(value) >= 0.005;
+  const differs =
+    row.lineCost === null || apart(estimated - Number(row.lineCost));
+  const { priceEffect, qtyEffect } = row;
+  if (!differs && !apart(priceEffect) && !apart(qtyEffect)) return null;
+  const signed = (value: number) =>
+    formatSigned(value, currency, i18n.language);
+  return (
+    <div
+      className="text-xs text-on-muted mt-0.5 space-y-0.5"
+      data-testid="maker-line-estimate"
+    >
+      {differs && (
+        <div>
+          {t("detail.line.estimated", {
+            amount: formatMoney(estimated, currency, i18n.language),
+          })}
+        </div>
+      )}
+      {apart(priceEffect) && (
+        <div data-testid="maker-line-price-effect">
+          {t("detail.line.priceEffect", { amount: signed(priceEffect) })}
+        </div>
+      )}
+      {apart(qtyEffect) && (
+        <div data-testid="maker-line-qty-effect">
+          {t("detail.line.qtyEffect", { amount: signed(qtyEffect) })}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Ingredients a production order consumed — or, before it runs, will consume. */
@@ -173,19 +225,17 @@ export function ProductionIngredientsTable({
   stated = false,
   shortages,
   shortageCount,
+  totalCost,
 }: ProductionIngredientsTableProps) {
   const { t, i18n } = useTranslation("maker");
-  // A draft is costed off the average of the layers on the shelf; a closed
-  // run carries what the layers it drained actually cost. Two different
-  // things, two words — and neither is the raw identifier off the wire.
-  const costSourceLabel = (source: string) =>
-    source === "avco"
-      ? t("costSource.avco")
-      : source === "fifo"
-        ? t("costSource.fifo")
-        : source === "none"
-          ? t("costSource.none")
-          : source;
+  // Only a rate that is not the cost of the stock itself needs a word under
+  // it: how that cost was averaged is nothing a reader can act on.
+  const costSourceLabel = (source: string | null) => {
+    if (source === null || source === "avco" || source === "fifo") return null;
+    if (source === "none") return t("costSource.none");
+    if (source === "last_purchase") return t("costSource.last_purchase");
+    return source;
+  };
   const currency = useOrganizationCurrency();
 
   const rows: Row[] = isPlanned
@@ -200,12 +250,48 @@ export function ProductionIngredientsTable({
     ]),
   );
   const shortCount = shortageCount ?? shortages?.size ?? 0;
+  const otherCost = isPlanned ? null : costBeyondLines(totalCost, rows);
   // The consumption a closed run wrote is recorded twice: on the line at
   // numeric(12,4) and in the moves ledger at numeric(12,3). The moves table
   // sits on the same page, so printing the line's fourth decimal read as two
   // numbers for one event with nothing saying which to trust. The ledger is
   // what the reader compares against: this table reads at the move's scale.
   const consumptionRounding = "0.001";
+  // A small amount reads in the finer unit (18 g of salt, not 0.018 kg).
+  const readable = (
+    qty: string | number | null | undefined,
+    unit: string,
+    rounding?: string,
+  ) => {
+    // Rounded in the unit it is kept in, before it is turned into the finer
+    // one, so 0.9583 kg reads as the 958 g its stock movement says. An amount
+    // the movement's scale cannot hold at all keeps its own figure.
+    const atScale = rounding ? roundHalfUp(Number(qty), 3) : 0;
+    const shown = readableQty(atScale || qty, unit);
+    return formatQuantityLocalized(
+      t,
+      shown.qty,
+      shown.symbol,
+      shown.finer ? undefined : rounding,
+    );
+  };
+  // The shortage reads as its row does: in the unit the ingredient is kept
+  // in, whatever the recipe line is written in.
+  const shortBy = (short: ShortageEntry) => {
+    const figures = short.in_stock_unit ?? short;
+    return readable(figures.shortage, figures.uom_symbol ?? "");
+  };
+  // Every rate names the unit it is per, which is the unit the ingredient is
+  // kept in: one column holds 0.0025 per gram beside 23.90 per kilogram.
+  const perUnit = (amount: string, row: Row) =>
+    row.unit
+      ? t("common:priceForAmount.perUnit", {
+          price: amount,
+          unit: unitLabel(t, row.unit),
+          // A phone's column breaks before the slash, never between it and
+          // the unit, which would leave a lone "g" on a line.
+        }).replace("/ ", "/\u00a0")
+      : amount;
   // The column header's words, under each figure, for the phone's card.
   const phoneLabel =
     "sm:hidden text-[10px] uppercase tracking-widest text-on-muted font-medium";
@@ -253,8 +339,13 @@ export function ProductionIngredientsTable({
               <span className="text-right">{t("detail.line.unitCost")}</span>
               <span className="text-right">{t("detail.line.lineCost")}</span>
             </div>
-            {rows.map((row) => {
-              const short = isPlanned ? shortages?.get(row.id) : undefined;
+            {rows.map((row, index) => {
+              // The shortage is the ingredient's: stated once, on the row
+              // where the draw runs out, when the run takes it on several.
+              const short =
+                isPlanned && !rows.slice(index + 1).some((r) => r.id === row.id)
+                  ? shortages?.get(row.id)
+                  : undefined;
               return (
                 <div
                   key={row.key}
@@ -271,12 +362,7 @@ export function ProductionIngredientsTable({
                   <div className="min-w-0 sm:text-right tabular-nums">
                     <div className={phoneLabel}>{t("detail.line.qty")}</div>
                     <div className="font-medium">
-                      {formatQuantityLocalized(
-                        t,
-                        row.qty,
-                        row.unit,
-                        consumptionRounding,
-                      )}
+                      {readable(row.qty, row.unit, consumptionRounding)}
                     </div>
                     {short && (
                       <div
@@ -289,7 +375,7 @@ export function ProductionIngredientsTable({
                         />
                         {short.shortage === null
                           ? t("detail.line.unmeasurableShort")
-                          : `${t("detail.line.shortLabel")} ${formatQuantityLocalized(t, short.shortage, short.uom_symbol)}`}
+                          : `${t("detail.line.shortLabel")} ${shortBy(short)}`}
                       </div>
                     )}
                     {row.shortfall && (
@@ -298,8 +384,7 @@ export function ProductionIngredientsTable({
                         data-testid="maker-line-shortfall"
                       >
                         {t("detail.line.shortfall", {
-                          quantity: formatQuantityLocalized(
-                            t,
+                          quantity: readable(
                             row.shortfall,
                             row.unit,
                             consumptionRounding,
@@ -332,7 +417,7 @@ export function ProductionIngredientsTable({
                         ←{" "}
                         {placeName(draw.location_id, draw.location_name) ??
                           t("detail.line.unknownLocation")}{" "}
-                        · {formatQuantityLocalized(t, draw.quantity, row.unit)}
+                        · {readable(draw.quantity, row.unit)}
                       </div>
                     ))}
                   </div>
@@ -343,10 +428,17 @@ export function ProductionIngredientsTable({
                     <div className="font-medium">
                       {row.unitCost === null
                         ? "—"
-                        : formatMoney(row.unitCost, currency, i18n.language)}
+                        : perUnit(
+                            formatUnitPrice(
+                              row.unitCost,
+                              currency,
+                              i18n.language,
+                            ),
+                            row,
+                          )}
                     </div>
-                    {row.costSource && (
-                      <div className="text-xs text-on-muted uppercase tracking-widest mt-0.5">
+                    {costSourceLabel(row.costSource) && (
+                      <div className="text-xs text-on-muted mt-0.5">
                         {costSourceLabel(row.costSource)}
                       </div>
                     )}
@@ -360,61 +452,24 @@ export function ProductionIngredientsTable({
                         ? "—"
                         : formatMoney(row.lineCost, currency, i18n.language)}
                     </div>
-                    {/* The estimate kept when the run closed, and what the
-                        difference came from. Only rows that carry one show
-                        it: a run that closed before the estimate was kept
-                        has nothing to compare, and an invented zero would
-                        read as a perfect guess. */}
-                    {row.estimatedUnitCost !== null &&
-                      row.estimatedUnitCost !== undefined &&
-                      row.estimatedQty !== null &&
-                      row.estimatedQty !== undefined && (
-                        <div
-                          className="text-xs text-on-muted mt-0.5 space-y-0.5"
-                          data-testid="maker-line-estimate"
-                        >
-                          <div>
-                            {t("detail.line.estimated", {
-                              amount: formatMoney(
-                                Number(row.estimatedUnitCost) *
-                                  Number(row.estimatedQty),
-                                currency,
-                                i18n.language,
-                              ),
-                            })}
-                          </div>
-                          {row.priceEffect !== null &&
-                            row.priceEffect !== undefined &&
-                            Math.abs(row.priceEffect) >= 0.005 && (
-                              <div data-testid="maker-line-price-effect">
-                                {t("detail.line.priceEffect", {
-                                  amount: formatSigned(
-                                    row.priceEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                          {row.qtyEffect !== null &&
-                            row.qtyEffect !== undefined &&
-                            Math.abs(row.qtyEffect) >= 0.005 && (
-                              <div data-testid="maker-line-qty-effect">
-                                {t("detail.line.qtyEffect", {
-                                  amount: formatSigned(
-                                    row.qtyEffect,
-                                    currency,
-                                    i18n.language,
-                                  ),
-                                })}
-                              </div>
-                            )}
-                        </div>
-                      )}
+                    <EstimateNote row={row} currency={currency} />
                   </div>
                 </div>
               );
             })}
+            {otherCost !== null && (
+              <div
+                className="flex items-center justify-between gap-4 p-3 text-sm text-on"
+                data-testid="maker-other-costs-row"
+              >
+                <span className="min-w-0 break-words">
+                  {t("detail.line.otherCosts")}
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">
+                  {formatMoney(otherCost, currency, i18n.language)}
+                </span>
+              </div>
+            )}
           </div>
         </Card>
       )}

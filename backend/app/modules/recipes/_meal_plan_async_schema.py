@@ -27,6 +27,15 @@ from .schemas import (
     MealPlanSchema,
 )
 
+#: The order the meals of a day are served in; neither the enum's declaration
+#: order nor its names sort into it, since DINNER precedes LUNCH alphabetically.
+_MEAL_SLOT_ORDER = {
+    MealSlot.BREAKFAST: 0,
+    MealSlot.LUNCH: 1,
+    MealSlot.DINNER: 2,
+    MealSlot.SNACK: 3,
+}
+
 
 async def _require_plan_async(
     db: AsyncSession, plan_id: UUID, org_id: UUID
@@ -49,12 +58,14 @@ async def _prefetch_completed_sessions_async(
     """Which finished cooking session completes which entry: {entry_id: session_id}.
 
     A session started from a plan entry completes that entry, whatever day it
-    finished. Any other session (started from the recipe page) completes an
+    finished. Any other session (started from the recipe page) completes one
     entry of its recipe dated the day it finished, in the organization's own
-    zone, and each session completes one entry. It never completes the
-    earliest entry on or before that day: a recipe cooked on Saturday must not
-    tick off Thursday's dinner, or the week would read a meal as cooked that
-    nobody had made.
+    zone, and only one the plan already held when that cook started: a meal
+    added afterwards does not read as cooked. Entries are taken in the order
+    they are served, breakfast first. It never completes the earliest entry on
+    or before that day: a recipe cooked on Saturday must not tick off
+    Thursday's dinner, or the week would read a meal as cooked that nobody had
+    made.
     """
     recipe_ids = list({e.recipe_id for e in entries if e.recipe_id})
     if not recipe_ids:
@@ -86,7 +97,7 @@ async def _prefetch_completed_sessions_async(
     ).all()
 
     lookup: dict[UUID, UUID] = {}
-    by_day: dict[tuple[UUID, date], list[UUID]] = {}
+    by_day: dict[tuple[UUID, date], list[tuple[datetime, UUID]]] = {}
     for session in sessions:
         linked = session.meal_plan_entry_id
         if linked is not None:
@@ -94,17 +105,28 @@ async def _prefetch_completed_sessions_async(
                 lookup.setdefault(linked, session.id)
         elif session.completed_at is not None:
             day = session.completed_at.astimezone(zone).date()
-            by_day.setdefault((session.recipe_id, day), []).append(session.id)
+            by_day.setdefault((session.recipe_id, day), []).append(
+                (session.created_at, session.id)
+            )
 
     # (date, slot, order) is unique within a plan, and two slots of one day
-    # ordinarily share order 0: without the slot the tie falls to the input
-    # order, which differs between the plan read and a one-entry read.
-    for entry in sorted(entries, key=lambda e: (e.date, e.order, e.slot)):
+    # ordinarily share order 0, so the slot comes before the order: the tie
+    # falls to the meal's place in the day, not to the input order, which
+    # differs between the plan read and a one-entry read.
+    for entry in sorted(
+        entries, key=lambda e: (e.date, _MEAL_SLOT_ORDER[e.slot], e.order)
+    ):
         if entry.id in lookup:
             continue
         queue = by_day.get((entry.recipe_id, entry.date))
-        if queue:
-            lookup[entry.id] = queue.pop(0)
+        if not queue:
+            continue
+        for index, (started_at, session_id) in enumerate(queue):
+            if started_at < entry.created_at:
+                continue
+            lookup[entry.id] = session_id
+            queue.pop(index)
+            break
     return lookup
 
 
@@ -190,10 +212,11 @@ async def _build_daily_nutrition_async(
             per_key[key] += sum(
                 1 for i in counted if (i['nutrition'] or {}).get(key) is not None
             )
-        if any(total.get(key) is None for key in keys):
+        known = {key: value for key in keys if (value := total.get(key)) is not None}
+        if len(known) < len(keys):
             continue
-        for key in keys:
-            row[key] = round((row[key] or 0.0) + total[key], 2)
+        for key, value in known.items():
+            row[key] = round((row[key] or 0.0) + value, 2)
     days = []
     for day in sorted(totals):
         # The day is only as covered as its worst-measured nutrient: pasta with

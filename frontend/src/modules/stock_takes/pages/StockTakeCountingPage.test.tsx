@@ -18,6 +18,8 @@ import { toast } from "sonner";
 
 import { signInWith } from "@/test/auth";
 import { onePage } from "@/test/mocks/page";
+import { serveLocations } from "@/test/serveLocations";
+import { formatDate } from "@/utils/formatters";
 
 // The page asks whether this account may write before it renders the
 // form at all; rendering it signed out tests the denial instead.
@@ -179,10 +181,12 @@ describe("StockTakeCountingPage", () => {
     });
   });
 
-  // A search hit that is NOT on the stock take list must be
-  // registered as a surplus — the search is the only path to add an
-  // existing product.
-  it("registers a non-listed search result as a surplus", async () => {
+  // A search hit that is NOT on the stock take list joins the count —
+  // the search is the only path to add an existing product. The row is
+  // added first; the number is the counter's to type.
+  it("registers a non-listed search result without a prefilled number", async () => {
+    const posts: Record<string, unknown>[] = [];
+    let added = false;
     server.use(
       http.get("/api/v1/stock-takes/1", () =>
         HttpResponse.json({
@@ -191,7 +195,7 @@ describe("StockTakeCountingPage", () => {
           location_id: "1",
           location_name: "Fridge",
           status: "in_progress",
-          items_count: 1,
+          items_count: added ? 2 : 1,
           items: [
             {
               id: "sti-1",
@@ -200,6 +204,17 @@ describe("StockTakeCountingPage", () => {
               system_quantity: 2,
               counted_quantity: null,
             },
+            ...(added
+              ? [
+                  {
+                    id: "sti-2",
+                    item_id: "2",
+                    item_name: "Bread",
+                    system_quantity: 1,
+                    counted_quantity: null,
+                  },
+                ]
+              : []),
           ],
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -216,6 +231,11 @@ describe("StockTakeCountingPage", () => {
       http.get("/api/v1/locations/1/items", () =>
         HttpResponse.json(onePage([{ id: "1", name: "Milk", quantity: 2 }])),
       ),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        posts.push((await request.json()) as Record<string, unknown>);
+        added = true;
+        return HttpResponse.json({ id: "sti-2" }, { status: 201 });
+      }),
     );
     const user = userEvent.setup();
     render(
@@ -245,12 +265,11 @@ describe("StockTakeCountingPage", () => {
     const breadResult = await screen.findByText("Bread");
     await user.click(breadResult);
 
-    await waitFor(() => {
-      expect(screen.getByText("1 surplus")).toBeInTheDocument();
-    });
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ item_id: "2" });
     expect(
-      screen.getAllByTestId("stock-take-item-card").length,
-    ).toBeGreaterThanOrEqual(2);
+      await screen.findByRole("textbox", { name: "Counted quantity of Bread" }),
+    ).toHaveValue("");
   });
 
   // in blind mode the expected quantities disappear from the cards
@@ -365,11 +384,10 @@ describe("StockTakeCountingPage", () => {
     expect(screen.queryByText("Stock take not found")).not.toBeInTheDocument();
   });
 
-  it("takes the count back off the card when the server refuses the save", async () => {
-    // The card and the progress bar are drawn from local state, so a refused
-    // save takes the count back off the card. Otherwise "1 / 1 items" would
-    // stand on a shelf nobody counted, and the counter would move on to the
-    // next bay believing the work was recorded.
+  it("keeps a refused count in its box and marks its row", async () => {
+    // The progress bar still reads the server's rows, so a refused save does
+    // not make the shelf look counted. The number stays in the box and the
+    // row says why, so the reader can retry instead of losing what they typed.
     server.use(
       http.get("/api/v1/stock-takes/1", () =>
         HttpResponse.json({
@@ -433,7 +451,8 @@ describe("StockTakeCountingPage", () => {
     await waitFor(() =>
       expect(screen.getByText("0 / 1 items")).toBeInTheDocument(),
     );
-    expect(quantityInput).not.toHaveValue("4");
+    expect(quantityInput).toHaveValue("4");
+    expect(await screen.findByText(/Failed to save/)).toBeInTheDocument();
   });
   it("marks a typed count as unsaved instead of counting it", async () => {
     // Typing a number looked exactly like saving one: the row showed
@@ -608,8 +627,8 @@ describe("StockTakeCountingPage", () => {
         screen.getByRole("button", { name: "Save the count for Milk" }),
       );
 
-      // Refused here rather than by the server: a rejected save takes the
-      // count back off the card, so the reader would lose the number too.
+      // Refused here rather than by the server: the number stays in its box
+      // and the reason field says what is missing.
       expect(patches).toHaveLength(0);
       expect(
         screen.getByText("Say what happened, or pick a named reason"),
@@ -629,7 +648,7 @@ describe("StockTakeCountingPage", () => {
     });
   });
   describe("finishing right after a save", () => {
-    it("waits for the saved row before it lets the count be finished", async () => {
+    it("finishes a saved count while the refreshed rows are still on their way", async () => {
       const counted = { value: null as number | null };
       let answerReads = () => {};
       const readsHeld = new Promise<void>((resolve) => {
@@ -708,14 +727,10 @@ describe("StockTakeCountingPage", () => {
       await user.click(
         screen.getByRole("button", { name: "Save the count for Milk" }),
       );
-      // Pressed in this moment, the rows on screen would still read "not
-      // counted" and the count would be refused for a product just counted.
-      expect(complete).toBeDisabled();
-
       await waitFor(() => expect(reads).toBeGreaterThan(1));
-      expect(complete).toBeDisabled();
-      answerReads();
-      await waitFor(() => expect(complete).toBeEnabled());
+      // The save has its answer; finishing waits for it and saves nothing
+      // else, rather than being held back by a refresh still in flight.
+      expect(complete).toBeEnabled();
 
       await user.click(complete);
       expect(
@@ -723,7 +738,166 @@ describe("StockTakeCountingPage", () => {
           name: "Complete stock take",
         }),
       ).toBeInTheDocument();
+      answerReads();
       expect(toast.error).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("finishing saves what is still pending", () => {
+    let countedValue: number | null;
+    let patches: Record<string, unknown>[];
+    let completeBodies: Record<string, unknown>[];
+
+    const HeaderHost = () => {
+      const [actions, setActions] = useState<ReactNode>(null);
+      const setHeader = useCallback(
+        (header: { actions?: ReactNode }) => setActions(header.actions),
+        [],
+      );
+      return (
+        <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+          <div>{actions}</div>
+          <StockTakeCountingPage />
+        </PageHeaderContext.Provider>
+      );
+    };
+
+    beforeEach(() => {
+      countedValue = null;
+      patches = [];
+      completeBodies = [];
+      vi.mocked(toast.error).mockClear();
+      server.use(
+        http.get("/api/v1/stock-takes/1", () =>
+          HttpResponse.json({
+            id: "1",
+            name: "Stock Take 1",
+            location_id: "1",
+            location_name: "Fridge",
+            status: "in_progress",
+            require_full_count: true,
+            items_count: 1,
+            items: [
+              {
+                id: "sti-1",
+                item_id: "1",
+                item_name: "Milk",
+                name: "Milk",
+                system_quantity: 2,
+                counted_quantity: countedValue,
+              },
+            ],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }),
+        ),
+        http.get("/api/v1/locations/1/items", () =>
+          HttpResponse.json(onePage([{ id: "1", name: "Milk", quantity: 2 }])),
+        ),
+        http.patch(
+          "/api/v1/stock-takes/1/items/sti-1/count",
+          async ({ request }) => {
+            const body = (await request.json()) as Record<string, unknown>;
+            patches.push(body);
+            countedValue = Number(body.counted_quantity);
+            return HttpResponse.json({
+              id: "sti-1",
+              counted_quantity: String(body.counted_quantity),
+            });
+          },
+        ),
+        http.post("/api/v1/stock-takes/1/complete", async ({ request }) => {
+          completeBodies.push(
+            (await request.json()) as Record<string, unknown>,
+          );
+          return HttpResponse.json({ stock_take_id: "1" });
+        }),
+      );
+    });
+
+    const renderWithHeader = async () => {
+      render(
+        <MemoryRouter initialEntries={["/stock-takes/1"]}>
+          <Routes>
+            <Route
+              path="/stock-takes/:id"
+              element={
+                <QueryClientProvider client={queryClient}>
+                  <HeaderHost />
+                </QueryClientProvider>
+              }
+            />
+            <Route
+              path="/inventory/stock-takes/:id/report"
+              element={<p>The report</p>}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByRole("textbox", {
+        name: "Counted quantity of Milk",
+      });
+    };
+
+    it("saves a count still in its box and finishes the stock take with it", async () => {
+      const user = userEvent.setup({ delay: 60 });
+      await renderWithHeader();
+
+      await user.type(
+        screen.getByRole("textbox", { name: "Note about Milk" }),
+        "Dented box",
+      );
+      await user.type(
+        screen.getByRole("textbox", { name: "Counted quantity of Milk" }),
+        "7",
+      );
+      await user.click(screen.getByTestId("stock-take-complete-btn"));
+
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Complete stock take",
+      });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Complete" }),
+      );
+
+      await waitFor(() => expect(completeBodies).toHaveLength(1));
+      expect(patches).toHaveLength(1);
+      expect(patches[0]).toMatchObject({
+        counted_quantity: 7,
+        notes: "Dented box",
+      });
+    });
+
+    it("shows a failed save on its row and blocks finishing", async () => {
+      server.use(
+        http.patch(
+          "/api/v1/stock-takes/1/items/sti-1/count",
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
+      const user = userEvent.setup({ delay: 60 });
+      await renderWithHeader();
+
+      const field = screen.getByRole("textbox", {
+        name: "Counted quantity of Milk",
+      });
+      await user.type(field, "4");
+      await user.tab();
+
+      const card = screen.getByTestId("stock-take-item-card");
+      await waitFor(() =>
+        expect(within(card).getByRole("alert")).toHaveTextContent(
+          "Failed to save the count of Milk",
+        ),
+      );
+
+      expect(screen.getByTestId("stock-take-complete-btn")).toBeDisabled();
+      await waitFor(() => expect(toast.error).toHaveBeenCalled());
+
+      expect(
+        screen.queryByRole("alertdialog", { name: "Complete stock take" }),
+      ).not.toBeInTheDocument();
+      expect(completeBodies).toHaveLength(0);
     });
   });
 
@@ -1026,11 +1200,158 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     ).toBeInTheDocument();
   });
 
+  it("saves a typed count with Enter", async () => {
+    // A person's pace: keys closer together than a scanner's are a scan.
+    const user = userEvent.setup({ delay: 60 });
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Bread",
+    });
+    await user.clear(counted);
+    await user.type(counted, "7{Enter}");
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({ counted_quantity: 7 });
+  });
+
+  it("saves a typed count and its note when the field is left", async () => {
+    const user = userEvent.setup({ delay: 60 });
+    await renderPage();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Note about Bread" }),
+      "Dented box",
+    );
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Bread",
+    });
+    await user.clear(counted);
+    await user.type(counted, "7");
+    await user.tab();
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({
+      counted_quantity: 7,
+      notes: "Dented box",
+    });
+  });
+
+  it("takes a scan into a count box as a scan, not as the quantity", async () => {
+    const user = userEvent.setup({ delay: null });
+    const scanned: string[] = [];
+    server.use(
+      http.get("/api/v1/labels/scan/:code", ({ params }) => {
+        scanned.push(String(params.code));
+        return HttpResponse.json({}, { status: 404 });
+      }),
+    );
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Bread",
+    });
+    await user.type(counted, "5901234123457{Enter}");
+
+    await waitFor(() => expect(scanned).toEqual(["5901234123457"]));
+    expect(counted).toHaveValue("1");
+    expect(patches).toHaveLength(0);
+  });
+
+  it("keeps the reason picked with the typed number when it is saved", async () => {
+    const user = userEvent.setup({ delay: 60 });
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Milk",
+    });
+    await user.clear(counted);
+    await user.type(counted, "9");
+    fireEvent.change(screen.getByTestId("discrepancy-reason-code"), {
+      target: { value: "DAMAGE" },
+    });
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({
+      counted_quantity: 9,
+      discrepancy_reason_code: "DAMAGE",
+    });
+  });
+
+  it("saves a reason as it is picked on a counted row", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.selectOptions(
+      screen.getByTestId("discrepancy-reason-code"),
+      "DAMAGE",
+    );
+
+    await waitFor(() => expect(patches).toHaveLength(1));
+    expect(patches[0]).toMatchObject({
+      counted_quantity: 8,
+      discrepancy_reason_code: "DAMAGE",
+    });
+  });
+
+  it("keeps a picked reason back while the number is still being typed", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const counted = screen.getByRole("textbox", {
+      name: "Counted quantity of Milk",
+    });
+    fireEvent.change(counted, { target: { value: "9" } });
+    await user.selectOptions(
+      screen.getByTestId("discrepancy-reason-code"),
+      "DAMAGE",
+    );
+
+    expect(patches).toHaveLength(0);
+  });
+
+  it("tells a search hit apart by its place and expiry, and offers no plus for a listed row", async () => {
+    const user = userEvent.setup();
+    serveLocations([{ id: "shelf-b", name: "Shelf B" }]);
+    const expiry = new Date(Date.now() + 90 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    server.use(
+      http.get("/api/v1/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "1",
+              name: "Milk",
+              location_id: "shelf-b",
+              effective_expiry_date: expiry,
+            },
+            { id: "9", name: "Milk powder" },
+          ]),
+        ),
+      ),
+    );
+    await renderPage();
+
+    await user.type(screen.getByTestId("stock-take-counting-input"), "mil");
+
+    const listed = await screen.findByRole("button", {
+      name: new RegExp(`Shelf B.*${formatDate(expiry)}`),
+    });
+    expect(listed.querySelector("svg.lucide-plus")).toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: /Milk powder/ })
+        .querySelector("svg.lucide-plus"),
+    ).not.toBeNull();
+  });
+
   it("creates the product in the counted location, then books it as a surplus", async () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Add new item" }));
+    await user.click(screen.getByRole("button", { name: "Add new product" }));
     await user.type(screen.getByRole("textbox", { name: "Name" }), "Jam");
     await user.type(
       screen.getByRole("textbox", { name: "Barcode" }),
@@ -1092,6 +1413,7 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
     // The snapshot is silent about goods that arrived after it was taken;
     // the bar is the only place that says so.
     const user = userEvent.setup();
+    const posts: Record<string, unknown>[] = [];
     server.use(
       http.get("/api/v1/stock-takes/1", () =>
         HttpResponse.json({
@@ -1100,6 +1422,10 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
           items: [stockTake.items[0]],
         }),
       ),
+      http.post("/api/v1/stock-takes/1/items", async ({ request }) => {
+        posts.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: "sti-2" }, { status: 201 });
+      }),
     );
     await renderPage();
     expect(
@@ -1113,9 +1439,11 @@ describe("StockTakeCountingPage — filter, notes and a product that was not lis
 
     await user.click(screen.getByRole("button", { name: "Add as surplus" }));
 
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toEqual({ item_id: "2" });
     expect(
       await screen.findByRole("textbox", { name: "Counted quantity of Bread" }),
-    ).toHaveValue("1");
+    ).toHaveValue("");
   });
 
   it("cancels the stock take after a confirmation and returns to the list", async () => {

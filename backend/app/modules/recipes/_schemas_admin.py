@@ -10,10 +10,12 @@ from pydantic import (
     Field,
     StringConstraints,
     ValidationInfo,
+    computed_field,
     field_validator,
 )
 
 from app.core.exceptions import ServiceRejectionError
+from app.core.uom_resolver import canonical_unit_symbol
 from app.i18n.service import stated_quantity
 
 from ._name_matching import normalize_name, shows_a_character
@@ -227,7 +229,6 @@ _Category = Annotated[str, StringConstraints(strip_whitespace=True, max_length=5
 
 
 class UnitConversionBase(BaseModel):
-    ingredient_key: str = Field(min_length=1)
     ingredient_name: str = Field(min_length=1)
     source_unit: str = Field(min_length=1)
     metric_quantity: Decimal = Field(gt=0)
@@ -237,7 +238,10 @@ class UnitConversionBase(BaseModel):
 
 
 class UnitConversionCreate(UnitConversionBase):
-    ingredient_key: _IngredientKey
+    #: The display name is the key a person can type; a caller holding a
+    #: canonical one (the AI import, an override of a system row) may still
+    #: send it, and the service derives it from the name when this is absent.
+    ingredient_key: _IngredientKey | None = None
     ingredient_name: _IngredientName
     source_unit: _SourceUnit
     metric_quantity: _MetricQuantity
@@ -260,6 +264,22 @@ class UnitConversionUpdate(BaseModel):
 class UnitConversionSchema(UnitConversionBase):
     model_config = ConfigDict(from_attributes=True)
 
+    #: The canonical key the row is stored under; the display name is what a
+    #: person types and the service derives this from it when nobody sends one.
+    ingredient_key: str
     id: UUID
     organization_id: UUID | None = None
     is_system: bool
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def source_unit_symbol(self) -> str:
+        """The catalogue symbol this row's unit is, whatever spelling it holds.
+
+        Rows seeded before the source unit was folded onto the catalogue
+        symbol still say "tablespoon"; a recipe line's picker stores "tbsp".
+        The client matches the two on this field, so the seeded table and an
+        organization's own row offer the same unit without a migration of
+        every row ever typed.
+        """
+        return canonical_unit_symbol(self.source_unit)

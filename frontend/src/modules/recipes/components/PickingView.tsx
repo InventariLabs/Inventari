@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { usePickingSession } from "../hooks/usePickingSession";
 import type {
   PickingItem,
@@ -7,11 +8,30 @@ import type {
   RecipeIngredient,
 } from "@/modules/recipes/types/core";
 import { toast } from "sonner";
-import { findCleanServings, COUNTABLE_UOMS } from "../utils";
+import {
+  findCleanServings,
+  isPickingItemPartial,
+  COUNTABLE_UOMS,
+} from "../utils";
 import PickingIdlePhase from "./PickingIdlePhase";
 import PickingActivePhase from "./PickingActivePhase";
 import { formatQuantityValue, toAmount } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+
+/** What a finished pick says: that everything was collected only when it
+ *  was, and otherwise how much of the list. */
+function finishedMessage(t: TFunction, items: PickingItem[]): string {
+  const wanted = items.filter((item) => item.status !== "skipped");
+  const taken = wanted.filter(
+    (item) => item.status === "picked" && !isPickingItemPartial(item),
+  );
+  return taken.length < wanted.length
+    ? t("picking.session_complete_partial", {
+        picked: taken.length,
+        count: wanted.length,
+      })
+    : t("picking.session_complete");
+}
 
 interface Props {
   recipeId: string;
@@ -61,14 +81,24 @@ export default function PickingView({
         COUNTABLE_UOMS.has((i.uom_symbol ?? "").toLowerCase()) &&
         (toAmount(i.quantity) ?? 0) > 0,
     );
-    const hasFractional = countable.some((ing) => {
+    const fractional = countable.filter((ing) => {
       const qty = ((toAmount(ing.quantity) ?? 0) * servings) / baseServings;
       return Math.abs(qty - Math.round(qty)) > 0.001;
     });
-    if (!hasFractional) return null;
+    if (!fractional.length) return null;
     const nearby = clean.filter((s) => Math.abs(s - servings) <= 4).slice(0, 3);
     if (nearby.length === 0) return null;
-    return t("picking.clean_servings_hint", { counts: nearby.join(", ") });
+    const names = fractional
+      .map((ing) => ing.name.trim())
+      .filter(Boolean)
+      .join(", ");
+    const hint = t("picking.clean_servings_hint", {
+      counts: nearby.join(", "),
+    });
+    // A count alone does not say what the whole quantities belong to.
+    return names
+      ? `${hint} ${t("picking.clean_servings_hint_names", { names })}`
+      : hint;
   }, [servings, baseServings, recipeIngredients, t]);
 
   // The amount is written the reader's way and without the column's
@@ -137,6 +167,17 @@ export default function PickingView({
     );
   };
 
+  const handleTakeAmount = async (item: PickingItem, quantity: string) => {
+    if (!item.recommended_item_id) return;
+    notifyScanResult(
+      await scan({
+        item_id: item.recommended_item_id,
+        from_checklist: true,
+        quantity,
+      }),
+    );
+  };
+
   const handleUndoIngredient = async (item: PickingItem) => {
     const result = await undoPick(item.ingredient_id);
     if (result) {
@@ -144,25 +185,36 @@ export default function PickingView({
     }
   };
 
+  // The sheet closes once, whichever path finishes the run: the explicit
+  // buttons and the last ingredient both land on the complete phase, and the
+  // effect below may answer it beside the handler that asked for the close.
+  const closed = useRef(false);
+  const finishSheet = useCallback(
+    (completed: boolean, sessionId?: string, items: PickingItem[] = []) => {
+      if (closed.current) return;
+      closed.current = true;
+      if (completed) toast.success(finishedMessage(t, items));
+      else toast(t("picking.cancelled"));
+      reset();
+      onClose(completed, sessionId);
+    },
+    [onClose, reset, t],
+  );
+
   const handleComplete = async () => {
-    // Capture before completeSession()/reset() drops the session from state —
-    // callers (e.g. meal plan rating prompt) need the completed session id.
-    const sessionId =
-      state.phase === "active" ? state.session.picking_session_id : undefined;
+    // Capture before completeSession() drops the session from state — the
+    // cook and the meal plan need the run the pick closed.
+    const run = state.phase === "active" ? state : undefined;
     // A refused completion leaves the session open: no toast, no close, and
     // the error stays above the checklist for the retry.
     if (!(await completeSession())) return;
-    toast.success(t("picking.session_complete"));
-    reset();
-    onClose(true, sessionId);
+    finishSheet(true, run?.session.picking_session_id, run?.items);
   };
 
   const handleCancel = async () => {
     // Nothing went back to the shelf until the server says so.
     if (!(await cancelSession())) return;
-    toast(t("picking.cancelled"));
-    reset();
-    onClose();
+    finishSheet(false);
   };
 
   const handleClose = () => {
@@ -175,14 +227,15 @@ export default function PickingView({
     onClose();
   };
 
-  // Fallback: if complete/cancelled phase is reached (shouldn't normally happen)
+  // A session the database closes on its own — the last ingredient — reaches
+  // the sheet here rather than through a button. It says the pick finished and
+  // carries the session id, or the cook offers to take the same ingredients a
+  // second time and the meal plan asks nothing afterwards.
   useEffect(() => {
-    if (state.phase === "complete" || state.phase === "cancelled") {
-      const wasComplete = state.phase === "complete";
-      reset();
-      onClose(wasComplete);
-    }
-  }, [state.phase, reset, onClose]);
+    if (state.phase === "complete") {
+      finishSheet(true, state.sessionId, state.items);
+    } else if (state.phase === "cancelled") finishSheet(false);
+  }, [state, finishSheet]);
 
   if (state.phase === "idle") {
     return (
@@ -220,6 +273,7 @@ export default function PickingView({
       onScan={handleScan}
       onTapIngredient={handleTapIngredient}
       onUndoIngredient={handleUndoIngredient}
+      onTakeAmount={handleTakeAmount}
       recipeId={recipeId}
       onLinked={refreshSession}
       onComplete={handleComplete}

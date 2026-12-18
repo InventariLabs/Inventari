@@ -171,7 +171,9 @@ describe("useDocumentActions session completion", () => {
   it("completes payload-free and reports the backorder the session created", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
 
     // No execution payload: the scanning session already wrote the received
     // quantities onto the document's lines, and a payload naming some lines
@@ -198,7 +200,9 @@ describe("useDocumentActions session completion", () => {
   it("says the document completed when there is no backorder", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     const onSuccess = m.completeMutate.mock.calls[0][1].onSuccess;
     act(() => onSuccess({ id: "doc-1", status: "COMPLETED" }));
 
@@ -209,12 +213,12 @@ describe("useDocumentActions session completion", () => {
   it("carries a dispatch's shipment and still names no line", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() =>
-      utils.result.current.handleSessionComplete({
+    act(() => {
+      void utils.result.current.handleSessionComplete({
         carrier: "DPD",
         tracking_number: "X2",
-      }),
-    );
+      });
+    });
 
     expect(m.completeMutate.mock.calls[0][0]).toEqual({
       id: "doc-1",
@@ -228,12 +232,12 @@ describe("useDocumentActions failed dispatch completion", () => {
     const { m, utils } = renderActions("CONFIRMED");
     const navigate = vi.spyOn(window.history, "replaceState");
 
-    act(() =>
-      utils.result.current.handleSessionComplete({
+    act(() => {
+      void utils.result.current.handleSessionComplete({
         carrier: "DPD",
         tracking_number: "TRK-123456",
-      }),
-    );
+      });
+    });
     const onError = m.completeMutate.mock.calls[0][1].onError;
     act(() =>
       onError({
@@ -257,7 +261,9 @@ describe("useDocumentActions failed dispatch completion", () => {
     const { m, utils } = renderActions("CONFIRMED");
     const navigate = vi.spyOn(window.history, "replaceState");
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     act(() =>
       m.completeMutate.mock.calls[0][1].onError({
         isAxiosError: true,
@@ -490,6 +496,69 @@ describe("useDocumentActions receipt expiry", () => {
     );
   });
 
+  it("asks which date is right for a lot on record, and keeps the date given before", () => {
+    const undated = {
+      isAxiosError: true,
+      response: {
+        data: {
+          detail: {
+            code: "RECEIPT_EXPIRY_REQUIRED",
+            lines: [{ line_id: "l1", line_number: 1, product: "Yoghurt" }],
+          },
+        },
+      },
+    };
+    const otherDate = {
+      isAxiosError: true,
+      response: {
+        data: {
+          detail: {
+            code: "LOT_EXPIRY_CONFLICT",
+            lines: [
+              {
+                line_id: "l2",
+                line_number: 2,
+                product: "Butter",
+                lot_name: "LOT-2",
+                expiry_date: "2020-05-01",
+                known_expiry_date: "2020-03-01",
+              },
+            ],
+          },
+        },
+      },
+    };
+    const { m, utils } = renderActions("DRAFT");
+
+    act(() => utils.result.current.setConfirmAction("postNow"));
+    act(() => utils.result.current.handleAction());
+    act(() => m.postNowMutate.mock.calls[0][1].onError(undated));
+    act(() => utils.result.current.receiptExpiry?.onConfirm("", "2020-04-01"));
+    act(() => m.postNowMutate.mock.calls[1][1].onError(otherDate));
+
+    expect(utils.result.current.receiptExpiry?.prompt.conflict).toEqual({
+      lotName: "LOT-2",
+      known: "2020-03-01",
+      stated: "2020-05-01",
+    });
+    act(() =>
+      utils.result.current.receiptExpiry?.onChoose("2020-05-01", "2020-03-01"),
+    );
+
+    expect(m.postNowMutate.mock.calls[2][0].data).toEqual({
+      lines: [
+        { line_id: "l1", expiry_date: "2020-04-01" },
+        {
+          line_id: "l2",
+          batch_number: "LOT-2",
+          expiry_date: "2020-05-01",
+          rejected_expiry_date: "2020-03-01",
+        },
+      ],
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it("builds the session's close from the document's own quantities", () => {
     const doc = {
       id: "doc-1",
@@ -512,7 +581,9 @@ describe("useDocumentActions receipt expiry", () => {
     } as unknown as WarehouseDocument;
     const { m, utils } = renderActions("CONFIRMED", doc);
 
-    act(() => utils.result.current.handleSessionComplete());
+    act(() => {
+      void utils.result.current.handleSessionComplete();
+    });
     act(() => m.completeMutate.mock.calls[0][1].onError(refusal));
     act(() =>
       utils.result.current.receiptExpiry?.onConfirm("LOT-1", "2027-01-31"),

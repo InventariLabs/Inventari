@@ -48,6 +48,63 @@ describe("useDocumentScanSession", () => {
     });
   });
 
+  it("reads the lines a notice branches on: skipped, and nothing counted", async () => {
+    const withLines = {
+      ...openReceiving,
+      lines: [
+        { id: "line-1", status: "pending", received_quantity: 0 },
+        { id: "line-2", status: "skipped", received_quantity: 0 },
+      ],
+    };
+    server.use(
+      http.get("/api/v1/warehouse/documents/doc-1/receiving", () =>
+        HttpResponse.json(onePage([withLines])),
+      ),
+      http.get("/api/v1/warehouse/documents/doc-1/picking", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+
+    const { result } = renderHook(() => useDocumentScanSession("doc-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data).toMatchObject({
+      skippedLines: 1,
+      nothingCounted: true,
+    });
+  });
+
+  it("does not call a receipt empty once a line has something counted", async () => {
+    const withLines = {
+      ...openReceiving,
+      received_lines: 1,
+      lines: [
+        { id: "line-1", status: "received", received_quantity: 5 },
+        { id: "line-2", status: "pending", received_quantity: 0 },
+      ],
+    };
+    server.use(
+      http.get("/api/v1/warehouse/documents/doc-1/receiving", () =>
+        HttpResponse.json(onePage([withLines])),
+      ),
+      http.get("/api/v1/warehouse/documents/doc-1/picking", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+
+    const { result } = renderHook(() => useDocumentScanSession("doc-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data).toMatchObject({
+      skippedLines: 0,
+      nothingCounted: false,
+    });
+  });
+
   it("says nothing when the latest session was cancelled", async () => {
     server.use(
       http.get("/api/v1/warehouse/documents/doc-1/receiving", () =>

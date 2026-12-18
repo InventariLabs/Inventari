@@ -48,8 +48,10 @@ const isVersionedApi = (route) => route.startsWith(`${API_PREFIX}/`);
 
 // `getEveryPage` (lib/api/client.ts) is a GET that follows a paged list to its
 // end; a reader written with it calls the route as surely as `api.get` does.
+// `writeOnce` (lib/api/idempotency.ts) is a POST or PATCH sent under an
+// idempotency key, its path first like the client's own.
 const CLIENT_CALL_RE =
-  /\b(?:(?:api|http|axios)\s*\.\s*(?:get|post|put|patch|delete|request)|getEveryPage)\s*/g;
+  /\b(?:(?:api|http|axios|writeOnce)\s*\.\s*(?:get|post|put|patch|delete|request)|getEveryPage)\s*/g;
 
 const isSpec = (rel) =>
   /\.test\.tsx?$/.test(rel) ||

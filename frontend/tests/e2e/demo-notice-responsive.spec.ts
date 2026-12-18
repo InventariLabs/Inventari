@@ -1,14 +1,16 @@
 import { test, expect } from "./fixtures/auth";
 
 /**
- * The demo bar stays short on a phone and on one line on a desktop, in each
- * of the six languages.
+ * The demo bar stays short on a phone and one row tall on a desktop, in each
+ * of the six maintained languages.
  *
- * A phone shows a one-sentence notice (`demo.noticeShort`) and the three
- * actions — the inbox link, the label sheet, "Start over" — beside it, so the
- * whole strip is two lines and the launcher's first row of tiles stays on an
+ * A phone shows the short notice (`demo.noticeShort`) and the invitation to
+ * scan a product's barcode, the three actions — the inbox link, the label
+ * sheet, "Start over" — and the two ways to write to us, so at 390 px the
+ * strip is short enough that the launcher's first row of tiles stays on an
  * 844 px screen. A desktop keeps the long sentence, the one about where the
- * demo's mail lands included, with the inbox link after it.
+ * demo's mail lands included, with the inbox link after it, all in one row as
+ * tall as its buttons.
  *
  * The width of every label is per language — the German ones are the widest —
  * and a character count cannot say how far a translation wraps. Only the
@@ -32,6 +34,7 @@ const LANGUAGES = [
     warning: /real data/,
     inbox: /public inbox anyone can read/,
     short: /wiped nightly\. No real data/,
+    scan: /product at hand\? scan its barcode with your phone/i,
     inboxLink: "Open the inbox",
     inboxLinkShort: "Public inbox",
     startOver: "Start over",
@@ -42,6 +45,7 @@ const LANGUAGES = [
     warning: /prawdziwych danych/,
     inbox: /publicznej skrzynki/,
     short: /czyszczone co noc\. Bez prawdziwych danych/,
+    scan: /masz produkt\? zeskanuj kod kreskowy telefonem/i,
     inboxLink: "Otwórz skrzynkę",
     inboxLinkShort: "Skrzynka publiczna",
     startOver: "Zacznij od nowa",
@@ -52,6 +56,7 @@ const LANGUAGES = [
     warning: /echten Daten/,
     inbox: /öffentlichen Postfach/,
     short: /jede Nacht gelöscht\. Keine echten Daten/,
+    scan: /produkt zur hand\? barcode mit dem handy scannen/i,
     inboxLink: "Postfach öffnen",
     inboxLinkShort: "Öffentliches Postfach",
     startOver: "Neu beginnen",
@@ -62,6 +67,7 @@ const LANGUAGES = [
     warning: /vraies données/,
     inbox: /boîte publique/,
     short: /effacée chaque nuit\. Pas de vraies données/,
+    scan: /scannez le code-barres du produit avec le mobile/i,
     inboxLink: "Ouvrir la boîte",
     inboxLinkShort: "Boîte publique",
     startOver: "Recommencer",
@@ -72,23 +78,43 @@ const LANGUAGES = [
     warning: /datos reales/,
     inbox: /buzón público/,
     short: /borrada cada noche\. Sin datos reales/,
+    scan: /producto a mano\? escanee su código de barras con el teléfono/i,
     inboxLink: "Abrir el buzón",
     inboxLinkShort: "Buzón público",
     startOver: "Empezar de nuevo",
   },
+  {
+    code: "pt",
+    schedule: /toda noite/,
+    warning: /dados reais/,
+    inbox: /caixa de entrada pública/,
+    short: /apagada toda noite\. Sem dados reais/,
+    scan: /escaneie o código de barras do produto no celular/i,
+    inboxLink: "Abrir a caixa de entrada",
+    inboxLinkShort: "E-mails públicos",
+    startOver: "Recomeçar",
+  },
 ];
 
 const DEMO_INBOX_URL = "https://demo.test/mailpit/";
-// On a phone the strip is a sentence and the actions line: two lines of 12 px
-// text plus its padding, 72 px measured.
-const PHONE_LINE_BUDGET = 2;
-
+// A strip's height is the sum of its rows plus 4 px between them and 8 px of
+// padding: a row with an action is 44 px on a phone (the touch target) and
+// 32 px on a desktop, the sentence alone 16 px, a row of links 24 px. The
+// notice carries the invitation to scan a product's barcode, so at 360 px it
+// takes one line more than the demo's schedule alone did.
 const VIEWPORTS = [
-  // At 360 px the German actions no longer share one line, so the strip is
-  // three lines tall there; the two-line budget is the 390 px one.
-  { name: "a narrow phone", width: 360, height: 800, strip: 120 },
-  { name: "a phone", width: 390, height: 844, strip: 80 },
-  { name: "a desktop", width: 1280, height: 800, strip: 40 },
+  // Five rows at 360 px: the sentence, the inbox link with the label sheet,
+  // "Start over", the two ways to write to us — and the French sentence wraps
+  // to three lines in a row that holds the action too, 188 px measured.
+  { name: "a narrow phone", width: 360, height: 800, strip: 188, lines: 3 },
+  // The sentence (with the inbox link in English) now wraps to two lines in
+  // its 44 px row, so the strip is 116 px rather than the 108 px it was
+  // without the invitation.
+  { name: "a phone", width: 390, height: 844, strip: 116, lines: 2 },
+  // One row of 32 px buttons. The notice keeps the long sentence, the
+  // invitation to scan a product's barcode and the inbox sentence; the
+  // Portuguese one wraps to three 16 px lines, so the strip is 56 px.
+  { name: "a desktop", width: 1280, height: 800, strip: 56, lines: 3 },
 ];
 
 for (const viewport of VIEWPORTS) {
@@ -143,6 +169,9 @@ for (const viewport of VIEWPORTS) {
           });
           await expect(inboxLink).toHaveText(language.inboxLink);
         }
+        // The demo tells a visitor a product already on the desk is scanned
+        // with the phone, not only the printed label sheet.
+        await expect(notice).toContainText(language.scan);
         // …and the way to the inbox, one unbroken link, on both.
         await expect(inboxLink).toHaveAttribute("href", DEMO_INBOX_URL);
         // Counted from the text's own line boxes: the link keeps a 24 px
@@ -179,20 +208,19 @@ for (const viewport of VIEWPORTS) {
           viewport.width,
         );
 
-        if (!isPhone) {
-          // A desktop keeps the strip on one line, under the bar as the page scrolls.
-          expect(lines, `${language.code} wraps on a desktop`).toBe(1);
-          expect(position).toBe("sticky");
-          return;
-        }
         expect(
           lines,
           `${language.code} notice wraps to ${lines} lines at ${width} px`,
-        ).toBeLessThanOrEqual(PHONE_LINE_BUDGET);
+        ).toBeLessThanOrEqual(viewport.lines);
         expect(
           stripHeight,
           `${language.code} strip is ${stripHeight} px tall at ${width} px`,
         ).toBeLessThanOrEqual(viewport.strip);
+        if (!isPhone) {
+          // A desktop keeps the strip one row tall, under the bar as the page scrolls.
+          expect(position).toBe("sticky");
+          return;
+        }
         // Both actions stay within reach of a thumb: on screen, not cut off.
         for (const name of [language.startOver, inboxLink]) {
           const target =

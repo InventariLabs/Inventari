@@ -25,8 +25,6 @@ from app.core.deps import (
     require_permission,
 )
 from app.core.exceptions import (
-    NotFoundException,
-    ServiceRejectionError,
     catalogue_refusal,
 )
 from app.core.product_template_metadata import get_template_nutrition
@@ -37,6 +35,7 @@ from app.schemas.product_template import (
     ProductTemplateClone,
     ProductTemplateCountResponse,
     ProductTemplateCreate,
+    ProductTemplateDefinitionUpdate,
     ProductTemplateLookupResult,
     ProductTemplateNutritionUpdate,
     ProductTemplateStockResponse,
@@ -45,7 +44,12 @@ from app.schemas.product_template import (
 from app.schemas.product_template import (
     ProductTemplate as ProductTemplateSchema,
 )
-from app.services._product_template_writes import create_product_template_async
+from app.services._product_template_writes import (
+    create_product_template_async,
+    edit_definition_async,
+    template_has_records_async,
+    template_has_used_up_records_async,
+)
 from app.services.audit_service import audit_value
 from app.services.items._query_special import get_product_template_or_404
 from app.services.items._template import (
@@ -72,14 +76,11 @@ async def update_template_nutrition(
     """Update nutrition_info on a product template owned by the current organization."""
     org_id = require_org(current_user)
     before = await core_api.product_templates.get_async(db, org_id, template_id)
-    try:
-        template = await db.run_sync(
-            lambda s: update_product_template_nutrition(
-                s, template_id, org_id, data.nutrition_info
-            )
+    template = await db.run_sync(
+        lambda s: update_product_template_nutrition(
+            s, template_id, org_id, data.nutrition_info
         )
-    except ValueError as exc:
-        raise NotFoundException('product_template') from exc
+    )
 
     # Written here rather than in the service: that one is sync (the caller
     # hands it a session through ``run_sync``) and the journal writer is
@@ -386,23 +387,14 @@ async def clone_product_template(
 
     org_id = require_org(current_user)
 
-    try:
-        return await clone_template(
-            db,
-            original_id=template_id,
-            new_name=data.name,
-            new_barcode=data.barcode,
-            organization_id=org_id,
-            user_id=current_user.id,
-        )
-    except ServiceRejectionError as exc:
-        # Only the answers about the source's own existence are a 404. A code
-        # another card holds is a refusal of its own and must reach the reader
-        # as one — ``ServiceRejectionError`` is a ``ValueError``, so a blanket
-        # catch here turned that refusal into "not found".
-        if exc.key in ('product_template_not_found', 'template_other_organization'):
-            raise NotFoundException('product_template') from exc
-        raise
+    return await clone_template(
+        db,
+        original_id=template_id,
+        new_name=data.name,
+        new_barcode=data.barcode,
+        organization_id=org_id,
+        user_id=current_user.id,
+    )
 
 
 @router.get(
@@ -484,6 +476,10 @@ async def get_product_template_stock(
         product_template_id=template_id,
         total_quantity=total,
         uom_symbol=uom_symbol,
+        has_records=await template_has_records_async(db, org_id, template_id),
+        has_used_up_records=await template_has_used_up_records_async(
+            db, org_id, template_id
+        ),
     )
 
 
@@ -517,6 +513,36 @@ async def get_product_template(
     )
     return ProductTemplateSchema.model_validate(template).model_copy(
         update={'current_valuation_rate': float(rate) if rate is not None else None}
+    )
+
+
+@router.patch(
+    '/product-templates/{template_id}',
+    response_model=ProductTemplateSchema,
+)
+async def edit_product_template(
+    template_id: UUID,
+    data: ProductTemplateDefinitionUpdate,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    _: object = require_permission(SystemPermission.ITEMS_WRITE),
+) -> Any:
+    """Edit a product that has no records yet: name, unit, weight and volume.
+
+    A product made from a recipe line has nothing on any shelf to open and
+    edit. One with records answers ``PRODUCT_WITH_RECORDS``: it is edited
+    on them.
+    """
+    org_id = require_org(current_user)
+    template = await db.run_sync(
+        lambda s: get_product_template_or_404(s, template_id, org_id)
+    )
+    return await edit_definition_async(
+        db,
+        org_id,
+        template,
+        data.model_dump(exclude_unset=True),
+        user_id=current_user.id,
     )
 
 

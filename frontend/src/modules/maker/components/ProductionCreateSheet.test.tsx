@@ -1,19 +1,60 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import {
+  AxiosError,
+  AxiosHeaders,
+  type InternalAxiosRequestConfig,
+} from "axios";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { keepsUntil } from "@/module-sdk";
 import { todayIso } from "@/utils/formatters";
+import type { EstimateRead } from "@/modules/maker/types/maker";
 import { ProductionCreateSheet } from "./ProductionCreateSheet";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { useFormGuardStore } from "@/store/formGuardStore";
+
+const pricingProps = vi.hoisted(() => ({
+  current: undefined as Record<string, unknown> | undefined,
+}));
+const estimates = vi.hoisted(() => ({
+  batch: undefined as unknown,
+  live: undefined as unknown,
+  /** How one batch of the recipe is refused, when it is. */
+  batchError: null as unknown,
+}));
+vi.mock("@/modules/maker/hooks/useEstimate", () => ({
+  useRunEstimate: (request: { method?: string } | null) => {
+    const error = request && !request.method ? estimates.batchError : null;
+    return {
+      data: request
+        ? request.method
+          ? estimates.live
+          : estimates.batch
+        : undefined,
+      isPlaceholderData: false,
+      isFetching: false,
+      isError: error !== null,
+      error,
+      refetch: vi.fn(),
+    };
+  },
+  useRecipeYields: () => ({ data: undefined }),
+}));
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   madeMutate: vi.fn(),
   addMutate: vi.fn(),
   preview: { data: undefined as unknown, isFetching: false, error: null },
+  previewRequests: [] as unknown[],
   offer: {} as Record<string, unknown>,
   places: [] as { id: string; name: string; path?: string }[],
   scope: vi.fn(),
@@ -57,7 +98,10 @@ vi.mock("@/modules/maker/hooks/useProduction", () => ({
     mutate: mocks.addMutate,
     isPending: false,
   }),
-  useProductionPreview: () => mocks.preview,
+  useProductionPreview: (payload: unknown) => {
+    mocks.previewRequests.push(payload);
+    return mocks.preview;
+  },
 }));
 
 vi.mock("@/modules/maker/hooks/useRecipes", async (importOriginal) => ({
@@ -85,9 +129,19 @@ vi.mock("@/hooks/useCanWrite", () => ({
 afterEach(() => {
   writeAccess.items = true;
 });
-vi.mock("@/hooks/useMoney", () => ({
-  useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
-}));
+vi.mock("@/hooks/useMoney", () => {
+  // A rate keeps the places a price below a grosz has, up to the four a
+  // stored price keeps; an amount keeps the currency's own two.
+  const unitPrice = (amount: unknown) => {
+    const n = Number(amount);
+    const text = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text.includes(".") ? text : `${text}.00`} zł`;
+  };
+  return {
+    useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
+    useUnitPrice: () => unitPrice,
+  };
+});
 
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
@@ -107,7 +161,12 @@ vi.mock("@/modules/maker/api/bom", async (importOriginal) => {
 });
 
 // Heavy child sheets are irrelevant for the shortage flows.
-vi.mock("./PricingCalculator", () => ({ PricingCalculator: () => null }));
+vi.mock("./PricingCalculator", () => ({
+  PricingCalculator: (props: Record<string, unknown>) => {
+    pricingProps.current = props;
+    return null;
+  },
+}));
 vi.mock("./ProductionPreviewSheet", () => ({
   ProductionPreviewSheet: () => null,
 }));
@@ -172,6 +231,23 @@ function renderSheet() {
         />
       </MemoryRouter>
     </QueryWrapper>,
+  );
+}
+
+/** The server refusing a request with its own code, as axios hands it on. */
+function refusal(code: string, message: string): AxiosError {
+  return new AxiosError(
+    "Request failed with status code 400",
+    AxiosError.ERR_BAD_REQUEST,
+    undefined,
+    undefined,
+    {
+      data: { detail: { code, message } },
+      status: 400,
+      statusText: "Bad Request",
+      headers: new AxiosHeaders(),
+      config: {} as InternalAxiosRequestConfig,
+    },
   );
 }
 
@@ -433,6 +509,135 @@ describe("ProductionCreateSheet — target location picker", () => {
   });
 });
 
+describe("ProductionCreateSheet — pricing a run sized by its ingredients", () => {
+  it("gives the calculator what went into the run, not only its output", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    fireEvent.change(
+      await screen.findByTestId("maker-ingredient-qty-tpl-pork"),
+      { target: { value: "1.7" } },
+    );
+    pickStorage("Warehouse");
+
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("maker-create-pricing-button"));
+    expect(pricingProps.current).toMatchObject({
+      recipeId: "recipe-1",
+      outputLocationId: "loc-1",
+      fromIngredients: {
+        method: "WEIGHT",
+        ingredients: [
+          { template_id: "tpl-pork", qty: "1.7", uom_id: "uom-kg" },
+        ],
+      },
+    });
+  });
+
+  it("tells the calculator when a missing quantity leaves only the recipe to price", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "1",
+      planned_qty: "1.7",
+      batches: "1.7",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    const quantity = await screen.findByTestId("maker-ingredient-qty-tpl-pork");
+    fireEvent.change(quantity, { target: { value: "1.7" } });
+    pickStorage("Warehouse");
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+
+    fireEvent.change(quantity, { target: { value: "" } });
+
+    await waitFor(() => {
+      expect(pricingProps.current?.fromIngredients).toBeNull();
+      expect(pricingProps.current?.pricesRecipe).toBe(true);
+    });
+  });
+});
+
 describe("ProductionCreateSheet — one action in the footer", () => {
   it("leaves cancel and the create CTA in the footer, tools in the body", () => {
     renderSheet();
@@ -478,7 +683,7 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
       screen.getByText("Select a target location to enable preview."),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Pick an output product to enable preview."),
+      screen.queryByText("Pick what you are making to see the preview."),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(
@@ -486,6 +691,18 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
       ),
     ).not.toBeInTheDocument();
     expect(screen.getByTestId("maker-create-preview-button")).toBeDisabled();
+  });
+
+  it("gives one instruction, about what is still missing, beside the form", () => {
+    renderSheet();
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText("Select a target location to enable preview."),
+    ).toBeInTheDocument();
+    // The product is picked, so nothing asks for one again.
+    expect(screen.queryByText(/^Pick /)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/to enable preview\./)).toHaveLength(2);
   });
 
   it("tracks a missing quantity and location separately as the fields change", () => {
@@ -527,7 +744,7 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
     pickStorage("Warehouse");
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     expect(
-      screen.getByText("Pick an output product to enable preview."),
+      screen.getByText("Pick what you are making to see the preview."),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Select a target location to enable preview."),
@@ -541,11 +758,44 @@ describe("ProductionCreateSheet — remaining preview requirements", () => {
   });
 });
 
+/** 2.36 kg of pork belly estimates 1.89 kg of bread; it can give no more. */
+const BELLY_ESTIMATE: EstimateRead = {
+  recipe_id: "recipe-1",
+  method: "WEIGHT",
+  batch_yield_qty: "1.89",
+  output_uom_symbol: "kg",
+  ingredients: [
+    {
+      template_id: "tpl-belly",
+      name: "Pork belly",
+      batch_qty: "2.36",
+      uom_id: "uom-kg",
+      uom_symbol: "kg",
+      unit_options: [],
+      grams_per_unit: "1000",
+      qty_step: "0.001",
+    },
+  ],
+  planned_qty: "1.89",
+  batches: "1",
+  weight_in_g: "2360",
+  batch_weight_g: "2360",
+  put_in_qty: "2.36",
+  limiting_template_id: null,
+  limiting_name: null,
+  skipped: [],
+  problem: null,
+  unweighed: [],
+  mismatched: [],
+  fractional: [],
+  class_split: [],
+};
+
 const PLUM_PREVIEW = {
   output_template_id: "tpl-bread",
   planned_qty: "20",
   planned_uom_symbol: "kg",
-  total_cost: "150.00",
+  total_cost: "159.00",
   entries: [],
   missing_cost_lines: [],
   recipe_state: "has_lines",
@@ -584,6 +834,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     mocks.madeMutate.mockReset();
     mocks.addMutate.mockReset();
     mocks.navigate.mockReset();
+    mocks.previewRequests.length = 0;
     mocks.preview.data = PLUM_PREVIEW;
   });
 
@@ -615,7 +866,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     expect(screen.getByText("kg")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "One batch of the BOM makes 1 kg. Enter what came out, not the number of batches.",
+        "One batch of the recipe makes 1 kg. Enter what came out, not the number of batches.",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
@@ -656,6 +907,14 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     )) as HTMLInputElement;
     expect(sugar.value).toBe("9");
     fireEvent.change(sugar, { target: { value: "8.5" } });
+
+    // The list and the cost the form shows are the server's answer to the
+    // run with these amounts, not the recipe's answer without them.
+    await waitFor(() =>
+      expect(mocks.previewRequests.at(-1)).toMatchObject({
+        used: [{ template_id: "tpl-sugar", qty: "8.5000" }],
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Save as made" }));
 
     expect(mocks.madeMutate.mock.calls[0][0].used).toEqual([
@@ -673,7 +932,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     // sentence must not add a second one after it.
     expect(
       screen.getByText(
-        "One batch of the BOM makes 1 pcs. Enter what came out, not the number of batches.",
+        "One batch of the recipe makes 1 pcs. Enter what came out, not the number of batches.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("pcs.")).toBeInTheDocument();
@@ -684,13 +943,71 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).toBeInTheDocument();
   });
 
+  it("says no batch size from an answer about another product", () => {
+    // Switching the product keeps the last answer on screen until the new
+    // one lands, and a product with no recipe never gets one: its batch is
+    // not the size of the recipe the sheet was opened from.
+    mocks.preview.data = { ...PLUM_PREVIEW, output_template_id: "tpl-bacon" };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      screen.queryByText(/One batch of the recipe makes/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps a gram-priced batch's cost per unit below a grosz", () => {
+    // The preview's per-unit cost is the run's: 0.007 a gram, not 0.01.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "g",
+      total_cost: "0.14",
+      unit_cost: "0.0070",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.007 zł per g · 0.14 zł in total",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("reads the run's total from the batch cost, not the rounded rate", () => {
+    // 0.0018 a gram over 675 g costs 1.19; the four-place rate times the
+    // quantity drifts to 1.22, disagreeing with the lines it was costed at.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "1.19",
+      unit_cost: "0.0018",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.0018 zł per g · 1.19 zł in total",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("asks before a navigation throws away what was typed", () => {
     renderSheet();
     expect(useFormGuardStore.getState().dirtyForm).toBeNull();
 
     typeQuantity("20");
 
-    expect(useFormGuardStore.getState().dirtyForm).toBe("The production run");
+    expect(useFormGuardStore.getState().dirtyForm).toBe("The batch");
   });
 
   it("sends the batch named for the output, and none when the field is left empty", () => {
@@ -754,6 +1071,54 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("keeps a gram product's result per unit below a grosz", () => {
+    // 0.0093 zł on each gram is a real margin; the currency's two places
+    // read it as 0.01, a tenth more than the run earns.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.01",
+      result_per_unit: "0.0093",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a reference price below a grosz in the margin sentence", () => {
+    // The sale price is a per-unit rate like the cost it is measured
+    // against: 0.001 zł a gram is a price, not 0.00.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.001",
+      result_per_unit: "0.0003",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.001 zł, which leaves 0.0003 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("calls the reference price the shop's when the result is savings", () => {
     // The reference price is the shop price for a savings organization; the
     // sentence said "You sell at 18.00 zł" to someone who sells nothing.
@@ -775,6 +1140,51 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     }
   });
 
+  it("heads the total, not a per-kilogram cost, while an ingredient has no price", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      total_cost: "0.25",
+      unit_cost: "0.1300",
+      reference_price: null,
+      result_per_unit: null,
+      entries: [
+        {
+          child_template_id: "tpl-bacon",
+          child_template_name: "Pork jowl",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: "0.25",
+          cost: "0.25",
+          percentage_of_total: "100",
+          cost_source: "last_purchase",
+        },
+        {
+          child_template_id: "tpl-meat",
+          child_template_name: "Beef",
+          consumed_qty: "1",
+          unit: "kg",
+          unit_cost: null,
+          cost: null,
+          percentage_of_total: null,
+          cost_source: "none",
+        },
+      ],
+      missing_cost_lines: ["tpl-meat"],
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    const needs = screen.getByTestId("maker-create-needs");
+    // A per-kilogram figure from salt alone is read as the meat's cost and a
+    // margin is set against it; the preview states the partial total and
+    // names the meat to price instead.
+    expect(within(needs).queryByText(/per kg/i)).not.toBeInTheDocument();
+    expect(within(needs).queryByText(/Costs you/i)).not.toBeInTheDocument();
+    expect(within(needs).getByText(/Total cost:/)).toHaveTextContent(/0\.25/);
+    expect(within(needs).getByText("No price yet: Beef")).toBeInTheDocument();
+  });
+
   it("plans the run for a day and offers the shortfall to the shopping list", () => {
     mocks.mutate.mockImplementation((_payload, callbacks) =>
       callbacks.onSuccess({ id: "order-10" }),
@@ -794,7 +1204,7 @@ describe("ProductionCreateSheet — already made, in one step", () => {
       output_location_id: "loc-1",
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Plan the run" }));
+    fireEvent.click(screen.getByRole("button", { name: "Plan the batch" }));
     expect(mocks.madeMutate).not.toHaveBeenCalled();
     expect(mocks.mutate.mock.calls[0][0].production_date).toMatch(
       /^\d{4}-\d{2}-\d{2}$/,
@@ -843,6 +1253,40 @@ describe("ProductionCreateSheet — already made, in one step", () => {
 
     expect(screen.getByText("Everything is in stock.")).toBeInTheDocument();
   });
+
+  it("asks before recording a run from ingredients far above what they can give", async () => {
+    estimates.batch = BELLY_ESTIMATE;
+    estimates.live = BELLY_ESTIMATE;
+    mocks.madeMutate.mockImplementation((_payload, callbacks) =>
+      callbacks.onSuccess({ id: "order-9" }),
+    );
+    try {
+      renderSheet();
+      fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+      await screen.findByLabelText("Pork belly");
+      typeQuantity("800");
+      pickStorage("Warehouse");
+
+      const notice = await screen.findByTestId("maker-overproduction-notice");
+      expect(notice.textContent).toContain("estimated from the ingredients");
+      expect(notice.textContent).toContain("went into this batch");
+      const save = screen.getByRole("button", {
+        name: "Save as made",
+      }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+
+      fireEvent.click(screen.getByTestId("maker-overproduction-confirm"));
+      await waitFor(() => expect(save.disabled).toBe(false));
+      fireEvent.click(save);
+
+      expect(mocks.madeMutate).toHaveBeenCalledTimes(1);
+      expect(mocks.madeMutate.mock.calls[0][0].actual_qty).toBe("800");
+    } finally {
+      estimates.batch = undefined;
+      estimates.live = undefined;
+      vi.restoreAllMocks();
+    }
+  });
 });
 
 describe("ProductionCreateSheet — nothing to make it from", () => {
@@ -869,9 +1313,73 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
 
     const save = screen.getByRole("button", { name: "Save as made" });
     expect(save).toBeDisabled();
-    expect(save).toHaveAccessibleDescription("Needs a BOM first");
+    expect(save).toHaveAccessibleDescription("Add a recipe first");
     planInstead();
-    expect(screen.getByRole("button", { name: "Plan the run" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Plan the batch" }),
+    ).toBeDisabled();
+  });
+
+  it("does not open the sale price calculator for a product with no BOM", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      recipe_state: "no_recipe",
+      recipe_id: null,
+      ingredients: [],
+    };
+    renderSheet();
+    typeQuantity("1");
+    pickStorage("Warehouse");
+
+    // The needs panel says why and leads to the recipe; a calculator that can
+    // only answer "no recipe" is not a second door onto the same nothing.
+    expect(screen.getByTestId("maker-create-pricing-button")).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/no recipe/i);
+  });
+
+  describe("before a place and an amount are given", () => {
+    afterEach(() => {
+      estimates.batchError = null;
+    });
+
+    it("knows the product has no recipe from its first batch being refused", () => {
+      // The run's preview needs a place and an amount; one batch of the
+      // recipe is asked for as soon as the product is chosen, and its
+      // refusal is the same answer, earlier.
+      mocks.preview.data = undefined;
+      estimates.batchError = refusal("PRODUCTION_NO_RECIPE", "No recipe.");
+      renderSheet();
+
+      expect(screen.getByTestId("maker-create-pricing-button")).toBeDisabled();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "“Bread” has no recipe yet",
+      );
+      // Asking for a place and an amount would lead nowhere.
+      expect(
+        screen.queryByText("Select a target location to enable preview."),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Save as made" }),
+      ).toHaveAccessibleDescription("Add a recipe first");
+    });
+
+    it("says the missing recipe once when the run is sized by its ingredients", () => {
+      mocks.preview.data = undefined;
+      estimates.batchError = refusal("PRODUCTION_NO_RECIPE", "No recipe.");
+      renderSheet();
+      fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+    });
+
+    it("keeps the calculator offered when the batch fails for another reason", () => {
+      // A dropped connection says nothing about the recipe.
+      mocks.preview.data = undefined;
+      estimates.batchError = new Error("Network Error");
+      renderSheet();
+
+      expect(screen.getByTestId("maker-create-pricing-button")).toBeEnabled();
+    });
   });
 
   it("does not offer Save as made for a BOM that lists no ingredients, and says why", () => {
@@ -888,7 +1396,7 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     const save = screen.getByRole("button", { name: "Save as made" });
     expect(save).toBeDisabled();
     expect(save).toHaveAccessibleDescription(
-      "Add ingredients to the BOM first",
+      "Add ingredients to the recipe first",
     );
     fireEvent.click(save);
     expect(mocks.madeMutate).not.toHaveBeenCalled();
@@ -906,7 +1414,7 @@ describe("ProductionCreateSheet — nothing to make it from", () => {
     typeQuantity("1");
     pickStorage("Warehouse");
 
-    const plan = screen.getByRole("button", { name: "Plan the run" });
+    const plan = screen.getByRole("button", { name: "Plan the batch" });
     expect(plan).toBeEnabled();
     expect(plan).not.toHaveAccessibleDescription();
   });

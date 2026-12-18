@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { Plus, Trash2, ShoppingCart, BookOpen } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,7 +46,13 @@ export default function ShoppingListDetailPage() {
   const poEnabled = isModuleEnabled("purchase_orders");
   const queryClient = useQueryClient();
 
-  const { data: list, isLoading, error, refetch } = useShoppingListDetail(id);
+  const {
+    data: list,
+    isLoading,
+    isLoadingError,
+    error,
+    refetch,
+  } = useShoppingListDetail(id);
   const toggleMutation = useToggleShoppingItem(id!);
   const clearMutation = useClearPurchasedItems(id!);
   const deleteItemMutation = useDeleteShoppingItem(id!);
@@ -164,7 +170,7 @@ export default function ShoppingListDetailPage() {
 
   // A list that was deleted is not a failed request, and the reader can act on
   // only one of the two.
-  if (error && !isNotFoundError(error)) {
+  if (isLoadingError && !isNotFoundError(error)) {
     return <QueryError error={error} onRetry={() => void refetch()} />;
   }
 
@@ -222,6 +228,7 @@ export default function ShoppingListDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="shopping_lists" />
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       {frozen && (
         <FrozenListNotice
           status={list.status}
@@ -262,7 +269,7 @@ export default function ShoppingListDetailPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {pendingItems.map((item) => (
           <ShoppingListItemCard
             key={item.id}

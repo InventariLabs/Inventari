@@ -14,6 +14,7 @@ export type {
 export type {
   MaintenanceLog,
   MaintenanceLogCreate,
+  MaintenanceLogUpdate,
 } from "./equipment_maintenance";
 
 export type {
@@ -31,6 +32,7 @@ export type {
 
 export type {
   BulkEquipmentEntry,
+  BulkEquipmentError,
   EquipmentAttachment,
 } from "./equipment_assets";
 

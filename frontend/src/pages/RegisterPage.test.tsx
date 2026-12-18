@@ -20,6 +20,7 @@ import type { AuthState } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
+import i18n from "i18next";
 import { queryKeys } from "@/hooks/queries/keys";
 
 // Mock API
@@ -48,6 +49,7 @@ describe("RegisterPage", () => {
         },
       },
     });
+    useAuthStore.setState({ user: null, isAuthenticated: false });
     server.use(
       http.get("/api/v1/auth/init-status", () =>
         HttpResponse.json({ is_initialized: true }),
@@ -74,6 +76,67 @@ describe("RegisterPage", () => {
     expect(
       screen.getByRole("button", { name: /Request Access/i }),
     ).toBeInTheDocument();
+  });
+
+  function SignInArrival() {
+    return <p>{JSON.stringify(useLocation().state)}</p>;
+  }
+
+  it.each([
+    ["an invited visitor", null, '{"from":"/join?code=ABC%20123"}'],
+    ["a signed-in visitor", { id: "u1", email: "a@example.com" }, "null"],
+  ])("hands the sign-in the invitation of %s", (_who, user, carried) => {
+    useAuthStore.setState({
+      user: user as AuthState["user"],
+      isAuthenticated: Boolean(user),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/register?invite=ABC%20123"]}>
+          <Routes>
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<SignInArrival />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(
+      screen.getByRole("link", { name: /log in to existing account/i }),
+    );
+
+    expect(screen.getByText(carried)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["Hurtownia „Łąkowa”", "— Hurtownia „Łąkowa” (rola:"],
+    ["Organizacja: Ada", "— „Organizacja: Ada” (rola:"],
+  ])("quotes the organization name %s once", async (name, shown) => {
+    server.use(
+      http.get("*/public/invitation/:code", () =>
+        HttpResponse.json({
+          organization_name: name,
+          inviter_name: "Ada",
+          role: "viewer",
+          invited_email: "nowa@example.com",
+        }),
+      ),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    try {
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter initialEntries={["/register?invite=ABC123"]}>
+            <RegisterPage />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+
+      const said = await screen.findByText(/zaprasza Cię/);
+      expect(said).toHaveTextContent(shown);
+    } finally {
+      await act(() => i18n.changeLanguage("en"));
+    }
   });
 
   it("should show link to login page", () => {
@@ -205,8 +268,80 @@ describe("RegisterPage", () => {
       );
     });
     expect(toast.error).not.toHaveBeenCalledWith(
-      "Failed to create account. Please check your data.",
+      "The account could not be created. Try again.",
     );
+  });
+
+  it("says a server failure was ours, not the reader's data", async () => {
+    // A 500 carries no sentence meant for a person. A fallback that says
+    // "check your data" sends somebody whose address and password are fine to
+    // correct what was never wrong.
+    const serverFailure = {
+      isAxiosError: true,
+      response: { status: 500, data: { detail: "Internal Server Error" } },
+    };
+    const registerMock = vi
+      .fn<AuthState["register"]>()
+      .mockRejectedValue(serverFailure);
+    useAuthStore.setState({
+      register: registerMock,
+    });
+
+    const { toast } = await import("sonner");
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/register?invite=ABC123"]}>
+          <RegisterPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Email address/i), {
+      target: { value: "kolega@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Password/i), {
+      target: { value: "Sup3r-secret" },
+    });
+    fireEvent.change(screen.getByLabelText(/Confirm password/i), {
+      target: { value: "Sup3r-secret" },
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Create new account/i }),
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        "The account could not be created because of a problem on our side. Try again in a moment.",
+      );
+    });
+  });
+
+  it("offers a signed-in visitor no request form to fill in", () => {
+    // The page is for people who are not signed in. A signed-in visitor gets
+    // the notice, never a form asking for an address and a name the account
+    // already has.
+    useAuthStore.setState({
+      user: { email: "halina@example.com" } as AuthState["user"],
+      isAuthenticated: true,
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId("signed-in-notice")).toHaveTextContent(
+      "halina@example.com",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Request Access/i }),
+    ).toBeNull();
+    expect(screen.queryByLabelText(/Email/i)).toBeNull();
   });
 
   it("confirms an access request once, and says what happens next", async () => {
@@ -568,6 +703,7 @@ describe("RegisterPage", () => {
         HttpResponse.json({
           is_initialized: true,
           email_delivery_configured: false,
+          email_delivery_coverage: "none",
         }),
       ),
     );
@@ -592,6 +728,39 @@ describe("RegisterPage", () => {
 
     await screen.findByText(/Access request submitted/i);
     expect(await screen.findByText(/cannot send e-mail/i)).toBeInTheDocument();
+  });
+
+  it("names the approving organization's mail server when only some have one", async () => {
+    server.use(
+      http.get("/api/v1/auth/init-status", () =>
+        HttpResponse.json({
+          is_initialized: true,
+          email_delivery_configured: true,
+          email_delivery_coverage: "some",
+        }),
+      ),
+    );
+    useAuthStore.setState({
+      requestRegistration: vi
+        .fn<AuthState["requestRegistration"]>()
+        .mockResolvedValue(undefined),
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText(/Email/i), {
+      target: { value: "a@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Request Access/i }));
+
+    await screen.findByText(/Access request submitted/i);
+    expect(
+      await screen.findByText(/if their organization can send email/i),
+    ).toBeInTheDocument();
   });
   it("stops offering first-account setup once the first account exists", async () => {
     let initialized = false;

@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "@/module-sdk";
 import { useRunEstimate } from "@/modules/maker/hooks/useEstimate";
-import { formatDecimalQty } from "@/utils/formatters";
+import {
+  baseLines,
+  scaleFactor,
+  scaledQty,
+  type Reference,
+  type StandIn,
+  type Typed,
+} from "@/modules/maker/lib/scaleRun";
 import type {
   EstimateIngredient,
   EstimateMethod,
@@ -14,11 +21,12 @@ export interface StatedRow {
   line: EstimateIngredient;
   qty: string;
   uomId: string | null;
-}
-
-interface Typed {
-  qty?: string;
-  uomId?: string;
+  /** The product filling a class, when it is not the line's own. */
+  product: StandIn | null;
+  /** The person typed this quantity: it stays as typed. */
+  edited: boolean;
+  /** The rest of the run is counted from this line. */
+  isBase: boolean;
 }
 
 function isStated(row: StatedRow): boolean {
@@ -27,21 +35,42 @@ function isStated(row: StatedRow): boolean {
 }
 
 /**
- * One batch of each ingredient, with what the person changed over it. The
- * batch is a quantity of the line's own unit, so in another unit the field
- * waits for a number instead of reading that one as something else.
+ * Each ingredient as the form shows it: what the person typed stays as
+ * typed; every other line follows the base — the meat — in proportion, from
+ * one batch of the recipe or from the batch it is made again like.
  */
 function rowsOf(
   lines: EstimateIngredient[],
   typed: Record<string, Typed>,
+  reference: Reference,
 ): StatedRow[] {
+  const factor = scaleFactor(lines, typed, reference);
+  const base = new Set(
+    baseLines(lines, reference).map((line) => line.template_id),
+  );
   return lines.map((line) => {
     const own = line.uom_id ?? null;
-    const uomId = typed[line.template_id]?.uomId ?? own;
-    const batch = uomId === own ? formatDecimalQty(line.batch_qty) : "";
-    return { line, qty: typed[line.template_id]?.qty ?? batch, uomId };
+    const entry = typed[line.template_id];
+    const uomId = entry?.uomId ?? own;
+    const edited = entry?.qty !== undefined;
+    const product =
+      entry?.product !== undefined
+        ? entry.product
+        : (reference[line.template_id]?.product ?? null);
+    return {
+      line,
+      qty: edited
+        ? (entry.qty ?? "")
+        : scaledQty(line, factor, uomId, reference),
+      uomId,
+      product,
+      edited,
+      isBase: base.has(line.template_id),
+    };
   });
 }
+
+const NO_REFERENCE: Reference = {};
 
 /** What the rows state, or null while a quantity is missing. */
 function statedOf(
@@ -52,9 +81,10 @@ function statedOf(
   return {
     method,
     ingredients: rows.map((row) => ({
-      template_id: row.line.template_id,
+      template_id: row.product?.id ?? row.line.template_id,
       qty: row.qty.trim(),
       uom_id: row.uomId,
+      ...(row.product ? { fills: row.line.template_id } : {}),
     })),
   };
 }
@@ -97,6 +127,8 @@ function useLiveEstimate(request: EstimateRequest | null) {
 export function useIngredientRun(
   output: { templateId: string; recipeId: string | null } | null,
   active: boolean,
+  /** Where the lines start instead of one batch: an earlier batch made again. */
+  reference: Reference = NO_REFERENCE,
 ) {
   const [typed, setTyped] = useState<Record<string, Typed>>({});
   const [chosenMethod, setMethod] = useState<EstimateMethod | null>(null);
@@ -113,7 +145,7 @@ export function useIngredientRun(
     asked ? { output_template_id: asked, recipe_id: recipeId } : null,
   );
   const batch = asked ? start.data : undefined;
-  const rows = rowsOf(batch?.ingredients ?? [], typed);
+  const rows = rowsOf(batch?.ingredients ?? [], typed, reference);
   const method = chosenMethod ?? batch?.method ?? "WEIGHT";
   const stated = statedOf(rows, method);
   const live = useLiveEstimate(
@@ -135,6 +167,16 @@ export function useIngredientRun(
       setTyped((now) => ({ ...now, [id]: { ...now[id], qty } })),
     setUnit: (id: string, uomId: string) =>
       setTyped((now) => ({ ...now, [id]: { ...now[id], uomId } })),
+    /** Fill a class with another product, or with its own again (null). */
+    setProduct: (id: string, product: StandIn | null) =>
+      setTyped((now) => ({ ...now, [id]: { ...now[id], product } })),
+    /** Let a line typed by hand follow the base again. */
+    follow: (id: string) =>
+      setTyped((now) => {
+        const rest = { ...now[id] };
+        delete rest.qty;
+        return { ...now, [id]: rest };
+      }),
     /** The recipe answered with no ingredients to state. */
     isEmptyRecipe: batch !== undefined && rows.length === 0,
     recipeId: batch?.recipe_id ?? null,

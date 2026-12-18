@@ -14,12 +14,14 @@ movement in the document register for audit/accounting exports.
 from __future__ import annotations
 
 import logging
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import select
 
+from app.core.module_sdk import PRICE_SCALE
+from app.core.money import quantise
 from app.core.public_api import core_api
 
 from .models import PickingSession, PickingSessionItem, RecipeIngredient
@@ -45,6 +47,49 @@ def _ingredient_label(
     if item.ingredient_id and item.ingredient_id in info:
         return info[item.ingredient_id][1]
     return item.ingredient_name or ''
+
+
+def _picked_stock_quantity(item: PickingSessionItem) -> Decimal | None:
+    """How much this ingredient took off the shelf, in the records' own unit.
+
+    The picking flow writes the breakdown for undo; ``quantity_consumed`` is
+    the same consumption stated in the recipe's unit, which is what the
+    document line says. A row without a breakdown cannot name the stock
+    amount, and the caller keeps the stored rate as it stands.
+    """
+    entries = item.picked_items if isinstance(item.picked_items, list) else None
+    if not entries:
+        return None
+    total = Decimal('0')
+    seen = False
+    for entry in entries:
+        try:
+            total += Decimal(str(entry['quantity']))
+        except (InvalidOperation, KeyError, TypeError, ValueError):
+            continue
+        seen = True
+    return total if seen else None
+
+
+def _line_unit_price(
+    rate: Decimal | None, stock_quantity: Decimal | None, line_quantity: Decimal
+) -> Decimal | None:
+    """Restate the stock-unit rate per the unit the line states.
+
+    A recipe line of 200 g taken from a one-kilogram piece carries the price
+    of the whole piece; multiplied by grams it booked a thousand times the
+    cost. The ratio of what left the shelf to what the line says puts the
+    rate on the line's own unit. Six places keep a per-gram price to the
+    grosz of the piece it came from.
+    """
+    if (
+        rate is None
+        or stock_quantity is None
+        or stock_quantity == 0
+        or line_quantity <= 0
+    ):
+        return rate
+    return quantise(rate * stock_quantity / line_quantity, PRICE_SCALE)
 
 
 _SETTING_KEY = 'register_production_as_document'
@@ -125,18 +170,31 @@ async def register_picking_as_document_async(
             for ing_id, uom_id, name in result.all():
                 ingredient_info[ing_id] = (uom_id, name)
 
-            lines = [
-                DocumentLineCreate.carrying(
-                    item_id=item.item_id,
-                    expected_quantity=item.quantity_consumed or Decimal('0'),
-                    uom_id=_ingredient_uom(ingredient_info, item),
-                    # Valuation snapshot taken at consume time — same layer the
-                    # picking flow used, never recomputed
-                    unit_price=item.consumed_valuation_rate,
-                    notes=_ingredient_label(ingredient_info, item),
+            lines = []
+            for item in picked:
+                quantity = item.quantity_consumed or Decimal('0')
+                if quantity <= 0:
+                    continue
+                lines.append(
+                    DocumentLineCreate.carrying(
+                        item_id=item.item_id,
+                        expected_quantity=quantity,
+                        uom_id=_ingredient_uom(ingredient_info, item),
+                        # The valuation snapshot was taken at consume time —
+                        # the same layer the picking flow used, never
+                        # recomputed — and is restated per the line's unit.
+                        unit_price=_line_unit_price(
+                            item.consumed_valuation_rate,
+                            _picked_stock_quantity(item),
+                            quantity,
+                        ),
+                        # Internal consumption is not a sale: no VAT is
+                        # charged, so the line names zero instead of letting
+                        # the profile's country rate fill it in.
+                        tax_rate=Decimal('0'),
+                        notes=_ingredient_label(ingredient_info, item),
+                    )
                 )
-                for item in picked
-            ]
 
             # Recipe identity in the notes (session.recipe is selectin-loaded;
             # fall back to the id if the relation was never populated).

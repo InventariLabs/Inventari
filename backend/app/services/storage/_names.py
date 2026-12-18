@@ -18,8 +18,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import hit_constraint
-from app.core.exceptions import ConflictException
-from app.i18n.service import get_current_lang, get_error_message
+from app.core.exceptions import (
+    CodedConflictError,
+)
 from app.models.storage_location import StorageLocation
 
 __all__ = [
@@ -39,13 +40,10 @@ _NAME_INDEXES = (
 )
 
 
-def name_taken(name: str) -> ConflictException:
+def name_taken(name: str) -> CodedConflictError:
     """The 409 a taken sibling name answers, naming the name."""
-    return ConflictException(
-        code='STORAGE_CONFLICT',
-        message=get_error_message(
-            'storage_name_collision', get_current_lang(), name=name
-        ),
+    return CodedConflictError(
+        'storage_name_collision', code='STORAGE_CONFLICT', name=name
     )
 
 
@@ -74,7 +72,7 @@ async def check_name_unique_async(
     parent_id: UUID | None = None,
     exclude_id: UUID | None = None,
 ) -> None:
-    """Raise 409 if a sibling with the same name already exists.
+    """Raise a 409 refusal if a sibling with the same name already exists.
 
     Typed here rather than left to the endpoint, so every caller sees the same
     collision as the same error. Each endpoint mapping one bare ``ValueError``

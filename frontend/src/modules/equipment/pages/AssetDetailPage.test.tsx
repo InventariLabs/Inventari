@@ -17,6 +17,7 @@ import {
 import { onePage } from "@/test/mocks/page";
 
 import AssetDetailPage from "./AssetDetailPage";
+import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
@@ -107,14 +108,14 @@ function PageHeaderHost({ children }: { children: React.ReactNode }) {
   );
 }
 
-function renderDetail(id: string = ITEM_ID) {
+function renderDetail(id: string = ITEM_ID, search = "") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
       <ModulesProvider>
-        <MemoryRouter initialEntries={[`/equipment/${id}`]}>
+        <MemoryRouter initialEntries={[`/equipment/${id}${search}`]}>
           <PageHeaderHost>
             <Routes>
               <Route path="/equipment" element={<p>the asset list</p>} />
@@ -133,6 +134,27 @@ async function confirmIn(dialogButton: string) {
     within(dialog).getByRole("button", { name: dialogButton }),
   );
 }
+
+describe("AssetDetailPage — recently visited", () => {
+  it("stores the serial number, which tells two assets of one name apart", async () => {
+    localStorage.clear();
+    server.use(
+      http.get(`/api/v1/items/${ITEM_ID}`, () =>
+        HttpResponse.json({ ...assetWith({}), serial_number: "SN-123" }),
+      ),
+      http.get(`/api/v1/equipment/${ITEM_ID}/approval-status`, () =>
+        HttpResponse.json({ request_id: null, has_workflow: false }),
+      ),
+    );
+    renderDetail();
+
+    await waitFor(() =>
+      expect(getRecentItems("current-user", RECENT_ITEMS_SCOPE)).toEqual([
+        expect.objectContaining({ title: "HP EliteBook", detail: "SN-123" }),
+      ]),
+    );
+  });
+});
 
 /**
  * The header's destructive actions each ask first and then do one request.
@@ -193,6 +215,41 @@ describe("AssetDetailPage — archive, restore and purge", () => {
     );
   });
 
+  it("does not offer Archive on a held asset, and says why", async () => {
+    serveAsset({ status: "DEPLOYED" });
+    server.use(
+      http.get(`/api/v1/equipment/assignments/item/${ITEM_ID}`, () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "a-1",
+              item_id: ITEM_ID,
+              holder_name: "Ava Brennan",
+              holder_kind: "person",
+              assigned_to_name: "Ava Brennan",
+              assigned_to_email: "ava@example.com",
+              checkout_location_id: null,
+              checked_out_at: "2026-10-22T09:00:00Z",
+              expected_return_at: null,
+              checked_in_at: null,
+            },
+          ]),
+        ),
+      ),
+    );
+    renderDetail();
+
+    const archive = await screen.findByRole("button", {
+      name: "Cannot archive — return the asset first",
+    });
+    expect(archive).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: "Cannot retire — return the asset first",
+      }),
+    ).toBeDisabled();
+  });
+
   it("cancelling the archive sends nothing and stays on the asset", async () => {
     const archived = vi.fn();
     serveAsset();
@@ -238,7 +295,9 @@ describe("AssetDetailPage — archive, restore and purge", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(screen.getByRole("alertdialog")).getByText("Restore HP EliteBook"),
+      within(screen.getByRole("alertdialog")).getByText(
+        "Restore HP EliteBook?",
+      ),
     ).toBeInTheDocument();
     await confirmIn("Restore");
 
@@ -365,6 +424,17 @@ describe("AssetDetailPage — changing the status", () => {
       action: "change_status",
       data: { status: "AVAILABLE" },
     });
+  });
+
+  it("opens the maintenance tab a link names", async () => {
+    // A booking refused for a repair points here: the repair entry lives on
+    // this tab, so the link opens it rather than the asset's first tab.
+    serveAsset({ status: "MAINTENANCE" });
+    renderDetail(ITEM_ID, "?tab=maintenance");
+
+    expect(
+      await screen.findByTestId("maintenance-in-service"),
+    ).toBeInTheDocument();
   });
 });
 

@@ -18,9 +18,11 @@
     "spent": "Ausgegeben",
     "wasted": "Verschwendet",
     "waste": "Verschwendung (% des Werts)",
-    "savings": "Einsparungen",
+    "savings_one": "Spartipp",
+    "savings_other": "Spartipps",
     "topCategories": "Teuerste Kategorien",
     "savingsOpportunities": "Einsparvorschläge",
+    "savingsHint": "Kleinere Packungen erwägen oder diesen Einkauf genauer planen.",
     "monthlyTrend": "Monatlicher Trend",
     "excludedOtherCurrency_one": "Ein Produkt ist in einer anderen Währung ausgezeichnet und zählt hier nicht mit.",
     "excludedOtherCurrency_other": "{{count}} Produkte sind in einer anderen Währung ausgezeichnet und zählen hier nicht mit.",
@@ -30,7 +32,25 @@
     "categoryUnpriced_one": "Eine Position hat keinen Preis auf ihrem Datensatz und zählt nicht in die Summe.",
     "categoryUnpriced_other": "{{count}} Positionen haben keinen Preis auf ihren Datensätzen und zählen nicht in die Summe."
   },
+  "waste": {
+    "period": "Zeitraum",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "products": "Weggeworfene Produkte",
+    "weight": "Gewicht",
+    "volume": "Volumen",
+    "value": "Wert",
+    "unmeasured_one": "{{count}} Produkt hat weder bekanntes Gewicht noch Volumen, daher fehlt es bei Gewicht und Volumen.",
+    "unmeasured_other": "{{count}} Produkte haben weder bekanntes Gewicht noch Volumen, daher fehlen sie bei Gewicht und Volumen.",
+    "unpriced_one": "{{count}} Produkt hat keinen oder nur teilweise einen Preis; der Wert zählt, was bepreist ist.",
+    "unpriced_other": "{{count}} Produkte haben keinen oder nur teilweise einen Preis; der Wert zählt, was bepreist ist.",
+    "partlyPriced": "teilweise bepreist",
+    "empty": "Nichts weggeworfen",
+    "emptyDescription": "In diesem Zeitraum wurde nichts als weggeworfen, abgelaufen oder beschädigt gebucht.",
+    "truncated": "{{shown}} von {{total}} Produkten werden angezeigt."
+  },
   "tabs": {
+    "waste": "Weggeworfen",
     "overview": "Übersicht",
     "analytics": "Analysen",
     "reconciliation": "Abgleich"
@@ -80,7 +100,7 @@
       "wasteReduction": "Abfallreduzierungspotenzial",
       "noData": "Nicht genügend Kaufhistorie",
       "monthlyAvg": "Monatsdurchschnitt",
-      "wasteReductionHint": "Mögliche Einsparungen durch weniger Verschwendung",
+      "wasteReductionHint": "Jährliche Einsparung, wenn Sie die Verschwendung jeden Monat halbieren, basierend auf den letzten 30 Tagen",
       "confidence": "Prognosesicherheit",
       "quarter": "Quartal",
       "trends": {
@@ -103,12 +123,15 @@
     }
   },
   "errors": {
+    "failedToLoadWaste": "Weggeworfenes konnte nicht geladen werden",
     "failedToLoadRotationAnalysis": "Rotationsanalyse konnte nicht geladen werden",
     "failedToLoadAlerts": "Benachrichtigungen konnten nicht geladen werden",
     "failedToLoadStorageDistribution": "Verteilung nach Lagerort konnte nicht geladen werden",
     "failedToLoadCategoryDistribution": "Verteilung nach Kategorie konnte nicht geladen werden",
     "failedToLoadExpiryForecast": "Ablaufprognose konnte nicht geladen werden",
     "failedToLoadCostAnalysis": "Kostenanalyse konnte nicht geladen werden",
+    "failedToLoadExpenseForecast": "Ausgabenprognose konnte nicht geladen werden",
+    "failedToLoadPurchasePatterns": "Einkaufsmuster konnten nicht geladen werden",
     "failedToLoadReconciliation": "Bestandsabgleich konnte nicht geladen werden"
   },
   "health": {
@@ -120,6 +143,7 @@
     "totalValue": "Geschätzter Wert",
     "totalValueHint": "Ungefährer Gesamtwert aller Positionen.",
     "totalValueHintLedger": "Was der vorhandene Bestand gekostet hat, laut Kostenbuch — die ganze Organisation, nicht nur die oben gezählten Lagerorte.",
+    "workInProgress": "Enthält laufende Produktion: {{amount}}.",
     "actionsHint": "Nutzen Sie dies als schnellen Tagescheck. Details nur bei Bedarf öffnen.",
     "hideDetails": "Detaillierte Statistiken ausblenden",
     "showDetails": "Detaillierte Statistiken anzeigen",
@@ -138,17 +162,17 @@
     "enableAnalytics": "Analytik aktivieren",
     "enableAnalyticsDescription": "Analytik-Tab anzeigen (Rotation, Ausgabenprognosen, Einkaufsmuster). Für kleine Haushaltsbestände deaktivieren, bei denen nicht genügend Verlaufsdaten für aussagekräftige Analysen vorliegen.",
     "showInventoryValue": "Inventarwert anzeigen",
-    "showInventoryValueDescription": "Bestandswerte in der gesamten App anzeigen: in der Statistikübersicht, auf den Produktseiten sowie in Exporten und Ausdrucken. Eine betriebliche Kennzahl — für Haushaltsbestände deaktivieren, die keine Einkaufspreise speichern, aus denen er aufsummiert werden könnte."
+    "showInventoryValueDescription": "Summierte Bestandswerte in der gesamten App anzeigen: in der Statistikübersicht, auf den Produktseiten sowie in Exporten und Ausdrucken. Eine betriebliche Kennzahl — für Haushaltsbestände deaktivieren, die keine Einkaufspreise speichern, aus denen er aufsummiert werden könnte. Der Einkaufspreis eines einzelnen Produkts hängt nicht von diesem Schalter ab: Er folgt den Feldern, die sein Lagerort verfolgt — ein Lagerort, der Preis verfolgt, fragt ihn weiterhin ab."
   },
   "navigation": {
     "settings": "Statistiken"
   },
   "reconciliation": {
     "title": "Bestandsabgleich",
-    "subtitle_one": "Beim Öffnen dieser Ansicht gemessen, über {{count}} Datensatz. Hier zählt jeder Datensatz, auch die von Modulen wie Ausrüstung; die Übersicht zählt nur Produktdatensätze.",
-    "subtitle_other": "Beim Öffnen dieser Ansicht gemessen, über {{count}} Datensätze. Hier zählt jeder Datensatz, auch die von Modulen wie Ausrüstung; die Übersicht zählt nur Produktdatensätze.",
+    "subtitle_one": "Gerade eben geprüft, über {{count}} Eintrag. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
+    "subtitle_other": "Gerade eben geprüft, über {{count}} Einträge. Auch Ausrüstung und anderes aus den Modulen zählt mit; die Übersicht zählt nur Produkte.",
     "tableCaption": "Die zwei Paarvergleiche und was sie ergeben haben",
-    "expectedGap": "Eine dauerhafte Lücke ist hier beabsichtigt; auffällig ist eine, die wächst.",
+    "expectedGap": "Ein Unterschied, der gleich bleibt, ist normal; auffällig ist einer, der wächst.",
     "columns": {
       "pair": "Verglichen",
       "count": "Abweichungen",
@@ -157,17 +181,17 @@
     "pairs": {
       "quantMove": {
         "name": "Regal vs. Bewegungsjournal",
-        "meaning": "Was die Bewegungen ergeben, gegen das, was im Regal liegt."
+        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben."
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
-        "meaning": "Wie viel des Regals die Kostenschichten nicht abdecken."
+        "meaning": "Für wie viel vom Bestand keine Kostenhistorie gespeichert ist."
       }
     },
     "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · {{howMuch}}",
     "grown": "gestiegen",
     "shrunk": "gesunken",
     "standing": "stabil",
-    "noPrevious": "Noch nichts, womit sich diese Zahlen vergleichen lassen — der geplante Auftrag hält eine Messung fest, die zeigt, ob eine Lücke wächst."
+    "noPrevious": "Noch nichts zum Vergleichen. Die Zahlen werden automatisch erneut geprüft, dann sieht man, ob ein Unterschied wächst."
   }
 }

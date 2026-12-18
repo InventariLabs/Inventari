@@ -29,12 +29,20 @@ from ._document_workflow_crud import (
     _unpin_the_lines,
 )
 from ._document_workflow_helpers import (
+    _lines_in_words,
+    answer_lot_expiry,
     assert_receipt_lines_dated_async,
     assert_receipt_over_receipts_allowed_async,
     build_document_event_payload,
     keep_line_tracking,
 )
+from ._lot_expiry_question import (
+    assert_lot_expiries_agree_async,
+    write_lot_answers_async,
+)
+from ._lot_parts import split_lines_by_lot_async
 from ._order_side import order_side_async
+from ._status_words import status_word
 from ._stock_executor_deltas import require_correction_fits_records
 from ._stock_executor_outbound import refuse_another_partners_place
 from ._wms_line_utils import session_holds_document
@@ -51,12 +59,15 @@ from .document_backorder_service import maybe_create_backorder
 from .document_numbering_service import generate_number, is_temporary_number
 from .document_profile_service import (
     get_or_create_profile,
-    resolve_partner_tax_id_required,
+    partner_tax_id_warns_async,
+    resolve_partner_tax_id_policy,
 )
 from .document_stock_executor import execute_stock_operations
 from .document_type_config_service import get_type_config
+from .document_validation_service import partner_role_sentence_key
 from .document_value_service import recompute_document_values
 from .events import DocumentEvent
+from .inventory_period_service import check_stock_change_period_open_async
 from .models import Document, DocumentLine, DocumentStatus, WmsPickLine, WmsPickSession
 from .packing_service import assert_packed_within_done_async
 from .pre_post_checks import (
@@ -203,7 +214,7 @@ async def _refuse_unanswered_skips_async(
         for execution in (execution_data.lines if execution_data else [])
     }
     query = (
-        select(DocumentLine.id, DocumentLine.line_number)
+        select(DocumentLine.id, DocumentLine.line_number, DocumentLine.name)
         .join(WmsPickLine, WmsPickLine.document_line_id == DocumentLine.id)
         .join(WmsPickSession, WmsPickSession.id == WmsPickLine.session_id)
         .where(
@@ -218,15 +229,15 @@ async def _refuse_unanswered_skips_async(
         query = query.where(WmsPickSession.started_at >= doc.confirmed_at)
     waiting = sorted(
         {
-            number
-            for line_id, number in (await db.execute(query)).all()
+            (number, name)
+            for line_id, number, name in (await db.execute(query)).all()
             if line_id not in answered
         }
     )
     if waiting:
         raise ServiceRejectionError(
             'document_complete_skipped_lines',
-            lines=', '.join(str(number) for number in waiting),
+            lines=_lines_in_words(waiting),
         )
 
 
@@ -377,16 +388,19 @@ async def confirm_document(
     doc = await _get_doc_for_update(db, org_id, doc_id)
     await _check_document_period_open(db, org_id, doc)
     if doc.status == DocumentStatus.CONFIRMED.value:
+        doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+            db, org_id, doc.partner_id
+        )
         return doc
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError(
-            'document_confirm_invalid_status', status=doc.status
+            'document_confirm_invalid_status', status=status_word(doc.status)
         )
 
     profile = await get_or_create_profile(db, org_id)
-    if doc.partner_id is not None and await resolve_partner_tax_id_required(
-        db, org_id, profile
-    ):
+    policy = await resolve_partner_tax_id_policy(db, org_id, profile)
+    doc.partner_tax_id_warning = False  # type: ignore[attr-defined]
+    if doc.partner_id is not None and policy != 'none':
         partner_dto = await core_api.partners.get_async(db, org_id, doc.partner_id)
         # A private person has no tax id to give; the requirement is the
         # law asking it of businesses.
@@ -395,9 +409,16 @@ async def confirm_document(
             and not partner_dto.tax_id
             and not partner_dto.is_consumer
         ):
-            raise ServiceRejectionError(
-                'document_partner_tax_id_required', name=partner_dto.name
-            )
+            if policy == 'required':
+                sentence_key = partner_role_sentence_key(
+                    'document_partner_tax_id_required', partner_dto.type
+                )
+                raise ServiceRejectionError(
+                    'document_partner_tax_id_required',
+                    sentence_key=sentence_key,
+                    name=partner_dto.name,
+                )
+            doc.partner_tax_id_warning = True  # type: ignore[attr-defined]
 
     _require_positive_quantities(doc)
     _require_stock_rows_on_lines(doc)
@@ -509,7 +530,7 @@ async def _post_the_stock_of(
         DocumentStatus.PENDING_APPROVAL.value,
     ):
         raise ServiceRejectionError(
-            'document_complete_invalid_status', status=doc.status
+            'document_complete_invalid_status', status=status_word(doc.status)
         )
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)
@@ -553,6 +574,13 @@ async def _post_the_stock_of(
         confirmed_by=doc.confirmed_by,
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
+
+    # A lot arriving with another date than it is on record with is asked
+    # about before anything is written; then each line that arrived in several
+    # lots becomes one line per lot, which is what stock is booked from.
+    lot_answers = await assert_lot_expiries_agree_async(db, org_id, doc)
+    await split_lines_by_lot_async(db, doc)
+    await write_lot_answers_async(db, doc, lot_answers, user_id)
 
     await execute_stock_operations(
         db,
@@ -673,6 +701,9 @@ async def complete_document(
     # Both hands with the row: the answer names them, and one-step posting
     # reaches here on the copy that was read before either stamp was set.
     await db.refresh(doc, attribute_names=['lines', 'completer', 'confirmer'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
 
     if backorder is not None:
         # expose the generated backorder on the complete response.
@@ -919,6 +950,9 @@ async def confirm_after_approval(
             DocumentComplete(complete_as_planned=True),
         )
     await db.refresh(doc, attribute_names=['lines'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
     return doc
 
 
@@ -930,6 +964,13 @@ def _apply_line_tracking(doc: Document, tracking: DocumentTracking) -> None:
         if line is None:
             raise ServiceRejectionError('document_execution_line_foreign')
         keep_line_tracking(line, entry.batch_number, entry.expiry_date)
+        answer_lot_expiry(
+            doc,
+            line,
+            entry.batch_number,
+            entry.expiry_date,
+            entry.rejected_expiry_date,
+        )
 
 
 #: What a one-step press is told when the document it names has already left
@@ -1015,6 +1056,7 @@ async def post_document_now(
         # the press that has the reader, and let the answer stay on the
         # lines the approval posts.
         await assert_receipt_lines_dated_async(db, org_id, doc, as_planned=True)
+        await assert_lot_expiries_agree_async(db, org_id, doc, as_planned=True)
         # Nor can the approval be asked which goods were held back: the
         # answers stay on the lines, which complete as planned from them.
         if answers:
@@ -1024,6 +1066,9 @@ async def post_document_now(
 
     await db.flush()
     await db.refresh(doc, attribute_names=['lines'])
+    doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+        db, org_id, doc.partner_id
+    )
     return doc
 
 
@@ -1036,6 +1081,7 @@ async def post_new_document(
     currency: str | None = None,
     post_key: str | None = None,
     may_exceed_over_receipt: bool = False,
+    created_by_module: str | None = None,
 ) -> Document:
     """Create a document from scratch and post it, in one transaction.
 
@@ -1054,11 +1100,31 @@ async def post_new_document(
     if post_key:
         made = await document_of_press(db, org_id, post_key)
         if made is not None:
+            made.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
+                db, org_id, made.partner_id
+            )
             return made
 
-    doc = await create_document(db, org_id, data, user_id, currency=currency)
+    # A caller that sends no date has no field for one: the document is dated
+    # the organization's today, and the refusal must not ask for another date.
+    if data.scheduled_date is None:
+        await check_stock_change_period_open_async(
+            db, org_id, await core_api.organizations.today_async(db, org_id)
+        )
+    doc = await create_document(
+        db,
+        org_id,
+        data,
+        user_id,
+        currency=currency,
+        created_by_module=created_by_module,
+    )
     if post_key:
         doc.post_key = post_key
+    for line, sent in zip(doc.lines, data.lines, strict=True):
+        answer_lot_expiry(
+            doc, line, sent.batch_number, sent.expiry_date, sent.rejected_expiry_date
+        )
     return await post_document_now(
         db,
         org_id,

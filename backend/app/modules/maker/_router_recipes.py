@@ -32,7 +32,13 @@ from app.core.modules import require_module
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
 
-from . import cost_rollup, production_service, recipe_service, stock_consumption
+from . import (
+    cost_rollup,
+    processing_loss,
+    production_service,
+    recipe_service,
+    stock_consumption,
+)
 from ._router_bom import _attach_child_names, _attach_unit_mismatch
 from ._schemas_bom import BoMLineRead
 from ._schemas_recipes import (
@@ -285,8 +291,11 @@ async def list_recipes(
                 if rollup is not None
                 else Decimal('0')
             )
-            if recipe.batch_yield_qty and batch_total > 0:
-                estimated_unit_cost = (batch_total / recipe.batch_yield_qty).quantize(
+            planned = processing_loss.planned_batch_yield(recipe)
+            if planned and batch_total > 0:
+                # What one batch costs over the amount a run of it plans to
+                # make: the figure the cost tab and the new-batch sheet quote.
+                estimated_unit_cost = (batch_total / planned).quantize(
                     Decimal('0.0001')
                 )
                 estimated_uncosted = rollup.unrated_count if rollup else 0
@@ -393,6 +402,14 @@ async def set_ingredient_price(
         db, org_id, template_id, data.unit_price
     )
     template = await core_api.product_templates.get_async(db, org_id, template_id)
+    # What the two figures are in: a price without its currency and unit says
+    # nothing to whoever reads the journal.
+    org = await core_api.organizations.get_async(db, org_id)
+    uom = (
+        await core_api.uoms.get_async(db, template.uom_id, org_id)
+        if template is not None and template.uom_id is not None
+        else None
+    )
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -404,9 +421,34 @@ async def set_ingredient_price(
             'name': template.name if template else None,
             'typed_unit_price_before': str(before) if before is not None else None,
             'typed_unit_price_after': str(price) if price is not None else None,
+            'price_currency': org.currency if org else None,
+            'price_unit': uom.symbol if uom else None,
         },
     )
     return IngredientPriceRead(product_template_id=template_id, unit_price=price)
+
+
+def _line_price(
+    material: cost_rollup.CostRollup | None, template_id: UUID
+) -> dict[str, object]:
+    """What the estimate priced an ingredient line with, for its card.
+
+    The explosion goes through an ingredient that has a recipe of its own, so
+    such a line has no rate: its cost is that recipe's ingredients.
+    """
+    if material is None:
+        return {}
+    estimate = material.estimates.get(template_id)
+    if estimate is None:
+        return {'price_source': 'recipe'}
+    return {
+        'price_source': estimate.source,
+        'used_unit_price': estimate.unit_cost,
+        # The layers and a supplier quote answer first; only the last
+        # answer is the typed price. The card says so rather than showing a
+        # price that was not the one used.
+        'typed_unit_price_in_use': estimate.source == 'typed',
+    }
 
 
 @router.get('/{recipe_id}', response_model=RecipeRead)
@@ -425,7 +467,7 @@ async def get_recipe(
     lines = list(recipe.lines)
     cost_lines = list(recipe.cost_lines)
     await _attach_child_names(db, org_id, lines)
-    await _attach_unit_mismatch(db, org_id, lines)
+    stock_units = await _attach_unit_mismatch(db, org_id, lines)
     # The typed price is the product's, read for the page in one query, and
     # carried on the line the editor shows. It is not an attribute of the
     # ORM row, so the read is built rather than stamped on the instance.
@@ -455,20 +497,16 @@ async def get_recipe(
         batch_total = (
             material.total + cost_rollup.fixed_cost_per_batch(recipe) + labour_cost
         )
-        if recipe.batch_yield_qty > 0:
-            estimated_unit_cost = batch_total / recipe.batch_yield_qty
+        planned = processing_loss.planned_batch_yield(recipe)
+        if planned > 0:
+            estimated_unit_cost = batch_total / planned
 
     line_reads = [
         BoMLineRead.model_validate(line).model_copy(
             update={
                 'typed_unit_price': typed_prices.get(line.child_template_id),
-                # The estimate asks the layers and a supplier quote first;
-                # only the last answer is the typed price. The card says so
-                # rather than showing a price that was not the one used.
-                'typed_unit_price_in_use': (
-                    material is not None
-                    and material.sources.get(line.child_template_id) == 'typed'
-                ),
+                'stock_uom_id': stock_units.get(line.child_template_id),
+                **_line_price(material, line.child_template_id),
             }
         )
         for line in lines
@@ -479,6 +517,11 @@ async def get_recipe(
         for k, v in recipe.__dict__.items()
         if not k.startswith('_') and k not in ('lines', 'cost_lines')
     }
+    (
+        batch_weight_g,
+        implied_loss_pct,
+        loss_leaves_out,
+    ) = await processing_loss.implied_loss(db, org_id, recipe)
     return RecipeRead(
         **data,
         output_template_name=name,
@@ -487,6 +530,9 @@ async def get_recipe(
         cost_lines=cost_lines,
         labour_cost=labour_cost,
         estimated_unit_cost=estimated_unit_cost,
+        batch_weight_g=batch_weight_g,
+        implied_loss_pct=implied_loss_pct,
+        loss_leaves_out=loss_leaves_out,
     )
 
 
@@ -545,6 +591,7 @@ async def create_recipe_from_culinary(
     status_code=201,
     dependencies=[require_permission('maker:manage')],
 )
+@map_service_errors
 async def create_recipe(
     data: RecipeCreate,
     current_user: UserContextDTO = Depends(get_current_user_context),

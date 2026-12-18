@@ -197,7 +197,10 @@ export default function IngredientTemplateCombobox({
               disabled={disabled}
               placeholder={t("form.ingredient_name")}
               className={cn(
-                "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent border-0 shadow-none focus:ring-0 h-auto",
+                // Borderless inside the ingredient's card, with the focus
+                // ring of the shared Input, as the recipe's name field has.
+                "w-full pl-8 pr-7 py-1.5 text-sm bg-transparent h-auto rounded-lg border border-transparent",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/20 focus-visible:border-primary-500",
                 error ? "text-red-600 placeholder:text-red-400" : "",
               )}
             />
@@ -234,6 +237,10 @@ export default function IngredientTemplateCombobox({
             aria-label={t("form.ingredient_name")}
             className="z-[var(--z-popover)] max-h-56 overflow-y-auto rounded-xl border border-border bg-surface-card shadow-xl p-1"
             sideOffset={4}
+            // As wide as the field it completes: a long product name otherwise
+            // sets the width, past the edge of a phone.
+            style={{ width: "var(--radix-popover-trigger-width)" }}
+            collisionPadding={8}
             // The typed name is the value here; the list is a suggestion on
             // top of it. Focus stays in the field until ArrowDown asks for the
             // list, so opening it never interrupts typing.
@@ -256,11 +263,11 @@ export default function IngredientTemplateCombobox({
               >
                 <Link2 size={16} className="shrink-0 text-on-primary" />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-sm text-on truncate">
+                  <span className="block text-sm text-on break-words">
                     {option.name}
                   </span>
                   {option.brand && (
-                    <span className="block text-xs text-on-muted truncate">
+                    <span className="block text-xs text-on-muted break-words">
                       {option.brand}
                     </span>
                   )}

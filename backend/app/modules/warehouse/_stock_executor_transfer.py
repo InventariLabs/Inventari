@@ -8,7 +8,7 @@ batch the line names, or the record's own, with its owner.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,14 +25,18 @@ from ._stock_executor_helpers import (
     _release_the_quarantine_hold_async,
     _resolve_lot,
     line_source_shelf,
+    stands_on_a_module_place,
 )
 from .models import Document, DocumentLine
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 
 async def _split_record_for_partial_line(
     db: AsyncSession,
     doc: Document,
-    item: Any,
+    item: ItemDTO,
     executed_quantity: Decimal,
     user_id: UUID,
 ) -> tuple[UUID | None, list[RecordPostDTO]]:
@@ -126,12 +130,15 @@ async def _split_record_for_partial_line(
         source_document_id=doc.id,
         history_changes=_base_history(doc),
         post_the_change=False,
+        # The remainder is the same goods at the price the record was
+        # written with, whichever currency the organization uses today.
+        currency_carried_from_record=True,
     )
     return remainder_location, record_posts
 
 
 async def _refuse_a_record_that_left(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: Any
+    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO
 ) -> None:
     """Refuse a transfer whose record has left the shelf it takes from.
 
@@ -151,7 +158,11 @@ async def _refuse_a_record_that_left(
         db, doc.organization_id, source_id
     )
     raise ServiceRejectionError(
-        'document_record_stands_elsewhere',
+        (
+            'document_record_on_a_module_place'
+            if stands_on_a_module_place(record_shelf)
+            else 'document_record_stands_elsewhere'
+        ),
         item_name=item.name,
         record_shelf=record_shelf.name if record_shelf else str(item.location_id),
         document_shelf=document_shelf.name if document_shelf else str(source_id),
@@ -299,7 +310,7 @@ async def transfer_item(
 async def _carry_the_records_stock(
     db: AsyncSession,
     doc: Document,
-    item: Any,
+    item: ItemDTO,
     template_id: UUID,
     quantity: Decimal,
     *,

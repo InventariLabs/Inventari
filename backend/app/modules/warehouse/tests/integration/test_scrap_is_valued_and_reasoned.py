@@ -5,9 +5,10 @@ amount: the loss is in the totals, and the document says whether the goods were
 damaged or simply out of date.
 """
 
-from datetime import date
+import uuid
+from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,6 +19,7 @@ from app.models.item import Item
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.models import Document
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
     confirm_document,
@@ -81,11 +83,13 @@ def _receive(
     )
 
 
-def _scrap_body(item: Item, shelf: StorageLocation, **extra: Any) -> dict[str, Any]:
+def _scrap_body(
+    item: Item, shelf: StorageLocation, *, quantity: int = 2, **extra: Any
+) -> dict[str, Any]:
     return {
         'type': 'SCRAP',
         'source_location_id': str(shelf.id),
-        'lines': [{'item_id': str(item.id), 'expected_quantity': 2}],
+        'lines': [{'item_id': str(item.id), 'expected_quantity': quantity}],
         **extra,
     }
 
@@ -154,6 +158,159 @@ class TestScrapValue:
         scrap = next(g for g in summary['groups'] if g['key'] == 'SCRAP')
         assert Decimal(scrap['total_net']) == Decimal('25.00')
         assert summary['summary']['scrap_documents'] == 1
+
+    def test_an_undone_write_off_is_out_of_the_register_of_its_own_period(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        """The write-off is gone from the period it was booked in.
+
+        Its reversal is written today, in another period, and carries no
+        value of its own; the register must still not count the write-off it
+        cancels — nor the reversal, which moved the goods back rather than
+        writing anything off.
+        """
+        scrap_id = _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='DAMAGED'),
+        )
+        scrap = db_session.get(Document, uuid.UUID(scrap_id))
+        assert scrap is not None
+        scrap.scheduled_date = date.today() - timedelta(days=1)
+        db_session.commit()
+
+        undone = client.post(
+            f'{API}/documents/{scrap_id}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == 200, undone.text
+
+        yesterday = date.today() - timedelta(days=1)
+        today = date.today()
+        summary = client.get(
+            f'{API}/register/summary?date_from={yesterday}&date_to={today}',
+            headers=doc_auth_headers,
+        ).json()
+
+        assert 'SCRAP' not in {group['key'] for group in summary['groups']}
+        assert summary['summary']['scrap_documents'] == 0
+        # The receipt that put the goods on the shelf still counts; only the
+        # cancelled write-off and its reversal are gone.
+        assert Decimal(summary['summary']['total_net']) == Decimal('125.00')
+
+
+@pytest.mark.integration
+class TestScrapReachesTheWasteReport:
+    def test_a_write_off_is_waste_and_its_undo_takes_it_back_out(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Any,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        # The report lives in the statistics module; this organization was
+        # built for documents, so it is switched on for this question.
+        doc_org.enabled_modules = [*doc_org.enabled_modules, 'stats']
+        db_session.add(doc_org)
+        db_session.commit()
+
+        scrap_id = _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='DAMAGED'),
+        )
+
+        def waste() -> dict[str, Any]:
+            response = client.get(
+                '/api/v1/stats/consumption',
+                headers=doc_auth_headers,
+                params={'days': 30},
+            )
+            assert response.status_code == 200, response.text
+            return cast(
+                dict[str, Any],
+                {p['name']: p for p in response.json()['waste']['products']},
+            )
+
+        written_off = waste()[doc_template.name]
+        assert sum(q['quantity'] for q in written_off['quantities']) == 2.0
+        assert written_off['value'] == 25.0
+
+        undone = client.post(
+            f'{API}/documents/{scrap_id}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == 200, undone.text
+
+        assert doc_template.name not in waste()
+
+    def test_a_write_off_left_standing_keeps_only_its_own_value(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Any,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        received_item: Item,
+        db_session: Session,
+    ) -> None:
+        """Two pieces stand, one is written off and taken back.
+
+        The waste page and the analytics card read the same ledger: the
+        cancelled piece leaves both the quantity and the value, while the
+        two pieces still written off are counted in full.
+        """
+        doc_org.enabled_modules = [*doc_org.enabled_modules, 'stats']
+        db_session.add(doc_org)
+        db_session.commit()
+
+        _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(received_item, doc_target_location, reason_code='DAMAGED'),
+        )
+        cancelled = _post(
+            client,
+            doc_auth_headers,
+            _scrap_body(
+                received_item,
+                doc_target_location,
+                quantity=1,
+                reason_code='EXPIRED',
+            ),
+        )
+        undone = client.post(
+            f'{API}/documents/{cancelled}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == 200, undone.text
+
+        waste = client.get(
+            '/api/v1/stats/consumption',
+            headers=doc_auth_headers,
+            params={'days': 30},
+        )
+        assert waste.status_code == 200, waste.text
+        row = next(
+            p
+            for p in waste.json()['waste']['products']
+            if p['name'] == doc_template.name
+        )
+        assert sum(q['quantity'] for q in row['quantities']) == 2.0
+        assert row['value'] == 25.0
+
+        forecast = client.get(
+            '/api/v1/stats/expense-forecast',
+            headers=doc_auth_headers,
+            params={'period': 'month'},
+        )
+        assert forecast.status_code == 200, forecast.text
+        assert forecast.json()['waste_reduction_potential'] == 150.0
 
 
 @pytest.mark.integration

@@ -9,6 +9,7 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
+import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import type { HomeShelfOffer } from "@/modules/warehouse/api/putaway";
 import {
   useMakeHomeShelf,
@@ -33,6 +34,27 @@ export function offerSentence(
   }
 }
 
+/** The places an offer names: the one offered, and the home it would replace. */
+export function offerPlaces(offers: HomeShelfOffer[]): string[] {
+  return offers.flatMap((offer) =>
+    offer.usual_location_id
+      ? [offer.location_id, offer.usual_location_id]
+      : [offer.location_id],
+  );
+}
+
+/** What the sentences about an offer are filled with. */
+export function offerParams(
+  offer: HomeShelfOffer,
+  placeName: ReturnType<typeof useStorageLocationLabels>,
+) {
+  return {
+    product: offer.product_name ?? "",
+    location: placeName(offer.location_id, offer.location_name) ?? "",
+    usual: placeName(offer.usual_location_id, offer.usual_location_name) ?? "",
+  };
+}
+
 /**
  * What a put-away asks once the goods are on a location the rules did not
  * name: whether that location is now the product's home. The answer writes
@@ -55,10 +77,9 @@ export function HomeShelfPrompt({
   const { t } = useTranslation("warehouse");
   const make = useMakeHomeShelf();
   const silence = useSilenceHomeShelf();
-  const params = {
-    product: offer.product_name ?? "",
-    location: offer.location_name ?? "",
-  };
+  // By path: the home the rule names may be a shelf of the same name.
+  const placeName = useStorageLocationLabels(offerPlaces([offer]));
+  const params = offerParams(offer, placeName);
   const pending = make.isPending || silence.isPending;
 
   return (
@@ -80,8 +101,9 @@ export function HomeShelfPrompt({
         </p>
         {offer.kind !== "refused" && (
           <Button
-            variant="ghost"
-            className="w-full whitespace-normal"
+            variant="outline"
+            size="content"
+            className="min-h-11 w-full py-2 whitespace-normal md:min-h-10"
             disabled={pending}
             onClick={() =>
               silence.mutate(offer.product_template_id, {

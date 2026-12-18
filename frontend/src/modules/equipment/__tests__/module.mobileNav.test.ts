@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import { findActiveNavItem, moduleRegistry } from "@/lib/moduleRegistry";
 import "@/modules/equipment/module";
 
 /**
@@ -22,6 +22,20 @@ describe("equipment module — mobile navigation", () => {
     const paths = mobile.map((i) => i.path);
     expect(paths).toContain("/equipment/categories");
     expect(paths).toContain("/equipment/templates");
+  });
+
+  it("keeps its archived places under its own navigation", () => {
+    // The shell takes its header and tabs from the module owning the path.
+    const path = "/equipment/locations/archived";
+    expect(
+      moduleRegistry.getRoutes(["equipment"]).map((r) => r.path),
+    ).toContain(path);
+    expect(moduleRegistry.getShellModule(path, ["equipment"])?.name).toBe(
+      "equipment",
+    );
+    expect(findActiveNavItem(path, nav?.items ?? [], "/equipment")?.path).toBe(
+      "/equipment/locations",
+    );
   });
 
   it("puts exactly 4 items in the bottom bar and 4 under More", () => {

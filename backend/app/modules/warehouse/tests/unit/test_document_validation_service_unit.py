@@ -5,6 +5,7 @@ import pytest
 
 from app.core.exceptions import ServiceRejectionError
 from app.modules.warehouse.document_validation_service import (
+    partner_role_sentence_key,
     validate_lines_data_async,
     validate_location_async,
     validate_locations_async,
@@ -142,6 +143,43 @@ class TestValidatePartnerAsync:
         ):
             with pytest.raises(ValueError, match='not found'):
                 await validate_partner_async(db, org_id, partner_id)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize('doc_type', [None, 'IN', 'OUT'])
+    async def test_the_missing_partner_uses_the_generic_word(
+        self, doc_type: str | None
+    ) -> None:
+        # No partner row was read, so its type — the only thing that tells a
+        # supplier receipt from a customer's return — is unknown.
+        db = MagicMock()
+        org_id = uuid4()
+        partner_id = uuid4()
+        with patch(
+            'app.modules.warehouse.document_validation_service.core_api',
+            _mock_core_api(**{'partners.get_async': None}),
+        ):
+            with pytest.raises(ServiceRejectionError) as refused:
+                await validate_partner_async(db, org_id, partner_id, doc_type)
+        assert refused.value.key == 'partner_not_found'
+        assert refused.value.sentence_key is None
+
+    @pytest.mark.parametrize(
+        ('partner_type', 'sentence_key'),
+        [
+            ('SUPPLIER', 'document_partner_tax_id_required_supplier'),
+            ('MANUFACTURER', 'document_partner_tax_id_required_supplier'),
+            ('CUSTOMER', 'document_partner_tax_id_required_customer'),
+            ('BOTH', 'document_partner_tax_id_required'),
+            ('SERVICE_PROVIDER', 'document_partner_tax_id_required'),
+        ],
+    )
+    def test_the_role_sentence_comes_from_the_partner_type(
+        self, partner_type: str, sentence_key: str
+    ) -> None:
+        assert (
+            partner_role_sentence_key('document_partner_tax_id_required', partner_type)
+            == sentence_key
+        )
 
     @pytest.mark.asyncio
     async def test_a_receipt_takes_the_customer_returning_the_goods(self) -> None:

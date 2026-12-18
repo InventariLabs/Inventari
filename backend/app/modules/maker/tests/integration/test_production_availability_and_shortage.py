@@ -923,6 +923,7 @@ class TestShortageRefusalBodies:
         'uom_symbol',
         'convertible',
         'available_uom_symbol',
+        'in_stock_unit',
     }
 
     def _short_recipe(

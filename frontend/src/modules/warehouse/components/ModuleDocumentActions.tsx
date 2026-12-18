@@ -101,6 +101,9 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         isConfirmed={isConfirmed}
         docStatus={workingStatus(doc)}
         docType={doc.type}
+        createdBy={doc.created_by}
+        backorderId={doc.backorder_id}
+        createdByModule={doc.created_by_module}
         stockAlreadyApplied={doc.stock_already_applied}
         isReversed={!!doc.reversed_by_id}
         canStartPicking={canStartPicking}

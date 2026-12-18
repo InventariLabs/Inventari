@@ -40,10 +40,30 @@ def _apply_preset(client: TestClient, headers: dict[str, str], name: str) -> Non
     assert response.status_code == status.HTTP_200_OK, response.text
 
 
+def _require_tax_id(client: TestClient, headers: dict[str, str]) -> None:
+    """The profile refuses a partner without a tax id; the country only warns."""
+    response = client.put(
+        '/api/v1/warehouse/profile',
+        headers=headers,
+        json={'require_partner_tax_id': True},
+    )
+    assert response.status_code == status.HTTP_200_OK, response.text
+
+
 def _create_in(
     client: TestClient,
     headers: dict[str, str],
     partner: Partner,
+    location: StorageLocation,
+    template: ProductTemplate,
+) -> dict[str, Any]:
+    return _create_in_for_partner(client, headers, str(partner.id), location, template)
+
+
+def _create_in_for_partner(
+    client: TestClient,
+    headers: dict[str, str],
+    partner_id: str,
     location: StorageLocation,
     template: ProductTemplate,
 ) -> dict[str, Any]:
@@ -52,7 +72,7 @@ def _create_in(
         headers,
         {
             'type': 'IN',
-            'partner_id': str(partner.id),
+            'partner_id': partner_id,
             'target_location_id': str(location.id),
             'lines': [
                 {
@@ -207,9 +227,14 @@ class TestTheCountrySuppliesTheRate:
 
 @pytest.mark.integration
 class TestTheCountrySuppliesTheTaxIdRequirement:
-    """``require_partner_tax_id``: None in the profile means the country answers."""
+    """``require_partner_tax_id``: None in the profile means the country answers.
 
-    def test_a_polish_org_refuses_a_partner_without_a_tax_id_until_one_is_given(
+    The country's default is a warning for a warehouse document — the person
+    sees the missing number and can still confirm. A document profile that
+    turns the requirement on explicitly still refuses.
+    """
+
+    def test_a_polish_org_confirms_a_receipt_from_a_partner_without_a_tax_id_and_warns(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -219,30 +244,207 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         doc_template: ProductTemplate,
         db_session: Session,
     ) -> None:
-        """``Full Value`` does not pin this requirement to False, so a Polish company
-        cannot confirm documents with partners it could not invoice.
-        Fails without the fix at the first confirm: 200 where 400 is the law."""
+        """A Polish organization receives from a partner that has only a name:
+        the draft already warns, and confirmation and completion go through."""
         _set_country(db_session, doc_org, 'PL')
         _apply_preset(client, doc_auth_headers, 'Full Value')
         doc = _create_in(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_template
         )
 
-        refused = client.patch(
+        detail = client.get(
+            f'/api/v1/warehouse/documents/{doc["id"]}', headers=doc_auth_headers
+        )
+        assert detail.status_code == status.HTTP_200_OK, detail.text
+        assert detail.json()['partner_tax_id_warning'] is True
+
+        confirmed = client.patch(
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
+        )
+        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is True
+
+        completed = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/complete',
+            headers=doc_auth_headers,
+            json={'complete_as_planned': True},
+        )
+        assert completed.status_code == status.HTTP_200_OK, completed.text
+        assert completed.json()['partner_tax_id_warning'] is True
+
+    def test_a_one_step_polish_receipt_from_a_partner_without_a_tax_id_warns(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """The one-screen receipt posts in one press and carries the warning
+        on the document it answers with."""
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        response = client.post(
+            '/api/v1/warehouse/documents/post',
+            headers=doc_auth_headers,
+            json={
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 5,
+                        'unit_price': '10.00',
+                    }
+                ],
+            },
+        )
+        assert response.status_code == status.HTTP_201_CREATED, response.text
+        assert response.json()['status'] == 'COMPLETED'
+        assert response.json()['partner_tax_id_warning'] is True
+
+    def test_a_polish_org_issues_to_a_partner_without_a_tax_id_and_warns(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_stock_item: Item,
+        doc_template: ProductTemplate,
+        doc_source_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """A Polish organization dispatches to a business customer with only a
+        name: the document confirms and warns about the missing number."""
+        _set_country(db_session, doc_org, 'PL')
+        partner_id = _create_customer(
+            client, doc_auth_headers, 'Hurtownia Nowak', is_consumer=False
+        )
+        doc = _create_out_to(
+            client,
+            doc_auth_headers,
+            partner_id,
+            doc_stock_item,
+            doc_template,
+            doc_source_location,
+        )
+
+        confirmed = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
+        )
+        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is True
+
+    def test_a_polish_supplier_receipt_without_a_tax_id_names_the_supplier(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """A receipt comes from a supplier, and the refusal says so in Polish
+        rather than falling back to the generic word while the field reads
+        "Dostawca"."""
+        assert not doc_partner.tax_id
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        doc = _create_in(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
         )
         assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
-        assert 'Acme Supplies' in refused.json()['detail']['message']
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Dostawca „Acme Supplies” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
+        assert 'Magazyn → Konfiguracja' in message
 
-        doc_partner.tax_id = 'PL1234567890'
-        db_session.commit()
-        accepted = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
+    def test_a_customer_return_without_a_tax_id_names_the_customer(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """A receipt naming a customer is a customer's return; its refusal
+        says customer even though the document direction is a receipt."""
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        customer_id = _create_customer(
+            client, doc_auth_headers, 'Jan Kowalski', is_consumer=False
         )
-        assert accepted.status_code == status.HTTP_200_OK, accepted.text
+        doc = _create_in_for_partner(
+            client, doc_auth_headers, customer_id, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Klient „Jan Kowalski” nie ma NIP-u')
+        assert 'Dostawca „Jan Kowalski”' not in message
+        assert 'kontrahent' not in message.casefold()
+
+    def test_a_return_to_a_supplier_without_a_tax_id_names_the_supplier(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_stock_item: Item,
+        doc_template: ProductTemplate,
+        doc_source_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """An issue to a supplier is a return to the supplier; its refusal
+        says supplier even though the document direction is an issue."""
+        assert not doc_partner.tax_id
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        _require_tax_id(client, doc_auth_headers)
+        doc = _create_out_to(
+            client,
+            doc_auth_headers,
+            str(doc_partner.id),
+            doc_stock_item,
+            doc_template,
+            doc_source_location,
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm',
+            headers={**doc_auth_headers, 'Accept-Language': 'pl'},
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Dostawca „Acme Supplies” nie ma NIP-u')
+        assert 'Klient „Acme Supplies”' not in message
+        assert 'kontrahent' not in message.casefold()
 
     @pytest.mark.parametrize('country', ['FR', 'ES'])
-    def test_a_french_and_a_spanish_org_refuse_a_partner_without_a_tax_id(
+    def test_a_french_and_a_spanish_org_confirm_a_partner_without_a_tax_id_and_warn(
         self,
         country: str,
         client: TestClient,
@@ -253,25 +455,19 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         doc_template: ProductTemplate,
         db_session: Session,
     ) -> None:
-        """Fails without the country row: the confirm answers 200 where the
-        country's invoicing rules want the partner's number."""
+        """The country row supplies a warning, not a refusal: the first receipt
+        confirms for a partner that carries only a name."""
         _set_country(db_session, doc_org, country)
         _apply_preset(client, doc_auth_headers, 'Full Value')
         doc = _create_in(
             client, doc_auth_headers, doc_partner, doc_target_location, doc_template
         )
 
-        refused = client.patch(
+        confirmed = client.patch(
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
-        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
-
-        doc_partner.tax_id = 'FR12345678901' if country == 'FR' else 'ESB12345678'
-        db_session.commit()
-        accepted = client.patch(
-            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
-        )
-        assert accepted.status_code == status.HTTP_200_OK, accepted.text
+        assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is True
 
     def test_a_country_without_the_requirement_confirms(
         self,
@@ -284,7 +480,7 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         db_session: Session,
     ) -> None:
         """The other side of the same law: the country that requires nothing
-        demands nothing. Passes without the fix too; it pins the degradation."""
+        demands nothing and warns about nothing."""
         _set_country(db_session, doc_org, 'US')
         _apply_preset(client, doc_auth_headers, 'Full Value')
         doc = _create_in(
@@ -295,6 +491,7 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
         assert response.status_code == status.HTTP_200_OK, response.text
+        assert response.json()['partner_tax_id_warning'] is False
 
     def test_a_profile_entry_beats_the_country_on_the_requirement(
         self,
@@ -306,9 +503,8 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
         doc_template: ProductTemplate,
         db_session: Session,
     ) -> None:
-        """An explicit False in the profile waives the country's demand, the
-        way ``default_currency`` overrides the organization currency.
-        Passes without the fix too — it documents the override the split preserves."""
+        """An explicit False in the profile waives the country's warning, the
+        way ``default_currency`` overrides the organization currency."""
         _set_country(db_session, doc_org, 'PL')
         _apply_preset(client, doc_auth_headers, 'Full Value')
         response = client.put(
@@ -325,6 +521,38 @@ class TestTheCountrySuppliesTheTaxIdRequirement:
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is False
+
+    def test_a_profile_entry_that_requires_the_tax_id_still_refuses(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        """An explicit True in the profile refuses a partner without a number,
+        whatever the country's default would do."""
+        _set_country(db_session, doc_org, 'PL')
+        _apply_preset(client, doc_auth_headers, 'Full Value')
+        response = client.put(
+            '/api/v1/warehouse/profile',
+            headers=doc_auth_headers,
+            json={'require_partner_tax_id': True},
+        )
+        assert response.status_code == status.HTTP_200_OK, response.text
+        doc = _create_in(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_template
+        )
+
+        refused = client.patch(
+            f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
+        )
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        assert refused.json()['detail']['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        assert 'Acme Supplies' in refused.json()['detail']['message']
 
 
 @pytest.mark.integration
@@ -360,6 +588,7 @@ class TestGermanLawAsksNoPartnerTaxId:
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is False
 
     def test_a_german_dispatch_to_a_business_confirms_without_a_tax_id(
         self,
@@ -389,6 +618,7 @@ class TestGermanLawAsksNoPartnerTaxId:
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is False
 
     def test_a_german_profile_that_turns_the_check_on_still_enforces_it(
         self,
@@ -498,6 +728,7 @@ class TestAPrivatePersonNeedsNoTaxId:
             f'/api/v1/warehouse/documents/{doc["id"]}/confirm', headers=doc_auth_headers
         )
         assert confirmed.status_code == status.HTTP_200_OK, confirmed.text
+        assert confirmed.json()['partner_tax_id_warning'] is False
 
     def test_the_refusal_names_the_partner_and_the_ways_out_in_the_readers_language(
         self,
@@ -509,10 +740,15 @@ class TestAPrivatePersonNeedsNoTaxId:
         doc_source_location: StorageLocation,
         db_session: Session,
     ) -> None:
-        """A business customer without a tax id is still refused, and the
-        message says what to do about it. Fails without the fix: the old text
-        named the partner but no way out."""
+        """A business customer without a tax id is still refused when the
+        profile requires one, and the message says what to do about it."""
         _set_country(db_session, doc_org, 'PL')
+        profile = client.put(
+            '/api/v1/warehouse/profile',
+            headers=doc_auth_headers,
+            json={'require_partner_tax_id': True},
+        )
+        assert profile.status_code == status.HTTP_200_OK, profile.text
         partner_id = _create_customer(
             client, doc_auth_headers, 'Hurtownia Nowak', is_consumer=False
         )
@@ -530,8 +766,13 @@ class TestAPrivatePersonNeedsNoTaxId:
             headers={**doc_auth_headers, 'Accept-Language': 'pl'},
         )
         assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
-        message = refused.json()['detail']['message']
-        assert 'Hurtownia Nowak' in message
+        detail = refused.json()['detail']
+        assert detail['code'] == 'DOCUMENT_PARTNER_TAX_ID_REQUIRED'
+        message = detail['message']
+        assert message.startswith('Klient „Hurtownia Nowak” nie ma NIP-u')
+        assert 'Partner „' not in message
+        assert 'kontrahent' not in message.casefold()
+        assert 'odbiorca' not in message.casefold()
         assert 'Osoba prywatna (konsument)' in message
         assert 'Magazyn → Konfiguracja' in message
 

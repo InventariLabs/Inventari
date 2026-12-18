@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -17,6 +18,7 @@ from ._schemas_equipment import (
     ValuationAssetWithoutStatus,
 )
 from ._serial import serial_of
+from ._types import AssetBookValue, BookValue
 from .status_machine import resolve_previous_status
 
 DEFAULT_USEFUL_LIFE_YEARS = 5
@@ -42,7 +44,7 @@ def compute_book_value(
     useful_life_years: int = DEFAULT_USEFUL_LIFE_YEARS,
     *,
     as_of: date,
-) -> dict[str, Any]:
+) -> BookValue:
     """Straight-line book value of one asset as at *as_of*.
 
     *as_of* is required on purpose: a default of ``date.today()`` would be the
@@ -108,9 +110,9 @@ def compute_book_value(
 
 
 def _resolve_useful_life_years(
-    eq_meta: dict[str, Any],
-    category_field_defs: list[dict[str, Any]] | None,
-    module_settings: dict[str, Any],
+    eq_meta: Mapping[str, object],
+    category_field_defs: Sequence[Mapping[str, object]] | None,
+    module_settings: Mapping[str, object],
 ) -> int:
     """Asset meta → category default → module setting.
 
@@ -118,33 +120,25 @@ def _resolve_useful_life_years(
     per-asset value wins, the category declaration provides the sensible
     default, and the module setting is the last fallback.
     """
-    raw = eq_meta.get('useful_life_years')
-    if raw is not None:
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            pass
-    for field in category_field_defs or []:
-        if field.get('key') != 'useful_life_years':
-            continue
-        default = field.get('default')
-        if default is not None:
+    candidates = [eq_meta.get('useful_life_years')]
+    candidates += [
+        field.get('default')
+        for field in category_field_defs or []
+        if field.get('key') == 'useful_life_years'
+    ]
+    candidates.append(module_settings.get('default_useful_life_years'))
+    for raw in candidates:
+        if isinstance(raw, (int, float, str, Decimal)):
             try:
-                return int(default)
-            except (TypeError, ValueError):
+                return int(raw)
+            except ValueError:
                 pass
-    raw = module_settings.get('default_useful_life_years')
-    if raw is not None:
-        try:
-            return int(raw)
-        except (TypeError, ValueError):
-            pass
     return DEFAULT_USEFUL_LIFE_YEARS
 
 
 async def get_asset_valuation_async(
     db: AsyncSession, org_id: UUID, item_id: UUID
-) -> dict[str, Any] | None:
+) -> AssetBookValue | None:
     # Reads for the card's Info tab survive the archive. The asset's book
     # value stays a fact about the record an archived asset still is.
     item = await get_asset_async(db, org_id, item_id, include_archived=True)
@@ -165,10 +159,12 @@ async def get_asset_valuation_async(
 
     today = await core_api.organizations.today_async(db, org_id)
     val = compute_book_value(purchase_price, purchase_date, useful_life, as_of=today)
-    val['item_id'] = str(item_id)
-    val['item_name'] = item.name
-    val['serial_number'] = serial_of(item)
-    return val
+    return {
+        **val,
+        'item_id': str(item_id),
+        'item_name': item.name,
+        'serial_number': serial_of(item),
+    }
 
 
 async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValuation:
@@ -179,7 +175,7 @@ async def get_fleet_valuation_async(db: AsyncSession, org_id: UUID) -> FleetValu
     aggregation remains in Python. The currency guard still applies —
        only the organization's currency is summed; assets without a
        purchase price, in a foreign currency, or retired are reported via
-       ``excluded_count`` so the counts here can be reconciled with the
+       ``excluded_count`` and the count for each reason, so the counts here can be reconciled with the
        categories catalogue's.
     """
 
@@ -223,9 +219,11 @@ async def _compute_fleet_valuation_async(
     total_depreciation = ZERO
     valued_count = 0
     depreciable_count = 0
-    excluded_count = 0
+    retired_count = 0
+    unpriced_count = 0
+    foreign_currency_count = 0
     no_status_assets: list[ValuationAssetWithoutStatus] = []
-    by_category: dict[str, dict[str, Any]] = {}
+    by_category: dict[str | None, dict[str, Any]] = {}
 
     for item in all_items:
         eq_meta = (item.meta_data or {}).get('equipment', {})
@@ -235,7 +233,7 @@ async def _compute_fleet_valuation_async(
             # but the register still holds the asset, and a count that loses
             # it silently leaves the reader no way to reconcile this number
             # against the categories catalogue's.
-            excluded_count += 1
+            retired_count += 1
             continue
 
         purchase_price = (
@@ -248,11 +246,11 @@ async def _compute_fleet_valuation_async(
             # cannot be summed. Falling out here without a trace let the
             # fleet value sit lower than the register while excluded_count
             # claimed nothing was skipped.
-            excluded_count += 1
+            unpriced_count += 1
             continue
 
         if org_currency and item.currency and item.currency != org_currency:
-            excluded_count += 1
+            foreign_currency_count += 1
             continue
 
         if not status:
@@ -287,7 +285,8 @@ async def _compute_fleet_valuation_async(
             total_book += val['book_value']
             total_depreciation += purchase_price - val['book_value']
 
-        cat_name = getattr(item.category, 'name', None) or 'Unknown'
+        # No name for no category: the word for it is the reader's, not ours.
+        cat_name = getattr(item.category, 'name', None)
         cat_code = getattr(item.category, 'code', None)
         if cat_name not in by_category:
             by_category[cat_name] = {
@@ -324,7 +323,10 @@ async def _compute_fleet_valuation_async(
         ],
         asset_count=valued_count,
         depreciable_count=depreciable_count,
-        excluded_count=excluded_count,
+        excluded_count=retired_count + unpriced_count + foreign_currency_count,
+        excluded_retired_count=retired_count,
+        excluded_unpriced_count=unpriced_count,
+        excluded_currency_count=foreign_currency_count,
         no_status_count=len(no_status_assets),
         no_status_assets=no_status_assets,
     )

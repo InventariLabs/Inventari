@@ -68,7 +68,9 @@ class TestOneAnswerForWhatTheStockIsWorth:
         await db.flush()
 
         storage_ids = await get_internal_storage_ids_async(db, org.id)
-        value, source, excluded, _ = await stock_value_async(db, org.id, storage_ids)
+        value, source, excluded, _, _in_production = await stock_value_async(
+            db, org.id, storage_ids
+        )
 
         # Ours and unstated add up; the third is left out and said so.
         assert source == VALUE_FROM_PURCHASE_PRICE
@@ -110,14 +112,18 @@ class TestOneAnswerForWhatTheStockIsWorth:
         await db.flush()
 
         storage_ids = await get_internal_storage_ids_async(db, org.id)
-        value, source, _, _ = await stock_value_async(db, org.id, storage_ids)
+        value, source, _, _, _in_production = await stock_value_async(
+            db, org.id, storage_ids
+        )
         assert source == VALUE_FROM_LAYERS
         assert value == pytest.approx(30.0)
 
         # A correction to the catalogue price is not a stock movement.
         item.purchase_price = Decimal('1000')
         await db.flush()
-        again, _, _, _ = await stock_value_async(db, org.id, storage_ids)
+        again, _, _, _, _in_production = await stock_value_async(
+            db, org.id, storage_ids
+        )
         assert again == pytest.approx(30.0)
 
 

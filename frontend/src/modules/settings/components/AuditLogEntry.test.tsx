@@ -110,6 +110,18 @@ describe("AuditTarget — the record the row is about", () => {
     expect(screen.getByText("IN/2026/003")).toBeInTheDocument();
   });
 
+  it("names a draft by its kind, not by the identifier it carries", () => {
+    renderTarget({
+      ...quantityRow(null),
+      target_type: "document",
+      target_id: DOCUMENT_ID,
+      snapshot: { number: "DRAFT-3CB4B1BD5F1C", type: "IN" },
+    });
+
+    expect(screen.getByText("Receipt – draft 5F1C")).toBeInTheDocument();
+    expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
   it("calls a product entry that carries the equipment block an asset", () => {
     // An asset's edit is written as a product entry and its status change as
     // an asset one; the Target column gives both the same word.
@@ -152,6 +164,19 @@ describe("AuditTarget — the record the row is about", () => {
     ).toBeInTheDocument();
   });
 
+  it("names an older booking row by its borrower, not by an id fragment", () => {
+    // Rows written before the target carried the borrower and the equipment
+    // together still know who took it out.
+    renderTarget({
+      ...quantityRow(null),
+      target_type: "rental_booking",
+      target_id: "25d82a2b-0000-4000-8000-000000000000",
+      snapshot: { borrower_name: "Szkoła Podstawowa nr 3" },
+    });
+
+    expect(screen.getByText("Szkoła Podstawowa nr 3")).toBeInTheDocument();
+  });
+
   it("falls back to the identifier for an approval entry with no number", () => {
     renderTarget({
       ...quantityRow(null),
@@ -184,6 +209,21 @@ describe("AuditDetail — the document behind the row", () => {
     });
 
     expect(screen.getByText(/PR\/2026\/0001/)).toBeInTheDocument();
+  });
+
+  it("names the MCP server and keeps the caller's reason", () => {
+    renderDetail({
+      ...quantityRow({ reason_text: "Exact weight after the count" }),
+      reason: "mcp_correction",
+    });
+
+    expect(
+      screen.getByText("Corrected through the MCP server"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Reason text: Exact weight after the count"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("mcp_correction")).toBeNull();
   });
 
   it("links the number to the document when the reader may open it", () => {
@@ -302,5 +342,20 @@ describe("AuditActor — a holder answering from the public link", () => {
     render(<AuditActor row={answer(null)} t={tFor("common")} />);
 
     expect(screen.getByText("Unknown user")).toBeInTheDocument();
+  });
+});
+
+describe("AuditActor — a customer acting through the order link", () => {
+  const answer = (): AuditLogEntry => ({
+    ...quantityRow({ actor: { type: "customer_link" } }),
+    user_id: null,
+    user_email: null,
+  });
+
+  it("says the action came through the customer's link", () => {
+    render(<AuditActor row={answer()} t={tFor("common")} />);
+
+    expect(screen.getByText("Customer link")).toBeInTheDocument();
+    expect(screen.queryByText("Unknown user")).toBeNull();
   });
 });

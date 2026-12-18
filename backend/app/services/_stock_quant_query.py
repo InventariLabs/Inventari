@@ -10,7 +10,7 @@ table is gone.
 from __future__ import annotations
 
 from collections.abc import Collection
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -26,6 +26,7 @@ from app.models.stock_lot import (
     StockLot,
     effective_status_expression,
 )
+from app.services.analytics._common import org_today_async
 from app.services.stock_strategy import resolve_removal_strategy
 
 
@@ -46,7 +47,7 @@ def earliest_lot_date(*fallbacks: Any) -> Any:
     )
 
 
-def active_lot_predicate(lot_column: Any) -> ColumnElement[bool]:
+def active_lot_predicate(lot_column: Any, today: date) -> ColumnElement[bool]:
     """OR predicate: stock is consumable when it has no lot or an ACTIVE lot.
 
     Shared by the picking/strategy reads — quarantined/held/recalled
@@ -57,11 +58,13 @@ def active_lot_predicate(lot_column: Any) -> ColumnElement[bool]:
     has gone by.
 
     *lot_column* is the batch of whatever is being filtered — a record's
-    (``Item.lot_id``) for a draw planned from the records.
+    (``Item.lot_id``) for a draw planned from the records. *today* is the
+    organization's day: a batch is good until the end of its date where the
+    organization is, not where the server is.
     """
     active_lot_ids = (
         select(StockLot.id)
-        .where(effective_status_expression() == LotStatus.ACTIVE.value)
+        .where(effective_status_expression(today) == LotStatus.ACTIVE.value)
         .scalar_subquery()
     )
     return or_(
@@ -94,9 +97,17 @@ async def assert_lot_consumable_async(
     if organization_id is not None:
         conditions.append(StockLot.organization_id == organization_id)
     lot = await db.scalar(select(StockLot).where(*conditions))
-    if lot is not None and lot.effective_status != LotStatus.ACTIVE:
+    if lot is None:
+        return
+    today = (
+        await org_today_async(db, organization_id)
+        if organization_id is not None
+        else datetime.now(UTC).date()
+    )
+    status = lot.effective_status_at(today)
+    if status != LotStatus.ACTIVE:
         raise ServiceRejectionError(
-            'stock_lot_not_consumable', lot=lot.name, status=lot.effective_status
+            'stock_lot_not_consumable', lot=lot.name, status=status
         )
 
 
@@ -154,7 +165,11 @@ async def list_quants_async(
         view.c.storage_location_id.is_not(None),
     )
     if drawable_only:
-        stmt = stmt.where(active_lot_predicate(view.c.lot_id))
+        stmt = stmt.where(
+            active_lot_predicate(
+                view.c.lot_id, await org_today_async(db, organization_id)
+            )
+        )
         if not storage_location_id and storage_location_ids is None:
             stmt = stmt.where(
                 not_at_a_partner(organization_id, view.c.storage_location_id)
@@ -267,7 +282,10 @@ async def find_best_pick_group_for_picking_async(
     view = stock_quants_from_records
     active_lots = (
         select(StockLot.id)
-        .where(effective_status_expression() == LotStatus.ACTIVE.value)
+        .where(
+            effective_status_expression(await org_today_async(db, organization_id))
+            == LotStatus.ACTIVE.value
+        )
         .scalar_subquery()
     )
     available = view.c.quantity > view.c.reserved_quantity

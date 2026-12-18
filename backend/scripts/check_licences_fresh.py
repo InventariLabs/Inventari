@@ -14,9 +14,10 @@ listing one directory:
   report's backend table — catches a dependency added without regenerating;
 * every package in that table must still exist in ``uv.lock`` — catches a
   dependency removed without regenerating, transitive ones included;
-* the version each row quotes must be the one ``uv.lock`` resolved — catches a
+* the version each row quotes must be one ``uv.lock`` resolves — catches a
   dependency bumped without regenerating, which the name-only comparison let
-  through while the reader was told a number that was no longer true;
+  through while the reader was told a number that was no longer true; a lock
+  holding two versions under environment markers accepts either row;
 * the frontend table must be exactly the production packages
   ``frontend/package-lock.json`` resolves, at the versions it quotes — rows
   the lock no longer resolves and production packages with no row, a half no
@@ -91,13 +92,23 @@ def _declared_runtime_names() -> set[str]:
     return names
 
 
-def _locked_versions(locked_path: Path = LOCK) -> dict[str, str]:
-    """Normalised package name -> the version ``uv.lock`` resolved."""
+def _locked_versions(locked_path: Path = LOCK) -> dict[str, tuple[str, ...]]:
+    """Normalised package name -> every version ``uv.lock`` resolves.
+
+    A lock can resolve one package at two versions under different environment
+    markers — cffi for Python 3.15 beside its older entry — so every version
+    is kept: a report generated on either environment quotes one of them and
+    is current.
+    """
     data = tomllib.loads(locked_path.read_text(encoding='utf-8'))
-    return {
-        _normalise(package['name']): str(package.get('version') or '')
-        for package in data.get('package', [])
-    }
+    versions: dict[str, list[str]] = {}
+    for package in data.get('package', []):
+        name = _normalise(package['name'])
+        versions.setdefault(name, [])
+        version = str(package.get('version') or '')
+        if version:
+            versions[name].append(version)
+    return {name: tuple(found) for name, found in versions.items()}
 
 
 def _reported_backend_rows(report_path: Path = REPORT) -> dict[str, tuple[str, str]]:
@@ -370,23 +381,28 @@ def asset_coverage_gaps(
 
 
 def version_mismatches(
-    reported: dict[str, tuple[str, str]], locked: dict[str, str]
+    reported: dict[str, tuple[str, str]],
+    locked: dict[str, str | tuple[str, ...]],
 ) -> list[str]:
-    """Rows whose quoted version is not the one ``uv.lock`` resolved.
+    """Rows whose quoted version is not one ``uv.lock`` resolved.
 
     A package the lock does not hold at all is somebody else's complaint —
     the departure check names it — so it is left alone here rather than
     reported twice for one problem. A lock entry with no version is the same
-    silence: nothing to compare against.
+    silence: nothing to compare against. When the lock resolves several
+    versions under markers, the row stands if it quotes any of them.
     """
     problems = []
     for key in sorted(reported):
         shown, version = reported[key]
-        locked_version = locked.get(key)
-        if not locked_version or locked_version == version:
+        locked_versions = locked.get(key)
+        if isinstance(locked_versions, str):
+            locked_versions = (locked_versions,)
+        if not locked_versions or version in locked_versions:
             continue
         problems.append(
-            f'{shown}: report says {version}, uv.lock says {locked_version}'
+            f'{shown}: report says {version}, uv.lock says '
+            + ' or '.join(sorted(set(locked_versions)))
         )
     return problems
 

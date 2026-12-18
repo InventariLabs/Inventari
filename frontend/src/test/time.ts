@@ -47,6 +47,26 @@ afterEach(() => unanswered.clear());
 const QUIET_TURNS = 10;
 const MAX_TURNS = 3000;
 
+/**
+ * Turns of the event loop until *ready* holds, inside `act`.
+ *
+ * A dynamic import resolves on the real queue, which `passTime` does not move
+ * while the test runs a fake clock, and `vi.waitFor` keeps advancing the fake
+ * one. Use this for the state an import produces: the wait ends when the state
+ * is there, not after a guessed number of turns.
+ */
+export async function until(ready: () => boolean): Promise<void> {
+  for (let done = 0; done < MAX_TURNS; done++) {
+    if (ready()) return;
+    await act(async () => {
+      await nextTurn();
+    });
+  }
+  throw new Error(
+    `until(): the state did not arrive after ${MAX_TURNS} turns of the event loop`,
+  );
+}
+
 async function turn(): Promise<void> {
   // Under a fake clock the app's zero-delay callbacks are queued on that clock.
   if (vi.isFakeTimers()) await vi.advanceTimersByTimeAsync(1);

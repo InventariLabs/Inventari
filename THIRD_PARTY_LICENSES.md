@@ -67,7 +67,7 @@ and the static assets the frontend serves.
 | `cffi` | 2.1.0 | MIT-0 |  |
 | `charset-normalizer` | 3.4.9 | MIT |  |
 | `click` | 8.4.2 | BSD-3-Clause |  |
-| `cryptography` | 50.0.2 | Apache-2.0 OR BSD-3-Clause |  |
+| `cryptography` | 51.0.1 | Apache-2.0 OR BSD-3-Clause |  |
 | `cssselect2` | 0.9.0 | BSD |  |
 | `Deprecated` | 1.3.1 | MIT |  |
 | `distro` | 1.9.0 | Apache-2.0 |  |
@@ -78,9 +78,9 @@ and the static assets the frontend serves.
 | `fonttools` | 4.63.0 | MIT |  |
 | `frozenlist` | 1.8.0 | Apache-2.0 |  |
 | `google-auth` | 2.56.2 | Apache-2.0 |  |
-| `google-genai` | 2.34.0 | Apache-2.0 |  |
+| `google-genai` | 3.9.0 | Apache-2.0 |  |
 | `greenlet` | 3.5.4 | MIT AND PSF-2.0 |  |
-| `gunicorn` | 26.2.0 | MIT |  |
+| `gunicorn` | 27.0.1 | MIT |  |
 | `h11` | 0.16.0 | MIT |  |
 | `httpcore` | 1.0.9 | BSD-3-Clause |  |
 | `httpcore2` | 2.16.0 | BSD-3-Clause |  |
@@ -212,10 +212,10 @@ and the static assets the frontend serves.
 | `@reduxjs/toolkit` | 2.12.0 | MIT |  |
 | `@standard-schema/spec` | 1.1.0 | MIT |  |
 | `@standard-schema/utils` | 0.3.0 | MIT |  |
-| `@tanstack/query-core` | 5.108.0 | MIT |  |
-| `@tanstack/react-query` | 5.108.0 | MIT |  |
-| `@tanstack/react-virtual` | 3.14.26 | MIT |  |
-| `@tanstack/virtual-core` | 3.19.11 | MIT |  |
+| `@tanstack/query-core` | 5.108.4 | MIT |  |
+| `@tanstack/react-query` | 5.108.4 | MIT |  |
+| `@tanstack/react-virtual` | 3.14.28 | MIT |  |
+| `@tanstack/virtual-core` | 3.19.13 | MIT |  |
 | `@types/d3-array` | 3.2.2 | MIT |  |
 | `@types/d3-color` | 3.1.3 | MIT |  |
 | `@types/d3-ease` | 3.0.2 | MIT |  |
@@ -320,7 +320,7 @@ and the static assets the frontend serves.
 | `html-url-attributes` | 3.0.1 | MIT |  |
 | `html5-qrcode` | 2.3.8 | Apache-2.0 |  |
 | `https-proxy-agent` | 5.0.1 | MIT |  |
-| `i18next` | 27.2.3 | MIT |  |
+| `i18next` | 27.2.7 | MIT |  |
 | `i18next-browser-languagedetector` | 8.3.1 | MIT |  |
 | `immer` | 11.1.18 | MIT |  |
 | `inline-style-parser` | 0.2.7 | MIT |  |
@@ -343,7 +343,7 @@ and the static assets the frontend serves.
 | `lines-and-columns` | 1.2.4 | MIT |  |
 | `longest-streak` | 3.1.0 | MIT |  |
 | `loose-envify` | 1.4.0 | MIT |  |
-| `lucide-react` | 1.74.0 | ISC |  |
+| `lucide-react` | 1.79.0 | ISC |  |
 | `math-intrinsics` | 1.1.0 | MIT |  |
 | `mdast-util-from-markdown` | 2.0.3 | MIT |  |
 | `mdast-util-mdx-expression` | 2.0.1 | MIT |  |
@@ -391,7 +391,7 @@ and the static assets the frontend serves.
 | `picomatch` | 2.3.2 | MIT |  |
 | `picomatch` | 4.0.7 | MIT |  |
 | `pirates` | 4.0.7 | MIT |  |
-| `postcss` | 8.5.32 | MIT |  |
+| `postcss` | 8.5.33 | MIT |  |
 | `postcss-import` | 15.1.0 | MIT |  |
 | `postcss-js` | 4.1.0 | MIT |  |
 | `postcss-load-config` | 6.0.1 | MIT |  |
@@ -409,12 +409,12 @@ and the static assets the frontend serves.
 | `react-redux` | 9.3.0 | MIT |  |
 | `react-remove-scroll` | 2.7.2 | MIT |  |
 | `react-remove-scroll-bar` | 2.3.8 | MIT |  |
-| `react-router` | 7.18.5 | MIT |  |
-| `react-router-dom` | 7.18.5 | MIT |  |
+| `react-router` | 7.18.7 | MIT |  |
+| `react-router-dom` | 7.18.7 | MIT |  |
 | `react-style-singleton` | 2.2.3 | MIT |  |
 | `read-cache` | 1.0.2 | MIT |  |
 | `readdirp` | 3.6.0 | MIT |  |
-| `recharts` | 3.10.1 | MIT |  |
+| `recharts` | 3.11.1 | MIT |  |
 | `redux` | 5.0.1 | MIT |  |
 | `redux-thunk` | 3.1.0 | MIT |  |
 | `rehype-sanitize` | 6.0.0 | MIT |  |
@@ -434,7 +434,7 @@ and the static assets the frontend serves.
 | `style-to-object` | 1.0.14 | MIT |  |
 | `sucrase` | 3.35.1 | MIT |  |
 | `supports-preserve-symlinks-flag` | 1.0.0 | MIT |  |
-| `tailwind-merge` | 3.7.0 | MIT |  |
+| `tailwind-merge` | 3.7.1 | MIT |  |
 | `tailwindcss` | 3.4.19 | MIT |  |
 | `tailwindcss-animate` | 1.0.7 | MIT |  |
 | `thenify` | 3.3.1 | MIT |  |
@@ -478,11 +478,11 @@ and the static assets the frontend serves.
 | Package | Version | Licence | Note |
 |---|---|---|---|
 | `postgres:17-alpine` | 17 | PostgreSQL | PostgreSQL Licence — permissive, BSD-style |
-| `valkey/valkey:9.1.3-alpine` | 9.1.3 | BSD-3-Clause | the fork that stayed open source after Redis moved to RSALv2/SSPL |
+| `valkey/valkey:9.1.5-alpine` | 9.1.5 | BSD-3-Clause | the fork that stayed open source after Redis moved to RSALv2/SSPL |
 | `caddy:2-alpine` | 2 | Apache-2.0 |  |
 | `edoburu/pgbouncer:v1.26.1-p0` | 1.26.1 | ISC | PgBouncer is ISC; the image wrapper is MIT |
 | `rclone/rclone` | 1.76.0 | MIT | offsite copy of the encrypted backups, opt-in `offsite` profile |
-| `axllent/mailpit:v1.33.1` | 1.33.1 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
+| `axllent/mailpit:v1.34.0` | 1.34.0 | MIT | the demo stack's catch-all mail server, so a demo visitor can read what would have gone out; opt-in `demo` profile, never part of a production deployment |
 | `mailhog/mailhog:latest` | latest | MIT | development only — never part of a production deployment |
 | `grafana/k6:latest` | latest | AGPL-3.0 | load-testing tool run on its own; not distributed with the product and nothing links against it |
 | `grafana/grafana:latest` | latest | AGPL-3.0 | load-test dashboards only; same reasoning as k6 |
@@ -494,6 +494,7 @@ and the static assets the frontend serves.
 |---|---|---|---|
 | `frontend/public/emoji` | bundled | MIT | Fluent Emoji by Microsoft (https://github.com/microsoft/fluentui-emoji); the licence ships as frontend/public/emoji/LICENSE — Copyright (c) Microsoft Corporation |
 | `frontend/public/fonts` | bundled | OFL-1.1 | Red Hat Text and Red Hat Display (https://github.com/RedHatOfficial/RedHatFont); the licence ships as frontend/public/fonts/OFL.txt — Copyright 2024 The Red Hat Project Authors |
+| `frontend/public/icons` | bundled | AGPL-3.0-only | the application icon and its maskable variant, drawn for this project from the same package-and-search mark as the wordmark; no third-party artwork |
 | `frontend/public/logos` | bundled | CC0-1.0 / Trademark | nine of the twelve files are icons of Simple Icons (CC0-1.0): eight identical to 16.36.0, `openai` identical to 15.5.0 (dropped upstream in 16.0.0); the other three (Groq, Together AI, GLM) are plain shapes with no upstream source (`frontend/public/logos/README.md`). The marks are trademarks of their respective owners, the AI providers named by the file names (OpenAI, Google, Anthropic, Mistral AI, xAI, Groq and others), used only to name the provider in the AI connections screen |
 
 ## Data

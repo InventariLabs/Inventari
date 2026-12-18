@@ -2,7 +2,7 @@ import { act, useState, type ReactNode } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
@@ -11,18 +11,31 @@ import {
   type PageHeaderData,
 } from "@/hooks/useModulePageHeader";
 import DocumentDetailPage from "./DocumentDetailPage";
+import { RouteFreshAtPath } from "@/App";
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as documentApprovalHooks from "@/modules/warehouse/hooks/useDocumentApproval";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
 import * as scanSessionHooks from "@/modules/warehouse/hooks/useDocumentScanSession";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
+import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 import { withLanguage } from "@/test/mocks/i18n";
 import { documentLine } from "@/test/factories/documents";
 import { warehouseDocument } from "@/test/factories/documents";
+
+// Both layouts at once: these tests hold the table and the cards to the
+// same content, and each screen shows one of the two.
+vi.mock("@/components/ui/TableOrCards", () => ({
+  TableOrCards: (p: { table: ReactNode; cards: ReactNode }) => (
+    <>
+      {p.cards}
+      {p.table}
+    </>
+  ),
+}));
 
 const workflowMutations = vi.hoisted(() => ({
   confirm: vi.fn(),
@@ -86,6 +99,7 @@ vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
   useDuplicateDocument: () => DUPLICATE_MUTATION,
   useSetLineTarget: () => ({ mutate: vi.fn(), isPending: false }),
   useSetDocumentMetaData: () => ({ mutateAsync: vi.fn() }),
+  useCreateCorrection: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("@/modules/shared/hooks/useUoms", () => ({
@@ -180,6 +194,7 @@ function ShellWrapper({ children }: { children: ReactNode }) {
     >
       {headerData.backTo && <a href={headerData.backTo}>Back</a>}
       {headerData.title && <h1>{headerData.title}</h1>}
+      <p data-testid="header-subtitle">{headerData.subtitle}</p>
       {headerData.statusBadge}
       {headerData.actions}
       {children}
@@ -187,29 +202,34 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
+function pageTree(client: QueryClient) {
+  return (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+        <Routes>
+          <Route
+            path="/warehouse/documents/:id"
+            element={
+              <ShellWrapper>
+                <DocumentDetailPage />
+              </ShellWrapper>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
 async function renderWithRoute() {
-  await act(async () => {
-    render(
-      <QueryClientProvider
-        client={
-          new QueryClient({ defaultOptions: { queries: { retry: false } } })
-        }
-      >
-        <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
-          <Routes>
-            <Route
-              path="/warehouse/documents/:id"
-              element={
-                <ShellWrapper>
-                  <DocumentDetailPage />
-                </ShellWrapper>
-              }
-            />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
   });
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(pageTree(client));
+  });
+  return { view, client };
 }
 
 function buildDocument(
@@ -295,6 +315,36 @@ function approvalSlotProps() {
 
 let locationRequests: URLSearchParams[] = [];
 
+/** The page reads this document, already loaded; overrides shape a failed
+ * refresh of it without a second unchecked cast in every test. */
+function documentAnswer(
+  data: WarehouseDocument,
+  overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
+) {
+  return {
+    data,
+    isLoading: false,
+    ...overrides,
+  } as unknown as ReturnType<typeof documentHooks.useDocument>;
+}
+
+function showDocument(
+  data: WarehouseDocument,
+  overrides: Partial<ReturnType<typeof documentHooks.useDocument>> = {},
+) {
+  vi.mocked(documentHooks.useDocument).mockReturnValue(
+    documentAnswer(data, overrides),
+  );
+}
+
+/** The note save the page calls on blur, shaped once for every test. */
+function showUpdateDocument(mutate: ReturnType<typeof vi.fn>) {
+  vi.mocked(documentHooks.useUpdateDocument).mockReturnValue({
+    mutate,
+    isPending: false,
+  } as unknown as ReturnType<typeof documentHooks.useUpdateDocument>);
+}
+
 describe("DocumentDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -331,10 +381,7 @@ describe("DocumentDetailPage", () => {
     vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
       data: undefined,
     } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: buildDocument(),
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+    showDocument(buildDocument());
     vi.mocked(partnerHooks.usePartners).mockReturnValue({
       data: {
         items: [
@@ -355,6 +402,26 @@ describe("DocumentDetailPage", () => {
         name: `Shelf ${i}`,
       })),
     ]);
+  });
+
+  it("shows the missing partner tax ID as a warning with a link to the partner", async () => {
+    showDocument(
+      buildDocument({
+        partner_snapshot: { name: "ACME Supplies", tax_id: null },
+        partner_tax_id_warning: true,
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "ACME Supplies has no tax ID",
+    );
+    expect(
+      screen.getByRole("link", { name: "Open the partner" }),
+    ).toHaveAttribute("href", "/partners?edit=partner-1");
+    // Let the place lookups the page starts settle before the test ends.
+    expect(await screen.findByText("Receiving")).toBeInTheDocument();
   });
 
   it("shows partner, source, target, and scheduled date metadata", async () => {
@@ -653,11 +720,54 @@ describe("DocumentDetailPage", () => {
     expect(screen.getByText("Undo this document?")).toBeInTheDocument();
   });
 
+  it("offers no Undo on a receipt that booked nothing", async () => {
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "COMPLETED",
+        lines: [documentLine({ done_quantity: "0" })],
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(
+      screen.queryByRole("button", { name: "Undo receipt" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("does not render the approvals slot for a draft", async () => {
     await renderWithRoute();
     expect(
       screen.queryByTestId("slot-approval_status_badge"),
     ).not.toBeInTheDocument();
+  });
+
+  it("offers no posting on a draft whose approval check failed, and says so", async () => {
+    // A failed read is not "none needed": the press would promise a posting
+    // the server may turn into a request for approval.
+    const refetch = vi.fn();
+    type Requirement = ReturnType<
+      typeof documentApprovalHooks.useDocumentApprovalRequirement
+    >;
+    const failedRead: Partial<Requirement> = {
+      data: undefined,
+      errorUpdateCount: 1,
+      error: new Error("Request failed with status code 500"),
+      refetch,
+    };
+    vi.mocked(
+      documentApprovalHooks.useDocumentApprovalRequirement,
+    ).mockReturnValue(failedRead as Requirement);
+
+    await renderWithRoute();
+
+    expect(screen.getByRole("button", { name: "Move stock" })).toBeDisabled();
+    expect(
+      screen.getByText("Could not check whether this document needs approval."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it("says on the page how far an open scanning session got, and offers to continue or discard it", async () => {
@@ -847,6 +957,80 @@ describe("DocumentDetailPage", () => {
     expect(
       within(linesTable).getByText("Handle with care"),
     ).toBeInTheDocument();
+  });
+
+  it("shows every stock-take difference, including those the history row leaves to the count", async () => {
+    // The history row names the first two products and counts the rest. The
+    // document it links to is where the reader sees every difference, so a
+    // three-line count must not hide the third product's number there.
+    showDocument(
+      buildDocument({
+        type: "ADJUSTMENT",
+        number: "ADJ/2026/001",
+        status: "COMPLETED",
+        stock_already_applied: true,
+        lines: [
+          documentLine({
+            id: "line-1",
+            document_id: "doc-1",
+            name: "Packing tape",
+            quantity: "-1",
+            expected_quantity: "-1",
+            done_quantity: "-1",
+            uom: { id: "u1", symbol: "pcs", name: "Piece", rounding: "1" },
+            line_number: 1,
+          }),
+          documentLine({
+            id: "line-2",
+            document_id: "doc-1",
+            name: "Coffee beans",
+            quantity: "-28",
+            expected_quantity: "-28",
+            done_quantity: "-28",
+            uom: { id: "u2", symbol: "g", name: "Gram", rounding: "0.001" },
+            line_number: 2,
+          }),
+          documentLine({
+            id: "line-3",
+            document_id: "doc-1",
+            name: "Stretch film",
+            quantity: "3",
+            expected_quantity: "3",
+            done_quantity: "3",
+            uom: { id: "u3", symbol: "pcs", name: "Piece", rounding: "1" },
+            line_number: 3,
+          }),
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    const linesTable = screen.getByRole("table");
+    const rowFor = (name: string) =>
+      within(linesTable).getByText(name).closest("tr") as HTMLTableRowElement;
+    const quantityOf = (name: string) => rowFor(name).cells[2];
+    const unitOf = (name: string) => rowFor(name).cells[3];
+
+    expect(quantityOf("Packing tape")).toHaveTextContent("-1");
+    expect(quantityOf("Coffee beans")).toHaveTextContent("-28");
+    expect(unitOf("Coffee beans")).toHaveTextContent("g");
+    expect(quantityOf("Stretch film")).toHaveTextContent("3");
+    // The phone cards carry the same three lines and their differences.
+    expect(screen.getAllByText("Coffee beans")).toHaveLength(2);
+    expect(screen.getAllByText("-28")).toHaveLength(2);
+  });
+
+  it("names the kind under a number, and not again under a draft's name", async () => {
+    showDocument(buildDocument());
+    const { view } = await renderWithRoute();
+    expect(screen.getByTestId("header-subtitle")).toHaveTextContent("Transfer");
+    view.unmount();
+
+    // A draft has no number yet, so its title already says what it is.
+    showDocument(buildDocument({ number: "DRAFT-3CB4B1BD5F1C" }));
+    await renderWithRoute();
+    expect(screen.getByTestId("header-subtitle")).toBeEmptyDOMElement();
   });
 
   it("shows draft actions and hides completion action for draft documents", async () => {
@@ -1509,6 +1693,61 @@ describe("DocumentDetailPage", () => {
     expect(screen.queryByText(/123\.00/)).not.toBeInTheDocument();
     expect(screen.queryByText("Unit price")).not.toBeInTheDocument();
   });
+  it("keeps the page and a typed correction when a refetch fails", async () => {
+    // The failed write's invalidation asks for the document again, and the
+    // network is down by then. What is on screen is still the document the
+    // reader was working on, so the page stays, with the form over it and
+    // everything typed in it, and says the copy may be out of date.
+    const refetch = vi.fn();
+    const completed = buildDocument({
+      type: "IN",
+      status: "COMPLETED",
+      confirmed_at: "2026-04-01T11:00:00Z",
+      completed_at: "2026-04-02T09:00:00Z",
+      lines: [
+        documentLine({
+          id: "line-1",
+          document_id: "doc-1",
+          name: "Widget",
+          quantity: "4",
+          done_quantity: "4",
+          line_number: 1,
+        }),
+      ],
+    });
+    showDocument(completed);
+
+    const { view, client } = await renderWithRoute();
+
+    fireEvent.click(screen.getByRole("button", { name: "New correction" }));
+    fireEvent.change(screen.getByLabelText("Change"), {
+      target: { value: "-2" },
+    });
+    fireEvent.change(screen.getByTestId("correction-reason-code"), {
+      target: { value: "WRONG_QUANTITY" },
+    });
+
+    showDocument(completed, {
+      isError: true,
+      error: new Error("Network Error"),
+      refetch,
+    });
+    await act(async () => {
+      view.rerender(pageTree(client));
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "Create correction" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Change")).toHaveValue(-2);
+    expect(screen.getByTestId("correction-reason-code")).toHaveValue(
+      "WRONG_QUANTITY",
+    );
+    expect(screen.getByText(/may be out of date/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
   it("offers a way back when the document does not exist", async () => {
     // The not-found state rendered a single sentence: no heading, no link, no
     // way on except the browser's back button.
@@ -1588,10 +1827,7 @@ describe("DocumentDetailPage", () => {
 
   it("sends a note the reader emptied as null, not as a key that is missing", async () => {
     const mutate = vi.fn();
-    vi.mocked(documentHooks.useUpdateDocument).mockReturnValue({
-      mutate,
-      isPending: false,
-    } as unknown as ReturnType<typeof documentHooks.useUpdateDocument>);
+    showUpdateDocument(mutate);
 
     vi.mocked(
       documentApprovalHooks.useDocumentApprovalRequirement,
@@ -1621,5 +1857,124 @@ describe("DocumentDetailPage", () => {
       { id: "doc-1", data: { notes: null } },
       expect.anything(),
     );
+  });
+
+  it("starts fresh when the route moves to another document, so a note is not carried over", async () => {
+    const mutate = vi.fn();
+    showUpdateDocument(mutate);
+    const first = buildDocument({
+      id: "doc-1",
+      type: "CORRECTION",
+      number: "MM/2026/001",
+      notes: "First note",
+    });
+    const second = buildDocument({
+      id: "doc-2",
+      type: "CORRECTION",
+      number: "MM/2026/002",
+      notes: "Second note",
+    });
+    vi.mocked(documentHooks.useDocument).mockImplementation((id) =>
+      documentAnswer(id === "doc-2" ? second : first),
+    );
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+          <Routes>
+            <Route
+              path="/warehouse/documents/:id"
+              element={
+                <RouteFreshAtPath>
+                  <ShellWrapper>
+                    <DocumentDetailPage />
+                    <Link to="/warehouse/documents/doc-2">
+                      Open next document
+                    </Link>
+                  </ShellWrapper>
+                </RouteFreshAtPath>
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const notes = screen.getByRole("textbox", { name: "Notes" });
+    fireEvent.change(notes, { target: { value: "Unsaved note" } });
+    fireEvent.blur(notes);
+    expect(mutate).toHaveBeenCalledWith(
+      { id: "doc-1", data: { notes: "Unsaved note" } },
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "Open next document" }));
+
+    // The failed save leaves the typed note in the old page's state; the new
+    // document must show its own note, not the one that was never saved.
+    expect(await screen.findByDisplayValue("Second note")).toBeInTheDocument();
+  });
+
+  it("names every place it prints by its path", async () => {
+    serveLocations(SAME_NAMED_SHELVES);
+    const line = {
+      document_id: "doc-1",
+      item_id: null,
+      product_template_id: null,
+    };
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "CONFIRMED",
+        source_location_id: "shelf-1",
+        source_location_name: "Shelf A",
+        target_location_id: "shelf-2",
+        target_location_name: "Shelf A",
+        lines: [
+          documentLine({
+            ...line,
+            id: "planned",
+            line_number: 1,
+            planned_location_id: "shelf-1",
+            planned_location_name: "Shelf A",
+            planned_source: "line",
+            source_location_id: "shelf-2",
+            source_location_name: "Shelf A",
+          }),
+          documentLine({
+            ...line,
+            id: "landed",
+            line_number: 2,
+            executed_location_id: "shelf-1",
+            executed_location_name: "Shelf A",
+          }),
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    const room1 = "Main Store › Room 1 › Shelf A";
+    const room2 = "Main Store › Room 2 › Shelf A";
+    // The header's two ends.
+    expect(
+      await screen.findByText(room1, { selector: "p.text-on" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(room2, { selector: "p.text-on" }),
+    ).toBeInTheDocument();
+    // Each line's sentences, in the table and on the phone's cards alike.
+    for (const sentence of [
+      `→ ${room1} · named on the line`,
+      `Taken from ${room2}`,
+      `Put away at ${room1}`,
+    ]) {
+      expect(
+        screen.getAllByText((text) => text.includes(sentence)),
+      ).toHaveLength(2);
+    }
   });
 });

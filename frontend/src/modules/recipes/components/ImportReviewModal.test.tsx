@@ -94,10 +94,7 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
         isSaving={false}
       />,
     );
-    expect(screen.getAllByRole("button", { name: "Spice" })[0]).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getAllByRole("checkbox", { name: "Spice" })[0]).toBeChecked();
     fireEvent.change(screen.getByDisplayValue("Bay leaf"), {
       target: { value: "Imported bay leaf" },
     });
@@ -132,7 +129,7 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
         isSaving={false}
       />,
     );
-    fireEvent.click(screen.getAllByRole("button", { name: "Spice" })[0]);
+    fireEvent.click(screen.getAllByRole("checkbox", { name: "Spice" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
     expect(onSave.mock.calls[0][0].ingredients?.[0]).toMatchObject({
       is_spice: false,
@@ -151,11 +148,11 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
       />,
     );
 
-    const chips = screen.getAllByRole("button", { name: "Spice" });
-    // One bay leaf is not a spice by amount; the press is the only mark it has.
-    expect(chips[0]).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(chips[0]);
-    expect(chips[0]).toHaveAttribute("aria-pressed", "true");
+    const boxes = screen.getAllByRole("checkbox", { name: "Spice" });
+    // One bay leaf is not a spice by amount; the tick is the only mark it has.
+    expect(boxes[0]).not.toBeChecked();
+    fireEvent.click(boxes[0]);
+    expect(boxes[0]).toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
 
@@ -163,6 +160,36 @@ describe("ImportReviewModal — the spice mark reaches the save payload", () => 
     const ingredients = onSave.mock.calls[0][0].ingredients ?? [];
     expect(ingredients[0]).toMatchObject({ name: "Bay leaf", is_spice: true });
     expect(ingredients[1]).toMatchObject({ name: "Salt", is_spice: false });
+  });
+});
+
+describe("ImportReviewModal — an ingredient name on a phone", () => {
+  it("keeps the name a readable width, with the chip and actions wrapping under it", () => {
+    // Measured at 390x844: the name input got 81px beside the match chip,
+    // the link and the delete button, so only a few letters of every
+    // ingredient showed. jsdom has no layout, so the CSS contract that
+    // produces the width is pinned: the row wraps and the name keeps a
+    // 14rem floor, which fills the line once the rest wraps under it.
+    render(
+      <ImportReviewModal
+        preview={preview()}
+        onSave={vi.fn()}
+        onBack={vi.fn()}
+        isSaving={false}
+      />,
+    );
+
+    const name = screen.getAllByRole("textbox", {
+      name: "Ingredient name",
+    })[0];
+    expect(name.closest(".flex-wrap")).not.toBeNull();
+    expect(name.closest(".min-w-\\[14rem\\]")).not.toBeNull();
+
+    // The wider name does not take the amount or the unit away.
+    const quantity = screen.getAllByLabelText("Quantity")[0];
+    fireEvent.change(quantity, { target: { value: "3" } });
+    expect(quantity).toHaveValue(3);
+    expect(screen.getAllByRole("button", { name: /^unit/i })).toHaveLength(2);
   });
 });
 

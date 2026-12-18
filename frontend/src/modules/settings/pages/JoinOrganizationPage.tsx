@@ -288,7 +288,7 @@ export default function JoinOrganizationPage() {
         <Navigate to={`/register?invite=${encodeURIComponent(code)}`} replace />
       );
     }
-    if (invitationCheck.isError) {
+    if (invitationCheck.isError && !invitationCheck.data) {
       if (apiErrorStatus(invitationCheck.error) === 404) {
         return <LinkNotFoundCard />;
       }

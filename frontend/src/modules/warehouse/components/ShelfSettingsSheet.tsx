@@ -19,6 +19,7 @@ import {
 import { QueryFailure } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useConfirm } from "@/hooks/useConfirm";
+import { useFocusOnMount } from "@/module-sdk";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
@@ -132,16 +133,23 @@ export function ShelfSettingsSheet({
       onClose={() => void requestClose()}
       maxWidth="xl"
       zIndex={zIndex}
-      aria-label={t("putaway.locations.panel.title")}
+      aria-label={t("putaway.locations.panel.formLabel", {
+        name: location.name,
+      })}
     >
       <SheetHeader
-        title={t("putaway.locations.panel.title")}
+        title={
+          <span className="block">
+            <span className="row-name block">{location.name}</span>
+            {location.full_path && location.full_path !== location.name && (
+              <span className="row-name block text-sm font-normal text-on-muted">
+                {location.full_path}
+              </span>
+            )}
+          </span>
+        }
         onClose={() => void requestClose()}
-      >
-        <span className="hidden truncate text-sm text-on-muted sm:block">
-          {location.full_path ?? location.name}
-        </span>
-      </SheetHeader>
+      />
       {entriesError || settingError ? (
         <SheetBody>
           <QueryFailure
@@ -693,7 +701,7 @@ function ShelfSettingsForm({
   return (
     <>
       <SheetBody>
-        <div className="space-y-6 px-4 py-5 sm:px-6">
+        <div className="space-y-6 px-5 py-5">
           <MixingSection
             sequence={sequence}
             onSequenceChange={(value) => {
@@ -786,6 +794,8 @@ function MixingSection({
   canWriteStorages: boolean;
 }) {
   const { t } = useTranslation(["warehouse", "locations"]);
+  const sequenceRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(sequenceRef, true);
   const mixingOptions = [
     {
       id: "mixed",
@@ -802,6 +812,7 @@ function MixingSection({
     <>
       <section className="space-y-2">
         <Input
+          ref={sequenceRef}
           id="shelf-settings-sequence"
           label={t("locations:edit.sequenceLabel")}
           type="number"
@@ -837,7 +848,7 @@ function MixingSection({
           </>
         ) : (
           <div>
-            <p className="text-xs font-medium uppercase text-on-muted tracking-wide ml-1">
+            <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
               {t("putaway.locations.panel.mixing")}
             </p>
             <p className="mt-1 text-sm text-on">
@@ -882,7 +893,7 @@ function LimitsEditor({
     <>
       <section className="space-y-3">
         <div>
-          <p className="text-xs font-medium uppercase text-on-muted tracking-wide ml-1">
+          <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
             {t("putaway.locations.panel.limits")}
           </p>
           <p className="mt-1 text-sm text-on-secondary">

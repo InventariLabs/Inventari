@@ -1,13 +1,17 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useConfirm } from "@/hooks/useConfirm";
 import { useHasPermission } from "@/hooks/useHasPermission";
-import { useCompleteStockTake } from "@/modules/stock_takes/hooks/useStockTakes";
+import {
+  useAddStockTakeItem,
+  useCompleteStockTake,
+} from "@/modules/stock_takes/hooks/useStockTakes";
 import type { StockTakeItem } from "@/modules/stock_takes/types/stock-takes";
 import { extractApiError, extractApiErrorRows } from "@/lib/errors";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { toAmount } from "@/utils/formatters";
 
 /** How many offending rows the confirmation names before it summarizes. */
 const ROWS_SHOWN = 3;
@@ -33,19 +37,41 @@ export function useCompleteStockTakeFlow(
   confirm: ReturnType<typeof useConfirm>["confirm"],
   unsavedCount = 0,
   requireFullCount = false,
+  /** Saves pending rows first; null when a failed save blocks finishing. */
+  flushPending?: () => Promise<{
+    lines: StockTakeItem[];
+    pending: number;
+  } | null>,
 ) {
   const { t } = useTranslation(["stock_takes"]);
   const navigate = useNavigate();
   const completeMutation = useCompleteStockTake(id);
   const completeMutate = completeMutation.mutate;
+  // A record the close names as standing outside the list joins the count
+  // the same way a find from the counting screen does: the row carries its
+  // unit, batch and what the record held, and waits for a number.
+  const addItem = useAddStockTakeItem(id).mutateAsync;
   // Accepting a difference the organization's own tolerance calls too large
   // — or a count far above the system stock — is not the counter's decision.
   // One key, `stock_takes:approve`, guards both refusals on the server. Asked
   // here as well as enforced there, so somebody who cannot accept it is told
   // that instead of being offered a button that answers 403.
   const mayAcceptOverrides = useHasPermission("stock_takes:approve");
+  // The flush callback reads the latest drafts and is re-made each render;
+  // keeping it in a ref keeps `handleComplete` stable for the page header.
+  const flushPendingRef = useRef(flushPending);
+  flushPendingRef.current = flushPending;
 
   const handleComplete = useCallback(async () => {
+    let activeLines = lines;
+    let pendingUnsaved = unsavedCount;
+    const flush = flushPendingRef.current;
+    if (flush) {
+      const flushed = await flush();
+      if (!flushed) return;
+      activeLines = flushed.lines;
+      pendingUnsaved = flushed.pending;
+    }
     // A unit counted away from where its record stands is moved there even
     // when the number agrees — the same rows the server's report counts.
     // The sentences name products, and one product can stand as several
@@ -56,27 +82,27 @@ export function useCompleteStockTakeFlow(
         rows.map((line) => `${line.item_name}\u0000${line.item_brand ?? ""}`),
       ).size;
     const adjustments = productsIn(
-      (lines ?? []).filter(
+      (activeLines ?? []).filter(
         (line) =>
           line.counted_quantity != null &&
-          (line.counted_quantity !== line.system_quantity ||
+          (toAmount(line.counted_quantity) !== toAmount(line.system_quantity) ||
             line.expected_location_id != null),
       ),
     );
 
     // The lines with a number, reason or note not saved, in the confirmation's words.
     const unsavedSentence =
-      unsavedCount > 0
-        ? t("confirm.complete.unsaved", { count: unsavedCount })
+      pendingUnsaved > 0
+        ? t("confirm.complete.unsaved", { count: pendingUnsaved })
         : "";
 
     // A stock take that requires a full count refuses to close over any line
     // without a number. Said before the confirmation, because that dialog
     // offers Complete and a refusal after it takes the offer back. A number
-    // still in its box is not a count yet, so the refusal carries the unsaved
-    // sentence too: what is missing may be a Save, not a count.
+    // still in its box has already been saved above; whatever is left open is
+    // a line nobody counted.
     const uncounted = productsIn(
-      (lines ?? []).filter((line) => line.counted_quantity == null),
+      (activeLines ?? []).filter((line) => line.counted_quantity == null),
     );
     if (requireFullCount && uncounted > 0) {
       toast.error(
@@ -91,13 +117,13 @@ export function useCompleteStockTakeFlow(
     const reportFailure = (error: Error) =>
       toast.error(extractApiError(error, t("errors.completeFailed")));
 
-    // Numbers still sitting in their input boxes are not part of the count
-    // and completing throws them away. Said here because this is the last
-    // moment anyone can go back for them — and because a stock take with
-    // "require full count" set refuses to close over exactly those rows,
-    // with nothing on the screen explaining which ones.
+    // Changes not saved (when the caller did not flush them first) are named
+    // here: completing throws them away, and a stock take with "require full
+    // count" refuses to close over rows holding a number still in the box.
     const message = [
-      t("confirm.complete.message", { count: adjustments }),
+      adjustments > 0
+        ? t("confirm.complete.message", { count: adjustments })
+        : t("confirm.complete.noDifference"),
       unsavedSentence,
     ]
       .filter(Boolean)
@@ -106,7 +132,10 @@ export function useCompleteStockTakeFlow(
     const proceed = await confirm({
       title: t("confirm.complete.title"),
       message,
-      variant: "danger",
+      // Red asks for a second look at what is overwritten or thrown away;
+      // a count that agrees with the system and has nothing unsaved does
+      // neither.
+      variant: adjustments > 0 || pendingUnsaved > 0 ? "danger" : "default",
       confirmLabel: t("confirm.complete.confirmLabel"),
     });
     if (!proceed) return;
@@ -117,7 +146,7 @@ export function useCompleteStockTakeFlow(
     // boxes. The rows come off the wire with the item id, so the symbol is
     // read from the lines already on screen rather than asked of the server.
     const lineOf = (itemId: unknown) =>
-      (lines ?? []).find((line) => line.item_id === itemId);
+      (activeLines ?? []).find((line) => line.item_id === itemId);
     // The same formatter the card behind this dialog uses, with the unit's
     // own rounding: "2,15 kg" here and there. A plain decimal trimmer keeps
     // the database's point, and the dialog would say 2.15 beside that.
@@ -134,18 +163,20 @@ export function useCompleteStockTakeFlow(
     // an abbreviation ends in a full stop ("pcs.", "szt."), and the message
     // adds one after the rows — "2 pcs.." — so the last row gives its dot up.
     // Presentation only: the unit dictionary the cards read stays as it is.
-    const namedRows = (rows: Record<string, unknown>[]) =>
-      rows
-        .slice(0, ROWS_SHOWN)
-        .map((row) =>
-          t("confirm.overCap.row", {
-            name: String(row.item_name ?? ""),
-            counted: figure(row.counted_quantity, row.item_id),
-            system: figure(row.system_quantity, row.item_id),
-          }),
-        )
-        .join("; ")
-        .replace(/\.$/, "");
+    // A list cut short says how much it left out: the sentence opens with the
+    // full count, and three names under "6 quantities" would read as all.
+    const namedRows = (rows: Record<string, unknown>[]) => {
+      const named = rows.slice(0, ROWS_SHOWN).map((row) =>
+        t("confirm.overCap.row", {
+          name: String(row.item_name ?? ""),
+          counted: figure(row.counted_quantity, row.item_id),
+          system: figure(row.system_quantity, row.item_id),
+        }),
+      );
+      const left = rows.length - named.length;
+      if (left > 0) named.push(t("confirm.overCap.more", { total: left }));
+      return named.join("; ").replace(/\.$/, "");
+    };
 
     const askAboutOverCap = async (rows: Record<string, unknown>[]) =>
       confirm({
@@ -168,6 +199,58 @@ export function useCompleteStockTakeFlow(
         variant: "danger",
         confirmLabel: t("confirm.overTolerance.confirmLabel"),
       });
+
+    // A record that appeared while the count was open has no row, so it is
+    // named with its batch and quantity before the close writes anything.
+    // Every one is named, not a sample: the count opening the dialog is the
+    // count of rows written out, so a name left off is a record the counter
+    // agrees to without seeing it. Adding it to the count is the counter's
+    // answer: the row arrives with an empty box, and the number on the shelf
+    // is typed there like any other.
+    const askAboutOutside = async (rows: Record<string, unknown>[]) => {
+      const named = rows
+        .map((row) =>
+          t("confirm.outside.row", {
+            name: String(row.item_name ?? ""),
+            batch: row.batch
+              ? t("confirm.outside.batch", { batch: String(row.batch) })
+              : t("confirm.outside.noBatch"),
+            quantity: formatQuantityLocalized(
+              t,
+              row.quantity as string | null | undefined,
+              row.uom_symbol as string | null | undefined,
+              row.uom_rounding as string | null | undefined,
+            ),
+          }),
+        )
+        .join("; ")
+        .replace(/\.$/, "");
+      return confirm({
+        title: t("confirm.outside.title"),
+        message: t("confirm.outside.message", {
+          count: rows.length,
+          rows: named,
+        }),
+        confirmLabel: t("confirm.outside.add"),
+      });
+    };
+
+    const addOutsideToCount = async (rows: Record<string, unknown>[]) => {
+      const itemIds = rows
+        .map((row) => row.item_id)
+        .filter((itemId): itemId is string => typeof itemId === "string");
+      try {
+        for (const itemId of itemIds) {
+          await addItem({ itemId });
+        }
+      } catch (error) {
+        toast.error(extractApiError(error, t("errors.addItemFailed")));
+        return;
+      }
+      if (itemIds.length > 0) {
+        toast.success(t("confirm.outside.added", { count: itemIds.length }));
+      }
+    };
 
     // The server answers one refusal at a time, and so does this: a
     // difference nobody has explained cannot be accepted, so that message
@@ -206,6 +289,13 @@ export function useCompleteStockTakeFlow(
         }
         return;
       }
+      const outside = extractApiErrorRows(error, "outside_items");
+      if (outside && outside.length > 0) {
+        if (await askAboutOutside(outside)) {
+          await addOutsideToCount(outside);
+        }
+        return;
+      }
       reportFailure(error);
     };
 
@@ -219,6 +309,7 @@ export function useCompleteStockTakeFlow(
   }, [
     confirm,
     completeMutate,
+    addItem,
     navigate,
     id,
     t,

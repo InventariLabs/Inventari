@@ -148,11 +148,16 @@ updates:
     open-pull-requests-limit: 3
     ignore:
       # Base images move in majors only with a deliberate migration
-      # (pg_upgrade, valkey protocol changes); minors and patches still come
+      # (pg_upgrade); minors and patches still come
       - dependency-name: 'postgres'
         update-types: ['version-update:semver-major']
+      # Valkey stays on the 9.1 line: 9.2 writes RDB format version 81 where
+      # 9.1 writes 80 (src/rdb.h), and 9.1's default strict version check
+      # refuses a newer dump ("Can't handle RDB format version 81"). A
+      # deployment rolled back from 9.2 to 9.1 would fail to load its dump and
+      # restart the redis containers in a loop. 9.1.x patches still come.
       - dependency-name: 'valkey/valkey'
-        update-types: ['version-update:semver-major']
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
       - dependency-name: 'edoburu/pgbouncer'
         update-types: ['version-update:semver-major']
       - dependency-name: 'influxdb'

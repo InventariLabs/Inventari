@@ -32,6 +32,13 @@ const EquipmentLocationsPage = lazy(
   () => import("./pages/EquipmentLocationsPage"),
 );
 
+// The core screen of archived locations, under this module's navigation.
+const ArchivedLocationsPage = lazy(() =>
+  import("@/modules/spaces/moduleApi").then((m) => ({
+    default: m.ArchivedStoragesPage,
+  })),
+);
+
 const AuditCampaignsPage = lazy(() => import("./pages/AuditCampaignsPage"));
 const CampaignDetailPage = lazy(() => import("./pages/CampaignDetailPage"));
 const MyAssetsPage = lazy(() => import("./pages/MyAssetsPage"));
@@ -64,6 +71,13 @@ moduleRegistry.register({
         titleKey: "equipment:list.title",
         order: 20,
         mobileBar: true,
+        // An asset's card and edit form keep module-level addresses — links
+        // from approvals, notifications and the palette name them — and the
+        // add form hangs off the same address. A single save ends on the new
+        // asset's card and a batch save on the list. The card and both forms
+        // are the assets screen's work, so the bar underlines Zasoby there,
+        // not the overview.
+        matchPaths: ["/equipment/add", "/equipment/:id", "/equipment/:id/edit"],
       },
       {
         path: "/equipment/my",
@@ -146,6 +160,10 @@ moduleRegistry.register({
     {
       path: "/equipment/locations",
       component: EquipmentLocationsPage,
+    },
+    {
+      path: "/equipment/locations/archived",
+      component: ArchivedLocationsPage,
     },
     {
       path: "/equipment/campaigns",

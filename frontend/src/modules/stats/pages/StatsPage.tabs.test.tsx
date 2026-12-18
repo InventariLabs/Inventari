@@ -1,10 +1,11 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, beforeEach } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import StatsPage from "./StatsPage";
+import { RouteFreshAtPath } from "@/App";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -20,12 +21,24 @@ const renderAt = (path: string) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const statsScreen = (
+    <RouteFreshAtPath keepMounted>
+      <StatsPage />
+    </RouteFreshAtPath>
+  );
   return render(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={queryClient}>
         <ModulesProvider>
           <MemoryRouter initialEntries={[path]}>
-            <StatsPage />
+            <Routes>
+              <Route path="/inventory/stats" element={statsScreen} />
+              <Route path="/inventory/stats/analytics" element={statsScreen} />
+              <Route
+                path="/inventory/stats/reconciliation"
+                element={statsScreen}
+              />
+            </Routes>
           </MemoryRouter>
         </ModulesProvider>
       </QueryClientProvider>
@@ -97,6 +110,38 @@ describe("the stats tabs with a request of their own", () => {
         }),
       ),
     );
+  });
+
+  it("keeps the overview's details open when the reader visits another tab", async () => {
+    server.use(
+      http.get("/api/v1/stats/reconciliation", () =>
+        HttpResponse.json({
+          items_scanned: 0,
+          quant_move_drift_count: 0,
+          quant_move_drift_total: "0.000",
+          layer_quant_drift_count: 0,
+          layer_quant_drift_total: "0.000",
+        }),
+      ),
+    );
+    renderAt("/inventory/stats");
+
+    const show = await screen.findByRole("button", {
+      name: "Show detailed stats",
+    });
+    await userEvent.click(show);
+    expect(
+      screen.getByRole("button", { name: "Hide detailed stats" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("link", { name: "Reconciliation" }));
+    await userEvent.click(screen.getByRole("link", { name: "Overview" }));
+
+    // The tabs are one screen; leaving the overview and coming back must not
+    // close what the reader opened there.
+    expect(
+      await screen.findByRole("button", { name: "Hide detailed stats" }),
+    ).toBeInTheDocument();
   });
 
   it("reads the reconciliation report on its tab and draws both pairs", async () => {
@@ -174,5 +219,16 @@ describe("the stats tabs with a request of their own", () => {
       within(alertsNotice).getByRole("button", { name: /try again/i }),
     );
     await waitFor(() => expect(alerts.asked).toBeGreaterThan(alertsBefore));
+  });
+
+  it("marks the open tab as the current page, in weight as well as colour", async () => {
+    renderAt("/inventory/stats");
+
+    const open = await screen.findByRole("link", { name: "Overview" });
+    expect(open).toHaveAttribute("aria-current", "page");
+    expect(open).toHaveClass("font-semibold");
+    const other = screen.getByRole("link", { name: "Analytics" });
+    expect(other).not.toHaveAttribute("aria-current");
+    expect(other).not.toHaveClass("font-semibold");
   });
 });

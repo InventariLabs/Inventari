@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle, EyeOff, X } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { extractApiError } from "@/lib/errors";
 import { useNavigate } from "react-router-dom";
@@ -12,7 +12,12 @@ import type { StockTakeCreate } from "@/modules/stock_takes/types/stock-takes";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { Sheet } from "@/components/ui/Sheet";
+import {
+  Sheet,
+  SheetActions,
+  SheetFooter,
+  SheetHeader,
+} from "@/components/ui/Sheet";
 
 interface StockTakeCreateModalProps {
   isOpen: boolean;
@@ -104,19 +109,9 @@ export default function StockTakeCreateModal({
       maxWidth="xl"
       aria-label={t("modal.title")}
     >
-      <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-lg font-semibold text-on">{t("modal.title")}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClose}
-          aria-label={t("common:actions.close")}
-        >
-          <X size={20} />
-        </Button>
-      </div>
+      <SheetHeader title={t("modal.title")} onClose={onClose} />
 
-      <div className="overflow-y-auto p-4 flex-1">
+      <div className="overflow-y-auto p-5 flex-1">
         <form
           id="stock-take-create-form"
           onSubmit={handleSubmit}
@@ -156,6 +151,7 @@ export default function StockTakeCreateModal({
                   so every location is countable. ADR-018 makes that the rule
                   everywhere: leafness never decided what may hold things. */}
               <LocationCombobox
+                focusOnMount
                 label={t("modal.storageLabel")}
                 required
                 scope={{ purpose: "stock" }}
@@ -182,36 +178,26 @@ export default function StockTakeCreateModal({
             />
           </div>
 
-          <div className="flex items-center gap-3 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <EyeOff size={18} className="text-on-muted" />
-              <span className="text-sm text-on-secondary">
-                {t("modal.blindMode")}
-              </span>
-              <Checkbox
-                checked={formData.blind_mode || false}
-                onChange={(e) =>
-                  setFormData({ ...formData, blind_mode: e.target.checked })
-                }
-              />
-            </label>
-          </div>
-          <div className="flex items-center gap-3 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <CheckCircle size={18} className="text-on-muted" />
-              <span className="text-sm text-on-secondary">
-                {t("modal.requireFullCount")}
-              </span>
-              <Checkbox
-                checked={formData.require_full_count ?? true}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    require_full_count: e.target.checked,
-                  })
-                }
-              />
-            </label>
+          {/* One column of boxes: the label follows its box, so the two
+              line up whatever their words measure. */}
+          <div className="space-y-1 md:space-y-3">
+            <Checkbox
+              label={t("modal.blindMode")}
+              checked={formData.blind_mode || false}
+              onChange={(e) =>
+                setFormData({ ...formData, blind_mode: e.target.checked })
+              }
+            />
+            <Checkbox
+              label={t("modal.requireFullCount")}
+              checked={formData.require_full_count ?? true}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  require_full_count: e.target.checked,
+                })
+              }
+            />
           </div>
           <div>
             <Input
@@ -236,18 +222,20 @@ export default function StockTakeCreateModal({
       </div>
 
       {/* actions live outside the scroll area, so they stay in reach at any window height. */}
-      <div className="flex items-center justify-end gap-2 p-4 border-t border-border shrink-0">
-        <Button variant="outline" onClick={onClose}>
-          {t("modal.cancel")}
-        </Button>
-        <Button
-          type="submit"
-          form="stock-take-create-form"
-          disabled={createMutation.isPending}
-        >
-          {createMutation.isPending ? t("modal.creating") : t("modal.create")}
-        </Button>
-      </div>
+      <SheetFooter>
+        <SheetActions>
+          <Button variant="outline" onClick={onClose}>
+            {t("modal.cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form="stock-take-create-form"
+            disabled={createMutation.isPending}
+          >
+            {createMutation.isPending ? t("modal.creating") : t("modal.create")}
+          </Button>
+        </SheetActions>
+      </SheetFooter>
     </Sheet>
   );
 }

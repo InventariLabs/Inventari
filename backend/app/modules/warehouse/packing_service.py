@@ -231,7 +231,7 @@ async def _log_async(
     doc: Document,
     user_id: UUID | None,
     action: AuditAction,
-    snapshot: dict[str, Any],
+    snapshot: dict[str, object],
 ) -> None:
     # The package is the document's content, so its journal entry sits on the
     # document — next to the confirmation and the completion it falls between.

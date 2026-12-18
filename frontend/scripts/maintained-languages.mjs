@@ -23,10 +23,15 @@ export function declaredLanguages(declarationText) {
   }));
 }
 
+/** Every language the tree rooted at `root` (`frontend/`) declares. */
+export function shippedLanguages(root) {
+  const text = readFileSync(resolve(root, "src/i18n/languages.ts"), "utf-8");
+  return declaredLanguages(text);
+}
+
 /** The maintained languages of the tree rooted at `root` (`frontend/`). */
 export function maintainedLanguages(root) {
-  const text = readFileSync(resolve(root, "src/i18n/languages.ts"), "utf-8");
-  const codes = declaredLanguages(text)
+  const codes = shippedLanguages(root)
     .filter((language) => !language.community)
     .map((language) => language.code);
   if (!codes.includes("en")) {

@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import UserContextDTO
 from app.core.testing import ShelfRow
 from app.models.item import Item
+from app.models.stock_move import StockMove
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.services.items._import import import_items
 
@@ -75,6 +76,11 @@ class TestAnImportedRowIsAProductLikeAnyOther:
         )
         assert on_hand == Decimal('5')
         assert await _templateless_count(db, async_test_user.organization_id) == before
+        # The register says where the stock came from: a file, not a hand.
+        sources = await db.scalars(
+            select(StockMove.reference_type).where(StockMove.reference_id == item.id)
+        )
+        assert sources.all() == ['import']
 
     async def test_the_unit_column_names_the_unit(
         self, real_async_db_session, async_test_user, async_test_storage_location

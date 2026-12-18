@@ -119,7 +119,7 @@ export function LabelPickerInput({
           ) : (
             <>
               <span className="text-sm text-on-muted">
-                {t("form.labels.noLabel", "No label assigned")}
+                {t("form.labels.noLabel", "Choose a free label")}
               </span>
               <ChevronDown
                 size={14}

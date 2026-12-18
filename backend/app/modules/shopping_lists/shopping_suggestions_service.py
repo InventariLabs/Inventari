@@ -14,7 +14,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_shopping_label
 from app.models.item import Item
-from app.models.item_history import CONSUMPTION_ACTIONS, DISPOSAL_ACTIONS, ItemHistory
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
@@ -135,81 +134,26 @@ async def generate_suggestions(
             )
 
     if include_frequent:
-        # Thirty of the organization's own days, as the instant the first of
-        # them began: the history column is a timestamp, and a bare date
-        # against it is midnight UTC (TECHNICAL_DECISIONS §19).
-        thirty_days_ago = await core_api.organizations.window_start_async(
-            db, organization_id, 30
+        used = await core_api.queries.list_often_used_async(
+            db, organization_id, days=30, min_uses=min_consumption_count
         )
-
-        frequent_result = await db.execute(
-            select(
-                ItemHistory.item_id,
-                func.count(ItemHistory.id).label('consumption_count'),
+        suggestions.extend(
+            ShoppingSuggestion(
+                name=product.name,
+                item_id=None,
+                template_id=product.template_id,
+                category_id=product.category_id,
+                quantity=1,
+                uom_id=product.uom_id,
+                unit=product.unit,
+                source='auto_consumption',
+                priority=0,
+                notes=get_shopping_label(
+                    'suggestion_frequently_consumed', get_current_lang()
+                ).format(count=product.uses),
             )
-            .join(Item)
-            .join(StorageLocation)
-            .where(
-                StorageLocation.organization_id == organization_id,
-                ItemHistory.action.in_(CONSUMPTION_ACTIONS + DISPOSAL_ACTIONS),
-                ItemHistory.created_at >= thirty_days_ago,
-                Item.template_id.isnot(None),
-            )
-            .group_by(ItemHistory.item_id)
-            .having(func.count(ItemHistory.id) >= min_consumption_count)
+            for product in used
         )
-
-        for item_id, count in frequent_result.all():
-            current_result = await db.execute(
-                select(Item).where(
-                    Item.organization_id == organization_id,
-                    Item.id == item_id,
-                    Item.is_deleted.is_(False),
-                )
-            )
-            current_item = current_result.scalars().first()
-
-            if not current_item or current_item.quantity <= 0:
-                source_result = await db.execute(
-                    select(Item)
-                    .join(ProductTemplate, Item.template_id == ProductTemplate.id)
-                    .outerjoin(Uom, ProductTemplate.uom_id == Uom.id)
-                    .where(
-                        Item.organization_id == organization_id,
-                        Item.id == item_id,
-                    )
-                    .order_by(Item.created_at.desc())
-                )
-                source_item = current_item or source_result.scalars().first()
-
-                if source_item:
-                    unit_symbol = (
-                        source_item.template.uom.symbol
-                        if (source_item.template and source_item.template.uom)
-                        else None
-                    )
-                    uom_id = (
-                        source_item.template.uom_id
-                        if source_item.template
-                        else source_item.uom_id
-                    )
-
-                    suggestions.append(
-                        ShoppingSuggestion(
-                            name=source_item.name,
-                            item_id=None,
-                            template_id=source_item.template_id,
-                            category_id=source_item.category_id,
-                            quantity=1,
-                            uom_id=uom_id,
-                            unit=unit_symbol,
-                            source='auto_consumption',
-                            priority=0,
-                            notes=get_shopping_label(
-                                'suggestion_frequently_consumed', get_current_lang()
-                            ).format(count=count),
-                        )
-                    )
 
     if include_expiring:
         lang = get_current_lang()

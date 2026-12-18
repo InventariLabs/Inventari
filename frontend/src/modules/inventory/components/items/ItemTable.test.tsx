@@ -288,6 +288,26 @@ describe("ItemTable — the row name carries its metadata", () => {
     expect(row).toHaveAccessibleName(/SKU-9001/);
   });
 
+  // A label's prefix is chosen by whoever generates it: STM is only the one
+  // offered first.
+  it.each(["STM-K9XP", "B12-6UPR"])(
+    "shows the label code %s in place of the barcode",
+    (code) => {
+      render(
+        <ItemTable
+          {...baseProps}
+          items={[
+            makeItem("1", { label_code: code, barcode: "5901234123457" }),
+          ]}
+        />,
+      );
+
+      const row = screen.getByRole("button", { name: /^Item 1/ });
+      expect(row).toHaveTextContent(code);
+      expect(row).not.toHaveTextContent("5901234123457");
+    },
+  );
+
   it("keeps the thumbnail out of the name instead of saying it twice", () => {
     render(
       <ItemTable
@@ -320,6 +340,23 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(screen.getByText("Low")).toBeInTheDocument();
   });
 
+  it("stands before the figure, which keeps the column's right edge", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { quantity: "1", min_quantity: 2 })]}
+      />,
+    );
+
+    const badge = screen.getByText("Low");
+    const cell = badge.closest("td") as HTMLElement;
+    const figure = within(cell).getByText("1");
+
+    expect(
+      badge.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("carries no signal when the threshold is set but met", () => {
     const { container } = render(
       <ItemTable
@@ -342,7 +379,7 @@ describe("ItemTable — low stock speaks in a word", () => {
     expect(container.querySelector('[class*="amber"]')).toBeNull();
   });
 
-  it("keeps the badge out of the threshold button, which stays one control", async () => {
+  it("keeps the low-stock badge out of the stock alert button", async () => {
     const user = userEvent.setup();
     const onSetThreshold = vi.fn();
     render(
@@ -353,21 +390,22 @@ describe("ItemTable — low stock speaks in a word", () => {
       />,
     );
 
-    const quantityButton = screen.getByTitle("Set stock alert");
-    expect(quantityButton.textContent).not.toMatch(/low/i);
+    const alert = screen.getByRole("button", {
+      name: "Set stock alert for Item 1",
+    });
+    expect(alert.textContent).not.toMatch(/low/i);
 
-    await user.click(quantityButton);
+    await user.click(alert);
     expect(onSetThreshold).toHaveBeenCalledTimes(1);
   });
 });
 
 /**
- * the row button drew Chrome's default outline instead of the
- * app's ring, and the quantity button announced itself as "1 PCS." — a `title`
- * names nothing that already has content of its own.
+ * The row button draws the app's ring, and the quantity is a figure: the stock
+ * alert is a button of its own that says what it does.
  */
-describe("ItemTable — focus ring and the quantity button's name", () => {
-  it("names the quantity button after what it does", async () => {
+describe("ItemTable — focus ring and the stock alert", () => {
+  it("opens the stock alert from its own button, never from the quantity", async () => {
     const user = userEvent.setup();
     const onSetThreshold = vi.fn();
     render(
@@ -378,44 +416,17 @@ describe("ItemTable — focus ring and the quantity button's name", () => {
       />,
     );
 
-    const quantityButton = screen.getByRole("button", {
-      name: /set stock alert/i,
+    await user.click(screen.getByText("4"));
+    expect(onSetThreshold).not.toHaveBeenCalled();
+
+    const alert = screen.getByRole("button", {
+      name: "Set stock alert for Item 1",
     });
-    expect(quantityButton).toHaveAccessibleName(/Item 1/);
-    expect(quantityButton).toHaveAccessibleName(/4/);
-
-    await user.click(quantityButton);
-    expect(onSetThreshold).toHaveBeenCalledTimes(1);
-  });
-
-  /**
-   * axe reads the shown parts as one run of text — "4pcs." — and the
-   * `aria-label` spelled them "4 pcs." in the middle of a sentence, so the
-   * name did not contain what the button shows and a voice user saying it
-   * reached nothing (WCAG 2.5.3, `label-content-name-mismatch`).
-   */
-  it("starts its name with the quantity and unit it shows", () => {
-    render(
-      <ItemTable
-        {...baseProps}
-        items={[
-          makeItem("1", {
-            quantity: "4",
-            uom: { symbol: "kg" } as Item["uom"],
-          }),
-        ]}
-      />,
+    expect(within(alert).getByRole("tooltip")).toHaveTextContent(
+      "Set stock alert",
     );
-
-    // The shown parts joined as axe joins inline elements: without a space.
-    const button = screen.getByTitle("Set stock alert");
-    const shown = Array.from(button.children)
-      .filter((el) => !el.classList.contains("sr-only"))
-      .map((el) => el.textContent)
-      .join("");
-    expect(shown).toBe("4kg");
-    expect(button).toHaveAccessibleName(/^4kg\b.*set stock alert for item 1/i);
-    expect(button).not.toHaveAttribute("aria-label");
+    await user.click(alert);
+    expect(onSetThreshold).toHaveBeenCalledTimes(1);
   });
 
   it("shows a partly used pack as the fraction left, not a whole pack", () => {
@@ -432,8 +443,7 @@ describe("ItemTable — focus ring and the quantity button's name", () => {
       />,
     );
 
-    const button = screen.getByTitle("Set stock alert");
-    expect(button.children[0]).toHaveTextContent(/^0\.9$/);
+    expect(screen.getByText("0.9")).toBeInTheDocument();
   });
 
   it("draws the app's focus ring on the row button", () => {
@@ -554,11 +564,39 @@ describe("ItemTable — symmetric quantity actions", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: "Remove 1 unit of Item 1" }),
+      screen.getByRole("button", { name: "Remove 1 of Item 1" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", { name: "Remove 1 unit of Item 2" }),
+      screen.getByRole("button", { name: "Remove 1 of Item 2" }),
     ).toBeEnabled();
+  });
+
+  // Its remove sheet opens empty for a record counted in grams, so the
+  // button that opens it must not promise one gram.
+  it("names no amount on the remove button of a record counted in grams", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1", {
+            quantity: "800",
+            uom_id: "uom-g",
+            uom: {
+              id: "uom-g",
+              name: "g",
+              symbol: "g",
+              category_name: "Weight",
+              rounding: "0.001000",
+            },
+          }),
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Remove some of Item 1" }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
   });
 
   it("offers +1 beside the button that removes 1", async () => {
@@ -568,11 +606,9 @@ describe("ItemTable — symmetric quantity actions", () => {
     );
 
     expect(
-      screen.getByRole("button", { name: /^Remove 1 unit of Item / }),
+      screen.getByRole("button", { name: /^Remove 1 of Item / }),
     ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /^Add 1 unit to / }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: /^Add 1 to / }));
 
     expect(onAddOne).toHaveBeenCalledWith("1");
   });
@@ -632,6 +668,39 @@ describe("ItemTable — the storage cell is one click target", () => {
     );
 
     expect(screen.getByText("Stoisko · at Lipowa")).toBeVisible();
+    // Room for the partner's name, so it does not stack a word to a line.
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveClass(
+      "min-w-56",
+    );
+  });
+
+  it("keeps a long partner name to two lines, and the whole name in the title", () => {
+    // QA: "Stoisko · u partnera <long name>" wrapped to five lines at 1920 px
+    // and seven at 1440 px, pushing the row apart. The tooltip still names the
+    // partner in full.
+    const partner = "Jogurt naturalny QA Sp. z o.o. oddział w Białymstoku";
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={[
+          makeStorageSummary({ id: "site", name: "Magazyn" }),
+          makeStorageSummary({
+            id: "stall",
+            name: "Stoisko",
+            parent_id: "site",
+            at_partner_name: partner,
+          }),
+        ]}
+        items={[makeItem("1", { location_id: "stall" })]}
+      />,
+    );
+
+    const leaf = screen.getByText(`Stoisko · at ${partner}`);
+    expect(leaf).toHaveClass("line-clamp-2");
+    expect(screen.getByRole("link", { name: /Stoisko/ })).toHaveAttribute(
+      "title",
+      `Magazyn › Stoisko · at ${partner}`,
+    );
   });
 
   it("prints the leaf of a long path uncut, whatever the cell's width", () => {
@@ -665,6 +734,15 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(screen.getByText("Pantry Building › Dry Goods").className).toContain(
       "truncate",
     );
+  });
+
+  it("gives a long product name two lines of whatever room the column has", () => {
+    renderWithStorage();
+
+    const name = screen.getByTestId("item-name");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
+    expect(name.closest("div.min-w-0")).not.toHaveClass("max-w-xs");
   });
 
   it("reads as a link before anyone hovers it", () => {
@@ -729,11 +807,57 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
     });
 
+    it("names a thrown-away record as a loss, not as consumed", () => {
+      render(
+        <ItemTable
+          {...baseProps}
+          storages={[
+            makeStorageSummary({
+              id: "loss-1",
+              name: "Inventory Loss (Virtual)",
+              usage: "inventory",
+            }),
+          ]}
+          items={[makeItem("1", { location_id: "loss-1" })]}
+        />,
+      );
+
+      expect(screen.getByText("Inventory loss")).toBeInTheDocument();
+      expect(screen.queryByText("Consumed")).toBeNull();
+    });
+
     it("does not offer a unit the server would refuse", () => {
       renderUsedUp();
 
       expect(
-        screen.queryByRole("button", { name: /^Add 1 unit to / }),
+        screen.queryByRole("button", { name: /^Add 1 to / }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("ItemTable — a record that cannot take a second unit", () => {
+    const renderRecord = (overrides: Partial<Item>) =>
+      render(<ItemTable {...baseProps} items={[makeItem("1", overrides)]} />);
+
+    it("offers no + on an equipment record", () => {
+      renderRecord({
+        category: {
+          id: "cat-equipment",
+          name: "Laptop",
+          context_tag: "equipment",
+        } as Item["category"],
+      });
+
+      expect(
+        screen.queryByRole("button", { name: /^Add 1 to / }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("offers no + on a product carrying a serial number", () => {
+      renderRecord({ serial_number: "SN-ONE-1" });
+
+      expect(
+        screen.queryByRole("button", { name: /^Add 1 to / }),
       ).not.toBeInTheDocument();
     });
   });
@@ -897,8 +1021,8 @@ describe("ItemTable — row actions carry their words", () => {
   // The tooltip carries the visible words; the accessible name starts with
   // them and adds the product, so each row's buttons tell apart (WCAG 2.5.3).
   const NAMES: [words: string, name: RegExp][] = [
-    ["Remove 1 unit", /^Remove 1 unit of Item 1$/],
-    ["Add 1 unit", /^Add 1 unit to Item 1$/],
+    ["Remove 1", /^Remove 1 of Item 1$/],
+    ["Add 1", /^Add 1 to Item 1$/],
     ["Edit", /^Edit Item 1$/],
     ["Delete", /^Delete Item 1$/],
   ];
@@ -948,6 +1072,20 @@ describe("ItemTable — row actions carry their words", () => {
 });
 
 describe("ItemTable — an account that cannot write", () => {
+  it("offers no rows to select, as nothing could be done with them", () => {
+    render(
+      <ItemTable {...baseProps} canWrite={false} items={[makeItem("1")]} />,
+    );
+
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(document.querySelectorAll("colgroup col")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+    expect(document.querySelectorAll("tbody td")).toHaveLength(
+      document.querySelectorAll("thead th").length,
+    );
+  });
+
   it("shows the quantity but offers no stock alert", () => {
     render(
       <ItemTable
@@ -957,10 +1095,45 @@ describe("ItemTable — an account that cannot write", () => {
       />,
     );
 
-    expect(screen.queryByTitle("Set stock alert")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /set stock alert/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
+  });
+});
+
+describe("ItemTable — an opened package", () => {
+  it("is marked, so it does not read like the sealed row beside it", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1"),
+          makeItem("2", { metadata: { opened: { at: "2026-12-01" } } }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText("Opened")).toHaveLength(1);
+  });
+});
+
+describe("ItemTable — two batches of one product", () => {
+  it("names the batch each row holds", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1", { lot_name: "B-1" }),
+          makeItem("2", { lot_name: "B-2" }),
+          makeItem("3", { lot_name: "SN-1", serial_number: "SN-1" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Batch B-1")).toBeInTheDocument();
+    expect(screen.getByText("Batch B-2")).toBeInTheDocument();
+    // A serial number is its own batch and is marked already.
+    expect(screen.queryByText("Batch SN-1")).not.toBeInTheDocument();
   });
 });

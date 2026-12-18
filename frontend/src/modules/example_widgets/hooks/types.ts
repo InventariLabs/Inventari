@@ -30,3 +30,5 @@ export type WidgetCreate = components["schemas"]["WidgetCreate"];
 export type WidgetCreateInput = WithServerDefaults<WidgetCreate, "quantity">;
 
 export type WidgetUpdate = components["schemas"]["WidgetUpdate"];
+
+export type PublicLink = components["schemas"]["PublicLinkSchema"];

@@ -73,12 +73,14 @@ vi.mock("@/modules/shared/hooks/useUoms", () => ({
   }),
 }));
 
+/** The other units the picked product states a measure of its unit in. */
+const picked = { measures: [] as string[] };
+
 // The product the reader picks: kept in grams, so the picker below it may
 // only offer units that convert into grams.
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
   ProductSearchInput: ({
     onSelect,
-    defaultUomId,
     label,
   }: {
     onSelect: (p: {
@@ -86,8 +88,8 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
       name: string;
       uom_id: string;
       uom_symbol: string | null;
+      measure_uom_ids?: string[];
     }) => void;
-    defaultUomId?: string | null;
     label?: string;
   }) => (
     <>
@@ -100,27 +102,56 @@ vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
             name: "Rye flour",
             uom_id: GRAM,
             uom_symbol: null,
+            measure_uom_ids: picked.measures,
           })
         }
       >
         {label ?? "pick a product"}
       </button>
-      <span data-testid="product-default-uom">{defaultUomId ?? ""}</span>
     </>
   ),
 }));
 
+async function chooseGrams(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    screen.getByRole("button", { name: /items:form\.unitLabel|Unit/ }),
+  );
+  await user.click(
+    await screen.findByRole("button", { name: /^g\b|^g(?=Gram)/ }),
+  );
+}
+
 describe("RecipeIngredientForm — the units the guard will take", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    picked.measures = [];
   });
 
-  it("follows the picked product's unit and offers only convertible ones", async () => {
+  it("also offers the kind of unit the product states a measure in", async () => {
+    // A product kept in grams that says what one gram holds in another kind
+    // may be written in that kind too.
+    picked.measures = [PIECE];
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
+
+    await user.click(screen.getByTestId("product-picker"));
+    await user.click(
+      screen.getByRole("button", { name: /items:form\.unitLabel|Unit/ }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: /pcs/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the unit to be chosen and says which ones will do", async () => {
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
     await user.click(screen.getByTestId("product-picker"));
 
+    // Preset to the stock unit, a number meant in another is taken as that.
+    expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
     // The picked product is kept in grams, so pieces are not on the table:
     // the maker cannot read a line in pieces as grams and refuses it.
     await waitFor(() =>
@@ -137,33 +168,29 @@ describe("RecipeIngredientForm — the units the guard will take", () => {
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
-    // No catalogue unit is pre-filled here. It is a unit nobody chose, and once
-    // a product is picked the guard may well refuse
-    // it — so the picker starts empty and the Add button stays off until
-    // both a product and a unit are on the line.
-    expect(screen.getByTestId("product-default-uom").textContent).toBe("");
+    // No unit is pre-filled: the picker starts empty and the Add button stays
+    // off until both a product and a unit are on the line.
     expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
 
     await user.click(screen.getByTestId("product-picker"));
+    await chooseGrams(user);
     await waitFor(() =>
       expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled(),
     );
   });
 
-  it("follows the newly picked product's unit, not the previous one's", async () => {
+  it("drops the unit chosen for the previous product", async () => {
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
     await user.click(screen.getByTestId("product-picker"));
-
-    // The pick is on the line, and the picker below it followed the
-    // product's own unit, and no stale unit from an earlier product stays behind.
-    await waitFor(() =>
-      expect(
-        screen.getByTestId("maker-composition-child-selected"),
-      ).toBeInTheDocument(),
-    );
+    await chooseGrams(user);
     expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled();
+
+    await user.click(screen.getByTestId("maker-composition-child-clear"));
+    await user.click(screen.getByTestId("product-picker"));
+
+    expect(screen.getByTestId("maker-composition-add-line")).toBeDisabled();
   });
 });
 
@@ -174,6 +201,7 @@ describe("RecipeIngredientForm — the add still goes through", () => {
     render(<RecipeIngredientForm recipeId="r-1" outputTemplateId="tpl-out" />);
 
     await user.click(screen.getByTestId("product-picker"));
+    await chooseGrams(user);
     await waitFor(() =>
       expect(screen.getByTestId("maker-composition-add-line")).toBeEnabled(),
     );

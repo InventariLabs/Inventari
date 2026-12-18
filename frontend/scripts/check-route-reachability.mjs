@@ -85,7 +85,6 @@ const DEEPLINK_ALLOWLIST = [
   "/join", // organization invite email link
   "/join/:token", // same invite link, older links carry the code in the path
   "/onboarding", // post-registration flow (redirected to, never linked)
-  "/public/attestation/:token", // public attestation link shared externally
   // The address a printed QR opens (backend scan_links.scan_url): reached
   // from a phone camera reading a label, never from a link in the app.
   "/s/*",
@@ -132,6 +131,9 @@ const DEEPLINK_ALLOWLIST = [
   // `/maker/bom` was the second formula editor, removed when composing a
   // formula moved onto the recipe screen; redirects to the catalog.
   "/maker/bom",
+  // The parent of every recipe's address, typed or cut short by hand; the
+  // list of recipes is the catalog, so it redirects there.
+  "/maker/recipes",
   // The old zone drill-down: a card on the storages list and the zone page
   // itself handed this address out, and links written then outlive the
   // screen. It now opens the storages screen with that node selected.
@@ -370,9 +372,25 @@ function extractRedirectRoutes() {
 }
 
 /**
+ * The pages served without an account, as each module's `public.ts` declares
+ * them (src/publicRoutes.ts). They are reached from outside, by a link somebody
+ * was sent, so no screen has to name them.
+ */
+export function publicPagePaths() {
+  const dir = join(SRC, "modules");
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = join(dir, entry.name, "public.ts");
+    if (!entry.isDirectory() || !existsSync(file)) return [];
+    const text = blankComments(readFileSync(file, "utf8"));
+    const path = text.match(/\bpath:\s*"(\/public\/[^"]*)"/)?.[1];
+    return path ? [path] : [];
+  });
+}
+
+/**
  * Every route pattern the app serves: App.tsx's static table, each module's
- * `routes`, and the redirect table. The edge gate reads this list to prove
- * that no Web-server 404 rule answers one of them.
+ * `routes` and public page, and the redirect table. The edge gate reads this
+ * list to prove that no Web-server 404 rule answers one of them.
  */
 export function routePaths() {
   return [
@@ -380,6 +398,7 @@ export function routePaths() {
       ...extractRoutes(),
       ...readModules().routes.map((route) => route.path),
       ...extractRedirectRoutes(),
+      ...publicPagePaths(),
     ]),
   ];
 }

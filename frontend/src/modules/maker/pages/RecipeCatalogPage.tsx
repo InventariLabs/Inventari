@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FlaskConical, Plus } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
-import { showListControls } from "@/hooks/useFilteredList";
+import { showListControls, useFilteredList } from "@/hooks/useFilteredList";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { Button } from "@/components/ui/Button";
@@ -15,14 +15,12 @@ import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
 import { MakerResultWidget } from "@/modules/maker/components/MakerResultWidget";
 import { RecipeCard } from "@/modules/maker/components/RecipeCard";
 import { RecipeTable } from "@/modules/maker/components/RecipeTable";
+import { productsWithSeveralRecipes } from "@/modules/maker/lib/mainRecipe";
 import { ProductionCreateSheet } from "@/modules/maker/components/ProductionCreateSheet";
-import { RecipeCreateSheet } from "@/modules/maker/components/RecipeCreateSheet";
 import type {
   RecipeCatalogItem,
   RecipeCatalogResponse,
-  RecipeCatalogLocationState,
 } from "@/modules/maker/types/maker";
-import type { ProductOption } from "@/modules/maker/api/products";
 
 const PAGE_LIMIT = 50;
 
@@ -37,7 +35,6 @@ type Sort = (typeof SORTS)[number];
 export default function RecipeCatalogPage() {
   const { t } = useTranslation("maker");
   const navigate = useNavigate();
-  const location = useLocation();
   const { setHeader } = useModulePageHeader();
   // Writing a formula is the manager's side of the split the purpose card
   // promises: a BOM decides what production takes from stock. The floor
@@ -47,15 +44,16 @@ export default function RecipeCatalogPage() {
   // completed. Without it the catalog is the read both views show.
   const canWrite = useCanWrite("maker");
 
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<Sort>("newest");
-  const [skip, setSkip] = useState(0);
+  const list = useFilteredList(
+    { sort: { default: "newest", narrows: false } },
+    { searchDebounceMs: 300, limit: PAGE_LIMIT },
+  );
+  const { search, skip } = list;
+  const sort = SORTS.find((key) => key === list.values.sort) ?? "newest";
   const [viewMode, setViewMode] = useLocalStorage<"grid" | "list">(
     VIEW_STORAGE_KEY,
     "grid",
   );
-  const [showCreateRecipe, setShowCreateRecipe] = useState(false);
-  const [createFor, setCreateFor] = useState<ProductOption | null>(null);
   const [produceRecipe, setProduceRecipe] = useState<RecipeCatalogItem | null>(
     null,
   );
@@ -64,14 +62,14 @@ export default function RecipeCatalogPage() {
     search || undefined,
     sort,
     skip,
-    PAGE_LIMIT,
+    list.limit,
   );
   // A page kept from before a failed refetch must not keep paging.
   const total = query.isError ? 0 : (query.data?.total ?? 0);
   const controlsVisible = showListControls({
     isLoading: query.isLoading,
     total,
-    isNarrowed: search.trim().length > 0 || sort !== "newest",
+    isNarrowed: list.searchInput.trim().length > 0 || sort !== "newest",
   });
 
   useEffect(() => {
@@ -88,7 +86,7 @@ export default function RecipeCatalogPage() {
           </Button>
           {canManage && (
             <Button
-              onClick={() => setShowCreateRecipe(true)}
+              onClick={() => navigate("/maker/recipes/new")}
               leftIcon={<Plus size={16} />}
             >
               {t("catalog.newRecipe")}
@@ -98,21 +96,6 @@ export default function RecipeCatalogPage() {
       ),
     });
   }, [t, setHeader, navigate, canManage]);
-
-  // Arriving from "this product has no formula yet" — open the create sheet
-  // on the product we were sent, then drop the router state so Back or a
-  // reload lands on a plain catalog instead of reopening the sheet. An
-  // account that cannot manage formulas gets the plain catalog straight
-  // away: the sheet's save would answer 403 after the form was filled.
-  useEffect(() => {
-    const state = location.state as RecipeCatalogLocationState | null;
-    if (!state?.createRecipeFor) return;
-    if (canManage) {
-      setCreateFor(state.createRecipeFor);
-      setShowCreateRecipe(true);
-    }
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location, navigate, canManage]);
 
   // One literal t() per key: a template literal hides all three from the
   // i18n scanner, which then reports them as orphans.
@@ -124,7 +107,7 @@ export default function RecipeCatalogPage() {
 
   const newRecipeButton = canManage ? (
     <Button
-      onClick={() => setShowCreateRecipe(true)}
+      onClick={() => navigate("/maker/recipes/new")}
       leftIcon={<Plus size={16} />}
     >
       {t("catalog.empty.cta")}
@@ -136,11 +119,8 @@ export default function RecipeCatalogPage() {
       {controlsVisible && (
         <ListControlBar
           search={{
-            value: search,
-            onChange: (value) => {
-              setSearch(value);
-              setSkip(0);
-            },
+            value: list.searchInput,
+            onChange: list.setSearchInput,
             placeholder: t("catalog.searchPlaceholder"),
           }}
           // Search was the only tool on a catalog that can hold hundreds of
@@ -150,10 +130,7 @@ export default function RecipeCatalogPage() {
             key,
             label: sortLabels[key],
             active: sort === key,
-            onToggle: () => {
-              setSort(key);
-              setSkip(0);
-            },
+            onToggle: () => list.setFilter("sort", key),
           }))}
           viewToggle={{ mode: viewMode, onChange: setViewMode }}
           resultCount={total > 0 ? total : undefined}
@@ -189,14 +166,20 @@ export default function RecipeCatalogPage() {
             <RecipeTable
               recipes={data.items}
               sort={sort}
+              onSortByName={() =>
+                list.setFilter("sort", sort === "name" ? "newest" : "name")
+              }
               onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {data.items.map((recipe) => (
+              {data.items.map((recipe, _i, all) => (
                 <RecipeCard
                   key={recipe.id}
                   recipe={recipe}
+                  showMain={productsWithSeveralRecipes(all).has(
+                    recipe.output_template_id,
+                  )}
                   onProduce={canWrite ? (r) => setProduceRecipe(r) : undefined}
                 />
               ))}
@@ -207,19 +190,10 @@ export default function RecipeCatalogPage() {
 
       <Pagination
         skip={skip}
-        limit={PAGE_LIMIT}
+        limit={list.limit}
         total={total}
-        onPrev={() => setSkip(Math.max(0, skip - PAGE_LIMIT))}
-        onNext={() => setSkip(skip + PAGE_LIMIT)}
-      />
-
-      <RecipeCreateSheet
-        open={showCreateRecipe}
-        onClose={() => {
-          setShowCreateRecipe(false);
-          setCreateFor(null);
-        }}
-        preselectedProduct={createFor}
+        onPrev={list.onPrev}
+        onNext={list.onNext}
       />
 
       <ProductionCreateSheet

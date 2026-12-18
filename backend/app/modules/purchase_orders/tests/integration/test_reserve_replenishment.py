@@ -482,6 +482,7 @@ class TestReserveReplenishment:
         assert tasks[0]['subject'] == po_template.name
         assert float(tasks[0]['count']) == 17.0
         assert tasks[0]['place'] == pick_face.name
+        assert tasks[0]['place_id'] == str(pick_face.id)
         assert tasks[0]['next_action'] == 'replenish'
 
         proposal = client.get(f'{PROPOSAL_URL}/{rule.id}', headers=po_auth_headers)

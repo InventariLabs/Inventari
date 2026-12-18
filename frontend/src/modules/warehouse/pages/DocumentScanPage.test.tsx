@@ -10,8 +10,10 @@ import { scanWithHardwareScanner } from "@/test/scanner";
 
 const torch = vi.hoisted(() => ({ available: false }));
 vi.mock("@/hooks/useScanCamera", () => ({
-  useTorchAvailable: () => torch.available,
   useScanCamera: vi.fn(),
+}));
+vi.mock("@/hooks/useTorchAvailable", () => ({
+  useTorchAvailable: () => torch.available,
 }));
 
 vi.mock("@/lib/api/labels", () => ({
@@ -82,7 +84,7 @@ const mockCamera = (
 };
 
 const submit = (code: string) => {
-  const input = screen.getByPlaceholderText(/document number or scanned code/i);
+  const input = screen.getByPlaceholderText(/document number or code/i);
   fireEvent.change(input, { target: { value: code } });
   fireEvent.submit(input.closest("form")!);
 };
@@ -297,6 +299,36 @@ describe("DocumentScanPage", () => {
     expect(toastCalls).toHaveLength(0);
   });
 
+  it("names a carton's code and leads to the product list", async () => {
+    const carton = Object.assign(new Error("carton"), {
+      isAxiosError: true,
+      response: {
+        status: 404,
+        data: {
+          detail: {
+            code: "SCAN_UNRECOGNIZED",
+            message:
+              "This is a carton code: it names a pack, not a single product. Choose the product it holds and enter the quantity.",
+            product_code: null,
+            carton: true,
+          },
+        },
+      },
+    });
+    vi.mocked(labelsApi.scan).mockRejectedValue(carton);
+
+    render(<DocumentScanPage />);
+    submit("19506000134359");
+
+    expect(
+      await screen.findByText(/This is a carton code/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not recognized/i)).not.toBeInTheDocument();
+    expect(toastCalls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Choose the product" }));
+    expect(navigate).toHaveBeenCalledWith("/inventory/items");
+  });
+
   it("offers the product search with the unrecognized code in it", async () => {
     vi.mocked(labelsApi.scan).mockRejectedValue(unrecognized());
 
@@ -342,7 +374,7 @@ describe("DocumentScanPage", () => {
     const { unmount } = render(<DocumentScanPage />);
 
     expect(
-      screen.queryByRole("button", { name: "Scanning…" }),
+      screen.queryByRole("button", { name: "Stop camera" }),
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Scan document" }),
@@ -354,7 +386,7 @@ describe("DocumentScanPage", () => {
     render(<DocumentScanPage />);
 
     expect(
-      screen.getByRole("button", { name: "Scanning…" }),
+      screen.getByRole("button", { name: "Stop camera" }),
     ).toBeInTheDocument();
   });
 
@@ -450,9 +482,26 @@ describe("DocumentScanPage — the example number follows the profile", () => {
   // The line under the manual field — the only sentence carrying an example.
   const hint = () => screen.getByText(/A document number such as/);
 
+  it("names no example number while the profile cannot be read", async () => {
+    let asked = 0;
+    server.use(
+      http.get("*/warehouse/profile", () => {
+        asked += 1;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    render(<DocumentScanPage />);
+
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    expect(
+      screen.queryByText(/A document number such as/),
+    ).not.toBeInTheDocument();
+  });
+
   it("reads the number the default profile produces", async () => {
     render(<DocumentScanPage />);
 
+    await screen.findByText(/A document number such as/);
     const example = `IN/${new Date().getFullYear()}/001`;
     await waitFor(() => expect(hint()).toHaveTextContent(example));
     // Neither a type name nor a paperwork code stands where the number is.

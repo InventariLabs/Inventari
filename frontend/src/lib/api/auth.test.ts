@@ -236,11 +236,13 @@ describe("resetting a password", () => {
     const seen = stub("post", "/auth/password-reset/request", {
       status: "accepted",
       email_delivery_configured: false,
+      email_delivery_coverage: "none",
     });
 
     expect(await authApi.requestPasswordReset("a@b.c")).toEqual({
       status: "accepted",
       email_delivery_configured: false,
+      email_delivery_coverage: "none",
     });
     expect(seen[0].body).toEqual({ email: "a@b.c" });
   });

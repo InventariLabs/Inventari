@@ -65,6 +65,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/equipment/categories",
       "/equipment/templates",
       "/equipment/locations",
+      "/equipment/locations/archived",
       "/equipment/campaigns",
       "/equipment/campaigns/:id",
       "/equipment/settings",
@@ -98,13 +99,16 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     basePath: "/maker",
     paths: [
       "/maker",
+      "/maker/recipes/new",
       "/maker/recipes/:recipeId",
       "/maker/production",
       "/maker/production/plan",
       "/maker/production/:orderId",
       "/maker/production/:orderId/record",
       "/maker/settings",
+      "/maker/recipes",
       "/maker/bom",
+      "/settings/modules/maker",
     ],
   },
   partners: { basePath: "/partners", paths: ["/partners", "/partners/:id"] },
@@ -118,6 +122,7 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
     paths: [
       "/inventory/stats",
       "/inventory/stats/analytics",
+      "/inventory/stats/waste",
       "/inventory/stats/reconciliation",
       "/settings/modules/stats",
     ],
@@ -145,6 +150,10 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/purchase-orders/:id/linked-receipts",
     ],
   },
+  order_link: {
+    basePath: "/order-link",
+    paths: ["/order-link", "/order-link/settings", "/order-link/guide"],
+  },
   recipes: {
     basePath: "/recipes",
     paths: [
@@ -166,8 +175,22 @@ export const MODULE_PATHS: Readonly<Record<string, ModulePaths>> = {
       "/rentals/bookings/new",
       "/rentals/bookings/:id",
       "/rentals/bookings/:id/pickup",
+      "/rentals/kits",
       "/rentals/blocks",
       "/rentals/guide",
+    ],
+  },
+  sales: {
+    basePath: "/sales",
+    paths: [
+      "/sales",
+      "/sales/orders",
+      "/sales/orders/new",
+      "/sales/orders/:id",
+      "/sales/prices",
+      "/sales/report",
+      "/sales/import",
+      "/sales/guide",
     ],
   },
   shopping_lists: {

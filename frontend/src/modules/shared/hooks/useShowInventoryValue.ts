@@ -4,9 +4,11 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { useModules } from "@/contexts/ModulesContext";
 
 /**
- * The one decision about showing stock value, for screens outside the stats
- * module — the products list's footer, the record's own overview, the
- * valuation section and the stock-as-of report.
+ * The one decision about showing aggregated stock value, for screens outside
+ * the stats module — the products list's footer, the valuation section and
+ * the stock-as-of report. The price of one product is not part of it: the
+ * product form offers it where a location tracks Price, and the record shows
+ * it when it is set.
  *
  * It lives in the shared layer, not in the stats module, because every
  * module may read it: an import of a module's internals is a boundary

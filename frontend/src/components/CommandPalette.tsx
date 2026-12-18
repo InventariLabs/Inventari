@@ -13,6 +13,7 @@ import type { TFunction } from "i18next";
 import { Search, ArrowRight, Package, Clock, Loader2 } from "lucide-react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
+import { useCanWrite } from "@/hooks/useCanWrite";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry/resolveModuleTarget";
 import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
@@ -92,10 +93,13 @@ function quickActionsFor(
   enabledModules: string[],
   query: string,
   t: TFunction,
+  canAddItems: boolean,
 ): QuickAction[] {
-  const actions: (QuickAction & { module: string })[] = [
+  const actions: (QuickAction & { module: string; hidden?: boolean })[] = [
     {
       module: "inventory",
+      // The form answers a read-only account with a notice and nothing else.
+      hidden: !canAddItems,
       value: "add-item add new item inventory",
       path: "/inventory/items/add",
       label: t("commandPalette.addItem", "Add new item"),
@@ -117,7 +121,10 @@ function quickActionsFor(
     },
   ];
   return actions.filter(
-    (a) => enabledModules.includes(a.module) && matchesQuery(a.value, query),
+    (a) =>
+      !a.hidden &&
+      enabledModules.includes(a.module) &&
+      matchesQuery(a.value, query),
   );
 }
 
@@ -164,6 +171,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   );
   const moduleLabels = useModuleLabels();
   const { user } = useAuthStore();
+  const canAddItems = useCanWrite("items");
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue);
   const {
@@ -273,12 +281,21 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     const cfg = mod.launcher!;
     return matchesQuery(`${mod.name} ${tDyn(cfg.displayName)}`, query);
   });
+  // A record a hit already answers for is not repeated under "Recently
+  // visited", even under another address: an asset visited on its product
+  // page left a recent entry at /inventory/items/<id> beside the equipment
+  // hit at /equipment/<id>, and the palette listed the same laptop twice.
+  // The last segment of a result's path is the record id in every source.
+  const hitIds = new Set(
+    searchResults.map((result) => result.path.split("/").pop()),
+  );
   const visibleRecent = recentItems.filter(
     (item) =>
-      !hiddenModules.includes(item.module) &&
+      enabledModules.includes(item.module) &&
+      !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );
-  const quickActions = quickActionsFor(enabledModules, query, t);
+  const quickActions = quickActionsFor(enabledModules, query, t, canAddItems);
 
   const showEmpty =
     query.length >= 2 &&
@@ -382,15 +399,25 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                             size={15}
                             className="text-on-muted shrink-0"
                           />
-                          <span className="flex-1 truncate">
-                            {result.title}
-                          </span>
+                          {/* The name takes the row's free width. A 220 px
+                              subtitle and the module label beside it left
+                              "Włóczka me…" on a phone; below `sm` the
+                              subtitle moves under the name, which wraps
+                              instead of truncating. */}
+                          <div className="flex min-w-0 flex-1 flex-col">
+                            <span className="row-name">{result.title}</span>
+                            {result.subtitle && (
+                              <span className="text-[10px] text-on-muted sm:hidden">
+                                {result.subtitle}
+                              </span>
+                            )}
+                          </div>
                           {result.subtitle && (
-                            <span className="text-[10px] text-on-muted truncate max-w-[220px]">
+                            <span className="hidden text-[10px] text-on-muted truncate max-w-[220px] sm:inline">
                               {result.subtitle}
                             </span>
                           )}
-                          <span className="text-[10px] text-on-muted opacity-60">
+                          <span className="text-[10px] text-on-muted opacity-60 shrink-0">
                             {moduleName(result.module)}
                           </span>
                         </Command.Item>
@@ -450,7 +477,14 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
                           className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-on cursor-pointer aria-selected:bg-primary-50 aria-selected:text-primary-700 transition-colors"
                         >
                           <Clock size={15} className="text-on-muted shrink-0" />
-                          <span className="flex-1 truncate">{item.title}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block truncate">{item.title}</span>
+                            {item.detail && (
+                              <span className="block truncate text-xs text-on-muted">
+                                {item.detail}
+                              </span>
+                            )}
+                          </span>
                           <span className="text-[10px] text-on-muted">
                             {moduleName(item.module)}
                           </span>

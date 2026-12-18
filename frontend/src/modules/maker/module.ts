@@ -13,12 +13,13 @@ import { HasBoMBadge } from "./components/HasBoMBadge";
 
 const RecipeCatalogPage = lazy(() => import("./pages/RecipeCatalogPage"));
 const RecipeDetailPage = lazy(() => import("./pages/RecipeDetailPage"));
+const RecipeNewPage = lazy(() => import("./pages/RecipeNewPage"));
 const ProductionListPage = lazy(() => import("./pages/ProductionListPage"));
 const ProductionPlanPage = lazy(() => import("./pages/ProductionPlanPage"));
 const ProductionDetailPage = lazy(() => import("./pages/ProductionDetailPage"));
 const BatchRecordPage = lazy(() => import("./pages/BatchRecordPage"));
 const MakerSettingsPage = lazy(() => import("./pages/MakerSettingsPage"));
-const BomLegacyRedirect = lazy(() => import("./pages/BomLegacyRedirect"));
+const CatalogRedirect = lazy(() => import("./pages/CatalogRedirect"));
 const BoMEntrySlot = lazy(() => import("./components/BoMEntrySlot"));
 const WhereUsedSlot = lazy(() => import("./components/WhereUsedSlot"));
 const LabelFactsSlot = lazy(() => import("./components/LabelFactsSlot"));
@@ -89,6 +90,7 @@ moduleRegistry.register({
   },
   routes: [
     { path: "/maker", component: RecipeCatalogPage },
+    { path: "/maker/recipes/new", component: RecipeNewPage },
     { path: "/maker/recipes/:recipeId", component: RecipeDetailPage },
     { path: "/maker/production", component: ProductionListPage },
     { path: "/maker/production/plan", component: ProductionPlanPage },
@@ -98,8 +100,10 @@ moduleRegistry.register({
       component: BatchRecordPage,
     },
     { path: "/maker/settings", component: MakerSettingsPage },
-    // Removed screen, kept as a redirect for saved links.
-    { path: "/maker/bom", component: BomLegacyRedirect },
+    // Addresses with no screen of their own: the list of recipes is the
+    // catalog, and `/maker/bom` is a removed screen that saved links name.
+    { path: "/maker/recipes", component: CatalogRedirect },
+    { path: "/maker/bom", component: CatalogRedirect },
   ],
   slots: [
     {
@@ -165,8 +169,16 @@ moduleRegistry.register({
           : null,
     },
   ],
-  // No settingsSections: the module's own settings page owns these options.
-  // The global settings shell lists module sections under "Module settings",
-  // which is not where the screens these options change live.
-  settingsSections: [],
+  // The options live on the module's own settings page, beside the screens
+  // they change; the same page is listed under "Module settings" too, since
+  // that is where an owner looks for a module's options first.
+  settingsSections: [
+    {
+      title: "maker:launcher.title",
+      path: "modules/maker",
+      icon: Hammer,
+      component: MakerSettingsPage,
+      permission: "maker:read",
+    },
+  ],
 });

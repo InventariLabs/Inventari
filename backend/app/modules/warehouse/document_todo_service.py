@@ -31,10 +31,11 @@ dispatch does, so it belongs beside them rather than in a list of its own.
 
 Beside the two lists, To do names what is nobody's next action until somebody
 answers for it — the backorder draft a short completion raised, the documents
-this person can approve and the goods held in quarantine. A named batch names
-itself; a receipt holds the goods it put on the quarantine shelf without one,
-by a reservation owned by that receipt. Those reads are read-only; each row
-sends the reader to the screen where the decision is taken.
+this person can approve and the goods held in quarantine — and the drafts the
+reader themselves started and left unfinished. A named batch names itself; a
+receipt holds the goods it put on the quarantine shelf without one, by a
+reservation owned by that receipt. Those reads are read-only; each row sends
+the reader to the screen where the decision is taken.
 """
 
 from __future__ import annotations
@@ -52,6 +53,7 @@ from app.core.contracts import LotStatus, UserContextDTO
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._types import WorkStage
 from .document_query_service import (
     LocationEpochs,
     list_documents,
@@ -210,7 +212,7 @@ async def work_stage_updates_async(
     documents: list[Document],
     *,
     approvals_enabled: bool = False,
-) -> dict[UUID, dict[str, Any]]:
+) -> dict[UUID, WorkStage]:
     """The stage, next action and holder each document's row should carry.
 
     Returned as schema field updates rather than written onto the ORM rows: the
@@ -228,7 +230,7 @@ async def work_stage_updates_async(
     sessions_by_document = await _sessions_by_document_async(db, org_id, doc_ids)
     packed_by_document = await _packing_by_document_async(db, org_id, doc_ids)
 
-    updates: dict[UUID, dict[str, Any]] = {}
+    updates: dict[UUID, WorkStage] = {}
     holder_names: dict[UUID, str | None] = {}
     for doc in documents:
         sessions = sessions_by_document.get(doc.id, [])
@@ -247,6 +249,7 @@ async def work_stage_updates_async(
                 'stage_holder_name': (
                     holder_names.get(holder_id) if holder_id is not None else None
                 ),
+                'stage_holder_id': holder_id,
             }
             continue
 
@@ -258,6 +261,7 @@ async def work_stage_updates_async(
                 'work_stage': 'to_start',
                 'next_action': _next_action(doc),
                 'stage_holder_name': None,
+                'stage_holder_id': None,
             }
             continue
 
@@ -273,6 +277,7 @@ async def work_stage_updates_async(
             'work_stage': stage,
             'next_action': 'pack' if packed and not covered else 'complete',
             'stage_holder_name': None,
+            'stage_holder_id': None,
         }
 
     # A document confirmed before the rule reached it is still waiting to be
@@ -283,7 +288,7 @@ async def work_stage_updates_async(
     starting = [
         doc
         for doc in documents
-        if updates.get(doc.id, {}).get('next_action') in ('receive', 'pick')
+        if doc.id in updates and updates[doc.id]['next_action'] in ('receive', 'pick')
     ]
     if starting and approvals_enabled:
         needs_approval = await _documents_needing_approval_async(db, org_id, starting)
@@ -324,7 +329,7 @@ async def todo_documents_async(
     outbound_offset: int = 0,
     approvals_enabled: bool = False,
     location_ids: list[UUID] | None = None,
-) -> tuple[list[Document], int, list[Document], int, dict[UUID, dict[str, Any]]]:
+) -> tuple[list[Document], int, list[Document], int, dict[UUID, WorkStage]]:
     """The two lists of the floor's queue, each with its own server total.
 
     ``location_ids`` keeps the documents that go to or come from one of those
@@ -431,6 +436,40 @@ async def line_tallies_async(
     return {document_id: (lines, done) for document_id, lines, done in rows.all()}
 
 
+async def own_drafts_async(
+    db: AsyncSession,
+    org_id: UUID,
+    user_id: UUID,
+    *,
+    limit: int,
+    location_ids: list[UUID] | None = None,
+) -> tuple[list[Document], int]:
+    """The unfinished drafts this person typed, newest first.
+
+    A draft is the author's own work until it is confirmed or discarded:
+    only they see it, and only they see their own list. The drafts the
+    application raised carry a ``backorder_id`` and stand in the decisions
+    block; a document a module wrote carries ``created_by_module``, and a
+    record of stock another step already took carries
+    ``stock_already_applied``.
+    """
+    return await list_documents(
+        db,
+        org_id,
+        status=DocumentStatus.DRAFT.value,
+        extra_conditions=[
+            Document.created_by == user_id,
+            Document.backorder_id.is_(None),
+            Document.created_by_module.is_(None),
+            Document.stock_already_applied.is_(False),
+        ],
+        location_ids=location_ids,
+        limit=limit,
+        sort_by='created_at',
+        sort_order='desc',
+    )
+
+
 async def backorder_drafts_async(
     db: AsyncSession,
     org_id: UUID,
@@ -442,9 +481,10 @@ async def backorder_drafts_async(
 
     A draft waits on somebody to confirm it (the goods are still owed) or
     cancel it (they are not). Only the documents the application raised are
-    here: a draft a person typed has no ``backorder_id`` and is their own
-    business until they issue it. Each row carries the number of the
-    document it continues, so the reader knows which order is short.
+    here: a draft a person typed has no ``backorder_id`` and is listed for
+    its author as their own work (``own_drafts_async``). Each row carries the
+    number of the document it continues, so the reader knows which order is
+    short.
     """
     drafts, total = await list_documents(
         db,

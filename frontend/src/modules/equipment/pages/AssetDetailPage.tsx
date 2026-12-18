@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import LoadingSpinner from "@/components/LoadingSpinner";
-import { QueryError } from "@/components/ui/QueryResult";
+import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
-import { isNotFoundError } from "@/lib/errors";
-import { useCanPurge, useRecordVisit } from "@/module-sdk";
+import { extractApiError, isNotFoundError } from "@/lib/errors";
+import { TypedSlot, useCanPurge, useRecordVisit } from "@/module-sdk";
 import { AssetStatusBadge } from "@/modules/equipment/components/AssetStatusBadge";
 import { AssetDetailHeaderActions } from "@/modules/equipment/components/AssetDetailHeaderActions";
 import { CheckoutModal } from "@/modules/equipment/components/CheckoutModal";
@@ -41,20 +41,32 @@ import type { EquipmentAssignment } from "@/modules/equipment/api/equipment";
 
 type Tab = "timeline" | "info" | "assignments" | "maintenance";
 
+/** Two assets of one model share a name; the serial number tells them apart. */
+function useAssetVisit(
+  asset:
+    { id: string; name: string; serial_number?: string | null } | undefined,
+) {
+  useRecordVisit(
+    "equipment",
+    asset && { id: asset.id, name: asset.name, detail: asset.serial_number },
+  );
+}
+
 export default function AssetDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t } = useTranslation("equipment");
   const queryClient = useQueryClient();
 
   const {
     data: item,
     isLoading,
-    isError,
+    isLoadingError,
     error,
     refetch,
   } = useEquipmentAsset(id ?? "");
-  useRecordVisit("equipment", item);
+  useAssetVisit(item);
   const retireMutation = useRetireEquipment();
   const archiveMutation = useArchiveEquipment();
   const purgeMutation = usePurgeEquipment();
@@ -206,8 +218,17 @@ export default function AssetDetailPage() {
     );
   }
 
-  if (isError && !isNotFoundError(error)) {
-    return <QueryError error={error} onRetry={() => void refetch()} />;
+  if (isLoadingError && !isNotFoundError(error)) {
+    return (
+      <QueryError
+        error={error}
+        title={t("detail.load_failed")}
+        message={extractApiError(error, t("detail.load_failed_desc"))}
+        onRetry={() => void refetch()}
+        backTo="/equipment/assets"
+        backLabel={t("list.back")}
+      />
+    );
   }
 
   // The register's records are the categories its module claims, plus
@@ -232,11 +253,16 @@ export default function AssetDetailPage() {
     { key: "assignments", label: t("detail.tabs.assignments", "Assignments") },
     { key: "maintenance", label: t("detail.tabs.maintenance", "Maintenance") },
   ];
+  // A screen that points at a repair can open the tab it lives on; anything
+  // else in the address lands on the first tab as before.
+  const asked = searchParams.get("tab");
+  const initialTab = TABS.find((tab) => tab.key === asked)?.key ?? "info";
 
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="equipment" />
-      <Tabs defaultValue="info">
+      <StaleRecordNotice error={error} onRetry={() => void refetch()} />
+      <Tabs defaultValue={initialTab}>
         <TabsList className="w-full mb-5">
           {TABS.map((tab) => (
             <TabsTrigger key={tab.key} value={tab.key}>
@@ -259,7 +285,16 @@ export default function AssetDetailPage() {
           </div>
         </TabsContent>
         <TabsContent value="timeline">
-          <AssetTimeline item={item} />
+          <div className="space-y-6">
+            <AssetTimeline item={item} />
+            {/* What the asset was rented out for, from the rentals module
+                when it is on. The timeline records what happened to the
+                asset; the bookings are not this module's record. */}
+            <TypedSlot
+              name="asset_detail_extra"
+              data={{ itemId: item.id, itemName: item.name }}
+            />
+          </div>
         </TabsContent>
         <TabsContent value="assignments">
           <AssignmentsTab
@@ -313,7 +348,11 @@ export default function AssetDetailPage() {
 
       <ConfirmDialog
         open={showRetireConfirm}
-        title={t("detail.confirm_retire")}
+        title={
+          item?.name
+            ? t("detail.confirm_retire_named", { name: item.name })
+            : t("detail.confirm_retire")
+        }
         message={t("detail.confirm_retire_msg")}
         confirmLabel={t("actions.retire")}
         cancelLabel={t("common:actions.cancel", "Cancel")}
@@ -353,8 +392,8 @@ export default function AssetDetailPage() {
         open={showRestoreConfirm}
         title={
           item?.name
-            ? t("actions.restoreNamed", { name: item.name })
-            : t("actions.restore")
+            ? t("detail.confirm_restore_named", { name: item.name })
+            : t("detail.confirm_restore")
         }
         message={t("detail.confirm_restore_msg")}
         confirmLabel={t("actions.restore")}

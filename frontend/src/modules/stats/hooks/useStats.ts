@@ -7,6 +7,7 @@ import type {
   ExpiryForecast,
 } from "@/types";
 import type {
+  ConsumptionStats,
   CostAnalysis,
   RotationAnalysis,
   SmartAlerts,
@@ -32,8 +33,9 @@ export function useStatsConfig() {
 
 /**
  * Fetches overview stats.
- * NOTE: Use `queryKeys.stats.overview` = ['stats', 'overview'] as the canonical key.
- * Some callers may still invalidate ['stats-overview'] — see invalidation.ts for details.
+ * The canonical key is `queryKeys.stats.overview` = ['stats', 'overview'];
+ * every statistics answer sits under the `['stats']` prefix a stock write
+ * invalidates (see invalidation.ts).
  */
 export function useStatsOverview() {
   return useModuleQuery<OverviewStats>("stats", {
@@ -89,6 +91,14 @@ export function useExpiryForecast() {
   return useModuleQuery<ExpiryForecast[]>("stats", {
     queryKey: queryKeys.stats.expiryForecast,
     queryFn: () => statsApi.getExpiryForecast(),
+  });
+}
+
+/** Usage and disposals over the last `days` days. */
+export function useConsumption(days: number) {
+  return useModuleQuery<ConsumptionStats>("stats", {
+    queryKey: queryKeys.stats.consumption(days),
+    queryFn: () => statsApi.getConsumption(days),
   });
 }
 

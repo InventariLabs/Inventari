@@ -9,7 +9,7 @@
   },
   "modules": {
     "core": {
-      "title": "Maison & Cuisine"
+      "title": "Bases"
     },
     "shopping_lists": {
       "name": "Listes de courses",
@@ -33,7 +33,7 @@
     },
     "recipes": {
       "name": "Recettes",
-      "description": "Créez et gérez des recettes avec suivi des ingrédients."
+      "description": "Vous cuisinez à la maison et planifiez les courses : des recettes avec les ingrédients de votre garde-manger."
     },
     "equipment": {
       "name": "Suivi des équipements",
@@ -42,6 +42,14 @@
     "rentals": {
       "name": "Locations de matériel",
       "description": "Réservez du matériel pour une période, remettez-le et récupérez-le."
+    },
+    "sales": {
+      "name": "Ventes",
+      "description": "Offres et commandes qui réservent la marchandise via un bon de sortie, prix clients, expéditions partielles et paiements."
+    },
+    "order_link": {
+      "name": "Commandes par lien",
+      "description": "Une page privée pour chaque client, où il commande à ses prix ; vous confirmez chaque commande."
     },
     "example_widgets": {
       "name": "Widgets d'exemple",
@@ -77,7 +85,7 @@
     },
     "maker": {
       "name": "Fabrication",
-      "description": "Nomenclatures (BOM), plan hebdo, ordres sur plusieurs jours, étiquettes, traçabilité, coûts."
+      "description": "Vous fabriquez et voulez connaître coût et stock : formules, plan de la semaine, lots sur plusieurs jours, étiquettes, traçabilité."
     },
     "items": {
       "name": "Inventaire"
@@ -97,7 +105,7 @@
     }
   },
   "config": {
-    "connectionsDescription": "Réservoir de connexions LLM partagé entre les modules. Associez-en une à chaque objectif ci-dessous.",
+    "connectionsDescription": "Connexions IA que tous les modules peuvent utiliser. Associez-en une à chaque objectif ci-dessous.",
     "addConnection": "Ajouter une connexion",
     "editConnection": "Modifier la connexion",
     "editConnectionNamed": "Modifier la connexion {{name}}",
@@ -108,9 +116,9 @@
     "cancel": "Annuler",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
-    "formDescription": "Configurez un point de terminaison LLM. Le réservoir est partagé entre toutes les fonctionnalités IA.",
+    "formDescription": "Indiquez où fonctionne le modèle d'IA et comment le joindre. Toutes les fonctions IA peuvent utiliser cette connexion.",
     "fieldName": "Nom",
-    "fieldNamePlaceholder": "ex. Capteur de l'étagère du garde-manger",
+    "fieldNamePlaceholder": "ex. : Modèle principal",
     "fieldProvider": "Fournisseur",
     "fieldApiKey": "Clé API",
     "fieldApiKeyDocs": "Où obtenir votre clé {{provider}}",

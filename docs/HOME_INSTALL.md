@@ -76,9 +76,16 @@ On each phone, and on any computer that should open Inventari:
    [tailscale.com/download](https://tailscale.com/download).
 2. Sign in with the account the installation used, and leave Tailscale
    switched on.
-3. Open the address the installation printed and sign in. To keep it as an
-   app: *Share → Add to Home Screen* on an iPhone, *⋮ → Add to Home screen*
-   on Android.
+3. Open the address the installation printed and sign in. To install it as an
+   app: in Chrome or Edge choose **Install** in the address bar or the browser
+   menu (*⋮ → Add to Home screen* on Android), and on an iPhone use
+   *Share → Add to Home Screen*. The same **Install** button is in Chrome or
+   Edge on a computer. The installed app gets its own icon and opens in its own
+   window, without the address bar.
+
+The app has no offline mode: it needs the connection to the Inventari computer,
+and every open loads the current page. There is no stored copy to fall back on,
+so a new release shows up the next time the app opens.
 
 The address works away from home too, wherever the phone has internet, and
 only on devices signed in to your Tailscale network.
@@ -187,9 +194,9 @@ before using them; until then, put `sudo` in front.
 - **Mail** is not set up. Invitations are still created and you pass the link
   on yourself; a forgotten password is reset on the computer (*Locked out* in
   [QUICK_DEPLOY.md](../QUICK_DEPLOY.md#troubleshooting)).
-- **Updating** is the section of that name in
-  [QUICK_DEPLOY.md](../QUICK_DEPLOY.md#updating): a backup first, then
-  *Updating* in DEPLOYMENT.md.
+- **Updating** is one command, the install line ending in `update`
+  ([QUICK_DEPLOY.md](../QUICK_DEPLOY.md#updating)). It takes a backup before it
+  changes any service.
 - **Changing the name later** — renaming the computer in Tailscale, or
   choosing another home-network name — means setting `DOMAIN` in `.env` to
   the new name and running `docker compose up -d`. Caddy gets a certificate

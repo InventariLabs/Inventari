@@ -14,6 +14,29 @@ function refusal(status: number, data: unknown): AxiosError {
 }
 
 describe("scanFailure", () => {
+  it("offers no new product for a carton's code, and leads to the product list", () => {
+    const navigate = vi.fn();
+
+    const failure = scanFailure(
+      refusal(404, {
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          product_code: null,
+          carton: true,
+        },
+      }),
+      "19506000134359",
+      i18n.t,
+      navigate,
+      vi.fn(),
+    );
+
+    expect(failure.onAdd).toBeUndefined();
+    expect(failure.searchLabel).toBe(i18n.t("scan:chooseProduct"));
+    failure.onSearch?.();
+    expect(navigate).toHaveBeenCalledWith("/inventory/items");
+  });
+
   it("offers the search, which opens the list on the code, when nothing recognized it", () => {
     const navigate = vi.fn();
 
@@ -27,6 +50,38 @@ describe("scanFailure", () => {
     expect(failure.code).toBe("590 123");
     failure.onSearch?.();
     expect(navigate).toHaveBeenCalledWith("/inventory/items?search=590%20123");
+  });
+
+  it("offers adding the normalized code the server answers, and nothing for a code it cannot carry", () => {
+    const add = vi.fn();
+    const addable = scanFailure(
+      refusal(404, {
+        detail: {
+          code: "SCAN_UNRECOGNIZED",
+          product_code: "5901234567890",
+        },
+      }),
+      "590 1234 567890",
+      i18n.t,
+      vi.fn(),
+      add,
+    );
+
+    addable.onAdd?.();
+    expect(add).toHaveBeenCalledWith("5901234567890");
+
+    const uncarriable = scanFailure(
+      refusal(404, {
+        detail: { code: "SCAN_UNRECOGNIZED", product_code: null },
+      }),
+      "https://example.test/too-long-to-be-a-barcode",
+      i18n.t,
+      vi.fn(),
+      add,
+    );
+
+    expect(uncarriable.onAdd).toBeUndefined();
+    expect(uncarriable.onSearch).toBeDefined();
   });
 
   it("tells a scanner past the allowance to wait, with no search to offer", () => {

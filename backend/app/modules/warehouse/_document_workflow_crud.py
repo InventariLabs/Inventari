@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn
 from uuid import UUID
 
 from sqlalchemy import select
@@ -11,10 +11,15 @@ from sqlalchemy.orm import selectinload
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.db_utils import acquire_advisory_lock
-from app.core.exceptions import NotFoundException, ServiceRejectionError
+from app.core.exceptions import (
+    ForbiddenRejectionError,
+    NotFoundException,
+    ServiceRejectionError,
+)
 from app.core.logging import get_logger
+from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
-from app.i18n.service import stated_quantity
+from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
 from ._document_workflow_helpers import (  # noqa: F401
@@ -24,6 +29,7 @@ from ._document_workflow_helpers import (  # noqa: F401
     _check_document_period_open,
     _freeze_print_details,
 )
+from ._lot_parts import without_lot_record
 from ._order_side import order_side_async
 from ._stock_executor_helpers import (
     _is_a_release_door,
@@ -31,8 +37,10 @@ from ._stock_executor_helpers import (
     _resolve_lot,
     line_source_shelf,
     lock_document_stock_async,
+    stands_on_a_module_place,
 )
 from ._stock_executor_outbound import refuse_another_partners_place
+from ._types import Shortfall
 from .document_line_resolver import build_document_line
 from .document_line_split import insert_sibling_lines_async
 from .document_numbering_service import (
@@ -64,6 +72,9 @@ from .stock_reservation_service import (
     release_for_document_async,
     reserve_for_document_async,
 )
+
+if TYPE_CHECKING:
+    from app.core.contracts import ItemDTO
 
 logger = get_logger(__name__)
 
@@ -120,10 +131,20 @@ async def _get_doc_to_change(db: AsyncSession, org_id: UUID, doc_id: UUID) -> Do
     return await get_or_raise(db, org_id, doc_id)
 
 
+#: The wording of each record-stands-elsewhere refusal for a record on a place
+#: a module keeps for itself.
+_ON_A_MODULE_PLACE = {
+    'document_record_stands_elsewhere': 'document_record_on_a_module_place',
+    'document_insufficient_stock_record_elsewhere': (
+        'document_insufficient_stock_record_on_a_module_place'
+    ),
+}
+
+
 async def _record_stands_elsewhere(
     db: AsyncSession,
     doc: Document,
-    item: Any,
+    item: ItemDTO,
     message_key: str = 'document_record_stands_elsewhere',
     **extra: Any,
 ) -> ServiceRejectionError:
@@ -143,8 +164,13 @@ async def _record_stands_elsewhere(
         if document_shelf_id is not None
         else None
     )
+    key = (
+        _ON_A_MODULE_PLACE[message_key]
+        if stands_on_a_module_place(record_shelf)
+        else message_key
+    )
     return ServiceRejectionError(
-        message_key,
+        key,
         item_name=item.name,
         record_shelf=record_shelf.name if record_shelf else str(record_shelf_id),
         document_shelf=(
@@ -154,7 +180,7 @@ async def _record_stands_elsewhere(
     )
 
 
-def _stands_off_the_source(doc: Document, item: Any) -> bool:
+def _stands_off_the_source(doc: Document, item: ItemDTO) -> bool:
     """True when both shelves are named and they are not the same one."""
     return (
         item.location_id is not None
@@ -164,7 +190,7 @@ def _stands_off_the_source(doc: Document, item: Any) -> bool:
 
 
 async def _refuse_record_off_its_shelf(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: Any
+    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
 ) -> None:
     """Refuse confirmation when a cardless record stands off the source.
 
@@ -209,7 +235,7 @@ async def _shelves_below_the_source(
     return below or None
 
 
-def _stands_off_the_shelf(item: Any, shelf: UUID | None) -> bool:
+def _stands_off_the_shelf(item: ItemDTO, shelf: UUID | None) -> bool:
     """True when the record stands on a shelf other than the one the line takes from."""
     return (
         item.location_id is not None and shelf is not None and item.location_id != shelf
@@ -303,7 +329,7 @@ async def _hold_line_on_shelf(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     *,
     template_id: UUID,
     needed: Decimal,
@@ -344,34 +370,101 @@ async def _hold_line_on_shelf(
         require_active_lot=lot_id is None,
     )
     if not result.success:
-        shortfall = _shortfall(needed - result.unreserved_quantity, needed)
+        available = needed - result.unreserved_quantity
         if item is not None and _stands_off_the_shelf(item, shelf):
-            raise await _record_stands_elsewhere(
+            _, unit = await _product_and_unit(db, doc, item, template_id)
+            elsewhere = await _record_stands_elsewhere(
                 db,
                 doc,
                 item,
                 'document_insufficient_stock_record_elsewhere',
-                **shortfall,
+                **_shortfall(available, needed, unit),
             )
-        raise ServiceRejectionError('document_insufficient_stock', **shortfall)
+            raise StockShortageError(line, elsewhere)
+        raise await _stock_shortage(
+            db, doc, line, item, template_id, available=available, needed=needed
+        )
 
 
-def _shortfall(available: Decimal, needed: Decimal) -> dict[str, Any]:
+class StockShortageError(ServiceRejectionError):
+    """A confirmation refused for want of stock, saying which line asked for it.
+
+    The envelope's ``lines`` name the refused line by its record and its
+    product, which a screen holding an unsaved draft can match: line numbers
+    move when an earlier line is split over shelves.
+    """
+
+    def __init__(self, line: DocumentLine, refusal: ServiceRejectionError) -> None:
+        super().__init__(refusal.key, **refusal.kwargs)
+        self.line_ref = {
+            'item_id': str(line.item_id) if line.item_id else None,
+            'product_template_id': (
+                str(line.product_template_id) if line.product_template_id else None
+            ),
+        }
+
+    @property
+    def details(self) -> dict[str, object]:
+        return {'lines': [self.line_ref]}
+
+
+async def _product_and_unit(
+    db: AsyncSession, doc: Document, item: ItemDTO | None, template_id: UUID
+) -> tuple[str, str]:
+    """What a stock refusal calls the goods, and the unit their stock is kept in."""
+    template = await core_api.product_templates.get_async(
+        db, doc.organization_id, template_id
+    )
+    name = item.name if item is not None else None
+    uom = None
+    if template is not None:
+        name = name or template.name
+        if template.uom_id is not None:
+            uom = await core_api.uoms.get_async(
+                db, template.uom_id, doc.organization_id
+            )
+    return name or str(template_id), get_unit_label(uom.symbol) if uom else ''
+
+
+async def _stock_shortage(
+    db: AsyncSession,
+    doc: Document,
+    line: DocumentLine,
+    item: ItemDTO | None,
+    template_id: UUID,
+    *,
+    available: Decimal,
+    needed: Decimal,
+) -> StockShortageError:
+    """The refusal for a line the shelf cannot cover."""
+    product, unit = await _product_and_unit(db, doc, item, template_id)
+    refusal = ServiceRejectionError(
+        'document_insufficient_stock',
+        product=product,
+        **_shortfall(available, needed, unit),
+    )
+    return StockShortageError(line, refusal)
+
+
+def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
     """The figures of a stock refusal: what is there, what was asked, what is missing.
 
     The numbers enter a translated sentence a person reads beside the
     screen's own quantities, so they are stated the way the screen states
     them — the store's scale (`2.000`) is not a number anybody typed.
     """
+    suffix = f' {unit}' if unit else ''
     return {
+        # The unit is said with the figures that follow it in the sentence:
+        # "3 of 5 kg available, 2 kg missing".
         'available': stated_quantity(available),
-        'needed': stated_quantity(needed),
-        'missing': stated_quantity(needed - available),
+        'needed': f'{stated_quantity(needed)}{suffix}',
+        'missing': f'{stated_quantity(needed - available)}{suffix}',
     }
 
 
 async def _the_batch_the_door_takes(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: Any
+    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
 ) -> UUID | None:
     """The batch a write-off or a transfer line will take by name, held or not.
 
@@ -398,7 +491,7 @@ async def _pin_a_transfer_line(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     below: list[UUID],
 ) -> None:
     """Pin a transfer line from a zone to the shelf its record stands on.
@@ -417,7 +510,7 @@ async def _hold_a_zone_line(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
-    item: Any,
+    item: ItemDTO | None,
     template_id: UUID,
     needed: Decimal,
     below: list[UUID],
@@ -463,8 +556,8 @@ async def _hold_a_zone_line(
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
-        raise ServiceRejectionError(
-            'document_insufficient_stock', **_shortfall(taken, needed)
+        raise await _stock_shortage(
+            db, doc, line, item, template_id, available=taken, needed=needed
         )
     shares: dict[UUID, tuple[UUID, Decimal]] = {}
     for draw in draws:
@@ -636,7 +729,9 @@ async def create_document(
     # completed, updated or cancelled — so it is refused at the
     # door, where the message can still be acted on by changing the date.
     await check_period_not_closed_async(
-        db, org_id, data.scheduled_date or datetime.now(UTC).date()
+        db,
+        org_id,
+        data.scheduled_date or await core_api.organizations.today_async(db, org_id),
     )
 
     # the organization's per-type configuration finally applies. It
@@ -662,6 +757,8 @@ async def create_document(
         org = await core_api.organizations.get_async(db, org_id)
         enabled = set(org.enabled_modules or []) if org else set()
         if not enabled or 'partners' in enabled:
+            # No partner is named yet, so its role is unknown: a receipt can
+            # be a customer's return and an issue a return to a supplier.
             raise ServiceRejectionError('document_type_requires_partner')
 
     await validate_locations_async(
@@ -763,11 +860,12 @@ async def duplicate_document(
     """Create a new DRAFT document as a copy of ``source_doc_id``.
 
     Copies type, partner, locations, scheduled_date, notes,
-    external_reference, the reason a scrap or a return was written with, the
-    fields modules keep in ``meta_data`` and all lines (expected_quantity,
-    template, name/brand/barcode, uom, batch, serial, expiry, unit_price,
-    tax_rate, ``meta_data``). A copy of a return is a return of the same
-    document, and is refused when that has too little left to give back.
+    external_reference, the currency the prices were written in, the reason a
+    scrap or a return was written with, the fields modules keep in
+    ``meta_data`` and all lines (expected_quantity, template,
+    name/brand/barcode, uom, batch, serial, expiry, unit_price, tax_rate,
+    ``meta_data``). A copy of a return is a return of the same document, and
+    is refused when that has too little left to give back.
     A correction is not copied: it restates one document, and a second
     correction of it is written from that document.
     The new document always starts in DRAFT with an identifier of its own
@@ -820,7 +918,8 @@ async def duplicate_document(
             notes=line.notes,
             unit_price=line.unit_price,
             tax_rate=line.tax_rate,
-            meta_data=line.meta_data,
+            # The lots a receiving session recorded belong to that delivery.
+            meta_data=without_lot_record(line.meta_data),
         )
         for line in source.lines
     ]
@@ -838,7 +937,7 @@ async def duplicate_document(
         reason_code=source.reason_code if dt.is_scrap(source.type) else None,
         meta_data=source.meta_data,
     )
-    copy = await create_document(db, org_id, data, user_id)
+    copy = await create_document(db, org_id, data, user_id, currency=source.currency)
     if source.reason_code and not dt.is_scrap(source.type):
         copy.reason_code = source.reason_code
         await db.flush()
@@ -998,11 +1097,35 @@ async def update_document(
     doc_id: UUID,
     data: DocumentUpdate,
     user_id: UUID,
+    *,
+    if_match: str | None = None,
 ) -> Document:
+    """Edit a draft's header and lines.
+
+    ``if_match`` is the ETag of the copy the edit was made on
+    (``app.core.edit_version``): naming a version the document has moved
+    past is refused before anything else is judged. The document's UPDATE
+    carries the version read here in its WHERE clause, so a save landing
+    between this read and that write is refused by the write itself.
+    """
     doc = await _get_doc_to_change(db, org_id, doc_id)
+    if not if_match_holds(if_match, doc.version):
+        last = await core_api.audit_log.list_for_target_async(
+            db, org_id, AuditTargetType.DOCUMENT, doc.id, limit=1
+        )
+        raise stale_edit_refusal(
+            version=doc.version,
+            updated_at=doc.updated_at,
+            changed_by=last[0].user_id if last else None,
+        )
     await _check_document_period_open(db, org_id, doc)
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_update_status')
+    # An edit changes the document whatever part of it it touched: lines
+    # live in their own rows, so an edit of the lines alone would otherwise
+    # leave the header — and its version, the one a second open form names —
+    # where it was.
+    doc.updated_at = datetime.now(UTC)
 
     # Presence decides, not truthiness (AGENTS.md §2b): a key the payload
     # carried is the client's instruction — a null clearing the column — and
@@ -1073,10 +1196,15 @@ async def update_document(
         doc.lines.clear()
         await db.flush()
         profile = await get_or_create_profile(db, org_id)
-        currency = await resolve_document_currency(db, org_id, profile)
-        # keep the header in step with the lines — the profile's
-        # currency override may have changed since the document was created.
-        doc.currency = currency
+        # The lines are priced in the document's own currency: the form shows
+        # its prices in it, and a currency change since the draft was written
+        # — the organization's or the profile's — converts nothing. Stamping
+        # the header again would print the old numbers under the new code. A
+        # document written without one falls back to the profile.
+        doc.currency = doc.currency or await resolve_document_currency(
+            db, org_id, profile
+        )
+        currency = doc.currency
         for i, line_data in enumerate(data.lines, 1):
             doc.lines.append(
                 await build_document_line(
@@ -1186,6 +1314,10 @@ async def set_line_target_async(
         )
     old_target = line.target_location_id
     line.target_location_id = target_location_id
+    # The line is a row of its own: the header is written too, so the
+    # document's version moves and an edit form opened before this is
+    # refused rather than saving over the shelf.
+    doc.updated_at = datetime.now(UTC)
     # Naming the shelf is a planning decision somebody made: the log keeps
     # both shelves, because the answer "somewhere else" is not one.
     await core_api.audit_log.log_action_async(
@@ -1258,6 +1390,9 @@ async def set_module_meta_data_async(
     # A new dict, not the old one changed in place: the column is plain
     # JSONB, so only an assignment marks it as changed.
     target.meta_data = meta or None
+    # A line's fields leave the header untouched; writing it moves the
+    # document's version, as every other change of the document does.
+    doc.updated_at = datetime.now(UTC)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -1282,6 +1417,8 @@ async def delete_document(
     org_id: UUID,
     doc_id: UUID,
     user_id: UUID | None = None,
+    *,
+    may_manage: bool,
 ) -> None:
     # Under the row's lock, as a confirm takes it: a delete that read DRAFT
     # before a confirm committed would remove the confirmed document.
@@ -1293,6 +1430,20 @@ async def delete_document(
     # and deleting it erases the record of the act along with the paper.
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_delete_status')
+    # A member may discard the draft they typed themselves — an unfinished
+    # receipt, issue or correction — but not a draft the application or a
+    # module raised in their name: a backorder still holds goods owed, a
+    # module's document belongs to the module, and a record of stock already
+    # applied would erase the movement it records. Those, and anybody else's
+    # draft, stay a manager's to remove.
+    is_own_typed_draft = (
+        doc.created_by == user_id
+        and doc.backorder_id is None
+        and doc.created_by_module is None
+        and not doc.stock_already_applied
+    )
+    if not may_manage and not is_own_typed_draft:
+        raise ForbiddenRejectionError('insufficient_permissions')
 
     # A module that holds documents drops what it keeps about this one: the
     # approvals module withdraws a request still open on it, so its queue

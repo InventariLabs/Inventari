@@ -371,6 +371,16 @@ class TestTheEstimate:
 
 
 class TestARunAlreadyMade:
+    def test_what_went_in_reads_in_the_output_unit(self, passata: Passata) -> None:
+        """6 kg of tomatoes and 5 onions of 100 g are 6.5 kg in — but jars count pieces."""
+        passata.stock()
+
+        order = passata.post(
+            f'{ORDERS}/made', passata.run('6', '5', actual_qty='6'), expect=201
+        )
+
+        assert order['from_ingredients']['put_in_qty'] is None
+
     def test_what_went_in_leaves_stock_beside_the_standard(
         self, passata: Passata
     ) -> None:

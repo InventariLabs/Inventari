@@ -1,4 +1,5 @@
 import { api, getEveryPage } from "@/lib/api/client";
+import { writeOnce } from "@/module-sdk";
 import type { components } from "@/types/api-generated";
 
 /**
@@ -17,6 +18,23 @@ export type WmsReceiveLine = components["schemas"]["WmsReceiveLineOut"];
 
 export type WmsReceiveSession = components["schemas"]["WmsReceiveSessionOut"];
 
+/** One lot's share of what arrived on a line, as it is sent. */
+export type WmsReceiveLotPartInput =
+  components["schemas"]["WmsReceiveLotPart-Input"];
+
+/** The lot and date that travel with a booking. */
+export interface WmsReceiveTracking {
+  batch_number?: string;
+  expiry_date?: string;
+  /** The date turned down when the lot was on record with another one. */
+  rejected_expiry_date?: string;
+}
+
+/** A line's count may also say which lots it is in. */
+export type WmsReceiveCountTracking = WmsReceiveTracking & {
+  parts?: WmsReceiveLotPartInput[];
+};
+
 export interface WmsReceiveScanResult {
   status:
     | "received"
@@ -33,6 +51,9 @@ export interface WmsReceiveScanResult {
     | "wrong_shelf"
     | "identified"
     | "needs_lot_expiry"
+    | "confirm_lot"
+    | "carton_code"
+    | "lot_expiry_conflict"
     | "needs_surplus_confirmation"
     | "short_receive_confirmed";
   line_id: string | null;
@@ -43,6 +64,13 @@ export interface WmsReceiveScanResult {
   shelf?: string | null;
   shelf_id?: string | null;
   lot_name?: string | null;
+  /** The GTIN of the GS1 code that was scanned. */
+  code?: string | null;
+  /** The code carried a lot that could not be read off it. */
+  lot_unclear?: boolean;
+  /** With a lot date conflict: the date stated, and the one on record. */
+  expiry_date?: string | null;
+  known_expiry_date?: string | null;
   message: string;
   session_complete: boolean;
 }
@@ -64,23 +92,21 @@ export const documentsReceivingApi = {
   wmsReceivingScan: async (
     documentId: string,
     sessionId: string,
-    data: {
+    data: WmsReceiveTracking & {
       barcode?: string;
       quantity?: number;
-      batch_number?: string;
-      expiry_date?: string;
       /** Only name the line the code matches; count nothing. */
       identify?: boolean;
     },
     /** The worker said yes to the surplus the session asked about. */
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult> => {
-    const response = await api.post<WmsReceiveScanResult>(
+    // One scan, one key: resent after a lost answer, it counts once.
+    return writeOnce.post<WmsReceiveScanResult>(
       `/warehouse/documents/${documentId}/receiving/${sessionId}/scan`,
       data,
-      { params: confirmSurplus ? { confirm_surplus: true } : undefined },
+      confirmSurplus ? { confirm_surplus: true } : undefined,
     );
-    return response.data;
   },
 
   wmsReceivingShortReceive: async (
@@ -92,7 +118,7 @@ export const documentsReceivingApi = {
     discrepancyReason?: string,
     replaceScans = false,
     heldQuantity = 0,
-    tracking?: { batch_number?: string; expiry_date?: string },
+    tracking?: WmsReceiveCountTracking,
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult> => {
     const response = await api.post<WmsReceiveScanResult>(

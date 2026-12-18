@@ -77,21 +77,23 @@ class ParsePasteRequest(BaseModel):
 async def analyze_document_import(
     file: UploadFile = File(...),
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> DocumentImportAnalyzeResponse:
     # The core upload validation (50 MB cap, extension allowlist,
     # magic bytes) must run BEFORE pandas touches attacker-supplied bytes —
     # an xlsx is a ZIP and decompresses far beyond its transfer size.
     content = await read_import_file(file, get_current_lang())
     from app.core.file_import import analyze_import_file
 
-    return await analyze_import_file(content, file.filename or '')
+    return DocumentImportAnalyzeResponse.model_validate(
+        await analyze_import_file(content, file.filename or '')
+    )
 
 
 @router.post('/import/parse-paste', response_model=DocumentImportAnalyzeResponse)
 async def parse_pasted_lines(
     payload: ParsePasteRequest,
     current_user: UserContextDTO = Depends(get_current_user_context),
-) -> Any:
+) -> DocumentImportAnalyzeResponse:
     """Parse pasted clipboard text and return a preview.
 
     Shares the response schema with :path:`/import/analyze` so the frontend
@@ -99,7 +101,9 @@ async def parse_pasted_lines(
     """
     from .document_import_service import analyze_pasted_text
 
-    return await analyze_pasted_text(payload.text)
+    return DocumentImportAnalyzeResponse.model_validate(
+        await analyze_pasted_text(payload.text)
+    )
 
 
 @router.post('/import/opening-stock', response_model=OpeningStockImportResponse)
@@ -116,7 +120,7 @@ async def import_opening_stock_from_file(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> OpeningStockImportResponse:
     """One draft receipt, flagged as opening stock, out of a whole sheet.
 
     Every row finds its product by barcode, SKU or name or founds one, so the
@@ -131,16 +135,18 @@ async def import_opening_stock_from_file(
     content = await read_import_file(file, lang)
     from .opening_stock_service import import_opening_stock
 
-    return await import_opening_stock(
-        db,
-        org_id,
-        current_user.id,
-        file_content=content,
-        filename=file.filename or '',
-        mapping=mapping,
-        target_location_id=target_location_id,
-        create_stubs_for_unmatched=create_stubs_for_unmatched,
-        scheduled_date=scheduled_date,
+    return OpeningStockImportResponse.model_validate(
+        await import_opening_stock(
+            db,
+            org_id,
+            current_user.id,
+            file_content=content,
+            filename=file.filename or '',
+            mapping=mapping,
+            target_location_id=target_location_id,
+            create_stubs_for_unmatched=create_stubs_for_unmatched,
+            scheduled_date=scheduled_date,
+        )
     )
 
 
@@ -155,7 +161,7 @@ async def read_lines_from_file(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentImportLinesResponse:
     """Read a sheet into lines for a document not saved yet; writes no line."""
     _refuse_stubs_without_items_write(create_stubs_for_unmatched, current_user)
     try:
@@ -168,16 +174,18 @@ async def read_lines_from_file(
 
     from .document_import_service import read_lines_for_new_document
 
-    return await read_lines_for_new_document(
-        db,
-        org_id,
-        read_rows(content, file.filename or ''),
-        mapping,
-        doc_type=type,
-        source_location_id=source_location_id,
-        create_stubs_for_unmatched=create_stubs_for_unmatched,
-        user_id=current_user.id,
-        filename=file.filename or '',
+    return DocumentImportLinesResponse.model_validate(
+        await read_lines_for_new_document(
+            db,
+            org_id,
+            read_rows(content, file.filename or ''),
+            mapping,
+            doc_type=type,
+            source_location_id=source_location_id,
+            create_stubs_for_unmatched=create_stubs_for_unmatched,
+            user_id=current_user.id,
+            filename=file.filename or '',
+        )
     )
 
 
@@ -202,7 +210,7 @@ async def read_pasted_lines(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentImportLinesResponse:
     """Read pasted rows into lines for a document not saved yet; writes no line."""
     _refuse_stubs_without_items_write(payload.create_stubs_for_unmatched, current_user)
     from .document_import_service import parse_pasted_text, read_lines_for_new_document
@@ -210,15 +218,17 @@ async def read_pasted_lines(
     df = parse_pasted_text(payload.text)
     if df.empty:
         raise ServiceRejectionError('paste_empty')
-    return await read_lines_for_new_document(
-        db,
-        org_id,
-        df,
-        payload.mapping_json,
-        doc_type=payload.type,
-        source_location_id=payload.source_location_id,
-        create_stubs_for_unmatched=payload.create_stubs_for_unmatched,
-        user_id=current_user.id,
+    return DocumentImportLinesResponse.model_validate(
+        await read_lines_for_new_document(
+            db,
+            org_id,
+            df,
+            payload.mapping_json,
+            doc_type=payload.type,
+            source_location_id=payload.source_location_id,
+            create_stubs_for_unmatched=payload.create_stubs_for_unmatched,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -233,7 +243,7 @@ async def import_document_lines(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentImportLinesResponse:
     _refuse_stubs_without_items_write(create_stubs_for_unmatched, current_user)
     lang = get_current_lang()
     try:
@@ -244,15 +254,17 @@ async def import_document_lines(
     content = await read_import_file(file, lang)
     from .document_import_service import import_lines_from_file
 
-    return await import_lines_from_file(
-        db=db,
-        doc_id=doc_id,
-        file_content=content,
-        filename=file.filename or '',
-        column_mapping=mapping,
-        org_id=org_id,
-        create_stubs_for_unmatched=create_stubs_for_unmatched,
-        user_id=current_user.id,
+    return DocumentImportLinesResponse.model_validate(
+        await import_lines_from_file(
+            db=db,
+            doc_id=doc_id,
+            file_content=content,
+            filename=file.filename or '',
+            column_mapping=mapping,
+            org_id=org_id,
+            create_stubs_for_unmatched=create_stubs_for_unmatched,
+            user_id=current_user.id,
+        )
     )
 
 
@@ -284,7 +296,7 @@ async def import_pasted_lines(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> DocumentImportLinesResponse:
     """Import lines from pasted clipboard text into a DRAFT document.
 
     Mirrors :path:`/{doc_id}/import-lines` but accepts raw text instead of
@@ -293,12 +305,14 @@ async def import_pasted_lines(
     _refuse_stubs_without_items_write(payload.create_stubs_for_unmatched, current_user)
     from .document_import_service import import_lines_from_text
 
-    return await import_lines_from_text(
-        db=db,
-        doc_id=doc_id,
-        text=payload.text,
-        column_mapping=payload.mapping_json,
-        org_id=org_id,
-        create_stubs_for_unmatched=payload.create_stubs_for_unmatched,
-        user_id=current_user.id,
+    return DocumentImportLinesResponse.model_validate(
+        await import_lines_from_text(
+            db=db,
+            doc_id=doc_id,
+            text=payload.text,
+            column_mapping=payload.mapping_json,
+            org_id=org_id,
+            create_stubs_for_unmatched=payload.create_stubs_for_unmatched,
+            user_id=current_user.id,
+        )
     )

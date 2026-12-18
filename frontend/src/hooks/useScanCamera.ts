@@ -1,12 +1,10 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from "react";
 import { setTorchAvailable } from "@/hooks/useTorchAvailable";
 
-// Views that draw their own torch button ask the camera hook's module.
-export { useTorchAvailable } from "@/hooks/useTorchAvailable";
 import { logger } from "@/utils/logger";
 import { cameraErrorMessage } from "@/lib/cameraErrors";
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
-import jsQR from "jsqr";
+import { withoutGs1Marks } from "@/lib/scan/separatorKey";
+import type { Html5Qrcode } from "html5-qrcode";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -117,15 +115,8 @@ interface QrFallback {
   shouldRead: () => boolean;
   /** The text it read, for the same place the library's own reading goes. */
   onRead: (text: string) => void;
-}
-
-/** The text of a QR in the frame, decoded by the second reader. */
-export function decodeQrFallback(image: ImageData): string | null {
-  return (
-    jsQR(image.data, image.width, image.height, {
-      inversionAttempts: "dontInvert",
-    })?.data ?? null
-  );
+  /** The second decoder, loaded with the camera libraries. */
+  decode: (image: ImageData) => string | null;
 }
 
 export function decodeAtCameraResolution(
@@ -136,7 +127,7 @@ export function decodeAtCameraResolution(
   if (!context) return;
   let frame = 0;
   const readFallback = (reader: QrFallback, picture: ImageData) => {
-    const text = decodeQrFallback(picture);
+    const text = reader.decode(picture);
     if (text !== null) reader.onRead(text);
   };
   const draw = context.drawImage.bind(context) as (...a: unknown[]) => void;
@@ -228,6 +219,38 @@ export function absorbReaderPlayAbort() {
   };
   absorbing[ABSORBED_PLAY] = true;
   proto.play = absorbing;
+}
+
+/** zxing's `DecodeHintType.ASSUME_GS1`. */
+const ASSUME_GS1 = 7;
+
+interface ZxingHolder {
+  hints?: Map<number, unknown>;
+}
+
+/**
+ * Have the decoder keep a GS1-128's separators. Its Code 128 reader drops
+ * every FNC1 unless told the code may be a GS1 one, and a lot followed by
+ * another element can then not be told from it; told so, it writes the
+ * symbology identifier `]C1` in front and ASCII 29 between the elements. A
+ * code with no FNC1 reads as it did. html5-qrcode builds those hints itself
+ * and has no option for this one.
+ */
+export function keepGs1Separators(reader: object) {
+  const { qrcode } = reader as {
+    qrcode?: { primaryDecoder?: ZxingHolder; secondaryDecoder?: ZxingHolder };
+  };
+  qrcode?.primaryDecoder?.hints?.set(ASSUME_GS1, true);
+  qrcode?.secondaryDecoder?.hints?.set(ASSUME_GS1, true);
+}
+
+/**
+ * What two readings of one symbol have in common. The browser's own detector
+ * and zxing alternate frame by frame, and write a GS1 code differently: with
+ * or without the symbology identifier and the leading separator.
+ */
+function symbolOf(text: string | null): string | null {
+  return text === null ? null : withoutGs1Marks(text);
 }
 
 /** Whether a camera track can switch a torch on, by what the track reports. */
@@ -326,7 +349,8 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
     if (!isMounted()) return;
     const { reportedCode, missedAttempts, lastReadCode, readCount } = state;
 
-    if (decodedText === reportedCode.current) {
+    const symbol = symbolOf(decodedText);
+    if (symbol === symbolOf(reportedCode.current)) {
       // The reading already happened; the code is simply still there.
       // Nothing to count and nothing to report.
       missedAttempts.current = 0;
@@ -337,8 +361,12 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
     reportedCode.current = null;
     missedAttempts.current = 0;
 
-    if (decodedText === lastReadCode.current) {
+    if (symbol === symbolOf(lastReadCode.current)) {
       readCount.current++;
+      // The reading that kept the separators says more than the one without.
+      if (decodedText.length > (lastReadCode.current?.length ?? 0)) {
+        lastReadCode.current = decodedText;
+      }
     } else {
       lastReadCode.current = decodedText;
       readCount.current = 1;
@@ -346,10 +374,11 @@ function createReadHandlers(state: ReadState, isMounted: () => boolean) {
     }
 
     if (readCount.current >= CONSENSUS_REQUIRED) {
+      const read = lastReadCode.current ?? decodedText;
       lastReadCode.current = null;
       readCount.current = 0;
-      reportedCode.current = decodedText;
-      state.onCodeScanned.current(decodedText);
+      reportedCode.current = read;
+      state.onCodeScanned.current(read);
     }
   };
 
@@ -597,7 +626,23 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
             return;
           }
 
+          // The reader and its second decoder are a chunk of their own,
+          // fetched when a camera is opened rather than with every document
+          // screen that draws a scan button. A screen that never opens the
+          // camera never pays for them.
+          const [{ Html5Qrcode }, { decodeQrFallback }] = await Promise.all([
+            import("html5-qrcode"),
+            import("@/hooks/qrFallback"),
+          ]);
+          if (!isMounted) {
+            isStarting = false;
+            return;
+          }
+
+          // Built with every format the decoder knows, DataMatrix among
+          // them: the list is the constructor's to take, not start()'s.
           const html5QrCode = new Html5Qrcode("qr-reader");
+          keepGs1Separators(html5QrCode);
           scannerRef.current = html5QrCode;
 
           const config = {
@@ -635,14 +680,6 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
               width: { ideal: MAX_DECODE_EDGE },
               height: { ideal: 720 },
             },
-            formatsToSupport: [
-              Html5QrcodeSupportedFormats.QR_CODE,
-              Html5QrcodeSupportedFormats.EAN_13,
-              Html5QrcodeSupportedFormats.EAN_8,
-              Html5QrcodeSupportedFormats.UPC_A,
-              Html5QrcodeSupportedFormats.CODE_128,
-              Html5QrcodeSupportedFormats.CODE_39,
-            ],
           };
 
           // One reading, whichever decoder made it: the library's own, or the
@@ -675,6 +712,7 @@ export function useScanCamera({ onCodeScanned }: UseScanCameraOptions) {
                 return true;
               },
               onRead: onDecoded,
+              decode: decodeQrFallback,
             }),
           );
           absorbReaderPlayAbort();

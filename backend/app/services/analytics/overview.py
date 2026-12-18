@@ -82,6 +82,10 @@ def _dated_counts_query(organization_id: UUID, today: date) -> Select[Any]:
         # read through its own index, so the count reads the dated records
         # near today instead of every record of the organization.
         or_(Item.expiry_date <= horizon, Item.meta_data.has_key(OPENED_KEY)),
+        # Both counts ask for stock still held (see the predicates), so a
+        # record left at 0 on a shelf is as absent here as it is from the
+        # forecast beside these tiles. The shelf's record count keeps it:
+        # the products list shows the row.
     )
 
 
@@ -171,9 +175,13 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
     # `purchase_price` is a field on a form, and correcting a price there
     # would rewrite the history of what the warehouse was worth, with no
     # document behind the change and nothing to reconcile against.
-    total_value, value_source, excluded, value_scope = await stock_value_async(
-        db, organization_id, storage_ids, hidden
-    )
+    (
+        total_value,
+        value_source,
+        excluded,
+        value_scope,
+        in_production,
+    ) = await stock_value_async(db, organization_id, storage_ids, hidden)
 
     # Off the records, a missing price adds nothing: a shelf nobody priced
     # summed to 0.00 and read as worth nothing. With no price anywhere the
@@ -198,6 +206,7 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
         expired=counts.expired,
         low_stock=counts.low_stock,
         total_value=total_value,
+        work_in_progress_value=in_production,
         value_known=value_known,
         value_source=value_source,
         excluded_other_currency_count=excluded,

@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Info, Settings, UserRound } from "lucide-react";
+import {
+  BookOpen,
+  Info,
+  Languages,
+  LogOut,
+  Palette,
+  Settings,
+  UserRound,
+} from "lucide-react";
 import { ThemeToggle } from "../ThemeToggle";
 import { LanguageSelector } from "../LanguageSelector";
 import { Button } from "@/components/ui/Button";
@@ -39,7 +47,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         // neutral text token: `primary-700` on `primary-100` measured 1.7:1 in
         // dark mode, because both steps flip to the ramp's dark end there.
         className="h-11 w-11 md:h-8 md:w-8 p-0 bg-primary-100 text-on font-semibold text-sm hover:bg-primary-200"
-        aria-label={user?.full_name ?? user?.email ?? "User"}
+        aria-label={user?.full_name ?? user?.email ?? t("user")}
         aria-expanded={open}
         aria-haspopup="menu"
       >
@@ -53,7 +61,7 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
         >
           <div className="px-4 py-2.5 border-b border-border">
             <p className="text-sm font-semibold text-on truncate">
-              {user?.full_name ?? "User"}
+              {user?.full_name ?? t("user")}
             </p>
             <p className="text-xs text-on-muted truncate">{user?.email}</p>
           </div>
@@ -81,13 +89,15 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
               {t("navigation.settings", "Settings")}
             </Link>
             <div className="flex items-center justify-between px-4 py-1.5">
-              <span className="text-sm text-on-secondary">
+              <span className="flex items-center gap-2.5 text-sm text-on-secondary">
+                <Palette size={15} />
                 {t("settings.appearance", "Appearance")}
               </span>
               <ThemeToggle />
             </div>
             <div className="flex items-center justify-between px-4 py-1.5">
-              <span className="text-sm text-on-secondary">
+              <span className="flex items-center gap-2.5 text-sm text-on-secondary">
+                <Languages size={15} />
                 {t("settings.language", "Language")}
               </span>
               <LanguageSelector align="right" />
@@ -123,8 +133,9 @@ export function UserMenu({ user, onLogout }: UserMenuProps) {
             onClick={onLogout}
             variant="ghost"
             size="contentSm"
-            className="flex w-full px-4 py-2 justify-start text-left gap-2 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
+            className="flex w-full px-4 py-2 justify-start text-left gap-2.5 text-sm text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20"
           >
+            <LogOut size={15} />
             {t("actions.logout", "Log out")}
           </Button>
         </div>

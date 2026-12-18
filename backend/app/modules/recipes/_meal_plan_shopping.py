@@ -40,7 +40,7 @@ from ._meal_plan_helpers import _get_effective_servings, listed_meals_of
 from ._name_matching import match_key
 from ._shopping_overlap import lines_listed_elsewhere
 from ._shopping_rule import load_exclusions, quantity_to_buy
-from ._uom_helpers import convert_qty_for_template
+from ._uom_helpers import convert_line_qty_for_template
 from .events import RecipeEvent
 from .models import (
     Recipe,
@@ -50,6 +50,7 @@ from .schemas import (
     ShoppingListGenerationResult,
     _GeneratedItem,
 )
+from .unit_conversion_service import MetricConversion
 
 # Server-generated list name and item notes per request language.
 # Must not be hardcoded English — see protocol_service pattern.
@@ -165,7 +166,7 @@ def _note_data(
     required_qty: Decimal,
     required_uom_id: UUID | None,
     approximate_product: str | None,
-) -> dict[str, Any] | None:
+) -> dict[str, object] | None:
     """The note as structured parts, not a sentence.
 
     A server-composed sentence freezes the language of whoever happened to
@@ -173,7 +174,7 @@ def _note_data(
     reader's language — including the unit symbols, which the interface
     already translates. Composed `notes` stays beside it as the fallback.
     """
-    data: dict[str, Any] = {}
+    data: dict[str, object] = {}
     if needed_by:
         data['needed_by'] = needed_by.isoformat()
     if not verdict.comparable and verdict.available_qty is not None:
@@ -240,13 +241,17 @@ async def _stock_verdict(
     ingredient_uom: UomDTO | None,
     uoms_by_id: dict[UUID, UomDTO],
     stock: StockContext,
+    household: MetricConversion | None = None,
 ) -> _StockVerdict:
     """Weigh what is on the shelf against what the plan needs.
 
     The deduction runs through the same unit bridge availability uses, so a
     StockQuant total in the product's own unit is converted before it is set
     against the recipe's quantity. A deficit like "363.6 g short" is never
-    derived from 36.4 cans.
+    derived from 36.4 cans. A line in a household measure goes through the
+    ingredient's conversion row first, so a plan written in tablespoons is
+    weighed against a shelf counted in grams rather than refused as
+    incomparable.
 
     Stock past its date is not on the shelf for this purpose: the recipe
     screen leaves it out, and a list that counted it would say "in the
@@ -272,14 +277,29 @@ async def _stock_verdict(
     # costs the most.
     on_hand = sum((q.available_quantity for q in quants), Decimal('0'))
     stock_uom = uoms_by_id.get(template.uom_id) if template.uom_id else None
-    available = convert_qty_for_template(
-        on_hand, stock_uom, ingredient_uom, template, uoms_by_id
+    available = convert_line_qty_for_template(
+        on_hand,
+        stock_uom,
+        ingredient_uom,
+        template,
+        uoms_by_id,
+        household=household,
+        household_uom=ingredient_uom,
+        uoms_by_symbol=stock.uoms_by_symbol,
     )
 
     if available is not None and items:
         # Free stock is never more than what is fit to use: a reservation
         # lowers the first, a date past lowers the second.
-        in_date = total_available(usable, ingredient_uom, template, uoms_by_id)
+        in_date = total_available(
+            usable,
+            ingredient_uom,
+            template,
+            uoms_by_id,
+            household=household,
+            household_uom=ingredient_uom,
+            uoms_by_symbol=stock.uoms_by_symbol,
+        )
         if in_date is not None:
             available = min(available, in_date)
 
@@ -295,6 +315,31 @@ async def _stock_verdict(
     if available >= required_qty:
         return _StockVerdict(covered=True, deficit=Decimal('0'))
     return _StockVerdict(covered=False, deficit=required_qty - available)
+
+
+def _line_key(
+    line: ShoppingListItemDTO | ShoppingListItemCreateDTO,
+) -> tuple[str, UUID | None]:
+    """What makes two lines of a list ask for the same goods."""
+    return line.name.strip().lower(), line.uom_id
+
+
+def _lines_kept(
+    listed: list[ShoppingListItemDTO], to_buy: list[ShoppingListItemCreateDTO]
+) -> int:
+    """Open lines a plan wrote earlier that this run does not ask for.
+
+    An update never removes or lowers a line, so these stay on the list though
+    the pantry covers them or their meal left the plan.
+    """
+    wanted = {_line_key(item) for item in to_buy}
+    return sum(
+        1
+        for line in listed
+        if line.source == 'meal_plan'
+        and not line.is_purchased
+        and _line_key(line) not in wanted
+    )
 
 
 async def generate_shopping_list_async(  # noqa: C901 - existing complexity
@@ -441,7 +486,14 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         ingredient_uom = uoms_by_id.get(agg['uom_id']) if agg['uom_id'] else None
 
         verdict = await _stock_verdict(
-            db, org_id, product, required_qty, ingredient_uom, uoms_by_id, stock
+            db,
+            org_id,
+            product,
+            required_qty,
+            ingredient_uom,
+            uoms_by_id,
+            stock,
+            stock.conversion_for(agg['name'], ingredient_uom),
         )
         if verdict.covered:
             available_count += 1
@@ -508,6 +560,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         )
 
     plan_name = plan.name or f'Meal Plan {plan.start_date} \u2013 {plan.end_date}'
+    kept_count = 0
     if existing_list is not None:
         sl = existing_list
         already_listed = await shopping_lists_api.get_list_items_async(
@@ -515,13 +568,12 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         )
         lines_by_key: dict[tuple[str, UUID | None], list[ShoppingListItemDTO]] = {}
         for line in already_listed:
-            lines_by_key.setdefault(
-                (line.name.strip().lower(), line.uom_id), []
-            ).append(line)
+            lines_by_key.setdefault(_line_key(line), []).append(line)
+        kept_count = _lines_kept(already_listed, to_buy_items)
         new_items: list[ShoppingListItemCreateDTO] = []
         written: list[ShoppingListItemCreateDTO] = []
         for item in to_buy_items:
-            lines = lines_by_key.get((item.name.strip().lower(), item.uom_id), [])
+            lines = lines_by_key.get(_line_key(item), [])
             if not lines:
                 new_items.append(item)
                 written.append(item)
@@ -571,6 +623,7 @@ async def generate_shopping_list_async(  # noqa: C901 - existing complexity
         total_ingredients=total,
         available_count=available_count,
         to_buy_count=len(to_buy_items),
+        kept_count=kept_count,
         items=to_buy_display,
         on_other_lists=await lines_listed_elsewhere(
             db, org_id, written, list_id=sl.id, uoms_by_id=uoms_by_id

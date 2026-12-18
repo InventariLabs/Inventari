@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { render, screen } from "@/test/utils";
+import { render, screen, within } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import { UomSelect } from "./UomSelect";
 import { Sheet } from "@/components/ui/Sheet";
@@ -23,6 +23,14 @@ vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
             category_id: "cat-units",
             factor: 1,
             rounding: "1.000000",
+          },
+          {
+            id: "uom-tbsp",
+            name: "Tablespoon",
+            symbol: "tbsp",
+            category_id: "cat-units",
+            factor: 1,
+            rounding: "0.001000",
           },
         ],
       },
@@ -61,6 +69,41 @@ describe("UomSelect", () => {
       expect(screen.queryByText("pcs")).toBeNull();
       // and the unit's name from the catalogue that translates names
       expect(screen.getByText("Sztuka")).toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    ["1", "łyżka"],
+    ["2", "łyżki"],
+    ["5", "łyżek"],
+    ["", "łyżka"],
+  ])("agrees with the amount %s written beside it", async (amount, word) => {
+    await withLanguage("pl", () => {
+      render(
+        <UomSelect
+          compact
+          value="uom-tbsp"
+          amount={amount}
+          onChange={() => {}}
+        />,
+      );
+
+      expect(screen.getByRole("button")).toHaveTextContent(word);
+    });
+  });
+
+  it("wraps a unit's name on its tile instead of cutting it", async () => {
+    const user = userEvent.setup();
+    await withLanguage("pl", async () => {
+      render(<UomSelect value={PIECE.id} onChange={() => {}} />);
+
+      await user.click(screen.getByRole("button", { name: /Sztuka/ }));
+      const dialog = await screen.findByRole("dialog");
+      const name = within(dialog).getByText("Sztuka");
+
+      // "Kilogr…" and "Opako…" named no unit at all.
+      expect(name).toHaveClass("break-words");
+      expect(name).not.toHaveClass("truncate");
     });
   });
 

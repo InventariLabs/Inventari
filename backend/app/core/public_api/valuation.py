@@ -9,9 +9,10 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import UserContextDTO
+from app.core.contracts import DocumentLineCostDTO, UserContextDTO
 from app.core.cost_estimates import UnitCostEstimate
 from app.core.public_api._access import reads, writes
+from app.services.valuation_service import ValuationService
 
 
 class CoreValuationAPI:
@@ -24,7 +25,8 @@ class CoreValuationAPI:
         organization_id: UUID,
         product_template_ids: list[UUID],
     ) -> dict[UUID, UnitCostEstimate]:
-        """Estimate stock-unit costs: priced layers, supplier offers, unknown.
+        """Estimate stock-unit costs: priced layers, supplier offers, the last
+        purchase, a typed price, unknown.
 
         All prices are in the organization's money and stock units. A stated
         zero is a price, not a missing rate. This is for forecasts only:
@@ -41,8 +43,12 @@ class CoreValuationAPI:
         rates = await self.get_rates_batch_async(db, organization_id, ids)
         missing = [tid for tid in ids if rates.get(tid) is None]
         supplier = await supplier_rates_async(db, organization_id, missing, currency)
+        unquoted = [tid for tid in missing if tid not in supplier]
+        bought = await ValuationService.get_last_purchase_rates_batch_async(
+            db, organization_id, unquoted
+        )
         typed = await typed_rates_async(
-            db, organization_id, [tid for tid in missing if tid not in supplier]
+            db, organization_id, [tid for tid in unquoted if tid not in bought]
         )
         estimates = {}
         for tid in ids:
@@ -51,11 +57,33 @@ class CoreValuationAPI:
                 estimates[tid] = UnitCostEstimate(rate, currency, 'layers')
             elif tid in supplier:
                 estimates[tid] = UnitCostEstimate(supplier[tid], currency, 'supplier')
+            elif tid in bought:
+                estimates[tid] = UnitCostEstimate(
+                    bought[tid], currency, 'last_purchase'
+                )
             elif tid in typed:
                 estimates[tid] = UnitCostEstimate(typed[tid], currency, 'typed')
             else:
                 estimates[tid] = UnitCostEstimate()
         return estimates
+
+    @reads
+    async def get_document_line_costs_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        document_line_ids: list[UUID],
+    ) -> dict[UUID, DocumentLineCostDTO]:
+        """``{document_line_id: cost}`` of what dispatched document lines took off the books.
+
+        The figure is the one the dispatch posted from the layers it consumed,
+        with the currency it is in and its cost basis. A line that posted no
+        cost layer is absent, and a cost nobody knows is ``value=None``
+        (``cost_basis`` ``unknown``): neither is a cost of zero.
+        """
+        return await ValuationService.get_document_line_costs_async(
+            db, organization_id, document_line_ids
+        )
 
     @writes
     async def record_receipt_async(
@@ -113,8 +141,6 @@ class CoreValuationAPI:
         but what was spent is not counted a second time. A return
         (``reverses_line_id``) is always one.
         """
-        from app.services.valuation_service import ValuationService
-
         layer = await ValuationService.record_receipt_by_id_async(
             db,
             organization_id,
@@ -161,7 +187,6 @@ class CoreValuationAPI:
         """
         from app.core.contracts import AuditAction, AuditTargetType
         from app.core.public_api import core_api
-        from app.services.valuation_service import ValuationService
 
         placed, template_id = await ValuationService.add_value_to_layer_async(
             db, organization_id, layer_id, amount
@@ -196,8 +221,6 @@ class CoreValuationAPI:
         the assets every time — so it is valued at the organization's own
         current rate, and marked ``unknown`` where there is no rate to use.
         """
-        from app.services.valuation_service import ValuationService
-
         await ValuationService.record_receipt_by_id_async(
             db,
             organization_id,
@@ -220,8 +243,6 @@ class CoreValuationAPI:
         read here instead of asking for them. Outside a posting this does
         nothing.
         """
-        from app.services.valuation_service import ValuationService
-
         await ValuationService.lock_open_layers_async(
             db, organization_id, product_template_ids
         )
@@ -262,8 +283,6 @@ class CoreValuationAPI:
         The goods leave at what that layer cost, not at whatever layer of the
         product is oldest.
         """
-        from app.services.valuation_service import ValuationService
-
         posting = await ValuationService.post_delivery_by_id_async(
             db,
             organization_id,
@@ -301,8 +320,6 @@ class CoreValuationAPI:
         in one foreign currency: a rate is only ever handed out in the
         house currency, never as a bare number to be taken for it.
         """
-        from app.services.valuation_service import ValuationService
-
         return await ValuationService.get_current_valuation_rate_async(
             db, organization_id, product_template_id
         )
@@ -330,8 +347,6 @@ class CoreValuationAPI:
         foreign one, maps to ``None`` rather than offering a bare number
         every reader would take for the house's money.
         """
-        from app.services.valuation_service import ValuationService
-
         return await ValuationService.get_valuation_rates_batch_async(
             db, organization_id, product_template_ids
         )

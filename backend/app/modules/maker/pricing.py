@@ -27,7 +27,14 @@ from app.core.money import quantise
 from app.core.public_api import core_api
 from app.i18n.service import get_current_lang
 
-from . import cost_rollup
+from . import (
+    bom_service,
+    cost_breakdown,
+    cost_rollup,
+    ingredient_run,
+    production_service,
+)
+from ._schemas_ingredient_run import IngredientRunInput
 
 logger = get_logger(__name__)
 
@@ -66,8 +73,11 @@ def compute_sale_price(
 
     >>> compute_sale_price(Decimal('10'), Decimal('50'))
     Decimal('20.00')
-    >>> compute_sale_price(Decimal('10'), Decimal('0'))
-    Decimal('10.00')
+    >>> compute_sale_price(Decimal('0.0018'), Decimal('30'))
+    Decimal('0.0026')
+
+    A cost finer than the currency's smallest place makes a price finer
+    too: two places would read 0.0026 as 0.00, free to sell.
     """
     if target_margin_pct < 0:
         raise ServiceRejectionError('margin_negative')
@@ -75,9 +85,14 @@ def compute_sale_price(
         raise ServiceRejectionError('margin_too_high')
 
     margin = target_margin_pct / Decimal('100')
-    if margin == 0:
-        return quantise(unit_cost)
-    return quantise(unit_cost / (Decimal('1') - margin))
+    gross = unit_cost if margin == 0 else unit_cost / (Decimal('1') - margin)
+    # A cost below a grosz is a rate, and so is the price built on it: a
+    # product kept in grams can cost 0.0018 a gram, whose 30% price 0.0026
+    # the currency's two places read as 0.00. A cost already charged in
+    # whole grosze keeps the two places a price is charged in, so a batch
+    # costing 26.4962 a unit answers 37.85, not 37.8517.
+    places = 4 if Decimal('0') < unit_cost < Decimal('0.01') else 2
+    return quantise(gross, places)
 
 
 def _read_maker_meta(template_meta: dict[str, Any] | None) -> dict[str, Any]:
@@ -112,8 +127,17 @@ async def compute_pricing(
     template_id: UUID,
     produced_qty: Decimal,
     target_margin_pct: Decimal,
+    *,
+    recipe_id: UUID | None = None,
+    from_ingredients: IngredientRunInput | None = None,
+    output_location_id: UUID | None = None,
 ) -> PricingOutcome:
     """Compute unit cost and sale price for a planned production.
+
+    *from_ingredients* is a run sized by what goes into it: the price rests
+    on those quantities, the way the form's preview does, not on the formula
+    scaled to *produced_qty*. *recipe_id* names the formula the run takes;
+    without it the product's default answers.
 
     Will raise ``LookupError`` if the template cannot be found in the org, or
     ``ValueError`` if the margin is invalid (>= 100%). Unit cost computation
@@ -127,17 +151,35 @@ async def compute_pricing(
     if template is None:
         raise NotFoundException('template', get_current_lang())
 
-    rollup = await cost_rollup.compute_cost_rollup(
-        db, organization_id, template_id, produced_qty
-    )
+    if from_ingredients is not None:
+        return await _price_the_stated_run(
+            db,
+            organization_id,
+            template_id,
+            produced_qty,
+            target_margin_pct,
+            recipe_id=recipe_id,
+            from_ingredients=from_ingredients,
+            output_location_id=output_location_id,
+        )
 
     # The price is computed on the default formula; a product without one
     # and a formula with no lines both answer zero ingredients, and the
     # reader is sent to create the first and to fill the second — so the
     # outcome says which one it is (same vocabulary as the breakdown).
-    from . import bom_service
+    recipe = (
+        await production_service.recipe_of(db, organization_id, template_id, recipe_id)
+        if recipe_id is not None
+        else await bom_service.find_default_recipe(db, organization_id, template_id)
+    )
 
-    recipe = await bom_service.find_default_recipe(db, organization_id, template_id)
+    rollup = await cost_rollup.compute_cost_rollup(
+        db,
+        organization_id,
+        template_id,
+        produced_qty,
+        recipe_id=recipe.id if recipe is not None else None,
+    )
 
     # What the quantity costs to make is its ingredients, the formula's
     # fixed lines and its labour — the cost the recipe page and the run
@@ -151,8 +193,14 @@ async def compute_pricing(
 
     if produced_qty <= 0:
         unit_cost = Decimal('0')
+        exact_unit_cost = Decimal('0')
     else:
-        unit_cost = quantise(total_cost / produced_qty)
+        # The price divides the cost before its grosze are rounded away:
+        # 26.4962 a unit at 30% is 37.85, while 26.50 is 37.86. The shown
+        # cost keeps four places, as a stored rate has: a product kept in
+        # grams can cost 0.0007 a gram, which two places read as free.
+        exact_unit_cost = total_cost / produced_qty
+        unit_cost = quantise(exact_unit_cost, 4)
 
     recipe_state = (
         'no_recipe'
@@ -161,16 +209,77 @@ async def compute_pricing(
     )
 
     return PricingOutcome(
-        total_cost=total_cost,
-        ingredients_cost=rollup.total,
-        fixed_cost=fixed_cost,
-        labour_cost=labour_cost,
+        # The parts and the total stay amounts of money; the unit cost and
+        # the suggested price above are derived from their unrounded values,
+        # the same figures the run's preview shows.
+        total_cost=quantise(total_cost),
+        ingredients_cost=quantise(rollup.total),
+        fixed_cost=quantise(fixed_cost),
+        labour_cost=quantise(labour_cost),
         unit_cost=unit_cost,
-        unit_sale_price=compute_sale_price(unit_cost, target_margin_pct),
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=rollup.ingredient_count,
         unrated_ingredient_count=rollup.unrated_count,
         recipe_state=recipe_state,
         recipe_id=recipe.id if recipe is not None else None,
+    )
+
+
+async def _price_the_stated_run(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_id: UUID,
+    produced_qty: Decimal,
+    target_margin_pct: Decimal,
+    *,
+    recipe_id: UUID | None,
+    from_ingredients: IngredientRunInput,
+    output_location_id: UUID | None,
+) -> PricingOutcome:
+    """Price the quantities put into a run, as the form's preview costs them.
+
+    The run's output is the estimate those quantities give; its formula is
+    the stated lines. The overheads follow the batches put in, exactly as
+    ``preview_production`` reads them, so the two figures agree.
+    """
+    recipe = await production_service.recipe_of(
+        db, organization_id, template_id, recipe_id
+    )
+    plan = await ingredient_run.plan_stated(
+        db, organization_id, recipe, from_ingredients
+    )
+    breakdown = await cost_breakdown.compute_breakdown(
+        db,
+        organization_id,
+        template_id,
+        plan.planned_qty,
+        recipe_id=recipe.id,
+        output_location_id=output_location_id,
+        formula=plan.formula,
+        overheads_qty=plan.batches * recipe.batch_yield_qty,
+        whole=True,
+    )
+    # The breakdown divides its unrounded total over the run's own quantity;
+    # dividing its grosze-rounded total here again is how the calculator and
+    # the preview came to quote different unit costs. Rescale that rate when
+    # the form prices a different output.
+    exact_unit_cost = (
+        breakdown.unit_cost * breakdown.planned_qty / produced_qty
+        if breakdown.unit_cost is not None
+        else Decimal('0')
+    )
+    unit_cost = quantise(exact_unit_cost)
+    return PricingOutcome(
+        total_cost=breakdown.total_cost,
+        ingredients_cost=breakdown.ingredients_cost,
+        fixed_cost=breakdown.fixed_cost,
+        labour_cost=breakdown.labour_cost,
+        unit_cost=unit_cost,
+        unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
+        ingredient_count=len(breakdown.entries),
+        unrated_ingredient_count=len(breakdown.missing_cost_lines),
+        recipe_state=breakdown.recipe_state,
+        recipe_id=breakdown.recipe_id,
     )
 
 

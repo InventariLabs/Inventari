@@ -22,13 +22,15 @@ export async function searchProductTemplates(
 
 /**
  * A product made on the spot from a typed name, in the combobox's shape so
- * it can be handed straight into the pick that links it.
+ * it can be handed straight into the pick that links it. A scanned code
+ * travels as the product's barcode too, or the next scan of it finds nothing.
  */
 export async function createProductTemplate(
   name: string,
   uomId: string,
+  codes?: { brand?: string; barcode?: string },
 ): Promise<ProductComboboxOption> {
-  return toOption(await productTemplatesApi.create(name, uomId));
+  return toOption(await productTemplatesApi.create(name, uomId, codes));
 }
 
 function toOption(template: ProductTemplate): ProductComboboxOption {

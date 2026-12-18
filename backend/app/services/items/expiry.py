@@ -8,6 +8,14 @@ the use-by its owner gave when opening it, whichever is earlier (see
 ``Item.effective_expiry_date``). A record with no use-by is judged by the
 batch's date alone, as it always was.
 
+An expiry figure is a figure about stock still held. A row at quantity 0 is
+the record of what was eaten, thrown away or written off: its date says
+nothing about a shelf, and a household told food was going off there goes
+looking for a packet it does not have. Both predicates below ask for stock,
+so the overview, the place's line, the forecast and the list a tile opens
+leave such a row out together. The products list still shows it, because its
+record count counts records and the row is one.
+
 An item whose expiry date *is* today has not expired: "best before 15.08"
 means 15.08 is still fine. It belongs in the expiring-soon bucket instead, so
 it never falls out of both.
@@ -33,20 +41,29 @@ DEFAULT_EXPIRING_SOON_DAYS = 7
 
 
 def is_expired(today: date) -> ColumnElement[bool]:
-    """Item is past its expiry date. Today's date does not count as expired."""
+    """Stock held that is past its expiry date.
+
+    Today's date does not count as expired, and a record at quantity 0 holds
+    nothing to be past its date.
+    """
     expiry = Item.effective_expiry_date
-    return and_(expiry.isnot(None), expiry < today)
+    return and_(expiry.isnot(None), expiry < today, Item.quantity > 0)
 
 
 def is_expiring_soon(
     today: date, days: int = DEFAULT_EXPIRING_SOON_DAYS
 ) -> ColumnElement[bool]:
-    """Item expires within the horizon, today included, and is not expired."""
+    """Stock held that expires within the horizon, today included.
+
+    An already expired record is a bucket of its own, and a record at
+    quantity 0 has nothing left to expire.
+    """
     expiry = Item.effective_expiry_date
     return and_(
         expiry.isnot(None),
         expiry >= today,
         expiry <= today + timedelta(days=days),
+        Item.quantity > 0,
     )
 
 

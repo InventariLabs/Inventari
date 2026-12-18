@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { signInWith, signOut } from "@/test/auth";
-import { render, screen, fireEvent } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { writeJson } from "@/lib/localStorage";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import RecipeCatalogPage from "./RecipeCatalogPage";
 import type { RecipeCatalogItem } from "@/modules/maker/types/maker";
@@ -109,7 +116,6 @@ interface ProductionSheetProps {
 }
 
 const productionSheetCalls: ProductionSheetProps[] = [];
-const recipeSheetCalls: { open: boolean; onClose: () => void }[] = [];
 
 vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   ProductionCreateSheet: (props: ProductionSheetProps) => {
@@ -118,19 +124,21 @@ vi.mock("@/modules/maker/components/ProductionCreateSheet", () => ({
   },
 }));
 
-vi.mock("@/modules/maker/components/RecipeCreateSheet", () => ({
-  RecipeCreateSheet: (props: { open: boolean; onClose: () => void }) => {
-    recipeSheetCalls.push(props);
-    return null;
-  },
-}));
+/** Where the page last sent the reader. */
+let pathname = "/maker";
 
-function renderPage() {
+function PathProbe() {
+  pathname = useLocation().pathname;
+  return null;
+}
+
+function renderPage(address = "/maker") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
       <QueryClientProvider client={qc}>
-        <MemoryRouter initialEntries={["/maker"]}>
+        <MemoryRouter initialEntries={[address]}>
+          <PathProbe />
           <RecipeCatalogPage />
         </MemoryRouter>
       </QueryClientProvider>
@@ -142,7 +150,6 @@ describe("RecipeCatalogPage produce + create wiring", () => {
   beforeEach(() => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     refetch.mockReset();
@@ -168,7 +175,7 @@ describe("RecipeCatalogPage produce + create wiring", () => {
     });
   });
 
-  it("opens the recipe create sheet from the empty-state CTA", () => {
+  it("opens the new recipe page from the empty-state CTA", () => {
     catalogData = {
       items: [],
       total: 0,
@@ -177,10 +184,9 @@ describe("RecipeCatalogPage produce + create wiring", () => {
       has_more: false,
     };
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "New BOM" }));
+    fireEvent.click(screen.getByRole("button", { name: "New recipe" }));
 
-    const last = recipeSheetCalls[recipeSheetCalls.length - 1];
-    expect(last.open).toBe(true);
+    expect(pathname).toBe("/maker/recipes/new");
   });
 
   it("shows the monthly production result on the module's start screen", async () => {
@@ -228,16 +234,18 @@ describe("RecipeCatalogPage pagination", () => {
     expect(screen.queryByRole("button", { name: "Next page" })).toBeNull();
   });
 
-  it("resets skip to 0 when the search changes", () => {
+  it("resets skip to 0 when the search changes", async () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "granola" },
     });
 
-    const last = catalogCalls[catalogCalls.length - 1];
-    expect(last[0]).toBe("granola");
-    expect(last[2]).toBe(0);
+    await waitFor(() => {
+      const last = catalogCalls[catalogCalls.length - 1];
+      expect(last[0]).toBe("granola");
+      expect(last[2]).toBe(0);
+    });
   });
 });
 
@@ -278,26 +286,26 @@ describe("RecipeCatalogPage states", () => {
     };
     renderPage();
 
-    expect(screen.getByText("No BOMs yet")).toBeInTheDocument();
+    expect(screen.getByText("No recipes yet")).toBeInTheDocument();
     expect(
-      screen.queryByPlaceholderText("Search BOMs…"),
+      screen.queryByPlaceholderText("Search recipes…"),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Sort by")).not.toBeInTheDocument();
   });
 
-  it("keeps the search when it is the search that emptied the list", () => {
+  it("keeps the search when it is the search that emptied the list", async () => {
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText("Search BOMs…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search recipes…"), {
       target: { value: "zzz" },
     });
 
-    expect(screen.getByText("No BOM matches")).toBeInTheDocument();
+    expect(await screen.findByText("No recipe matches")).toBeInTheDocument();
     // The way out of a failed search has to stay on screen.
-    expect(screen.getByPlaceholderText("Search BOMs…")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Search recipes…")).toBeInTheDocument();
     // Nothing to create from a failed search — the CTA belongs to the
     // genuinely empty catalog.
     expect(
-      screen.queryByRole("button", { name: "New BOM" }),
+      screen.queryByRole("button", { name: "New recipe" }),
     ).not.toBeInTheDocument();
   });
 });
@@ -405,7 +413,6 @@ describe("RecipeCatalogPage — a read-only account", () => {
   beforeEach(() => {
     signInWith(["maker:read"]);
     productionSheetCalls.length = 0;
-    recipeSheetCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
     catalogData = {
       items: [recipe],
@@ -444,53 +451,36 @@ describe("RecipeCatalogPage — a read-only account", () => {
   });
 });
 
-describe("RecipeCatalogPage — arriving from a product with no formula", () => {
-  const product = { product_template_id: "tpl-1", name: "Granola Bars 500g" };
-
-  function renderArriving() {
-    let seen: unknown = "unset";
-    const Probe = () => {
-      seen = useLocation().state;
-      return null;
-    };
-    const qc = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
-        <QueryClientProvider client={qc}>
-          <MemoryRouter
-            initialEntries={[
-              { pathname: "/maker", state: { createRecipeFor: product } },
-            ]}
-          >
-            <Probe />
-            <RecipeCatalogPage />
-          </MemoryRouter>
-        </QueryClientProvider>
-      </PageHeaderContext.Provider>,
-    );
-    return () => seen;
-  }
-
+describe("RecipeCatalogPage — the list lives in the address", () => {
   beforeEach(() => {
-    recipeSheetCalls.length = 0;
+    catalogCalls.length = 0;
     catalogState = { isLoading: false, isError: false };
+    catalogData = {
+      items: [recipe],
+      total: 120,
+      limit: 50,
+      offset: 0,
+      has_more: true,
+    };
   });
 
-  it("opens the create sheet for a manager", () => {
-    signInWith(["maker:read", "maker:write", "maker:manage"]);
-    const state = renderArriving();
+  it("opens on the order and page the address names", () => {
+    renderPage("/maker?sort=name&page=2");
 
-    expect(recipeSheetCalls.some((call) => call.open)).toBe(true);
-    expect(state()).toBeNull();
+    expect(catalogCalls[0]).toEqual([undefined, "name", 50, 50]);
   });
 
-  it("opens nothing for an account that cannot manage formulas", () => {
-    signInWith(["maker:read", "maker:write"]);
-    const state = renderArriving();
+  it("orders by name from the table's heading", () => {
+    writeJson("maker:catalog-view", "list");
+    try {
+      renderPage();
+      const table = screen.getByRole("table", { name: "Recipes" });
 
-    expect(recipeSheetCalls.every((call) => !call.open)).toBe(true);
-    expect(state()).toBeNull();
+      fireEvent.click(within(table).getByRole("button", { name: "Name" }));
+
+      expect(catalogCalls[catalogCalls.length - 1][1]).toBe("name");
+    } finally {
+      window.localStorage.removeItem("maker:catalog-view");
+    }
   });
 });

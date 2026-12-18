@@ -123,6 +123,9 @@ describe("UnlinkedIngredientsPage", () => {
     await user.click(screen.getByRole("button", { name: "Find matches" }));
 
     expect(await screen.findByText("Onion Powder")).toBeInTheDocument();
+    // Only the row the matcher answered carries a product; the other one
+    // says the matcher found nothing for it.
+    expect(screen.getByText("No match")).toBeInTheDocument();
     // The proposal arrives ticked — approving it is the whole gesture.
     const rowCheckbox = screen.getByRole("checkbox", {
       name: "Select the proposal for Onion",
@@ -136,6 +139,84 @@ describe("UnlinkedIngredientsPage", () => {
       links: [{ ingredient_id: "ing-1", template_id: "tpl-1" }],
     });
     expect(toast.success).toHaveBeenCalledWith("1 ingredient linked");
+  });
+
+  it("does not claim a match was looked for before matching has run", async () => {
+    server.use(
+      http.get(UNLINKED_URL, () => HttpResponse.json(unlinkedPayload)),
+      http.post(PROPOSALS_URL, () =>
+        HttpResponse.json({ proposals: [], considered: 2 }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<UnlinkedIngredientsPage />, { wrapper: createWrapper() });
+
+    await screen.findByText("Onion");
+    expect(screen.getAllByText("Not checked yet")).toHaveLength(2);
+    expect(screen.queryByText("No match")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("No proposals yet — use Find matches."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Find matches" }));
+
+    expect(await screen.findAllByText("No match")).toHaveLength(2);
+    expect(screen.queryByText("Not checked yet")).not.toBeInTheDocument();
+  });
+
+  it("keeps an ingredient that arrived after matching ran unchecked", async () => {
+    // After the approval the list is read again and holds an ingredient
+    // added meanwhile, which the run was never asked about.
+    let listReads = 0;
+    const lateIngredient = {
+      id: "ing-3",
+      recipe_id: "rec-c",
+      recipe_name: "Recipe C",
+      name: "Garlic",
+      match_name: "garlic",
+      quantity: "3",
+      uom_symbol: null,
+    };
+    server.use(
+      http.get(UNLINKED_URL, () => {
+        listReads += 1;
+        if (listReads === 1) return HttpResponse.json(unlinkedPayload);
+        return HttpResponse.json({
+          ...unlinkedPayload,
+          items: [unlinkedPayload.items[1], lateIngredient],
+          total: 2,
+        });
+      }),
+      http.post(PROPOSALS_URL, () =>
+        HttpResponse.json({
+          proposals: [
+            {
+              ingredient_id: "ing-1",
+              template_id: "tpl-1",
+              template_name: "Onion Powder",
+            },
+          ],
+          considered: 2,
+        }),
+      ),
+      http.post(LINK_URL, () =>
+        HttpResponse.json({ linked: 1, recipe_ids: ["rec-a"] }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<UnlinkedIngredientsPage />, { wrapper: createWrapper() });
+
+    await screen.findByText("Onion");
+    await user.click(screen.getByRole("button", { name: "Find matches" }));
+    await screen.findByText("Onion Powder");
+    await user.click(screen.getByRole("button", { name: /Link selected/ }));
+
+    await screen.findByText("Garlic");
+    const garlicRow = screen.getByText("Garlic").closest("tr")!;
+    const carrotRow = screen.getByText("Carrot").closest("tr")!;
+    expect(garlicRow).toHaveTextContent("Not checked yet");
+    expect(garlicRow).not.toHaveTextContent("No match");
+    expect(carrotRow).toHaveTextContent("No match");
   });
 
   it("answers an unbound-AI refusal with the purpose label and the way to fix it", async () => {
@@ -168,6 +249,9 @@ describe("UnlinkedIngredientsPage", () => {
       expect.stringContaining("Settings → AI Connections"),
     );
     expect(toast.error).not.toHaveBeenCalledWith("Could not match ingredients");
+    // A failed run leaves no verdict: the rows still say nothing was checked.
+    expect(screen.getAllByText("Not checked yet")).toHaveLength(2);
+    expect(screen.queryByText("No match")).not.toBeInTheDocument();
   });
 
   /**

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useQueuedSearchParams } from "@/module-sdk";
 import { queryKeys } from "@/hooks/queries/keys";
 import { makerProductsApi } from "@/modules/maker/api/products";
 import type { PreselectedProduct } from "@/modules/maker/hooks/useProductionSheet";
@@ -15,7 +15,7 @@ export function usePlanFromLink(): {
   planned: PreselectedProduct | undefined;
   clearPlan: () => void;
 } {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, writeParams] = useQueuedSearchParams();
   const planId = searchParams.get("plan");
   const quantity = searchParams.get("quantity") ?? undefined;
   const { data: product } = useQuery({
@@ -38,7 +38,12 @@ export function usePlanFromLink(): {
   return {
     planned,
     clearPlan: () => {
-      if (planId !== null) setSearchParams({}, { replace: true });
+      if (planId === null) return;
+      // The list's own search, filters and page stay in the address.
+      writeParams((next) => {
+        next.delete("plan");
+        next.delete("quantity");
+      });
     },
   };
 }

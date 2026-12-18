@@ -136,6 +136,9 @@ export function ImportWizardSheet<R extends ImportOutcome>({
   const [previewRowsAsWritten, setPreviewRowsAsWritten] = useState<
     ImportPreviewRow[]
   >([]);
+  const [previewNotNumbers, setPreviewNotNumbers] = useState<
+    SheetAnalysis["preview_not_numbers"]
+  >({});
   const [filledCounts, setFilledCounts] = useState<
     SheetAnalysis["filled_counts"]
   >({});
@@ -152,6 +155,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
       setHeaders(analysis.headers);
       setPreviewRows(analysis.preview_rows);
       setPreviewRowsAsWritten(analysis.preview_rows_as_written);
+      setPreviewNotNumbers(analysis.preview_not_numbers);
       setFilledCounts(analysis.filled_counts);
       setMapping(suggest(analysis.headers));
       setStep("mapping");
@@ -212,7 +216,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
       aria-label={title}
     >
       {/* Header */}
-      <div className="p-8 border-b flex items-center justify-between bg-surface/50">
+      <div className="p-5 border-b flex items-center justify-between bg-surface/50">
         <div className="flex items-center gap-4">
           <div className="p-3 bg-primary-600 text-white rounded-2xl">
             <FileSpreadsheet size={24} />
@@ -234,7 +238,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto p-5 custom-scrollbar">
         {step === "upload" && (
           <ImportUploadStep
             onFileSelect={handleFileUpload}
@@ -260,6 +264,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
             mapping={mapping}
             previewRows={previewRows}
             previewRowsAsWritten={previewRowsAsWritten}
+            previewNotNumbers={previewNotNumbers}
             onMappingChange={setMapping}
             headerExtras={mappingHeaderExtras?.(ctx)}
           >
@@ -289,11 +294,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
         <SheetActions>
           {step === "mapping" && (
             <>
-              <Button
-                variant="ghost"
-                onClick={() => setStep("upload")}
-                className="uppercase text-[10px] tracking-[0.2em]"
-              >
+              <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("common:actions.back")}
               </Button>
               <Button
@@ -307,11 +308,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
           )}
           {step === "review" && fileSource && (
             <>
-              <Button
-                variant="ghost"
-                onClick={() => setStep("upload")}
-                className="uppercase text-[10px] tracking-[0.2em]"
-              >
+              <Button variant="ghost" onClick={() => setStep("upload")}>
                 {t("common:actions.back")}
               </Button>
               <Button onClick={handleImport}>
@@ -324,11 +321,7 @@ export function ImportWizardSheet<R extends ImportOutcome>({
             <Button onClick={onClose}>{texts.closeAndView}</Button>
           )}
           {step === "upload" && (
-            <Button
-              variant="ghost"
-              onClick={onClose}
-              className="uppercase text-[10px] tracking-[0.2em]"
-            >
+            <Button variant="ghost" onClick={onClose}>
               {t("common:actions.cancel")}
             </Button>
           )}

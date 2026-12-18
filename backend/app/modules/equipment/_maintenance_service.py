@@ -1,11 +1,10 @@
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import AuditAction, AuditTargetType, UserContextDTO
+from app.core.contracts import AuditAction, AuditTargetType, ItemDTO, UserContextDTO
 from app.core.exceptions import (
     ConflictException,
     NotFoundException,
@@ -57,7 +56,9 @@ SERVICE_CASE_TITLE: dict[str, dict[str, str]] = {
 }
 
 
-def _log_snapshot(log: EquipmentMaintenanceLog, item: Any = None) -> dict[str, Any]:
+def _log_snapshot(
+    log: EquipmentMaintenanceLog, item: ItemDTO | None = None
+) -> dict[str, object]:
     """What a maintenance entry looks like in the organization log.
 
     The asset it is about comes first, because "a repair was booked" is not
@@ -173,7 +174,7 @@ async def open_service_case(
     *,
     condition: str,
     notes: str | None = None,
-    item: Any = None,
+    item: ItemDTO | None = None,
 ) -> EquipmentMaintenanceLog:
     """File the reason a return put the asset into service.
 

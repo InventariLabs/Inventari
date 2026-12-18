@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { MemoryRouter } from "react-router-dom";
@@ -54,7 +55,7 @@ vi.mock("@/lib/api/categories", () => ({
   categoriesApi: { getAll: vi.fn().mockResolvedValue([]) },
 }));
 
-function renderModal() {
+function renderModal(onClose = vi.fn()) {
   return render(
     <QueryClientProvider
       client={
@@ -62,7 +63,7 @@ function renderModal() {
       }
     >
       <MemoryRouter>
-        <CreateCampaignModal onClose={vi.fn()} />
+        <CreateCampaignModal onClose={onClose} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -270,5 +271,77 @@ describe("CreateCampaignModal — a narrowed attestation and its options", () =>
       screen.getByRole("button", { name: /Create attestation/i }),
     );
     expect(createMutate).not.toHaveBeenCalled();
+  });
+});
+
+describe("CreateCampaignModal — leaving a filled-in dialog", () => {
+  it("closes at once while nothing was entered", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("asks before Escape throws away a typed name, and closes on Discard", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /attestation name/i }),
+      "Q1 audit",
+    );
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("asks before Cancel throws it away", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+    await userEvent.type(
+      screen.getByRole("textbox", { name: /attestation name/i }),
+      "Q1 audit",
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("CreateCampaignModal — only what can be used is asked", () => {
+  it("asks for no subject and no reminder where no mail is sent", () => {
+    organization.can_send_email = false;
+    renderModal();
+
+    expect(screen.queryByLabelText(/Email Subject/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Reminder/i)).not.toBeInTheDocument();
+  });
+
+  it("says what is still missing while it cannot be created", () => {
+    organization.can_send_email = true;
+    renderModal();
+
+    const create = screen.getByRole("button", { name: /Create attestation/i });
+    expect(create).toHaveAccessibleDescription(
+      "To create it, fill in: Attestation name, Deadline.",
+    );
+
+    fireEvent.change(screen.getByLabelText(/Attestation name/i), {
+      target: { value: "Q3 audit" },
+    });
+    const nextMonth = new Date(Date.now() + 30 * 86_400_000);
+    fireEvent.change(screen.getByLabelText("Deadline"), {
+      target: { value: nextMonth.toISOString().slice(0, 10) },
+    });
+    expect(screen.queryByText(/fill in:/)).not.toBeInTheDocument();
   });
 });

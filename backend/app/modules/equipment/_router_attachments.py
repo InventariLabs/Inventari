@@ -1,4 +1,3 @@
-from typing import Any
 from uuid import UUID
 
 from fastapi import (
@@ -45,7 +44,7 @@ async def list_attachments(
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> PaginatedResponse[AttachmentSchema]:
     attachments = await attachment_service.list_attachments(db, org_id, item_id)
     return PaginatedResponse.from_full_list(attachments, offset=offset, limit=limit)
 
@@ -60,7 +59,7 @@ async def upload_attachment(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     _: object = require_permission(SystemPermission.ITEMS_WRITE),
     org_id: UUID = Depends(require_org),
-) -> Any:
+) -> AttachmentSchema:
     content = await file.read()
     # Answered as an item attachment's refusals are (``api/attachments.py``):
     # the status says which refusal it is, before ``map_service_errors``

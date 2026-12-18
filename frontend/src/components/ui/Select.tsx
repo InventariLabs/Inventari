@@ -148,11 +148,11 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             // border weight as Input/NativeSelect/DateInput. This trigger used
             // to be 12px-round with a 2px border next to 8px/1px selects in the
             // same dialog.
-            "flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm font-semibold",
+            "flex w-full items-center justify-between gap-3 rounded-lg border bg-surface-card text-sm",
             "focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500",
             "data-[placeholder]:text-on-secondary",
             "disabled:cursor-not-allowed disabled:opacity-50",
-            size === "sm" ? "h-9 px-3 text-xs" : "h-11 md:h-10 px-3",
+            size === "sm" ? "h-11 md:h-8 px-3 text-xs" : "h-11 md:h-10 px-3",
             // Filled is not a state (§2.10): the border and background stay
             // neutral whether or not a value is selected; the placeholder
             // is muted via data-[placeholder] above.
@@ -160,7 +160,11 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
             className,
           )}
         >
-          <SelectPrimitive.Value placeholder={placeholderText} />
+          {/* A button centres its text, and a long value wrapped out of the
+              control: one line, from the left. */}
+          <span className="min-w-0 flex-1 truncate text-left">
+            <SelectPrimitive.Value placeholder={placeholderText} />
+          </span>
           {error && (
             <span className="text-xs text-red-600 font-medium">{error}</span>
           )}
@@ -187,7 +191,7 @@ const SimpleSelect = React.forwardRef<HTMLButtonElement, SimpleSelectProps>(
           <label
             htmlFor={triggerId}
             className={cn(
-              "text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide block",
+              "text-xs font-medium uppercase text-on-secondary tracking-wide block",
               labelClassName,
             )}
           >

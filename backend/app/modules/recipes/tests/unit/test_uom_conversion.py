@@ -1,19 +1,32 @@
 """Unit tests for the UOM conversion helpers — no DB required."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 
-from app.core.contracts import UomDTO
-from app.modules.recipes._uom_helpers import convert_qty_for_template
+from app.core.contracts import ItemDTO, UomDTO
+from app.modules.recipes._availability import total_available
+from app.modules.recipes._uom_helpers import (
+    convert_line_qty_for_template,
+    convert_qty_for_template,
+)
 from app.modules.recipes.models import UnitConversion
 from app.modules.recipes.services import _convert_qty_to_uom
-from app.modules.recipes.unit_conversion_service import render_conversion_table
+from app.modules.recipes.unit_conversion_service import (
+    MetricConversion,
+    conversion_for_line,
+    index_conversions,
+    render_conversion_table,
+)
 
 _weight_cat = uuid4()
 _volume_cat = uuid4()
 _unit_cat = uuid4()
+
+#: A fixed instant: the catalogue test reads no moving clock.
+_A_MOMENT = datetime(2026, 1, 1, tzinfo=UTC)
 
 
 def _uom(symbol: str, factor: float | str, category_id: Any = _weight_cat) -> UomDTO:
@@ -35,6 +48,8 @@ KG = _uom('kg', 1000.0, _weight_cat)
 MG = _uom('mg', 0.001, _weight_cat)
 ML = _uom('ml', 1.0, _volume_cat)
 LITER = _uom('l', 1000.0, _volume_cat)
+CUP = _uom('cup', 236.588, _volume_cat)
+TBSP = _uom('tbsp', 14.7868, _volume_cat)
 PCS = _uom('pcs', 1.0, _unit_cat)
 _pack_cat = uuid4()
 PACK = _uom('pack', 1.0, _pack_cat)
@@ -92,7 +107,9 @@ class FakeTemplate:
     volume_uom_id: UUID | None = None
 
 
-UOMS: dict[UUID, UomDTO] = {u.id: u for u in (GRAM, KG, MG, ML, LITER, PCS, PACK)}
+UOMS: dict[UUID, UomDTO] = {
+    u.id: u for u in (GRAM, KG, MG, ML, LITER, CUP, TBSP, PCS, PACK)
+}
 
 
 class TestConvertQtyForTemplate:
@@ -193,6 +210,148 @@ def _conv(
         metric_quantity=Decimal(metric_quantity),
         metric_unit=metric_unit,
     )
+
+
+class TestIndexConversions:
+    """The table as the recipe line's lookup: folded name, catalogue symbol."""
+
+    def test_a_polish_row_and_its_unit_fold_to_ascii_and_symbol(self) -> None:
+        index = index_conversions([_conv('łyżka', 'Mąka żytnia razowa', '9.5', 'g')])
+
+        row = index[('maka zytnia razowa', 'tbsp')]
+        assert row.quantity == Decimal('9.5')
+        assert row.metric_unit == 'g'
+
+    def test_the_seeded_word_and_the_catalogue_symbol_are_one_key(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Flour', '10', 'g')])
+
+        assert ('flour', 'tbsp') in index
+
+    def test_the_key_answers_a_line_written_as_the_name(self) -> None:
+        index = index_conversions([_conv('pinch', 'Pepper', '0.5', 'g')])
+
+        assert ('pepper', 'pinch') in index
+
+    def test_a_bracketed_qualifier_answers_the_plain_name(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        row = conversion_for_line(index, 'Mąka pszenna', 'łyżka')
+
+        assert row is not None
+        assert row.quantity == Decimal('10')
+        assert row.metric_unit == 'g'
+
+    def test_a_qualifier_the_line_leaves_out_still_answers(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        row = conversion_for_line(index, 'mąka pszenna typ 550', 'tbsp')
+
+        assert row is not None
+        assert row.quantity == Decimal('10')
+
+    def test_a_different_goods_that_starts_alike_does_not_answer(self) -> None:
+        index = index_conversions([_conv('pinch', 'Salt', '1', 'g')])
+
+        assert conversion_for_line(index, 'saltwater', 'pinch') is None
+
+    def test_another_unit_does_not_answer(self) -> None:
+        index = index_conversions([_conv('tablespoon', 'Mąka (pszenna)', '10', 'g')])
+
+        assert conversion_for_line(index, 'Mąka pszenna', 'tsp') is None
+
+
+class TestConvertLineQtyForTemplate:
+    """A household measure read through the ingredient's own row."""
+
+    BY_SYMBOL = {u.symbol: u for u in UOMS.values()}
+    FLOUR_TBSP = MetricConversion(Decimal('10'), 'g')
+
+    def test_two_tablespoons_of_flour_are_twenty_grams(self) -> None:
+        result = convert_line_qty_for_template(
+            Decimal('2'),
+            TBSP,
+            GRAM,
+            None,
+            UOMS,
+            household=self.FLOUR_TBSP,
+            household_uom=TBSP,
+            uoms_by_symbol=self.BY_SYMBOL,
+        )
+
+        assert result == Decimal('20')
+
+    def test_the_row_amount_wins_over_the_units_own_volume(self) -> None:
+        """A cup of water is a glassful, not the US cup's 236.6 ml."""
+        result = convert_line_qty_for_template(
+            Decimal('1'),
+            CUP,
+            ML,
+            None,
+            UOMS,
+            household=MetricConversion(Decimal('250'), 'ml'),
+            household_uom=CUP,
+            uoms_by_symbol=self.BY_SYMBOL,
+        )
+
+        assert result == Decimal('250')
+
+    def test_a_shelf_counted_in_grams_answers_a_question_in_tablespoons(self) -> None:
+        result = convert_line_qty_for_template(
+            Decimal('200'),
+            GRAM,
+            TBSP,
+            None,
+            UOMS,
+            household=self.FLOUR_TBSP,
+            household_uom=TBSP,
+            uoms_by_symbol=self.BY_SYMBOL,
+        )
+
+        assert result == Decimal('20')
+
+    def test_without_a_row_the_factor_conversion_still_answers(self) -> None:
+        result = convert_line_qty_for_template(
+            Decimal('1'),
+            CUP,
+            ML,
+            None,
+            UOMS,
+            household=None,
+            household_uom=CUP,
+            uoms_by_symbol=self.BY_SYMBOL,
+        )
+
+        assert result == Decimal('236.588')
+
+
+class TestTotalAvailableWithAHouseholdMeasure:
+    """The shelf's grams read as the line's tablespoons, through the row."""
+
+    def test_the_stock_is_summed_in_the_lines_own_measure(self) -> None:
+        item = ItemDTO(
+            id=uuid4(),
+            organization_id=uuid4(),
+            location_id=uuid4(),
+            name='Mąka żytnia razowa',
+            uom_id=GRAM.id,
+            quantity=Decimal('200'),
+            is_deleted=False,
+            created_at=_A_MOMENT,
+            updated_at=_A_MOMENT,
+        )
+
+        total = total_available(
+            [item],
+            TBSP,
+            None,
+            UOMS,
+            household=MetricConversion(Decimal('10'), 'g'),
+            household_uom=TBSP,
+            uoms_by_symbol={uom.symbol: uom for uom in UOMS.values()},
+        )
+
+        # 200 g of flour is twenty tablespoons at the row's 10 g each.
+        assert total == Decimal('20')
 
 
 class TestRenderConversionTable:

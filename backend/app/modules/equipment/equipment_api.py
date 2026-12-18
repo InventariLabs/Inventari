@@ -14,6 +14,7 @@ the first call.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -22,10 +23,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import ItemDTO
 from app.core.public_api import core_api
 
 from ._assets_service import list_equipment_assets_async
-from ._schemas_assignment import AssignmentCheckin, AssignmentCreate
+from ._schemas_assignment import AssignmentCheckin, AssignmentCreate, AssignmentSchema
 from .models import EquipmentAssignment
 
 
@@ -59,7 +61,7 @@ class EquipmentAssignmentRefDTO(BaseModel):
     checked_in_at: datetime | None = None
 
 
-def _model_of(item: Any) -> str | None:
+def _model_of(item: ItemDTO) -> str | None:
     """Which model a unit is: its catalogue row, else the free-text field.
 
     An asset created through the register names a product template, and that
@@ -76,7 +78,9 @@ def _model_of(item: Any) -> str | None:
     return model or None
 
 
-def _asset_dto(item: Any, assignment: EquipmentAssignment | None) -> EquipmentAssetDTO:
+def _asset_dto(
+    item: ItemDTO, assignment: EquipmentAssignment | None
+) -> EquipmentAssetDTO:
     meta = item.meta_data or {}
     equipment_ns = meta.get('equipment') or {}
     serial = item.serial_number or equipment_ns.get('serial_number')
@@ -129,11 +133,13 @@ class EquipmentAPI:
         search: str | None = None,
         category_id: UUID | None = None,
         include_retired: bool = False,
+        item_ids: Collection[UUID] | None = None,
     ) -> list[EquipmentAssetDTO]:
         """Every asset a booking may name, with the open hand-out attached.
 
         Retired assets are left out: a booking of a retired unit is a booking
-        of something nobody will hand out.
+        of something nobody will hand out. ``item_ids`` narrows the answer to
+        those assets, for a caller that only names a few.
         """
         if not await EquipmentAPI.is_enabled_async(db, org_id):
             return []
@@ -150,6 +156,7 @@ class EquipmentAPI:
                 search=search,
                 category_id=category_id,
                 hide_retired=not include_retired,
+                item_ids=item_ids,
                 limit=page,
                 offset=offset,
             )
@@ -257,8 +264,6 @@ class EquipmentAPI:
         user_id: UUID,
     ) -> bool:
         """Move the return a hand-out expects, keeping the journal honest."""
-        from datetime import UTC
-
         from app.core.contracts import AuditAction, AuditTargetType
 
         from ._unit_identity import audit_identity
@@ -300,14 +305,15 @@ class EquipmentAPI:
                 },
                 'after': {
                     'expected_return_at': expected_return_at.isoformat(),
-                    'moved_at': datetime.now(UTC).isoformat(),
                 },
             },
         )
         return True
 
 
-def _assignment_ref_from_schema(schema: Any) -> EquipmentAssignmentRefDTO:
+def _assignment_ref_from_schema(
+    schema: AssignmentSchema,
+) -> EquipmentAssignmentRefDTO:
     return EquipmentAssignmentRefDTO(
         assignment_id=schema.id,
         item_id=schema.item_id,

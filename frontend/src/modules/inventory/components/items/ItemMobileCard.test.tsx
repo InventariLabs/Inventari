@@ -32,12 +32,11 @@ const baseProps = () => ({
   categories: [],
   onItemClick: vi.fn(),
   onConsume: vi.fn(),
-  onSetThreshold: vi.fn(),
   onOpenActions: vi.fn(),
   consumingId: null,
   isSelected: false,
   onToggleSelect: vi.fn(),
-  onSwipeDelete: vi.fn(),
+  onSwipeExit: vi.fn(),
 });
 
 describe("ItemMobileCard — row as a button", () => {
@@ -65,22 +64,17 @@ describe("ItemMobileCard — row as a button", () => {
     );
   });
 
-  it("keeps the quantity badge out of the row button", async () => {
+  it("shows the quantity as a figure that opens nothing", async () => {
     const user = userEvent.setup();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    // The badge is a separate control — activating it opens the threshold
-    // dialog and must not bubble into the row's open action.
-    await user.click(screen.getByTitle("Set stock alert"));
-    expect(props.onSetThreshold).toHaveBeenCalledTimes(1);
-    expect(props.onItemClick).not.toHaveBeenCalled();
+    await user.click(screen.getByText("3"));
 
-    // …and structurally: no button nested inside the row button.
-    const rowButton = screen.getByRole("button", {
-      name: /^Rack 42U Open Frame/,
-    });
-    expect(rowButton.querySelector("button")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /set stock alert/i }),
+    ).not.toBeInTheDocument();
+    expect(props.onItemClick).not.toHaveBeenCalled();
   });
 
   it("still fires onItemClick on a plain tap of the text block", () => {
@@ -145,9 +139,37 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
 
     expect(
       screen.getByRole("button", {
-        name: "Remove 1 unit of Rack 42U Open Frame",
+        name: "Remove 1 of Rack 42U Open Frame",
       }),
     ).toBeDisabled();
+  });
+
+  // The remove sheet opens empty for a record counted in grams; the card's
+  // button that opens it says so instead of promising one gram.
+  it("names no amount on the remove button of a record counted in grams", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          quantity: "800",
+          uom_id: "uom-g",
+          uom: {
+            id: "uom-g",
+            name: "g",
+            symbol: "g",
+            category_name: "Weight",
+            rounding: "0.001000",
+          },
+        })}
+        {...baseProps()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", {
+        name: "Remove some of Rack 42U Open Frame",
+      }),
+    ).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Remove 1/ })).toBeNull();
   });
 
   // jsdom has no layout, so this pins the classes that make the geometry:
@@ -159,7 +181,7 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
     render(<ItemMobileCard item={makeItem()} {...baseProps()} />);
 
     const remove = screen.getByRole("button", {
-      name: "Remove 1 unit of Rack 42U Open Frame",
+      name: "Remove 1 of Rack 42U Open Frame",
     });
     const more = screen.getByRole("button", {
       name: "Product actions: Rack 42U Open Frame",
@@ -182,31 +204,6 @@ describe("ItemMobileCard — quick actions keep their own touch targets", () => 
   });
 });
 
-/**
- * The badge shows the quantity over its unit and was named by an
- * `aria-label` that spelled them "3 kg" mid-sentence; axe reads the shown
- * parts as one run — "3kg" — so the name did not contain what the badge
- * shows (WCAG 2.5.3, `label-content-name-mismatch`).
- */
-it("ItemMobileCard — starts the badge's name with the quantity and unit it shows", () => {
-  render(
-    <ItemMobileCard
-      item={makeItem({ uom: { symbol: "kg" } as Item["uom"] })}
-      {...baseProps()}
-    />,
-  );
-
-  const badge = screen.getByTitle("Set stock alert");
-  // The shown parts joined as axe joins inline elements: without a space.
-  const shown = Array.from(badge.children)
-    .filter((el) => !el.classList.contains("sr-only"))
-    .map((el) => el.textContent)
-    .join("");
-  expect(shown).toBe("3kg");
-  expect(badge).toHaveAccessibleName(/^3kg\b.*set stock alert for rack 42u/i);
-  expect(badge).not.toHaveAttribute("aria-label");
-});
-
 it("ItemMobileCard — shows a partly used pack as the fraction left", () => {
   render(
     <ItemMobileCard
@@ -218,12 +215,10 @@ it("ItemMobileCard — shows a partly used pack as the fraction left", () => {
     />,
   );
 
-  expect(screen.getByTitle("Set stock alert").children[0]).toHaveTextContent(
-    /^0\.9$/,
-  );
+  expect(screen.getByText("0.9")).toBeInTheDocument();
 });
 
-it("ItemMobileCard — keeps the unit in the name of the badge over a photo", () => {
+it("ItemMobileCard — keeps the unit readable beside the badge over a photo", () => {
   render(
     <ItemMobileCard
       item={makeItem({
@@ -234,10 +229,8 @@ it("ItemMobileCard — keeps the unit in the name of the badge over a photo", ()
     />,
   );
 
-  // The photo leaves room for the number alone; the name still says the unit.
-  expect(screen.getByTitle("Set stock alert")).toHaveAccessibleName(
-    /^3\b.*kg.*set stock alert for rack 42u/i,
-  );
+  // The photo leaves room for the number alone; a screen reader gets the unit.
+  expect(screen.getByText("kg")).toHaveClass("sr-only");
 });
 
 describe("ItemMobileCard — selection mode", () => {
@@ -250,7 +243,7 @@ describe("ItemMobileCard — selection mode", () => {
     expect(
       screen.getByRole("checkbox", { name: /rack 42u/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByTitle("Set stock alert")).toBeNull();
+    expect(screen.queryByText("3")).toBeNull();
     // …and the quick actions stand down so the models never share the card.
     expect(
       screen.queryByRole("button", { name: /product actions/i }),
@@ -345,11 +338,18 @@ describe("ItemMobileCard — the row name carries its metadata", () => {
 });
 
 /**
- * The Undo window is the confirmation, so the swipe deletes for real and the
- * wording promises exactly that.
+ * A left swipe asks one question, consumed or thrown away; the Undo window then
+ * stands in for a confirmation, and the answer is booked when it closes.
  */
-describe("ItemMobileCard — swipe to delete keeps its word", () => {
+describe("ItemMobileCard — swiping a record off asks what happened to it", () => {
   afterEach(() => {
+    // A test that leaves a window open books through state shared by rebuilt
+    // cards, so close it before the timers go: no promise outlives its test.
+    if (vi.isFakeTimers()) {
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+    }
     vi.useRealTimers();
     vi.clearAllMocks();
   });
@@ -360,6 +360,11 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
     fireEvent.touchEnd(card);
   };
 
+  const swipeAndAnswer = (answer: "Consumed" | "Thrown away") => {
+    swipeLeft(screen.getByTestId("item-row"));
+    fireEvent.click(screen.getByRole("button", { name: answer }));
+  };
+
   /** Renders the toast body sonner was handed, so its wording can be read. */
   const renderToastBody = () => {
     const body = vi.mocked(toast.success).mock.calls[0][0];
@@ -367,46 +372,81 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
     return render(<>{body()}</>);
   };
 
-  it("deletes once the Undo window closes, without a second question", () => {
+  it("asks first and books nothing until it is answered", () => {
     vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
     swipeLeft(screen.getByTestId("item-row"));
-
-    // Nothing yet: the window is the user's chance to take it back.
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
-
     act(() => {
-      vi.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(6000);
     });
 
-    expect(props.onSwipeDelete).toHaveBeenCalledTimes(1);
-    expect(props.onSwipeDelete).toHaveBeenCalledWith("item-1");
+    expect(screen.getByText("Consumed or thrown away?")).toBeInTheDocument();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("says what is about to happen, in the user's language", () => {
+  it.each([
+    ["Consumed", "USED"],
+    ["Thrown away", "DISPOSED"],
+  ] as const)(
+    "books the whole quantity as %s once the Undo window closes",
+    (answer, reason) => {
+      vi.useFakeTimers();
+      const props = baseProps();
+      render(<ItemMobileCard item={makeItem()} {...props} />);
+
+      swipeAndAnswer(answer);
+      // Nothing yet: the window is the user's chance to take it back.
+      expect(props.onSwipeExit).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+      expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, reason);
+    },
+  );
+
+  it("says what is about to happen, with Undo", () => {
+    vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Thrown away");
 
     const { getByText, getByRole } = renderToastBody();
     expect(
-      getByText(/Rack 42U Open Frame will be deleted/i),
+      getByText("Rack 42U Open Frame will be marked as thrown away"),
     ).toBeInTheDocument();
     expect(getByRole("button", { name: /undo/i })).toBeInTheDocument();
   });
 
-  it("cancels the deletion when Undo is pressed", () => {
+  it("keeps the Undo label on one line beside a long sentence", () => {
+    // jsdom lays nothing out, so the test reads the rule that does: the
+    // sentence may wrap, the button may neither shrink nor break its label.
+    vi.useFakeTimers();
+    const props = baseProps();
+    render(<ItemMobileCard item={makeItem()} {...props} />);
+
+    swipeAndAnswer("Thrown away");
+
+    const { getByRole } = renderToastBody();
+    const undo = getByRole("button", { name: /undo/i });
+    expect(undo).toHaveClass("shrink-0", "whitespace-nowrap");
+  });
+
+  it("books nothing when Undo is pressed", () => {
     // Fake timers from the start: the Undo click has to land inside the same
-    // window the deletion is waiting on. (fireEvent, not userEvent — the
+    // window the booking is waiting on. (fireEvent, not userEvent — the
     // latter schedules its own real timers.)
     vi.useFakeTimers();
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Consumed");
 
     const { getByRole } = renderToastBody();
     fireEvent.click(getByRole("button", { name: /undo/i }));
@@ -415,44 +455,72 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
       vi.advanceTimersByTime(5000);
     });
 
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).not.toHaveBeenCalled();
     expect(toast.dismiss).toHaveBeenCalled();
   });
 
-  it("takes a scheduled delete back when the card unmounts inside the window", () => {
+  it("keeps Undo on screen when the card unmounts inside the window", () => {
     vi.useFakeTimers();
     const props = baseProps();
     const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
+    swipeAndAnswer("Consumed");
     unmount();
-    act(() => {
-      vi.advanceTimersByTime(6000);
-    });
 
-    // The positive control for the test below: the unmount alone does take
-    // the pending window back.
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    // The toast belongs to the app-level toaster, not to the row: leaving the
+    // list must not take away the one control that can still cancel.
+    expect(toast.dismiss).not.toHaveBeenCalled();
   });
 
-  it("a second swipe takes the first promise back — no delete fires for a dead card", () => {
-    // Two swipes inside the window arm two timers. Overwriting the cancel
-    // ref without RELEASING the previous cancel orphans the first timer: it
-    // fired once after the card was gone (measured). The assertion sits
-    // behind the whole window, after the unmount — nothing may fire for an
-    // audience that has left.
+  it("a second answer replaces the first promise, so the record is booked once", () => {
+    // Two answers inside the window arm two timers. Overwriting the cancel ref
+    // without releasing the previous cancel would book the record twice; the
+    // newer answer is the one the reader last chose.
     vi.useFakeTimers();
     const props = baseProps();
-    const { unmount } = render(<ItemMobileCard item={makeItem()} {...props} />);
+    render(<ItemMobileCard item={makeItem()} {...props} />);
 
-    swipeLeft(screen.getByTestId("item-row"));
-    swipeLeft(screen.getByTestId("item-row"));
-    unmount();
+    swipeAndAnswer("Consumed");
+    swipeAndAnswer("Thrown away");
     act(() => {
       vi.advanceTimersByTime(6000);
     });
 
-    expect(props.onSwipeDelete).not.toHaveBeenCalled();
+    expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+    expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, "DISPOSED");
+  });
+
+  it("a newer answer on a rebuilt card takes the earlier promise back", () => {
+    // Leaving the list unmounts the row and the list remounts a fresh one, but
+    // the Undo window lives on. The second answer must still release the first
+    // promise for the same record: otherwise both windows close and the record
+    // is booked twice — first as used, then against stock the first took.
+    vi.useFakeTimers();
+    const props = baseProps();
+    const first = render(<ItemMobileCard item={makeItem()} {...props} />);
+
+    swipeAndAnswer("Consumed");
+    first.unmount();
+
+    render(<ItemMobileCard item={makeItem()} {...props} />);
+    swipeAndAnswer("Thrown away");
+    act(() => {
+      vi.advanceTimersByTime(6000);
+    });
+
+    expect(props.onSwipeExit).toHaveBeenCalledTimes(1);
+    expect(props.onSwipeExit).toHaveBeenCalledWith("item-1", 3, "DISPOSED");
+  });
+
+  it("asks nothing of a record that holds nothing", () => {
+    const props = baseProps();
+    render(<ItemMobileCard item={makeItem({ quantity: "0" })} {...props} />);
+
+    swipeLeft(screen.getByTestId("item-row"));
+
+    expect(
+      screen.queryByText("Consumed or thrown away?"),
+    ).not.toBeInTheDocument();
   });
 });
 
@@ -463,27 +531,6 @@ describe("ItemMobileCard — swipe to delete keeps its word", () => {
  * already has content.
  */
 describe("ItemMobileCard — focus ring and the quantity badge's name", () => {
-  it("names the quantity badge after what it does", async () => {
-    const user = userEvent.setup();
-    const props = baseProps();
-    render(
-      <ItemMobileCard
-        item={makeItem({
-          quantity: "3",
-          uom: { symbol: "pcs" },
-        } as Partial<Item>)}
-        {...props}
-      />,
-    );
-
-    const badge = screen.getByRole("button", { name: /set stock alert/i });
-    expect(badge).toHaveAccessibleName(/Rack 42U Open Frame/);
-    expect(badge).toHaveAccessibleName(/3/);
-
-    await user.click(badge);
-    expect(props.onSetThreshold).toHaveBeenCalledTimes(1);
-  });
-
   it("draws the app's focus ring on the row button", () => {
     const props = baseProps();
     render(<ItemMobileCard item={makeItem()} {...props} />);
@@ -506,7 +553,7 @@ describe("ItemMobileCard — quick actions carry their words", () => {
   // The tooltip carries the visible words; the accessible name may add to
   // them (here the product), and must start with them (WCAG 2.5.3).
   const NAMES = [
-    ["Remove 1 unit of Rack 42U Open Frame", "Remove 1 unit"],
+    ["Remove 1 of Rack 42U Open Frame", "Remove 1"],
     ["Product actions: Rack 42U Open Frame", "Product actions"],
   ];
 
@@ -647,5 +694,32 @@ describe("ItemMobileCard — a place at a partner", () => {
     );
 
     expect(screen.getByText("Stoisko · at Lipowa")).toBeInTheDocument();
+  });
+});
+
+describe("ItemMobileCard — an opened package", () => {
+  it("is marked, unlike a sealed one", () => {
+    const { rerender } = render(
+      <ItemMobileCard item={makeItem()} {...baseProps()} />,
+    );
+    expect(screen.queryByText("Opened")).not.toBeInTheDocument();
+
+    rerender(
+      <ItemMobileCard
+        item={makeItem({ metadata: { opened: { at: "2026-12-01" } } })}
+        {...baseProps()}
+      />,
+    );
+    expect(screen.getByText("Opened")).toBeInTheDocument();
+  });
+});
+
+describe("ItemMobileCard — a record of a batch", () => {
+  it("names the batch", () => {
+    render(
+      <ItemMobileCard item={makeItem({ lot_name: "B-1" })} {...baseProps()} />,
+    );
+
+    expect(screen.getByText("Batch B-1")).toBeInTheDocument();
   });
 });

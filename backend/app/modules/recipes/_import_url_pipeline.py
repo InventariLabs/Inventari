@@ -6,18 +6,25 @@ share the same scraping/translation/parsing stages.
 """
 
 import re
-from typing import Any
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import LimitReachedError, ServiceRejectionError
 from app.core.logging import get_logger
 from app.core.public_api import core_api
 from app.core.public_api.llm import LlmProviderRefusalError, LlmPurposeUnboundError
 
 from ._allergens import infer_allergens
+from ._types import PreviewData, UsageContext
+
+if TYPE_CHECKING:
+    from app.core.contracts import UomDTO
+
+    from .schemas import RecipeCreate
+    from .scrapers.base import ScrapedRecipe
 
 log = get_logger(__name__)
 
@@ -27,7 +34,9 @@ log = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 
-async def _find_uom(db: AsyncSession, org_id: UUID, symbol: str | None) -> Any:
+async def _find_uom(
+    db: AsyncSession, org_id: UUID, symbol: str | None
+) -> UomDTO | None:
     """Return the UOM DTO matching *symbol* exactly, or None."""
     if not symbol:
         return None
@@ -43,7 +52,7 @@ async def _check_ai_limit(db: AsyncSession, org_id: UUID) -> None:
     The recipes-local variant this replaces got both halves wrong: it counted
     one action bucket against a hardcoded 50 instead of the organization's
     ``ai_requests_monthly``, and the "safe" wrapper around it caught the very
-    refusal it raised (an ``HTTPException`` is an ``Exception``), logging the
+    refusal it raised, logging the
     overage as "non-blocking" and importing anyway.
     """
     await core_api.ai_usage.enforce_limit_async(db, org_id, 'recipe_import')
@@ -59,8 +68,8 @@ async def _scrape_recipe(
     db: AsyncSession,
     org_id: UUID,
     jina_api_key: str | None,
-    usage_ctx: dict[str, Any] | None,
-) -> Any:
+    usage_ctx: UsageContext | None,
+) -> ScrapedRecipe:
     """Fetch and structure a recipe from *url* through the tiered scraper.
 
     A failure of the scraping machinery itself is reported as an invalid
@@ -80,7 +89,12 @@ async def _scrape_recipe(
             jina_api_key=jina_api_key,
             usage_ctx=usage_ctx,
         )
-    except (HTTPException, LlmPurposeUnboundError, LlmProviderRefusalError):
+    except (
+        HTTPException,
+        LimitReachedError,
+        LlmPurposeUnboundError,
+        LlmProviderRefusalError,
+    ):
         # An answer that is finished: the quota refusal carries its numbers,
         # the unbound purpose its "set it up in Settings". Only a broken
         # scrape becomes a scrape failure — gluing a prefix onto a finished
@@ -100,8 +114,8 @@ async def _parse_import_url(
     db: AsyncSession,
     org_id: UUID,
     user_id: UUID,
-    organization_settings: dict[str, Any] | None = None,
-) -> Any:
+    organization_settings: dict[str, object] | None = None,
+) -> RecipeCreate:
     """Scrape a recipe from *url* using the tiered scraper pipeline.
 
     Raises ``ValueError`` on scraping failure or invalid URL.
@@ -124,7 +138,7 @@ async def _parse_import_url(
 
     jina_api_key = await resolve_jina_api_key_async(db, org_id)
 
-    usage_ctx: dict[str, Any] | None = {
+    usage_ctx: UsageContext | None = {
         'db': db,
         'user_id': user_id,
         'organization_id': org_id,
@@ -188,15 +202,14 @@ async def _parse_import_url(
         )
         template_matches = {r.ingredient_index: r.template_id for r in match_results}
 
+    units = [await _find_uom(db, org_id, parsed.unit_symbol) for parsed in parsed_list]
     ingredients = [
         RecipeIngredientCreate(
             name=parsed.name,
             ingredient_group_name=parsed.group_name or parsed.name,
             template_id=template_matches.get(idx),
             quantity=parsed.quantity,
-            uom_id=(await _find_uom(db, org_id, parsed.unit_symbol)).id
-            if (await _find_uom(db, org_id, parsed.unit_symbol))
-            else None,
+            uom_id=uom.id if (uom := units[idx]) else None,
             is_optional=False,
             sort_order=idx,
             allergens=infer_allergens(parsed.name),
@@ -227,8 +240,8 @@ async def _preview_import_url(
     db: AsyncSession,
     org_id: UUID,
     user_id: UUID,
-    organization_settings: dict[str, Any] | None = None,
-) -> dict[str, Any]:
+    organization_settings: dict[str, object] | None = None,
+) -> PreviewData:
     """Scrape + parse URL and return preview data without persisting."""
     if not re.match(r'^https?://', url):
         raise ServiceRejectionError('invalid_url_scheme')
@@ -241,7 +254,7 @@ async def _preview_import_url(
 
     jina_api_key = await resolve_jina_api_key_async(db, org_id)
 
-    usage_ctx: dict[str, Any] | None = {
+    usage_ctx: UsageContext | None = {
         'db': db,
         'user_id': user_id,
         'organization_id': org_id,
@@ -319,7 +332,7 @@ async def _preview_import_url(
             for idx, tid in template_matches.items()
         }
 
-    preview_ingredients: list[dict[str, Any]] = []
+    preview_ingredients: list[dict[str, object]] = []
     for idx, parsed in enumerate(parsed_list):
         uom = await _find_uom(db, org_id, parsed.unit_symbol)
         preview_ingredients.append(

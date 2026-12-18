@@ -9,7 +9,7 @@ type MutateOptions = {
 };
 
 const mocks = vi.hoisted(() => ({
-  deleteMutate: vi.fn(),
+  deleteMutateAsync: vi.fn(),
   consumeMutate: vi.fn(),
   consumeMutateAsync: vi.fn(),
   discardMutate: vi.fn(),
@@ -21,10 +21,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("./useItemMutations", () => ({
   useDeleteItem: () => ({
-    mutate: mocks.deleteMutate,
-    mutateAsync: vi.fn(),
+    mutate: vi.fn(),
+    mutateAsync: mocks.deleteMutateAsync,
     isPending: false,
     variables: undefined,
+  }),
+  useDeleteItems: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
   }),
   useConsumeItem: () => ({
     mutate: mocks.consumeMutate,
@@ -38,6 +42,7 @@ vi.mock("./useItemMutations", () => ({
     isPending: false,
     variables: undefined,
   }),
+  useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     mutateAsync: vi.fn(),
@@ -118,16 +123,24 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
     expect(setDeleteReasonItem).toHaveBeenCalledWith(flour);
   });
 
-  it("toasts the delete only once it succeeded", () => {
+  it("toasts the delete only once it succeeded", async () => {
     const { result } = renderActions();
-    result.current.deleteMutation.mutate("item-1", "DAMAGED", "dropped");
-
-    expect(mocks.deleteMutate).toHaveBeenCalledWith(
-      { itemId: "item-1", reason: "DAMAGED", notes: "dropped" },
-      expect.any(Object),
-    );
+    mocks.deleteMutateAsync.mockRejectedValueOnce(new Error("x"));
+    await expect(
+      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
+    ).rejects.toThrow("x");
     expect(toast.success).not.toHaveBeenCalled();
-    lastOptions(mocks.deleteMutate).onSuccess?.({});
+
+    mocks.deleteMutateAsync.mockResolvedValueOnce(undefined);
+    await act(() =>
+      result.current.deleteMutation.mutateAsync("item-1", "DAMAGED", "dropped"),
+    );
+
+    expect(mocks.deleteMutateAsync).toHaveBeenLastCalledWith({
+      itemId: "item-1",
+      reason: "DAMAGED",
+      notes: "dropped",
+    });
     expect(toast.success).toHaveBeenCalledWith("Product deleted");
   });
 
@@ -195,7 +208,10 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
       expect.any(Object),
     );
     lastOptions(mocks.quantityMutate).onSuccess?.({ quantity: "3" });
-    expect(toast.success).toHaveBeenCalledWith("Added 1 unit — 3 in stock");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Added 1 — 3 in stock",
+      expect.any(Object),
+    );
   });
 
   it("exports the list's own rows into a file named after the filtered location", async () => {

@@ -84,7 +84,10 @@ Do **not** import your `i18n/*.json` catalogs into `module.ts`, and do not pass 
 `translations` object: every `modules/<name>/i18n/<lang>.json` is discovered by the
 i18n backend (`src/i18n/config.ts`) and fetched as a chunk of its own, so a
 translation never travels in the entry bundle and a disabled module never costs a
-reader its catalog.
+reader its catalog. Your screens open with your catalog already loaded. A key of
+a module that is switched off (`t("equipment:status.retired")` in a history
+view) fetches that module's catalog when it is first read; until it arrives the
+key renders as its `defaultValue`, so pass one.
 
 ### Languages: English is the only one you must ship
 
@@ -306,7 +309,9 @@ moduleRegistry.register({
 
 **Rules:**
 - Item paths are absolute (`/equipment/assets`): the shell links to each one as written. `basePath` says which URLs the module owns; it is not a prefix.
+- An item may name `matchPaths`: route patterns of screens that belong to it although their address sits outside its `path`. An asset's card at `/equipment/:id`, its edit form and the add form at `/equipment/add` are still the assets list's tab. A path under another item's own prefix wins, so a pattern cannot take a deeper section's screens.
 - Every `moduleNav` item path must have a matching entry in `routes`.
+- An item may name `roles` or a `permission` (`sales:margin`): it is then listed only to a reader who has one of the roles, or holds the permission. This hides the entry and is not access control — the screen behind it answers a refused reader itself.
 - `ModuleShell` renders the page title and subtitle from `titleKey` / `subtitleKey` (the title falls back to `labelKey`); a back arrow appears when the page sets `backTo` through `useModulePageHeader()`.
 - Never render your own `<h1>` inside page components — use `useModulePageHeader()` instead.
 
@@ -367,6 +372,8 @@ moduleRegistry.register({
 | `storage_item_edit_modal` | Storage detail — item edit modal | `itemId`, `onClose` | Active |
 | `item_detail_extra` | Product detail page — below the movement history | `item` | Active |
 | `recipe_cook_for_stock` | Recipe detail page — the "cook a batch for stock" sheet | `open`, `onClose`, `recipe` | Active |
+| `maker_recipe_extra` | Production recipe page — below the tabs, for a trade add-on's calculator panel; the recipe's `meta_data` holds each module's own fields under its name | `recipe` | Render site only (extension point; `examples/cured_meats` registers one) |
+| `maker_batch_extra` | Production batch page — after the ingredients and stock moves, for a trade add-on's log of the batch; the batch's `meta_data` holds each module's own fields under its name | `order` | Render site only (extension point; `examples/cured_meats` registers one) |
 | `shopping_list_add_item` | Shopping list — add item modal | `listId`, `onClose`, `onSuccess` | Active |
 | `settings_ai_module_config` | Settings → AI tab | `{}` | Render site only (extension point) |
 | `settings_module_card` | App Store page (`/apps`) — standalone card | `{}` | Render site only (extension point) |
@@ -376,7 +383,7 @@ moduleRegistry.register({
 | `partner_goods_extra` | Partner sheet — under the goods that stand at the partner's locations, when they hold any | `partnerId`, `partnerName`, `places` (each with its id, name and full path) | Active |
 | `storage_moves` | Location page → Moves tab | `storageId`, `storageTypeCode` (may be undefined) | Active |
 | `document_detail_extra` | Document detail page — below the lines and totals | `documentId`, `documentStatus`, `stockAlreadyApplied?`, `metaData?`, `saveMetaData?` | Active |
-| `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Render site only (extension point; `examples/lot_certificates` registers one) |
+| `document_detail_line_extra` | Document detail page — under each line, in the table and the phone's cards | `documentId`, `documentStatus`, `line`, `saveMetaData` | Active |
 | `document_form_extra` | Receive, Issue and the document form — among the document-level fields | `action`, `documentType`, `partnerId`, `lines`, `metaData`, `setMetaData`, `registerBeforeSubmit` | Render site only (extension point) |
 | `document_line_form_extra` | Receive, Issue and the document form — under each line. Receive on the desktop only, in a row of its own below the line's lot and expiry panel (a phone counts its goods on the receiving session instead); Issue and the document form on desktop and phone | `action`, `documentType`, `line`, `setMetaData`, `registerBeforeSubmit` | Render site only (extension point; `examples/lot_certificates` registers one) |
 | `approval_status_badge` | Document/resource detail — approval status | `targetType`, `targetId`, `approval?`, `requestModule?`, `requestConsequence?`, `onApprove?`, `onRequest?`, `onReject?` | Active |
@@ -386,6 +393,7 @@ moduleRegistry.register({
 | `document_approval_setup_notice` | The warehouse's document approval settings — what the threshold and types do given the workflows that exist | `approvalRequested` | Active |
 | `partner_tab` | Partner page (`/partners/:id`) — one tab per contribution, after the partner's Details; the contribution's `tab` names it (see "A tab on the partner page") | `partner` | Active |
 | `partner_header_actions` | Partner page — the header, after **Edit** | `partner` | Render site only (extension point) |
+| `asset_detail_extra` | Equipment asset page → Timeline tab — below the asset timeline | `itemId`, `itemName` | Active |
 
 > **Status semantics — what does "Active" vs "Extension point" mean for you?**
 >
@@ -603,6 +611,75 @@ namespace there.
 
 ---
 
+## A page without an account
+
+A link somebody opens with no account: a confirmation, a shared record. The
+reference is the example widgets module:
+`frontend/src/modules/example_widgets/pages/PublicWidgetPage.tsx` and
+`backend/app/modules/example_widgets/router_public.py`.
+
+Declare the page in `modules/<name>/public.ts`:
+
+```typescript
+import type { PublicPageDeclaration } from "@/module-public-sdk";
+
+const page: PublicPageDeclaration = {
+  path: "/public/warranty-tracker/:token",
+  titleKey: "warranty_tracker:public.pageTitle", // the tab's title
+  page: () => import("./pages/PublicWarrantyPage"),
+};
+
+export default page;
+```
+
+- **The path starts with `/public/`**; any other pattern is passed over. Begin
+  it with your module's hyphenated name. Only an address matching a declared
+  pattern is served without sign-in.
+- **The page imports from `@/module-public-sdk`**, never from `@/module-sdk`:
+  that one carries the application, and `check:public-bundle` fails a
+  declaration that reaches the module registry. A visitor gets no `module.ts`,
+  no signed-in client and no permission hooks.
+- **The page draws itself whole**: there is no shell around it, so it has its
+  own `<h1>` (`<CardTitle as="h1">`).
+- **It reads with `publicApi`** and keys the query with
+  `queryKeys.publicPage.read("warranty_tracker", token)`.
+- **Its words** come from your module's catalogs, in the language of `?lang=`
+  or the browser.
+
+### The endpoints it calls
+
+```python
+router_public = APIRouter(tags=['Warranties (Public)'])
+
+
+@router_public.get('/{token}', response_model=PublicWarrantySchema)
+@limiter.limit('30/minute')
+async def get_public_warranty(
+    token: str,
+    request: Request,
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+) -> PublicWarrantySchema: ...
+
+
+module = define_module(router=router, public_router=router_public)
+```
+
+A class-based module returns the router from `register_public_routes()`. Core
+mounts it under `/public/<module>/` (hyphenated) and runs it as your module.
+There is no session in front of it, so the endpoint answers for itself:
+
+- **The organization comes from the token**, never from anything else the
+  caller sends. A stored random token can expire and be replaced;
+  `core_api.secrets.encrypt_for_module` seals a pointer to one record without
+  a column, as the example does.
+- **Answer "not found"** for an unknown token and where
+  `core_api.organizations.is_module_enabled_async` says the module is off.
+- **Answer with a schema of its own** that holds only what a stranger may read,
+  and rate-limit the route with `limiter`.
+- **Start the link** with `core_api.settings.public_address()`.
+
+---
+
 ## Retiring one of your module's addresses
 
 `lib/legacyRedirects.tsx` is a table of addresses Core itself once answered (the
@@ -779,10 +856,11 @@ an equipment asset, a recipe — adds it with one call, made before any early re
 import { useRecordVisit } from "@/module-sdk";
 
 const { data: warranty } = useWarranty(id);
-useRecordVisit("warranty_tracker", warranty); // { id, name } once loaded, undefined before
+useRecordVisit("warranty_tracker", warranty); // { id, name, detail? } once loaded, undefined before
 ```
 
-The entry is stored under the page's own address and named by the record's `name`; the list names
+The entry is stored under the page's own address and named by the record's `name`, with `detail` (a
+place, a date, a serial number) under it where two records can share a name; the list names
 the module the way its launcher tile does. Lists and forms do not call it.
 
 ---
@@ -886,6 +964,7 @@ vi.mock("@/modules/my_feature/hooks/useMyFeature", () => ({
 6. **Never use `any`.** Prefer `unknown` + type guards or proper interfaces.
 7. **Guard module hooks.** Check `enabledModules.includes("module_name")` (from `useModules()`, exported by `@/module-sdk`) before calling module-specific API hooks.
 8. **Write through `useAppMutation`.** The SDK exports it; it reports a failed write to the reader, which a bare `useMutation` does not.
+9. **Build a list from the shared pieces.** `<Table>` and `<Th>` are the table, `<TableOrCards>` swaps it for cards on a phone, and `useFilteredList` keeps the search, filters, order and page in the address. All four come from `@/module-sdk`.
 
 ---
 

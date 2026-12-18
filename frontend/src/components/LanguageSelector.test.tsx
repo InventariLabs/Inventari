@@ -24,6 +24,13 @@ describe("LanguageSelector", () => {
     expect(within(polish).queryByText(/community/i)).toBeNull();
   });
 
+  it("keeps its trigger out of an inline line box so header icons share a centre line", () => {
+    render(<LanguageSelector />);
+
+    const trigger = screen.getByRole("button", { name: /Language/ });
+    expect(trigger.parentElement).toHaveClass("flex");
+  });
+
   it("marks a community translation with its share, and a maintained one with nothing", async () => {
     render(<LanguageSelector />);
 

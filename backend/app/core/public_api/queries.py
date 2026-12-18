@@ -54,6 +54,7 @@ from app.core.contracts import (
     ExpenseForecastDTO,
     ExpiryBucketDTO,
     LowStockProductDTO,
+    OftenUsedProductDTO,
     OverviewDTO,
     PreviousMeasurementDTO,
     ReconciliationDTO,
@@ -177,6 +178,21 @@ class CoreQueriesAPI:
         )
 
         return await _get(db, organization_id, days)
+
+    @reads
+    async def list_often_used_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        *,
+        days: int = 30,
+        min_uses: int = 3,
+    ) -> list[OftenUsedProductDTO]:
+        """Products used at least *min_uses* times in the last *days* days
+        that no record holds any more, most used first."""
+        from app.services.analytics.often_used import list_often_used_async as _get
+
+        return await _get(db, organization_id, days, min_uses)
 
     @reads
     async def get_cost_summary_async(

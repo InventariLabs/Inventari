@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Badge } from "@/components/ui/Badge";
 import { STATUS_COLORS } from "@/modules/purchase_orders/lib/statusColors";
-import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
+import {
+  InlineQueryError,
+  QueryError,
+  StaleRecordNotice,
+} from "@/components/ui/QueryResult";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { isNotFoundError } from "@/lib/errors";
@@ -115,6 +119,17 @@ function orderTotals(po: PurchaseOrder): LineAmounts {
     tax: toAmount(po.total_tax) ?? computed.tax,
     gross: toAmount(po.total_gross) ?? computed.gross,
   };
+}
+
+/** When the newest posted receipt was posted; none while nothing has been. */
+function lastPostedAt(
+  receipts: { status: string; completed_at?: string | null }[],
+): string | null {
+  const posted = receipts
+    .filter((receipt) => receipt.status === "COMPLETED")
+    .map((receipt) => receipt.completed_at ?? "")
+    .sort();
+  return posted[posted.length - 1] || null;
 }
 
 export default function PurchaseOrderDetailPage() {
@@ -349,7 +364,7 @@ export default function PurchaseOrderDetailPage() {
   };
 
   if (isLoading) return <LoadingSpinner />;
-  if (isError && !isNotFoundError(error)) {
+  if (isError && !isNotFoundError(error) && !po) {
     // "This order does not exist" is a different sentence from "we could not
     // load it" — and only the second one is worth retrying.
     return <QueryError error={error} onRetry={() => void refetch()} />;
@@ -369,6 +384,13 @@ export default function PurchaseOrderDetailPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="purchase_orders" />
+      <StaleRecordNotice
+        error={error ?? (linkedReceipts.length > 0 ? receiptsError : null)}
+        onRetry={() => {
+          void refetch();
+          void refetchReceipts();
+        }}
+      />
       {requestsQuery.isError && approvalsEnabled && (
         <InlineQueryError
           error={requestsQuery.error}
@@ -397,6 +419,7 @@ export default function PurchaseOrderDetailPage() {
           po={po}
           partnerName={partnerName}
           approval={latestApproval}
+          completedAt={lastPostedAt(linkedReceipts)}
         />
       </div>
 
@@ -416,7 +439,8 @@ export default function PurchaseOrderDetailPage() {
         poId={po.id}
         receiptCount={linkedReceipts.length}
         isLoading={receiptsLoading}
-        isError={receiptsFailed}
+        // A list an earlier read brought stays; the notice above speaks for it.
+        isError={receiptsFailed && linkedReceipts.length === 0}
         error={receiptsError}
         onRetry={() => void refetchReceipts()}
       />

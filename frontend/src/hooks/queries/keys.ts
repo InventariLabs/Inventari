@@ -96,6 +96,9 @@ export const queryKeys = {
   },
 
   stats: {
+    /** Every statistics answer — what a stock write invalidates. The
+     * siblings below are reached through this prefix, not one by one. */
+    all: ["stats"] as const,
     overview: ["stats", "overview"] as const,
     byStorage: ["stats", "by-storage"] as const,
     byCategory: ["stats", "by-category"] as const,
@@ -112,6 +115,8 @@ export const queryKeys = {
     // Under `overview` on purpose: every write that moves stock already
     // invalidates that prefix, and the short-product rows must follow it.
     lowStock: ["stats", "overview", "low-stock"] as const,
+    consumption: (days: number) =>
+      ["stats", "overview", "consumption", days] as const,
   },
 
   labels: {
@@ -120,7 +125,16 @@ export const queryKeys = {
 
   webhooks: {
     all: ["webhooks"] as const,
-    events: ["webhook-events"] as const,
+    /** The catalogue's sentences come from the server in the request's
+     * language, so the language is part of the key: switching it asks again
+     * instead of showing the previous language from cache. */
+    events: (language: string) => ["webhook-events", language] as const,
+    /** Every language's catalogue at once: which events can fire follows the
+     * enabled modules, and the switch that changes them cannot know which
+     * language the reader last asked in. */
+    eventsAll: ["webhook-events"] as const,
+    /** Every endpoint's delivery pages, refreshed beside the endpoint list. */
+    deliveriesAll: ["webhook-deliveries"] as const,
     deliveries: (webhookId: string, cursor: string | null) =>
       ["webhook-deliveries", webhookId, cursor] as const,
   },
@@ -396,6 +410,12 @@ export const queryKeys = {
     },
   },
 
+  /** A module's page without an account, read by the token in its address. A
+   *  module cannot add its own entry here, so it names itself. */
+  publicPage: {
+    read: (module: string, token: string | undefined) =>
+      ["public-page", module, token] as const,
+  },
   /** The public attestation page, reached by token with no session. Read
    * once and never refetched: nothing in this tree invalidates it. */
   attestation: {
@@ -461,6 +481,7 @@ export const queryKeys = {
   productTemplates: {
     all: ["product-templates"] as const,
     count: ["product-templates", "count"] as const,
+    detail: (templateId: string) => ["product-templates", templateId] as const,
     search: (term: string) => ["product-templates", "search", term] as const,
     stock: (templateId: string) =>
       ["product-templates", templateId, "stock"] as const,
@@ -562,6 +583,8 @@ export const queryKeys = {
     product: (templateId: string) => ["maker", "product", templateId] as const,
     /** The combined needs of a period's (or one run's) planned runs. */
     needs: (scope: unknown) => ["maker", "production", "needs", scope] as const,
+    /** What will be asked for over the coming days that no order says yet. */
+    comingDemand: () => ["maker", "production", "coming-demand"] as const,
     /** The order's stock-move feed, read beside the order itself — reached
      * by `invalidation.maker` through the `maker.all` prefix. */
     productionStockMoves: (orderId?: string) =>

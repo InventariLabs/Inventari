@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, delete, select
@@ -16,11 +15,17 @@ from app.core.contracts.events import RecipeCreatedPayload
 from app.core.db_utils import escape_ilike, paginate_async
 from app.core.exceptions import ConflictException, ServiceRejectionError
 from app.core.public_api import core_api
-from app.i18n.service import get_current_lang, get_error_message
+from app.i18n import Language
+from app.i18n.service import (
+    get_current_lang,
+    get_error_message,
+    get_module_error_message,
+)
 
 from ._allergens import ALLERGEN_KEYS
 from ._picking_lifecycle import terminate_session
 from ._recipe_cover import adopt_remote_cover
+from ._references import ensure_references_visible
 from .events import RecipeEvent
 from .models import PickingSession, Recipe, RecipeCollectionMember, RecipeIngredient
 from .schemas import RecipeCreate, RecipeIngredientCreate, RecipeUpdate
@@ -68,10 +73,31 @@ def refuse_lines_without_a_unit(
             )
 
 
+async def _ensure_ingredient_references(
+    db: AsyncSession,
+    organization_id: UUID,
+    ingredients: list[RecipeIngredientCreate],
+) -> None:
+    await ensure_references_visible(
+        db,
+        organization_id,
+        template_ids=[ing.template_id for ing in ingredients],
+        uom_ids=[i for ing in ingredients for i in (ing.uom_id, ing.price_uom_id)],
+    )
+
+
+async def _organization_currency(db: AsyncSession, organization_id: UUID) -> str | None:
+    """The currency a price typed now is written in."""
+    organization = await core_api.organizations.get_async(db, organization_id)
+    return organization.currency if organization else None
+
+
 async def create_recipe(
     db: AsyncSession, data: RecipeCreate, organization_id: UUID, user_id: UUID
 ) -> Recipe:
     refuse_lines_without_a_unit(data.ingredients)
+    await _ensure_ingredient_references(db, organization_id, data.ingredients)
+    org_currency = await _organization_currency(db, organization_id)
     recipe = Recipe(
         organization_id=organization_id,
         created_by=user_id,
@@ -90,7 +116,8 @@ async def create_recipe(
 
     for idx, ing_data in enumerate(data.ingredients):
         ingredient = RecipeIngredient(
-            recipe_id=recipe.id, **_ingredient_values(ing_data, idx)
+            recipe_id=recipe.id,
+            **_ingredient_values(ing_data, idx, org_currency),
         )
         db.add(ingredient)
 
@@ -165,8 +192,15 @@ async def list_recipes(
     return await paginate_async(db, stmt, limit=limit, offset=offset)
 
 
-def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, Any]:
-    """The writable columns of one ingredient, for both insert and update."""
+def _ingredient_values(
+    ing_data: RecipeIngredientCreate, idx: int, org_currency: str | None
+) -> dict[str, object]:
+    """The writable columns of one ingredient, for both insert and update.
+
+    A price that names no currency is in the organization's, which is what the
+    editor shows beside the field: ``NULL`` would let a later currency change
+    relabel the stored number.
+    """
     return {
         'template_id': ing_data.template_id,
         'name': ing_data.name,
@@ -182,14 +216,27 @@ def _ingredient_values(ing_data: RecipeIngredientCreate, idx: int) -> dict[str, 
         'original_quantity': ing_data.original_quantity,
         'original_unit_text': ing_data.original_unit_text,
         'price': ing_data.price,
-        'price_uom_id': ing_data.price_uom_id,
-        'price_currency': ing_data.price_currency,
+        # A price is quoted in a unit: the one the form names, else the
+        # line's own, so that writing the line in another unit later never
+        # reads the same number per a different unit.
+        'price_uom_id': ing_data.price_uom_id
+        or (ing_data.uom_id if ing_data.price is not None else None),
+        # The currency belongs to the amount: a line with no price names
+        # none, and a cleared price clears it.
+        'price_currency': (
+            (ing_data.price_currency or org_currency)
+            if ing_data.price is not None
+            else None
+        ),
         'allergens': ing_data.allergens,
     }
 
 
 async def _apply_ingredient_changes(
-    db: AsyncSession, recipe: Recipe, incoming: list[RecipeIngredientCreate]
+    db: AsyncSession,
+    recipe: Recipe,
+    incoming: list[RecipeIngredientCreate],
+    org_currency: str | None,
 ) -> None:
     """Update the ingredient list in place — never delete-then-recreate.
 
@@ -210,7 +257,7 @@ async def _apply_ingredient_changes(
 
     kept: set[UUID] = set()
     for idx, ing_data in enumerate(incoming):
-        values = _ingredient_values(ing_data, idx)
+        values = _ingredient_values(ing_data, idx, org_currency)
         row = existing.get(ing_data.id) if ing_data.id is not None else None
         if row is None:
             db.add(RecipeIngredient(recipe_id=recipe.id, **values))
@@ -237,6 +284,9 @@ async def update_recipe(
     # session first.
     if data.ingredients is not None:
         refuse_lines_without_a_unit(data.ingredients)
+        await _ensure_ingredient_references(
+            db, recipe.organization_id, data.ingredients
+        )
         active_session_result = await db.execute(
             select(PickingSession)
             .where(
@@ -260,7 +310,12 @@ async def update_recipe(
         setattr(recipe, field, value)
 
     if data.ingredients is not None:
-        await _apply_ingredient_changes(db, recipe, data.ingredients)
+        await _apply_ingredient_changes(
+            db,
+            recipe,
+            data.ingredients,
+            await _organization_currency(db, recipe.organization_id),
+        )
 
     recipe.updated_at = datetime.now(UTC)
     recipe_id = recipe.id
@@ -319,13 +374,17 @@ async def delete_recipe(db: AsyncSession, recipe: Recipe, user_id: UUID) -> None
 
 
 async def duplicate_recipe(
-    db: AsyncSession, recipe_id: UUID, organization_id: UUID, user_id: UUID
+    db: AsyncSession,
+    recipe_id: UUID,
+    organization_id: UUID,
+    user_id: UUID,
+    lang: Language | None = None,
 ) -> Recipe | None:
     """Deep-copy a recipe as a starting point for variants.
 
-    Copies name (suffixed " (copy)"), description, instructions, servings,
-    prep time, tags and all ingredients. The copy starts fresh: no image_url,
-    no source_url and is_favorite=False.
+    Copies name (suffixed with the reader's word for a copy), description,
+    instructions, servings, prep time, tags and all ingredients. The copy
+    starts fresh: no image_url, no source_url and is_favorite=False.
     """
     result = await db.execute(
         select(Recipe)
@@ -341,7 +400,7 @@ async def duplicate_recipe(
     copy = Recipe(
         organization_id=organization_id,
         created_by=user_id,
-        name=f'{source.name} (copy)',
+        name=f'{source.name} {get_module_error_message("recipes", "recipe.copy_suffix", lang)}',
         description=source.description,
         instructions=source.instructions,
         servings=source.servings,

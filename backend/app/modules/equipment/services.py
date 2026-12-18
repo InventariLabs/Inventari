@@ -5,7 +5,6 @@ Handles check-out/check-in, maintenance logs, and bulk item creation.
 Services only — no HTTP concerns here.
 """
 
-from typing import Any
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -115,7 +114,7 @@ async def _log_item_history(
     org_id: UUID,
     user_id: UUID,
     action: str,
-    changes: dict[str, Any],
+    changes: dict[str, object],
 ) -> None:
     from app.core.public_api import core_api
 

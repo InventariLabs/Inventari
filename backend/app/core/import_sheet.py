@@ -23,8 +23,11 @@ from pydantic import ValidationError
 
 from app.core.exceptions import (
     AppException,
+    EntityNotFoundError,
+    NotFoundException,
     QuotaExceededError,
     ServiceRejectionError,
+    is_reader_facing_value_error,
     keyed_refusal,
     refusal_code_of,
 )
@@ -376,6 +379,8 @@ def explained_row(
     without one.
     """
     code: str | None = None
+    if isinstance(exc, EntityNotFoundError):
+        exc = NotFoundException(exc.resource)
     if isinstance(exc, ValidationError):
         first = exc.errors()[0]
         field_name = str(first['loc'][0]) if first.get('loc') else ''
@@ -389,7 +394,9 @@ def explained_row(
         )
         keyed = keyed_refusal(exc)
         code = keyed.code if keyed else None
-    elif isinstance(exc, ValueError | QuotaExceededError | InterceptorError):
+    elif isinstance(exc, QuotaExceededError | InterceptorError) or (
+        isinstance(exc, ValueError) and is_reader_facing_value_error(exc)
+    ):
         # The quota is an expected refusal, not a fault: the organization
         # stands at its limit. It never reaches the traceback logger below, so
         # a sheet of five hundred rows cannot bury five hundred stacks of a

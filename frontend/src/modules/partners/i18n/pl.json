@@ -12,6 +12,8 @@
   "searchPlaceholder": "Szukaj po nazwie, kodzie, NIP, emailu…",
   "noPartners": "Brak partnerów",
   "noPartnersDesc": "Dodaj pierwszego partnera, aby zacząć",
+  "noMatches": "Żaden partner nie pasuje",
+  "noMatchesDesc": "Zmień szukaną frazę albo wybierz inną zakładkę.",
   "stats": {
     "documents_one": "{{count}} dokument",
     "documents_few": "{{count}} dokumenty",
@@ -30,7 +32,8 @@
     "taxId": "NIP",
     "contact": "Kontakt",
     "documents": "Dokumenty",
-    "actions": "Akcje"
+    "actions": "Akcje",
+    "lastActivity": "Aktywność"
   },
   "launcher": {
     "description": "Zarządzaj dostawcami, klientami i partnerami biznesowymi"
@@ -90,10 +93,12 @@
     "edit": "Edytuj",
     "deactivate": "Dezaktywuj",
     "activate": "Aktywuj",
-    "addPartner": "Dodaj partnera"
+    "addPartner": "Dodaj partnera",
+    "addCustomer": "Dodaj klienta",
+    "addSupplier": "Dodaj dostawcę"
   },
   "confirmDeactivateTitle": "Dezaktywuj partnera",
-  "confirmDeactivate": "Dezaktywować tego partnera? Nie będzie domyślnie widoczny w filtrach.",
+  "confirmDeactivate": "Dezaktywować partnera „{{name}}”? Nie będzie domyślnie widoczny w filtrach.",
   "status": {
     "inactive": "Nieaktywny"
   },
@@ -107,6 +112,14 @@
   },
   "inlineCreateHint": "Szybkie tworzenie partnera",
   "inlineCreateSuccess": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateCustomerTitle": "Nowy klient",
+  "inlineCreateSupplierTitle": "Nowy dostawca",
+  "inlineCreateCustomerHint": "Szybkie tworzenie klienta",
+  "inlineCreateSupplierHint": "Szybkie tworzenie dostawcy",
+  "inlineCreateCustomerSuccess": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateSupplierSuccess": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij NIP i adres.",
+  "inlineCreateCustomerSuccessAddress": "Klient „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
+  "inlineCreateSupplierSuccessAddress": "Dostawca „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
   "import": {
     "button": "Importuj",
     "title": "Import partnerów",
@@ -148,5 +161,6 @@
     "quantity": "Ilość",
     "value": "Wartość",
     "total": "Wartość razem"
-  }
+  },
+  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
 }

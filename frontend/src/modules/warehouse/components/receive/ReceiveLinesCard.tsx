@@ -7,9 +7,10 @@ import type { RegisterBeforeSubmit } from "@/lib/moduleRegistry";
 import type { PutawayPreviewLine } from "@/modules/warehouse/api/putaway";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
 import type { RowRefusal } from "@/modules/warehouse/hooks/useRowRefusals";
+import { CartonNotice, useCartonCode } from "./cartonCode";
 import { ReceiveLineRow } from "./ReceiveLineRow";
 import { ReceiveScanField } from "./ReceiveScanField";
-import type { ReceiveDraftLine, RowPatch } from "./receiveDraft";
+import type { ReceiveDraftLine, RowPatch, ScannedLot } from "./receiveDraft";
 
 interface Props {
   /** Handed to other modules' fields on each row. */
@@ -21,6 +22,8 @@ interface Props {
   plans: Map<string, PutawayPreviewLine>;
   planFetching: boolean;
   showPrices: boolean;
+  /** The money the prices are in, named beside each price box. */
+  currency: string | undefined;
   /** The profile's VAT handling: "NONE" hides the rate beside the price. */
   taxHandling: string;
   canWrite: boolean;
@@ -32,10 +35,11 @@ interface Props {
   /** Rows whose typed values the server refused, by row key. */
   refusals: ReadonlyMap<string, RowRefusal>;
   scanRef: RefObject<HTMLInputElement>;
-  onSelectProduct: (product: ProductSearchResult) => void;
+  onSelectProduct: (product: ProductSearchResult, lot?: ScannedLot) => void;
   onFocusHandled: () => void;
   onUpdate: (key: string, patch: RowPatch) => void;
   onRemove: (key: string) => void;
+  onAddLot: (key: string) => void;
   onQuantityEnter: (index: number) => void;
   onOpenImport: () => void;
   onTogglePrices: () => void;
@@ -49,6 +53,7 @@ export function ReceiveLinesCard({
   plans,
   planFetching,
   showPrices,
+  currency,
   taxHandling,
   canWrite,
   focusLineKey,
@@ -60,12 +65,15 @@ export function ReceiveLinesCard({
   onFocusHandled,
   onUpdate,
   onRemove,
+  onAddLot,
   onQuantityEnter,
   onOpenImport,
   onTogglePrices,
 }: Props) {
   const { t } = useTranslation("warehouse");
   const showTax = showPrices && taxHandling !== "NONE";
+  const { carton, keepCarton, dropCarton, selectProduct } =
+    useCartonCode(onSelectProduct);
 
   return (
     <Card className="overflow-hidden p-0">
@@ -76,7 +84,8 @@ export function ReceiveLinesCard({
         <ReceiveScanField
           ref={scanRef}
           disabled={!canWrite}
-          onSelect={onSelectProduct}
+          onSelect={selectProduct}
+          onCarton={keepCarton}
         />
         <Button
           type="button"
@@ -99,17 +108,20 @@ export function ReceiveLinesCard({
         </Button>
       </div>
 
+      {carton && (
+        <div className="border-b border-border px-4 py-2">
+          <CartonNotice code={carton.code} onDismiss={dropCarton} />
+        </div>
+      )}
+
       <div className="relative overflow-x-auto">
         <table className="w-full min-w-[64rem] border-collapse">
           <thead>
-            <tr className="text-left text-xs text-on-secondary">
+            <tr className="whitespace-nowrap text-left text-xs text-on-secondary">
               <th scope="col" className="w-full px-4 py-2 font-medium">
                 {t("receive.product")}
               </th>
-              <th
-                scope="col"
-                className="whitespace-nowrap px-2 py-2 font-medium"
-              >
+              <th scope="col" className="px-2 py-2 font-medium">
                 {t("receive.ordered")}
               </th>
               <th scope="col" className="px-2 py-2 font-medium">
@@ -152,6 +164,7 @@ export function ReceiveLinesCard({
                   planChecking={planFetching}
                   showPrices={showPrices}
                   showTax={showTax}
+                  currency={currency}
                   canWrite={canWrite}
                   focusLineKey={focusLineKey}
                   shortLine={shortKeys.has(line.key)}
@@ -160,6 +173,7 @@ export function ReceiveLinesCard({
                   onFocusHandled={onFocusHandled}
                   onUpdate={onUpdate}
                   onRemove={onRemove}
+                  onAddLot={onAddLot}
                   onQuantityEnter={onQuantityEnter}
                 />
               ))

@@ -47,7 +47,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
               // See Input.tsx — `block` keeps the label out of an inherited
               // line box, so the field starts at the same height as its
               // neighbours.
-              "block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide",
+              "block text-xs font-medium uppercase text-on-secondary tracking-wide",
               labelClassName,
             )}
           >
@@ -78,7 +78,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <p
             id={errorId}
             role="alert"
-            className="text-xs text-red-600 font-medium ml-1"
+            className="text-xs text-red-600 font-medium"
           >
             {error}
           </p>

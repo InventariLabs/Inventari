@@ -38,6 +38,7 @@
     "empty": "A lista está vazia",
     "emptySubtitle": "Adicione itens manualmente.",
     "emptySubtitleRecipes": "Adicione itens manualmente ou a partir de uma receita.",
+    "emptySubtitleReadOnly": "Os itens são adicionados manualmente ou a partir de uma receita na tela Listas de compras.",
     "backToLists": "Voltar às listas",
     "confirmClearPurchased": "Remover todos os itens comprados?",
     "confirmDeleteItem": "Remover este item da lista?",
@@ -80,18 +81,19 @@
     "validation": {
       "nameRequired": "Informe o nome do produto",
       "quantityPositive": "A quantidade deve ser maior que 0",
-      "quantityMax": "Não é possível armazenar quantidade acima de {{max}}",
-      "unitRequired": "Escolha uma unidade"
+      "quantityMax": "Não é possível armazenar quantidade acima de {{max}}"
     }
   },
   "addFromRecipes": {
     "title": "A partir de receitas",
     "search": "Buscar receitas…",
-    "noRecipes": "Nenhuma receita encontrada",
+    "noRecipes": "Ainda não há receitas",
+    "noMatch": "Nenhuma receita corresponde à pesquisa",
     "recipesDisabled": "O módulo de receitas não está ativado",
     "addSelected": "Adicionar {{count}} receitas",
     "addSelected_one": "Adicionar {{count}} receita",
     "addSelected_other": "Adicionar {{count}} receitas",
+    "add": "Adicionar",
     "adding": "Adicionando…",
     "failed": "Não foi possível adicionar os ingredientes das receitas selecionadas",
     "success": "{{count}} ingredientes adicionados",
@@ -114,7 +116,9 @@
   "searchPlaceholder": "Buscar listas…",
   "loading": "Carregando listas…",
   "empty": {
-    "title": "Ainda não há listas de compras"
+    "title": "Ainda não há listas de compras",
+    "noResultsTitle": "Nenhuma lista corresponde à busca",
+    "noResultsSubtitle": "Nada corresponde a \"{{query}}\". Tente outro nome ou limpe a busca para ver todas as listas."
   },
   "deleteModal": {
     "title": "Excluir lista?",

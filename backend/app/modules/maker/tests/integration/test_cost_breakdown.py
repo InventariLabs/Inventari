@@ -17,20 +17,33 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.modules.maker.models import BoMLine, MakerRecipe
 from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.integration
 
 
+def _uom(db_session: Session, symbol: str) -> Uom:
+    uom = db_session.scalars(select(Uom).where(Uom.symbol == symbol)).first()
+    assert uom is not None, f'the seed has no {symbol!r} unit'
+    return uom
+
+
 def _make_template(
-    db_session: Session, org: Organization, *, name: str, removal_strategy: str = 'FIFO'
+    db_session: Session,
+    org: Organization,
+    *,
+    name: str,
+    removal_strategy: str = 'FIFO',
+    uom_id: UUID | None = None,
 ) -> ProductTemplate:
     template = ProductTemplate(
         organization_id=org.id,
         name=name,
         sku=f'SKU-{uuid.uuid4().hex[:8]}',
         removal_strategy=removal_strategy,
+        uom_id=uom_id,
     )
     db_session.add(template)
     db_session.commit()
@@ -39,7 +52,11 @@ def _make_template(
 
 
 def _ensure_recipe(
-    db_session: Session, org: Organization, template_id: UUID
+    db_session: Session,
+    org: Organization,
+    template_id: UUID,
+    *,
+    batch_yield_qty: str = '1',
 ) -> MakerRecipe:
     """Get or create a default recipe for template_id."""
     existing = (
@@ -57,7 +74,7 @@ def _ensure_recipe(
         organization_id=org.id,
         output_template_id=template_id,
         name='Test',
-        batch_yield_qty=Decimal('1'),
+        batch_yield_qty=Decimal(batch_yield_qty),
         is_default=True,
     )
     db_session.add(recipe)
@@ -209,6 +226,52 @@ class TestCostRollupAndBreakdown:
         assert entry['percentage_of_total'] is None
         assert entry['cost_source'] == 'none'
         assert entry['child_template_name'] == 'Carrots'
+
+    def test_a_gram_rate_keeps_its_places_on_the_draft_table(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """Salt at 0.007 a gram stays 0.007 beside its 0.47 line.
+
+        The draft's table costs a 67.5 g line at 0.4725 and shows 0.47. A rate
+        rounded to the currency's two places read 0.01 there, which prices the
+        same line at 0.68 — a figure that contradicts the line under it.
+        """
+        gram = _uom(db_session, 'g')
+        broth = _make_template(db_session, mk_org, name='Broth', uom_id=gram.id)
+        salt = _make_template(db_session, mk_org, name='Salt', uom_id=gram.id)
+        _ensure_recipe(db_session, mk_org, broth.id, batch_yield_qty='675')
+        _make_bom_line(
+            db_session,
+            mk_org,
+            parent_id=broth.id,
+            child_id=salt.id,
+            qty='67.5',
+            unit='g',
+        )
+        _seed_valuation(
+            db_session,
+            org_id=mk_org.id,
+            template_id=salt.id,
+            qty='1000',
+            unit_cost='0.007',
+        )
+
+        response = client.get(
+            f'/api/v1/maker/breakdown/{broth.id}?qty=675',
+            headers=mk_auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        entry = body['entries'][0]
+        assert Decimal(entry['unit_cost']) == Decimal('0.007')
+        assert Decimal(entry['cost']) == Decimal('0.47')
+        # The same rate per gram of output, at the four places it is stored.
+        assert Decimal(body['unit_cost']) == Decimal('0.0007')
 
     def test_the_preview_of_a_run_costs_what_the_breakdown_of_its_quantity_costs(
         self,

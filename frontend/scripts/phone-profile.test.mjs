@@ -3,11 +3,21 @@
  * size the browser can no longer give must not be what ends the measurement.
  */
 import { EventEmitter } from "node:events";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { hostLoad, scriptBytes } from "./phone-profile.mjs";
+import {
+  hostLoad,
+  login,
+  ONE_RUN_MARGIN,
+  oneRunSettles,
+  scriptBytes,
+} from "./phone-profile.mjs";
 
 const script = (sizes) => ({ resourceType: () => "script", sizes });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("scriptBytes", () => {
   const unhandled = [];
@@ -47,6 +57,77 @@ describe("scriptBytes", () => {
   });
 });
 
+describe("login", () => {
+  const answer = (body, status = 200, headers = {}) =>
+    new Response(typeof body === "string" ? body : JSON.stringify(body), {
+      status,
+      headers: { "content-type": "application/json", ...headers },
+    });
+  const signedIn = () =>
+    answer({ access_token: "access" }, 200, {
+      "set-cookie": "refresh_token=refresh; Path=/; HttpOnly",
+    });
+  const api = "http://api.test";
+  const session = { api, origin: "http://app.test", email: "admin@example.com", password: "Admin123" };
+
+  it("onboards a fresh database by posting the warehouse setup", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) return answer({ id: "organization" });
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    await login(session);
+
+    const setup = calls.find((call) => call.url.endsWith("/onboarding/setup"));
+    expect(JSON.parse(setup.options.body)).toEqual({ profile_id: "equipment_wms" });
+    expect(calls.some((call) => call.url.endsWith("/organizations/my"))).toBe(false);
+  });
+
+  it("switches an organization onboarding left on the Home profile", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) {
+        return answer({ detail: { code: "ONBOARDING_ALREADY_COMPLETED" } }, 409);
+      }
+      if (url.endsWith("/organizations/my")) {
+        return answer({ active_profile_id: "food_home" });
+      }
+      if (url.endsWith("/onboarding/switch-profile")) return answer({ applied: true });
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    const result = await login(session);
+
+    const switched = calls.find((call) => call.url.endsWith("/onboarding/switch-profile"));
+    expect(switched).toBeDefined();
+    expect(switched.options.headers.authorization).toBe("Bearer access");
+    expect(JSON.parse(switched.options.body)).toEqual({ profile_id: "equipment_wms", dry_run: false });
+    expect(result.cookie).toMatchObject({ name: "refresh_token", value: "refresh", url: "http://app.test" });
+  });
+
+  it("leaves an organization already on the warehouse profile alone", async () => {
+    const calls = [];
+    vi.stubGlobal("fetch", async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (url.endsWith("/auth/login")) return signedIn();
+      if (url.endsWith("/onboarding/setup")) return answer({ detail: {} }, 409);
+      if (url.endsWith("/organizations/my")) {
+        return answer({ active_profile_id: "equipment_wms" });
+      }
+      throw new Error(`unexpected fetch ${url}`);
+    });
+
+    await login(session);
+
+    expect(calls.some((call) => call.url.endsWith("/onboarding/switch-profile"))).toBe(false);
+  });
+});
+
 describe("hostLoad", () => {
   // A timing read on a host with more runnable work than cores measures the
   // queue for the CPU as much as the screen, so the gate names that state.
@@ -57,5 +138,25 @@ describe("hostLoad", () => {
 
   it("calls a host with spare cores calm", () => {
     expect(hostLoad([3.5, 60, 60], 24)).toEqual({ load: 3.5, cores: 24, loaded: false });
+  });
+});
+
+describe("oneRunSettles", () => {
+  // The budget gate measures a screen once when that run is well under its
+  // budget, and takes the median of three when it is not: a screen at the
+  // margin is where a loaded host and a slower screen look alike.
+  it("settles a screen comfortably under its budget with one run", () => {
+    // the recorded medians sit at 0.55-0.73 of their budgets
+    expect(oneRunSettles(8500, 5665)).toBe(true);
+    expect(oneRunSettles(11000, 6631)).toBe(true);
+  });
+
+  it("settles a first run exactly at the margin and measures one past it again", () => {
+    expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN)).toBe(true);
+    expect(oneRunSettles(10000, 10000 * ONE_RUN_MARGIN + 1)).toBe(false);
+  });
+
+  it("measures a screen over its budget again", () => {
+    expect(oneRunSettles(8000, 8100)).toBe(false);
   });
 });

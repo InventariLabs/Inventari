@@ -42,21 +42,22 @@ async def _lot_names_async(
 ) -> dict[UUID, str]:
     """The batch name of every record among *items* that has one.
 
-    Read per product, through the batches the core lists for it: the records
-    an alert names are a week's worth of dates, so the products are few.
+    The names of the batches those records carry, read by id in one
+    statement: the records an alert names are a week's worth of dates, and
+    each product's batch history is not what the alert is about.
     """
-    names: dict[UUID, str] = {}
-    products = {
-        item.template_id
-        for item in items
-        if item.lot_id is not None and item.template_id is not None
+    return {
+        lot.id: lot.name
+        for lot in await core_api.stock.get_lots_by_ids_async(
+            db,
+            organization_id,
+            [
+                item.lot_id
+                for item in items
+                if item.lot_id is not None and item.template_id is not None
+            ],
+        )
     }
-    for product_id in products:
-        for lot in await core_api.stock.list_lots_async(
-            db, organization_id, product_id
-        ):
-            names[lot.id] = lot.name
-    return names
 
 
 async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
@@ -90,6 +91,10 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
     # the alert is about: the stalest first, by the same "last touched" the
     # loop below measures (GREATEST skips a NULL). Unordered, past the
     # ceiling the alerts came from whichever records the database returned.
+    # Only stock still held: a row at quantity 0 is what was eaten or thrown
+    # away, and "forgotten stock" for it would send somebody looking for
+    # nothing. Leaving the row out of the cut also keeps stale empty rows
+    # from crowding a forgotten jar out of the ceiling.
     staleness = func.greatest(
         Item.updated_at,
         cast(Item.added_date, DateTime(timezone=True)),
@@ -103,6 +108,7 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
             .where(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
+                Item.quantity > 0,
                 shown,
             )
             .order_by(staleness.asc().nulls_last(), Item.id)
@@ -141,6 +147,9 @@ async def get_smart_alerts_async(  # noqa: C901 - existing complexity/size
             }
         )
 
+    # No "stock still held" filter here, unlike the forgotten rows above:
+    # this alert asks for a product to be bought again, and the record of the
+    # one used up is the purchase that is overdue, not evidence against it.
     regular_products = (
         await db.execute(
             select(Item.name, func.count(Item.id).label('count'))
@@ -253,8 +262,9 @@ async def _expiry_alerts_async(
     # Expired and expiring together, worst first: the overview beside these
     # alerts counts both among what needs attention, and stopping the query
     # at today left the one record already spoiled as the one never named.
-    # Only what is on the organization's own shelves: a record used up into a
-    # virtual place keeps its old date, and is no alert for ever after.
+    # Only stock still held, on the organization's own shelves: a record used
+    # up into a virtual place keeps its old date, so does one left at 0 where
+    # it stood, and neither is an alert for ever after.
     dated_items = (
         await db.scalars(
             select(Item)
@@ -263,6 +273,7 @@ async def _expiry_alerts_async(
                 Item.organization_id == organization_id,
                 Item.is_deleted.is_(False),
                 Item.storage_location.has(usage='internal'),
+                Item.quantity > 0,
                 shown,
                 Item.effective_expiry_date.isnot(None),
                 Item.effective_expiry_date <= today + timedelta(days=7),

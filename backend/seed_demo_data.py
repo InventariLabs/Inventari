@@ -3771,7 +3771,6 @@ def _create_assignments_demo(db, org_id, created_by) -> int:
                 item_id=item.id,
                 assigned_to_name=name,
                 assigned_to_email=email,
-                checkout_location_id=item.storage_location_id,
                 checked_out_at=datetime.now(UTC) - timedelta(days=14 + created * 9),
                 expected_return_at=datetime.now(UTC) + timedelta(days=180),
                 checked_out_by=created_by,
@@ -3824,6 +3823,26 @@ DEMO_RENTAL_BORROWERS = [
     ('Northlight Photo Studio', 'studio@northlight.example.com'),
 ]
 
+#: The borrower without an account the demo keeps a partner profile for, as a
+#: booking made with a name and an e-mail does.
+DEMO_RENTAL_PROFILE_CODE = 'BRW-001'
+
+
+def _rental_borrowers(org_id) -> list[tuple[str, str]]:
+    """The demo's borrowers with this organization's tag on their address.
+
+    Every instance seeds the same four people, so without a tag the reminder
+    worker's mails from two instances reach the catcher as duplicates of one
+    another. The tag is read from the organization rather than drawn: a
+    re-seed of the same instance keeps the address its bookings carry.
+    """
+    token = uuid.UUID(str(org_id)).hex[:8]
+    borrowers = []
+    for name, address in DEMO_RENTAL_BORROWERS:
+        local, _, domain = address.partition('@')
+        borrowers.append((name, f'{local}+{token}@{domain}'))
+    return borrowers
+
 
 def _organization_day(db, org_id):
     """The organization's clock and two ways to name a moment inside its day.
@@ -3861,6 +3880,127 @@ def _organization_day(db, org_id):
     return local_at, later_today
 
 
+def _create_rentals_kit_demo(
+    db, org_id, created_by, assets, local_at, profile_id
+) -> int:
+    """A kit and a borrower without an account, for the set's screen and guide.
+
+    The kit is one line on the booking sheet and one scan at the hand-out;
+    its borrower has a name and an e-mail and no account.
+    """
+    from app.modules.rentals.models import (
+        RentalBooking,
+        RentalBookingLine,
+        RentalBookingUnit,
+        RentalKit,
+        RentalKitMember,
+    )
+
+    model = _rental_model_of(assets[3])
+    kit_id = uuid.uuid4()
+    kit = RentalKit(
+        id=kit_id,
+        organization_id=org_id,
+        name='Loan kit',
+        code=f'KIT-{kit_id.hex[:8].upper()}',
+        note='Two units handed out together, with one scan.',
+    )
+    db.add(kit)
+    db.add(
+        RentalKitMember(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            kit_id=kit.id,
+            item_id=assets[3].id,
+        )
+    )
+    kit_model = model or _rental_model_of(assets[0])
+    if kit_model:
+        db.add(
+            RentalKitMember(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                kit_id=kit.id,
+                model=kit_model,
+                quantity=1,
+            )
+        )
+    db.flush()
+
+    kit_start = local_at(7, 9).astimezone(UTC)
+    kit_end = local_at(9, 16).astimezone(UTC)
+    kit_name, kit_email = _rental_borrowers(org_id)[2]
+    kit_booking = RentalBooking(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        status='RESERVED',
+        borrower_partner_id=profile_id,
+        borrower_name=kit_name,
+        borrower_email=kit_email,
+        starts_at=kit_start,
+        ends_at=kit_end,
+        note='loan kit, borrower without an account',
+        created_by=created_by,
+    )
+    kit_line = RentalBookingLine(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        booking_id=kit_booking.id,
+        item_id=assets[3].id,
+        quantity=1,
+        kit_id=kit.id,
+        kit_name=kit.name,
+    )
+    kit_unit = RentalBookingUnit(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        booking_id=kit_booking.id,
+        line_id=kit_line.id,
+        item_id=assets[3].id,
+    )
+    db.add_all([kit_booking, kit_line, kit_unit])
+    if kit_model:
+        db.add(
+            RentalBookingLine(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                booking_id=kit_booking.id,
+                model=kit_model,
+                quantity=1,
+                kit_id=kit.id,
+                kit_name=kit.name,
+            )
+        )
+    db.flush()
+    return 1
+
+
+def _rental_borrower_profile(db, org_id, created_by) -> Partner:
+    """The partner profile of the borrower without an account."""
+    name, email = _rental_borrowers(org_id)[2]
+    profile = (
+        db.query(Partner)
+        .filter(
+            Partner.organization_id == org_id,
+            Partner.code == DEMO_RENTAL_PROFILE_CODE,
+        )
+        .first()
+    )
+    if profile is None:
+        profile = Partner(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            name=name,
+            code=DEMO_RENTAL_PROFILE_CODE,
+            type='CUSTOMER',
+            email=email,
+            created_by=created_by,
+        )
+        db.add(profile)
+        db.flush()
+    return profile
+
+
 def _create_rentals_demo(db, org_id, created_by) -> int:
     """Bookings around today, so the module's first screen has all its states.
 
@@ -3881,6 +4021,13 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if db.query(RentalBooking).filter(RentalBooking.organization_id == org_id).count():
         return 0
 
+    now = datetime.now(UTC)
+    local_at, later_today = _organization_day(db, org_id)
+    # The returned loan below starts nine days back, and a delivery opens a
+    # record on the day its receipt closed: an asset the shelves took in this
+    # week cannot be on a loan from last week.
+    returned_start = local_at(-9, 9).astimezone(UTC)
+
     held = {
         row[0]
         for row in db.query(EquipmentAssignment.item_id)
@@ -3893,7 +4040,11 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     assets = [
         item
         for item in db.query(Item)
-        .filter(Item.organization_id == org_id, Item.is_deleted.is_(False))
+        .filter(
+            Item.organization_id == org_id,
+            Item.is_deleted.is_(False),
+            Item.created_at <= returned_start,
+        )
         .order_by(Item.name)
         .all()
         if item.id not in held
@@ -3903,9 +4054,10 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
     if len(assets) < 4:
         return 0
 
-    now = datetime.now(UTC)
-    local_at, later_today = _organization_day(db, org_id)
     created = 0
+
+    borrowers = _rental_borrowers(org_id)
+    profile = _rental_borrower_profile(db, org_id, created_by)
 
     def booking_for(
         item,
@@ -3919,11 +4071,12 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         condition=None,
         note=None,
     ):
-        name, email = DEMO_RENTAL_BORROWERS[borrower_index % len(DEMO_RENTAL_BORROWERS)]
+        name, email = borrowers[borrower_index % len(borrowers)]
         booking = RentalBooking(
             id=uuid.uuid4(),
             organization_id=org_id,
             status=status,
+            borrower_partner_id=profile.id if name == profile.name else None,
             borrower_name=name,
             borrower_email=email,
             starts_at=starts_at,
@@ -4026,9 +4179,9 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         assets[3],
         status='RETURNED',
         borrower_index=3,
-        starts_at=local_at(-9, 9).astimezone(UTC),
+        starts_at=returned_start,
         ends_at=local_at(-6, 12).astimezone(UTC),
-        picked_up_at=local_at(-9, 9).astimezone(UTC),
+        picked_up_at=returned_start,
         returned_at=local_at(-6, 12).astimezone(UTC),
         condition='GOOD',
         note='returned loan',
@@ -4069,6 +4222,10 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
         )
         _set_equipment_status(assets[4], 'MAINTENANCE')
 
+    created += _create_rentals_kit_demo(
+        db, org_id, created_by, assets, local_at, profile.id
+    )
+
     # A buffer on the first model: the booking sheet explains the gap after a
     # return, and the calendar draws it.
     model = _rental_model_of(assets[0])
@@ -4093,6 +4250,317 @@ def _create_rentals_demo(db, org_id, created_by) -> int:
 
     db.flush()
     return created
+
+
+#: The customers the sales demo sells to: a café, a deli and a shop.
+DEMO_SALES_CUSTOMERS = [
+    ('Rose Café', 'SLS-001', 'orders@rose-cafe.example.com', 14),
+    ('Corner Deli', 'SLS-002', 'orders@corner-deli.example.com', 7),
+    ('Village Shop', 'SLS-003', 'shop@village-shop.example.com', None),
+]
+
+
+def _create_sales_demo(db, org_id, created_by) -> int:
+    """Orders around today, so the module's first screen has all its states.
+
+    The café has an order that is partly shipped and late with an advance paid, and
+    one shipped, paid and closed; the deli has an order that came in from its own link and
+    waits to be confirmed; the shop has an offer. The Prices screen has base prices
+    and one price list, and the partners' tabs have terms and orders to show. What
+    has shipped has its invoice record: one still to invoice, one invoiced.
+    """
+    from datetime import timedelta
+
+    from app.models.uom import Uom
+    from app.modules.sales._invoice import Shipment, build_record
+    from app.modules.sales.models import (
+        SalesBasePrice,
+        SalesCustomerTerms,
+        SalesInvoiceRecord,
+        SalesOrder,
+        SalesOrderLine,
+        SalesPayment,
+        SalesPriceList,
+    )
+
+    if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
+        return 0
+    products = (
+        db.query(ProductTemplate)
+        .filter(
+            ProductTemplate.organization_id == org_id,
+            ProductTemplate.uom_id.isnot(None),
+        )
+        .order_by(ProductTemplate.name)
+        .limit(4)
+        .all()
+    )
+    if len(products) < 3:
+        return 0
+
+    today = datetime.now(UTC).date()
+    customers: list[Partner] = []
+    for name, code, email, _days in DEMO_SALES_CUSTOMERS:
+        partner = (
+            db.query(Partner)
+            .filter(Partner.organization_id == org_id, Partner.code == code)
+            .first()
+        )
+        if partner is None:
+            partner = Partner(
+                id=uuid.uuid4(),
+                organization_id=org_id,
+                name=name,
+                code=code,
+                type='CUSTOMER',
+                email=email,
+                created_by=created_by,
+            )
+            db.add(partner)
+        customers.append(partner)
+    db.flush()
+
+    prices = [Decimal('12.50'), Decimal('8.90'), Decimal('24.00'), Decimal('5.40')]
+    for product, price in zip(products, prices, strict=False):
+        db.add(
+            SalesBasePrice(
+                organization_id=org_id, product_template_id=product.id, price=price
+            )
+        )
+    wholesale = SalesPriceList(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        name='Cafés and delis',
+        rule_percent=Decimal('-8'),
+    )
+    db.add(wholesale)
+    db.flush()
+    for partner, (_name, _code, _email, days) in zip(
+        customers, DEMO_SALES_CUSTOMERS, strict=True
+    ):
+        db.add(
+            SalesCustomerTerms(
+                organization_id=org_id,
+                partner_id=partner.id,
+                price_list_id=wholesale.id if days else None,
+                payment_terms_days=days,
+            )
+        )
+
+    year = today.year
+    created = 0
+
+    def order(
+        suffix,
+        partner,
+        status,
+        lines,
+        *,
+        origin='typed',
+        promised=None,
+        shipped_share=Decimal('0'),
+        valid_until=None,
+        ended_at=None,
+        last_shipped_on=None,
+    ):
+        nonlocal created
+        row = SalesOrder(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            number=f'ZK/{year}/D{suffix}',
+            status=status,
+            origin=origin,
+            partner_id=partner.id,
+            promised_date=promised,
+            valid_until=valid_until,
+            currency=None,
+            created_by=created_by,
+            last_shipped_on=last_shipped_on,
+            ended_at=ended_at,
+            ended_by='seller' if ended_at else None,
+            confirmed_at=datetime.now(UTC)
+            if status in ('CONFIRMED', 'CLOSED')
+            else None,
+        )
+        db.add(row)
+        for number, (product, quantity) in enumerate(lines, start=1):
+            price = prices[products.index(product)]
+            net = (price * quantity).quantize(Decimal('0.01'))
+            tax = (net * Decimal('0.23')).quantize(Decimal('0.01'))
+            shipped = (quantity * shipped_share).quantize(Decimal('0.001'))
+            row.lines.append(
+                SalesOrderLine(
+                    line_number=number,
+                    product_template_id=product.id,
+                    name=product.name,
+                    is_stock=True,
+                    quantity=quantity,
+                    uom_id=product.uom_id,
+                    list_price=price,
+                    price_source='base',
+                    discount_percent=Decimal('0'),
+                    unit_price=price,
+                    tax_rate=Decimal('23'),
+                    line_net=net,
+                    line_tax=tax,
+                    line_gross=net + tax,
+                    quantity_shipped=shipped,
+                    quantity_reserved=quantity - shipped
+                    if status == 'CONFIRMED'
+                    else Decimal('0'),
+                )
+            )
+        db.flush()
+        created += 1
+        return row
+
+    first, second, third = products[0], products[1], products[2]
+    late = order(
+        '001',
+        customers[0],
+        'CONFIRMED',
+        [(first, Decimal('20')), (second, Decimal('10'))],
+        promised=today - timedelta(days=2),
+        shipped_share=Decimal('0.5'),
+        last_shipped_on=today - timedelta(days=3),
+    )
+    db.add(
+        SalesPayment(
+            organization_id=org_id,
+            order_id=late.id,
+            paid_on=today - timedelta(days=4),
+            amount=Decimal('100.00'),
+            method='transfer',
+            note='Advance',
+            created_by=created_by,
+        )
+    )
+    done = order(
+        '002',
+        customers[0],
+        'CLOSED',
+        [(third, Decimal('6'))],
+        promised=today - timedelta(days=12),
+        shipped_share=Decimal('1'),
+        ended_at=datetime.now(UTC) - timedelta(days=9),
+        last_shipped_on=today - timedelta(days=10),
+    )
+    db.add(
+        SalesPayment(
+            organization_id=org_id,
+            order_id=done.id,
+            paid_on=today - timedelta(days=8),
+            amount=done.lines[0].line_gross,
+            method='cash',
+            created_by=created_by,
+        )
+    )
+    currency = _org_currency(db, org_id)
+    units = {product.id: db.get(Uom, product.uom_id).symbol for product in products}
+
+    def invoice_record(row, partner, wz, **answer):
+        """What the shipment so far would have handed to the invoicing program."""
+        data = build_record(
+            row,
+            [(line, line.quantity_shipped) for line in row.lines],
+            partner=partner,
+            codes={product.id: product.sku or product.barcode for product in products},
+            units=units,
+            currency=currency,
+            shipment=Shipment(None, f'WZ/{year}/D{wz}', row.last_shipped_on),
+        )
+        db.add(
+            SalesInvoiceRecord(
+                organization_id=org_id,
+                order_id=row.id,
+                data=data.model_dump(mode='json'),
+                **answer,
+            )
+        )
+
+    invoice_record(late, customers[0], '001', state='ready')
+    invoice_record(
+        done,
+        customers[0],
+        '002',
+        state='invoiced',
+        invoice_number=f'FV/{year}/118',
+    )
+    order(
+        '003',
+        customers[1],
+        'AWAITING',
+        [(first, Decimal('8')), (third, Decimal('2'))],
+        origin='link',
+        promised=today + timedelta(days=3),
+    )
+    order(
+        '004',
+        customers[2],
+        'OFFER',
+        [(second, Decimal('30'))],
+        valid_until=today + timedelta(days=7),
+    )
+    db.flush()
+    return created
+
+
+def _create_order_link_demo(db, org_id, created_by) -> int:
+    """A link for the deli, whose waiting order came in through it."""
+    import secrets
+
+    from app.core.public_api import core_api
+    from app.modules.order_link._links import token_hash
+    from app.modules.order_link.models import OrderLink, OrderLinkOrder
+    from app.modules.sales.models import SalesOrder
+
+    if db.query(OrderLink).filter(OrderLink.organization_id == org_id).count():
+        return 0
+    partner = (
+        db.query(Partner)
+        .filter(
+            Partner.organization_id == org_id,
+            Partner.code == DEMO_SALES_CUSTOMERS[1][1],
+        )
+        .first()
+    )
+    if partner is None:
+        return 0
+    token = secrets.token_urlsafe(32)
+    link = OrderLink(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        partner_id=partner.id,
+        token_sha256=token_hash(token),
+        token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
+        status='ACTIVE',
+        created_by=created_by,
+    )
+    db.add(link)
+    db.flush()
+    waiting = (
+        db.query(SalesOrder)
+        .filter(
+            SalesOrder.organization_id == org_id,
+            SalesOrder.partner_id == partner.id,
+            SalesOrder.origin == 'link',
+        )
+        .first()
+    )
+    if waiting is not None:
+        link.last_opened_at = link.last_used_at = datetime.now(UTC)
+        db.add(
+            OrderLinkOrder(
+                organization_id=org_id,
+                partner_id=partner.id,
+                link_id=link.id,
+                order_id=waiting.id,
+                number=waiting.number,
+                submit_key=f'demo-{waiting.number}',
+            )
+        )
+    db.flush()
+    return 1
 
 
 def _rental_model_of(item) -> str | None:
@@ -4723,12 +5191,14 @@ DEMO_MEAL_PLAN = [
 
 #: What the plan above is short of — the ingredients no shelf holds — plus two
 #: staples, so the list reads as a real week's shop rather than a diff.
-#: (name, quantity, note)
+#: (name, quantity, note, unit symbol when no product names one)
+#: An uncatalogued line takes the recipe's own measure, so the shop asks for
+#: the amount the plan needs rather than one piece of it.
 DEMO_SHOPPING_ITEMS = [
-    ('Coconut Milk', Decimal('1'), 'For the curry on Wednesday'),
-    ('Parmesan', Decimal('1'), 'For the penne on Friday'),
-    ('Onion', Decimal('3'), 'Shakshuka on Saturday'),
-    ('Fresh Basil', Decimal('1'), 'Tuna pasta salad'),
+    ('Coconut Milk', Decimal('400'), 'For the curry on Wednesday', UOM_ML),
+    ('Parmesan', Decimal('40'), 'For the penne on Friday', UOM_GRAM),
+    ('Onion', Decimal('1'), 'Shakshuka on Saturday', UOM_PIECE),
+    ('Fresh Basil', Decimal('10'), 'Tuna pasta salad', UOM_GRAM),
     ('UHT Milk 3.2%', Decimal('2'), None),
     ('Bananas', Decimal('1'), None),
 ]
@@ -4781,12 +5251,17 @@ def _create_meal_plan_demo(db, org_id, created_by, *, with_list=True) -> int:
         )
         db.add(shopping_list)
         db.flush()
-    piece = _resolve_uom_ids(db)[UOM_PIECE] if shopping_list else None
-    for name, quantity, note in DEMO_SHOPPING_ITEMS if shopping_list else ():
+    uom_ids = _resolve_uom_ids(db) if shopping_list else {}
+    for name, quantity, note, *unit_symbol in (
+        DEMO_SHOPPING_ITEMS if shopping_list else ()
+    ):
         template_id, uom_id = templates.get(name, (None, None))
-        # The four names no shelf holds have no product to take a unit from;
-        # a count is what they are, so they say "1 pcs", never "1 —".
-        uom_id = uom_id or piece
+        # A line with no product to take a unit from states its own: the
+        # recipe's measure for the plan's missing ingredients, and a piece
+        # for a count, so the list never shows a bare "1 —".
+        if unit_symbol:
+            uom_id = uom_ids[unit_symbol[0]]
+        uom_id = uom_id or uom_ids[UOM_PIECE]
         db.add(
             ShoppingListItem(
                 id=uuid.uuid4(),
@@ -4874,10 +5349,39 @@ def _clean_module_extras(db, org_id) -> None:
             synchronize_session=False
         )
 
+    # The sales demo writes only its own tables and the three customers it
+    # keeps partner profiles for; the orders go as a whole (lines, payments
+    # and documents cascade), then the prices, the list and the terms.
+    from app.modules.order_link.models import OrderLink
+    from app.modules.sales.models import (
+        SalesBasePrice,
+        SalesCustomerTerms,
+        SalesOrder,
+        SalesPriceList,
+    )
+
+    # Their orders' rows cascade with the links.
+    db.query(OrderLink).filter(OrderLink.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesCustomerTerms).filter(
+        SalesCustomerTerms.organization_id == org_id
+    ).delete(synchronize_session=False)
+    db.query(SalesPriceList).filter(SalesPriceList.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+    db.query(SalesBasePrice).filter(SalesBasePrice.organization_id == org_id).delete(
+        synchronize_session=False
+    )
+
     from app.modules.rentals.models import (
         RentalBlock,
         RentalBooking,
         RentalBufferRule,
+        RentalKit,
     )
 
     # The rentals demo writes nothing outside its own tables and carries no
@@ -4892,6 +5396,9 @@ def _clean_module_extras(db, org_id) -> None:
     db.query(RentalBufferRule).filter(
         RentalBufferRule.organization_id == org_id
     ).delete(synchronize_session=False)
+    db.query(RentalKit).filter(RentalKit.organization_id == org_id).delete(
+        synchronize_session=False
+    )
 
     recipe_ids = [
         row[0]
@@ -4967,7 +5474,10 @@ def clean_seed_data(db, org_id):
         db.query(Partner)
         .filter(
             Partner.organization_id == org_id,
-            or_(*[Partner.code == p[2] for p in DEMO_PARTNERS]),
+            or_(
+                Partner.code == DEMO_RENTAL_PROFILE_CODE,
+                *[Partner.code == p[2] for p in DEMO_PARTNERS],
+            ),
         )
         .delete(synchronize_session=False)
     )
@@ -5002,6 +5512,8 @@ SEEDED_MODULES = frozenset(
         'recipes',
         'shopping_lists',
         'rentals',
+        'sales',
+        'order_link',
     }
 )
 
@@ -5181,6 +5693,18 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
             'rental_bookings',
             'rental booking(s)',
             lambda: _create_rentals_demo(db, org_id, created_by),
+        ),
+        (
+            'sales',
+            'sales_orders',
+            'sales order(s)',
+            lambda: _create_sales_demo(db, org_id, created_by),
+        ),
+        (
+            'order_link',
+            'order_links',
+            'order link(s)',
+            lambda: _create_order_link_demo(db, org_id, created_by),
         ),
     )
 

@@ -43,6 +43,35 @@ test.describe("Scan — barcode & QR code flow", () => {
     await expect(sheet.getByText("Scanned code: 1234567890123")).toBeVisible();
   });
 
+  test("a typed code the scan does not know offers to add it", async ({
+    page,
+  }) => {
+    // A SKU or an alphanumeric barcode is no EAN: the scan registry answers
+    // "nothing matched", and the screen offers to make the product with the
+    // code it was found by instead of ending at the search.
+    const code = `E2E${Date.now()}`;
+    const field = page.getByTestId("manual-barcode-input");
+    await expect(field).toBeFocused({ timeout: 15000 });
+    await field.fill(code);
+    await field.press("Enter");
+
+    const failure = page.getByTestId("scan-lookup-failure");
+    await expect(failure).toContainText(code, { timeout: 10000 });
+    await expect(
+      failure.getByRole("button", { name: "Add product" }),
+    ).toBeVisible();
+    await expect(
+      failure.getByRole("button", { name: "Search for this code" }),
+    ).toBeVisible();
+
+    await failure.getByRole("button", { name: "Add product" }).click();
+
+    const sheet = page.getByRole("dialog", { name: "New Product" });
+    await expect(sheet).toBeVisible({ timeout: 10000 });
+    await expect(sheet.getByText(`Scanned code: ${code}`)).toBeVisible();
+    await expect(sheet.getByLabel("Product name")).toHaveValue("");
+  });
+
   // What a label's QR carries is its code; typed, it is read as the label,
   // which an unknown barcode is not: the sheet offers to attach it.
   test("a typed label code is read as the label", async ({ page }) => {

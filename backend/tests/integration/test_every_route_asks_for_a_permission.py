@@ -90,13 +90,21 @@ _OPEN = {
     'POST /api/v1/auth/password-reset/check': 'before sign-in',
     'POST /api/v1/auth/password-reset/confirm': 'before sign-in',
     'GET /public/invitation/{code}': 'asked before sign-in',
+    # The reference module's shared link: the sealed token is the authority.
+    'GET /public/example-widgets/{token}': 'the token is the authority',
     'POST /api/v1/auth/password-reset/_dev_token': 'only under TESTING, for E2E',
     'POST /api/v1/demo/sandbox': 'a demo visitor opening their own sandbox',
     # The equipment attestation page: the holder confirms from an e-mailed
     # link; the token in the path is the authority.
-    'GET /public/attestation/{token}': 'the token is the authority',
-    'POST /public/attestation/{token}/confirm': 'the token is the authority',
-    'POST /public/attestation/{token}/dispute': 'the token is the authority',
+    'GET /public/equipment/attestation/{token}': 'the token is the authority',
+    'POST /public/equipment/attestation/{token}/confirm': 'the token is the authority',
+    'POST /public/equipment/attestation/{token}/dispute': 'the token is the authority',
+    # A customer's order page: the token of their private link, in a header.
+    'GET /public/order-link/page': 'the token is the authority',
+    'POST /public/order-link/basket': 'the token is the authority',
+    'POST /public/order-link/orders': 'the token is the authority',
+    'POST /public/order-link/orders/{order_id}/withdraw': 'the token is the authority',
+    'POST /public/order-link/resend': 'the token is the authority',
     # About the caller alone: their account, notifications and membership.
     'GET /api/v1/auth/me': "the caller's own account",
     'PATCH /api/v1/auth/me': "the caller's own account",
@@ -157,6 +165,13 @@ _OPEN = {
 #: Reads that answer to a grant other than a read, each with why that grant
 #: is the one the screen asking for it implies. Keyed like ``_OPEN``.
 _READ_BEHIND_ANOTHER_GRANT = {
+    # Who holds a link to a customer's prices is the manager's business; the
+    # module has no grant that only reads.
+    'GET /api/v1/order-link/links': 'order_link:manage is the one grant',
+    'GET /api/v1/order-link/partners/{partner_id}/link': (
+        'order_link:manage is the one grant'
+    ),
+    'GET /api/v1/order-link/settings': 'order_link:manage is the one grant',
     # An administrator's screen: its reads ask for the grant the screen
     # itself is behind (frontend/src/components/settingsAccess.ts and the
     # API keys module's own screen entry).
@@ -180,6 +195,13 @@ _READ_BEHIND_ANOTHER_GRANT = {
     ),
     # A machine's credential, not a person's.
     'GET /api/v1/printing/agent/jobs/{job_id}/image': 'the agent fetching its label',
+    # An invoicing key reads what it is to invoice and nothing else of sales, so
+    # its grant opens these beside sales:read.
+    'GET /api/v1/sales/invoice-records': 'sales:read or the invoicing key',
+    'GET /api/v1/sales/invoice-records/{record_id}': 'sales:read or the invoicing key',
+    'GET /api/v1/sales/invoice-records/{record_id}/csv': (
+        'sales:read or the invoicing key'
+    ),
 }
 
 _EXEMPT = {**_OPEN, **_READ_BEHIND_ANOTHER_GRANT}

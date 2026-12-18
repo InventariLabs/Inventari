@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.context import build_module_context
 from app.core.contracts import UserContextDTO
 from app.core.events import SystemEvent, TenantEventPayload, event_bus
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ConflictRejectionError, ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.logging import get_logger
 from app.models.audit_log import AuditAction, AuditTargetType
@@ -74,6 +74,20 @@ async def _get_or_create_fork(
     return new_cat
 
 
+def _category_snapshot(category: Category) -> dict[str, object]:
+    """A category as the journal records it whole: created, or gone for good."""
+    return {
+        'name': category.name,
+        'code': category.code,
+        'icon': category.icon,
+        'emoji': category.emoji,
+        'color': category.color,
+        'group_label': category.group_label,
+        'context_tag': category.context_tag,
+        'field_definitions': category.field_definitions,
+    }
+
+
 async def create_category(
     db: AsyncSession, category_in: CategoryCreate, user: UserContextDTO
 ) -> Category:
@@ -107,7 +121,7 @@ async def create_category(
     existing = result.first()
 
     if existing:
-        raise ServiceRejectionError('category_name_taken')
+        raise ConflictRejectionError('category_name_taken')
 
     # Remove fields not in model
     model_columns = Category.__table__.columns.keys()
@@ -126,10 +140,7 @@ async def create_category(
         action=AuditAction.CREATE,
         target_type=AuditTargetType.CATEGORY,
         target_id=category.id,
-        snapshot={
-            'name': category.name,
-            'context_tag': category.context_tag,
-        },
+        snapshot=_category_snapshot(category),
     )
     await db.flush()
     await db.refresh(category)
@@ -413,16 +424,7 @@ async def delete_category(
         action=AuditAction.HARD_DELETE,
         target_type=AuditTargetType.CATEGORY,
         target_id=category_id,
-        snapshot={
-            'name': category.name,
-            'code': category.code,
-            'icon': category.icon,
-            'emoji': category.emoji,
-            'color': category.color,
-            'group_label': category.group_label,
-            'context_tag': category.context_tag,
-            'field_definitions': category.field_definitions,
-        },
+        snapshot=_category_snapshot(category),
     )
     await db.delete(category)
     await db.flush()

@@ -25,10 +25,11 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { useCanManage } from "@/hooks/useCanWrite";
+import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
-import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
+import { useListsDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
 import type { DocumentColumnContributor } from "@/lib/moduleRegistry";
@@ -39,6 +40,9 @@ import {
 
 interface DocumentListItemProps {
   doc: WarehouseDocumentRow;
+  /** Names the row's places by their paths. The list reads them for the whole
+   *  page at once and hands the answer to every row. */
+  placeName: ReturnType<typeof useStorageLocationLabels>;
   /** Columns enabled modules add, narrowed by the list to the ones some row
    *  on the page fills. */
   columns?: FromModule<DocumentColumnContributor>[];
@@ -101,6 +105,8 @@ interface ExecutionUnitProgress {
   unit: string | null;
   done: number;
   planned: number;
+  /** How many distinct products the summed quantity covers. */
+  productCount: number;
 }
 
 function buildExecutionProgress(
@@ -113,6 +119,7 @@ function buildExecutionProgress(
     unit: group.unit,
     planned: Number(group.planned),
     done: Number(group.done),
+    productCount: group.product_count,
   }));
   const planned = groups.reduce((sum, group) => sum + group.planned, 0);
   if (planned <= 0) return null;
@@ -128,23 +135,64 @@ function buildExecutionProgress(
 }
 
 /**
- * A single-unit document keeps its bar and its pair; a document of several
- * units gets one pair per unit and no bar, because a bar needs one
+ * A single-product document keeps its bar and its pair; a document of
+ * several units gets one pair per unit and no bar, because a bar needs one
  * denominator. A line with no unit recorded is a group of its own.
+ *
+ * A unit's summed quantity is one product's own measure only while the unit
+ * holds one product: two batches of the same product are still eight pieces
+ * of it. When several products share a unit their sum is a figure about no
+ * product ("80/76 pcs." for two products of 40), so that unit names the
+ * finished positions instead; a unit that still holds one product keeps its
+ * pair. Each product's own quantity stays on the document's line list.
  */
-function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
+function ExecutionProgress({
+  groups,
+  lineCount,
+  doneLineCount,
+}: {
+  groups: ExecutionUnitProgress[];
+  lineCount: number;
+  doneLineCount: number;
+}) {
   const { t } = useTranslation("warehouse");
+  const withUnit = (figure: string, group: ExecutionUnitProgress) => {
+    const unit = unitLabel(t, group.unit);
+    return unit ? `${figure} ${unit}` : figure;
+  };
+  const pairOf = (group: ExecutionUnitProgress) =>
+    withUnit(
+      `${formatQuantityValue(group.done)}/${formatQuantityValue(group.planned)}`,
+      group,
+    );
+
+  const mixed = groups.some((group) => group.productCount > 1);
+  if (mixed) {
+    const label = t("detail.executionSummaryLines", {
+      doneLines: doneLineCount,
+      totalLines: lineCount,
+    });
+    const progress = groups
+      .filter((group) => group.productCount <= 1)
+      .map(pairOf)
+      .join(" · ");
+    return (
+      <div className="mt-1 text-[10px] text-on-muted tabular-nums">
+        <div title={label}>{label}</div>
+        {progress && (
+          <div
+            className="max-w-[8rem] sm:max-w-none"
+            title={t("detail.executionSummaryPerUnit", { progress })}
+          >
+            {progress}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (groups.length > 1) {
-    const progress = groups
-      .map((group) => {
-        const pair = `${formatQuantityValue(
-          group.done,
-        )}/${formatQuantityValue(group.planned)}`;
-        const unit = unitLabel(t, group.unit);
-        return unit ? `${pair} ${unit}` : pair;
-      })
-      .join(" · ");
+    const progress = groups.map(pairOf).join(" · ");
     return (
       <div
         className="mt-1 max-w-[8rem] text-[10px] text-on-muted tabular-nums sm:max-w-none"
@@ -159,7 +207,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
   if (!single) return null;
   const label = t("detail.executionSummary", {
     done: formatQuantityValue(single.done),
-    expected: formatQuantityValue(single.planned),
+    expected: withUnit(formatQuantityValue(single.planned), single),
   });
   return (
     <div className="mt-1 flex items-center justify-end gap-1.5" title={label}>
@@ -179,7 +227,7 @@ function ExecutionProgress({ groups }: { groups: ExecutionUnitProgress[] }) {
         />
       </div>
       <span className="text-[10px] text-on-muted tabular-nums">
-        {single.done}/{single.planned}
+        {pairOf(single)}
       </span>
     </div>
   );
@@ -285,6 +333,29 @@ function ModuleValues({
   );
 }
 
+/** Where the goods go from and to; nothing where the document names neither. */
+function Route({
+  doc,
+  placeName,
+}: Pick<DocumentListItemProps, "doc" | "placeName">) {
+  const source = placeName(doc.source_location_id, doc.source_location_name);
+  const target = placeName(doc.target_location_id, doc.target_location_name);
+  if (!source && !target) return null;
+  return (
+    <span className="inline-flex items-center gap-1 min-w-0">
+      <MapPin size={13} className="text-on-muted shrink-0" />
+      {/* Wraps rather than truncates: a path ends with the shelf's own name. */}
+      <span className="min-w-0 break-words">
+        {source}
+        {source && target && (
+          <ArrowRight size={11} className="inline text-on-muted mx-0.5" />
+        )}
+        {target}
+      </span>
+    </span>
+  );
+}
+
 /**
  * one row implementation for every viewport. The row answers
  * "from whom, where to, for how much" inline (partner, route, value — all
@@ -308,6 +379,7 @@ function ReferenceText({ reference }: { reference: string }) {
 
 const DocumentListItem = memo(function DocumentListItem({
   doc,
+  placeName,
   columns,
   formattedDate,
   onOpenDetails,
@@ -329,13 +401,10 @@ const DocumentListItem = memo(function DocumentListItem({
   const canManage = useCanManage("warehouse");
 
   const partnerName = doc.partner_snapshot?.name ?? null;
-  const route = [doc.source_location_name, doc.target_location_name].filter(
-    Boolean,
-  );
   // A row quotes what the document was worth only where the organization
   // tracks value and the document carries a price at all — one question
   // about the amount, answered once.
-  const showValue = useShowDocumentValue(doc.type);
+  const showValue = useListsDocumentValue(doc.type);
   const hasValue = showValue && Boolean(doc.total_gross);
   const linesCount = doc.line_count;
   const execution = buildExecutionProgress(doc);
@@ -475,24 +544,10 @@ const DocumentListItem = memo(function DocumentListItem({
             {partnerName && (
               <span className="inline-flex items-center gap-1 min-w-0">
                 <Building2 size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">{partnerName}</span>
+                <span className="min-w-0 break-words">{partnerName}</span>
               </span>
             )}
-            {route.length > 0 && (
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <MapPin size={13} className="text-on-muted shrink-0" />
-                <span className="truncate">
-                  {doc.source_location_name}
-                  {doc.source_location_name && doc.target_location_name && (
-                    <ArrowRight
-                      size={11}
-                      className="inline text-on-muted mx-0.5"
-                    />
-                  )}
-                  {doc.target_location_name}
-                </span>
-              </span>
-            )}
+            <Route doc={doc} placeName={placeName} />
             {doc.external_reference && (
               <ReferenceText reference={doc.external_reference} />
             )}
@@ -519,7 +574,13 @@ const DocumentListItem = memo(function DocumentListItem({
           {/* how far along a confirmed document is — the row carried
               the number, the status and the value, and said nothing about the
               one thing that changes while the document is open. */}
-          {execution && <ExecutionProgress groups={execution} />}
+          {execution && (
+            <ExecutionProgress
+              groups={execution}
+              lineCount={linesCount}
+              doneLineCount={doc.done_line_count}
+            />
+          )}
         </div>
 
         {actions.length > 0 && (

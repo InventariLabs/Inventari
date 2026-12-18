@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ServiceRejectionError
 from app.models.audit_log import AuditAction, AuditTargetType
 from app.models.item import Item
-from app.models.item_history import ItemAction
+from app.models.item_history import CARD_UNITS_PER_PREVIOUS_UNIT, ItemAction
 from app.models.uom import Uom
 from app.services._product_template_reads import get_template_for_org_async
 from app.services.audit_service import audit_value, log_action_async
@@ -57,8 +57,9 @@ async def _restate_record_into_card_unit_async(
     The record's quantity and unit price are converted the way create
     restates an entry, and the unit becomes the card's — the ledger counts
     in the card's unit, so a record kept elsewhere would read against it.
-    Returns the restatement's paper (the previous unit beside the numbers
-    as they now stand), or None when there was no difference to restate.
+    Returns the restatement's paper (the previous unit and the conversion
+    factor beside the numbers as they now stand), or None when there was no
+    difference to restate.
     An unconfirmable difference is refused by name before anything is
     written: a number the stock cannot read is not one to confirm.
     """
@@ -75,7 +76,9 @@ async def _restate_record_into_card_unit_async(
         'purchase_price': item.purchase_price,
         'uom_id': item.uom_id,
     }
-    await keep_in_card_unit_async(db, restated, template, product_name=item.name)
+    restated['factor'] = await keep_in_card_unit_async(
+        db, restated, template, product_name=item.name
+    )
     item.quantity = restated['quantity']
     item.purchase_price = restated['purchase_price']
     item.uom_id = restated['uom_id']
@@ -173,11 +176,14 @@ async def bind_item_to_template_async(
         fields.append('uom_id')
     await db.flush()
 
+    changes: dict[str, object] = {'old': old, 'new': new}
+    if restated is not None:
+        changes[CARD_UNITS_PER_PREVIOUS_UNIT] = str(restated['factor'])
     await log_history_async(
         db,
         item,
         ItemAction.UPDATED,
-        {'old': old, 'new': new},
+        changes,
         user_id=user_id,
         source_document_id=source_document_id,
     )

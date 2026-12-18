@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { renderWithProviders } from "@/test/utils";
+import { renderRouted as renderWithProviders } from "@/test/utils";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { todayIso } from "@/utils/formatters";
 import StockAsOfPage from "./StockAsOfPage";
@@ -21,6 +21,8 @@ const REPORT = {
   currency: "USD",
   value_source: "valuation_layers",
   excluded_currency_rows: 0,
+  excluded_currency_products: 0,
+  excluded_currencies: [],
   total_value: "144.84",
   items: [
     {
@@ -127,6 +129,59 @@ describe("StockAsOfPage", () => {
         /1 product has no cost history and is left out of the total/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("shows production in progress as its own line, so rows plus it are the total", () => {
+    // A started run took 12.00 off the shelves and put nothing back yet. The
+    // total includes it, so the table states it beside the rows instead of
+    // leaving a difference no line explains.
+    state = {
+      data: {
+        ...REPORT,
+        total_value: "156.84",
+        work_in_progress_value: "12.00",
+      },
+      isError: false,
+    };
+    renderPage();
+
+    const table = screen.getByRole("table");
+    expect(
+      within(table).getByText("Production in progress"),
+    ).toBeInTheDocument();
+    expect(within(table).getByText(/12\.00/)).toBeInTheDocument();
+    expect(within(table).getByText(/156\.84/)).toBeInTheDocument();
+  });
+
+  it("names the former currency instead of calling a priced history absent", () => {
+    // The organization switched from USD to PLN in Settings. The layers
+    // still hold 144.84 USD; no złoty total can be stated, and the report
+    // must not say the products have no cost history.
+    state = {
+      data: {
+        ...REPORT,
+        currency: "PLN",
+        value_source: null,
+        total_value: null,
+        unpriced: 0,
+        excluded_currency_rows: 2,
+        excluded_currency_products: 2,
+        excluded_currencies: ["USD"],
+        items: REPORT.items.map((row) => ({ ...row, value: null })),
+      },
+      isError: false,
+    };
+    renderPage();
+
+    expect(
+      screen.getAllByText(
+        /priced in USD, not in the organization's currency \(PLN\)/i,
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/no cost history/i)).toBeNull();
+    // No total row at all — not even a zero dressed as the stock's value.
+    expect(screen.queryByText("Total")).toBeNull();
+    expect(screen.queryByText(/0\.00/)).toBeNull();
   });
 
   it("counts the products it could not price over every page, not this one", () => {

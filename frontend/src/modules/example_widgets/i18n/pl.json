@@ -1,17 +1,18 @@
 {
   "navigation": {
-    "widgets": "Widgety"
+    "widgets": "Widżety"
   },
   "page": {
-    "title": "Widgety",
-    "description": "Zarządzaj widgetami — moduł referencyjny dla deweloperów Inventari."
+    "title": "Widżety",
+    "description": "Zarządzaj widżetami — moduł referencyjny dla deweloperów Inventari."
   },
   "actions": {
-    "add": "Dodaj widget",
+    "add": "Dodaj widżet",
     "delete": "Usuń",
     "increase": "Zwiększ ilość",
     "decrease": "Zmniejsz ilość",
-    "copyIds": "Kopiuj ID"
+    "copyIds": "Kopiuj ID",
+    "copyLink": "Kopiuj link do: {{name}}"
   },
   "fields": {
     "name": "Nazwa",
@@ -27,18 +28,25 @@
     "slate": "Grafitowy"
   },
   "messages": {
-    "empty": "Brak widgetów. Stwórz pierwszy!",
-    "confirmDeleteTitle": "Usunąć ten widget?",
+    "empty": "Brak widżetów. Stwórz pierwszy!",
+    "confirmDeleteTitle": "Usunąć ten widżet?",
     "confirmDelete": "„{{name}}” zostanie usunięty. Tej operacji nie można cofnąć.",
-    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka."
+    "idsCopied": "Identyfikatory zaznaczonych produktów zostały skopiowane do schowka.",
+    "linkCopied": "Skopiowano link. Każdy, kto go ma, zobaczy ten widget bez konta."
   },
   "validation": {
     "nameLooksLikeBarcode": "To wygląda na kod produktu. Wpisz tu nazwę — kod produktu ma własne pole po zapisaniu produktu."
   },
   "permissions": {
-    "read": "Podgląd widgetów",
-    "readDesc": "Może przeglądać listę widgetów",
-    "write": "Zarządzanie widgetami",
-    "writeDesc": "Może tworzyć, edytować i usuwać widgety"
+    "read": "Podgląd widżetów",
+    "readDesc": "Może przeglądać listę widżetów",
+    "write": "Zarządzanie widżetami",
+    "writeDesc": "Może tworzyć, edytować i usuwać widżety"
+  },
+  "public": {
+    "pageTitle": "Udostępniony widget",
+    "notFound": "Ten link nie działa",
+    "notFoundHint": "Poproś o nowy osobę, która go przysłała.",
+    "loadFailed": "Nie udało się wczytać strony"
   }
 }

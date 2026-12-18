@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mayBePlanned } from "@/modules/warehouse/types";
+import { mockPhoneViewport } from "@/test/viewport";
 import { DocumentActionButtons } from "./DocumentActionButtons";
 import { tFor } from "@/test/mocks/i18n";
 
@@ -9,9 +10,15 @@ import { tFor } from "@/test/mocks/i18n";
 // them rather than naming a role. `warehouse:manage` is what guards cancel and
 // delete on the server; `warehouse:write` is what guards the rest.
 const mockAuthState: {
-  user: { role: string; is_superuser: boolean; permissions: string[] } | null;
+  user: {
+    id?: string;
+    role: string;
+    is_superuser: boolean;
+    permissions: string[];
+  } | null;
 } = {
   user: {
+    id: "user-1",
     role: "user",
     is_superuser: false,
     permissions: ["warehouse:read", "warehouse:write", "warehouse:manage"],
@@ -19,7 +26,12 @@ const mockAuthState: {
 };
 
 function grant(...permissions: string[]) {
-  mockAuthState.user = { role: "user", is_superuser: false, permissions };
+  mockAuthState.user = {
+    id: "user-1",
+    role: "user",
+    is_superuser: false,
+    permissions,
+  };
 }
 
 vi.mock("@/store/authStore", () => ({
@@ -88,6 +100,51 @@ describe("DocumentActionButtons permission gating", () => {
     render(<DocumentActionButtons {...baseProps} docType="CORRECTION" />);
     expect(screen.queryByText("Delete")).not.toBeInTheDocument();
     expect(screen.getByText("Apply correction")).toBeInTheDocument();
+  });
+
+  it("offers a member delete on the draft correction they wrote", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        createdBy="user-1"
+      />,
+    );
+    expect(screen.getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("keeps another member's draft correction a manager's to delete", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        createdBy="another-user"
+      />,
+    );
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+  });
+
+  it("offers a member delete on the draft receipt they wrote", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons {...baseProps} docType="IN" createdBy="user-1" />,
+    );
+    expect(screen.getByText("Delete")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel document")).not.toBeInTheDocument();
+  });
+
+  it("keeps another member's draft receipt a manager's to delete", () => {
+    grant("warehouse:read", "warehouse:write");
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="IN"
+        createdBy="another-user"
+      />,
+    );
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
   it("keeps Apply correction on a CONFIRMED correction for retry", () => {
@@ -184,23 +241,34 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
     expect(screen.queryByText("Cancel document")).not.toBeInTheDocument();
   });
 
-  it("tells a write-only account who can do it instead", () => {
-    grant("warehouse:read", "warehouse:write");
-    render(
-      <DocumentActionButtons
-        {...baseProps}
-        isDraft={false}
-        isConfirmed={true}
-        docStatus="CONFIRMED"
-      />,
-    );
-    const button = screen.getByRole("button", { name: "Cancel document" });
-    expect(button).toBeDisabled();
-    expect(button.parentElement).toHaveAttribute(
-      "title",
+  // A delivery holds the stock it will issue; a receipt holds none.
+  it.each([
+    [
+      "OUT",
       "Cancelling a confirmed document releases the stock it holds \u2014 ask someone who can manage documents.",
-    );
-  });
+    ],
+    [
+      "IN",
+      "Only someone who can manage documents can cancel a confirmed document \u2014 ask them.",
+    ],
+  ])(
+    "tells a write-only account who can cancel a confirmed %s instead",
+    (docType, sentence) => {
+      grant("warehouse:read", "warehouse:write");
+      render(
+        <DocumentActionButtons
+          {...baseProps}
+          docType={docType}
+          isDraft={false}
+          isConfirmed={true}
+          docStatus="CONFIRMED"
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Cancel document" });
+      expect(button).toBeDisabled();
+      expect(button.parentElement).toHaveAttribute("title", sentence);
+    },
+  );
 
   it("says nothing about it to an account that cannot write either", () => {
     grant("warehouse:read");
@@ -464,9 +532,9 @@ describe("DocumentActionButtons naming", () => {
     expect(screen.queryByText("Create return")).not.toBeInTheDocument();
   });
 
-  it("marks the scanner path as scanning, in outline", () => {
-    // ...and the WMS session takes a Scan prefix, so the two names carry
-    // their difference instead of colliding.
+  it("leads a wide screen with the scan walk, and keeps the typed panel beside it", () => {
+    // The walk names the work — Scan receiving — and takes the filled style
+    // at every width, not only on a phone; the typed panel stands beside it.
     render(
       <DocumentActionButtons
         {...baseProps}
@@ -478,9 +546,46 @@ describe("DocumentActionButtons naming", () => {
         onStartReceiving={vi.fn()}
       />,
     );
-    expect(screen.getByText("Scan receiving")).toBeInTheDocument();
-    expect(screen.getByText("Receive stock")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Scan receiving" })).toHaveClass(
+      "bg-primary-700",
+    );
+    expect(
+      screen.getByRole("button", { name: "Receive stock" }),
+    ).not.toHaveClass("bg-primary-700");
   });
+
+  it.each([
+    ["OUT", "Scan picking", "Pick items", { canStartPicking: true }],
+    ["IN", "Scan receiving", "Receive stock", { canStartReceiving: true }],
+  ])(
+    "leads a phone's %s with the scan walk",
+    (docType, scan, typed, offers) => {
+      const before = vi.mocked(window.matchMedia).getMockImplementation()!;
+      mockPhoneViewport();
+      try {
+        render(
+          <DocumentActionButtons
+            {...baseProps}
+            isDraft={false}
+            isConfirmed
+            docStatus="CONFIRMED"
+            {...offers}
+            docType={docType}
+            onStartPicking={vi.fn()}
+            onStartReceiving={vi.fn()}
+          />,
+        );
+        expect(screen.getByRole("button", { name: scan })).toHaveClass(
+          "bg-primary-700",
+        );
+        expect(screen.getByRole("button", { name: typed })).not.toHaveClass(
+          "bg-primary-700",
+        );
+      } finally {
+        vi.mocked(window.matchMedia).mockImplementation(before);
+      }
+    },
+  );
 
   it("leaves the new-correction action to the corrections section", () => {
     // It was offered twice under one name: header bar and the Corrections
@@ -574,6 +679,9 @@ describe("DocumentActionButtons one-step posting", () => {
     expect(
       screen.getByRole("button", { name: "Receive stock" }),
     ).toBeInTheDocument();
+    // The menu closes the row, after every button of it.
+    const buttons = screen.getAllByRole("button");
+    expect(buttons[buttons.length - 1]).toHaveAccessibleName("More actions");
     await userEvent.click(screen.getByRole("button", { name: "More actions" }));
     // The menu, the dialog and the status all call this act "Confirm".
     const confirm = screen.getByRole("button", { name: "Confirm" });

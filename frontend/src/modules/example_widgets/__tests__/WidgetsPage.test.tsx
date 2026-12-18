@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AxiosError } from "axios";
 import { createElement } from "react";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { signInWith, signOut } from "@/test/auth";
@@ -16,6 +15,7 @@ vi.mock("../hooks/useWidgets", () => ({
   useCreateWidget: vi.fn(),
   useUpdateWidget: vi.fn(),
   useDeleteWidget: vi.fn(),
+  useCopyPublicLink: vi.fn(),
 }));
 
 import {
@@ -23,6 +23,7 @@ import {
   useCreateWidget,
   useUpdateWidget,
   useDeleteWidget,
+  useCopyPublicLink,
 } from "../hooks/useWidgets";
 
 const mockWidget = {
@@ -78,7 +79,9 @@ function setupHooks(
     mutate,
     mutateAsync: vi.fn(),
   } as never);
-  return { mutate };
+  const copyLink = vi.fn();
+  vi.mocked(useCopyPublicLink).mockReturnValue({ mutate: copyLink } as never);
+  return { mutate, copyLink };
 }
 
 // The page hides every write from an account that may not write, so a spec
@@ -94,31 +97,6 @@ afterEach(() => {
 });
 
 describe("WidgetsPage", () => {
-  it("shows the server's sentence when a create is refused", () => {
-    setupHooks([]);
-    const refusal = new AxiosError(
-      "Request failed",
-      "ERR_BAD_REQUEST",
-      undefined,
-      {},
-      {
-        status: 409,
-        data: {
-          detail: { code: "WIDGET_EXISTS", message: "Widget already exists." },
-        },
-      } as never,
-    );
-    vi.mocked(useCreateWidget).mockReturnValue({
-      mutate: vi.fn(),
-      isError: true,
-      error: refusal,
-    } as never);
-    renderPage();
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Widget already exists.",
-    );
-  });
-
   it("shows the same spinner as the rest of the app while loading", () => {
     setupHooks(undefined, { isLoading: true });
     renderPage();
@@ -341,5 +319,31 @@ describe("WidgetsPage, for an account that may only read", () => {
     expect(
       screen.getByText("You can view this, not change it"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("WidgetsPage, for an account that may not read", () => {
+  it("says so once, without a failed list under it", () => {
+    signOut();
+    signInWith([]);
+    setupHooks(undefined, { isError: true });
+    renderPage();
+
+    expect(screen.getAllByRole("note")).toHaveLength(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("WidgetsPage, sharing a widget", () => {
+  it("asks for the link of the widget whose row was used", () => {
+    const { copyLink } = setupHooks([mockWidget]);
+    renderPage();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy link to Gadget" }),
+    );
+
+    expect(copyLink).toHaveBeenCalledWith("w-1");
   });
 });

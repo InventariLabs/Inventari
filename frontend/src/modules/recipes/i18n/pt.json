@@ -1,7 +1,7 @@
 {
   "launcher": {
     "title": "Receitas",
-    "description": "Cozinha de casa: o que cozinhar com o que você tem"
+    "description": "Cozinha em casa e planeja as compras"
   },
   "navigation": {
     "recipes": "Receitas",
@@ -53,6 +53,7 @@
     "missing": "Em falta",
     "unknown": "Desconhecido",
     "link_to_product": "Vincular ao produto",
+    "linked_product": "Produto vinculado: {{name}}",
     "link_search_placeholder": "Buscar produtos…",
     "link_no_results": "Nenhum produto correspondente",
     "linked_success": "Ingrediente vinculado ao produto",
@@ -100,6 +101,7 @@
     "column_recipe": "Receita",
     "column_product": "Produto",
     "column_actions": "Vincular",
+    "not_checked": "Ainda não verificado",
     "no_proposal": "Sem correspondência",
     "select_all": "Selecionar todas as propostas",
     "select_row": "Selecionar a proposta para {{name}}",
@@ -148,6 +150,8 @@
     "ingredient_unlink": "Desvincular do estoque",
     "remove_ingredient": "Remover",
     "ingredient_price_label": "Preço",
+    "confirm_named": "Confirmar: {{name}}",
+    "ingredient_price_currency_hint": "O preço guardado está em {{stored}}. Um preço introduzido aqui é guardado em {{current}} — os valores não são convertidos.",
     "kcal_placeholder": "0",
     "edit_kcal": "Editar kcal",
     "creating": "Salvando…",
@@ -158,11 +162,11 @@
       "ingredient_qty_min": "A quantidade deve ser maior que 0",
       "ingredient_unit_required": "Escolha uma unidade"
     },
-    "ingredient_price_per": "Preço por {{unit}}",
     "kcal_per_100g": "kcal/100g",
-    "unit_must_be_convertible": "Só são oferecidas unidades conversíveis em {{unit}}",
-    "unit_piece_no_measure": "Só são oferecidas unidades conversíveis em {{unit}} — informe o peso ou o volume por unidade na ficha do produto para usar g ou ml.",
-    "unit_piece_with_measure": "São oferecidas {{unit}} e as unidades do peso ou do volume por unidade indicados na ficha do produto.",
+    "unit_must_be_convertible": "Você pode escolher qualquer unidade conversível em {{unit}}",
+    "household_conversion_hint": "Quantidade na unidade do ingrediente, segundo a tabela de conversão",
+    "unit_piece_no_measure": "Você pode escolher {{unit}} ou uma unidade conversível. Para usar g ou ml, informe o peso ou o volume por unidade na ficha do produto.",
+    "unit_piece_with_measure": "Você pode escolher {{unit}} ou uma unidade de peso ou de volume: a ficha do produto informa quanto há em uma unidade.",
     "guardName": "O formulário de receita"
   },
   "picking": {
@@ -176,16 +180,20 @@
     "completeAllConfirmMessage": "Tudo o que está na lista foi separado. Concluir a separação?",
     "completeZeroConfirmTitle": "Nada separado ainda?",
     "completeZeroConfirmMessage": "Nenhum ingrediente foi separado. Concluir mesmo assim?",
+    "completePartialConfirmMessage": "Alguns ingredientes foram separados apenas em parte. O restante ficará marcado como em falta. Concluir a separação?",
     "cancel": "Cancelar separação",
     "undo_hint": "Desfazer",
     "undo_success": "Desfeito: {{ingredient}}",
     "unlinked_badge": "Não vinculado",
+    "missing_reason": "Não há estoque utilizável",
     "unlinked_notice_one": "{{count}} de {{total}} ingredientes não está vinculado a um produto — não é possível separá-lo do estoque",
     "unlinked_notice_other": "{{count}} de {{total}} ingredientes não estão vinculados a produtos — não é possível separá-los do estoque",
     "nothing_in_stock_notice": "Nada desta receita está em estoque agora",
+    "partial_remaining": "Faltam {{quantity}} {{uom}}",
     "status": {
       "pending": "A separar",
       "picked": "Separado",
+      "partial": "Separado em parte",
       "skipped": "Ignorado",
       "missing": "Em falta",
       "unknown": "Desconhecido"
@@ -203,7 +211,7 @@
       "disambiguation": "Vários itens encontrados — selecione um:",
       "candidate_opened": "Aberto",
       "candidate_opened_on": "Aberto em {{date}}",
-      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a data mais próxima é sugerida, mas a escolha é sua.",
+      "open_versus_sealed_hint": "Uma embalagem aberta e outra lacrada que vence antes — a embalagem aberta é sugerida, mas a escolha é sua.",
       "unit_mismatch": "As unidades não correspondem para {{ingredient}}: a receita pede {{required}} para {{available}} na prateleira (nada foi retirado).",
       "unit_mismatch_hint": "Informe no produto quanto pesa ou contém uma unidade de estoque e escaneie de novo."
     },
@@ -220,9 +228,12 @@
       "use_scanned": "Manter o item escaneado"
     },
     "servings_selector": "Porções a preparar",
-    "clean_servings_hint": "Experimente {{counts}} porções para quantidades inteiras",
+    "clean_servings_hint": "Experimente {{counts}} porções para quantidades inteiras.",
+    "clean_servings_hint_names": "Refere-se a: {{names}}.",
     "complete_confirm": "Marcar todos os restantes como ignorados e concluir?",
     "session_complete": "Ingredientes separados!",
+    "session_complete_partial_one": "Separação concluída: {{picked}} de {{count}} ingrediente",
+    "session_complete_partial_other": "Separação concluída: {{picked}} de {{count}} ingredientes",
     "just_completed": "Concluído",
     "resumed_badge": "Retomado",
     "resumed_one": "Você continuou de onde parou — separação inacabada para 1 porção.",
@@ -239,13 +250,22 @@
       "complete": "Não foi possível concluir a separação. Tente novamente.",
       "cancel": "Não foi possível cancelar a separação. Tente novamente.",
       "scan": "Não foi possível registrar a leitura. Tente novamente.",
+      "pick": "Não foi possível separar o ingrediente. Tente novamente.",
       "undo": "Não foi possível desfazer a última leitura. Tente novamente.",
       "refresh": "Não foi possível atualizar a lista. Tente novamente."
+    },
+    "amount": {
+      "change": "Retirar outra quantidade",
+      "proposed": "A receita ainda precisa de {{quantity}} {{uom}}",
+      "label": "Quantidade usada",
+      "label_with_unit": "Quantidade usada ({{uom}})",
+      "take": "Retirar esta quantidade"
     }
   },
   "actions": {
     "new_recipe": "Nova receita",
     "delete": "Excluir",
+    "delete_for": "Excluir a receita {{name}}",
     "delete_confirm": "Excluir a receita \"{{name}}\"? Os planos de refeições que incluem uma receita excluída perdem essas refeições. Esta ação não pode ser desfeita.",
     "delete_confirm_unplanned": "Excluir a receita “{{name}}”? Esta ação não pode ser desfeita.",
     "delete_confirm_planned": "Excluir a receita “{{name}}”? Ela está planejada em {{meals}}, e essas refeições ficarão vazias. Esta ação não pode ser desfeita.",
@@ -298,6 +318,7 @@
     "salt": "Sal",
     "no_data": "Não há dados nutricionais para os ingredientes desta receita",
     "incomplete_warning": "Dados nutricionais disponíveis para apenas {{pct}}% dos ingredientes",
+    "daily_no_data": "Não há dados nutricionais para os ingredientes deste dia",
     "estimate_note": "Uma estimativa somada a partir dos valores dos produtos dos ingredientes (rótulos ou Open Food Facts, uma base de dados comunitária). Compare com o rótulo.",
     "estimate_generic_note": "Uma estimativa somada a partir dos ingredientes. Alguns usam valores genéricos em vez dos de um produto; o resto vem de rótulos de produtos ou do Open Food Facts (uma base de dados comunitária). Compare com o rótulo.",
     "daily_estimate_note": "Os totais diários somam uma porção de cada refeição planejada, com rótulos ou Open Food Facts. Use-os como orientação.",
@@ -325,7 +346,10 @@
     "no_items_picked": "Nenhum item separado",
     "document_link": "Ver documento",
     "duration_minutes_one": "{{count}} min",
-    "duration_minutes_other": "{{count}} min"
+    "duration_minutes_other": "{{count}} min",
+    "leftovers_put_away_one": "{{count}} porção guardada",
+    "leftovers_put_away_many": "{{count}} porções guardadas",
+    "leftovers_put_away_other": "{{count}} porções guardadas"
   },
   "image": {
     "unavailable": "Não foi possível carregar a imagem desta receita",
@@ -345,7 +369,9 @@
   },
   "cost": {
     "title": "Custo estimado",
-    "per_servings": "para {{servings}} porções",
+    "recipe_estimate": "Custo estimado da receita",
+    "per_servings_one": "para {{count}} porção",
+    "per_servings_other": "para {{count}} porções",
     "coverage": "{{pct}}% dos ingredientes com preço",
     "mixed_currencies": "Preços em moedas diferentes",
     "no_data": "Não há dados de preço para esta receita",
@@ -367,6 +393,7 @@
     "no_tags": "Nenhuma tag ainda",
     "count_other": "{{count}} receitas",
     "color_saved": "Cor salva",
+    "color_failed": "Não foi possível alterar a cor de {{name}}",
     "add_placeholder": "adicionar tag…",
     "count_one": "{{count}} receita",
     "merge_success_one": "Mesclado: 1 receita atualizada",
@@ -422,14 +449,7 @@
     "tab_instructions": "Modo de preparo",
     "md_placeholder_bold": "texto",
     "md_placeholder_italic": "texto",
-    "md_preview": "Pré-visualizar",
-    "md_edit": "Editar",
     "md_empty": "Ainda sem instruções…",
-    "md_bold": "Negrito",
-    "md_italic": "Itálico",
-    "md_heading": "Título",
-    "md_bullet_list": "Lista com marcadores",
-    "md_ordered_list": "Lista numerada",
     "review_parse_warning": "A interpretação por IA falhou — foi usado um interpretador básico. Os nomes e as unidades dos ingredientes NÃO foram traduzidos; revise-os com atenção.",
     "unit_not_recognized": "Unidade não reconhecida — escolha manualmente",
     "review_unit_unrecognized_label": "Não reconhecida",
@@ -439,12 +459,21 @@
     "review_template_unmatched": "Sem correspondência",
     "review_change_template": "Alterar vínculo com o produto",
     "review_template_search": "Buscar produtos…",
+    "example": {
+      "name": "Receita de exemplo",
+      "description": "Um exemplo que mostra o formato de importação",
+      "instructions": "Misture todos os ingredientes e asse a 180°C.",
+      "tag": "exemplo",
+      "flour": "Farinha",
+      "eggs": "Ovos",
+      "milk": "Leite"
+    },
     "show_example": "Inserir formato de exemplo",
     "example_replace_title": "Substituir o seu texto?",
     "example_replace_message": "O exemplo substituirá o JSON que está no campo.",
     "example_replace_confirm": "Substituir",
     "invalid_json": "O texto colado não é um JSON válido",
-    "ai_connection_required": "Ler uma receita de uma página exige uma conexão de IA — \"{{purpose}}\" ainda não foi configurada.",
+    "ai_connection_required": "Ler uma receita de uma página exige uma conexão de IA.",
     "set_up_ai_connection": "Configure uma em Configurações → Conexões de IA",
     "import_error_ai_not_configured": "Falha na importação: \"{{purpose}}\" precisa de uma conexão de IA, e nenhuma foi configurada ainda. Configure uma em Configurações → Conexões de IA."
   },
@@ -528,7 +557,6 @@
     "updated": "Conversão atualizada.",
     "deleted": "Conversão excluída.",
     "cannot_delete_system": "Os padrões do sistema não podem ser excluídos. Você pode personalizá-los.",
-    "error_required": "Nome do ingrediente, unidade e valor métrico são obrigatórios.",
     "error_save": "Falha ao salvar.",
     "error_delete": "Falha ao excluir.",
     "field_key": "Chave do ingrediente (ex.: farinha)",
@@ -539,15 +567,6 @@
     "tooltip_edit": "Editar (personaliza apenas para a sua organização)",
     "tooltip_reset": "Restaurar os padrões do sistema",
     "override_reset": "Padrões do sistema restaurados para {{name}}.",
-    "units": {
-      "cup": "xícara",
-      "tablespoon": "colher de sopa",
-      "teaspoon": "colher de chá",
-      "clove": "dente",
-      "pinch": "pitada",
-      "cube": "cubo",
-      "sheet": "folha"
-    },
     "showing_one": "Mostrando 1 conversão",
     "showing_other": "Mostrando {{count}} conversões",
     "field_metric_unit": "Unidade métrica",
@@ -625,6 +644,7 @@
     "enabled_slots": "Refeições ativadas",
     "entry_count": "{{count}} refeições",
     "list_generated": "Lista de compras pronta",
+    "lines_kept": "Linhas mantidas na lista, embora agora não seja preciso comprá-las: {{kept}}. A atualização não remove nem reduz nenhuma linha.",
     "refresh_shopping_list": "Atualizar lista",
     "refresh_shopping_list_hint": "As refeições adicionadas depois de gerar a lista ainda não estão nela.",
     "generate_list": "Gerar lista de compras",
@@ -692,6 +712,8 @@
     "drag_to_move": "Arraste para mover",
     "copy_to_week": "Copiar para outra semana",
     "copy_to_title": "Copiar planejamento para outra semana",
+    "copy_source": "Do planejamento «{{name}}».",
+    "copy_overlap": "Este intervalo se sobrepõe ao planejamento de origem, então esses dias ficarão planejados nos dois.",
     "date": "Data",
     "copy_start_date": "Data de início",
     "copy_end_date": "Data de término",
@@ -712,7 +734,7 @@
     "select_plan": "Selecione o planejamento",
     "select_day": "Selecione o dia",
     "select_slot": "Selecione a refeição",
-    "no_plans_add_to_plan": "Crie primeiro um planejamento de refeições — a receita será adicionada logo à primeira refeição do primeiro dia.",
+    "no_plans_add_to_plan": "Não há plano de refeições atual nem futuro. Crie um — a receita é então adicionada à primeira refeição do primeiro dia.",
     "more_actions": "Mais ações",
     "expiry_urgent": "Ingredientes perto de vencer",
     "delete_plan": "Excluir planejamento",
@@ -806,6 +828,7 @@
   "collections": {
     "load_failed": "Não foi possível carregar as coleções.",
     "all_recipes": "Todas as receitas",
+    "actions_for": "Ações da coleção {{name}}",
     "new_collection": "Nova coleção",
     "rename": "Renomear",
     "delete": "Excluir coleção",
@@ -886,5 +909,25 @@
   "background": {
     "pantry": "Despensa",
     "shopping": "Lista de compras"
+  },
+  "leftovers": {
+    "open": "Guardar as sobras",
+    "open_named": "Guardar as sobras: cozinhado em {{date}}",
+    "title": "Guardar as sobras",
+    "product": "Entra no estoque como",
+    "product_placeholder": "Buscar ou adicionar o prato",
+    "create_product": "Adicionar “{{name}}” como novo produto",
+    "portions": "Porções que sobraram",
+    "too_many_one": "Resta apenas {{count}} porção para guardar",
+    "too_many_many": "Restam apenas {{count}} porções para guardar",
+    "too_many_other": "Restam apenas {{count}} porções para guardar",
+    "amount": "Quanto é ({{uom}})",
+    "location": "Onde",
+    "location_placeholder": "Escolher um local",
+    "date": "Consumir até",
+    "date_hint": "Se ficar vazio, a data vem da validade do produto, se ele tiver uma.",
+    "save": "Guardar",
+    "saved": "As sobras estão no estoque como {{product}}",
+    "guardName": "Guardar as sobras"
   }
 }

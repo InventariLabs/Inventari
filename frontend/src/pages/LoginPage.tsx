@@ -7,7 +7,7 @@ import {
   demoSandboxFailure,
   type DemoSandboxFailure,
 } from "@/lib/demoSandboxFailure";
-import { Mail, Lock, Inbox, KeyRound } from "lucide-react";
+import { Mail, Lock, Inbox, KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -148,6 +148,16 @@ export default function LoginPage() {
             <p>{t("login.passwordChanged")}</p>
           </div>
         )}
+        {/* A session the server ended leaves the reader here unasked. */}
+        {signOutReason === "sessionEnded" && (
+          <div
+            role="status"
+            className="mb-6 flex items-start gap-2.5 rounded-lg bg-blue-50 px-3 py-2.5 text-sm text-on-info"
+          >
+            <LogOut size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <p>{t("common:errors.sessionEndedRead")}</p>
+          </div>
+        )}
         {awaitingStatus && <LoadingSpinner />}
         {showAccountForm && (
           <div id={ACCOUNT_FORM_ID}>
@@ -159,7 +169,7 @@ export default function LoginPage() {
               server refuses them, and the one-click sandbox above is the way
               in — so the page offers no door to a form that cannot answer. */}
               {!initStatus?.is_demo && (
-                <p className="flex flex-wrap items-center gap-x-1 text-xs font-medium text-on-muted">
+                <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
                   {t("login.noAccount", { defaultValue: "No account yet?" })}
                   <Link
                     to="/register"

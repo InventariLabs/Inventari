@@ -3,6 +3,8 @@ import { renderHook, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { toast } from "sonner";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
+import { signInWith } from "@/test/auth";
+import { warehouseDocument } from "@/test/factories/documents";
 import { useDocumentActions } from "../hooks/useDocumentActions";
 
 // Where Execute leads asks the picking session; these tests are about the
@@ -241,6 +243,42 @@ describe("useDocumentActions backorder toast", () => {
     );
   });
 
+  it("names a draft backorder by its kind, not by its raw identifier", () => {
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: stubMutation(),
+          postNowMutation: stubMutation(),
+          completeMutation: resolvingCompleteMutation({
+            generated_backorder_id: "bo-1",
+            generated_backorder_number: "DRAFT-7FFC907ABBAB",
+            type: "IN",
+          }),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+
+    act(() => {
+      result.current.handleComplete({
+        lines: [{ line_id: "l1", done_quantity: 1 }],
+      });
+    });
+
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.stringMatching(/Backorder .+ – draft BBAB created/),
+      expect.anything(),
+    );
+    expect(toast.success).not.toHaveBeenCalledWith(
+      expect.stringContaining("DRAFT-"),
+      expect.anything(),
+    );
+  });
+
   it("shows the plain completed toast when no backorder was created", () => {
     const { result } = renderHook(
       () =>
@@ -325,7 +363,10 @@ function resolvingUndoMutation(data: Partial<WarehouseDocument>) {
 function rejectingUndoMutation(message: string) {
   const axiosLike = {
     isAxiosError: true,
-    response: { data: { detail: { code: "VALIDATION_ERROR", message } } },
+    response: {
+      status: 409,
+      data: { detail: { code: "VALIDATION_ERROR", message } },
+    },
   };
   return {
     mutate: vi.fn(
@@ -443,5 +484,120 @@ describe("useDocumentActions undo", () => {
     expect(options.action.label).toBe("Correct");
     act(() => options.action.onClick());
     expect(onOpenCorrection).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useDocumentActions refusal for a missing approval workflow", () => {
+  const sentence = "Ask your administrator to set it up.";
+  const refusing = () => ({
+    mutate: vi.fn(
+      (_id: string, opts?: { onError?: (err: unknown) => void }) => {
+        opts?.onError?.({
+          isAxiosError: true,
+          response: {
+            data: {
+              detail: {
+                code: "DOCUMENTS_APPROVAL_WORKFLOW_MISSING",
+                message: sentence,
+              },
+            },
+          },
+        });
+      },
+    ),
+    isPending: false,
+  });
+
+  function confirmRefused() {
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: refusing(),
+          postNowMutation: stubMutation(),
+          completeMutation: stubMutation(),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.setConfirmAction("confirm");
+    });
+    act(() => {
+      result.current.handleAction();
+    });
+  }
+
+  it("leads an account that may add the workflow to the form", () => {
+    signInWith(["approvals:configure"]);
+    confirmRefused();
+
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Create an approval workflow"),
+      {
+        action: expect.objectContaining({ label: "Create workflow" }),
+      },
+    );
+  });
+
+  it("keeps the server's sentence for anyone else", () => {
+    signInWith([]);
+    confirmRefused();
+
+    expect(toast.error).toHaveBeenCalledWith(sentence);
+  });
+});
+
+describe("useDocumentActions partner tax id refusal", () => {
+  const sentence = "Partner Supplier has no tax ID.";
+  const refusing = () => ({
+    mutate: vi.fn(
+      (_id: string, opts?: { onError?: (err: unknown) => void }) => {
+        opts?.onError?.({
+          isAxiosError: true,
+          response: {
+            data: {
+              detail: {
+                code: "DOCUMENT_PARTNER_TAX_ID_REQUIRED",
+                message: sentence,
+              },
+            },
+          },
+        });
+      },
+    ),
+    isPending: false,
+  });
+
+  it("links the refusal to the partner where the number is filled in", () => {
+    signInWith([]);
+    const { result } = renderHook(
+      () =>
+        useDocumentActions({
+          docId: "doc-1",
+          doc: warehouseDocument({ partner_id: "partner-1" }),
+          duplicateMutation: { mutateAsync: vi.fn() },
+          confirmMutation: refusing(),
+          postNowMutation: stubMutation(),
+          completeMutation: stubMutation(),
+          cancelMutation: stubMutation(),
+          deleteMutation: stubMutation(),
+          undoMutation: stubMutation(),
+        }),
+      { wrapper },
+    );
+    act(() => {
+      result.current.setConfirmAction("confirm");
+    });
+    act(() => {
+      result.current.handleAction();
+    });
+
+    expect(toast.error).toHaveBeenCalledWith(sentence, {
+      action: expect.objectContaining({ label: "Open the partner" }),
+    });
   });
 });

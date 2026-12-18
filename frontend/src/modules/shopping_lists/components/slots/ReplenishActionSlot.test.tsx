@@ -7,9 +7,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { onePage } from "@/test/mocks/page";
+import { ModulesProvider } from "@/contexts/ModulesContext";
 import ReplenishActionSlot from "./ReplenishActionSlot";
 import { settle } from "@/test/time";
 
@@ -26,11 +29,15 @@ const peas = {
   source: "low_stock",
 };
 
-function serve(suggestions: object[]) {
+function serve(suggestions: object[], alreadyListed = 0) {
   server.use(
     http.get("*/shopping-lists/suggestions", () =>
-      HttpResponse.json({ suggestions }),
+      HttpResponse.json({
+        suggestions,
+        already_listed_count: alreadyListed,
+      }),
     ),
+    http.get("*/shopping-lists", () => HttpResponse.json(onePage([]))),
   );
 }
 
@@ -40,7 +47,11 @@ function renderDoor(onOpen = vi.fn()) {
   });
   render(
     <QueryClientProvider client={client}>
-      <ReplenishActionSlot data={{ onOpen }} />
+      <MemoryRouter>
+        <ModulesProvider>
+          <ReplenishActionSlot data={{ onOpen }} />
+        </ModulesProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return onOpen;
@@ -74,7 +85,7 @@ describe("the replenish door", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("stays shut when the engine proposes nothing", async () => {
+  it("stays quiet when the engine proposes nothing", async () => {
     // The door reads the engine's own answer, not the tile counting
     // shortages: an item can be below its threshold and still be filtered
     // out of the proposals — already on a list, stock in transit, outside an
@@ -88,33 +99,56 @@ describe("the replenish door", () => {
     expect(
       screen.queryByRole("button", { name: /review what to reorder/i }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/stock in use elsewhere/i)).toBeNull();
   });
 
-  it("names the purchasing policy wherever the door stays shut", async () => {
-    // A hidden button with no words is a silence: say which products the
-    // proposals leave out on purpose.
-    serve([]);
+  it("says the proposals are already on the list, and opens that list", async () => {
+    // The household had nothing in use anywhere; the engine proposed
+    // nothing because every short product stood on "Shopping list 5
+    // December". The card blamed a purchasing rule that had withheld
+    // nothing.
+    serve([], 2);
+    server.use(
+      http.get("*/shopping-lists", () =>
+        HttpResponse.json(
+          onePage([{ id: "list-1", name: "Shopping list 5 December" }]),
+        ),
+      ),
+      http.get("*/shopping-lists/list-1", () =>
+        HttpResponse.json({
+          id: "list-1",
+          name: "Shopping list 5 December",
+          items: [],
+          status: "active",
+        }),
+      ),
+    );
     renderDoor();
+
     expect(
-      await screen.findByText(/stock in use elsewhere/i),
+      await screen.findByText(/already on your shopping list/i),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/stock in use elsewhere/i)).toBeNull();
+    const link = await screen.findByRole("link", {
+      name: "Shopping list 5 December",
+    });
+    expect(link).toHaveAttribute("href", "/shopping-lists/list-1");
   });
 
-  it("names the policy to an account that cannot write, too", async () => {
+  it("names the permission to an account that cannot write", async () => {
     canWrite.value = false;
     serve([peas]);
     renderDoor();
-    expect(
-      await screen.findByText(/stock in use elsewhere/i),
-    ).toBeInTheDocument();
+
+    expect(await screen.findByText(/permission/i)).toBeInTheDocument();
+    expect(screen.queryByText(/stock in use elsewhere/i)).toBeNull();
   });
 
-  it("says nothing of the policy while the door is open", async () => {
+  it("says nothing about a shut door while the door is open", async () => {
     serve([peas]);
     renderDoor();
     await screen.findByRole("button", { name: /review what to reorder/i });
-    expect(
-      screen.queryByText(/stock in use elsewhere/i),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/stock in use elsewhere/i)).toBeNull();
+    expect(screen.queryByText(/already on your shopping list/i)).toBeNull();
   });
 });

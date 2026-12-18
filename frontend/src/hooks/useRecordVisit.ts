@@ -8,6 +8,9 @@ export interface VisitedRecord {
   /** A second visit moves the record to the top instead of adding it again. */
   id: string;
   name: string;
+  /** What tells this record from another of the same name — where it stands,
+   * its date or serial number. Shown under the name. */
+  detail?: string | null;
 }
 
 /**
@@ -29,12 +32,13 @@ export function useRecordVisit(
   const { pathname } = useLocation();
   const id = record?.id;
   const title = record?.name;
+  const detail = record?.detail || undefined;
   useEffect(() => {
     if (userId == null || !id || !title) return;
     addRecentItem(
-      { id, title, module, path: pathname, timestamp: Date.now() },
+      { id, title, detail, module, path: pathname, timestamp: Date.now() },
       String(userId),
       RECENT_ITEMS_SCOPE,
     );
-  }, [userId, id, title, module, pathname]);
+  }, [userId, id, title, detail, module, pathname]);
 }

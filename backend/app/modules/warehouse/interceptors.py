@@ -7,7 +7,12 @@ from sqlalchemy import select
 
 from app.core.context import ModuleContext
 from app.core.interceptors import InterceptorError, ItemInterceptor
+from app.core.public_api import core_api
 from app.i18n.service import get_current_lang, get_error_message
+
+from ._document_day import local_day
+from .inventory_period_service import period_is_closed
+from .models import Document, DocumentLine, DocumentStatus, InventoryPeriod
 
 
 class DocumentsPurgeBlocker(ItemInterceptor):
@@ -33,14 +38,6 @@ class DocumentsPurgeBlocker(ItemInterceptor):
         return changes
 
     async def before_purge(self, item_id: UUID, context: ModuleContext) -> None:
-        from app.modules.warehouse.inventory_period_service import period_is_closed
-        from app.modules.warehouse.models import (
-            Document,
-            DocumentLine,
-            DocumentStatus,
-            InventoryPeriod,
-        )
-
         if not context.organization_id:
             return
 
@@ -87,10 +84,15 @@ class DocumentsPurgeBlocker(ItemInterceptor):
             (p.year, p.month) for p in closed_periods if period_is_closed(p)
         }
 
+        tz = await core_api.organizations.timezone_async(
+            db, UUID(context.organization_id)
+        )
         posted_doc_ids: set[UUID] = set()
         closed_doc_ids: set[UUID] = set()
         for doc_id, scheduled_date, created_at in rows:
-            doc_date = scheduled_date or created_at.date()
+            # An undated document belongs to the organization's day it was
+            # written, the one the period guard and the register read.
+            doc_date = scheduled_date or local_day(created_at, tz)
             if (doc_date.year, doc_date.month) in closed_months:
                 closed_doc_ids.add(doc_id)
             else:

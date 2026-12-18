@@ -31,6 +31,7 @@ from app.core.contracts import UserContextDTO
 from app.core.public_api import core_api
 from app.core.testing import ModuleTestHelper, auth_headers_for
 from app.models.item import Item
+from app.models.item_history import ItemHistory
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_move import StockMove
@@ -40,7 +41,8 @@ from app.models.storage_type import StorageType
 from app.models.user import User
 from app.modules.warehouse.models import Document, DocumentLine
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest
-from app.services.items import consume_item, discard_item
+from app.services.analytics._common import stock_value_async
+from app.services.items import consume_item, delete_item, discard_item
 from tests.integration._shelf import put_on_shelf
 
 pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
@@ -244,6 +246,43 @@ class TestThePeriodStatement:
         assert Decimal(body['other_issues']) == Decimal('0.00')
         assert Decimal(body['used']) == Decimal('-8.00')
 
+    async def test_a_deleted_record_is_told_apart_by_its_reason(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        db = real_async_db_session
+        await delete_item(
+            db,
+            books.sugar_record,
+            UserContextDTO(id=books.user.id, organization_id=books.org.id),
+            reason='EXPIRED',
+        )
+        # Both rows the deletion wrote move inside the period.
+        layer = await db.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.item_id == books.sugar_record.id,
+                StockValuationLayer.direction == 'OUT',
+                StockValuationLayer.reason.is_(None),
+            )
+        )
+        deletion = await db.scalar(
+            select(ItemHistory).where(
+                ItemHistory.item_id == books.sugar_record.id,
+                ItemHistory.action == 'DELETED',
+            )
+        )
+        assert layer is not None and deletion is not None
+        layer.created_at = deletion.created_at = _days_ago(_INSIDE)
+        await db.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # Two flour damaged, and the four sugar left on the record.
+        assert Decimal(body['disposed']) == Decimal('-20.00')
+        assert Decimal(body['other_issues']) == Decimal('0.00')
+
     async def test_it_says_what_opened_moved_and_closed(
         self, real_async_client: AsyncClient, books: _Books
     ) -> None:
@@ -261,6 +300,33 @@ class TestThePeriodStatement:
         assert Decimal(body['disposed']) == Decimal('-4.00')
         # The sugar used after the period belongs to no line of it.
         assert Decimal(body['closing_value']) == Decimal('28.00')
+        assert Decimal(body['other_changes']) == Decimal('0.00')
+
+    async def test_a_quantity_raised_by_hand_is_not_a_receipt_from_outside(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        record = books.sugar_record
+        await real_async_db_session.refresh(record)
+        await core_api.items.update_quantity_async(
+            real_async_db_session,
+            books.org.id,
+            record.id,
+            record.quantity + Decimal('3'),
+            user_id=books.user.id,
+        )
+        await _dated(real_async_db_session, mark, _days_ago(_INSIDE))
+        await real_async_db_session.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # The five bought stand alone; the three typed in, at the sugar's own
+        # 4.00, are on the line of what came from no purchase.
+        assert Decimal(body['receipts']) == Decimal('20.00')
+        assert Decimal(body['internal_receipts']) == Decimal('12.00')
         assert Decimal(body['other_changes']) == Decimal('0.00')
 
     async def test_the_opening_plus_the_movements_is_the_closing_to_the_cent(
@@ -301,6 +367,84 @@ class TestThePeriodStatement:
             on_the_day.json()['total_value']
         )
 
+    async def test_the_statistics_state_the_same_total_to_the_grosz(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        books: _Books,
+    ) -> None:
+        """Two products worth half a grosz over round up once each, on the
+        report's rows and in the statistics' total alike."""
+        db = real_async_db_session
+        for name in ('Saffron', 'Vanilla'):
+            spice = ProductTemplate(name=name, organization_id=books.org.id)
+            db.add(spice)
+            await db.flush()
+            await put_on_shelf(
+                db,
+                books.user,
+                spice,
+                books.location.id,
+                1,
+                purchase_price='1.005',
+            )
+        await db.commit()
+
+        report = await real_async_client.get(
+            '/api/v1/stock-as-of',
+            params={'as_of': _today().date().isoformat()},
+            headers=auth_headers_for(books.user),
+        )
+        value, *_ = await stock_value_async(db, books.org.id, [books.location.id])
+
+        assert report.status_code == status.HTTP_200_OK, report.text
+        assert Decimal(str(value)) == Decimal(report.json()['total_value'])
+
+    async def test_on_the_very_first_day_it_says_when_to_come_back(
+        self, real_async_client: AsyncClient, real_async_db_session: AsyncSession
+    ) -> None:
+        """No earlier day can be picked, so the answer is the day to return."""
+        db = real_async_db_session
+        org = Organization(
+            name=f'New {uuid4().hex[:6]}',
+            enabled_modules=['core', 'items', 'locations'],
+        )
+        db.add(org)
+        await db.commit()
+        await db.refresh(org)
+        user = await ModuleTestHelper.create_user_async(
+            db, org, email=f'new_{uuid4().hex[:8]}@test.com'
+        )
+        shelf = StorageType(
+            name='Shelf',
+            type_code=f'SHELF_{uuid4().hex[:6]}',
+            behavior_mode='NONE',
+        )
+        db.add(shelf)
+        await db.flush()
+        location = StorageLocation(
+            name='Aisle 1',
+            organization_id=org.id,
+            storage_type_id=shelf.id,
+            created_by=user.id,
+        )
+        flour = ProductTemplate(name='Rye flour', organization_id=org.id)
+        db.add_all([location, flour])
+        await db.flush()
+        await put_on_shelf(db, user, flour, location.id, 1, purchase_price='2.00')
+        await db.commit()
+
+        response = await real_async_client.get(
+            '/api/v1/stock-value-movement',
+            params={'date_to': _today().date().isoformat(), 'lang': 'en'},
+            headers=auth_headers_for(user),
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'STOCK_VALUE_COME_BACK'
+        assert detail['message'].startswith('Come back on ')
+
     async def test_the_opening_is_the_figure_of_the_stock_the_day_before(
         self, real_async_client: AsyncClient, books: _Books
     ) -> None:
@@ -326,6 +470,157 @@ class TestThePeriodStatement:
 
         assert Decimal(body['used']) == Decimal('-12.00')
         assert Decimal(body['closing_value']) == Decimal('24.00')
+
+
+class TestAfterTheOrganizationChangesCurrency:
+    """A currency change leaves the old layers in the old money.
+
+    The screen in Settings warns that stored amounts keep their numbers.
+    The statement has to keep their currency too: printing a former-currency
+    issue under the new currency invented a loss, and the equal "other
+    change" that balanced it explained the loss as late costs or rounding.
+    """
+
+    async def _books_in_the_former_currency(self, db: AsyncSession) -> _Books:
+        books = await _stocked(db)
+        # The flour receipt stands before the period; it was bought in the
+        # currency the organization still used then. The sugar and the issues
+        # keep USD, which is now a foreign currency.
+        flour_receipt = await db.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.product_template_id == books.flour.id,
+                StockValuationLayer.direction == 'IN',
+            )
+        )
+        assert flour_receipt is not None
+        flour_receipt.currency = 'PLN'
+        books.org.currency = 'PLN'
+        await db.commit()
+        return books
+
+    async def test_a_former_currency_issue_is_not_printed_under_the_new_one(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        books = await self._books_in_the_former_currency(real_async_db_session)
+
+        body = (await _period(real_async_client, books)).json()
+
+        # Only the złoty receipt stands in the statement. The four flour
+        # used and the two thrown away were posted in USD and do not become
+        # złoty issues; the sugar bought inside the period does not become a
+        # złoty receipt either.
+        assert Decimal(body['opening_value']) == Decimal('20.00')
+        assert Decimal(body['closing_value']) == Decimal('20.00')
+        assert Decimal(body['receipts']) == Decimal('0.00')
+        assert Decimal(body['used']) == Decimal('0.00')
+        assert Decimal(body['disposed']) == Decimal('0.00')
+        # Nothing is left over to explain as late costs or rounding.
+        assert Decimal(body['other_changes']) == Decimal('0.00')
+        assert body['excluded_currency_receipts'] == 1
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
+
+    async def test_a_quiet_period_names_the_former_currency_of_the_shelf(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """No movement is not no history.
+
+        The window between the receipts holds ten flour, every layer in
+        dollars. Nothing comes in or leaves, so no movement is left out —
+        the stock itself is what the statement cannot convert.
+        """
+        books = await _stocked(real_async_db_session)
+        books.org.currency = 'PLN'
+        await real_async_db_session.commit()
+
+        body = (
+            await _period(
+                real_async_client,
+                books,
+                date_from=_days_ago(_INSIDE + 4).date(),
+                date_to=_days_ago(_INSIDE + 1).date(),
+            )
+        ).json()
+
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['excluded_currency_receipts'] == 0
+        assert body['excluded_currency_issues'] == 0
+        # The stock on the shelf is priced in the former currency, and the
+        # statement says which one instead of calling the history absent.
+        assert body['excluded_currency_products'] == 1
+        assert body['excluded_currencies'] == ['USD']
+
+    async def test_a_book_kept_only_in_the_former_currency_states_no_figures(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        books = await _stocked(real_async_db_session)
+        books.org.currency = 'PLN'
+        await real_async_db_session.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # No statement of value can be built in złoty: every layer is USD.
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['other_changes'] is None
+        # The movements are still named, with the money they are in — not
+        # hidden, and not read as złoty.
+        assert body['excluded_currency_receipts'] == 1
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
+
+    async def test_a_used_up_zloty_product_leaves_the_statement_without_figures(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+    ) -> None:
+        """A zero is not the value the period opened and closed with.
+
+        The dollars still on the shelf have no złoty value; the product that
+        had one was received and used up before the period. The statement
+        printed 0.00 at both ends, as if the warehouse had been empty.
+        """
+        books = await _stocked(real_async_db_session)
+        db = real_async_db_session
+        books.org.currency = 'PLN'
+        await db.flush()
+
+        salt = ProductTemplate(name='Salt', organization_id=books.org.id)
+        db.add(salt)
+        await db.flush()
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        record = await put_on_shelf(
+            db, books.user, salt, books.location.id, 5, purchase_price='3.00'
+        )
+        await _dated(db, mark, _days_ago(15))
+        mark = datetime.now(UTC) - timedelta(minutes=1)
+        await core_api.items.update_quantity_async(
+            db, books.org.id, record.id, Decimal('0'), user_id=books.user.id
+        )
+        await _dated(db, mark, _days_ago(15))
+        await db.commit()
+
+        body = (await _period(real_async_client, books)).json()
+
+        # No złoty value is stateable at either end, so the statement states
+        # none — in particular not 0.00 for a shelf holding dollars.
+        assert body['value_source'] is None
+        assert body['opening_value'] is None
+        assert body['closing_value'] is None
+        assert body['other_changes'] is None
+        # The dollar issues inside the period are still named, with the
+        # money they are in.
+        assert body['excluded_currency_issues'] == 2
+        assert body['excluded_currencies'] == ['USD']
 
 
 class TestTheStatementRefusesWhatItCannotSay:

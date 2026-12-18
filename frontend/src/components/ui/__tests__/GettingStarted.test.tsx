@@ -40,14 +40,29 @@ describe("GettingStarted CTAs", () => {
     expect(onCta).toHaveBeenCalledTimes(1);
   });
 
-  it("makes a lone callback CTA the primary action", () => {
+  it("repeats the page's action as an outline, not a second filled button", () => {
     render(
       <GettingStarted
         moduleName="equipment"
         steps={[{ title: "One", ctaLabel: "Create", onCta: vi.fn() }]}
       />,
     );
-    expect(screen.getByTestId("getting-started-cta")).toHaveRole("button");
+
+    const cta = screen.getByTestId("getting-started-cta");
+    expect(cta).toHaveRole("button");
+    // The header owns the one filled action (UI_GUIDELINES §11.7); a CTA in
+    // the empty state under it must not compete for the first move.
+    expect(cta).not.toHaveClass("bg-primary-700");
+    expect(cta).toHaveClass("border-border");
+  });
+
+  it("repeats a CTA with an address as an outline too", () => {
+    render(<GettingStarted moduleName="equipment" steps={steps(vi.fn())} />);
+
+    const cta = screen.getByTestId("getting-started-cta");
+    expect(cta).toHaveRole("link");
+    expect(cta.className).not.toContain("bg-primary-700");
+    expect(cta.className).toContain("border-border");
   });
 
   it("offers an account that cannot write no CTA at all", () => {
