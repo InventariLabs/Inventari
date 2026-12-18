@@ -396,6 +396,11 @@ async def _run_shutdown(hub_task: asyncio.Task | None, async_engine) -> None:
 
     if async_engine is not None:
         await async_engine.dispose()
+    # Leave the process as startup found it: a disposed engine and the session
+    # factory bound to it must not stay reachable as if the app still ran.
+    if database.async_engine is async_engine:
+        database.async_engine = None
+        database.AsyncSessionLocal = None
 
 
 @asynccontextmanager
