@@ -30,12 +30,23 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import typer
 from rich.console import Console
 
 from app.cli import guard_disposable_install
+from app.core.contracts import UserContextDTO
+from app.core.module_registry import module_registry
+from app.core.public_api import core_api
+from app.models.ai_connection import AiConnection
+from app.services.module_lifecycle_service import enable_modules_async
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.models.organization import Organization
+    from app.models.user import User
 
 qa_app = typer.Typer(no_args_is_help=True)
 console = Console()
@@ -166,7 +177,6 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
     """Exactly one of each core record — the state between empty and many."""
     from sqlalchemy import func, select
 
-    from app.core.contracts import UserContextDTO
     from app.models.category import Category
     from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
@@ -286,126 +296,18 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         )
         created['item'] = 1
 
-    import secrets
-    import uuid
-    from datetime import UTC, datetime
-    from decimal import Decimal
+    from app.cli._qa_sales_seed import seed_order_and_link
 
-    from app.core.public_api import core_api
-    from app.modules.order_link._links import token_hash
-    from app.modules.order_link.models import OrderLink, OrderLinkOrder
-    from app.modules.sales.models import SalesOrder, SalesOrderLine
-
-    customer = (
-        await db.scalars(
-            select(Partner)
-            .where(
-                Partner.organization_id == org.id,
-                Partner.type.in_(('CUSTOMER', 'BOTH')),
-            )
-            .order_by(Partner.name)
-        )
-    ).first()
-    if customer is None:
-        customer = Partner(
-            organization_id=org.id,
-            name='QA Customer',
-            type='CUSTOMER',
-            created_by=user.id,
-        )
-        db.add(customer)
-        await db.flush()
-        created['partner'] = created.get('partner', 0) + 1
-
-    order = (
-        await db.scalars(
-            select(SalesOrder)
-            .where(SalesOrder.organization_id == org.id)
-            .order_by(SalesOrder.created_at, SalesOrder.id)
-        )
-    ).first()
-    if order is None:
-        price = Decimal('10.00')
-        order = SalesOrder(
-            id=uuid.uuid4(),
-            organization_id=org.id,
-            number=f'SO/{datetime.now(UTC).year}/QA001',
-            status='AWAITING',
-            origin='link',
-            partner_id=customer.id,
-            created_by=user.id,
-        )
-        order.lines.append(
-            SalesOrderLine(
-                line_number=1,
-                product_template_id=template.id,
-                name=template.name,
-                is_stock=True,
-                quantity=Decimal('1'),
-                uom_id=template.uom_id,
-                list_price=price,
-                price_source='base',
-                discount_percent=Decimal('0'),
-                unit_price=price,
-                tax_rate=Decimal('0'),
-                line_net=price,
-                line_tax=Decimal('0'),
-                line_gross=price,
-                quantity_shipped=Decimal('0'),
-                quantity_returned=Decimal('0'),
-                quantity_reserved=Decimal('0'),
-            )
-        )
-        db.add(order)
-        await db.flush()
-        created['sales_order'] = 1
-
-    link = (
-        await db.scalars(
-            select(OrderLink)
-            .where(OrderLink.organization_id == org.id)
-            .order_by(OrderLink.created_at, OrderLink.id)
-        )
-    ).first()
-    if link is None:
-        token = secrets.token_urlsafe(32)
-        link = OrderLink(
-            id=uuid.uuid4(),
-            organization_id=org.id,
-            partner_id=order.partner_id or customer.id,
-            token_sha256=token_hash(token),
-            token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
-            status='ACTIVE',
-            created_by=user.id,
-        )
-        db.add(link)
-        await db.flush()
-        created['order_link'] = 1
-
-    if await _count(OrderLinkOrder) == 0:
-        db.add(
-            OrderLinkOrder(
-                organization_id=org.id,
-                partner_id=order.partner_id or customer.id,
-                link_id=link.id,
-                order_id=order.id,
-                number=order.number,
-                submit_key=f'qa-{order.number}',
-            )
-        )
-        created['order_link_order'] = 1
+    for key, amount in (await seed_order_and_link(db, org, user, template)).items():
+        created[key] = created.get(key, 0) + amount
 
     return created
 
 
 async def _enable_qa_modules(
-    db: Any, org: Any, user: Any, names: tuple[str, ...]
+    db: AsyncSession, org: Organization, user: User, names: tuple[str, ...]
 ) -> None:
     """Switch the named modules (and what they require) on through the lifecycle path."""
-    from app.core.contracts import UserContextDTO
-    from app.core.module_registry import module_registry
-    from app.services.module_lifecycle_service import enable_modules_async
-
     current = list(org.enabled_modules or [])
     ordered: list[str] = []
     seen: set[str] = set()
@@ -442,13 +344,9 @@ async def _enable_qa_modules(
     org.enabled_modules = [*current, *ordered]
 
 
-async def _seed_ai_stub(db: Any, org: Any, user: Any) -> bool:
+async def _seed_ai_stub(db: AsyncSession, org: Organization, user: User) -> bool:
     """Bind an answering, in-process order reader to both sales AI purposes."""
     from sqlalchemy import select
-
-    from app.core.contracts import UserContextDTO
-    from app.core.public_api import core_api
-    from app.models.ai_connection import AiConnection
 
     connection = (
         await db.scalars(
@@ -679,7 +577,7 @@ async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
 
 async def _reset(variant: str) -> dict[str, int]:
     """Open a session of its own and clear one variant. See ``fixture --reset``."""
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+    from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app import database
 
@@ -695,7 +593,7 @@ async def _reset(variant: str) -> dict[str, int]:
 
 
 async def _provision(variant: str, password: str, profile_id: str) -> dict[str, Any]:
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+    from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app import database
     from app.core._require_module import invalidate_org_module_caches
