@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Shared controls are consistent across screens: checkboxes use the app's
+  green instead of the browser's blue, select values and placeholders match
+  the weight of inputs beside them, toasts use the app's typeface, button
+  icons keep the standard gap, header icons share one centre line, and the
+  line-items table header sits inside its rounded card.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free
