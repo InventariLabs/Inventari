@@ -16,9 +16,9 @@ says what the release does rather than what changed since them.
 
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
-  tapped instead of the removal order's; a scanned record names its batch the
-  same way. The issue screen's hint says the picked batch leaves first, else the
-  oldest.
+  tapped instead of the removal order's; a scanned stock label names its batch
+  the same way, while a product barcode leaves the batch to the removal order.
+  The issue screen's hint says the picked batch leaves first, else the oldest.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button

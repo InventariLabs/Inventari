@@ -85,12 +85,6 @@ function lineFromItem(item: Item): ReceiptDraftLine {
   };
 }
 
-/** The batch and expiry of the record a scanned line names. */
-const batchOf = (record: ScannedRecord) => ({
-  batch_number: record.lot ?? "",
-  expiry_date: record.expiry_date ?? "",
-});
-
 /**
  * The record a scan lands on. A line that takes goods off a shelf names one
  * record, and the person is standing at the source shelf: the non-empty
@@ -105,13 +99,7 @@ function recordForLine(
   shelvesBelowSource: ReadonlySet<string> | undefined,
 ) {
   const items = summary?.items ?? [];
-  // A receipt lands new goods: the record names the product, and its batch
-  // and date say nothing about the delivery.
-  if (stockLocationId === undefined)
-    return {
-      record: { ...items[0], lot: "", expiry_date: "" },
-      places: "",
-    };
+  if (stockLocationId === undefined) return { record: items[0], places: "" };
   const stocked = items
     .filter((r) => r.quantity > 0)
     .sort(byRemovalOrder(summary?.removal_strategy));
@@ -242,7 +230,11 @@ export function useDocumentScanner({
             image_url: template?.image_url ?? undefined,
             quantity: 1,
             uom_id: template?.uom_id,
-            ...batchOf(record),
+            // A product's barcode names no batch: the person picked none, so
+            // the dispatch draws in the removal order. A printed record's
+            // label, above, is the scan that names one.
+            batch_number: "",
+            expiry_date: "",
             notes: "",
             unit_price: "",
             tax_rate: "",

@@ -335,29 +335,32 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     expect(onAdd.mock.calls[0][0].item_id).toBe("soon");
   });
 
-  it("puts the batch of the picked record on the line", async () => {
-    const laterExpiry = new Date(Date.now() + 90 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
+  it("names no batch, so the dispatch draws in its removal order", async () => {
+    // A product's barcode is not a choice of batch: the record the scan lands
+    // on (here the newer batch, entered first) only says the product stands
+    // on the shelf, and a line pinned to it would be capped at its quantity.
     const onAdd = await scanStock(
       [
-        record("soon", "loc-a", {
-          expiry_date: "2026-11-01",
-          lot: "L2612/A7",
-        }),
-        record("late", "loc-a", {
-          expiry_date: laterExpiry,
+        record("b2", "loc-a", {
+          created_at: "2026-01-01T00:00:00",
+          expiry_date: "2027-06-30",
           lot: "L2612/B2",
+          quantity: 16,
+        }),
+        record("a7", "loc-a", {
+          created_at: "2026-02-01T00:00:00",
+          expiry_date: "2027-03-15",
+          lot: "L2612/A7",
+          quantity: 20,
         }),
       ],
-      { sourceLocationId: "loc-a", strategy: "FEFO" },
+      { sourceLocationId: "loc-a", strategy: "FIFO" },
     );
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd.mock.calls[0][0]).toMatchObject({
-      item_id: "soon",
-      batch_number: "L2612/A7",
-      expiry_date: "2026-11-01",
+      batch_number: "",
+      expiry_date: "",
     });
   });
 
