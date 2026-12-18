@@ -2692,6 +2692,7 @@
     "soldQuantity": "Poszło",
     "leftQuantity": "Zostało",
     "unitPrice": "Cena jednostkowa",
+    "rate": "Kurs ({{currency}})",
     "nothingThere": "W tym miejscu nie ma twojego towaru.",
     "submit": "Zaksięguj sprzedaż",
     "settled": "Sprzedaż zaksięgowana jako {{number}}",

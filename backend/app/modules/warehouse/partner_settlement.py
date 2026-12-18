@@ -40,7 +40,7 @@ from ._document_workflow_transitions import post_new_document
 from ._po_receipt_guard import quantity_in_unit_async
 from .document_register_service import document_date_column
 from .models import Document, DocumentLine, DocumentStatus
-from .partner_settlement_bookers import settlement_booker
+from .partner_settlement_bookers import settlement_booker, settlement_terms
 from .schemas import DocumentCreate, DocumentLineCreate
 
 
@@ -86,6 +86,15 @@ class PartnerSoldLine(BaseModel):
     value: Decimal | None = None
 
 
+class PartnerSettlementTerms(BaseModel):
+    """The currency the next settlement is written in, and the last rate used for it."""
+
+    #: The customer's price list's currency, else the organization's.
+    currency: str | None = None
+    #: The last exchange rate used for that currency; None until one is given.
+    exchange_rate: Decimal | None = None
+
+
 class PartnerSold(BaseModel):
     """What sold at the partner's places from ``date_from`` to ``date_to``."""
 
@@ -94,6 +103,8 @@ class PartnerSold(BaseModel):
     lines: list[PartnerSoldLine] = []
     #: The currency the values are in, when every dispatch shares one.
     currency: str | None = None
+    #: The currency and last rate the next settlement is written with, when a module keeps the books.
+    terms: PartnerSettlementTerms | None = None
 
 
 async def records_on_places_async(
@@ -296,6 +307,9 @@ async def sold_at_partner_async(
     places = await core_api.locations.places_of_partner_async(db, org_id, partner_id)
     if not places:
         return sold
+    terms = await settlement_terms(db, org_id, partner_id)
+    if terms is not None:
+        sold.terms = PartnerSettlementTerms(currency=terms[0], exchange_rate=terms[1])
     tz = await core_api.organizations.timezone_async(db, org_id)
     filed_on = document_date_column(zone_name(tz))
     rows = (

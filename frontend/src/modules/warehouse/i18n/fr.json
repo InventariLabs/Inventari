@@ -2504,6 +2504,7 @@
     "soldQuantity": "Vendu",
     "leftQuantity": "Restant",
     "unitPrice": "Prix unitaire",
+    "rate": "Taux ({{currency}})",
     "nothingThere": "Aucune marchandise à vous dans cet emplacement.",
     "submit": "Enregistrer la vente",
     "settled": "Vente enregistrée sous {{number}}",

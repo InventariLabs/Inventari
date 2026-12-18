@@ -59,7 +59,20 @@ class SettlementBooker(Protocol):
     ) -> Document: ...
 
 
+class SettlementTerms(Protocol):
+    """The currency a settlement is written in for a partner, and the last rate used for it.
+
+    ``None`` for the currency means no module decides it and the warehouse's
+    own document currency stands.
+    """
+
+    async def __call__(
+        self, db: AsyncSession, org_id: UUID, partner_id: UUID
+    ) -> tuple[str | None, Decimal | None]: ...
+
+
 _BOOKERS: dict[str, SettlementBooker] = {}
+_TERMS: dict[str, SettlementTerms] = {}
 
 
 def register_partner_settlement_booker(module: str, booker: SettlementBooker) -> None:
@@ -68,6 +81,28 @@ def register_partner_settlement_booker(module: str, booker: SettlementBooker) ->
     Registering twice for the same module replaces the earlier booker.
     """
     _BOOKERS[module] = booker
+
+
+def register_partner_settlement_terms(module: str, terms: SettlementTerms) -> None:
+    """Declare how the settlements of one module are priced before they are posted.
+
+    Registering twice for the same module replaces the earlier reader.
+    """
+    _TERMS[module] = terms
+
+
+async def settlement_terms(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> tuple[str | None, Decimal | None] | None:
+    """The currency and last rate the enabled booker of the settlement names.
+
+    The first enabled module by name answers; ``None`` when no module keeps the
+    books of a settlement for this organization.
+    """
+    for module, terms in sorted(_TERMS.items()):
+        if await core_api.organizations.is_module_enabled_async(db, org_id, module):
+            return await terms(db, org_id, partner_id)
+    return None
 
 
 async def settlement_booker(db: AsyncSession, org_id: UUID) -> SettlementBooker | None:

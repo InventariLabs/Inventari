@@ -127,6 +127,20 @@ async def _places(db: AsyncSession, org_id: UUID, partner_id: UUID) -> list[Held
     return sorted(places, key=lambda place: place.name)
 
 
+async def settlement_terms(
+    db: AsyncSession, org_id: UUID, partner_id: UUID
+) -> tuple[str | None, Decimal | None]:
+    """The currency a settlement is written in for the partner, and its last rate."""
+
+    currency = await customer_currency(db, org_id, partner_id)
+    exchange_rate = None
+    if currency is not None:
+        org = await core_api.organizations.get_async(db, org_id)
+        if org is not None and currency != org.currency:
+            exchange_rate = await last_rate(db, org_id, currency)
+    return currency, exchange_rate
+
+
 async def held_at_partner(
     db: AsyncSession,
     org_id: UUID,
@@ -142,12 +156,7 @@ async def held_at_partner(
     for the sold quantity, unless one is typed in ``prices``.
     """
 
-    currency = await customer_currency(db, org_id, partner_id)
-    exchange_rate = None
-    if currency is not None:
-        org = await core_api.organizations.get_async(db, org_id)
-        if org is not None and currency != org.currency:
-            exchange_rate = await last_rate(db, org_id, currency)
+    currency, exchange_rate = await settlement_terms(db, org_id, partner_id)
     places = await _places(db, org_id, partner_id)
     if location_id is None and places:
         location_id = places[0].id

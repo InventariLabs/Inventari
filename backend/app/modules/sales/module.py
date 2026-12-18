@@ -28,7 +28,7 @@ from ._events import (
     source_reader,
 )
 from ._reading import PHOTO_PURPOSE, TEXT_PURPOSE, photo_probe, text_probe
-from ._settlement import book_settlement
+from ._settlement import book_settlement, settlement_terms
 from ._standing import coming_demand, due_standing_ids, write_due_order
 from ._work_items import list_work_items_async
 from .events import SalesEvent, SalesInvoiceReadyPayload
@@ -100,6 +100,7 @@ _register_demand_provider()
 # A settlement with a partner is an order here: the warehouse hands it over
 # while this module is enabled for the organization asking.
 warehouse_api.register_partner_settlement_booker('sales', book_settlement)
+warehouse_api.register_partner_settlement_terms('sales', settlement_terms)
 
 # A key issued for invoicing (the automation tool that makes the invoices) reaches
 # the invoice records and nothing else. Registered at import: authentication runs

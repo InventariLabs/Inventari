@@ -17,12 +17,13 @@ import {
 } from "@/components/ui/Sheet";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
-import { stockQuantsApi } from "@/module-sdk";
+import { stockQuantsApi, useOrganizationCurrency } from "@/module-sdk";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import {
   currencySymbol,
+  decimalForInput,
   formatDecimalQty,
   formatMoney,
   typedDecimal,
@@ -40,7 +41,19 @@ interface PartnerSettlementSheetProps {
   partnerId: string;
   partnerName: string;
   places: SlotDataMap["partner_goods_extra"]["places"];
+  /** The currency the next settlement is written in, when a module keeps the books. */
+  settlementCurrency?: string | null;
+  /** The last exchange rate used for that currency; empty until one is given. */
+  settlementRate?: string | null;
   onClose: () => void;
+}
+
+/** A typed exchange rate as the server reads it: positive, up to eight decimals. */
+function rateFigure(value: string | undefined): string | null {
+  const text = (value ?? "").trim().replace(",", ".");
+  if (!/^\d{1,18}(\.\d{1,8})?$/.test(text)) return null;
+  if (text.replace(".", "").length > 18) return null;
+  return Number(text) > 0 ? text : null;
 }
 
 interface ProductAtPlace {
@@ -161,17 +174,26 @@ export function PartnerSettlementSheet({
   partnerId,
   partnerName,
   places,
+  settlementCurrency,
+  settlementRate,
   onClose,
 }: PartnerSettlementSheetProps) {
   const { t, i18n } = useTranslation(["warehouse", "common"]);
   // What the dispatch this books is priced in, so a figure typed here is not
   // read as another money.
   const { data: profile } = useDocumentProfile();
-  const currency = useDocumentCurrency(profile?.default_currency);
+  const documentCurrency = useDocumentCurrency(profile?.default_currency);
+  const organizationCurrency = useOrganizationCurrency();
+  const currency = settlementCurrency || documentCurrency;
+  const foreign = Boolean(currency && currency !== organizationCurrency);
   const [placeId, setPlaceId] = useState(places[0]?.id ?? "");
   const [mode, setMode] = useState<Mode>("left");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [prices, setPrices] = useState<Record<string, string>>({});
+  const [rate, setRate] = useState<string | undefined>(undefined);
+  const shownRate =
+    rate ?? (settlementRate == null ? "" : decimalForInput(settlementRate, 8));
+  const typedRate = foreign ? rateFigure(shownRate) : null;
   // One press, one key: a retry of the same press settles once.
   const press = useRef<string | null>(null);
   const partnerPlaces = useMemo(
@@ -209,9 +231,15 @@ export function PartnerSettlementSheet({
         : null,
     }));
 
-  const submit = () =>
+  const submit = () => {
+    if (foreign && typedRate === null) return;
     settle.mutate(
-      { partner_id: partnerId, location_id: placeId, lines },
+      {
+        partner_id: partnerId,
+        location_id: placeId,
+        ...(typedRate ? { exchange_rate: typedRate } : {}),
+        lines,
+      },
       {
         onSuccess: (doc) => {
           toast.success(
@@ -221,6 +249,7 @@ export function PartnerSettlementSheet({
         },
       },
     );
+  };
 
   const total = pricedSalesTotal(products, mode, quantities, prices);
   const title = t("warehouse:partnerSettlement.title", {
@@ -325,6 +354,18 @@ export function PartnerSettlementSheet({
               ))}
             </ul>
           )}
+          {foreign ? (
+            <Input
+              id="partner-settlement-rate"
+              label={t("warehouse:partnerSettlement.rate", {
+                currency: currency ?? "",
+              })}
+              inputMode="decimal"
+              wrapperClassName="w-40"
+              value={shownRate}
+              onChange={(event) => setRate(event.target.value)}
+            />
+          ) : null}
           {total !== null && (
             <p className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-sm text-on">
               <span>{t("warehouse:value.totalNet")}</span>
@@ -342,7 +383,11 @@ export function PartnerSettlementSheet({
           </Button>
           <Button
             onClick={submit}
-            disabled={lines.length === 0 || settle.isPending}
+            disabled={
+              lines.length === 0 ||
+              settle.isPending ||
+              (foreign && typedRate === null)
+            }
             isLoading={settle.isPending}
           >
             {t("warehouse:partnerSettlement.submit")}

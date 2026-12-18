@@ -126,6 +126,105 @@ describe("what sold at a partner, and settling it", () => {
     });
   });
 
+  it("settles in the customer's list currency and takes the rate when none was used yet", async () => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+    const requests = recordRequests((request) => {
+      if (request.path === "/stock-quants") return onePage([jamAtTheCafe]);
+      if (request.path === "/warehouse/partner-settlements/sold") {
+        return {
+          date_from: "",
+          date_to: "",
+          lines: [],
+          currency: null,
+          terms: { currency: "EUR", exchange_rate: null },
+        };
+      }
+      if (request.path === "/warehouse/partner-settlements") {
+        return { id: "doc-1", number: "OUT/2026/0008" };
+      }
+      if (request.path === "/organizations/my") {
+        return { id: "1", currency: "PLN" };
+      }
+      if (request.path === "/modules/my") return ["warehouse"];
+      if (request.path === "/modules/focus") return { module: null };
+      if (request.path === "/warehouse/profile") return {};
+      return undefined;
+    });
+    const user = userEvent.setup();
+
+    render(<PartnerSettlementSlot data={data} />);
+    await user.click(await screen.findByRole("button", { name: "Settle" }));
+    expect(await screen.findByText("On record: 10")).toBeVisible();
+    await user.type(screen.getByLabelText("Still there"), "4");
+    await user.type(screen.getByLabelText("Unit price"), "12.50");
+    const rate = await screen.findByLabelText("Rate (EUR)");
+    // The list's currency names the typed price and the sum, not the
+    // organization's.
+    expect(screen.getByLabelText("Unit price").parentElement).toHaveTextContent(
+      "€",
+    );
+    expect(screen.getByText("Net total").parentElement).toHaveTextContent(
+      "€75.00",
+    );
+    expect(rate).toHaveValue("");
+    const book = screen.getByRole("button", { name: "Book the sale" });
+    expect(book).toBeDisabled();
+
+    await user.type(rate, "4.25");
+    await waitFor(() => expect(book).toBeEnabled());
+    await user.click(book);
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Book the sale" }),
+      ).toBeNull(),
+    );
+    const settled = requests.find(
+      (request) =>
+        request.method === "POST" &&
+        request.path === "/warehouse/partner-settlements",
+    );
+    expect(settled?.body).toEqual({
+      partner_id: "p1",
+      location_id: "cafe",
+      exchange_rate: "4.25",
+      lines: [
+        {
+          product_template_id: "jam",
+          left_quantity: "4",
+          unit_price: "12.50",
+        },
+      ],
+    });
+  });
+
+  it("pre-fills the last rate used for the customer's currency", async () => {
+    signInWith(["warehouse:read", "warehouse:write"]);
+    recordRequests((request) => {
+      if (request.path === "/stock-quants") return onePage([jamAtTheCafe]);
+      if (request.path === "/warehouse/partner-settlements/sold") {
+        return {
+          date_from: "",
+          date_to: "",
+          lines: [],
+          currency: null,
+          terms: { currency: "EUR", exchange_rate: "4.25000000" },
+        };
+      }
+      if (request.path === "/organizations/my") {
+        return { id: "1", currency: "PLN" };
+      }
+      if (request.path === "/modules/my") return ["warehouse"];
+      if (request.path === "/modules/focus") return { module: null };
+      if (request.path === "/warehouse/profile") return {};
+      return undefined;
+    });
+    const user = userEvent.setup();
+
+    render(<PartnerSettlementSlot data={data} />);
+    await user.click(await screen.findByRole("button", { name: "Settle" }));
+    expect(await screen.findByLabelText("Rate (EUR)")).toHaveValue("4.25");
+  });
+
   it("counts only the partner's places, and says what it leaves out", async () => {
     signInWith(["warehouse:read", "warehouse:write"]);
     recordRequests((request) => {

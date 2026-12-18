@@ -130,7 +130,11 @@ export function OrderLinesEditor({
                 standing ? "grid-cols-2" : "grid-cols-3"
               }`}
             >
-              <div className="min-w-0 md:col-start-3 md:row-start-1">
+              <div
+                className={`min-w-0 md:col-start-3 md:row-start-1 ${
+                  standing ? "" : "col-span-2 md:col-span-1"
+                }`}
+              >
                 {line.kind === "service" ? (
                   <Input
                     label={t("lines.netPrice")}
@@ -189,7 +193,7 @@ export function OrderLinesEditor({
                 />
               </div>
               {standing ? null : (
-                <div className="min-w-0 md:col-start-5 md:row-start-1">
+                <div className="col-span-full min-w-0 md:col-span-1 md:col-start-5 md:row-start-1">
                   <Input
                     label={t("lines.discount")}
                     inputMode="decimal"

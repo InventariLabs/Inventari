@@ -306,6 +306,43 @@ class TestSettlingWithAPartnerWritesAnOrder:
         assert _orders(client, headers) == []
         assert _at(db_session, cafe_shelf) == Decimal('10')
 
+    def test_the_warehouse_preview_names_the_list_currency_and_last_rate(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        customer: Partner,
+        syrup: ProductTemplate,
+        cafe_shelf: StorageLocation,
+    ) -> None:
+        _price_in_dollars(client, headers, customer, syrup)
+        params = {
+            'partner_id': str(customer.id),
+            'date_from': '2025-01-01',
+            'date_to': '2025-12-31',
+        }
+
+        before = client.get(f'{_SETTLE}/sold', headers=headers, params=params)
+        assert before.status_code == 200, before.text
+        assert before.json()['terms'] == {
+            'currency': 'USD',
+            'exchange_rate': None,
+        }
+
+        order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '1', unit_price='14.00', is_stock=False)],
+            currency='USD',
+            exchange_rate='4.25',
+        )
+        after = client.get(f'{_SETTLE}/sold', headers=headers, params=params)
+        assert after.status_code == 200, after.text
+        assert after.json()['terms'] == {
+            'currency': 'USD',
+            'exchange_rate': '4.25000000',
+        }
+
     def test_the_partner_tab_reads_what_is_there_and_what_sold(
         self,
         client: TestClient,

@@ -78,6 +78,7 @@ from .partner_settlement_bookers import (
     PostDispatch,
     PostedDocument,
     register_partner_settlement_booker,
+    register_partner_settlement_terms,
 )
 from .pick_order_strategies import register_pick_order_strategy
 from .pre_post_checks import register_pre_post_check
@@ -95,7 +96,7 @@ if TYPE_CHECKING:
     from .document_filters import DocumentFilterProvider
     from .document_numbering_service import HighestInUse
     from .line_remainder_owners import LineClaim
-    from .partner_settlement_bookers import SettlementBooker
+    from .partner_settlement_bookers import SettlementBooker, SettlementTerms
     from .pick_order_strategies import PickOrderStrategy
     from .pre_post_checks import PrePostCheck, WithdrawalListener
     from .putaway_criteria import PutawayCriterion
@@ -444,6 +445,21 @@ class WarehouseAPI:
         """
 
         register_partner_settlement_booker(module, booker)
+
+    @staticmethod
+    def register_partner_settlement_terms(module: str, terms: SettlementTerms) -> None:
+        """Name the currency a settlement is written in and the last rate used for it.
+
+        Called at your module's import time. While your module is enabled for
+        the organization, the warehouse's settlement reads its preview with
+        ``terms(db, org_id, partner_id)`` answering ``(currency, exchange_rate)``:
+        the currency the settlement's order is written in, and the latest rate
+        used for it (``None`` until one is given). With no reader, or when it
+        answers ``None`` for the currency, the warehouse's document currency
+        stands.
+        """
+
+        register_partner_settlement_terms(module, terms)
 
     async def records_at_partner_place_async(
         self, db: AsyncSession, org_id: UUID, partner_id: UUID, location_id: UUID

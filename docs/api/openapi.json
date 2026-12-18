@@ -86146,6 +86146,35 @@
         "title": "PartnerSettlementLine",
         "description": "One product of the settlement: what sold, or what is left on the shelf."
       },
+      "PartnerSettlementTerms": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          }
+        },
+        "type": "object",
+        "title": "PartnerSettlementTerms",
+        "description": "The currency the next settlement is written in, and the last rate used for it."
+      },
       "PartnerSnapshot": {
         "properties": {
           "name": {
@@ -86261,6 +86290,16 @@
               }
             ],
             "title": "Currency"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerSettlementTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

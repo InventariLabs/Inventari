@@ -26308,6 +26308,16 @@ export interface components {
             /** Unit Price */
             unit_price?: number | string | null;
         };
+        /**
+         * PartnerSettlementTerms
+         * @description The currency the next settlement is written in, and the last rate used for it.
+         */
+        PartnerSettlementTerms: {
+            /** Currency */
+            currency?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
+        };
         /** PartnerSnapshot */
         PartnerSnapshot: {
             /** Name */
@@ -26347,6 +26357,7 @@ export interface components {
             lines: components["schemas"]["PartnerSoldLine"][];
             /** Currency */
             currency?: string | null;
+            terms?: components["schemas"]["PartnerSettlementTerms"] | null;
         };
         /**
          * PartnerSoldLine

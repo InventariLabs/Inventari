@@ -88,10 +88,12 @@ says what the release does rather than what changed since them.
   otherwise, in all six languages.
 - Sales: a standing order and goods at a partner's place price in the
   customer's price list currency, taking the last exchange rate for that
-  currency; the settlement card takes that rate itself when none was used yet,
-  the standing-order form names the currency its prices and typed net prices
-  are in, and a standing order with no rate yet records a problem instead of
-  writing the order in the organization's currency.
+  currency; both ways of settling a partner's sale take that rate themselves
+  when none was used yet, the standing-order form names the currency its
+  prices and typed net prices are in, and a standing order with no rate yet
+  records a problem instead of writing the order in the organization's
+  currency. On a phone the order-line net price field has room to show its
+  currency beside the whole figure.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens
   and refusal dialog write quantities in the reader's decimal format.
