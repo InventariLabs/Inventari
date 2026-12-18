@@ -5,6 +5,8 @@
     "actionItems": {
       "pendingLabel": "Ожидает согласования",
       "pendingLabel_one": "Ожидает согласования: {{count}}",
+      "pendingLabel_few": "Ожидают согласования: {{count}}",
+      "pendingLabel_many": "Ожидают согласования: {{count}}",
       "pendingLabel_other": "Ожидают согласования: {{count}}",
       "unavailableLabel": "Не удалось проверить ожидающие согласования"
     }
@@ -43,6 +45,8 @@
       "netAmount": "{{amount}} без налогов",
       "linesCount": "Строк: {{count}}",
       "linesCount_one": "Строка: {{count}}",
+      "linesCount_few": "Строк: {{count}}",
+      "linesCount_many": "Строк: {{count}}",
       "linesCount_other": "Строк: {{count}}",
       "serialNumber": "Серийный номер {{serial}}"
     },
@@ -66,6 +70,8 @@
       "stageOfTotal": "Этап {{current}} из {{total}}",
       "approversAssigned": "Назначено согласующих: {{count}}",
       "approversAssigned_one": "Назначен согласующий: {{count}}",
+      "approversAssigned_few": "Назначено согласующих: {{count}}",
+      "approversAssigned_many": "Назначено согласующих: {{count}}",
       "approversAssigned_other": "Назначено согласующих: {{count}}"
     },
     "docTypes": {
@@ -116,6 +122,8 @@
     "created": "Процесс сохранён и выключен. Включите его, чтобы он начал работать.",
     "deleted": "Процесс удалён",
     "archived_one": "Процесс удалён. Его запрос на согласование остаётся на общей панели, на вкладке «Все».",
+    "archived_few": "Процесс удалён. Его запросы на согласование ({{count}}) остаются на общей панели, на вкладке «Все».",
+    "archived_many": "Процесс удалён. Его запросы на согласование ({{count}}) остаются на общей панели, на вкладке «Все».",
     "archived_other": "Процесс удалён. Его запросы на согласование ({{count}}) остаются на общей панели, на вкладке «Все».",
     "archivedShow": "Показать запросы",
     "saveFailed": "Не удалось сохранить процесс",
@@ -126,7 +134,9 @@
     "selectApprovers": "Выбрать согласующих",
     "searchUsers": "Поиск пользователей…",
     "noUsersFound": "Пользователи не найдены",
-    "summary_one": "Объект: {{target}} · этапов: 1",
+    "summary_one": "Объект: {{target}} · этапов: {{count}}",
+    "summary_few": "Объект: {{target}} · этапов: {{count}}",
+    "summary_many": "Объект: {{target}} · этапов: {{count}}",
     "summary_other": "Объект: {{target}} · этапов: {{count}}",
     "inactive": "Неактивен",
     "deadEndTitle": "Этап, на котором никто не сможет принять решение",
