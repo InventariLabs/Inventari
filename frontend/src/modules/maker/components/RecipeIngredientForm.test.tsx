@@ -130,6 +130,19 @@ describe("RecipeIngredientForm", () => {
     expect(screen.getByTestId("uom-select").getAttribute("data-hint")).toBe("");
   });
 
+  it("puts the unit label on the same label-to-control gap as its neighbours", async () => {
+    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
+
+    const unitLabel = screen.getByText("Unit");
+    expect(unitLabel.parentElement).toHaveClass("space-y-1.5");
+
+    const user = userEvent.setup();
+    await user.click(screen.getByText("pick a product"));
+    const selected = screen.getByTestId("maker-composition-child-selected");
+    expect(selected).toHaveClass("h-11", "md:h-10");
+    expect(selected.parentElement).toHaveClass("space-y-1.5");
+  });
+
   it("reads the hint before the Add button on a phone and after the row from sm up", async () => {
     // Below sm the row is a column: the sentence explains the unit picker, so
     // it comes right after it and above the button. From sm up `order-last`

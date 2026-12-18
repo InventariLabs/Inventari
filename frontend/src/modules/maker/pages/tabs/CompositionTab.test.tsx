@@ -199,6 +199,20 @@ describe("CompositionTab yield editing", () => {
     signOut();
   });
 
+  it("gives the yield editor's field and buttons one height", () => {
+    renderTab();
+    fireEvent.click(screen.getByTestId("maker-yield-edit"));
+
+    const input = screen.getByTestId("maker-yield-input");
+    expect(input).toHaveClass("h-11", "md:h-10");
+    expect(input).not.toHaveClass("h-8");
+    for (const name of ["Save", "Cancel"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("h-11", "md:h-10");
+      expect(button).not.toHaveClass("md:h-8");
+    }
+  });
+
   it("edits the batch yield quantity via PATCH", async () => {
     renderTab();
     expect(screen.getByText("This recipe makes 5")).toBeInTheDocument();

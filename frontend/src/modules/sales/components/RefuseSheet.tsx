@@ -81,7 +81,7 @@ export function RefuseSheet({
           save();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-muted break-words">
             {[
               order.partner_name,

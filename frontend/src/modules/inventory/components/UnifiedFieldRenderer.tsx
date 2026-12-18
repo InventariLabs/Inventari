@@ -162,7 +162,7 @@ export default function UnifiedFieldRenderer({
       onChange(field.key, val, isMetadata);
     };
 
-    const commonClasses = `w-full px-4 py-2.5 bg-surface-card border rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-sm font-medium text-on ${
+    const commonClasses = `w-full px-3 py-2 bg-surface-card border rounded-lg focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all outline-none text-sm font-medium text-on ${
       errors[field.key] ? "border-red-300 bg-red-50" : "border-border"
     }`;
 
@@ -393,7 +393,7 @@ export default function UnifiedFieldRenderer({
                   a picker that says nothing leaves them guessing which. */}
               {templateUnit && (
                 <p
-                  className="text-xs text-on-muted ml-1"
+                  className="text-xs text-on-muted"
                   data-testid="items-template-unit-hint"
                 >
                   {t("items:form.templateUnitHint", {
@@ -404,7 +404,7 @@ export default function UnifiedFieldRenderer({
               )}
               {unitLocked && <UnitLockedHint />}
               {errors.quantity && (
-                <p className="text-xs text-red-600 font-medium ml-1">
+                <p className="text-xs text-red-600 font-medium">
                   {errors.quantity}
                 </p>
               )}
@@ -433,7 +433,7 @@ export default function UnifiedFieldRenderer({
             {renderField(field, fieldId(field))}
 
             {field.key === "purchase_price" && priceUnit && (
-              <p className="text-xs text-on-muted ml-1">
+              <p className="text-xs text-on-muted">
                 {t("items:fields.purchasePriceUnitHint", {
                   unit: unitLabel(t, priceUnit.symbol) || priceUnit.name,
                 })}
@@ -441,7 +441,7 @@ export default function UnifiedFieldRenderer({
             )}
 
             {field.key === "purchase_price" && formerPriceCurrency && (
-              <p className="text-xs text-on-warning ml-1">
+              <p className="text-xs text-on-warning">
                 {t("items:fields.purchasePriceCurrencyHint", {
                   stored: formerPriceCurrency,
                   current: organizationCurrency ?? formerPriceCurrency,
@@ -450,7 +450,7 @@ export default function UnifiedFieldRenderer({
             )}
 
             {errors[field.key] && !controlSaysItsError(field) && (
-              <p className="text-xs text-red-600 font-medium ml-1">
+              <p className="text-xs text-red-600 font-medium">
                 {errors[field.key]}
               </p>
             )}

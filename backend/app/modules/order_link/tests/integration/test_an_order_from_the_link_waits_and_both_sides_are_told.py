@@ -546,7 +546,7 @@ class TestPublicAnswersListTheirFields:
         content = page.json()['content']
 
         assert set(page.json()) == {'status', 'seller', 'content'}
-        assert set(page.json()['seller']) == {'name', 'phone', 'email'}
+        assert set(page.json()['seller']) == {'name', 'phone', 'email', 'theme'}
         assert set(content) == {
             'customer_name',
             'can_email',
@@ -569,6 +569,7 @@ class TestPublicAnswersListTheirFields:
             'category_code',
             'unit',
             'net_price',
+            'gross_price',
             'min_quantity',
             'breaks',
             'in_stock',

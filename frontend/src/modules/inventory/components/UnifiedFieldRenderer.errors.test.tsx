@@ -57,6 +57,39 @@ describe("UnifiedFieldRenderer — an invalid field says so once", () => {
     expect(screen.getAllByText("Required")).toHaveLength(1);
   });
 
+  it("gives a textarea the same text inset as the other fields", () => {
+    render(
+      <UnifiedFieldRenderer
+        fieldDefinitions={[custom("a_textarea", "textarea")]}
+        formData={{}}
+        onChange={() => {}}
+      />,
+      { wrapper },
+    );
+
+    const classes = screen.getByRole("textbox").className.split(/\s+/);
+    expect(classes).toContain("px-3");
+    expect(classes).toContain("py-2");
+    expect(classes).not.toContain("px-4");
+    expect(classes).not.toContain("py-2.5");
+  });
+
+  it("keeps its error message flush with the field", () => {
+    render(
+      <UnifiedFieldRenderer
+        fieldDefinitions={[custom("a_textarea", "textarea")]}
+        formData={{}}
+        onChange={() => {}}
+        errors={{ a_textarea: "Required" }}
+      />,
+      { wrapper },
+    );
+
+    expect(screen.getByText("Required").className.split(/\s+/)).not.toContain(
+      "ml-1",
+    );
+  });
+
   it("marks an errored select invalid and links its message to it", () => {
     const field = FIELDS[3][1];
     render(

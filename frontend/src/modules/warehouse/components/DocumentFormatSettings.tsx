@@ -121,7 +121,7 @@ export function DocumentFormatSettings({
       </p>
 
       <div className="space-y-4">
-        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide ml-1">
+        <p className="text-xs font-medium uppercase text-on-secondary tracking-wide">
           {t("profile.typeLabels")}
         </p>
         <div className="field-row grid grid-cols-2 md:grid-cols-3 gap-4">

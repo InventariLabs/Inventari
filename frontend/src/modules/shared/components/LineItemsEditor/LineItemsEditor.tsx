@@ -151,6 +151,22 @@ function useScanHeaderInView(scan: LineItemsScanState | undefined) {
   return ref;
 }
 
+/**
+ * With no panel above the table header it sits against the card's top
+ * border and shares its rounded corners; below xl the shell keeps its
+ * overflow visible so a first row's code badge can sit above the card.
+ */
+function cardTopHeaderClass(
+  features: LineItemsEditorFeatures,
+  scan: LineItemsScanState | undefined,
+  quickAddPanel: ReactNode,
+): string {
+  const panelAbove =
+    Boolean(features.scan && scan?.open) ||
+    Boolean(features.quickAdd && quickAddPanel);
+  return panelAbove ? "" : "rounded-t-2xl";
+}
+
 /** The torch switch, drawn only for a camera that has a torch. */
 function TorchButton({
   scan,
@@ -228,6 +244,7 @@ export function LineItemsEditor({
   };
 
   const showTotals = features.totals && totals && Number(totals.subtotal) > 0;
+  const headerClass = cardTopHeaderClass(features, scan, quickAddPanel);
 
   return (
     <div className="space-y-3">
@@ -235,7 +252,7 @@ export function LineItemsEditor({
         ref={scanHeaderRef}
         className="flex scroll-mt-16 items-center justify-between"
       >
-        <p className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+        <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
           {labels.lines} *
         </p>
         <div className="flex items-center gap-2">
@@ -287,7 +304,7 @@ export function LineItemsEditor({
 
       <div
         data-testid={testIds?.shell}
-        className="rounded-2xl border border-border bg-surface-card overflow-visible"
+        className="rounded-2xl border border-border bg-surface-card xl:overflow-hidden"
       >
         {features.scan && scan?.open && (
           <div className="border-b border-border bg-black relative">
@@ -368,7 +385,7 @@ export function LineItemsEditor({
           <div className="xl:divide-y xl:divide-border/80">
             <div
               data-testid={testIds?.desktopHeader}
-              className={`hidden border-b border-border bg-surface-raised/55 xl:grid xl:items-center xl:gap-3 xl:px-4 xl:py-2 ${gridClass}`}
+              className={`hidden border-b border-border bg-surface-raised/55 xl:grid xl:items-center xl:gap-3 xl:px-4 xl:py-2 ${headerClass} ${gridClass}`}
             >
               <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
                 {labels.item}

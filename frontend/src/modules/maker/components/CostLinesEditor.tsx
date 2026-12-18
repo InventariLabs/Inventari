@@ -320,7 +320,6 @@ export function CostLinesEditor({
                     kind: e.target.value as RecipeCostLineKind,
                   })
                 }
-                className="h-8 text-sm"
                 aria-label={t("detail.cost.lineKind")}
                 data-testid="maker-cost-line-kind"
               >
@@ -337,7 +336,6 @@ export function CostLinesEditor({
                 wrapperClassName="order-first basis-full min-w-0 sm:order-none sm:basis-0 sm:grow"
                 value={draft.label}
                 onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                className="h-8 text-sm"
                 placeholder={t("detail.cost.lineLabelPlaceholder")}
                 aria-label={t("detail.cost.lineLabel")}
                 data-testid="maker-cost-line-label"
@@ -356,7 +354,6 @@ export function CostLinesEditor({
                   });
                 }}
                 error={draft.amountError}
-                className="h-8 text-sm"
                 aria-label={t("detail.cost.lineAmount")}
                 // The only money field in the app that did not say which
                 // currency it was in — while the line it saves is rendered
@@ -370,7 +367,7 @@ export function CostLinesEditor({
               />
               <div className="ml-auto flex items-center gap-2">
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={saveDraft}
                   disabled={!draftValid}
@@ -379,7 +376,7 @@ export function CostLinesEditor({
                   <Check size={16} className="text-accent-600" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => setDraft(null)}
                   aria-label={t("common:actions.cancel")}

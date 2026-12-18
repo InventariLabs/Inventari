@@ -24113,6 +24113,8 @@ export interface components {
             min_quantity: string;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
         };
         /** PageContent */
         PageContent: {
@@ -24249,6 +24251,8 @@ export interface components {
             unit: string | null;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
             /** Min Quantity */
             min_quantity: string | null;
             /** Breaks */
@@ -24266,6 +24270,10 @@ export interface components {
             phone: string | null;
             /** Email */
             email: string | null;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
         };
         /** PaginatedResponse[AiConnectionDTO] */
         PaginatedResponse_AiConnectionDTO_: {

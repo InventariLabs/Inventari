@@ -258,13 +258,12 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                   min="0"
                   value={refPriceDraft}
                   onChange={(e) => setRefPriceDraft(e.target.value)}
-                  className="h-8 text-sm"
                   aria-label={priceWord.label}
                   aria-describedby="maker-ref-price-hint"
                   data-testid="maker-ref-price-input"
                 />
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={saveRefPrice}
                   disabled={updateRecipe.isPending}
@@ -273,7 +272,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                   <Check size={16} className="text-accent-600" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => setRefPriceDraft(null)}
                   aria-label={t("common:actions.cancel")}

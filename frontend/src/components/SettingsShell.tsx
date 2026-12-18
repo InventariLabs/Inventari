@@ -412,7 +412,7 @@ export default function SettingsShell() {
             actions={headerData.actions}
             backTo={headerData.backTo}
             statusBadge={headerData.statusBadge}
-            className="px-4 lg:px-6 pt-6 pb-2"
+            className="sm:px-4 lg:px-6 pt-6 pb-2"
           />
           <div className="px-0 sm:px-4 lg:px-6 pb-8 max-w-[1920px]">
             {/* One decision for the whole group (see settingsAccess.ts). The

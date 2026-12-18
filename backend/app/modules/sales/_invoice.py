@@ -269,6 +269,7 @@ async def _write(
         state='settled' if typed else 'ready',
         invoice_number=typed,
     )
+    order.invoice_records.append(record)
     db.add(record)
     await db.flush()
     records.append(record)

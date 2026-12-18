@@ -111,8 +111,7 @@ export default function AiConnectionsTab() {
             action, and two buttons with the same words on one screen read as
             two different things. */}
         {connections.length > 0 && (
-          <Button onClick={onAdd}>
-            <Plus size={16} className="mr-2" />
+          <Button onClick={onAdd} leftIcon={<Plus size={16} />}>
             {t("config.addConnection")}
           </Button>
         )}
@@ -149,7 +148,7 @@ export default function AiConnectionsTab() {
           <h2 className="text-sm font-semibold text-on uppercase tracking-wide">
             {t("config.bindingsTitle")}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
             {purposes.map((purpose) => (
               <PurposeBindingSelect
                 key={purpose.key}

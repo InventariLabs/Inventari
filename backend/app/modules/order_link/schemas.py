@@ -157,11 +157,14 @@ class PageSeller(BaseModel):
     name: str
     phone: str | None
     email: str | None
+    #: The seller's profile palette, so the page matches the app's colours.
+    theme: dict[str, str] | None = None
 
 
 class PageBreak(BaseModel):
     min_quantity: Qty
     net_price: Money
+    gross_price: Money
 
 
 class PageProduct(BaseModel):
@@ -171,6 +174,7 @@ class PageProduct(BaseModel):
     category_code: str | None
     unit: str | None
     net_price: Money
+    gross_price: Money
     min_quantity: Qty | None
     breaks: list[PageBreak]
     in_stock: bool

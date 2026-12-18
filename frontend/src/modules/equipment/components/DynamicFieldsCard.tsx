@@ -118,7 +118,7 @@ export function DynamicField({
   const label = (
     <label
       htmlFor={labelId}
-      className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide"
+      className="block text-xs font-medium uppercase text-on-secondary tracking-wide"
     >
       {labelText}
       {field.required && <span className="text-red-500 ml-1">*</span>}

@@ -9,7 +9,7 @@ import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
 import type { CategoryDTO } from "@/types";
 
 const fieldLabel =
-  "block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1";
+  "block text-xs font-medium uppercase tracking-wide text-on-secondary";
 
 interface EquipmentCategoryFieldProps {
   value: string;

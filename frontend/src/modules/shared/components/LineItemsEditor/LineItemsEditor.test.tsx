@@ -160,6 +160,16 @@ describe("LineItemsEditor", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the desktop header inside the rounded card", () => {
+    const props = makeProps();
+    render(<LineItemsEditor {...props} />);
+
+    const shell = screen.getByTestId("document-lines-table-shell");
+    const header = screen.getByTestId("document-lines-desktop-header");
+    expect(shell.className).toContain("xl:overflow-hidden");
+    expect(header.className).toContain("rounded-t-2xl");
+  });
+
   it("calls onAddLine when Add Line is clicked", async () => {
     const props = makeProps();
     const user = userEvent.setup();

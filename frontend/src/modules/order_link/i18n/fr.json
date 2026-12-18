@@ -18,7 +18,8 @@
     "asLastTime": "Comme la dernière fois",
     "asLastTimeHint": "reprend les articles de {{number}} aux prix d'aujourd'hui",
     "offer": "Offre",
-    "offerHint": "Vos prix hors taxes",
+    "offerHint": "Prix TTC ; le prix HT est indiqué à côté",
+    "offerHintNoTax": "Prix HT ; aucune taxe n'est ajoutée",
     "searchOffer": "Rechercher un produit",
     "noMatch": "Aucun produit ne correspond.",
     "noProducts": "Il n'y a encore rien à commander. Contactez le vendeur.",
@@ -30,7 +31,8 @@
     "inStock": "en stock",
     "onOrder": "sur commande",
     "short": "Pas tout d'un coup. Nous confirmerons le jour.",
-    "lineSum": "{{quantity}} × {{price}} = {{net}}",
+    "lineSum": "{{quantity}} × {{price}} HT · {{gross}} TTC",
+    "netPrice": "HT {{price}}",
     "quantityOf": "Quantité : {{name}}",
     "badQuantity": "Saisissez un nombre",
     "belowMinimum": "Sous le minimum",
@@ -61,10 +63,10 @@
     "headerDelivery": "livraison : {{address}}",
     "columns": {
       "product": "Produit",
-      "netPrice": "Prix HT",
+      "grossPrice": "Prix TTC",
       "availability": "Disponibilité",
       "quantity": "Quantité",
-      "netValue": "Montant HT"
+      "grossValue": "Montant TTC"
     }
   },
   "sent": {

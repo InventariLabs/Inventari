@@ -109,7 +109,10 @@ function OrderBody({ order }: { order: Order }) {
   const reserveOrder = reserve.mutate;
   const confirming = confirm.isPending;
   const sendOrder = send.mutate;
-  const waiting = confirmed && order.lines.some((l) => l.goods_available);
+  const sentBack =
+    confirmed && order.documents.some((doc) => doc.state === "sent_back");
+  const waiting =
+    confirmed && !sentBack && order.lines.some((l) => l.goods_available);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -154,6 +157,11 @@ function OrderBody({ order }: { order: Order }) {
     <>
       <StateCard order={order} />
       <LinkNoEmailHint order={order} />
+      {sentBack ? (
+        <Card className="p-4">
+          <p className="m-0 text-sm">{t("detail.sentBackBlocks")}</p>
+        </Card>
+      ) : null}
       {waiting && canWrite ? (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
           <p className="m-0 text-sm">{t("detail.goodsArrived")}</p>
@@ -423,9 +431,6 @@ function LinesCard({
                 <ReserveLabel state={line.reserve_state} />
               </Badge>
             ) : null}
-            <span className="w-28 text-right text-sm font-semibold tabular-nums">
-              {money(line.line_gross, order.currency)}
-            </span>
             {editable ? (
               <span className="flex items-center gap-2">
                 <Button
@@ -460,6 +465,9 @@ function LinesCard({
                 ) : null}
               </span>
             ) : null}
+            <span className="ml-auto w-28 shrink-0 text-right text-sm font-semibold tabular-nums">
+              {money(line.line_gross, order.currency)}
+            </span>
             <LinePromises
               order={order}
               line={line}

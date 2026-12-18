@@ -382,7 +382,7 @@ export default function PurchaseOrderFormModal({
         subtitleEdit={t("form.subtitleEdit")}
       />
 
-      <div className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-4 sm:p-5">
+      <div className="flex-1 space-y-5 overflow-y-auto bg-surface-card p-5">
         <PODocumentInfoSection
           partnerId={partnerId}
           partners={partners}
