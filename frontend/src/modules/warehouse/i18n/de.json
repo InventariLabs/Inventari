@@ -2046,7 +2046,7 @@
     },
     "documentNote": "Das Büro erhält: {{type}}",
     "linesTitle": "Was hinausgeht",
-    "linesHint": "Scannen oder suchen. Die gewählte Charge zuerst, sonst die älteste.",
+    "linesHint": "Scannen oder suchen. Jede Position kommt aus der gewählten Charge, sonst die älteste zuerst.",
     "post": {
       "customer": "An den Kunden ausgeben",
       "internal": "Zum Verbrauch ausgeben",

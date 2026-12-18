@@ -2046,7 +2046,7 @@
     },
     "documentNote": "La oficina recibe: {{type}}",
     "linesTitle": "Qué sale",
-    "linesHint": "Escanee o busque. Primero el lote elegido; si no, el más antiguo.",
+    "linesHint": "Escanee o busque. Cada línea sale del lote elegido o, sin elección, la más antigua primero.",
     "post": {
       "customer": "Entregar al cliente",
       "internal": "Entregar para uso",
