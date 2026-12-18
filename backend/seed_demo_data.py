@@ -3129,28 +3129,6 @@ def _walk_the_demo_dispatches(org_id, created_by, packed_id, walked_id) -> dict:
     return _run_on_own_engine(_walk)
 
 
-def _seed_documents_demo(
-    db, org_id, created_by, food_templates, equip_templates, locations, say
-) -> int:
-    """The documents one step: write them, post what they moved, walk two of them."""
-    say('Creating demo documents with priced lines...')
-    documents, to_walk = _create_documents_demo(
-        db, org_id, created_by, food_templates, equip_templates, locations
-    )
-    db.commit()
-    say(f'  Created: {documents} documents')
-    moved = _execute_the_seeded_documents(org_id, created_by)
-    if moved:
-        say(f'  Executed: {moved} completed documents, their stock posted')
-    if to_walk:
-        walked = _walk_the_demo_dispatches(org_id, created_by, *to_walk)
-        say(
-            f'  Walked: {walked["picked"]} lines picked in one session, '
-            f'{walked["packages"]} packages'
-        )
-    return documents
-
-
 def _number_the_seeded_documents_by_date(db, org_id) -> int:
     """Renumber what the seed wrote so each type's numbers climb with its dates.
 
@@ -3159,7 +3137,9 @@ def _number_the_seeded_documents_by_date(db, org_id) -> int:
     the delivery notes — came second: ``IN/…/004`` dated the 10th sat under
     ``IN/…/001`` dated the 18th. A warehouse numbers its documents in the
     order they happen, so once everything is written they are numbered again
-    by the day each was written. Returns how many numbers changed.
+    by the day each was written. This runs before any seeded document is
+    executed: the organization journal is append-only, so the number a posting
+    names cannot be rewritten afterwards. Returns how many numbers changed.
     """
     ids = _seeded_document_ids(db, org_id)
     if not ids:
@@ -5932,12 +5912,6 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
             lambda: _create_rentals_demo(db, org_id, created_by),
         ),
         (
-            'sales',
-            'sales_orders',
-            'sales order(s)',
-            lambda: _create_sales_demo(db, org_id, created_by),
-        ),
-        (
             'order_link',
             'order_links',
             'order link(s)',
@@ -5951,8 +5925,6 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
         if module in enabled:
             count = seed()
             db.commit()
-            if key == 'sales_orders' and count:
-                _execute_the_seeded_documents(org_id, created_by)
             say(f'  Created: {count} {label}')
         result[key] = count
     return result
@@ -6171,10 +6143,14 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
     say(f'  Opened: {opened} records on the shelves, movement and cost layer each')
 
     documents = 0
+    to_walk = []
     if 'warehouse' in enabled:
-        documents = _seed_documents_demo(
-            db, org_id, created_by, food_templates, equip_templates, locations, say
+        say('Creating demo documents with priced lines...')
+        documents, to_walk = _create_documents_demo(
+            db, org_id, created_by, food_templates, equip_templates, locations
         )
+        db.commit()
+        say(f'  Created: {documents} documents')
 
     orders = 0
     if 'purchase_orders' in enabled:
@@ -6183,15 +6159,31 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
             db, org_id, created_by, equip_templates, locations
         )
         db.commit()
-        # The order's receipt is a completed document like the others: post
-        # the stock it says it brought.
-        _execute_the_seeded_documents(org_id, created_by)
         say(f'  Created: {orders} purchase orders')
 
-    # Both the documents and the order's receipt are down: number them in the
-    # order they happened.
-    if _number_the_seeded_documents_by_date(db, org_id):
+    sales_orders = 0
+    if 'sales' in enabled:
+        sales_orders = _create_sales_demo(db, org_id, created_by)
         db.commit()
+        say(f'  Created: {sales_orders} sales order(s)')
+
+    # Every seeded document is written before any is executed: number them by
+    # date first, so the history and journal rows each posting writes already
+    # name the number the document keeps. The sales step numbers every document
+    # beside its own dispatch sheets before writing their invoice records.
+    if not sales_orders:
+        _number_the_seeded_documents_by_date(db, org_id)
+    db.commit()
+
+    moved = _execute_the_seeded_documents(org_id, created_by)
+    if moved:
+        say(f'  Executed: {moved} completed documents, their stock posted')
+    if to_walk:
+        walked = _walk_the_demo_dispatches(org_id, created_by, *to_walk)
+        say(
+            f'  Walked: {walked["picked"]} lines picked in one session, '
+            f'{walked["packages"]} packages'
+        )
 
     extras = _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say)
 
@@ -6203,6 +6195,7 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
         'items_total': existing + food_items + equip_items + workshop_items,
         'documents': documents,
         'purchase_orders': orders,
+        'sales_orders': sales_orders,
         **extras,
     }
 
