@@ -30,6 +30,7 @@ from app.services._stock_quant_ops import (
     anchor_ids_async,
     lock_stock_async,
 )
+from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.stock_strategy import resolve_removal_strategy
 
 if TYPE_CHECKING:
@@ -94,6 +95,11 @@ async def reserve_for_document_async(
         raise TypeError('A reservation belongs to a document; none was named.')
     if needed_qty <= 0:
         return ReservationResult(success=True, message='No quantity to reserve')
+    if lot_id is not None and require_active_lot:
+        # The question the draw asks of a named batch at completion, asked
+        # when the hold is made: a held batch is refused by its status, not
+        # as stock that is merely short.
+        await assert_lot_consumable_async(db, lot_id, organization_id)
 
     if removal_strategy is None:
         template = await db.scalar(
