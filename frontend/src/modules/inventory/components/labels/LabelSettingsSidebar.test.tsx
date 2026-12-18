@@ -441,6 +441,62 @@ describe("the sizes on offer follow what the label carries", () => {
       }),
     );
   });
+
+  it("keeps a typed size when the description is switched off", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: false,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.codeOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: true,
+        showCode: true,
+        width: 70,
+        height: 30,
+      }),
+    );
+  });
+
+  it("keeps a typed size when the description is switched on", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: true,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", {
+        name: enLabels.previewModal.content.descriptionAndCode,
+      })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: true,
+        width: 70,
+        height: 30,
+      }),
+    );
+  });
 });
 
 describe("a label too narrow for a description", () => {

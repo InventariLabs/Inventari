@@ -435,6 +435,9 @@ says what the release does rather than what changed since them.
   paste example in every language are read as written there.
 - Label preparation shows the preview first on a phone, the label size keeps
   its unit in lower case, and the label count lines up with the other fields.
+  A size typed by hand stays when a label switches between carrying a
+  description and carrying none, instead of being replaced by a remembered
+  size.
 - On a phone the approval workflow editor shows the whole stage name, the
   demo's module tiles no longer break a word, and buttons in the picking and
   coverage views keep their text on one line.

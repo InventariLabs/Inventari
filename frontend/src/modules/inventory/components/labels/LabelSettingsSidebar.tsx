@@ -110,6 +110,13 @@ function presetsFor(content: LabelContent): readonly LabelPreset[] {
  * the other list would put a 24 mm tape user back on a size that shrinks
  * there (50 x 24 or 24 x 24 instead of 20 x 18).
  */
+function isPresetSize(settings: PrintSettings): boolean {
+  return ALL_PRESETS.some(
+    (preset) =>
+      preset.width === settings.width && preset.height === settings.height,
+  );
+}
+
 function sizeFollowing(
   settings: PrintSettings,
   content: LabelContent,
@@ -117,7 +124,7 @@ function sizeFollowing(
   const next = presetsFor(content);
   const matches = (p: { width: number; height: number }) =>
     p.width === settings.width && p.height === settings.height;
-  if (next.some(matches) || !ALL_PRESETS.some(matches)) return null;
+  if (next.some(matches) || !isPresetSize(settings)) return null;
   if (matches(TAPE_WITH_DESCRIPTION)) return { ...TAPE_WITHOUT_DESCRIPTION };
   if (matches(TAPE_WITHOUT_DESCRIPTION)) return { ...TAPE_WITH_DESCRIPTION };
   return { width: next[0].width, height: next[0].height };
@@ -304,8 +311,12 @@ export function LabelSettingsSidebar({
           const remembered = hasDescription(next)
             ? labelSizeWithDescription
             : labelSizeWithoutDescription;
+          // A remembered size follows the content only when the current size
+          // was a preset too; a size typed by hand stays where it is.
           const size = descriptionChanged
-            ? (remembered ?? sizeFollowing(printSettings, next))
+            ? remembered && isPresetSize(printSettings)
+              ? remembered
+              : sizeFollowing(printSettings, next)
             : null;
           setPrintSettings({
             ...printSettings,
