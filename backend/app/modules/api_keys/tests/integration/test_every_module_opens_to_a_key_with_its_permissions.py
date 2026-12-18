@@ -13,11 +13,15 @@ permissions is a door that is shut.
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
 from typing import Any, cast
 from uuid import uuid4
 
 import pytest
-from httpx import AsyncClient
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_registry import module_registry
@@ -28,6 +32,10 @@ from app.services.token_service import get_password_hash
 
 _UNRELATED_PERMISSION = 'org:read'
 _REFUSED = (401, 403)
+
+#: A route that streams without end never closes its response, so every read
+#: in the walk is bounded: a route that does not answer fails the walk by name.
+_ANSWER_TIMEOUT_SECONDS = 10.0
 
 #: Reads that ask for more than the module's own permissions, on purpose. Each
 #: still refuses a key carrying only the module's permissions; a route that
@@ -65,6 +73,47 @@ def _get_paths_without_parameters(module_name: str) -> list[str]:
         and (path == prefix or path.startswith(f'{prefix}/'))
         and '{' not in path
     )
+
+
+async def _answer_within(
+    client: AsyncClient, path: str, key: str, timeout: float
+) -> Response:
+    bound = asyncio.timeout(timeout)
+    try:
+        async with bound:
+            return await client.get(path, headers={'X-API-Key': key})
+    except TimeoutError:
+        if not bound.expired():
+            raise
+        raise AssertionError(
+            f'{path} did not answer within {timeout:g} seconds'
+        ) from None
+
+
+async def _walk_paths(
+    client: AsyncClient,
+    name: str,
+    holder: str,
+    stranger: str,
+    paths: list[str],
+    *,
+    timeout: float | None = None,
+) -> tuple[list[str], list[str], list[str]]:
+    bound = _ANSWER_TIMEOUT_SECONDS if timeout is None else timeout
+    shut: list[str] = []
+    stale: list[str] = []
+    open_to_all: list[str] = []
+    for path in paths:
+        with_it = await _answer_within(client, path, holder, bound)
+        without = await _answer_within(client, path, stranger, bound)
+        if path in _ASKS_FOR_MORE:
+            if with_it.status_code != 403:
+                stale.append(f'{path}: {with_it.status_code}')
+        elif with_it.status_code in _REFUSED:
+            shut.append(f'{name} {path}: {with_it.status_code}')
+        if name not in _READS_WHAT_THE_CALLER_MAY_SEE and without.status_code != 403:
+            open_to_all.append(f'{name} {path}: {without.status_code}')
+    return shut, stale, open_to_all
 
 
 async def _key_carrying(
@@ -133,23 +182,46 @@ class TestEveryModulesPermissionsOpenItsRoutesToAKey:
         stale: list[str] = []
         open_to_all: list[str] = []
         for name, (holder, stranger) in keys.items():
-            for path in _get_paths_without_parameters(name):
-                with_it = await real_async_client.get(
-                    path, headers={'X-API-Key': holder}
-                )
-                without = await real_async_client.get(
-                    path, headers={'X-API-Key': stranger}
-                )
-                if path in _ASKS_FOR_MORE:
-                    if with_it.status_code != 403:
-                        stale.append(f'{path}: {with_it.status_code}')
-                elif with_it.status_code in _REFUSED:
-                    shut.append(f'{name} {path}: {with_it.status_code}')
-                if name not in _READS_WHAT_THE_CALLER_MAY_SEE and (
-                    without.status_code != 403
-                ):
-                    open_to_all.append(f'{name} {path}: {without.status_code}')
+            module_shut, module_stale, module_open = await _walk_paths(
+                real_async_client,
+                name,
+                holder,
+                stranger,
+                _get_paths_without_parameters(name),
+            )
+            shut.extend(module_shut)
+            stale.extend(module_stale)
+            open_to_all.extend(module_open)
 
         assert shut == []
         assert stale == []
         assert open_to_all == []
+
+    async def test_the_walk_fails_with_the_route_name_when_a_route_streams_without_end(
+        self,
+    ) -> None:
+        app = FastAPI()
+        path = '/api/v1/example/stream'
+
+        @app.get(path)
+        async def stream() -> StreamingResponse:
+            async def events() -> AsyncIterator[bytes]:
+                yield b'event: tick\n\n'
+                while True:
+                    await asyncio.sleep(10)
+                    yield b'event: tick\n\n'
+
+            return StreamingResponse(events(), media_type='text/event-stream')
+
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url='http://test'
+        ) as client:
+            with pytest.raises(AssertionError) as failed:
+                await asyncio.wait_for(
+                    _walk_paths(
+                        client, 'example', 'holder', 'stranger', [path], timeout=0.05
+                    ),
+                    timeout=2.0,
+                )
+
+        assert path in str(failed.value)
