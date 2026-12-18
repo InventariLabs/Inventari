@@ -175,13 +175,13 @@ export function CostLinesEditor({
 
   return (
     <Card className="p-4 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs uppercase tracking-widest text-on-muted font-medium">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="whitespace-nowrap text-xs uppercase tracking-widest text-on-muted font-medium">
           {t("detail.cost.fixedCosts")}
         </h3>
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
           {lines.length > 1 && (
-            <p className="text-sm font-medium text-on tabular-nums">
+            <p className="whitespace-nowrap text-sm font-medium text-on tabular-nums">
               {formatMoney(totalFixed, currency, i18n.language)}
             </p>
           )}
@@ -204,7 +204,7 @@ export function CostLinesEditor({
             data-testid="maker-computed-labour"
           >
             <Badge variant="info">{t("detail.cost.kind.LABOR")}</Badge>
-            <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
+            <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
               {t("detail.cost.labourFromSteps")}
             </span>
             <div className="ml-auto flex items-center gap-2">
@@ -265,7 +265,7 @@ export function CostLinesEditor({
                     defaultValue: line.kind,
                   })}
                 </Badge>
-                <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
+                <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
                   {line.label}
                 </span>
                 {/* The amount and the actions travel as one group: on a

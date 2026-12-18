@@ -118,6 +118,22 @@ describe("RecipeCard — the unit-cost line names its number", () => {
   });
 });
 
+describe("RecipeCard — a long name", () => {
+  it("wraps the recipe name instead of cutting it", () => {
+    renderCard({
+      ...baseRecipe,
+      name: "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą — butelka 0,75 l",
+    });
+
+    const heading = screen.getByRole("heading", { name: /Sok jabłkowy/ });
+    expect(heading).toHaveClass("break-words");
+    expect(heading).not.toHaveClass("truncate");
+    expect(screen.getByRole("link", { name: /Sok jabłkowy/ })).not.toHaveClass(
+      "truncate",
+    );
+  });
+});
+
 describe("RecipeCard — a run that made more than planned", () => {
   it("says so under the unit cost after the last run", () => {
     renderCard({ ...baseRecipe, last_run_overproduced: true });

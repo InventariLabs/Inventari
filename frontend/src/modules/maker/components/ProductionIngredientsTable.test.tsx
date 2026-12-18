@@ -123,6 +123,31 @@ describe("ProductionIngredientsTable — a phone reads each ingredient as a card
   });
 });
 
+describe("ProductionIngredientsTable — source lines on a phone", () => {
+  it("gives the location and cost source full-width rows that wrap", async () => {
+    serveLocations([
+      { id: "room-a", name: "Workshop" },
+      { id: "shelf-a", name: "Shelf 1", parent_id: "room-a" },
+    ]);
+    const located = {
+      ...line,
+      source_location_id: "shelf-a",
+      source_location_name: "Shelf 1",
+      cost_source: "last_purchase",
+    } as ProductionOrderLine;
+    render(<ProductionIngredientsTable lines={[located]} isPlanned={false} />);
+
+    const location = await screen.findByText(/Workshop.*Shelf 1/);
+    expect(location.className).toContain("break-words");
+    expect(location.className).not.toContain("truncate");
+    expect(location.parentElement?.className).toContain("col-span-3");
+    expect(location.parentElement?.className).not.toContain("truncate");
+
+    const source = screen.getByText(t("costSource.last_purchase"));
+    expect(source).toHaveClass("col-span-3", "break-words");
+  });
+});
+
 describe("ProductionIngredientsTable — an ingredient priced from the past", () => {
   it("says a planned figure comes from the last purchase", () => {
     render(

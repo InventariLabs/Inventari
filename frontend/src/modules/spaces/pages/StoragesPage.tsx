@@ -129,15 +129,17 @@ export default function StoragesPage() {
       title: t("locations:title"),
       subtitle: t("locations:masterDetailSubtitle"),
       actions: canWrite ? (
-        <Button
-          onClick={() => {
-            setWizardParentId(undefined);
-            setIsWizardOpen(true);
-          }}
-          leftIcon={<Plus size={16} />}
-        >
-          {t("locations:actions.openWizard")}
-        </Button>
+        <div className="ml-auto">
+          <Button
+            onClick={() => {
+              setWizardParentId(undefined);
+              setIsWizardOpen(true);
+            }}
+            leftIcon={<Plus size={16} />}
+          >
+            {t("locations:actions.openWizard")}
+          </Button>
+        </div>
       ) : undefined,
     });
   }, [canWrite, setHeader, t]);
@@ -459,7 +461,7 @@ function MobileRoots({
               className="justify-between"
             >
               <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-on">
+                <span className="block break-words text-sm font-medium text-on">
                   {root.name}
                 </span>
                 <span className="block text-xs text-on-muted">

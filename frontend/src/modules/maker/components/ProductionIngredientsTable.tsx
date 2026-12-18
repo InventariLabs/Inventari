@@ -350,7 +350,7 @@ export function ProductionIngredientsTable({
                   className="grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-4 p-3 items-start sm:items-center text-sm"
                   data-testid="maker-ingredient-row"
                 >
-                  <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal sm:truncate text-on">
+                  <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal text-on">
                     {row.name ?? (
                       <span className="font-mono text-xs text-on-muted">
                         {row.id}
@@ -390,34 +390,6 @@ export function ProductionIngredientsTable({
                         })}
                       </div>
                     )}
-                    {/* The location name, with the id kept in the tooltip for
-                        anyone who needs to trace the row. */}
-                    {row.locationId && (
-                      <div
-                        className="text-xs text-on-muted mt-0.5 break-words sm:truncate"
-                        title={row.locationId}
-                      >
-                        ←{" "}
-                        {placeName(row.locationId, row.locationName) ??
-                          t("detail.line.unknownLocation")}
-                      </div>
-                    )}
-                    {/* The draft's own forecast of that line: which shelves
-                        the run will empty, while closing it is still a
-                        choice. Same arrow as the closed run's, so the two
-                        tables read as one answered question. */}
-                    {row.plannedDraws?.map((draw) => (
-                      <div
-                        key={draw.location_id}
-                        className="text-xs text-on-muted mt-0.5 break-words sm:truncate"
-                        title={draw.location_id}
-                      >
-                        ←{" "}
-                        {placeName(draw.location_id, draw.location_name) ??
-                          t("detail.line.unknownLocation")}{" "}
-                        · {readable(draw.quantity, row.unit)}
-                      </div>
-                    ))}
                   </div>
                   <div className="min-w-0 text-right tabular-nums">
                     <div className={phoneLabel}>
@@ -435,11 +407,6 @@ export function ProductionIngredientsTable({
                             row,
                           )}
                     </div>
-                    {costSourceLabel(row.costSource) && (
-                      <div className="text-xs text-on-muted mt-0.5">
-                        {costSourceLabel(row.costSource)}
-                      </div>
-                    )}
                   </div>
                   <div className="min-w-0 text-right tabular-nums">
                     <div className={phoneLabel}>
@@ -452,6 +419,40 @@ export function ProductionIngredientsTable({
                     </div>
                     <EstimateNote row={row} currency={currency} />
                   </div>
+                  {(row.locationId || row.plannedDraws?.length) && (
+                    <div className="col-span-3 min-w-0 space-y-0.5 text-xs text-on-muted sm:col-span-1 sm:col-start-2 sm:row-start-2">
+                      {/* The location name, with the id kept in the tooltip
+                          for anyone who needs to trace the row. */}
+                      {row.locationId && (
+                        <div className="break-words" title={row.locationId}>
+                          ←{" "}
+                          {placeName(row.locationId, row.locationName) ??
+                            t("detail.line.unknownLocation")}
+                        </div>
+                      )}
+                      {/* The draft's own forecast of that line: which shelves
+                          the run will empty, while closing it is still a
+                          choice. Same arrow as the closed run's, so the two
+                          tables read as one answered question. */}
+                      {row.plannedDraws?.map((draw) => (
+                        <div
+                          key={draw.location_id}
+                          className="break-words"
+                          title={draw.location_id}
+                        >
+                          ←{" "}
+                          {placeName(draw.location_id, draw.location_name) ??
+                            t("detail.line.unknownLocation")}{" "}
+                          · {readable(draw.quantity, row.unit)}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {costSourceLabel(row.costSource) && (
+                    <div className="col-span-3 min-w-0 break-words text-xs text-on-muted sm:col-span-1 sm:col-start-3 sm:row-start-2 sm:text-right">
+                      {costSourceLabel(row.costSource)}
+                    </div>
+                  )}
                 </div>
               );
             })}

@@ -125,11 +125,7 @@ export function RecipeIngredientPrice({
   return (
     // Focus anywhere in the field holds it open, so the first figure typed
     // into an empty price does not swap the field for its read-only line.
-    <div
-      className="flex flex-wrap items-center gap-1"
-      onFocus={() => setEditing(true)}
-    >
-      <Coins size={11} className="text-success-500 shrink-0" />
+    <div className="flex flex-col gap-1" onFocus={() => setEditing(true)}>
       <PriceForAmountInput
         baseUomId={baseUomId}
         uomId={opened?.uomId ?? quotedIn}
@@ -142,6 +138,22 @@ export function RecipeIngredientPrice({
         label={t("form.ingredient_price_label")}
         focusOnOpen={editing}
         onKeyDown={stopOnKey}
+        leading={<Coins size={11} className="text-success-500 shrink-0" />}
+        actions={
+          editing ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              onClick={() => setEditing(false)}
+              leftIcon={<Check size={16} />}
+              aria-label={t("form.confirm_named", { name: ing.name })}
+              className="whitespace-nowrap"
+            >
+              {t("common:actions.confirm")}
+            </Button>
+          ) : undefined
+        }
         onChange={({ paid, rate, uomId }) => {
           setOpened(null);
           onUpdate(ing._key, "price", rate ?? "");
@@ -151,20 +163,8 @@ export function RecipeIngredientPrice({
           }
         }}
       />
-      {editing && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setEditing(false)}
-          leftIcon={<Check size={16} />}
-          aria-label={t("form.confirm_named", { name: ing.name })}
-        >
-          {t("common:actions.confirm")}
-        </Button>
-      )}
       {formerCurrency && (
-        <p className="basis-full text-xs text-on-warning">
+        <p className="text-xs text-on-warning">
           {t("form.ingredient_price_currency_hint", {
             stored: formerCurrency,
             current: currentCurrency,

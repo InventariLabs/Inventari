@@ -184,7 +184,7 @@ export function StorageDetailPane({
               </div>
             ) : (
               <>
-                <h2 className="min-w-0 truncate text-xl font-semibold text-on">
+                <h2 className="min-w-0 break-words text-xl font-semibold text-on">
                   {storage.name}
                 </h2>
                 {canWriteStorage && (
@@ -220,7 +220,7 @@ export function StorageDetailPane({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           {canWriteStorage && !isVirtual && (
             <Button
               variant="secondary"
@@ -231,7 +231,10 @@ export function StorageDetailPane({
             </Button>
           )}
           {canWriteItems && !isArchived && !isVirtual && (
-            <Link to={`/inventory/items/add?location_id=${storage.id}`}>
+            <Link
+              to={`/inventory/items/add?location_id=${storage.id}`}
+              className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto"
+            >
               <Button variant="secondary" leftIcon={<PackagePlus size={16} />}>
                 {t("locations:detail.addProductHere")}
               </Button>

@@ -392,7 +392,7 @@ export default memo(function ItemMobileCard({
             selectionMode ? onToggleSelect(item.id) : onItemClick(item)
           }
         >
-          <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
+          <h3 className="text-sm font-semibold text-on line-clamp-2 break-words leading-tight mb-1">
             {item.name}
           </h3>
 

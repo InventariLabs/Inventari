@@ -307,6 +307,29 @@ describe("CostLinesEditor", () => {
     expect(total).not.toHaveTextContent(/batch/i);
   });
 
+  it("keeps the section heading and the add button on one line", () => {
+    renderEditor();
+
+    const heading = screen.getByText("Fixed costs / batch");
+    expect(heading).toHaveClass("whitespace-nowrap");
+    expect(heading.parentElement).toHaveClass("flex-wrap");
+    const add = screen.getByTestId("maker-cost-line-add");
+    expect(add).toHaveClass("shrink-0", "whitespace-nowrap");
+  });
+
+  it("lets a cost line name wrap rather than cutting it", () => {
+    renderEditor({
+      lines: [{ ...lines[0], label: "A long packaging cost name" }],
+    });
+
+    expect(screen.getByText("A long packaging cost name")).toHaveClass(
+      "break-words",
+    );
+    expect(screen.getByText("A long packaging cost name")).not.toHaveClass(
+      "truncate",
+    );
+  });
+
   it("does not print the amount twice when a single line is the whole sum", () => {
     renderEditor({ lines: lines.slice(0, 1) });
 

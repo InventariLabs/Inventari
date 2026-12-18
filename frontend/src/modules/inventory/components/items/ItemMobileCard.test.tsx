@@ -732,6 +732,23 @@ describe("ItemMobileCard — an opened package", () => {
   });
 });
 
+describe("ItemMobileCard — a long name", () => {
+  it("wraps the product name instead of cutting it to one line", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          name: "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą",
+        })}
+        {...baseProps()}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { name: /Sok jabłkowy/ });
+    expect(heading).toHaveClass("line-clamp-2", "break-words");
+    expect(heading).not.toHaveClass("truncate");
+  });
+});
+
 describe("ItemMobileCard — a record of a batch", () => {
   it("names the batch", () => {
     render(

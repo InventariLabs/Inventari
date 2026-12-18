@@ -79,7 +79,7 @@ export function ProductionStockMovesTable({
                     The id stays reachable as a tooltip. */}
                 <div className="min-w-0">
                   <div
-                    className="text-sm text-on truncate"
+                    className="text-sm text-on break-words"
                     title={move.product_template_id}
                   >
                     {move.product_template_name ??
@@ -87,7 +87,7 @@ export function ProductionStockMovesTable({
                   </div>
                   {move.lot_id && (
                     <div
-                      className="text-xs text-on-muted mt-0.5 truncate"
+                      className="text-xs text-on-muted mt-0.5 break-words"
                       title={move.lot_id}
                     >
                       {t("detail.stockMove.lot")}: {move.lot_code ?? "—"}
@@ -97,7 +97,7 @@ export function ProductionStockMovesTable({
                       "← Cold Storage" — so one run reads one vocabulary. */}
                   {trace && (
                     <div
-                      className="text-xs text-on-muted mt-0.5 truncate"
+                      className="text-xs text-on-muted mt-0.5 break-words"
                       title={[move.from_location_id, move.to_location_id]
                         .filter(Boolean)
                         .join(" → ")}

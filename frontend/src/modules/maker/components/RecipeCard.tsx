@@ -65,18 +65,18 @@ export function RecipeCard({
             </div>
           )}
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-on truncate">
+            <h3 className="text-sm font-semibold text-on break-words">
               {/* A link, not an onClick heading: the card title was
                   unreachable by keyboard and could not be opened in a tab. */}
               <Link
                 to={`/maker/recipes/${recipe.id}`}
-                className="inline-block max-w-full truncate py-1 align-bottom hover:text-accent focus-visible:text-accent"
+                className="inline-block max-w-full break-words py-1 align-bottom hover:text-accent focus-visible:text-accent"
               >
                 {recipe.name}
               </Link>
             </h3>
             {product && (
-              <p className="text-xs text-on-muted truncate">{product}</p>
+              <p className="text-xs text-on-muted break-words">{product}</p>
             )}
           </div>
         </div>

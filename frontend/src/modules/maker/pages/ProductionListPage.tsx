@@ -418,7 +418,7 @@ export default function ProductionListPage() {
                         instead of being cut mid-figure on a phone. */}
                     <Link
                       to={`/maker/production/${order.id}`}
-                      className="min-w-0 max-w-full truncate py-1 hover:text-accent focus-visible:text-accent"
+                      className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (
                         <span className="font-mono text-xs text-on-muted">
