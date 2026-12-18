@@ -2188,7 +2188,9 @@
       "noLimitHint": "Sans limite — fixez-en une pour voir le remplissage",
       "total": "Occupé à {{fill}} % au total",
       "totalOver": "Occupé à {{fill}} % au total — au-dessus de la limite",
-      "setLimits": "Fixer les limites de cet emplacement"
+      "setLimits": "Fixer les limites de cet emplacement",
+      "inside_one": "dont {{count}} dans les emplacements qu’il contient",
+      "inside_other": "dont {{count}} dans les emplacements qu’il contient"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Arrivé",
     "putOn": "Ranger sur",
     "unitPrice": "Prix unitaire",
-    "priceAndVat": "Prix / TVA",
+    "vatRate": "Taux de TVA",
     "remove": "Retirer",
     "quantityLabel": "Quantité arrivée : {{product}}",
     "unitPriceLabel": "Prix unitaire : {{product}}",

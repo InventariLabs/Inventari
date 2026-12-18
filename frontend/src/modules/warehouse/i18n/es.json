@@ -2188,7 +2188,9 @@
       "noLimitHint": "Sin límite — fije uno para ver la ocupación",
       "total": "Ocupada al {{fill}} % en total",
       "totalOver": "Ocupada al {{fill}} % en total — sobre el límite",
-      "setLimits": "Fijar los límites de esta ubicación"
+      "setLimits": "Fijar los límites de esta ubicación",
+      "inside_one": "{{count}} de ellas en ubicaciones interiores",
+      "inside_other": "{{count}} de ellas en ubicaciones interiores"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Llegado",
     "putOn": "Colocar en",
     "unitPrice": "Precio unitario",
-    "priceAndVat": "Precio / IVA",
+    "vatRate": "Tipo de IVA",
     "remove": "Quitar",
     "quantityLabel": "Cuánto ha llegado: {{product}}",
     "unitPriceLabel": "Precio unitario: {{product}}",

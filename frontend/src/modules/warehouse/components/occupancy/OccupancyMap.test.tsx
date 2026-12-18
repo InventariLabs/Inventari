@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen } from "@/test/utils";
+import { act, render, screen, within } from "@/test/utils";
 import i18n from "@/i18n/config";
 import { entry, shelfNode } from "@/test/factories/occupancy";
 import { OccupancyMap } from "./OccupancyMap";
@@ -23,6 +23,63 @@ function renderPicked(entries: ReturnType<typeof entry>[]) {
 describe("OccupancyMap", () => {
   afterEach(async () => {
     await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("counts each card as the list counts its location", () => {
+    const summary = (shelves: number) => ({
+      shelves,
+      with_limit: 0,
+      full: 0,
+      over: 0,
+      empty: shelves,
+      average_fill: null,
+    });
+    // A cold store with one shelf of its own and a fridge that holds goods
+    // itself besides its two shelves.
+    const room = {
+      ...shelfNode("Cold", "Hall", 0, 0, []),
+      parent_id: null,
+      has_children: true,
+      cell: null,
+      summary: summary(4),
+    };
+    const fridge = {
+      ...shelfNode("Fridge", "Cold", 1, 0, []),
+      has_children: true,
+      summary: summary(3),
+    };
+    const nodes = [
+      room,
+      fridge,
+      shelfNode("Top", "Fridge", 2, 0, []),
+      shelfNode("Bottom", "Fridge", 2, 0, []),
+      shelfNode("Bench", "Cold", 1, 0, []),
+    ];
+    render(
+      <OccupancyMap
+        nodes={nodes}
+        byId={new Map(nodes.map((node) => [node.location_id, node]))}
+        hits={null}
+        pickedId={null}
+        pickedEntries={undefined}
+        pickedFailure={undefined}
+        onPick={vi.fn()}
+        onOpenSettings={vi.fn()}
+      />,
+    );
+
+    const cards = screen.getAllByRole("region");
+    expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
+      "Cold",
+      "Fridge",
+    ]);
+    expect(cards[0]).toHaveTextContent(
+      "4 locations · 0 with a limit · 3 of them in locations inside",
+    );
+    expect(within(cards[0]).getAllByRole("button")).toHaveLength(1);
+    expect(cards[1]).toHaveTextContent("3 locations · 0 with a limit");
+    expect(cards[1]).not.toHaveTextContent("inside");
+    expect(within(cards[1]).getAllByRole("button")).toHaveLength(3);
   });
 
   it("names a product's unit in the reader's language, with and without a limit", async () => {

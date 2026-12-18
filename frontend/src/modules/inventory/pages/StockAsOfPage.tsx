@@ -28,7 +28,11 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { downloadBlob } from "@/utils/helpers";
 import { formatDate, formatDecimalQty, todayIso } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
-import { extractApiError, isServerRefusal } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorCode,
+  isServerRefusal,
+} from "@/lib/errors";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useMoney } from "@/hooks/useMoney";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
@@ -374,6 +378,19 @@ export default function StockAsOfPage() {
               {extractApiError(error, t("inventory:asOf.cannotAnswer"))}
             </p>
           </div>
+          {/* With nothing ever moved the sentence points at today's stock,
+              which is another screen. */}
+          {extractApiErrorCode(error) === "STOCK_AS_OF_NO_HISTORY" && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              leftIcon={<Boxes size={16} />}
+              onClick={() => navigate("/inventory/stock")}
+            >
+              {t("inventory:asOf.todayStock")}
+            </Button>
+          )}
         </Card>
       ) : rows.length === 0 || !report ? (
         <EmptyState

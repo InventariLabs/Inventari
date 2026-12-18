@@ -191,7 +191,7 @@
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
-        "meaning": "Quelle part du stock n'a pas d'historique de coût enregistré."
+        "meaning": "Si les écritures de coût couvrent autant que ce qui est en stock. Quantités seulement : une marchandise au coût inconnu compte comme couverte."
       }
     },
     "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · {{howMuch}}",

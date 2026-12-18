@@ -2188,7 +2188,9 @@
       "noLimitHint": "Kein Limit — setzen Sie eines, um die Auslastung zu sehen",
       "total": "Insgesamt {{fill}} % belegt",
       "totalOver": "Insgesamt {{fill}} % belegt — über dem Limit",
-      "setLimits": "Limits dieses Lagerorts festlegen"
+      "setLimits": "Limits dieses Lagerorts festlegen",
+      "inside_one": "davon {{count}} in untergeordneten Lagerorten",
+      "inside_other": "davon {{count}} in untergeordneten Lagerorten"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Angekommen",
     "putOn": "Einlagern auf",
     "unitPrice": "Nettopreis",
-    "priceAndVat": "Preis / MwSt.",
+    "vatRate": "MwSt.-Satz",
     "remove": "Entfernen",
     "quantityLabel": "Wie viele angekommen: {{product}}",
     "unitPriceLabel": "Nettopreis: {{product}}",

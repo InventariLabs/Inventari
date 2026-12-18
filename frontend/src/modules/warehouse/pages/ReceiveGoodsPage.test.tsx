@@ -336,13 +336,16 @@ vi.mock("@/modules/warehouse/components/DocumentImportModal", () => ({
   DocumentImportModal: ({
     onImported,
     holdsUnsavedWork,
+    initialSource,
   }: {
     onImported: (result: Record<string, unknown>) => void;
     holdsUnsavedWork?: boolean;
+    initialSource?: string;
   }) => (
     <button
       type="button"
       data-holds-work={String(holdsUnsavedWork)}
+      data-source={initialSource}
       onClick={() => onImported(state.importResult)}
     >
       import-stub
@@ -1017,7 +1020,7 @@ describe("ReceiveGoodsPage", () => {
   it("keeps prices out of the way until accounting asks for them", async () => {
     const user = userEvent.setup();
     renderPage();
-    expect(screen.queryByText("Price / VAT")).not.toBeInTheDocument();
+    expect(screen.queryByText("VAT rate")).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Add prices for accounting" }),
@@ -1148,6 +1151,16 @@ describe("ReceiveGoodsPage", () => {
     expect(
       await screen.findByRole("button", { name: "import-stub" }),
     ).toHaveAttribute("data-holds-work", "true");
+  });
+
+  it("opens the import sheet on pasting, the thing its button names", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Paste rows" }));
+
+    expect(
+      await screen.findByRole("button", { name: "import-stub" }),
+    ).toHaveAttribute("data-source", "paste");
   });
 
   it("fills the sheet from pasted rows", async () => {

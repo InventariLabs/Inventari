@@ -2346,7 +2346,11 @@
       "noLimitHint": "Bez limitu — ustaw go, żeby widzieć zajętość",
       "total": "Razem zajęte {{fill}}%",
       "totalOver": "Razem zajęte {{fill}}% — ponad limit",
-      "setLimits": "Ustaw limity tego miejsca"
+      "setLimits": "Ustaw limity tego miejsca",
+      "inside_one": "w tym {{count}} w miejscach wewnątrz",
+      "inside_few": "w tym {{count}} w miejscach wewnątrz",
+      "inside_many": "w tym {{count}} w miejscach wewnątrz",
+      "inside_other": "w tym {{count}} w miejscach wewnątrz"
     }
   },
   "receive": {
@@ -2425,7 +2429,7 @@
     "received": "Przyjechało",
     "putOn": "Połóż na",
     "unitPrice": "Cena netto",
-    "priceAndVat": "Cena / VAT",
+    "vatRate": "Stawka VAT",
     "remove": "Usuń",
     "quantityLabel": "Ile przyjechało: {{product}}",
     "unitPriceLabel": "Cena netto: {{product}}",

@@ -291,7 +291,8 @@
     "unpriced_one": "{{count}} produkt nie ma historii kosztów i nie wchodzi do sumy.",
     "unpriced_few": "{{count}} produkty nie mają historii kosztów i nie wchodzą do sumy.",
     "unpriced_many": "{{count}} produktów nie ma historii kosztów i nie wchodzi do sumy.",
-    "unpriced_other": "{{count}} produktu nie ma historii kosztów i nie wchodzi do sumy."
+    "unpriced_other": "{{count}} produktu nie ma historii kosztów i nie wchodzi do sumy.",
+    "todayStock": "Pokaż dzisiejsze stany magazynu"
   },
   "valueMovement": {
     "title": "Ruch wartości",

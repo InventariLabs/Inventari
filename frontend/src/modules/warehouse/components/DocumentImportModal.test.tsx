@@ -110,6 +110,30 @@ describe("DocumentImportModal", () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
   });
 
+  it("opens on the tab its caller names, and on the file otherwise", () => {
+    const { unmount } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <DocumentImportModal
+            documentId={DOC_ID}
+            initialSource="paste"
+            onClose={vi.fn()}
+          />
+        </I18nextProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByRole("tab", { name: "Paste from clipboard" }),
+    ).toHaveAttribute("aria-selected", "true");
+    unmount();
+
+    renderModal();
+    expect(screen.getByRole("tab", { name: "Upload file" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
   it("re-reads the document it just wrote to", async () => {
     // The import is a write through an endpoint of its own. Nothing
     // invalidated the document, so the card behind this sheet went on saying

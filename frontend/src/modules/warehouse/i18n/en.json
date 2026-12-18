@@ -2188,7 +2188,9 @@
       "noLimitHint": "No limit — set one to see the fill",
       "total": "Total fill {{fill}}%",
       "totalOver": "Total fill {{fill}}% — over the limit",
-      "setLimits": "Set limits for this location"
+      "setLimits": "Set limits for this location",
+      "inside_one": "{{count}} of them in locations inside",
+      "inside_other": "{{count}} of them in locations inside"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Arrived",
     "putOn": "Put on",
     "unitPrice": "Unit price",
-    "priceAndVat": "Price / VAT",
+    "vatRate": "VAT rate",
     "remove": "Remove",
     "quantityLabel": "How many arrived: {{product}}",
     "unitPriceLabel": "Unit price: {{product}}",

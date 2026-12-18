@@ -117,7 +117,7 @@ function numberedTargetLabel(
 ): string | null {
   const isDocument = row.target_type === "document";
   const number = isDocument
-    ? snapshotIdentity(row.snapshot)
+    ? snapshotIdentity(row.snapshot, row.target_type)
     : approvedTargetNumber(row);
   if (number === null) return null;
   // An approval's entry names the record and not the document's type.

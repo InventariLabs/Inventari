@@ -185,7 +185,7 @@
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",
-        "meaning": "How much of what is in stock has no recorded cost history."
+        "meaning": "Whether the cost records cover as much as is in stock. Quantities only: goods whose cost is unknown count as covered."
       }
     },
     "previousLine": "Previous measurement ({{when}}): {{howMany}} · {{howMuch}}",
