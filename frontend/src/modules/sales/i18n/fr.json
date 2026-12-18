@@ -721,6 +721,7 @@
     "hintNoEmail": "Le client le lit sur sa page. Sans motif, impossible de refuser."
   },
   "errors": {
-    "openCustomer": "Ouvrir le client"
+    "openCustomer": "Ouvrir le client",
+    "dispatchNeedsManager": "Demandez à quelqu'un qui peut gérer les ventes de choisir le lieu d'expédition dans Ventes → Prix."
   }
 }

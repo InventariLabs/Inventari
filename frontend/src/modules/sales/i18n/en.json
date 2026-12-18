@@ -715,6 +715,7 @@
     "hintNoEmail": "The customer reads this on their page. An order cannot be refused without a reason."
   },
   "errors": {
-    "openCustomer": "Open the customer"
+    "openCustomer": "Open the customer",
+    "dispatchNeedsManager": "Ask someone who can manage sales to choose the dispatch location in Sales → Prices."
   }
 }
