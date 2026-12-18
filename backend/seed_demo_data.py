@@ -29,7 +29,7 @@ import string
 import sys
 import uuid
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -4260,6 +4260,174 @@ DEMO_SALES_CUSTOMERS = [
 ]
 
 
+def _sales_products_with_stock(db, org_id):
+    """Up to four food templates on a shelf with stock, with each record."""
+    child_parents = {
+        parent_id
+        for (parent_id,) in db.query(StorageLocation.parent_id)
+        .filter(
+            StorageLocation.organization_id == org_id,
+            StorageLocation.parent_id.isnot(None),
+        )
+        .distinct()
+        .all()
+    }
+    best_item_by_template = {}
+    for item in (
+        db.query(Item)
+        .filter(
+            Item.organization_id == org_id,
+            Item.is_deleted.is_(False),
+            Item.quantity > Decimal('0.001'),
+            Item.storage_location_id.isnot(None),
+            Item.template_id.isnot(None),
+            Item.module_name.is_(None),
+        )
+        .order_by(Item.quantity.desc(), Item.id)
+        .all()
+    ):
+        if item.storage_location_id in child_parents:
+            continue
+        best_item_by_template.setdefault(item.template_id, item)
+    products = []
+    for template in (
+        db.query(ProductTemplate)
+        .filter(
+            ProductTemplate.organization_id == org_id,
+            ProductTemplate.uom_id.isnot(None),
+        )
+        .order_by(ProductTemplate.name)
+        .all()
+    ):
+        if template.id in best_item_by_template:
+            products.append(template)
+            if len(products) == 4:
+                break
+    stock_items = {
+        product.id: best_item_by_template[product.id] for product in products
+    }
+    return products, stock_items
+
+
+def _record_sales_dispatch(
+    db,
+    org_id,
+    created_by,
+    row,
+    partner,
+    shipped_on,
+    *,
+    stock_items,
+    currency,
+    year,
+    tax_rate,
+):
+    """A completed WZ with the order's shipped lines, for the report to count."""
+    from datetime import timedelta
+
+    from app.modules.sales.models import SalesOrderDocument
+
+    shipped_lines = [
+        (line, line.quantity_shipped) for line in row.lines if line.quantity_shipped > 0
+    ]
+    if not shipped_lines:
+        return None, []
+    first_item = stock_items[shipped_lines[0][0].product_template_id]
+    next_seq = highest_document_seq(db, org_id, 'OUT', year) + 1
+    created_at = datetime.combine(shipped_on, time(12, 0), tzinfo=UTC)
+    document = Document(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        type=DocumentType.OUT.value,
+        number=f'OUT/{year}/{next_seq:03d}',
+        status=DocumentStatus.COMPLETED.value,
+        partner_id=partner.id,
+        partner_snapshot={'name': partner.name, 'code': partner.code},
+        source_location_id=first_item.storage_location_id,
+        scheduled_date=shipped_on,
+        currency=currency,
+        created_by=created_by,
+        created_at=created_at - _CONFIRMED_AFTER - timedelta(hours=1),
+        confirmed_by=created_by,
+        confirmed_at=created_at - _CONFIRMED_AFTER,
+        completed_by=created_by,
+        completed_at=created_at,
+    )
+    for line_number, (line, shipped) in enumerate(shipped_lines, start=1):
+        item = stock_items[line.product_template_id]
+        template = db.get(ProductTemplate, line.product_template_id)
+        document.lines.append(
+            DocumentLine(
+                id=uuid.uuid4(),
+                document_id=document.id,
+                item_id=item.id,
+                product_template_id=line.product_template_id,
+                name=line.name,
+                brand=template.brand if template else None,
+                barcode=template.barcode if template else None,
+                quantity=shipped,
+                expected_quantity=shipped,
+                done_quantity=shipped,
+                uom_id=line.uom_id,
+                unit_price=line.unit_price,
+                tax_rate=tax_rate,
+                currency=currency,
+                line_number=line_number,
+                source_location_id=item.storage_location_id,
+                product_snapshot={'name': line.name, 'seed': DOC_SEED_MARKER},
+                meta_data={
+                    'sales': {
+                        'order_line_id': str(line.id),
+                        'line_number': line.line_number,
+                    }
+                },
+            )
+        )
+    recompute_document_values(document)
+    db.add(document)
+    db.flush()
+    row.documents.append(SalesOrderDocument(document_id=document.id))
+    return document, shipped_lines
+
+
+def _write_sales_invoice_record(
+    db,
+    org_id,
+    row,
+    partner,
+    document,
+    shipped_lines,
+    *,
+    products,
+    units,
+    currency,
+    state,
+    invoice_number=None,
+):
+    """The invoice record one completed dispatch makes ready."""
+    from app.modules.sales._invoice import Shipment, build_record
+    from app.modules.sales.models import SalesInvoiceRecord
+
+    data = build_record(
+        row,
+        shipped_lines,
+        partner=partner,
+        codes={product.id: product.sku or product.barcode for product in products},
+        units=units,
+        currency=currency,
+        shipment=Shipment(document.id, document.number, document.completed_at.date()),
+    )
+    db.add(
+        SalesInvoiceRecord(
+            organization_id=org_id,
+            order_id=row.id,
+            data=data.model_dump(mode='json'),
+            state=state,
+            invoice_number=invoice_number,
+        )
+    )
+
+
 def _create_sales_demo(db, org_id, created_by) -> int:
     """Orders around today, so the module's first screen has all its states.
 
@@ -4272,11 +4440,9 @@ def _create_sales_demo(db, org_id, created_by) -> int:
     from datetime import timedelta
 
     from app.models.uom import Uom
-    from app.modules.sales._invoice import Shipment, build_record
     from app.modules.sales.models import (
         SalesBasePrice,
         SalesCustomerTerms,
-        SalesInvoiceRecord,
         SalesOrder,
         SalesOrderLine,
         SalesPayment,
@@ -4285,16 +4451,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
 
     if db.query(SalesOrder).filter(SalesOrder.organization_id == org_id).count():
         return 0
-    products = (
-        db.query(ProductTemplate)
-        .filter(
-            ProductTemplate.organization_id == org_id,
-            ProductTemplate.uom_id.isnot(None),
-        )
-        .order_by(ProductTemplate.name)
-        .limit(4)
-        .all()
-    )
+    products, stock_items = _sales_products_with_stock(db, org_id)
     if len(products) < 3:
         return 0
 
@@ -4347,6 +4504,10 @@ def _create_sales_demo(db, org_id, created_by) -> int:
             )
         )
 
+    currency = _org_currency(db, org_id)
+    units = {product.id: db.get(Uom, product.uom_id).symbol for product in products}
+    tax_rate = _org_tax_rates(db, org_id)[0]
+    tax_factor = (tax_rate or Decimal('0')) / Decimal('100')
     year = today.year
     created = 0
 
@@ -4386,8 +4547,12 @@ def _create_sales_demo(db, org_id, created_by) -> int:
         for number, (product, quantity) in enumerate(lines, start=1):
             price = prices[products.index(product)]
             net = (price * quantity).quantize(Decimal('0.01'))
-            tax = (net * Decimal('0.23')).quantize(Decimal('0.01'))
+            tax = (net * tax_factor).quantize(Decimal('0.01'))
             shipped = (quantity * shipped_share).quantize(Decimal('0.001'))
+            if shipped > 0:
+                shelf = stock_items[product.id].quantity
+                cap = (shelf / 2).quantize(Decimal('0.001'), rounding=ROUND_HALF_UP)
+                shipped = min(shipped, cap)
             row.lines.append(
                 SalesOrderLine(
                     line_number=number,
@@ -4400,7 +4565,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
                     price_source='base',
                     discount_percent=Decimal('0'),
                     unit_price=price,
-                    tax_rate=Decimal('23'),
+                    tax_rate=tax_rate,
                     line_net=net,
                     line_tax=tax,
                     line_gross=net + tax,
@@ -4435,57 +4600,84 @@ def _create_sales_demo(db, org_id, created_by) -> int:
             created_by=created_by,
         )
     )
+    done_qty = min(
+        Decimal('6'),
+        (stock_items[third.id].quantity / 2).quantize(
+            Decimal('0.001'), rounding=ROUND_HALF_UP
+        ),
+    )
     done = order(
         '002',
         customers[0],
         'CLOSED',
-        [(third, Decimal('6'))],
-        promised=today - timedelta(days=12),
+        [(third, done_qty)],
+        promised=today - timedelta(days=42),
         shipped_share=Decimal('1'),
-        ended_at=datetime.now(UTC) - timedelta(days=9),
-        last_shipped_on=today - timedelta(days=10),
+        ended_at=datetime.now(UTC) - timedelta(days=39),
+        last_shipped_on=today - timedelta(days=40),
     )
     db.add(
         SalesPayment(
             organization_id=org_id,
             order_id=done.id,
-            paid_on=today - timedelta(days=8),
+            paid_on=today - timedelta(days=38),
             amount=done.lines[0].line_gross,
             method='cash',
             created_by=created_by,
         )
     )
-    currency = _org_currency(db, org_id)
-    units = {product.id: db.get(Uom, product.uom_id).symbol for product in products}
-
-    def invoice_record(row, partner, wz, **answer):
-        """What the shipment so far would have handed to the invoicing program."""
-        data = build_record(
-            row,
-            [(line, line.quantity_shipped) for line in row.lines],
-            partner=partner,
-            codes={product.id: product.sku or product.barcode for product in products},
-            units=units,
-            currency=currency,
-            shipment=Shipment(None, f'WZ/{year}/D{wz}', row.last_shipped_on),
-        )
-        db.add(
-            SalesInvoiceRecord(
-                organization_id=org_id,
-                order_id=row.id,
-                data=data.model_dump(mode='json'),
-                **answer,
-            )
-        )
-
-    invoice_record(late, customers[0], '001', state='ready')
-    invoice_record(
+    late_doc, late_lines = _record_sales_dispatch(
+        db,
+        org_id,
+        created_by,
+        late,
+        customers[0],
+        today - timedelta(days=3),
+        stock_items=stock_items,
+        currency=currency,
+        year=year,
+        tax_rate=tax_rate,
+    )
+    done_doc, done_lines = _record_sales_dispatch(
+        db,
+        org_id,
+        created_by,
         done,
         customers[0],
-        '002',
-        state='invoiced',
-        invoice_number=f'FV/{year}/118',
+        today - timedelta(days=40),
+        stock_items=stock_items,
+        currency=currency,
+        year=year,
+        tax_rate=tax_rate,
     )
+    _number_the_seeded_documents_by_date(db, org_id)
+    if late_doc is not None:
+        _write_sales_invoice_record(
+            db,
+            org_id,
+            late,
+            customers[0],
+            late_doc,
+            late_lines,
+            products=products,
+            units=units,
+            currency=currency,
+            state='ready',
+        )
+    if done_doc is not None:
+        _write_sales_invoice_record(
+            db,
+            org_id,
+            done,
+            customers[0],
+            done_doc,
+            done_lines,
+            products=products,
+            units=units,
+            currency=currency,
+            state='invoiced',
+            invoice_number=f'FV/{year}/118',
+        )
     order(
         '003',
         customers[1],
@@ -4506,7 +4698,7 @@ def _create_sales_demo(db, org_id, created_by) -> int:
 
 
 def _create_order_link_demo(db, org_id, created_by) -> int:
-    """A link for the deli, whose waiting order came in through it."""
+    """Links for the deli (with its waiting order) and the shop."""
     import secrets
 
     from app.core.public_api import core_api
@@ -4516,51 +4708,54 @@ def _create_order_link_demo(db, org_id, created_by) -> int:
 
     if db.query(OrderLink).filter(OrderLink.organization_id == org_id).count():
         return 0
-    partner = (
-        db.query(Partner)
-        .filter(
-            Partner.organization_id == org_id,
-            Partner.code == DEMO_SALES_CUSTOMERS[1][1],
-        )
-        .first()
-    )
-    if partner is None:
-        return 0
-    token = secrets.token_urlsafe(32)
-    link = OrderLink(
-        id=uuid.uuid4(),
-        organization_id=org_id,
-        partner_id=partner.id,
-        token_sha256=token_hash(token),
-        token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
-        status='ACTIVE',
-        created_by=created_by,
-    )
-    db.add(link)
-    db.flush()
-    waiting = (
-        db.query(SalesOrder)
-        .filter(
-            SalesOrder.organization_id == org_id,
-            SalesOrder.partner_id == partner.id,
-            SalesOrder.origin == 'link',
-        )
-        .first()
-    )
-    if waiting is not None:
-        link.last_opened_at = link.last_used_at = datetime.now(UTC)
-        db.add(
-            OrderLinkOrder(
-                organization_id=org_id,
-                partner_id=partner.id,
-                link_id=link.id,
-                order_id=waiting.id,
-                number=waiting.number,
-                submit_key=f'demo-{waiting.number}',
+    created = 0
+    for index in (1, 2):
+        partner = (
+            db.query(Partner)
+            .filter(
+                Partner.organization_id == org_id,
+                Partner.code == DEMO_SALES_CUSTOMERS[index][1],
             )
+            .first()
         )
+        if partner is None:
+            continue
+        token = secrets.token_urlsafe(32)
+        link = OrderLink(
+            id=uuid.uuid4(),
+            organization_id=org_id,
+            partner_id=partner.id,
+            token_sha256=token_hash(token),
+            token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
+            status='ACTIVE',
+            created_by=created_by,
+        )
+        db.add(link)
+        db.flush()
+        waiting = (
+            db.query(SalesOrder)
+            .filter(
+                SalesOrder.organization_id == org_id,
+                SalesOrder.partner_id == partner.id,
+                SalesOrder.origin == 'link',
+            )
+            .first()
+        )
+        if waiting is not None:
+            link.last_opened_at = link.last_used_at = datetime.now(UTC)
+            db.add(
+                OrderLinkOrder(
+                    organization_id=org_id,
+                    partner_id=partner.id,
+                    link_id=link.id,
+                    order_id=waiting.id,
+                    number=waiting.number,
+                    submit_key=f'demo-{waiting.number}',
+                )
+            )
+        created += 1
     db.flush()
-    return 1
+    return created
 
 
 def _rental_model_of(item) -> str | None:
@@ -5714,6 +5909,8 @@ def _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say) -> dict
         if module in enabled:
             count = seed()
             db.commit()
+            if key == 'sales_orders' and count:
+                _execute_the_seeded_documents(org_id, created_by)
             say(f'  Created: {count} {label}')
         result[key] = count
     return result

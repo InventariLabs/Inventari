@@ -9,7 +9,8 @@ clicked.
 Every account here has a known password, so the command refuses to run anywhere
 that is not development or staging.
 
-    python manage.py qa fixture              all three, equipment_wms profile
+    python manage.py qa fixture              all four, equipment_wms profile
+    python manage.py qa fixture --variant blank --profile equipment_wms
     python manage.py qa fixture --variant many --items 300
     python manage.py qa fixture --profile food_home
 
@@ -46,7 +47,11 @@ DEFAULT_MANY = 150
 #: but the login screen refuses is not a fixture, it is a bug report.
 DEFAULT_PASSWORD = 'QaFixture123'  # noqa: S105 — a fixture account, refused outside dev
 
-VARIANT_VOLUMES = {'empty': 0, 'one': 1, 'many': DEFAULT_MANY}
+VARIANT_VOLUMES = {'empty': 0, 'blank': 0, 'one': 1, 'many': DEFAULT_MANY}
+
+#: The in-process order reader the "many" fixture binds for the sales screens.
+AI_STUB_NAME = 'QA order reader'
+AI_STUB_URL = 'stub://qa-order-reader'
 
 
 def _email(variant: str, suffix: str = '') -> str:
@@ -281,6 +286,203 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         )
         created['item'] = 1
 
+    import secrets
+    import uuid
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.core.public_api import core_api
+    from app.modules.order_link._links import token_hash
+    from app.modules.order_link.models import OrderLink, OrderLinkOrder
+    from app.modules.sales.models import SalesOrder, SalesOrderLine
+
+    customer = (
+        await db.scalars(
+            select(Partner)
+            .where(
+                Partner.organization_id == org.id,
+                Partner.type.in_(('CUSTOMER', 'BOTH')),
+            )
+            .order_by(Partner.name)
+        )
+    ).first()
+    if customer is None:
+        customer = Partner(
+            organization_id=org.id,
+            name='QA Customer',
+            type='CUSTOMER',
+            created_by=user.id,
+        )
+        db.add(customer)
+        await db.flush()
+        created['partner'] = created.get('partner', 0) + 1
+
+    order = (
+        await db.scalars(
+            select(SalesOrder)
+            .where(SalesOrder.organization_id == org.id)
+            .order_by(SalesOrder.created_at, SalesOrder.id)
+        )
+    ).first()
+    if order is None:
+        price = Decimal('10.00')
+        order = SalesOrder(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            number=f'SO/{datetime.now(UTC).year}/QA001',
+            status='AWAITING',
+            origin='link',
+            partner_id=customer.id,
+            created_by=user.id,
+        )
+        order.lines.append(
+            SalesOrderLine(
+                line_number=1,
+                product_template_id=template.id,
+                name=template.name,
+                is_stock=True,
+                quantity=Decimal('1'),
+                uom_id=template.uom_id,
+                list_price=price,
+                price_source='base',
+                discount_percent=Decimal('0'),
+                unit_price=price,
+                tax_rate=Decimal('0'),
+                line_net=price,
+                line_tax=Decimal('0'),
+                line_gross=price,
+                quantity_shipped=Decimal('0'),
+                quantity_returned=Decimal('0'),
+                quantity_reserved=Decimal('0'),
+            )
+        )
+        db.add(order)
+        await db.flush()
+        created['sales_order'] = 1
+
+    link = (
+        await db.scalars(
+            select(OrderLink)
+            .where(OrderLink.organization_id == org.id)
+            .order_by(OrderLink.created_at, OrderLink.id)
+        )
+    ).first()
+    if link is None:
+        token = secrets.token_urlsafe(32)
+        link = OrderLink(
+            id=uuid.uuid4(),
+            organization_id=org.id,
+            partner_id=order.partner_id or customer.id,
+            token_sha256=token_hash(token),
+            token_sealed=core_api.secrets.encrypt_for_module('order_link', token),
+            status='ACTIVE',
+            created_by=user.id,
+        )
+        db.add(link)
+        await db.flush()
+        created['order_link'] = 1
+
+    if await _count(OrderLinkOrder) == 0:
+        db.add(
+            OrderLinkOrder(
+                organization_id=org.id,
+                partner_id=order.partner_id or customer.id,
+                link_id=link.id,
+                order_id=order.id,
+                number=order.number,
+                submit_key=f'qa-{order.number}',
+            )
+        )
+        created['order_link_order'] = 1
+
+    return created
+
+
+async def _enable_qa_modules(
+    db: Any, org: Any, user: Any, names: tuple[str, ...]
+) -> None:
+    """Switch the named modules (and what they require) on through the lifecycle path."""
+    from app.core.contracts import UserContextDTO
+    from app.core.module_registry import module_registry
+    from app.services.module_lifecycle_service import enable_modules_async
+
+    current = list(org.enabled_modules or [])
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def visit(name: str) -> None:
+        if name in seen or name in current:
+            return
+        seen.add(name)
+        module = module_registry.get(name)
+        if module is None:
+            return
+        for required in getattr(module.metadata, 'requires', ()):
+            visit(required)
+        ordered.append(name)
+
+    for name in names:
+        visit(name)
+    if not ordered:
+        return
+    modules = [module_registry.get(name) for name in ordered]
+    context = UserContextDTO(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        organization_id=org.id,
+        is_superuser=False,
+    )
+    await enable_modules_async(
+        [module for module in modules if module is not None],
+        org.id,
+        db=db,
+        user=context,
+    )
+    org.enabled_modules = [*current, *ordered]
+
+
+async def _seed_ai_stub(db: Any, org: Any, user: Any) -> bool:
+    """Bind an answering, in-process order reader to both sales AI purposes."""
+    from sqlalchemy import select
+
+    from app.core.contracts import UserContextDTO
+    from app.core.public_api import core_api
+    from app.models.ai_connection import AiConnection
+
+    connection = (
+        await db.scalars(
+            select(AiConnection).where(
+                AiConnection.organization_id == org.id,
+                AiConnection.name == AI_STUB_NAME,
+            )
+        )
+    ).first()
+    created = False
+    if connection is None:
+        connection = AiConnection(
+            organization_id=org.id,
+            name=AI_STUB_NAME,
+            provider='custom',
+            api_key_enc='',
+            api_base_url=AI_STUB_URL,
+            model_name='qa-stub',
+            capabilities=['text', 'vision'],
+        )
+        db.add(connection)
+        await db.flush()
+        created = True
+    context = UserContextDTO(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        organization_id=org.id,
+        is_superuser=False,
+    )
+    for purpose_key in ('sales.order_parse', 'sales.order_photo'):
+        await core_api.ai_connections.set_binding_async(
+            db, org.id, purpose_key, connection.id, context
+        )
     return created
 
 
@@ -304,6 +506,9 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     try:
         org = db.get(Organization, org_id)
         modules = list(org.enabled_modules or []) if org is not None else []
+        for needed in ('sales', 'order_link'):
+            if needed not in modules:
+                modules.append(needed)
         return demo.seed_organization(
             db, org_id, created_by, items=items, modules=modules
         )
@@ -510,6 +715,10 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         await _ensure_member(db, org, variant, 'viewer', password)
         await _ensure_member(db, org, variant, 'user', password)
         counts = await _seed_one(db, org, admin) if variant == 'one' else {}
+        if variant == 'blank':
+            await _enable_qa_modules(db, org, admin, ('sales', 'order_link'))
+        if variant == 'many':
+            counts['ai_connection'] = 1 if await _seed_ai_stub(db, org, admin) else 0
         await db.commit()
         # A CLI has no app lifespan, so the cache client is unset here: clear
         # the running app's module caches through a connection of our own.
@@ -554,9 +763,10 @@ def _provision_variants(
             sys.exit(1)
 
         if name == 'many':
-            result['seeded'] = _seed_many(
-                result['organization_id'], result['admin_id'], items
-            )
+            result['seeded'] = {
+                **(result['seeded'] or {}),
+                **_seed_many(result['organization_id'], result['admin_id'], items),
+            }
 
         console.print(
             f'[green]✔[/] {result["organization"]} — {result["admin"]} '
@@ -571,7 +781,7 @@ def _provision_variants(
 @qa_app.command()
 def fixture(
     variant: str = typer.Option(
-        'all', help='empty | one | many | all — which organization to provision'
+        'all', help='empty | blank | one | many | all — which organization to provision'
     ),
     profile: str = typer.Option(
         'equipment_wms',

@@ -92,6 +92,36 @@ async def test_the_one_record_is_filed_where_the_core_list_shows_it(
     assert shown == 1
 
 
+async def test_the_one_variant_has_one_order_and_one_link(
+    real_async_db_session: AsyncSession,
+):
+    from app.cli.commands_qa import _seed_one
+    from app.modules.order_link.models import OrderLink, OrderLinkOrder
+    from app.modules.sales.models import SalesOrder
+
+    db = real_async_db_session
+    org, user = await _module_profile_org(db)
+
+    created = await _seed_one(db, org, user)
+
+    assert created['sales_order'] == 1
+    assert created['order_link'] == 1
+    order = (
+        await db.scalars(select(SalesOrder).where(SalesOrder.organization_id == org.id))
+    ).one()
+    link = (
+        await db.scalars(select(OrderLink).where(OrderLink.organization_id == org.id))
+    ).one()
+    row = (
+        await db.scalars(
+            select(OrderLinkOrder).where(OrderLinkOrder.organization_id == org.id)
+        )
+    ).one()
+    assert order.status == 'AWAITING' and order.origin == 'link'
+    assert order.partner_id == link.partner_id == row.partner_id
+    assert row.order_id == order.id and row.link_id == link.id
+
+
 async def test_the_template_takes_the_organizations_piece(
     real_async_db_session: AsyncSession,
 ):
