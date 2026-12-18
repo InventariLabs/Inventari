@@ -14,6 +14,18 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Viewer accounts no longer meet instructions for actions they cannot take:
+  the work board's heading stops telling them to drag cards onto people, the
+  purchase-order approval settings stay on screen read-only instead of leaving
+  the page blank under the notice, and the archived-products list shows its
+  view-only notice, hides the permanent-deletion setting, and describes the
+  archive without telling the account to delete products.
+- Empty lists and dead ends say where to go next: supplier prices in an
+  organization with no suppliers names the missing suppliers and links to
+  Partners instead of showing an empty picker, a dead invitation link offers
+  the same Close way out as a link without a code, and a failed My Assets read
+  no longer sends the reader to the full asset register; long fleet valuation
+  totals wrap inside their tiles instead of running past the box.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

@@ -2403,6 +2403,9 @@
   "board": {
     "title": "Tablero de trabajo",
     "subtitle": "El mismo trabajo que en Inicio, por etapa. Las tarjetas se mueven solas: cuando alguien empieza a escanear, la tarjeta pasa a «En curso»; cuando termina, a «Hecho hoy». Arrastra una tarjeta a una persona para asignársela.",
+    "readOnly": {
+      "subtitle": "El mismo trabajo que en Inicio, por etapa. Las tarjetas se mueven solas: cuando alguien empieza a escanear, la tarjeta pasa a « En curso »; cuando termina, a « Hecho hoy »."
+    },
     "columns": {
       "todo": "Por hacer",
       "in_progress": "En curso",

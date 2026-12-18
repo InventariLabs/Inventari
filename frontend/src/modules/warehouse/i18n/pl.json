@@ -2589,6 +2589,9 @@
   "board": {
     "title": "Tablica pracy",
     "subtitle": "Te same zadania co na Starcie, według etapu. Karty przesuwają się same: gdy ktoś zaczyna skanować, karta idzie do „W trakcie”, gdy kończy — do „Gotowe dziś”. Przeciągnij kartę na osobę, żeby jej to przydzielić.",
+    "readOnly": {
+      "subtitle": "Te same zadania co na Starcie, według etapu. Karty przesuwają się same: gdy ktoś zaczyna skanować, karta idzie do „W trakcie”, gdy kończy — do „Gotowe dziś”."
+    },
     "columns": {
       "todo": "Do zrobienia",
       "in_progress": "W trakcie",

@@ -35,6 +35,24 @@ function isOffered({
 }
 
 /**
+ * How many partners the whole role set holds, kept from the unfiltered lookup
+ * so a typed search cannot make an empty register look like a search with no
+ * hits.
+ */
+function useKnownTotal(
+  ready: boolean,
+  filtered: boolean,
+  data: { total: number } | undefined,
+): number | undefined {
+  const [total, setTotal] = useState<number | undefined>(undefined);
+  const next = data?.total;
+  if (!filtered && ready && next !== undefined && next !== total) {
+    setTotal(next);
+  }
+  return total;
+}
+
+/**
  * The partner field of a document or an order: active partners of the given
  * role set, looked up on the server by name, tax ID or code as the reader
  * types. The list is one page, never the register, so an organization with a
@@ -80,6 +98,12 @@ export function usePartnerPicker(
   }
   const named = remembered?.id === selectedId ? remembered : undefined;
 
+  const total = useKnownTotal(
+    listQuery.isSuccess,
+    Boolean(debounced),
+    listQuery.data,
+  );
+
   const selectedOffered = isOffered({
     selectedId,
     onPage,
@@ -98,6 +122,7 @@ export function usePartnerPicker(
 
   return {
     options: pinned ? [pinned, ...options] : options,
+    total,
     selectedType: seen?.type as PartnerType | undefined,
     setSearch,
     // Typed text the server has not been asked about yet is also "on its

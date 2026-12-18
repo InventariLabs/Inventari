@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Pagination, useAllowPermanentDelete, useCanPurge } from "@/module-sdk";
 import { Textarea } from "@/components/ui/Textarea";
@@ -224,6 +225,7 @@ export default function ArchivedItemsPage() {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="items" />
       {/* The active list has a search and a filter; this one had neither, over
           sixty rows whose names repeat. The search bar survives an empty
           answer — it is the only way to widen the list back. */}
@@ -239,7 +241,7 @@ export default function ArchivedItemsPage() {
       ) : (
         <ListControlBar primaryTabs={archiveTabs} />
       )}
-      <PurgeOffHint />
+      {showActions && <PurgeOffHint />}
       <QueryResult
         query={archivedQuery}
         loadingFallback={

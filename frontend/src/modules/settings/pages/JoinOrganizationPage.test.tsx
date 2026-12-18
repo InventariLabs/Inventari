@@ -134,6 +134,23 @@ describe("JoinOrganizationPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers the way home from a dead invitation", async () => {
+    server.use(
+      http.get("/public/invitation/DEADCODE", () =>
+        HttpResponse.json(
+          { detail: "Invalid organization invitation" },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    renderJoin("/join/DEADCODE");
+
+    expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("home-stub")).toBeInTheDocument();
+  });
+
   it("keeps a live path-form link working: on to registration with the code", async () => {
     server.use(
       http.get("/public/invitation/GOODCODE", () =>

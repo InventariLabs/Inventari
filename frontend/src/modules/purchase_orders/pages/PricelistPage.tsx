@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Plus, Store } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
@@ -46,6 +46,7 @@ export default function PricelistPage() {
   const { t } = useTranslation("purchase_orders");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("purchase_orders");
+  const canWritePartners = useCanWrite("partners");
   const [partnerId, setPartnerId] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const orgCurrency = useDocumentCurrency(null);
@@ -65,12 +66,14 @@ export default function PricelistPage() {
   // reachable to its last supplier.
   const {
     options: supplierOptions,
+    total: suppliersTotal,
     setSearch: setSupplierSearch,
     loading: suppliersLoading,
     error: suppliersErrorObject,
     retry: refetchSuppliers,
   } = usePartnerPicker(SUPPLIER_ROLE_TYPES, partnerId);
   const suppliersError = suppliersErrorObject != null;
+  const noSuppliers = suppliersTotal === 0;
 
   const {
     data: entries = [],
@@ -243,11 +246,32 @@ export default function PricelistPage() {
         wrapperClassName="w-full sm:w-72 mt-2"
         value={partnerId}
         onChange={(v) => setPartnerId(v)}
-        placeholder={t("pricelist.selectSupplier")}
+        placeholder={t(
+          noSuppliers
+            ? "pricelist.noSuppliersTitle"
+            : "pricelist.selectSupplier",
+        )}
         searchPlaceholder={t("form.searchPartner")}
         options={supplierOptions}
         onSearchChange={setSupplierSearch}
         loading={suppliersLoading}
+        emptyMessage={
+          noSuppliers ? (
+            <span>
+              {t("pricelist.noSuppliersTitle")}{" "}
+              {canWritePartners && (
+                <Link
+                  to="/partners"
+                  className="text-on-primary hover:underline"
+                >
+                  {t("pricelist.openPartners")}
+                </Link>
+              )}
+            </span>
+          ) : (
+            t("form.noPartnersFound")
+          )
+        }
       />
 
       {/* with a count endpoint the empty-catalog hint shows only
@@ -284,6 +308,26 @@ export default function PricelistPage() {
           readOnly={!canWrite}
           onCreate={openCreate}
           catalogEmpty={catalogEmpty}
+        />
+      ) : noSuppliers ? (
+        <EmptyState
+          icon={Store}
+          title={t("pricelist.noSuppliersTitle")}
+          description={t(
+            canWritePartners
+              ? "pricelist.noSuppliersDescription"
+              : "pricelist.noSuppliersDescriptionReadOnly",
+          )}
+          primaryAction={
+            canWritePartners ? (
+              <Link
+                to="/partners"
+                className={buttonVariants({ variant: "primary" })}
+              >
+                {t("pricelist.openPartners")}
+              </Link>
+            ) : undefined
+          }
         />
       ) : (
         // Before, an unscoped page said "No prices yet" — an answer to a

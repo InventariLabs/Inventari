@@ -274,6 +274,25 @@ describe("FleetValuationWidget", () => {
     expect(screen.getByText("Valued")).toBeInTheDocument();
   });
 
+  it("keeps a large fleet value inside its tile", async () => {
+    server.use(
+      http.get("/api/v1/equipment/valuation", () =>
+        HttpResponse.json({
+          ...mockFleetValuation,
+          total_purchase_value: 514800,
+          total_book_value: "394814.47",
+          total_depreciation: "119985.53",
+        }),
+      ),
+    );
+
+    render(<FleetValuationWidget />, { wrapper: createWrapper() });
+
+    const value = await screen.findByText(/514,800\.00/);
+    expect(value).toHaveClass("break-words");
+    expect(value.closest("[class*='min-w-0']")).not.toBeNull();
+  });
+
   it("names the assets without a configuration beside the configured ones", async () => {
     server.use(
       http.get("/api/v1/equipment/valuation", () =>

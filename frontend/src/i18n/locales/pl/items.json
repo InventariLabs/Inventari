@@ -659,7 +659,7 @@
     "equipmentNote": "Tę pozycję się przyjmuje i likwiduje, a nie zużywa i usuwa."
   },
   "noArchivedItemsDescRestoreOnly": "Usunięte produkty trafiają tutaj i można je przywrócić.",
-  "noArchivedItemsDescViewOnly": "Produkty, które usuniesz, trafią tutaj. Przywrócenie wymaga uprawnienia, którego to konto nie ma.",
+  "noArchivedItemsDescViewOnly": "Usunięte produkty trafiają tutaj. To konto może je tylko oglądać.",
   "archivedSearchPlaceholder": "Szukaj w archiwum…",
   "archivedNoMatches": "Żaden zarchiwizowany produkt nie pasuje do tej nazwy.",
   "archivedNoMatchesDesc": "Sprawdź pisownię albo wyczyść wyszukiwanie, żeby zobaczyć całe archiwum.",

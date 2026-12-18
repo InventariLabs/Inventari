@@ -463,6 +463,33 @@ describe("ArchivedItemsPage", () => {
     }
   });
 
+  it("shows a view-only account the read-only notice and no purge-setting hint", async () => {
+    signIn(["items:read"]);
+    const { useOrganization } =
+      await import("@/modules/settings/hooks/useOrganization");
+    vi.mocked(useOrganization).mockReturnValue({
+      data: { settings: { allow_permanent_delete: false } },
+    } as unknown as ReturnType<typeof useOrganization>);
+    mockUseArchivedItems.mockReturnValue({
+      data: { items: [], total: 0, limit: 50, offset: 0, has_more: false },
+      isLoading: false,
+    } as unknown as ReturnType<typeof useArchivedItems>);
+
+    renderPage();
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("archived-purge-hint")).not.toBeInTheDocument();
+    expect(screen.queryByText(/switched off/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Deleted products appear here. This account can only view them.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Products you delete/i)).not.toBeInTheDocument();
+  });
+
   it("offers neither action to an account that may not change products", async () => {
     // The API refuses restore without `items:write` and purge without
     // `items:purge`, so the screen offers neither action without them.
