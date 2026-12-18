@@ -482,6 +482,14 @@ describe("DocumentDetailLinesCard — heading level", () => {
     renderCard([line({})]);
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
+
+  it("starts the title at the card's own gutter, not a second padding", () => {
+    renderCard([line({})]);
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-0");
+    expect(card?.className).not.toContain("p-6");
+  });
 });
 
 describe("DocumentDetailLinesCard — where the goods went", () => {

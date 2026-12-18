@@ -57,6 +57,15 @@ describe("DocumentExtraCostsSection", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("pads its title like the document's other cards", () => {
+    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+
   it("says what the unit cost becomes before anybody posts", () => {
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
 

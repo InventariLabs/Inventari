@@ -319,6 +319,38 @@ describe("DocumentValueTotals", () => {
   });
 });
 
+describe("DocumentValueTotals — the card gutter", () => {
+  beforeEach(() => {
+    valueTracking = true;
+    setOrganizationCurrency("PLN");
+  });
+
+  it("starts the title at the card's own gutter, not a second padding", () => {
+    render(<DocumentValueTotals document={makeDoc()} />);
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-0");
+    expect(card?.className).not.toContain("p-6");
+  });
+
+  it("keeps the same gutter on the unpriced-line note", () => {
+    render(
+      <DocumentValueTotals
+        document={makeDoc({
+          status: "COMPLETED",
+          total_net: null,
+          total_gross: null,
+          lines: [{ unit_price: null }] as WarehouseDocument["lines"],
+        })}
+      />,
+    );
+    const note = screen.getByText(/Lines with no price/);
+    const card = note.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-0");
+    expect(card?.className).not.toContain("p-6");
+  });
+});
+
 describe("DocumentValueTotals — a received line with no price", () => {
   beforeEach(() => {
     valueTracking = true;

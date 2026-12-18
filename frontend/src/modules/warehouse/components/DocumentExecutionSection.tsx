@@ -402,7 +402,7 @@ export function DocumentExecutionSection({
   });
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">

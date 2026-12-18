@@ -585,6 +585,22 @@ describe("DocumentExecutionSection — a correction reads the direction stock mo
   });
 });
 
+describe("DocumentExecutionSection — the card gutter", () => {
+  it("pads the card like the other cards under the document's lines", () => {
+    render(
+      <DocumentExecutionSection
+        document={document_([line()])}
+        isCorrection={false}
+      />,
+    );
+
+    const summary = screen.getByText("Lines 0/1 done · quantity 0/5");
+    const card = summary.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+});
+
 describe("DocumentExecutionSection — a cancelled document", () => {
   it("states its plan and no progress against it", () => {
     render(
