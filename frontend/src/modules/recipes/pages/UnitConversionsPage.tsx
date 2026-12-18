@@ -364,6 +364,17 @@ export default function UnitConversionsPage() {
                               <span className="mt-0.5 block text-xs text-on-secondary sm:hidden">
                                 {unitLabel(t, row.source_unit)}
                               </span>
+                              <span className="mt-1 block sm:hidden">
+                                <Badge
+                                  variant={
+                                    row.is_system ? "secondary" : "default"
+                                  }
+                                >
+                                  {row.is_system
+                                    ? t("unit_conversions.system")
+                                    : t("unit_conversions.custom")}
+                                </Badge>
+                              </span>
                             </td>
                             <td className="hidden px-1.5 py-1.5 text-on-secondary sm:table-cell sm:px-3">
                               {unitLabel(t, row.source_unit)}
