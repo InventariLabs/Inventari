@@ -1,0 +1,12 @@
+{
+  "exceptions": [
+    {
+      "match": "button \"actions.gridView\"",
+      "reason": "The grid and list switch is a compact inset pair (ListControlBar's ViewToggle), centred beside the taller search field on purpose."
+    },
+    {
+      "match": "button \"actions.listView\"",
+      "reason": "The grid and list switch is a compact inset pair (ListControlBar's ViewToggle), centred beside the taller search field on purpose."
+    }
+  ]
+}

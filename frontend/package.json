@@ -32,6 +32,7 @@
     "check:reachable": "node scripts/check-reachability.mjs --baseline",
     "check:boundaries": "node scripts/check-module-boundaries.mjs --baseline",
     "perf:phone": "node scripts/measure-phone-budget.mjs",
+    "check:layout": "node scripts/check-screen-layout.mjs",
     "check:public-bundle": "node scripts/check-public-bundle.mjs",
     "check:edge-probes": "node scripts/check-edge-probes.mjs",
     "check:dialogs": "node scripts/check-dialog-names.mjs --quiet",
