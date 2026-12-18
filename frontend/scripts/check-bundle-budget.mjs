@@ -1256,6 +1256,19 @@ const dist = join(root, "dist");
  * others stand under theirs (initial 200.4, app first paint 386.5 of 390,
  * login 312.1 of 315, launcher 406.4 of 410, start 521.5 of 530, receive
  * 482.4 of 485, issue 483.6 of 485, history 491.3 of 500).
+ *
+ * Re-measured 2026-12-18 on the branch where an issue or move line takes the
+ * batch picked in the stock search or read from a scan: the development line
+ * measures the issue screen at 484.91 KiB gz against its 485, and the branch
+ * adds 0.14 (issue 485.05). It is code the fix needs, not an import that
+ * walked in: the line copies the picked record's batch, serial and date in
+ * the phone entry, the desktop editor and the scanner, and the phone card
+ * names the batch it will take. The issue phone budget moves a step of five,
+ * to 490, beside a fresh measurement of the eight phone screens (issue 7033
+ * ms, 548.2 KiB on the wire); the others stand under theirs (initial 200.6 of
+ * 245, sign-in 308.1 of 310, app first paint 387.5 of 390, login 313.0 of
+ * 315, launcher 407.5 of 410, start 524.0 of 530, receive 483.5 of 485,
+ * history 493.8 of 500, products 511.1 of 515, order 324.3 of 325).
  */
 const BUDGETS = {
   initial: 245,
