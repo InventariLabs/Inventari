@@ -9,10 +9,17 @@ from app.core.contracts.events import EventPayload
 from app.core.module_sdk import ModuleContext, get_logger
 from app.core.public_api import core_api
 
-from ._promises import reread_source
+from ._promises import reread_order_promises, reread_source
 from ._workflow import on_document_change, on_document_returned
 
 logger = get_logger(__name__)
+
+#: A WZ's own events that change what its order holds or has shipped.
+DOCUMENT_EVENTS = (
+    'document.confirmed',
+    'document.completed',
+    'document.cancelled',
+)
 
 #: By their wire names, which are the neighbours' contract: the source each
 #: event speaks of, and the field of its payload that names it.
@@ -80,7 +87,8 @@ async def read_returned_document(payload: EventPayload, context: ModuleContext) 
 
 
 async def read_back_document(payload: EventPayload, context: ModuleContext) -> None:
-    """Recompute the order a completed or cancelled WZ belongs to, from all its WZs."""
+    """Recompute the order a confirmed, completed or cancelled WZ belongs to,
+    from all its WZs."""
 
     org_id_text = getattr(payload, 'organization_id', None)
     document_id = getattr(payload, 'document_id', None)
@@ -88,9 +96,16 @@ async def read_back_document(payload: EventPayload, context: ModuleContext) -> N
         return
     try:
         async with context.tenant_session(org_id_text) as db:
-            if await on_document_change(
-                db.raw_session, UUID(org_id_text), UUID(str(document_id))
-            ):
+            org_id = UUID(org_id_text)
+            order_id = await on_document_change(
+                db.raw_session, org_id, UUID(str(document_id))
+            )
+            if order_id is not None:
+                await db.commit()
+                await core_api.events.flush_pending_async(db.raw_session)
+                # A separate transaction: rereading a source takes its lock
+                # before the orders' rows, the order readback took one first.
+                await reread_order_promises(db.raw_session, org_id, order_id)
                 await db.commit()
                 await core_api.events.flush_pending_async(db.raw_session)
     except Exception:  # EventBus swallows handler errors by design

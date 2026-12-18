@@ -256,7 +256,7 @@ function StandingSheet({
           submit();
         }}
       >
-        <SheetBody className="flex flex-col gap-4 p-4">
+        <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-secondary">{t("standing.hint")}</p>
           <div className="field-row grid grid-cols-2 gap-3">
             <Input
@@ -272,8 +272,12 @@ function StandingSheet({
                 setUnit(event.target.value as "days" | "weeks")
               }
             >
-              <option value="days">{t("standing.units.days")}</option>
-              <option value="weeks">{t("standing.units.weeks")}</option>
+              <option value="days">
+                {t("standing.units.days", { count: Number(count) || 0 })}
+              </option>
+              <option value="weeks">
+                {t("standing.units.weeks", { count: Number(count) || 0 })}
+              </option>
             </NativeSelect>
             <DateInput
               label={t("standing.nextDate")}

@@ -68,7 +68,7 @@ export default function CategoryCreateModal({
           </div>
 
           <div>
-            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary ml-1">
+            <p className="block text-xs font-medium uppercase tracking-wide text-on-secondary">
               {t("categories:modal.symbolLabel")}
             </p>
             <EmojiPicker

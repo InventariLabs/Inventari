@@ -106,7 +106,7 @@ describe("PurchaseOrderFormModal", () => {
 
   it("uses the shared wide sheet container", () => {
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
-    expect(screen.getByRole("dialog")).toHaveClass("max-w-6xl");
+    expect(screen.getByRole("dialog")).toHaveClass("sm:max-w-6xl");
   });
 
   it("calls onClose when cancel is clicked", async () => {

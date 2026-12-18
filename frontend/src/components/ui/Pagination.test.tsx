@@ -16,6 +16,16 @@ describe("Pagination", () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it("pads its bar evenly above and below", () => {
+    const { container } = render(<Pagination {...base} />);
+    const classes = (container.firstChild as HTMLElement).className.split(
+      /\s+/,
+    );
+
+    expect(classes).toContain("py-3");
+    expect(classes).not.toContain("pb-6");
+  });
+
   it("keeps prev/next only when the caller offers no jump", () => {
     render(<Pagination {...base} />);
     expect(screen.queryByRole("spinbutton")).toBeNull();

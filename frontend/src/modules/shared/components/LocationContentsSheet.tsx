@@ -107,7 +107,7 @@ export function LocationContentsSheet({
         </div>
       )}
 
-      <SheetBody className="p-4">
+      <SheetBody className="p-5">
         {isLoading ? (
           <LoadingSpinner />
         ) : isError ? (

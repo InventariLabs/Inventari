@@ -142,6 +142,12 @@ class SalesOrder(CoreModelBase):
         order_by='SalesPromise.created_at',
         lazy='selectin',
     )
+    invoice_records: Mapped[list['SalesInvoiceRecord']] = relationship(
+        back_populates='order',
+        cascade='all, delete-orphan',
+        order_by='SalesInvoiceRecord.created_at',
+        lazy='selectin',
+    )
 
 
 class SalesOrderLine(CoreModelBase):
@@ -333,6 +339,7 @@ class SalesInvoiceRecord(CoreModelBase):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now
     )
+    order: Mapped[SalesOrder] = relationship(back_populates='invoice_records')
 
 
 class SalesBasePrice(CoreModelBase):

@@ -135,12 +135,12 @@ export function RecipeIngredientForm({
       <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2">
         <div className="flex-1 min-w-0">
           {child ? (
-            <>
-              <span className="text-xs font-medium uppercase text-on-secondary tracking-wide">
+            <div className="space-y-1.5">
+              <span className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
                 {t("bom.childLabel")}
               </span>
               <div
-                className="mt-1 flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm"
+                className="flex h-11 md:h-10 items-center gap-2 rounded-lg border border-border bg-surface-card px-3 text-sm"
                 data-testid="maker-composition-child-selected"
               >
                 <span className="flex-1 min-w-0 truncate font-medium text-on">
@@ -161,7 +161,7 @@ export function RecipeIngredientForm({
                   <X size={14} />
                 </Button>
               </div>
-            </>
+            </div>
           ) : (
             <ProductSearchInput
               label={t("bom.childLabel")}
@@ -183,25 +183,23 @@ export function RecipeIngredientForm({
           wrapperClassName="sm:w-24 sm:shrink-0"
           data-testid="maker-composition-qty-input"
         />
-        <div className="sm:w-32 sm:shrink-0">
+        <div className="sm:w-32 sm:shrink-0 space-y-1.5">
           {/* No htmlFor: the picker is a button, not a field —
               same as every other labelled UomSelect in the app. */}
           <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
             {t("bom.unitLabel")}
           </p>
-          <div className="mt-1">
-            <UomSelect
-              compact
-              inline
-              value={uomId || null}
-              onChange={(id) => setUomId(id)}
-              convertibleTo={
-                stockUomId
-                  ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
-                  : null
-              }
-            />
-          </div>
+          <UomSelect
+            compact
+            inline
+            value={uomId || null}
+            onChange={(id) => setUomId(id)}
+            convertibleTo={
+              stockUomId
+                ? [stockUomId, ...(child?.measure_uom_ids ?? [])]
+                : null
+            }
+          />
         </div>
         {/* Said at the full row width: inside the picker's 8rem column the
             sentence wrapped to a ribbon of a few words a line. Placed right

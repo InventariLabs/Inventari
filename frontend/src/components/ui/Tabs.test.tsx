@@ -81,12 +81,31 @@ describe("TabsList", () => {
     expect(screen.getByRole("tablist").className).not.toContain("h-10");
   });
 
+  it("is no taller than its 44px tabs beside a phone's other controls", () => {
+    render(bar());
+
+    const classes = screen.getByRole("tablist").className.split(/\s+/);
+    expect(classes).toContain("py-0");
+    expect(classes).toContain("md:py-1.5");
+    expect(classes).not.toContain("p-1.5");
+  });
+
   it("keeps the ring that marks the active tab", () => {
     render(bar());
 
     // The clipping was the bug, not the ring — it still has to be asked for.
     expect(screen.getByRole("tab", { name: "First" }).className).toContain(
       "data-[state=active]:ring-1",
+    );
+  });
+
+  it("draws the active and focus rings inside the unpadded phone strip", () => {
+    render(bar());
+
+    // Below `md:` the 44px tab fills the 44px strip, so an outer ring would
+    // be clipped by the horizontal scrollport. Inset rings stay visible.
+    expect(screen.getByRole("tab", { name: "First" }).className).toContain(
+      "max-md:ring-inset",
     );
   });
 });

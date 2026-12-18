@@ -21916,6 +21916,8 @@ export interface components {
             copies?: number;
             /** Qr */
             qr?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * LogoUploadResponse
@@ -21952,6 +21954,8 @@ export interface components {
             copies?: number;
             /** Composition */
             composition?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * LotLocationDTO
@@ -24104,6 +24108,8 @@ export interface components {
             min_quantity: string;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
         };
         /** PageContent */
         PageContent: {
@@ -24240,6 +24246,8 @@ export interface components {
             unit: string | null;
             /** Net Price */
             net_price: string;
+            /** Gross Price */
+            gross_price: string;
             /** Min Quantity */
             min_quantity: string | null;
             /** Breaks */
@@ -24257,6 +24265,10 @@ export interface components {
             phone: string | null;
             /** Email */
             email: string | null;
+            /** Theme */
+            theme?: {
+                [key: string]: string;
+            } | null;
         };
         /** PaginatedResponse[AiConnectionDTO] */
         PaginatedResponse_AiConnectionDTO_: {
@@ -27083,6 +27095,8 @@ export interface components {
             bars?: boolean;
             /** Qr */
             qr?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /** PrintJobReport */
         PrintJobReport: {
@@ -27225,6 +27239,8 @@ export interface components {
             details?: boolean;
             /** Composition */
             composition?: boolean;
+            /** Auto Width */
+            auto_width?: boolean;
         };
         /**
          * ProductProfile

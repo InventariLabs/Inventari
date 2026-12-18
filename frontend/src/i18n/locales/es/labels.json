@@ -87,6 +87,7 @@
     "sheetAlt": "Vista previa de la hoja de etiquetas",
     "labelContent": "Contenido de la etiqueta",
     "descriptionTooNarrow": "Este tamaño no tiene espacio para una descripción. Necesita una etiqueta de al menos {{min}} mm de ancho.",
+    "tapeWidthNote": "El ancho se ajusta al código más largo.",
     "content": {
       "description": "Descripción",
       "descriptionAndCode": "Descripción y código corto",

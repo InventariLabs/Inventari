@@ -200,7 +200,7 @@ export function DocumentFormFields({
         {docType !== "INT" &&
           (partnersModuleDisabled ? (
             <div className="space-y-1.5">
-              <p className="block text-xs font-medium uppercase text-on-secondary ml-1 tracking-wide">
+              <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
                 {partnerWords.label}
               </p>
               <div className="flex items-start gap-2 rounded-lg border border-border bg-surface-inset p-3 text-xs text-on-secondary">

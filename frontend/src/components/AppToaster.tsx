@@ -30,6 +30,10 @@ export default function AppToaster() {
     <Toaster
       position="top-right"
       style={{ top: 72 }}
+      // Sonner sets its own system font stack on the toaster; the app's
+      // typeface comes from `font-sans`, and the important modifier outranks
+      // the stylesheet sonner injects at runtime.
+      className="!font-sans"
       closeButton
       // An action with a long label drops under the message instead of
       // squeezing it into a narrow column.

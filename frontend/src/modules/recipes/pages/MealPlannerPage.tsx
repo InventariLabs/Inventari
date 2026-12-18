@@ -297,7 +297,7 @@ export default function MealPlannerPage() {
             onClose={() => setShowCreateModal(false)}
           />
 
-          <SheetBody className="p-6 flex flex-col gap-4">
+          <SheetBody className="p-5 flex flex-col gap-4">
             <Input
               label={t("meal_planner.plan_name_optional")}
               placeholder={t("meal_planner.plan_name_placeholder")}

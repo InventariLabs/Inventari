@@ -20,7 +20,7 @@ export function DocumentFormHeader({
   const { t } = useTranslation("warehouse");
 
   return (
-    <div className="flex-shrink-0 space-y-3 border-b border-border p-4 sm:p-5">
+    <div className="flex-shrink-0 space-y-3 border-b border-border p-5">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-semibold text-on">
