@@ -14,6 +14,8 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Purchase orders: in the desktop list the order number starts at the same
+  left edge as the Number column heading instead of 16px further in.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free
