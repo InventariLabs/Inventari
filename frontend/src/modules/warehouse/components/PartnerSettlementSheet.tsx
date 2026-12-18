@@ -185,7 +185,11 @@ export function PartnerSettlementSheet({
   const documentCurrency = useDocumentCurrency(profile?.default_currency);
   const organizationCurrency = useOrganizationCurrency();
   const currency = settlementCurrency || documentCurrency;
-  const foreign = Boolean(currency && currency !== organizationCurrency);
+  // Only a module that keeps the books names the settlement currency; with
+  // none, the warehouse books its own document currency and reads no rate.
+  const foreign = Boolean(
+    settlementCurrency && settlementCurrency !== organizationCurrency,
+  );
   const [placeId, setPlaceId] = useState(places[0]?.id ?? "");
   const [mode, setMode] = useState<Mode>("left");
   const [quantities, setQuantities] = useState<Record<string, string>>({});
