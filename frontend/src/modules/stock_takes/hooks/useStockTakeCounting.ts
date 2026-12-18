@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -782,7 +783,13 @@ export function useStockTakeCounting(id: string | undefined) {
   // arrow all route through. Counting is a form like any other here: what is
   // in the boxes is unsaved work, and walking off the screen threw it away
   // without a word — an hour of shelf counting for one tap on the wrong tab.
-  useFormGuard(unsavedCount > 0, t("stock_takes:form.guardName"));
+  // A count box saves as it loses focus, which is what a press on an exit does
+  // to it: the question waits for that save. Offline the save is parked until
+  // the network returns, so the number is unsaved now.
+  useFormGuard(unsavedCount > 0, t("stock_takes:form.guardName"), async () => {
+    if (onlineManager.isOnline()) await savesRef.current;
+    return Object.keys(countedRef.current).some(isUnsaved);
+  });
 
   // Declared here rather than beside the other mutations because finishing
   // saves pending rows before the confirmation and the completion.

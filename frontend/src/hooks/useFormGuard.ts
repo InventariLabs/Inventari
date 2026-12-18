@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 /**
@@ -17,13 +17,32 @@ import { useFormGuardStore } from "@/store/formGuardStore";
  *
  * `label` travels already localized — the gate says it back to the reader,
  * and the store is not a translator.
+ *
+ * `settle` is for a form that saves on its own, on blur: it waits for the
+ * saves on their way and answers whether anything is still unsaved.
  */
-export function useFormGuard(isDirty: boolean, label: string): void {
+export function useFormGuard(
+  isDirty: boolean,
+  label: string,
+  settle?: () => Promise<boolean>,
+): void {
   const setDirtyForm = useFormGuardStore((s) => s.setDirtyForm);
+  const settleRef = useRef(settle);
   useEffect(() => {
-    setDirtyForm(isDirty ? label : null);
+    settleRef.current = settle;
+  });
+  const settles = settle !== undefined;
+  useEffect(() => {
+    if (isDirty) {
+      setDirtyForm(
+        label,
+        settles ? () => settleRef.current?.() ?? Promise.resolve(true) : null,
+      );
+    } else {
+      setDirtyForm(null);
+    }
     return () => setDirtyForm(null);
-  }, [isDirty, label, setDirtyForm]);
+  }, [isDirty, label, settles, setDirtyForm]);
 
   useEffect(() => {
     if (!isDirty) return;

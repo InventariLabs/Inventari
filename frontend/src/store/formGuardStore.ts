@@ -14,6 +14,11 @@ import { create } from "zustand";
  *
  * The label travels already localized — the store is not a translator.
  *
+ * A form that saves a field as the reader leaves it also registers
+ * `settleDirtyForm`: the click on an exit is what takes the focus away, so at
+ * that moment the save it started has not answered yet. The gate waits for it
+ * and asks only when work is still unsaved afterwards.
+ *
  * Why registration is opt-in — the recorded decision: knowing whether a form
  * is dirty is the form's own knowledge, and there is no shared draft state a
  * gate could read. What registers is the surface where a stray click costs
@@ -33,10 +38,18 @@ import { create } from "zustand";
  */
 interface FormGuardState {
   dirtyForm: string | null;
-  setDirtyForm: (label: string | null) => void;
+  /** Resolves true when the form still holds unsaved work once the saves
+   * already on their way have answered. */
+  settleDirtyForm: (() => Promise<boolean>) | null;
+  setDirtyForm: (
+    label: string | null,
+    settle?: (() => Promise<boolean>) | null,
+  ) => void;
 }
 
 export const useFormGuardStore = create<FormGuardState>((set) => ({
   dirtyForm: null,
-  setDirtyForm: (label) => set({ dirtyForm: label }),
+  settleDirtyForm: null,
+  setDirtyForm: (label, settle = null) =>
+    set({ dirtyForm: label, settleDirtyForm: settle }),
 }));

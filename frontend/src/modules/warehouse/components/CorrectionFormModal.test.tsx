@@ -99,7 +99,30 @@ describe("CorrectionFormModal", () => {
     expect(screen.queryByText("-0.5")).not.toBeInTheDocument();
   });
 
-  it("clamps a negative delta to the executed quantity", async () => {
+  it("keeps an over-limit change in the field and creates nothing from it", async () => {
+    const user = userEvent.setup();
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    const create = () =>
+      screen.getByRole("button", { name: "Create correction (1 line)" });
+
+    await user.type(deltaInput, "-24", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    });
+    await user.tab();
+
+    expect((deltaInput as HTMLInputElement).value).toBe("-24");
+    expect(deltaInput).toBeInvalid();
+    expect(screen.getByText("Must be at least -3")).toBeInTheDocument();
+    expect(create()).toBeDisabled();
+
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
+
+    expect(create()).toBeEnabled();
+  });
+
+  it("says the bound of a negative delta and keeps what was typed", async () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
     expect(screen.getByText("Executed: 3")).toBeInTheDocument();
@@ -107,15 +130,13 @@ describe("CorrectionFormModal", () => {
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
     fireEvent.change(deltaInput, { target: { value: "-15" } });
 
-    // The reader's text stays until they leave the field — a rewrite
-    // mid-typing would eat the dot of a fraction. The bound is said
-    // meanwhile, and lands on blur.
     expect((deltaInput as HTMLInputElement).value).toBe("-15");
     // the label describes the lower bound, not a maximum.
     expect(screen.getByText("You can remove up to 3")).toBeInTheDocument();
 
     fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-3");
+    expect((deltaInput as HTMLInputElement).value).toBe("-15");
+    expect(screen.getByText("Must be at least -3")).toBeInTheDocument();
   });
 
   it("bounds a negative delta by what the document says can still be removed", () => {
@@ -133,7 +154,10 @@ describe("CorrectionFormModal", () => {
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
     fireEvent.change(deltaInput, { target: { value: "-3" } });
     fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-2");
+    expect(screen.getByText("Must be at least -2")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Create correction (1 line)" }),
+    ).toBeDisabled();
   });
 
   it("says that the shelf holds less than the line executed", () => {
@@ -412,12 +436,12 @@ describe("CorrectionFormModal", () => {
     );
   });
 
-  it("submits the clamped delta with the reason", async () => {
+  it("submits the delta with the reason", async () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-15" } });
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
 
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),

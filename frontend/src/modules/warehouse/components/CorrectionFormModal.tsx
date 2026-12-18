@@ -121,14 +121,7 @@ export function CorrectionFormModal({
     const safeDelta = Number.isFinite(delta) ? delta : 0;
     setLines((prev) =>
       prev.map((line, i) =>
-        i === index
-          ? {
-              ...line,
-              // the negative side is bounded by what the document says can
-              // still be taken back, as the return window's Max: N is.
-              quantity_delta: Math.max(-line.removable_quantity, safeDelta),
-            }
-          : line,
+        i === index ? { ...line, quantity_delta: safeDelta } : line,
       ),
     );
   };
@@ -189,6 +182,13 @@ export function CorrectionFormModal({
   const offStepLine = changedLines.some(
     (line) =>
       stepCheck(Math.abs(line.quantity_delta), { uomId: line.uom_id }) !== "",
+  );
+  // The negative side is bounded by what the document says can still be taken
+  // back. The typed number stays in its field, which says the bound, and
+  // nothing is created from it — cut to the bound, it would record a change
+  // nobody typed.
+  const overLimitLine = changedLines.some(
+    (line) => line.quantity_delta < -line.removable_quantity,
   );
   // a correction rewrites recorded history and lands in the register,
   // so an empty reason is worse than an empty rejection note — require it.
@@ -371,7 +371,12 @@ export function CorrectionFormModal({
                 },
               );
             }}
-            disabled={!hasChanges || offStepLine || createMutation.isPending}
+            disabled={
+              !hasChanges ||
+              offStepLine ||
+              overLimitLine ||
+              createMutation.isPending
+            }
           >
             {createMutation.isPending
               ? t("corrections.creating")
