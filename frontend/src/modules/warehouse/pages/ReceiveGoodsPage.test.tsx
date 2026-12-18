@@ -1019,13 +1019,19 @@ describe("ReceiveGoodsPage", () => {
 
   it("keeps prices out of the way until accounting asks for them", async () => {
     const user = userEvent.setup();
+    state.taxHandling = "STANDARD";
     renderPage();
     expect(screen.queryByText("VAT rate")).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Add prices for accounting" }),
     );
-    expect(screen.getByText("Unit price")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Unit price" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "VAT rate" }),
+    ).toBeInTheDocument();
   });
 
   it("names the order's money beside each price it loaded", async () => {
