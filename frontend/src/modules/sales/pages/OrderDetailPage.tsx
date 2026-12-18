@@ -184,7 +184,12 @@ function OrderBody({ order }: { order: Order }) {
           </Button>
         </Card>
       ) : null}
-      <LinesCard order={order} canWrite={canWrite} onDialog={setDialog} />
+      <LinesCard
+        order={order}
+        canWrite={canWrite}
+        sentBack={sentBack}
+        onDialog={setDialog}
+      />
       {open ? null : (
         <MoneyCard order={order} canWrite={canWrite} onDialog={setDialog} />
       )}
@@ -343,10 +348,12 @@ function StateCard({ order }: { order: Order }) {
 function LinesCard({
   order,
   canWrite,
+  sentBack,
   onDialog,
 }: {
   order: Order;
   canWrite: boolean;
+  sentBack: boolean;
   onDialog: (dialog: Dialog) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -424,7 +431,7 @@ function LinesCard({
                 </span>
               ) : null}
             </span>
-            {line.reserve_state ? (
+            {line.reserve_state && !sentBack ? (
               <Badge
                 variant={line.reserve_state === "full" ? "success" : "warning"}
               >
@@ -472,6 +479,7 @@ function LinesCard({
               order={order}
               line={line}
               canWrite={canWrite}
+              sentBack={sentBack}
               onFind={(quantity) =>
                 onDialog({ kind: "promise", line, quantity })
               }

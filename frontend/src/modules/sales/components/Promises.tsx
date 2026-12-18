@@ -99,11 +99,13 @@ export function LinePromises({
   order,
   line,
   canWrite,
+  sentBack,
   onFind,
 }: {
   order: Order;
   line: OrderLine;
   canWrite: boolean;
+  sentBack: boolean;
   onFind: (quantity: number) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -112,7 +114,10 @@ export function LinePromises({
   const mayBuy = useHasPermission("purchase_orders:write");
   const promises = line.promises ?? [];
   const short =
-    order.status === "CONFIRMED" && line.is_stock && line.product_template_id
+    order.status === "CONFIRMED" &&
+    !sentBack &&
+    line.is_stock &&
+    line.product_template_id
       ? unpromisedOf(line)
       : 0;
   if (promises.length === 0 && !(short > 0 && canWrite)) return null;

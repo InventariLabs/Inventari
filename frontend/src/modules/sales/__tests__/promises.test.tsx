@@ -403,3 +403,50 @@ describe("an order waiting for a source", () => {
     expect(screen.getByText("Urgent")).toBeInTheDocument();
   });
 });
+
+describe("a line whose goods issue was sent back", () => {
+  it("keeps its promise but shows no waiting badge or source button", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              promises: [{ ...promise, quantity: "10.000" }],
+            },
+          ],
+          documents: [
+            {
+              document_id: "66666666-6666-4666-8666-666666666666",
+              number: "WZ/2026/0001",
+              status: "DRAFT",
+              held_by: null,
+              state: "sent_back",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByText(
+        "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`10 from run PR/7, ${formatDate("2026-11-22")}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for goods")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Find a source for / }),
+    ).not.toBeInTheDocument();
+  });
+});
