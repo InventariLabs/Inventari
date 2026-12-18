@@ -22,10 +22,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 import httpx
 import typer
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.cli import (
     DISPOSABLE_ENVIRONMENTS,
@@ -184,7 +184,7 @@ def _seed_everything(items: int, admin_email: str, admin_password: str) -> dict:
 
 
 @asynccontextmanager
-async def _own_async_session() -> AsyncIterator[Any]:
+async def _own_async_session() -> AsyncIterator[AsyncSession]:
     """A session on the CLI's async engine, disposed and unbound afterwards.
 
     A CLI process never enters the API lifespan that binds the application's
