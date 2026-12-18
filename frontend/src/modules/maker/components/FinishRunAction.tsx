@@ -34,7 +34,7 @@ import {
 } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
-import { quantityText } from "@/modules/maker/lib/quantityText";
+import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder, RunBatch } from "@/modules/maker/types/maker";
 
@@ -85,7 +85,7 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
     (sum, portion) => sum + Number(portion.qty),
     0,
   );
-  const portionsSum = quantityText(
+  const portionsSum = sentenceQuantity(
     t,
     String(portionsMade),
     order.output_uom_symbol,
@@ -135,7 +135,11 @@ export function FinishRunAction({ order }: { order: ProductionOrder }) {
 
   // With nothing on the shelf yet the plan is all there is to hold the
   // figure against; a run from ingredients has an estimate instead.
-  const planned = quantityText(t, order.planned_qty, order.output_uom_symbol);
+  const planned = sentenceQuantity(
+    t,
+    order.planned_qty,
+    order.output_uom_symbol,
+  );
   let qtyHint = order.from_ingredients
     ? t("progress.finishQtyEstimated", { planned })
     : t("progress.finishQtyHint", { planned });

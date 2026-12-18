@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Reconocimiento fotográfico",
-      "description": "Lee el nombre, la marca y la fecha de caducidad de un producto en la foto de su etiqueta. Desactivado, añadir un producto pierde la pestaña de foto y las tablas nutricionales hay que escribirlas a mano."
+      "description": "Lee el nombre, la marca y la fecha de caducidad de un producto en la foto de su etiqueta."
     },
     "stats": {
       "name": "Estadísticas",

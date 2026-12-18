@@ -81,6 +81,16 @@ describe("LabelSettingsSidebar", () => {
     expect(width.className).not.toContain("bg-surface-inset");
   });
 
+  it("keeps the millimetre unit lower case under the all-caps headings", () => {
+    renderSidebar();
+
+    const units = screen.getAllByText("(mm)");
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) {
+      expect(unit).toHaveClass("normal-case");
+    }
+  });
+
   it("names each field for a reader, not just for the eye", () => {
     renderSidebar();
 

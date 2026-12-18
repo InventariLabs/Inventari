@@ -64971,6 +64971,17 @@
             ],
             "title": "Lot Name"
           },
+          "production_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Order Number"
+          },
           "is_deleted": {
             "type": "boolean",
             "title": "Is Deleted",
@@ -69987,6 +69998,17 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "production_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Order Number"
           },
           "is_deleted": {
             "type": "boolean",

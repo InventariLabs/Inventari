@@ -94,12 +94,10 @@ export function RecipeShortageNotice({
       .filter(Boolean)
       .join(", ");
 
-  // A small amount reads in grams, as the line it is missing from does.
+  // The shortfall reads in the recipe line's own unit: a 20 g ingredient is
+  // missing 20 g, not the whole piece its stock happens to be counted in.
   const missingText = (item: AvailabilityItem) => {
-    const shown = readableQty(
-      item.to_buy ?? item.shortage,
-      item.to_buy_uom_symbol ?? item.uom_symbol,
-    );
+    const shown = readableQty(item.shortage, item.uom_symbol);
     return t("shortage.missing", {
       quantity: formatQuantityLocalized(t, shown.qty, shown.symbol),
     });
@@ -504,9 +502,9 @@ function StockEntryRow({
 }: StockEntryRowProps) {
   const { t } = useTranslation("maker");
   const entry = entryOf(item);
-  // 18 g of salt, not 0.018 kg. The price is said for the unit the shelf
-  // counts in.
-  const short = readableQty(item.to_buy ?? item.shortage, entry.stockUnit);
+  // 18 g of salt, not 0.018 kg or one piece. The price is said for the unit
+  // the shelf counts in.
+  const short = readableQty(item.shortage, item.uom_symbol);
   const rate = ratePer(row.paid, entry.stocked(row.quantity));
   // A gram's price reads per kilogram, as a receipt and the stock screens
   // quote it: 6.99 for 1000 g is 6.99 a kilogram, not 0.00699 a gram.

@@ -765,7 +765,8 @@
         "seller_email": "E-mail à",
         "seller_email_language": "Langue de l’e-mail",
         "contact_phone": "Téléphone affiché sur la page",
-        "contact_email": "E-mail affiché sur la page"
+        "contact_email": "E-mail affiché sur la page",
+        "typed_unit_price": "Prix saisi"
       },
       "showWholeChange": "Afficher toute la modification",
       "showLess": "Afficher moins",

@@ -139,6 +139,7 @@ describe("RecipeShortageNotice", () => {
         ingredients: [
           {
             ...allspice.ingredients[0],
+            shortage: "18.000",
             to_buy: "0.018",
             to_buy_uom_symbol: "kg",
           },
@@ -148,6 +149,30 @@ describe("RecipeShortageNotice", () => {
     expect(
       screen.getByTestId("maker-recipe-shortage-notice").textContent,
     ).toContain("missing 18 g");
+  });
+
+  it("names a 20 g shortage in grams, not as one piece of stock", () => {
+    renderNotice({
+      availability: {
+        ...allspice,
+        ingredients: [
+          {
+            ...allspice.ingredients[0],
+            child_template_name: "Vanilla sugar",
+            shortage: "20.000",
+            uom_symbol: "g",
+            to_buy: "1",
+            to_buy_uom_symbol: "pcs",
+          },
+        ],
+      },
+    });
+    expect(
+      screen.getByTestId("maker-recipe-shortage-notice").textContent,
+    ).toContain("missing 20 g");
+    expect(
+      screen.getByTestId("maker-recipe-shortage-notice").textContent,
+    ).not.toContain("1 pcs.");
   });
 
   it("lets a long shortage line wrap instead of cutting the missing amount", () => {
@@ -367,6 +392,7 @@ describe("RecipeShortageNotice", () => {
         ingredients: [
           {
             ...allspice.ingredients[0],
+            shortage: "18.000",
             to_buy: "0.018",
             to_buy_uom_symbol: "kg",
           },

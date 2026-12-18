@@ -94,6 +94,19 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     expect(queued).not.toHaveProperty("details");
   });
 
+  it("keeps the millimetre unit lower case on the size labels", async () => {
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+
+    await screen.findByAltText("Preview of the location labels");
+    const units = screen.getAllByText("(mm)");
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) {
+      expect(unit).toHaveClass("normal-case");
+    }
+  });
+
   it("keeps its wide default size when a QR label size is remembered", async () => {
     let previewed: Record<string, unknown> | null = null;
     useSettingsStore.setState({

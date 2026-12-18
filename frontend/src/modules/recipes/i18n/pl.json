@@ -952,7 +952,7 @@
   "cookForStock": {
     "button": "Ugotuj partię na zapas",
     "title": "Ugotuj partię na zapas",
-    "subtitle": "Utwórz recepturę produkcyjną z przepisu „{{name}}” i rozpocznij zlecenie produkcyjne.",
+    "subtitle": "Ugotuj „{{name}}” na zapas: wskaż produkt, ile daje jedna partia i gdzie ma trafić.",
     "productLabel": "Produkt wyjściowy",
     "productPlaceholder": "Szukaj produktu…",
     "changeProduct": "Zmień",

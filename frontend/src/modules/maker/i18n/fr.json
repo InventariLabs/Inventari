@@ -33,7 +33,8 @@
       "shortage_other": "Stock insuffisant : {{count}} ingrédients manquants. La clôture sera refusée.",
       "batch": "Lot {{batch}}",
       "plannedFor": "Prévue pour le {{date}}",
-      "startedOn": "Démarrée le {{date}}"
+      "startedOn": "Démarrée le {{date}}",
+      "made": "Fabriqué"
     },
     "sortLabel": "Trier",
     "sort": {
@@ -58,7 +59,8 @@
       "product": "Produit",
       "status": "Statut",
       "date": "Date",
-      "actions": "Actions"
+      "actions": "Actions",
+      "qty": "Quantité"
     }
   },
   "preview": {

@@ -2,6 +2,7 @@ import { categoryLabel, unitLabel } from "@/lib/i18nHelpers";
 import {
   formatDate,
   formatDateTime,
+  formatMoney,
   formatQuantityLocale,
   formatUnitPrice,
 } from "@/utils/formatters";
@@ -282,6 +283,24 @@ function priceOf(
   return formatUnitPrice(amount, currency);
 }
 
+const MONEY_FIELDS: ReadonlySet<string> = new Set([
+  "total_cost",
+  "material_cost",
+]);
+
+/** A whole amount as money when the entry carries its currency beside it. */
+function moneyOf(
+  container: Record<string, unknown>,
+  key: string,
+): string | null {
+  if (!MONEY_FIELDS.has(key)) return null;
+  const amount = container[key];
+  const currency = container.currency;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  return formatMoney(amount, currency);
+}
+
 /** What a figure is in, written beside it: read with it, never on its own. */
 const MEASURE_KEYS: ReadonlySet<string> = new Set([
   "quantity_unit",
@@ -293,11 +312,6 @@ const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
   "quantity",
   "planned_qty",
   "qty_per_batch",
-]);
-
-const TYPED_PRICE_FIELDS: ReadonlySet<string> = new Set([
-  "typed_unit_price_before",
-  "typed_unit_price_after",
 ]);
 
 /**
@@ -327,11 +341,16 @@ function measured(
         to: withUnit(change.to),
       };
     }
-    if (currency && TYPED_PRICE_FIELDS.has(change.path)) {
-      const price = formatUnitPrice(text(change.path), currency);
+    if (change.path === "typed_unit_price" && currency) {
+      const formatSide = (side: string) => {
+        if (isEmptyValue(side)) return side;
+        const price = formatUnitPrice(side, currency);
+        return priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price;
+      };
       return {
         ...change,
-        to: priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price,
+        from: change.from === null ? null : formatSide(change.from),
+        to: formatSide(change.to),
       };
     }
     return change;
@@ -1010,8 +1029,12 @@ function walk(
         depth + 1,
         out,
         resolveId,
-        referenceNameOf(beforeFields, key, t) ?? priceOf(beforeFields, key),
-        referenceNameOf(afterFields, key, t) ?? priceOf(afterFields, key),
+        referenceNameOf(beforeFields, key, t) ??
+          priceOf(beforeFields, key) ??
+          moneyOf(beforeFields, key),
+        referenceNameOf(afterFields, key, t) ??
+          priceOf(afterFields, key) ??
+          moneyOf(afterFields, key),
         t,
       );
     }
@@ -1153,6 +1176,17 @@ function fieldsListText(value: unknown, t: TranslateFn): string | null {
   );
 }
 
+/** A unit or currency written beside a figure, never a line of its own. */
+function isMeasureKey(key: string, snapshot: Record<string, unknown>): boolean {
+  if (MEASURE_KEYS.has(key)) return true;
+  return (
+    key === "currency" &&
+    (snapshot.purchase_price != null ||
+      snapshot.total_cost != null ||
+      snapshot.material_cost != null)
+  );
+}
+
 /**
  * The snapshot's own fields, minus its identity and minus the two sides.
  *
@@ -1188,7 +1222,7 @@ function flatFields(
           (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
         ) &&
         key !== OWNER_MODULE_KEY &&
-        !MEASURE_KEYS.has(key) &&
+        !isMeasureKey(key, snapshot) &&
         // The purpose's own word, written beside its key: it is how
         // `purpose` reads, not a field of the record.
         key !== PURPOSE_LABEL_KEY &&
@@ -1214,6 +1248,8 @@ function flatFields(
       from: null,
       to:
         referenceNameOf(snapshot, key, t) ??
+        priceOf(snapshot, key) ??
+        moneyOf(snapshot, key) ??
         purposeWord(snapshot, key, t) ??
         (key === FIELD_DEFINITIONS_KEY
           ? fieldDefinitionNames(value, t)
@@ -1225,7 +1261,38 @@ function flatFields(
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));
-  return asStatusMove(lines);
+  return asTypedPriceMove(asStatusMove(lines), snapshot);
+}
+
+/**
+ * A typed ingredient price has a before and an after written as two flat
+ * keys. Shown as two unrelated lines the new price had no old one beside it;
+ * one change reads the way every other price in the journal does.
+ */
+function asTypedPriceMove(
+  lines: AuditChange[],
+  snapshot: Record<string, unknown>,
+): AuditChange[] {
+  const hasBefore = "typed_unit_price_before" in snapshot;
+  const hasAfter = "typed_unit_price_after" in snapshot;
+  if (!hasBefore && !hasAfter) return lines;
+  const before = snapshot.typed_unit_price_before;
+  const after = snapshot.typed_unit_price_after;
+  const asText = (value: unknown) =>
+    value === null || value === undefined || value === ""
+      ? null
+      : String(value);
+  const from = asText(before);
+  const to = asText(after);
+  if (from === null && to === null) return lines;
+  return [
+    ...lines.filter(
+      (line) =>
+        line.path !== "typed_unit_price_before" &&
+        line.path !== "typed_unit_price_after",
+    ),
+    { path: "typed_unit_price", from, to: to ?? "—" },
+  ];
 }
 
 /**

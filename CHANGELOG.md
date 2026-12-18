@@ -90,6 +90,21 @@ says what the release does rather than what changed since them.
   start, the purchase order dialog, document cards, the correction and return
   dialogs, the supplier and customer pickers) are aligned to one edge, and an
   empty stock take list no longer shows two filled "new" buttons.
+- Production: completed batches show the quantity made on cards and in the
+  table; shortages in the new-batch dialog and recipe notices read in the
+  recipe's own unit; a new output product from a portion recipe starts in
+  pieces and is created only when the order is submitted; switching a unit
+  leaves an untouched default quantity at 1; a doubled full stop after a unit
+  abbreviation is gone; the recipe-to-stock dialog describes the outcome
+  instead of the mechanism; a produced product's overview names its
+  production cost and batch; and the Polish screens and print labels use one
+  expiry wording, "torebka" for a bag and lowercase millimetre units.
+- Audit log: a production batch's record creation carries its number, a
+  completed batch's total cost carries its currency, a typed price reads as
+  one old-to-new change, and a product created with a price shows it.
+- The add-product note now points to the place's tracked fields for the
+  purchase price instead of the stock-value display setting, and the photo
+  recognition module card describes only what the module does.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

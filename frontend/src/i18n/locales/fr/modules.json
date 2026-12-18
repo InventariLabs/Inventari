@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Reconnaissance photo",
-      "description": "Lit le nom, la marque et la date de péremption d'un produit sur la photo de son étiquette. Désactivé, l'ajout d'un produit perd son onglet photo et les tableaux nutritionnels doivent être saisis à la main."
+      "description": "Lit le nom, la marque et la date de péremption d'un produit sur la photo de son étiquette."
     },
     "stats": {
       "name": "Statistiques",

@@ -853,7 +853,7 @@
   "cookForStock": {
     "button": "Cocinar un lote para el stock",
     "title": "Cocinar un lote para el stock",
-    "subtitle": "Crea una receta de producción a partir de \"{{name}}\" e inicia una orden de producción.",
+    "subtitle": "Cocinar «{{name}}» para el stock: elige el producto, cuánto hace un lote y adónde va.",
     "productLabel": "Producto de salida",
     "productPlaceholder": "Buscar producto…",
     "changeProduct": "Cambiar",

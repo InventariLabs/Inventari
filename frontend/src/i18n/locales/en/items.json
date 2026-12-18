@@ -442,8 +442,7 @@
   "manageStorages": "Manage locations",
   "manageStoragesTitle": "Open the location list",
   "priceNote": {
-    "place": "To enter a purchase price here, add “Price” to this location's tracked fields.",
-    "setting": "The purchase price box comes with “Show inventory value” in the Statistics module settings."
+    "place": "To enter a purchase price here, add “Price” to this location's tracked fields."
   },
   "uom": {
     "recentlyUsed": "Recently used"
@@ -570,7 +569,10 @@
     "productTotal": "In all locations",
     "minQuantity": "Low-stock threshold",
     "backToList": "Back to products",
-    "removalStrategy": "Issue order"
+    "removalStrategy": "Issue order",
+    "batch": "Batch",
+    "productionBatch": "Production batch",
+    "productionCost": "Production cost"
   },
   "threshold": {
     "title": "Minimum stock alert",

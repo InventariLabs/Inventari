@@ -345,7 +345,7 @@ _LOT_WORD = {
 }
 _EXPIRY_WORD = {
     'en': 'Exp.',
-    'pl': 'Termin',
+    'pl': 'Ważne do',
     'de': 'Verfällt',
     'fr': 'Exp.',
     'es': 'Cad.',
@@ -363,7 +363,7 @@ _MADE_WORD = {
 }
 _BEST_BEFORE_WORD = {
     'en': 'Best before',
-    'pl': 'Najlepiej przed',
+    'pl': 'Najlepiej spożyć przed',
     'de': 'MHD',
     'fr': 'DDM',
     'es': 'Cons. pref.',

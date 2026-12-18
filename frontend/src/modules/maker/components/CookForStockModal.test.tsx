@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   findBridgedRecipe: vi.fn(),
   navigate: vi.fn(),
   productSelect: vi.fn(),
+  createProduct: vi.fn(),
+  searchProps: null as Record<string, unknown> | null,
   // What the product search hands back: a product with no unit by default.
   product: {
     product_template_id: "tpl-jam",
@@ -83,6 +85,12 @@ vi.mock("@/modules/maker/api/recipeBridge", () => ({
   findBridgedRecipe: mocks.findBridgedRecipe,
 }));
 
+vi.mock("@/modules/maker/api/products", () => ({
+  makerProductsApi: {
+    create: (name: string, uomId: string) => mocks.createProduct(name, uomId),
+  },
+}));
+
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return { ...actual, useNavigate: () => mocks.navigate };
@@ -91,24 +99,49 @@ vi.mock("react-router-dom", async () => {
 // Lightweight stand-in: renders its own label (like the real component) and
 // a selectable product button that calls onSelect.
 vi.mock("@/modules/maker/components/ProductSearchInput", () => ({
-  ProductSearchInput: ({
-    onSelect,
-    label,
-  }: {
+  ProductSearchInput: (props: {
     onSelect: (p: unknown) => void;
     label?: string;
-  }) => (
-    <div>
-      {label && <span>{label}</span>}
-      <button
-        type="button"
-        data-testid="mock-product-option"
-        onClick={() => onSelect(mocks.product)}
-      >
-        Jam Jar
-      </button>
-    </div>
-  ),
+    defaultUomSymbol?: string | null;
+    createProduct?: (
+      name: string,
+      uomId: string,
+    ) => Promise<Record<string, unknown>>;
+  }) => {
+    mocks.searchProps = props;
+    const { onSelect, label, createProduct } = props;
+    return (
+      <div>
+        {label && <span>{label}</span>}
+        <button
+          type="button"
+          data-testid="mock-product-option"
+          onClick={() => onSelect(mocks.product)}
+        >
+          Jam Jar
+        </button>
+        <button
+          type="button"
+          data-testid="mock-product-create"
+          onClick={async () => {
+            if (createProduct) {
+              onSelect(await createProduct("New Jam", "uom-pc"));
+            } else {
+              await mocks.createProduct("New Jam", "uom-pc");
+              onSelect({
+                product_template_id: "tpl-new",
+                name: "New Jam",
+                uom_id: "uom-pc",
+                uom_symbol: "pcs",
+              });
+            }
+          }}
+        >
+          Create New Jam
+        </button>
+      </div>
+    );
+  },
 }));
 
 // Expose the shortage state via a confirm button wired to onConfirm.
@@ -228,6 +261,18 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
       created: true,
     });
     mocks.discardBridgeRecipe.mockResolvedValue(undefined);
+    mocks.searchProps = null;
+    mocks.createProduct.mockResolvedValue({
+      product_template_id: "tpl-new",
+      name: "New Jam",
+      sku: null,
+      barcode: null,
+      brand: null,
+      uom_id: "uom-pc",
+      uom_symbol: "pcs",
+      image_url: null,
+      is_stub: false,
+    });
     // No production recipe was made from this pair yet.
     mocks.findBridgedRecipe.mockResolvedValue(null);
     mocks.createProductionOrderFromBridge.mockResolvedValue({
@@ -245,6 +290,15 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
     // ProductSearchInput already renders its own label via the `label` prop;
     // a hand-written label next to it duplicated "Output product".
     expect(screen.getAllByText("Output product")).toHaveLength(1);
+  });
+
+  it("says what cooking for stock does instead of naming the production mechanism", () => {
+    renderModal();
+
+    expect(
+      screen.getByText(/^Cook "Fruit Jam" for stock: choose the product/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/production recipe/i)).not.toBeInTheDocument();
   });
 
   it("disables submit until product, scale and storage are chosen", () => {
@@ -423,6 +477,44 @@ describe("CookForStockModal (cooking-to-stock bridge)", () => {
         );
       });
     });
+  });
+
+  it("starts a new output product in pieces for a portions recipe", () => {
+    renderModal();
+
+    expect(mocks.searchProps?.defaultUomSymbol).toBe("pcs");
+  });
+
+  it("does not create a staged output product when the sheet is abandoned", async () => {
+    const onClose = vi.fn();
+    renderModal(onClose);
+    fireEvent.click(screen.getByTestId("mock-product-create"));
+    await screen.findByText("New Jam");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(mocks.createProduct).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("creates a staged output product only when the production order is submitted", async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId("mock-product-create"));
+    await screen.findByText("New Jam");
+    expect(mocks.createProduct).not.toHaveBeenCalled();
+    pickStorage("Output Store");
+    fireEvent.click(screen.getByTestId("cook-for-stock-submit"));
+
+    await waitFor(() =>
+      expect(mocks.createProduct).toHaveBeenCalledWith("New Jam", "uom-pc"),
+    );
+    await waitFor(() =>
+      expect(mocks.createMakerRecipeFromCulinary).toHaveBeenCalledWith(
+        expect.objectContaining({ output_template_id: "tpl-new" }),
+      ),
+    );
+    expect(mocks.createProductionOrderFromBridge).toHaveBeenCalledWith(
+      expect.objectContaining({ output_template_id: "tpl-new" }),
+    );
   });
 
   it("offers the servings as the amount for a product counted in pieces", () => {

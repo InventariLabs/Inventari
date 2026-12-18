@@ -67,7 +67,7 @@
     "presets": "Preajustes",
     "globalSettings": "Configuración global",
     "labelDescription": "Descripción de la etiqueta (en PNG)",
-    "customSize": "Tamaño personalizado (mm)",
+    "customSize": "Tamaño personalizado",
     "width": "Ancho",
     "height": "Alto",
     "tip": "La vista previa es el archivo: la genera el mismo motor que la descarga, así que se imprime lo que se ve.",

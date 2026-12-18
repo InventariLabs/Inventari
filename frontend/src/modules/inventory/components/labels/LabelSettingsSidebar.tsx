@@ -246,14 +246,20 @@ export function LabelSettingsSidebar({
 
         <div className="space-y-3">
           <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
-            {t("previewModal.customSize", { ns: "labels" })}
+            {t("previewModal.customSize", { ns: "labels" })}{" "}
+            <span className="normal-case">(mm)</span>
           </p>
           {/* items-end so a label that wraps to two lines lifts its own
               box instead of pushing its input below the neighbour's. In
               English neither wraps; in Polish the first one does. */}
           <div className="field-row grid grid-cols-2 gap-3">
             <Input
-              label={`${t("previewModal.width", { ns: "labels" })} (mm)`}
+              label={
+                <>
+                  {t("previewModal.width", { ns: "labels" })}{" "}
+                  <span className="normal-case">(mm)</span>
+                </>
+              }
               type="number"
               value={printSettings.width}
               onChange={(e) =>
@@ -265,7 +271,12 @@ export function LabelSettingsSidebar({
               className="dark:[color-scheme:dark]"
             />
             <Input
-              label={`${t("previewModal.height", { ns: "labels" })} (mm)`}
+              label={
+                <>
+                  {t("previewModal.height", { ns: "labels" })}{" "}
+                  <span className="normal-case">(mm)</span>
+                </>
+              }
               type="number"
               value={printSettings.height}
               onChange={(e) =>

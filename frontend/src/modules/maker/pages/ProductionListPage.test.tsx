@@ -326,6 +326,30 @@ describe("ProductionListPage run card result", () => {
   });
 });
 
+describe("ProductionListPage — what a completed run made", () => {
+  it("shows the quantity that came out, not only the plan", () => {
+    listData = {
+      items: [
+        {
+          ...order,
+          status: "COMPLETED",
+          planned_qty: "10",
+          actual_qty: "12",
+          output_uom_symbol: "pcs",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+      has_more: false,
+    };
+    renderPage();
+
+    expect(screen.getByText(/^Made: 12 pcs\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Planned:/)).not.toBeInTheDocument();
+  });
+});
+
 describe("ProductionListPage run numbers", () => {
   beforeEach(() => {
     listData = {
