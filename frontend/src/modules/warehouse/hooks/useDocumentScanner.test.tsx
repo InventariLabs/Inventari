@@ -339,17 +339,19 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     // A product's barcode is not a choice of batch: the record the scan lands
     // on (here the newer batch, entered first) only says the product stands
     // on the shelf, and a line pinned to it would be capped at its quantity.
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
     const onAdd = await scanStock(
       [
         record("b2", "loc-a", {
           created_at: "2026-01-01T00:00:00",
-          expiry_date: "2027-06-30",
+          expiry_date: inDays(190),
           lot: "L2612/B2",
           quantity: 16,
         }),
         record("a7", "loc-a", {
           created_at: "2026-02-01T00:00:00",
-          expiry_date: "2027-03-15",
+          expiry_date: inDays(87),
           lot: "L2612/A7",
           quantity: 20,
         }),
