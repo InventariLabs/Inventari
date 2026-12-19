@@ -67,6 +67,91 @@ describe("useDocumentScanner — a product's own label", () => {
   });
 });
 
+describe("useDocumentScanner — a labelled record's batch", () => {
+  it("puts the record's batch and expiry on the line", async () => {
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-EHBH",
+      action: "show_quick_actions",
+      item: {
+        id: "item-1",
+        name: "Lean Quark",
+        barcode: "5901234123457",
+        uom_id: "uom-1",
+        lot_name: "L2612/B2",
+        expiry_date: expiry,
+      },
+    });
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({ onAddOrIncrementLine, onOpenQuickAdd: vi.fn() }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("http://host/s/STM-EHBH");
+    });
+
+    await waitFor(() => expect(onAddOrIncrementLine).toHaveBeenCalled());
+    expect(onAddOrIncrementLine.mock.calls[0][0]).toMatchObject({
+      item_id: "item-1",
+      batch_number: "L2612/B2",
+      expiry_date: expiry,
+    });
+  });
+});
+
+describe("useDocumentScanner — a product scanned onto a receipt", () => {
+  it("leaves the batch and expiry blank rather than copying an existing stock record", async () => {
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    scan.mockResolvedValue({
+      status: "product_stock",
+      label_code: "5901234123457",
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 20,
+        unit: "pcs",
+        removal_strategy: "FEFO",
+        template: { id: "tpl-1", name: "Dark chocolate" },
+        items: [
+          {
+            id: "item-b2",
+            location: "Main warehouse",
+            location_id: "loc-a",
+            lot: "L2612/B2",
+            expiry_date: expiry,
+            created_at: "2026-01-01T00:00:00",
+            quantity: 20,
+          },
+        ],
+      },
+    });
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        stock: { locationId: undefined },
+      }),
+    );
+
+    await act(async () => {
+      result.current.handleCodeScanned("5901234123457");
+    });
+
+    await waitFor(() => expect(onAddOrIncrementLine).toHaveBeenCalled());
+    expect(onAddOrIncrementLine.mock.calls[0][0]).toMatchObject({
+      item_id: "item-b2",
+      batch_number: "",
+      expiry_date: "",
+    });
+  });
+});
+
 describe("useDocumentScanner — a supplier's code no product has", () => {
   it("opens the new product on the GTIN, not on the whole code", async () => {
     scan.mockResolvedValue({
@@ -259,6 +344,37 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
 
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd.mock.calls[0][0].item_id).toBe("soon");
+  });
+
+  it("names no batch, so the dispatch draws in its removal order", async () => {
+    // A product's barcode is not a choice of batch: the record the scan lands
+    // on (here the newer batch, entered first) only says the product stands
+    // on the shelf, and a line pinned to it would be capped at its quantity.
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    const onAdd = await scanStock(
+      [
+        record("b2", "loc-a", {
+          created_at: "2026-01-01T00:00:00",
+          expiry_date: inDays(190),
+          lot: "L2612/B2",
+          quantity: 16,
+        }),
+        record("a7", "loc-a", {
+          created_at: "2026-02-01T00:00:00",
+          expiry_date: inDays(87),
+          lot: "L2612/A7",
+          quantity: 20,
+        }),
+      ],
+      { sourceLocationId: "loc-a", strategy: "FIFO" },
+    );
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0]).toMatchObject({
+      batch_number: "",
+      expiry_date: "",
+    });
   });
 
   it("takes the opened record before a sealed one that expires sooner", async () => {

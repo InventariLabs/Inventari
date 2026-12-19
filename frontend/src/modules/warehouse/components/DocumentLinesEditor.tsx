@@ -172,6 +172,50 @@ function computeLineValue(
   return formatMoney(quantity * parsed, currency, locale);
 }
 
+/**
+ * The row a line is filled from, and whether it names its record. A row the
+ * person picked does. Enter alone takes the list's first row, unless what was
+ * typed is a unit's whole serial number or label code: then it is that unit,
+ * wherever the list put it (the search matches a fragment of either).
+ */
+function rowEntered(
+  entered: LineItemProduct,
+  chosen: boolean,
+  typed: string,
+  rows: readonly LineItemProduct[],
+): { product: LineItemProduct; named: boolean } {
+  const code = typed.trim().toLowerCase();
+  const unit =
+    chosen || !code
+      ? undefined
+      : rows.find((row) =>
+          [row.serial_number, row.label_code].some(
+            (own) => own?.trim().toLowerCase() === code,
+          ),
+        );
+  return { product: unit ?? entered, named: chosen || unit !== undefined };
+}
+
+/**
+ * The batch a line takes from the stock row it was filled from. A dispatch
+ * takes a batch only when the person picked its row or typed its serial or
+ * label: a product code entered on the list's first row names the product,
+ * and the draw follows the removal order. A transfer moves the record the
+ * row names, so its line always says it.
+ */
+function batchOfRow(
+  product: LineItemProduct,
+  named: boolean,
+): Pick<ReceiptDraftLine, "batch_number" | "serial_number" | "expiry_date"> {
+  if (!named)
+    return { batch_number: "", serial_number: undefined, expiry_date: "" };
+  return {
+    batch_number: product.batch_number ?? "",
+    serial_number: product.serial_number ?? undefined,
+    expiry_date: product.expiry_date ?? "",
+  };
+}
+
 export function DocumentLinesEditor({
   lines,
   quickAddOpen,
@@ -348,10 +392,20 @@ export function DocumentLinesEditor({
     onRemoveLine(index);
   };
 
-  const handleSelectProduct = async (key: string, product: LineItemProduct) => {
+  const handleSelectProduct = async (
+    key: string,
+    entered: LineItemProduct,
+    chosen: boolean,
+  ) => {
     const index = indexByKey.get(key);
     if (index === undefined) return;
     const existing = lines[index];
+    const { product, named } = rowEntered(
+      entered,
+      chosen,
+      existing.name,
+      results,
+    );
     const alreadyPriced =
       existing.unit_price != null && existing.unit_price !== "";
     onUpdateLine(index, {
@@ -363,6 +417,7 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
+      ...batchOfRow(product, named || !mergeStockRows),
       // A row the person picked replaces an earlier scan, and a summed row
       // says it names no single chosen batch.
       meta_data: withStockMarkers(existing.meta_data, {

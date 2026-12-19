@@ -2187,7 +2187,7 @@
     },
     "documentNote": "Biuro dostanie: {{type}}",
     "linesTitle": "Co wychodzi",
-    "linesHint": "Zeskanuj albo wyszukaj. Każda pozycja zejdzie z miejsca, w którym leży, najstarsza najpierw.",
+    "linesHint": "Zeskanuj albo wyszukaj. Każda pozycja zejdzie z wybranej partii, a bez wyboru najstarsza najpierw.",
     "post": {
       "customer": "Wydaj klientowi",
       "internal": "Wydaj na zużycie",

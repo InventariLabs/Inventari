@@ -151,6 +151,7 @@ class ProductHit(TypedDict):
     image_url: str | None
     is_stub: bool
     purchase_price: NotRequired[Decimal | None]
+    batch_number: NotRequired[str | None]
 
 
 class StockHit(ProductHit):
@@ -160,6 +161,7 @@ class StockHit(ProductHit):
     added_date: date | None
     expiry_date: str | None
     serial_number: str | None
+    label_code: str | None
     location_id: str
     location_name: str | None
     at_partner_name: str | None

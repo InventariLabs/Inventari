@@ -199,13 +199,10 @@ class TestNamingAHeldBatchDoesNotRelease:
             quantity=5,
             batch_number='LOT-HELD',
         )
-        client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers
-        )
+        # The line names the batch, so the hold made at confirmation is on
+        # that batch and asks its status there, before anything is promised.
         resp = client.patch(
-            f'/api/v1/warehouse/documents/{doc_id}/complete',
-            headers=doc_auth_headers,
-            json={'complete_as_planned': True},
+            f'/api/v1/warehouse/documents/{doc_id}/confirm', headers=doc_auth_headers
         )
 
         assert resp.status_code == status.HTTP_400_BAD_REQUEST, resp.text

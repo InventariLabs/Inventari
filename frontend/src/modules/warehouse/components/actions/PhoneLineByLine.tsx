@@ -67,8 +67,9 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
-      batch_number: "",
-      expiry_date: "",
+      batch_number: result.batch_number ?? "",
+      serial_number: result.serial_number ?? undefined,
+      expiry_date: result.expiry_date ?? "",
       notes: "",
       unit_price: "",
       tax_rate: "",
@@ -107,6 +108,13 @@ function CandidateCard({
   const precision = useUomPrecision(line.uom_id);
   const step = line.uom_id ? precision.step : 1;
   const quantity = Number(line.quantity) || 0;
+  // The batch and date the line takes, as the stock search listed them.
+  const batch = [
+    line.batch_number,
+    line.expiry_date && formatDate(line.expiry_date),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const by = (direction: 1 | -1) =>
     Number(
       Math.max(0, quantity + direction * step).toFixed(precision.decimalPlaces),
@@ -130,6 +138,7 @@ function CandidateCard({
             })}
           </p>
         )}
+        {batch && <p className="text-sm text-on-secondary">{batch}</p>}
       </div>
       {/* The "lg" buttons are 48px; the box takes the same height at every
           width, from the same top edge. */}

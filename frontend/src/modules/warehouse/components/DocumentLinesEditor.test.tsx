@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
 import { DocumentLinesEditor } from "./DocumentLinesEditor";
+import type { LineItemProduct } from "@/modules/shared/components/LineItemsEditor";
 import type { ReceiptDraftLine, QuickAddLineDraft } from "./documentFormShared";
 
 const { searchResults, elsewhereResults, priceHint } = vi.hoisted(() => ({
@@ -456,7 +457,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
   async function selectTheProduct(
     onUpdateLine: Mock,
     onPriceHintResult?: (key: string, suggested: boolean) => void,
-    productOverride: Partial<typeof product> = {},
+    productOverride: Partial<LineItemProduct> = {},
   ) {
     searchResults.current = [{ ...product, ...productOverride }];
     const user = userEvent.setup();
@@ -471,6 +472,188 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
     await user.type(screen.getAllByPlaceholderText("Item")[0], "Wid");
     await user.click(screen.getAllByRole("option")[0]);
   }
+
+  it("writes the batch and expiry of the tapped stock row onto the line", async () => {
+    priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
+    const onUpdateLine = vi.fn();
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+
+    await selectTheProduct(onUpdateLine, undefined, {
+      item_id: "item-b2",
+      available_quantity: 20,
+      batch_number: "L2612/B2",
+      expiry_date: expiry,
+    });
+
+    await vi.waitFor(() => {
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-b2",
+          batch_number: "L2612/B2",
+          expiry_date: expiry,
+        }),
+      );
+    });
+  });
+
+  describe("a stock row on a dispatch", () => {
+    const inDays = (days: number) =>
+      new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+    // The search lists each batch on the shelf as its own row; the later-dated
+    // one comes first here, as it did on the screen.
+    const rows = () => [
+      {
+        ...product,
+        item_id: "item-b2",
+        barcode: "5901234123457",
+        available_quantity: 18,
+        batch_number: "L2612/B2",
+        expiry_date: inDays(190),
+      },
+      {
+        ...product,
+        item_id: "item-a7",
+        barcode: "5901234123457",
+        available_quantity: 23,
+        batch_number: "L2612/A7",
+        expiry_date: inDays(87),
+      },
+    ];
+
+    async function enterOnTheList(keys: string, mergeStockRows: boolean) {
+      priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
+      searchResults.current = rows();
+      const onUpdateLine = vi.fn();
+      const user = userEvent.setup();
+      renderEditor({
+        lines: [{ ...emptyLine, name: "" }],
+        documentType: mergeStockRows ? "OUT" : "TRANSFER",
+        stockLocationId: "loc-a1",
+        needsStockRow: true,
+        mergeStockRows,
+        onUpdateLine,
+      });
+      await user.type(
+        screen.getAllByPlaceholderText("Item")[0],
+        `5901234123457${keys}`,
+      );
+      return onUpdateLine;
+    }
+
+    it("leaves the batch to the removal order for a code typed and entered", async () => {
+      const onUpdateLine = await enterOnTheList("{Enter}", true);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-b2",
+          batch_number: "",
+          expiry_date: "",
+        }),
+      );
+    });
+
+    it("takes the batch the arrows went to", async () => {
+      const onUpdateLine = await enterOnTheList("{ArrowDown}{Enter}", true);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-a7",
+          batch_number: "L2612/A7",
+          expiry_date: inDays(87),
+        }),
+      );
+    });
+
+    // The search matches a fragment of a serial or a label, so the unit whose
+    // code was typed in full may stand below one whose code only contains it.
+    const units = () => [
+      {
+        ...product,
+        item_id: "item-sn10",
+        available_quantity: 1,
+        serial_number: "SN-10",
+        label_code: "INV0010",
+        batch_number: "L2612/B2",
+        expiry_date: inDays(190),
+      },
+      {
+        ...product,
+        item_id: "item-sn1",
+        available_quantity: 1,
+        serial_number: "SN-1",
+        label_code: "INV001",
+        batch_number: "L2612/A7",
+        expiry_date: inDays(87),
+      },
+    ];
+
+    async function enterTyped(typed: string) {
+      priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
+      searchResults.current = units();
+      const onUpdateLine = vi.fn();
+      const user = userEvent.setup();
+      renderEditor({
+        lines: [{ ...emptyLine, name: typed }],
+        documentType: "OUT",
+        stockLocationId: "loc-a1",
+        needsStockRow: true,
+        mergeStockRows: true,
+        onUpdateLine,
+      });
+      await user.click(screen.getAllByPlaceholderText("Item")[0]);
+      await user.keyboard("{Enter}");
+      return onUpdateLine;
+    }
+
+    it.each([
+      ["serial number", "sn-1 "],
+      ["label code", "INV001"],
+    ])("takes the unit whose %s was typed and entered", async (_, typed) => {
+      const onUpdateLine = await enterTyped(typed);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-sn1",
+          serial_number: "SN-1",
+          batch_number: "L2612/A7",
+          expiry_date: inDays(87),
+        }),
+      );
+    });
+
+    it("leaves the unit to the removal order for part of a serial", async () => {
+      const onUpdateLine = await enterTyped("SN-");
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-sn10",
+          serial_number: undefined,
+          batch_number: "",
+          expiry_date: "",
+        }),
+      );
+    });
+
+    it("names the batch a move takes, since it moves that record", async () => {
+      const onUpdateLine = await enterOnTheList("{Enter}", false);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-b2",
+          batch_number: "L2612/B2",
+          expiry_date: inDays(190),
+        }),
+      );
+    });
+  });
 
   it("keeps the suggested rate even when there is no suggested price", async () => {
     priceHint.mockResolvedValue({ unit_price: null, tax_rate: 23 });

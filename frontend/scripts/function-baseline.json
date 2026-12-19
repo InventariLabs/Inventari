@@ -72,11 +72,6 @@
         27
       ]
     },
-    "src/modules/warehouse/hooks/useDocumentScanner.ts": {
-      "Async arrow function": [
-        32
-      ]
-    },
     "src/modules/warehouse/hooks/useDocumentWorkspaceState.ts": {
       "useDocumentWorkspaceState": [
         29

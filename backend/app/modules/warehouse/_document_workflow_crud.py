@@ -421,7 +421,7 @@ async def _hold_line_on_shelf(
         document_id=doc.id,
         document_line_id=line.id,
         lot_id=lot_id,
-        require_active_lot=lot_id is None,
+        require_active_lot=lot_id is None or not _is_a_release_door(doc),
     )
     if not result.success:
         available = needed - result.unreserved_quantity
@@ -601,19 +601,16 @@ async def _the_batch_the_door_takes(
     line: DocumentLine,
     item: ItemDTO | None,
 ) -> UUID | None:
-    """The batch a transfer line will take by name, held or not.
+    """The batch a line names, or the one a transfer record carries.
 
-    A quarantined batch is never dispatchable, so a hold planned over
-    dispatchable stock found nothing and refused the document: moving
-    goods held back at the receipt meant releasing the batch for picking
-    first, open to any dispatch in between. The transfer takes the batch
-    it names whatever its state (``_carry_the_records_stock``), so the hold
-    names the same batch on the same terms: the line's batch, else the
-    record's own. Any other door, and a line naming none, answers None and
-    holds by the removal strategy as before.
+    A line naming a batch holds that batch, so the hold and the draw the
+    door makes at completion name the same stock. A dispatch holds a named
+    batch only while it is active, as the draw does. A quarantined batch is
+    never dispatchable, so a transfer takes the batch it names whatever its
+    state (``_carry_the_records_stock``) and holds it on the same terms: the
+    line's batch, else the record's own. A line naming no batch answers None
+    and holds by the removal strategy.
     """
-    if not _is_a_release_door(doc):
-        return None
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is None and dt.is_transfer(doc.type) and item is not None:
         return item.lot_id

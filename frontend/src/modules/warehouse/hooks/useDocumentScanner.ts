@@ -78,8 +78,9 @@ function lineFromItem(item: Item): ReceiptDraftLine {
     image_url: item.image_url ?? undefined,
     quantity: 1,
     uom_id: item.uom_id ?? null,
-    batch_number: "",
-    expiry_date: "",
+    batch_number: item.lot_name ?? "",
+    serial_number: item.serial_number ?? undefined,
+    expiry_date: item.expiry_date ?? item.effective_expiry_date ?? "",
     notes: "",
     unit_price: "",
     tax_rate: "",
@@ -231,6 +232,9 @@ export function useDocumentScanner({
             image_url: template?.image_url ?? undefined,
             quantity: 1,
             uom_id: template?.uom_id,
+            // A product's barcode names no batch: the person picked none, so
+            // the dispatch draws in the removal order. A printed record's
+            // label, above, is the scan that names one.
             batch_number: "",
             expiry_date: "",
             notes: "",
@@ -253,19 +257,10 @@ export function useDocumentScanner({
           // A product added from the scan is saved with what the lookup read:
           // the GTIN of a supplier's code, not the whole of it.
           const saved = result.label_code;
-          if (!template) {
-            const lookupResult = await lookupProductByBarcode(code);
-            if (lookupResult) {
-              onOpenQuickAdd({
-                name: lookupResult.name,
-                brand: lookupResult.brand ?? "",
-                barcode: saved,
-                image_url: lookupResult.image_url ?? undefined,
-                uom_id: lookupResult.uom_id ?? null,
-                product_template_id: lookupResult.product_template_id,
-              });
-              return;
-            }
+          const found = template
+            ? { ...template, product_template_id: template.id }
+            : await lookupProductByBarcode(code);
+          if (!found) {
             onOpenQuickAdd({
               name: "",
               brand: "",
@@ -273,16 +268,16 @@ export function useDocumentScanner({
               image_url: undefined,
               uom_id: null,
             });
-          } else {
-            onOpenQuickAdd({
-              name: template?.name ?? "",
-              brand: template?.brand ?? "",
-              barcode: saved,
-              image_url: template?.image_url ?? undefined,
-              uom_id: template?.uom_id ?? null,
-              product_template_id: template.id,
-            });
+            return;
           }
+          onOpenQuickAdd({
+            name: found.name ?? "",
+            brand: found.brand ?? "",
+            barcode: saved,
+            image_url: found.image_url ?? undefined,
+            uom_id: found.uom_id ?? null,
+            product_template_id: found.product_template_id,
+          });
           return;
         }
 

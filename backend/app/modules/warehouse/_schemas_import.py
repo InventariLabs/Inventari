@@ -65,6 +65,14 @@ class ProductSearchResult(BaseModel):
     #: differ by their best-before or their serial, and the reader sees it.
     expiry_date: date | None = None
     serial_number: str | None = None
+    #: The code of the label on a per-record row's record. A code typed and
+    #: entered that is this label (or the serial) names the record, so the
+    #: line keeps its batch; a merged row names none.
+    label_code: str | None = None
+    #: The batch a per-record row holds, when it holds one. A line built from
+    #: the row names this batch so the draw takes it and no other; a merged
+    #: row is a shelf total and names no single batch.
+    batch_number: str | None = None
     #: The day this record was added — the date the product card calls
     #: "Added on", per-record rows only: a merged row is a shelf total and
     #: names no single day.

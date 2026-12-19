@@ -202,6 +202,9 @@ class ItemDTO(BaseModel):
     serial_number: str | None = Field(
         None, description='GS1/WMS serial number (tracked items only)'
     )
+    label_code: str | None = Field(
+        None, description='The code of the label stuck on this record, if any'
+    )
     lot_id: UUID | None = Field(
         None, description='The batch whose stock this record holds, if any'
     )

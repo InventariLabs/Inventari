@@ -26,6 +26,7 @@ from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
+from app.models.stock_lot import StockLot
 from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.storage_type import StorageType
 
@@ -507,11 +508,24 @@ class TestLabelPoolScanProvider:
             storage_type.id,
         )
         category = await _make_category(db)
+        template = await _make_template(
+            db, async_test_user.organization_id, '5909999000011', 'Pork Loin'
+        )
+        lot = StockLot(
+            organization_id=async_test_user.organization_id,
+            product_template_id=template.id,
+            name='LOT-7',
+        )
+        db.add(lot)
+        await db.commit()
+        await db.refresh(lot)
         test_item = await _make_item(
             db,
             async_test_user.organization_id,
             storage_location.id,
             category.id,
+            template_id=template.id,
+            lot_id=lot.id,
         )
         short_code = _unique_short_code('STM')
 
@@ -534,6 +548,8 @@ class TestLabelPoolScanProvider:
         assert result.status == 'assigned'
         assert result.action == 'show_quick_actions'
         assert 'item' in result.quick_actions or result.item is not None
+        assert result.item is not None
+        assert result.item['lot_name'] == 'LOT-7'
 
     @pytest.mark.asyncio
     async def test_handle_assigned_label_item_deleted(

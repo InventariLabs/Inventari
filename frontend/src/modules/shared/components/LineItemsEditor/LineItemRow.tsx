@@ -36,7 +36,9 @@ interface LineItemRowProps {
   onToggleOptional: () => void;
   onUpdate: (updates: Partial<LineItem>) => void;
   onRemove: () => void;
-  onSelectProduct: (product: LineItemProduct) => void;
+  /** `chosen` is false for Enter on the first match the list highlighted by
+   *  itself: the product was meant, not that row's batch. */
+  onSelectProduct: (product: LineItemProduct, chosen: boolean) => void;
   rowTestId?: string;
   optionalPanelTestId?: string;
   error?: LineItemErrors;
@@ -74,7 +76,7 @@ function useLineItemPicker({
   search: LineItemSearchState;
   line: LineItem;
   onUpdate: (updates: Partial<LineItem>) => void;
-  onSelectProduct: (product: LineItemProduct) => void;
+  onSelectProduct: (product: LineItemProduct, chosen: boolean) => void;
 }) {
   const [isFocused, setIsFocused] = useState(false);
   // A picker dismissed with Escape while the input kept the focus: `isFocused`
@@ -105,8 +107,8 @@ function useLineItemPicker({
     }
   };
 
-  const handleSelect = (product: LineItemProduct) => {
-    onSelectProduct(product);
+  const handleSelect = (product: LineItemProduct, chosen = true) => {
+    onSelectProduct(product, chosen);
     search.onClear();
     setSelectedIndex(-1);
   };
@@ -137,7 +139,9 @@ function useLineItemPicker({
       setSelectedIndex(selectedIndex > 0 ? selectedIndex - 1 : selectedIndex);
     } else if (e.key === "Enter" && selectedIndex >= 0) {
       e.preventDefault();
-      handleSelect(search.results[selectedIndex]);
+      // A code typed and entered names the product; the row the list put
+      // first was not picked unless the arrows went to it.
+      handleSelect(search.results[selectedIndex], pickedIndex >= 0);
     }
   };
 

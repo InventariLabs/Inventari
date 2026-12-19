@@ -198,7 +198,11 @@ class LabelPoolScanProvider:
         item = await _scalars_first(
             db,
             select(Item)
-            .options(joinedload(Item.category), joinedload(Item.uom))
+            .options(
+                joinedload(Item.category),
+                joinedload(Item.uom),
+                joinedload(Item.lot),
+            )
             .where(Item.id == label.item_id),
         )
 
