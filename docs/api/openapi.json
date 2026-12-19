@@ -89105,6 +89105,17 @@
             ],
             "title": "Serial Number"
           },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
+          },
           "batch_number": {
             "anyOf": [
               {

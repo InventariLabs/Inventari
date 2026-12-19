@@ -337,6 +337,9 @@ def _item_dto_to_dict(
         'is_stub': False,
         'expiry_date': item.expiry_date.isoformat() if item.expiry_date else None,
         'serial_number': item.serial_number,
+        # A code typed in the line's search names this record when it is the
+        # record's own label; a merged row is not one record.
+        'label_code': None if merged else item.label_code,
         'location_id': str(item.location_id),
         'location_name': item.location_name,
         'at_partner_name': None,

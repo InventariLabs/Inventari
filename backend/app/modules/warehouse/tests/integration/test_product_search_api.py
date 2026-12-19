@@ -533,6 +533,67 @@ class TestStockSearchTellsRowsApart:
         assert data[0]['merged'] is True
         assert data[0]['batch_number'] is None
 
+    def test_a_per_record_row_names_its_label_and_a_merged_row_none(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+    ) -> None:
+        """A label code typed in the line's search names one record; the row
+        says its label so the line can keep that record's batch. A record with
+        no date and no serial comes back merged, which is not one record."""
+        template = ProductTemplate(
+            organization_id=doc_org.id, name='Labelled jam', sku='LBJ-1'
+        )
+        db_session.add(template)
+        db_session.flush()
+        dated = _sow(
+            db_session,
+            async_engine_fixture,
+            doc_org,
+            template,
+            doc_source_location.id,
+            Decimal('5'),
+            expiry_date=date.today() + timedelta(days=60),
+        )
+        undated = _sow(
+            db_session,
+            async_engine_fixture,
+            doc_org,
+            template,
+            doc_source_location.id,
+            Decimal('2'),
+        )
+        for record_id, code in ((dated.id, 'LBJ0001'), (undated.id, 'LBJ0002')):
+            db_session.query(Item).filter(Item.id == record_id).update(
+                {'label_code': code}
+            )
+        db_session.commit()
+
+        def search(q: str) -> list[dict[str, object]]:
+            response = client.get(
+                '/api/v1/warehouse/product-search',
+                headers=doc_auth_headers,
+                params={
+                    'q': q,
+                    'location_id': str(doc_source_location.id),
+                    'merge': 'true',
+                },
+            )
+            assert response.status_code == status.HTTP_200_OK
+            rows: list[dict[str, object]] = response.json()
+            return rows
+
+        [row] = search('LBJ0001')
+        assert row['merged'] is False
+        assert row['label_code'] == 'LBJ0001'
+        [row] = search('LBJ0002')
+        assert row['merged'] is True
+        assert row['label_code'] is None
+
     def test_a_merged_row_names_no_record_day_and_says_it_is_merged(
         self,
         client: TestClient,

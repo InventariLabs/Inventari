@@ -27351,6 +27351,8 @@ export interface components {
             expiry_date?: string | null;
             /** Serial Number */
             serial_number?: string | null;
+            /** Label Code */
+            label_code?: string | null;
             /** Batch Number */
             batch_number?: string | null;
             /** Added Date */

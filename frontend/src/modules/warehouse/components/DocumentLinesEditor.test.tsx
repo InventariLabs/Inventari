@@ -569,6 +569,78 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
       );
     });
 
+    // The search matches a fragment of a serial or a label, so the unit whose
+    // code was typed in full may stand below one whose code only contains it.
+    const units = () => [
+      {
+        ...product,
+        item_id: "item-sn10",
+        available_quantity: 1,
+        serial_number: "SN-10",
+        label_code: "INV0010",
+        batch_number: "L2612/B2",
+        expiry_date: inDays(190),
+      },
+      {
+        ...product,
+        item_id: "item-sn1",
+        available_quantity: 1,
+        serial_number: "SN-1",
+        label_code: "INV001",
+        batch_number: "L2612/A7",
+        expiry_date: inDays(87),
+      },
+    ];
+
+    async function enterTyped(typed: string) {
+      priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
+      searchResults.current = units();
+      const onUpdateLine = vi.fn();
+      const user = userEvent.setup();
+      renderEditor({
+        lines: [{ ...emptyLine, name: typed }],
+        documentType: "OUT",
+        stockLocationId: "loc-a1",
+        needsStockRow: true,
+        mergeStockRows: true,
+        onUpdateLine,
+      });
+      await user.click(screen.getAllByPlaceholderText("Item")[0]);
+      await user.keyboard("{Enter}");
+      return onUpdateLine;
+    }
+
+    it.each([
+      ["serial number", "sn-1 "],
+      ["label code", "INV001"],
+    ])("takes the unit whose %s was typed and entered", async (_, typed) => {
+      const onUpdateLine = await enterTyped(typed);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-sn1",
+          serial_number: "SN-1",
+          batch_number: "L2612/A7",
+          expiry_date: inDays(87),
+        }),
+      );
+    });
+
+    it("leaves the unit to the removal order for part of a serial", async () => {
+      const onUpdateLine = await enterTyped("SN-");
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-sn10",
+          serial_number: undefined,
+          batch_number: "",
+          expiry_date: "",
+        }),
+      );
+    });
+
     it("names the batch a move takes, since it moves that record", async () => {
       const onUpdateLine = await enterOnTheList("{Enter}", false);
 
