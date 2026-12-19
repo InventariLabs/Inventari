@@ -320,9 +320,9 @@ describe("invalidation helpers", () => {
       // invalidate the same list a second time.
       const qc = makeClient();
       invalidation.documents(qc, "doc-1");
-      const keys = (qc.invalidateQueries as unknown as Mock).mock.calls.map(
-        (c) => (c[0] as { queryKey: unknown }).queryKey,
-      );
+      const keys = vi
+        .mocked(qc.invalidateQueries)
+        .mock.calls.map((c) => (c[0] as { queryKey: unknown }).queryKey);
       expect(
         keys.filter(
           (key) =>
