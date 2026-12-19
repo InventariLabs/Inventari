@@ -63567,6 +63567,11 @@
             "title": "Stock Already Applied",
             "default": false
           },
+          "stock_used_since": {
+            "type": "boolean",
+            "title": "Stock Used Since",
+            "default": false
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/DocumentLineSchema"
@@ -89133,6 +89138,17 @@
             ],
             "title": "Purchase Price"
           },
+          "tax_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Rate"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -94093,6 +94109,11 @@
           "stock_already_applied": {
             "type": "boolean",
             "title": "Stock Already Applied",
+            "default": false
+          },
+          "stock_used_since": {
+            "type": "boolean",
+            "title": "Stock Used Since",
             "default": false
           },
           "lines": {

@@ -113,6 +113,8 @@
     "guardName": "O formulário do documento",
     "discardTitle": "Descartar este documento?",
     "discardMessage": "O parceiro, os locais e as linhas que você informou serão perdidos. Esta ação não pode ser desfeita.",
+    "discardTitleEdit": "Descartar as alterações não salvas?",
+    "discardMessageEdit": "Apenas as alterações não salvas serão perdidas. O rascunho salvo permanece como está. Esta ação não pode ser desfeita.",
     "discardConfirm": "Descartar",
     "discardCancel": "Continuar editando",
     "documentSectionEyebrow": "Configuração do documento",
@@ -811,6 +813,7 @@
     "executed": "Executado",
     "delta": "Alteração",
     "minDelta": "Você pode remover até {{max}}",
+    "overMinDelta": "Não é possível remover mais de {{max}}",
     "limitByDraftCorrection": "O rascunho de correção {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
     "limitByDraftReturn": "O rascunho de devolução {{number}} já ocupa parte desta linha — elimine-o para retirar mais.",
     "limitByDocument": "O documento {{number}} já ocupa parte desta linha.",
@@ -2406,7 +2409,8 @@
     "undoHintReceive": "Desfazer tira as mercadorias do estoque novamente e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintIssue": "Desfazer devolve as mercadorias ao estoque e gera uma correção em {{number}}. Nada desaparece do histórico.",
     "undoHintMove": "Desfazer move as mercadorias de volta e gera uma devolução em {{number}}. Nada desaparece do histórico.",
-    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Para alterar o que está em estoque, use “Nova correção” no documento e trate à parte as mercadorias retidas."
+    "undoHeldGoods": "Desfazer não está disponível: parte deste recebimento foi retida em quarentena. Para alterar o que está em estoque, use “Nova correção” no documento e trate à parte as mercadorias retidas.",
+    "undoStockUsed": "Desfazer não está disponível: movimentos posteriores consumiram o estoque lançado. Para alterar o que restou, use “Nova correção” no documento."
   },
   "board": {
     "title": "Quadro de trabalho",

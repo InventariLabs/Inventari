@@ -297,6 +297,30 @@ describe("StockTakeReportPage", () => {
     expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
   });
 
+  it("shows a line's own note beside its discrepancy reason", async () => {
+    const [milk, butter] = mockReport.discrepancy_items;
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            {
+              ...milk,
+              notes: "Dented box",
+              discrepancy_reason_code: "DAMAGE",
+              discrepancy_reason: "Crushed corner",
+            },
+            butter,
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/Dented box/)).toBeInTheDocument();
+    expect(screen.getByText(/Crushed corner/)).toBeInTheDocument();
+  });
+
   it("says whether the second look at a row agreed with the first", async () => {
     // A recount that confirms the first number is the strongest thing a
     // report can say; one that contradicts it is worth knowing before the

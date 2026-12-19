@@ -17,6 +17,17 @@ says what the release does rather than what changed since them.
 - The ingredient conversion list keeps the System or Custom badge on a phone,
   under the conversion's name, so a built-in conversion can be told from a
   custom one without scrolling sideways.
+- Warehouse screens: on a phone the Issue and Move action bar no longer covers
+  search results or a picked product's Add and Cancel buttons; a price suffix
+  such as “zł / kg” no longer overlaps the figure typed into the field and an
+  order line that names only its unit still reads its price per kilogram; a
+  purchase order form previews the gross a blank VAT field will be saved at;
+  a stock take line's own note appears beside its reason in the report and in
+  the adjustment document; closing an edited draft says only the unsaved
+  changes are lost; Undo is not offered on a receipt whose stock later
+  movements used, and undo refusals name “New correction”; and a correction
+  line refuses a quantity past what can be removed instead of replacing it
+  with the limit in silence.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button

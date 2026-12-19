@@ -872,6 +872,11 @@ ignore_names = [
     # serializes it and the screen renders it; the assignment is the only
     # place the scan sees.
     "partner_tax_id_warning",
+    # The same class: whether any stock the document posted has been used
+    # since, stamped by the document read (warehouse/document_query_service.py)
+    # and serialized by ``DocumentSchema``; the screen reads it to decide
+    # whether undo can be offered.
+    "stock_used_since",
     # The same, on a line: what a return can still take, what the shelf still
     # holds and which document already restates it — stamped by the document
     # read and serialized by ``DocumentLineSchema``.

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Camera, Minus, Plus, ScanLine, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -195,6 +195,8 @@ export function PhoneLineByLine({
   const { data: uoms } = useFlatUoms();
   const [candidate, setCandidate] = useState<Candidate | null>(null);
   const [query, setQuery] = useState("");
+  const candidateRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLUListElement>(null);
   // A scan is answered after a lookup: its answer meets the card of now.
   const onCard = useRef(candidate);
   onCard.current = candidate;
@@ -223,6 +225,21 @@ export function PhoneLineByLine({
     partnerId,
   });
 
+  // The pinned action bar floats over the bottom of the page. A result or a
+  // picked product that appears below it scrolls just clear of the bar, the
+  // shell's scroll padding reading the bar's height (ActionFooter).
+  const candidateKey = candidate?.line._key ?? null;
+  useEffect(() => {
+    if (!candidateKey) return;
+    candidateRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [candidateKey]);
+  useEffect(() => {
+    if (results.length === 0) return;
+    resultsRef.current
+      ?.querySelector<HTMLElement>("button")
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [results]);
+
   const choose = (result: ProductSearchResult) => {
     setCandidate(candidateFrom(result, wholeRecord));
     setQuery("");
@@ -244,17 +261,19 @@ export function PhoneLineByLine({
   return (
     <div className="space-y-3">
       {candidate ? (
-        <CandidateCard
-          candidate={candidate}
-          onChange={(quantity) =>
-            setCandidate({
-              ...candidate,
-              line: { ...candidate.line, quantity },
-            })
-          }
-          onConfirm={confirm}
-          onCancel={() => setCandidate(null)}
-        />
+        <div ref={candidateRef}>
+          <CandidateCard
+            candidate={candidate}
+            onChange={(quantity) =>
+              setCandidate({
+                ...candidate,
+                line: { ...candidate.line, quantity },
+              })
+            }
+            onConfirm={confirm}
+            onCancel={() => setCandidate(null)}
+          />
+        </div>
       ) : (
         <Card className="space-y-3 p-4">
           <form
@@ -307,7 +326,11 @@ export function PhoneLineByLine({
             <p className="text-sm text-on-secondary">{t("picker.noResults")}</p>
           )}
           {results.length > 0 && (
-            <ul className="space-y-2" aria-label={t("action.phone.results")}>
+            <ul
+              ref={resultsRef}
+              className="space-y-2"
+              aria-label={t("action.phone.results")}
+            >
               {results.map((result) => (
                 <li key={`${result.item_id}-${result.location_name}`}>
                   <Button

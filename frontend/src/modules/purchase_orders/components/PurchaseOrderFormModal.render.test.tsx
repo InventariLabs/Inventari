@@ -1,8 +1,26 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import PurchaseOrderFormModal from "./PurchaseOrderFormModal";
 import { usePartners } from "@/hooks/usePartners";
+import type { PurchaseOrder } from "../types/purchase-orders";
+
+const profileState = vi.hoisted(() => ({
+  data: undefined as
+    | {
+        tax_handling?: string;
+        default_tax_rate?: string | null;
+        country_tax_rate?: string | null;
+      }
+    | undefined,
+}));
+vi.mock("@/modules/warehouse/moduleApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/warehouse/moduleApi")>()),
+  useDocumentProfile: () => ({ data: profileState.data }),
+}));
+afterEach(() => {
+  profileState.data = undefined;
+});
 
 vi.mock("@/hooks/useScanCamera", () => ({
   useTorchAvailable: () => false,
@@ -143,6 +161,58 @@ describe("PurchaseOrderFormModal", () => {
     expect(
       screen.getByRole("button", { name: /try again/i }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the gross and totals with the profile rate when VAT is empty", () => {
+    profileState.data = {
+      tax_handling: "SIMPLE_RATE",
+      default_tax_rate: null,
+      country_tax_rate: "23.00",
+    };
+    const order: PurchaseOrder = {
+      id: "po-1",
+      organization_id: "org-1",
+      number: "PO/2026/001",
+      status: "DRAFT",
+      partner_id: "p1",
+      scheduled_date: null,
+      notes: null,
+      currency: "PLN",
+      created_by: "user-1",
+      confirmed_by: null,
+      confirmed_at: null,
+      cancelled_by: null,
+      cancelled_at: null,
+      created_at: "2026-01-01T10:00:00Z",
+      updated_at: "2026-01-01T10:00:00Z",
+      lines: [
+        {
+          id: "line-1",
+          purchase_order_id: "po-1",
+          product_template_id: "tpl-1",
+          name: "Chocolate",
+          quantity_ordered: "10",
+          quantity_received: "0",
+          unit_price: "10.00",
+          tax_rate: null,
+          uom_id: null,
+          line_number: 1,
+          notes: null,
+        },
+      ],
+    };
+    render(
+      <PurchaseOrderFormModal
+        purchaseOrder={order}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText(/123[.,]00/).length).toBeGreaterThan(0);
+    expect(screen.getByText("VAT:").nextElementSibling).toHaveTextContent(
+      /23[.,]00/,
+    );
   });
 
   it("renders supplier combobox", () => {

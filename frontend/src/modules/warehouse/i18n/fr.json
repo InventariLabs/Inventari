@@ -113,6 +113,8 @@
     "guardName": "Le formulaire du document",
     "discardTitle": "Abandonner ce document ?",
     "discardMessage": "Le partenaire, les emplacements et les lignes saisis seront perdus. Cette action est irréversible.",
+    "discardTitleEdit": "Abandonner les modifications non enregistrées ?",
+    "discardMessageEdit": "Seules les modifications non enregistrées seront perdues. Le brouillon enregistré reste tel quel. Cette action est irréversible.",
     "discardConfirm": "Abandonner",
     "discardCancel": "Continuer la saisie",
     "documentSectionEyebrow": "Configuration du document",
@@ -811,6 +813,7 @@
     "executed": "Exécuté",
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",
+    "overMinDelta": "Impossible de retirer plus de {{max}}",
     "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
     "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
     "limitByDocument": "Le document {{number}} retient déjà une partie de cette ligne.",
@@ -2406,7 +2409,8 @@
     "undoHintReceive": "Annuler retire à nouveau la marchandise du stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintIssue": "Annuler remet la marchandise en stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintMove": "Annuler ramène la marchandise et écrit un retour de {{number}}. Rien ne disparaît de l'historique.",
-    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément."
+    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément.",
+    "undoStockUsed": "Annuler n'est pas possible : des mouvements ultérieurs ont consommé le stock comptabilisé. Pour modifier ce qui reste, utilisez « Nouvelle correction » sur le document."
   },
   "board": {
     "title": "Tableau de travail",

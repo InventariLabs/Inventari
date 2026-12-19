@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { Uom, UomCategory } from "@/types";
@@ -66,6 +66,10 @@ function renderInput(
 
 const priceField = () => screen.getByLabelText("Price");
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("UnitPriceInput — a gram price typed per kilogram", () => {
   it("shows a stored gram price as the price of a kilogram", () => {
     renderInput();
@@ -101,6 +105,15 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
 
     fireEvent.change(priceField(), { target: { value: "4.25" } });
     expect(onChange).toHaveBeenLastCalledWith("4.25");
+  });
+
+  it("reads a gram price per kilogram when only the unit symbol is known", () => {
+    const { onChange } = renderInput({ uomId: null, uomSymbol: "g" });
+
+    expect(priceField()).toHaveValue(78.9);
+    expect(screen.getByText("/ kg")).toBeInTheDocument();
+    fireEvent.change(priceField(), { target: { value: "78.91" } });
+    expect(onChange).toHaveBeenLastCalledWith("0.07891");
   });
 
   it("leaves a price with no unit as it is", () => {
@@ -168,12 +181,26 @@ describe("UnitPriceInput — a gram price typed per kilogram", () => {
     });
   });
 
-  // The unit is drawn over the field, 12px from its right edge, and the dense
-  // padding of a 110px table column leaves that room clear: the figure ends
-  // before the unit starts.
+  // The unit is drawn inside the field, 12px from its right edge, and the
+  // field reserves its measured width plus that inset and a gap: the figure
+  // ends before the unit starts without losing its digits in a narrow column.
   it("keeps the room the unit needs inside a narrow column", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width: 28,
+      height: 0,
+      top: 0,
+      left: 0,
+      right: 28,
+      bottom: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
     renderInput({ className: "h-10 px-2 text-right" });
 
+    expect(priceField()).toHaveStyle({
+      paddingRight: "calc(28px + 1.25rem)",
+    });
     expect(priceField()).toHaveClass("pr-12");
     expect(priceField()).toHaveClass("px-2");
   });
@@ -210,6 +237,19 @@ describe("UnitPriceText — a stored rate read per the unit people quote", () =>
     );
 
     expect(container).toHaveTextContent("PLN 4.50 / l");
+  });
+
+  it("reads a gram price per kilogram from its symbol when the id is missing", () => {
+    const { container } = render(
+      <UnitPriceText
+        amount="0.0789"
+        currency="PLN"
+        uomId={null}
+        uomSymbol="g"
+      />,
+    );
+
+    expect(container).toHaveTextContent("PLN 78.90 / kg");
   });
 
   it("says no price without a unit after the dash", () => {

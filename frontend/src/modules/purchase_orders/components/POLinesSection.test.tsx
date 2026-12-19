@@ -47,6 +47,11 @@ vi.mock("@/modules/warehouse/moduleApi", () => ({
         purchase_price: "45.00",
       },
       { product_template_id: "tpl-2", name: "Ground cocoa" },
+      {
+        product_template_id: "tpl-3",
+        name: "Taxed goods",
+        tax_rate: "23",
+      },
     ],
     isLoading: false,
     search: vi.fn(),
@@ -79,6 +84,7 @@ function renderSection(
   line: POLineInput,
   onUpdateData = vi.fn(),
   currency?: string,
+  defaultTaxRate?: string,
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -88,6 +94,7 @@ function renderSection(
       <MemoryRouter>
         <POLinesSection
           lines={[line]}
+          defaultTaxRate={defaultTaxRate}
           currency={currency}
           scanOpen={false}
           scanLoading={false}
@@ -132,7 +139,36 @@ describe("POLinesSection quantity field", () => {
   });
 });
 
+describe("POLinesSection line value with VAT left empty", () => {
+  it("shows the gross the saved order gets from the profile default", () => {
+    renderSection(
+      {
+        ...emptyLine,
+        quantity_ordered: 10,
+        unit_price: "10.00",
+        tax_rate: "",
+      },
+      vi.fn(),
+      "PLN",
+      "23",
+    );
+
+    expect(screen.getAllByText(/123[.,]00/).length).toBeGreaterThan(0);
+  });
+});
+
 describe("POLinesSection product pick", () => {
+  it("keeps the rate the search says the line will take", async () => {
+    const onUpdateData = renderSection(emptyLine);
+
+    await pick(/taxed goods/i);
+
+    expect(pickUpdate(onUpdateData)).toMatchObject({
+      product_template_id: "tpl-3",
+      effective_tax_rate: "23",
+    });
+  });
+
   it("starts the line's price from what the product last cost", async () => {
     const onUpdateData = renderSection(emptyLine);
 

@@ -228,6 +228,7 @@ export function ReceiveLineRow({
               aria-label={t("receive.unitPriceLabel", { product: line.name })}
               value={line.unitPrice}
               uomId={line.uomId}
+              uomSymbol={line.uomSymbol}
               currency={currency}
               {...refused.unitPrice}
               disabled={!canWrite}

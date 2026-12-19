@@ -18111,6 +18111,11 @@ export interface components {
              * @default false
              */
             stock_already_applied: boolean;
+            /**
+             * Stock Used Since
+             * @default false
+             */
+            stock_used_since: boolean;
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**
@@ -27352,6 +27357,8 @@ export interface components {
             uom_symbol?: string | null;
             /** Purchase Price */
             purchase_price?: string | null;
+            /** Tax Rate */
+            tax_rate?: string | null;
             /** Image Url */
             image_url?: string | null;
             /**
@@ -28935,6 +28942,11 @@ export interface components {
              * @default false
              */
             stock_already_applied: boolean;
+            /**
+             * Stock Used Since
+             * @default false
+             */
+            stock_used_since: boolean;
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**

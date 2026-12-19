@@ -43,6 +43,13 @@ ALL_TYPES: set[str] = {
     SCRAP,
 }
 
+#: The types one press of "Undo" reverses: a receipt, an issue, a move or a
+#: write-off. A correction or a stock take restates a difference of its own,
+#: so a mistake in either is another document, not the absence of the first.
+UNDOABLE_TYPES: frozenset[str] = frozenset(
+    {IN, INTERNAL_IN, OUT, INTERNAL_OUT, INT, SCRAP}
+)
+
 # ---------------------------------------------------------------------------
 # Legacy code mapping (Polish warehouse codes → international)
 # ---------------------------------------------------------------------------

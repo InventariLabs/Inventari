@@ -1103,6 +1103,35 @@ describe("ReceiveGoodsPage", () => {
     );
   });
 
+  it("reads an order line priced by its unit symbol per kilogram too", async () => {
+    state.valueShown = true;
+    const gram = gramOrder();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: partnerId
+        ? [
+            {
+              ...gram,
+              lines: [{ ...gram.lines[0], uomId: null, unitPrice: "0.0125" }],
+            },
+          ]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    await screen.findByText("Jasmine Rice");
+
+    const price = screen.getByRole("textbox", {
+      name: "Unit price: Jasmine Rice",
+    });
+    expect(price).toHaveValue("12.50");
+    expect(screen.getByText("PLN / kg")).toBeInTheDocument();
+  });
+
   describe("a line with no price", () => {
     it("says before the post that it will carry no value", async () => {
       state.valueShown = true;

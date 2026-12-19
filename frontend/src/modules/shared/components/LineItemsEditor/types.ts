@@ -31,6 +31,8 @@ export interface LineItemProduct {
   uom_id?: string | null;
   /** Catalogue hits only: what the product last cost, when it has a price. */
   purchase_price?: string | number | null;
+  /** The rate a line of this product takes under the organization's tax handling. */
+  tax_rate?: string | number | null;
 }
 
 /**

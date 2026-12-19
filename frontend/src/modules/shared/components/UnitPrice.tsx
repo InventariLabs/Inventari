@@ -17,6 +17,7 @@ import {
   typedDecimal,
 } from "@/utils/formatters";
 import { findUom, useUoms } from "@/modules/shared/hooks/useUoms";
+import type { Uom, UomCategory } from "@/types";
 import { defaultPriceUnit, ratePerUnit } from "@/modules/shared/lib/priceRate";
 
 type InputProps = Omit<
@@ -45,12 +46,27 @@ function padToCurrency(
     : figure;
 }
 
+/** The catalogue unit with this symbol, for a record that carries only the symbol. */
+function findUomBySymbol(
+  categories: UomCategory[] | undefined,
+  symbol: string | null | undefined,
+): Uom | null {
+  if (!categories || !symbol) return null;
+  for (const category of categories) {
+    const found = category.uoms?.find((u) => u.symbol === symbol);
+    if (found) return found;
+  }
+  return null;
+}
+
 export interface UnitPriceInputProps extends InputProps {
   /** The stored price per `uomId`. */
   value: string;
   /** The unit the stored price is per. A product kept in grams is asked per
    *  kilogram; a line already in kilograms is asked as it is. */
   uomId?: string | null;
+  /** The unit's symbol, when the record names only its symbol and no id. */
+  uomSymbol?: string | null;
   /** The money the figure is in: named beside the field, and the figure
    *  written with its decimal places. */
   currency?: string | null;
@@ -75,6 +91,7 @@ export interface UnitPriceInputProps extends InputProps {
 export function UnitPriceInput({
   value,
   uomId,
+  uomSymbol,
   currency,
   type = "number",
   onChange,
@@ -84,8 +101,9 @@ export function UnitPriceInput({
 }: UnitPriceInputProps) {
   const { t, i18n } = useTranslation("common");
   const { data: categories } = useUoms();
-  const base = findUom(categories, uomId);
-  const shown = defaultPriceUnit(categories, uomId) ?? base;
+  const base =
+    findUom(categories, uomId) ?? findUomBySymbol(categories, uomSymbol);
+  const shown = defaultPriceUnit(categories, base?.id) ?? base;
   const showsAnother = Boolean(base && shown && base.id !== shown.id);
   const suffix = [
     currencySymbol(currency, i18n.language),
@@ -195,8 +213,9 @@ export function UnitPriceText({
 }: UnitPriceTextProps) {
   const { t, i18n } = useTranslation("common");
   const { data: categories } = useUoms();
-  const base = findUom(categories, uomId);
-  const shown = defaultPriceUnit(categories, uomId) ?? base;
+  const base =
+    findUom(categories, uomId) ?? findUomBySymbol(categories, uomSymbol);
+  const shown = defaultPriceUnit(categories, base?.id) ?? base;
   const rate = ratePerUnit(String(amount ?? ""), "1", base, shown);
   const showsAnother = Boolean(
     base && shown && base.id !== shown.id && rate !== null,

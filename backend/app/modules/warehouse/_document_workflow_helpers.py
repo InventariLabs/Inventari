@@ -98,6 +98,40 @@ def keep_line_tracking(
         line.expiry_date = expiry_date
 
 
+async def resolve_line_tax_rates_async(
+    db: AsyncSession,
+    org_id: UUID,
+    profile: DocumentProfile,
+    template_ids: Iterable[UUID | None],
+) -> dict[UUID | None, Decimal | None]:
+    """The rate each line's goods take under the profile's tax handling.
+
+    The goods answer first: the rate their product names, or its category
+    (``product_tax_rates_async``). A line whose goods name none takes the
+    document's rate under ``SIMPLE_RATE``: the profile's explicit entry, the
+    organization's country when the profile states no opinion. A profile
+    that charges no tax leaves every line untaxed, and so does a country
+    with no row and no profile entry — an untaxed document is worth its net.
+    """
+    wanted = list(dict.fromkeys(template_ids))
+    if profile.tax_handling == TaxHandling.NONE:
+        return dict.fromkeys(wanted)
+    named = await product_tax_rates_async(db, org_id, wanted)
+    default = (
+        await resolve_document_tax_rate(db, org_id, profile)
+        if profile.tax_handling == TaxHandling.SIMPLE_RATE
+        else None
+    )
+    return {
+        template_id: (
+            named[template_id]
+            if template_id is not None and template_id in named
+            else default
+        )
+        for template_id in wanted
+    }
+
+
 async def _apply_line_tax_rates(
     db: AsyncSession,
     org_id: UUID,
@@ -106,31 +140,20 @@ async def _apply_line_tax_rates(
 ) -> None:
     """Put a tax rate on every line that names none.
 
-    The goods answer first: the rate their product names, or its category
-    (``product_tax_rates_async``), so a receipt of bread and of cleaning
-    agents carries two rates nobody typed. A line whose goods name none
-    takes the document's rate under ``SIMPLE_RATE``: the profile's explicit
-    entry, the organization's country when the profile states no opinion.
-    A profile that charges no tax leaves every line untaxed, and so does a
-    country with no row and no profile entry — an untaxed document is worth
-    its net.
+    The rate comes from :func:`resolve_line_tax_rates_async`, the same rule
+    a screen previewing a line's value asks when it shows what the saved
+    document will hold.
     """
     if profile.tax_handling == TaxHandling.NONE:
         return
     open_lines = [line for line in lines if line.tax_rate is None]
     if not open_lines:
         return
-    named = await product_tax_rates_async(
-        db, org_id, (line.product_template_id for line in open_lines)
-    )
-    default = (
-        await resolve_document_tax_rate(db, org_id, profile)
-        if profile.tax_handling == TaxHandling.SIMPLE_RATE
-        else None
+    rates = await resolve_line_tax_rates_async(
+        db, org_id, profile, (line.product_template_id for line in open_lines)
     )
     for line in open_lines:
-        rate = named.get(line.product_template_id) if line.product_template_id else None
-        line.tax_rate = rate if rate is not None else default
+        line.tax_rate = rates.get(line.product_template_id)
 
 
 async def _check_document_period_open(

@@ -37,6 +37,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       required,
       "aria-required": ariaRequired,
       "aria-describedby": describedBy,
+      style,
       ...props
     },
     ref,
@@ -59,6 +60,23 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       [error ? errorId : null, description ? descriptionId : null, describedBy]
         .filter(Boolean)
         .join(" ") || undefined;
+    // The suffix is drawn inside the field, 12px from its right edge. Its
+    // rendered width decides how much right padding the field needs; a
+    // character count over-reserves on a long unit like "zł / kg" and cuts
+    // the typed figure off in a narrow column.
+    const suffixRef = React.useRef<HTMLDivElement>(null);
+    const [suffixWidth, setSuffixWidth] = React.useState(0);
+    React.useLayoutEffect(() => {
+      const node = suffixRef.current;
+      if (!node) return;
+      // A hidden field measures zero; the observer reports its width once
+      // the suffix is laid out.
+      const measure = () => setSuffixWidth(node.getBoundingClientRect().width);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      return () => observer.disconnect();
+    }, [suffix]);
 
     return (
       <div className={cn("w-full space-y-1.5", wrapperClassName)}>
@@ -105,9 +123,20 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 "border-red-500 focus-visible:ring-red-500/20 focus-visible:border-red-500",
               className,
               // Last, so a caller's own `px-*` cannot take back the room the
-              // suffix is drawn over: the unit sits 12px from the right edge.
+              // suffix is drawn over before its width is measured: the unit
+              // sits 12px from the right edge.
               suffix && "pr-12",
             )}
+            style={
+              suffix && suffixWidth
+                ? {
+                    ...style,
+                    // The suffix's own width, the 12px it sits from the right
+                    // edge, and an 8px gap before the figure.
+                    paddingRight: `calc(${suffixWidth}px + 1.25rem)`,
+                  }
+                : style
+            }
             ref={ref}
             {...props}
           />
@@ -117,7 +146,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </div>
           )}
           {suffix && (
-            <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-muted">
+            <div
+              ref={suffixRef}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-on-muted"
+            >
               {suffix}
             </div>
           )}
