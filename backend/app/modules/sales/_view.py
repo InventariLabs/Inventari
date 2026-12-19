@@ -120,10 +120,14 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         if order.status == 'CONFIRMED'
         else None
     )
+    symbols = {
+        uom.id: uom.symbol for uom in await core_api.uoms.list_for_org_async(db, org_id)
+    }
     lines: list[LineOut] = []
     for line in order.lines:
         held = reserved.get(line.id, ZERO)
         out = LineOut.model_validate(line)
+        out.unit = symbols.get(line.uom_id) if line.is_stock and line.uom_id else None
         out.quantity_reserved = held
         out.promises = line_promises(order, line)
         out.reserve_state = (

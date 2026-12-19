@@ -21611,6 +21611,8 @@ export interface components {
             quantity: string;
             /** Uom Id */
             uom_id: string | null;
+            /** Unit */
+            unit?: string | null;
             /** List Price */
             list_price: string | null;
             /** Price Source */
@@ -32474,6 +32476,11 @@ export interface components {
             document_number?: string | null;
             /** Promises */
             promises?: components["schemas"]["PromiseOut"][];
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
             /** Line Count */
             line_count?: number | null;
             /** Received At */

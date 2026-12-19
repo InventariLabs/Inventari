@@ -105,7 +105,8 @@
     "sent_back": "{{who}}: la salida volvió de la aprobación",
     "confirm": "{{who}}: un pedido por confirmar",
     "changed": "{{who}}: ha cambiado lo que el pedido espera",
-    "invoice_failed": "{{who}}: no se emitió una factura"
+    "invoice_failed": "{{who}}: no se emitió una factura",
+    "partlyShort": "Aún falta parte de la mercancía; solo puede salir lo reservado."
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -200,7 +201,9 @@
     "priceOptional": "Déjalo vacío para tomar el precio de hoy",
     "written": "En el mensaje: «{{written}}»",
     "unmatched": "Sin producto asignado",
-    "noQuantity": "Sin cantidad"
+    "noQuantity": "Sin cantidad",
+    "removeTitle": "¿Quitar {{name}} del pedido?",
+    "removeHint": "La línea sale del pedido y lo reservado para ella se libera."
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} ya enviados: la cantidad no puede ser menor.",
@@ -218,7 +221,9 @@
     "refuseTitle": "Rechazar el pedido",
     "refuseHint": "El motivo se guarda con el pedido.",
     "refuseSubmit": "Rechazar el pedido",
-    "reason": "Motivo"
+    "reason": "Motivo",
+    "cancelBack": "Mantener el pedido",
+    "paidHint": "Se han pagado {{paid}} de este pedido. Lo que no se ha enviado no se debe, así que esa parte aparece como saldo a devolver al cliente."
   },
   "confirmSheet": {
     "title": "Confirmar la oferta",
@@ -260,7 +265,8 @@
     "returned": "devuelto {{returned}}",
     "shortDated": "{{quantity}} en existencias caducan demasiado pronto para este cliente",
     "linkNoEmail": "Este cliente no tiene dirección de correo electrónico. Avísale por teléfono o mensaje de texto.",
-    "linkNoEmailPhone": "Este cliente no tiene dirección de correo electrónico. Avísale por teléfono o mensaje de texto: {{phone}}."
+    "linkNoEmailPhone": "Este cliente no tiene dirección de correo electrónico. Avísale por teléfono o mensaje de texto: {{phone}}.",
+    "unitPrice": "{{quantity}} × {{price}} neto"
   },
   "documents": {
     "reserved": "Reservado",
@@ -335,7 +341,9 @@
       "removeTitle": "¿Quitar la lista {{name}}?",
       "removeHint": "Los pedidos conservan los precios ya tomados.",
       "removeNamed": "Quitar la lista {{name}}",
-      "removeRowNamed": "Quitar la fila de {{name}}"
+      "removeRowNamed": "Quitar la fila de {{name}}",
+      "removeRowTitle": "¿Quitar el precio de {{name}}?",
+      "removeRowHint": "Los pedidos posteriores se valoran sin él. Los pedidos ya hechos conservan sus precios."
     }
   },
   "settings": {

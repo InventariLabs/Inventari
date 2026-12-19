@@ -1057,6 +1057,17 @@ says what the release does rather than what changed since them.
   access log or error log: the page address and the Referer read `redacted`
   where the key was, so reading its log can no longer let someone answer an
   attestation in a holder's name.
+- Sales orders say what a step does and what a figure means: removing a line
+  from an order or a price from a price list asks first, as removing a whole
+  list already did; the "Cancel the order" button is red and the sheet's own
+  way out reads "Keep the order", and the sheet names what was already paid
+  and that it comes back as a balance to return; a cancelled order no longer
+  offers the confirmation PDF, and one fetched through the API is marked
+  Cancelled; quantities on order lines, in the held and returned notes and on
+  the order-from-supplier buttons carry their unit; each line's unit price
+  reads "net" and its amount "Gross"; and on the Start screen the Waiting for
+  goods filter lists every order the tile counts, with a note on a partly
+  reserved order that part of its goods is still missing.
 
 ### Added
 

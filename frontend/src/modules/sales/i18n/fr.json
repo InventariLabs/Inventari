@@ -105,7 +105,8 @@
     "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",
     "confirm": "{{who}} : une commande à confirmer",
     "changed": "{{who}} : ce que la commande attend a changé",
-    "invoice_failed": "{{who}} : une facture n'a pas été établie"
+    "invoice_failed": "{{who}} : une facture n'a pas été établie",
+    "partlyShort": "Une partie des marchandises manque encore ; seul ce qui est réservé peut partir."
   },
   "todoBadge": {
     "late": "En retard",
@@ -200,7 +201,9 @@
     "priceOptional": "Laisser vide pour prendre le prix du jour",
     "written": "Dans le message : « {{written}} »",
     "unmatched": "Aucun produit reconnu",
-    "noQuantity": "Sans quantité"
+    "noQuantity": "Sans quantité",
+    "removeTitle": "Retirer {{name}} de la commande ?",
+    "removeHint": "La ligne quitte la commande et ce qui est réservé pour elle est libéré."
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -218,7 +221,9 @@
     "refuseTitle": "Refuser la commande",
     "refuseHint": "Le motif est conservé avec la commande.",
     "refuseSubmit": "Refuser la commande",
-    "reason": "Motif"
+    "reason": "Motif",
+    "cancelBack": "Garder la commande",
+    "paidHint": "{{paid}} ont été payés sur cette commande. Ce qui n'a pas été expédié n'est pas dû ; cette part apparaît comme un solde à rendre au client."
   },
   "confirmSheet": {
     "title": "Confirmer l’offre",
@@ -260,7 +265,8 @@
     "returned": "retourné {{returned}}",
     "shortDated": "{{quantity}} en stock périment trop tôt pour ce client",
     "linkNoEmail": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS.",
-    "linkNoEmailPhone": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS : {{phone}}."
+    "linkNoEmailPhone": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS : {{phone}}.",
+    "unitPrice": "{{quantity}} × {{price}} HT"
   },
   "documents": {
     "reserved": "Réservé",
@@ -335,7 +341,9 @@
       "removeTitle": "Retirer la liste {{name}} ?",
       "removeHint": "Les commandes gardent les prix déjà pris.",
       "removeNamed": "Retirer la liste {{name}}",
-      "removeRowNamed": "Retirer la ligne de {{name}}"
+      "removeRowNamed": "Retirer la ligne de {{name}}",
+      "removeRowTitle": "Supprimer le prix de {{name}} ?",
+      "removeRowHint": "Les commandes suivantes seront chiffrées sans lui. Les commandes déjà passées gardent leurs prix."
     }
   },
   "settings": {

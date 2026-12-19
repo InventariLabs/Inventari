@@ -243,6 +243,53 @@ describe("the start screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists under Waiting for goods every order the tile counts, a partly reserved one too", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          counts: { ...start.counts, waiting_for_goods: 2 },
+          todo: [
+            {
+              order_id: ORDER_ID,
+              number: "SO/2026/007",
+              partner_name: "Cafe Rose",
+              kind: "ready",
+              promised_date: null,
+              waiting: true,
+            },
+            {
+              order_id: "77777777-7777-4777-8777-777777777777",
+              number: "SO/2026/008",
+              partner_name: "Cafe Lime",
+              kind: "ready",
+              promised_date: null,
+              waiting: false,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<StartPage />);
+    expect(
+      await screen.findByText(
+        "Some of the goods are still missing; only what is reserved can ship.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Cafe (Rose|Lime): ready to ship/)).toHaveLength(
+      2,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Show"),
+      "Waiting for goods",
+    );
+    expect(screen.getAllByText(/Cafe (Rose|Lime): ready to ship/)).toHaveLength(
+      1,
+    );
+    expect(screen.getByText(/SO\/2026\/007/)).toBeInTheDocument();
+  });
+
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });
@@ -503,6 +550,84 @@ describe("an order", () => {
       "/sales/orders/:id",
     );
     expect(await screen.findByText("Balance to return")).toBeInTheDocument();
+  });
+
+  it("asks before a line leaves the order and removes it only when told to", async () => {
+    let removed = 0;
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_shipped: "0.000",
+              quantity_returned: "0.000",
+            },
+          ],
+        }),
+      ),
+      http.delete("/api/v1/sales/orders/:id/lines/:lineId", () => {
+        removed += 1;
+        return HttpResponse.json(order);
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Remove line Raspberry syrup",
+      }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove Raspberry syrup from the order?");
+    expect(removed).toBe(0);
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(removed).toBe(1));
+  });
+
+  it("names the unit of a line's quantities and which of its amounts are net and gross", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [{ ...line, unit: "kg", quantity_returned: "0.000" }],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    const row = (await screen.findByText("Raspberry syrup")).closest("li");
+    expect(row).toHaveTextContent(/10 kg × .*10[.,]00 net/);
+    expect(row).toHaveTextContent("shipped 5 kg, held 5 kg");
+    expect(row).toHaveTextContent(/123[.,]00\s*Gross/);
+  });
+
+  it("offers no confirmation PDF for a cancelled order", async () => {
+    const cancelled = {
+      ...order,
+      status: "CANCELLED",
+      shipping_state: "cancelled",
+    };
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () => HttpResponse.json(cancelled)),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await screen.findByText("Raspberry syrup");
+    expect(
+      screen.queryByRole("button", { name: "Download confirmation (PDF)" }),
+    ).not.toBeInTheDocument();
   });
 
   it("sends the version it read when it is confirmed", async () => {
