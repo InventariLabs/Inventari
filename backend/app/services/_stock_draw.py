@@ -24,6 +24,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     Numeric,
+    Select,
     column,
     exists,
     func,
@@ -245,13 +246,13 @@ def _unheld(
     return unheld, giving
 
 
-def _narrow_to_kind(
-    candidates: Any,
+def _narrow_to_kind[QueryT: Select[Any]](
+    candidates: QueryT,
     *,
     lot_id: UUID | None,
     batchless: bool,
     undated: bool,
-) -> Any:
+) -> QueryT:
     """Narrow a draw to its named batch, batchless stock or undated stock."""
     if undated:
         candidates = candidates.where(
