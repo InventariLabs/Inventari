@@ -223,6 +223,97 @@ describe("useDocumentWorkspaceState", () => {
       );
       expect(result.current.lines).toHaveLength(2);
     });
+
+    it("a picked line merged into a scanned line drops the scan marker", () => {
+      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      act(() =>
+        result.current.appendLine({
+          _key: "scan-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 2,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          meta_data: { warehouse: { scanned_product: true } },
+        }),
+      );
+      act(() =>
+        result.current.addOrIncrementLine({
+          _key: "pick-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 3,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+        }),
+      );
+
+      expect(result.current.lines).toHaveLength(1);
+      expect(result.current.lines[0].quantity).toBe(5);
+      expect(result.current.lines[0].meta_data).toBeUndefined();
+    });
+
+    it("a picked line merged into a summed row drops the summed marker", () => {
+      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      act(() =>
+        result.current.appendLine({
+          _key: "sum-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 2,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          meta_data: { warehouse: { merged_stock_row: true } },
+        }),
+      );
+      act(() =>
+        result.current.addOrIncrementLine({
+          _key: "pick-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 3,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+        }),
+      );
+
+      expect(result.current.lines[0].quantity).toBe(5);
+      expect(result.current.lines[0].meta_data).toBeUndefined();
+    });
+
+    it("a scan merged into a picked line leaves the picked line unscanned", () => {
+      const { result } = renderHook(() => useDocumentWorkspaceState({}));
+      act(() =>
+        result.current.appendLine({
+          _key: "pick-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 2,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+        }),
+      );
+      act(() =>
+        result.current.addOrIncrementLine({
+          _key: "scan-1",
+          item_id: "item-1",
+          name: "Widget",
+          quantity: 1,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          meta_data: { warehouse: { scanned_product: true } },
+        }),
+      );
+
+      expect(result.current.lines[0].quantity).toBe(3);
+      expect(result.current.lines[0].meta_data).toBeUndefined();
+    });
   });
 
   describe("consolidateLines", () => {

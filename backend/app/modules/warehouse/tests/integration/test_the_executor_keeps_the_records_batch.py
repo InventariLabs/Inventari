@@ -238,7 +238,7 @@ def test_a_dispatch_takes_the_records_of_the_batch_the_shelf_gave_up(
     assert stock.records() == stock.moved()
 
 
-def test_a_scrap_takes_the_records_of_the_batch_the_shelf_gave_up(
+def test_a_scrap_takes_the_records_of_the_batch_the_line_names(
     client: TestClient,
     doc_auth_headers: dict[str, str],
     doc_source_location: StorageLocation,
@@ -261,8 +261,8 @@ def test_a_scrap_takes_the_records_of_the_batch_the_shelf_gave_up(
     )
 
     assert (stock.quantity_of(earlier), stock.quantity_of(later)) == (
-        Decimal('7'),
         Decimal('10'),
+        Decimal('7'),
     )
     assert stock.records() == stock.moved()
 

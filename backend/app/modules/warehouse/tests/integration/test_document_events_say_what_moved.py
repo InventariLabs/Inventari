@@ -356,9 +356,14 @@ class TestDocumentEventsSayWhatMoved:
         left: dict[str | None, Decimal] = defaultdict(Decimal)
         for line in received[-1].lines:
             left[line['lot_number']] += Decimal(str(line['done_quantity']))
-        # The older batch goes first; the named record's batch only after it.
-        assert dict(left) == {'UNDATED-A': Decimal('2'), 'UNDATED-B': Decimal('2')}
         asked = [Decimal(str(line['expected_quantity'])) for line in received[-1].lines]
-        # An issue or a write-off stands on one line per batch it took, each
-        # asking for what its batch gave: the four asked for are still four.
-        assert asked == [Decimal('2'), Decimal('2')]
+        if doc_type == 'SCRAP':
+            # A write-off takes the named record's batch and no other.
+            assert dict(left) == {'UNDATED-B': Decimal('4')}
+            assert asked == [Decimal('4')]
+        else:
+            # The older batch goes first; the named record's batch only after it.
+            assert dict(left) == {'UNDATED-A': Decimal('2'), 'UNDATED-B': Decimal('2')}
+            # An issue that took two batches stands on one line per batch, each
+            # asking for what its batch gave: the four asked for are still four.
+            assert asked == [Decimal('2'), Decimal('2')]

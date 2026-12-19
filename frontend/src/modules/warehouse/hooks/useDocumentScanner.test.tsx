@@ -185,6 +185,17 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     expect(onAdd.mock.calls[0][0].item_id).toBe("here");
   });
 
+  it("marks the line as scanned, so a write-off knows the record was not chosen", async () => {
+    const onAdd = await scanStock([record("here", "loc-a")], {
+      sourceLocationId: "loc-a",
+    });
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0].meta_data).toEqual({
+      warehouse: { scanned_product: true },
+    });
+  });
+
   it("takes a record on a shelf below the zone the document leaves from", async () => {
     // A dispatch from a zone takes from the shelves under it, and the record
     // a person scans there is one the confirmation can plan; refusing it as
