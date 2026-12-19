@@ -1522,6 +1522,14 @@ says what the release does rather than what changed since them.
 - The shopping list card on the overview keeps its progress bar to the same
   readable length, with the count right beside it instead of at the card's
   far edge.
+- The backend's request log says why a request was refused. The line of a 4xx
+  answer now carries the refusal's code and the field it names (`409
+  code=PERIOD_CLOSED`, `400 code=VALIDATION_ERROR field=quantity`), or for a
+  request that failed validation the location and type of each failing field
+  (`422 fields=body.rate:int_parsing`). The sentence shown to the user and the
+  values that were sent are not written to the log. A tool that reads the
+  line by its status keeps working: the new words follow the status and
+  nothing else moves.
 
 ## v0.14.0 - 2026-12-09
 

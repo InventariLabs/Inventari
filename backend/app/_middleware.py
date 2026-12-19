@@ -202,8 +202,93 @@ class LanguageMiddleware:
         return await self.app(scope, receive, send)
 
 
+# A refusal's JSON body is a code, a sentence and a field or a list of them; the
+# limit keeps a response that is not one from being held whole.
+_REFUSAL_BODY_LIMIT = 64 * 1024
+_REFUSAL_FIELDS_SHOWN = 5
+# What a code, a field or a location part must look like to reach the log: a
+# key the caller chose can hold anything, a line break included.
+_LOG_WORD = re.compile(r'[\w.\-\[\]:]{1,80}')
+
+
+def _log_word(value: object) -> str | None:
+    """Return *value* as a word fit for the log line, or ``None``."""
+    if isinstance(value, bool) or not isinstance(value, str | int):
+        return None
+    word = str(value)
+    return word if _LOG_WORD.fullmatch(word) else None
+
+
+def _failing_field(entry: object) -> str | None:
+    """Return ``<location>:<type>`` for one entry of a 422's list, or ``None``."""
+    if not isinstance(entry, dict) or not isinstance(entry.get('loc'), list):
+        return None
+    kind = _log_word(entry.get('type'))
+    parts = [_log_word(part) for part in entry['loc']]
+    words = [part for part in parts if part is not None]
+    if kind is None or not words or len(words) != len(parts):
+        return None
+    return f'{".".join(words)}:{kind}'
+
+
+def _refusal_reason(body: bytes) -> str:
+    """Name why a response refused, from its JSON body, in words for the log line.
+
+    A coded refusal gives ``code=<CODE>`` and, when it names one, ``field=<name>``;
+    a request the framework refused gives ``fields=<location>:<type>,…`` for the
+    first few failing fields. The sentence a person reads and the value they
+    sent are never read out: they can hold names and figures, and the code says
+    what the sentence says. A body that is none of these gives ``''``.
+    """
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        return ''
+    detail = payload.get('detail') if isinstance(payload, dict) else None
+    if isinstance(detail, dict):
+        words = []
+        if code := _log_word(detail.get('code')):
+            words.append(f'code={code}')
+        if field := _log_word(detail.get('field')):
+            words.append(f'field={field}')
+        return ' '.join(words)
+    if isinstance(detail, list):
+        failing = [named for entry in detail if (named := _failing_field(entry))]
+        if failing:
+            more = len(failing) - _REFUSAL_FIELDS_SHOWN
+            shown = ','.join(failing[:_REFUSAL_FIELDS_SHOWN])
+            return f'fields={shown}' + (f',+{more}' if more > 0 else '')
+    return ''
+
+
+class _RefusalBody:
+    """The body of a 4xx response, held up to a limit so its reason can be read."""
+
+    def __init__(self) -> None:
+        self._chunks = bytearray()
+        self._overflowed = False
+
+    def add(self, chunk: bytes) -> None:
+        if self._overflowed:
+            return
+        self._chunks += chunk
+        if len(self._chunks) > _REFUSAL_BODY_LIMIT:
+            self._overflowed = True
+            self._chunks.clear()
+
+    def reason(self) -> str:
+        return '' if self._overflowed else _refusal_reason(bytes(self._chunks))
+
+
 class PerformanceMiddleware:
     """Count DB queries, measure process time, and log per-request stats.
+
+    The access line of a 4xx answer also says why it refused (``409
+    code=PERIOD_CLOSED``, see :func:`_refusal_reason`), so that the log, which
+    does not hold a refusal's sentence or the request that caused it, still
+    tells a refusal for a missing field from one for a closed period. The line
+    leaves when the response body has gone by, or when the request ends without
+    it; every other answer logs its line as soon as the status is known.
 
     In ``DEBUG`` mode the response is augmented with the following headers:
     - ``x-process-time`` — total request handling time in seconds
@@ -220,11 +305,21 @@ class PerformanceMiddleware:
 
         reset_query_count()
         start_time = time.time()
-        status_code = 500
         settings = _get_settings()
+        held_line: tuple[str, str] | None = None
+        refusal_body = _RefusalBody()
+
+        def log_held_line() -> None:
+            nonlocal held_line
+            if held_line is None:
+                return
+            head, stats = held_line
+            held_line = None
+            reason = refusal_body.reason()
+            _logger().info(f'{head} {reason} {stats}' if reason else f'{head} {stats}')
 
         async def send_with_headers(message: MutableMapping[str, Any]) -> None:
-            nonlocal status_code
+            nonlocal held_line
             if message['type'] == 'http.response.start':
                 status_code = message.get('status', 500)
                 process_time = time.time() - start_time
@@ -244,13 +339,22 @@ class PerformanceMiddleware:
                 client_host = scope.get('client', ('unknown', 0))[0]
                 method = scope.get('method', '?')
                 path = redact_path_secrets(scope.get('path', '?'))
-                _logger().info(
-                    f'{client_host} - "{method} {path}" {status_code} '
-                    f'[time:{process_time:.3f}s, queries:{queries}, db_time:{db_time:.3f}s]'
-                )
+                head = f'{client_host} - "{method} {path}" {status_code}'
+                stats = f'[time:{process_time:.3f}s, queries:{queries}, db_time:{db_time:.3f}s]'
+                if 400 <= status_code < 500:
+                    held_line = (head, stats)
+                else:
+                    _logger().info(f'{head} {stats}')
+            elif held_line is not None and message['type'] == 'http.response.body':
+                refusal_body.add(message.get('body', b''))
+                if not message.get('more_body', False):
+                    log_held_line()
             await send(message)
 
-        return await self.app(scope, receive, send_with_headers)
+        try:
+            return await self.app(scope, receive, send_with_headers)
+        finally:
+            log_held_line()
 
 
 class RequestIDMiddleware:
