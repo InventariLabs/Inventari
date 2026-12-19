@@ -684,24 +684,19 @@ def _provision_variants(
     for name in wanted:
         try:
             result = asyncio.run(_provision(name, password, profile))
-        except Exception as exc:  # noqa: BLE001 — a CLI reports, it does not raise at the user
-            console.print(f'[red]✘ {name}: {exc}[/]')
-            sys.exit(1)
-
-        if name == 'many':
-            result['seeded'] = {
-                **(result['seeded'] or {}),
-                **_seed_many(result['organization_id'], result['admin_id'], items),
-            }
-        if name != 'empty':
-            try:
+            if name == 'many':
+                result['seeded'] = {
+                    **(result['seeded'] or {}),
+                    **_seed_many(result['organization_id'], result['admin_id'], items),
+                }
+            if name != 'empty':
                 screens = asyncio.run(
                     _seed_screens(name, result['organization_id'], result['admin_id'])
                 )
-            except Exception as exc:  # noqa: BLE001 — a CLI reports, it does not raise at the user
-                console.print(f'[red]✘ {name}: {exc}[/]')
-                sys.exit(1)
-            result['seeded'] = {**(result['seeded'] or {}), **screens}
+                result['seeded'] = {**(result['seeded'] or {}), **screens}
+        except Exception as exc:  # noqa: BLE001 — a CLI reports, it does not raise at the user
+            console.print(f'[red]✘ {name}: {exc}[/]')
+            sys.exit(1)
 
         console.print(
             f'[green]✔[/] {result["organization"]} — {result["admin"]} '

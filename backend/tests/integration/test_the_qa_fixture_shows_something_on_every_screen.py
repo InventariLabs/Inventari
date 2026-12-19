@@ -7,13 +7,16 @@ a list in the large one has several, and the blank one holds nothing.
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date
 
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import database
 from app.cli import commands_qa
+from app.core.contracts import UserContextDTO
 from app.core.template_models import DocumentTemplate
 from app.models.item import Item
 from app.models.organization import Organization
@@ -23,6 +26,8 @@ from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.user import User
 from app.modules.equipment.models import EquipmentAssignment
 from app.modules.example_widgets.models import Widget
+from app.modules.maker import production_service
+from app.modules.maker.exceptions import InsufficientStockError
 from app.modules.maker.models import MakerRecipe, ProductionOrder
 from app.modules.purchase_orders.models import (
     PartnerPricelist,
@@ -45,7 +50,7 @@ from app.modules.warehouse.models import (
 from app.services.items.low_stock import low_stock_template_ids
 from tests.integration._demo_world import _forget_the_app_pool_connections
 
-pytestmark = pytest.mark.integration
+pytestmark = [pytest.mark.integration, pytest.mark.usefixtures('frozen_clock')]
 
 
 class _Org:
@@ -137,12 +142,6 @@ def _received_but_not_booked(org: _Org) -> int:
 
 def _start_refusal(org: _Org) -> str:
     """What starting the short planned run answers, writing nothing."""
-    import asyncio
-
-    from app import database
-    from app.core.contracts import UserContextDTO
-    from app.modules.maker import production_service
-
     run = org.db.scalars(
         select(ProductionOrder)
         .join(MakerRecipe, MakerRecipe.id == ProductionOrder.recipe_id)
@@ -168,7 +167,7 @@ def _start_refusal(org: _Org) -> str:
                 await production_service.start_production(
                     adb, org.org.id, run.id, context, started_on=date.today()
                 )
-            except Exception as exc:  # noqa: BLE001 — the refusal's name is the answer
+            except InsufficientStockError as exc:
                 return type(exc).__name__
             return 'started'
 
