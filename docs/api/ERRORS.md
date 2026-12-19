@@ -394,6 +394,7 @@ apart.
 | `DOCUMENT_HELD_QUANTITY_NEEDS_RECEIPT` | Only a receipt can hold goods back. |
 | `DOCUMENT_HELD_QUANTITY_NEGATIVE` | The held quantity cannot be negative: {quantity}. |
 | `DOCUMENT_INSUFFICIENT_STOCK` | "{product}": insufficient stock to confirm: {available} of {needed} available, {missing} missing |
+| `DOCUMENT_INSUFFICIENT_STOCK_EXPIRED` | "{product}": insufficient stock to confirm: {available} of {needed} available, {missing} missing — stock past its date cannot be issued |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ELSEWHERE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}" — point the document at that shelf, or move the record first |
 | `DOCUMENT_INSUFFICIENT_STOCK_RECORD_ON_A_MODULE_PLACE` | Insufficient stock to confirm: {available} of {needed} available on "{document_shelf}", {missing} missing; the record "{item_name}" stands on "{record_shelf}", which a warehouse document cannot take from — choose a warehouse shelf for the document and move the record onto it first |
 | `DOCUMENT_LINES_NEED_STOCK_ROW` | A document of type {type} takes goods off a shelf, so every line has to name the stock it takes them from — lines {lines} name only a product |

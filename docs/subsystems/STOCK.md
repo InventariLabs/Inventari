@@ -176,6 +176,14 @@ date) with undated stock last, or FIFO by age, both ending on the record's `crea
 so two records written in one instant come out the same way every time. The
 plan names each record and how much it gives.
 
+A batch's date is authoritative: FEFO orders by it and the draw holds a batch
+past its date back, while a record of the batch carries a copy for the expiry
+lists. Editing a record's expiry date restates the batch through
+`set_lot_expiry_async`, which moves the batch's other records still holding
+the old date and journals the choice; a record with a date of its own (an
+opened package) keeps it. A shortage that leaves stock past its date out says
+so rather than reporting none available.
+
 The plan is read under the anchors. A draw on one shelf locks its anchor
 first. A draw on every shelf of a product locks the anchors there are, and
 any shelf its plan reaches outside them — one stocked for the first time

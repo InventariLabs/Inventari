@@ -430,7 +430,7 @@ class StockUnavailableError(ValueError):
 
     #: Nothing of this product stands at this location at all.
     NO_STOCK = 'NO_STOCK'
-    #: Some stands there, but every batch of it is quarantined or on hold.
+    #: Some stands there, but every batch of it is quarantined, on hold or past its date.
     ALL_HELD = 'ALL_HELD'
     #: Some is available, but less than was asked for.
     NOT_ENOUGH = 'NOT_ENOUGH'

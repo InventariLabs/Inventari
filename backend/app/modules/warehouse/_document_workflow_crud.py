@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts import AuditAction, AuditTargetType, LotStatus
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
     ForbiddenRejectionError,
@@ -382,7 +382,14 @@ async def _hold_line_on_shelf(
             )
             raise StockShortageError(line, elsewhere)
         raise await _stock_shortage(
-            db, doc, line, item, template_id, available=available, needed=needed
+            db,
+            doc,
+            line,
+            item,
+            template_id,
+            available=available,
+            needed=needed,
+            shelves=[shelf] if shelf is not None else [],
         )
 
 
@@ -435,15 +442,51 @@ async def _stock_shortage(
     *,
     available: Decimal,
     needed: Decimal,
+    shelves: list[UUID] | None = None,
 ) -> StockShortageError:
     """The refusal for a line the shelf cannot cover."""
     product, unit = await _product_and_unit(db, doc, item, template_id)
+    if shelves is None:
+        shelf = line_source_shelf(line, doc, item)
+        shelves = [shelf] if shelf is not None else []
+    key = (
+        'document_insufficient_stock_expired'
+        if await _stock_is_past_its_date_async(db, doc, template_id, shelves)
+        else 'document_insufficient_stock'
+    )
     refusal = ServiceRejectionError(
-        'document_insufficient_stock',
+        key,
         product=product,
         **_shortfall(available, needed, unit),
     )
     return StockShortageError(line, refusal)
+
+
+async def _stock_is_past_its_date_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    shelves: list[UUID],
+) -> bool:
+    """Whether the product owns stock on those shelves its date has passed.
+
+    A refusal that leaves this stock out says so, rather than reporting
+    that there is none to take.
+    """
+    for shelf in shelves:
+        rows, _total = await core_api.stock.list_quant_rows_async(
+            db,
+            doc.organization_id,
+            product_template_id=template_id,
+            location_id=shelf,
+            limit=500,
+        )
+        if any(
+            row.lot_status == LotStatus.EXPIRED.value and row.quantity > 0
+            for row in rows
+        ):
+            return True
+    return False
 
 
 def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
@@ -557,7 +600,14 @@ async def _hold_a_zone_line(
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
         raise await _stock_shortage(
-            db, doc, line, item, template_id, available=taken, needed=needed
+            db,
+            doc,
+            line,
+            item,
+            template_id,
+            available=taken,
+            needed=needed,
+            shelves=shelves,
         )
     shares: dict[UUID, tuple[UUID, Decimal]] = {}
     for draw in draws:

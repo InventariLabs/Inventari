@@ -48,6 +48,7 @@ _UNDO_STOCK_KEYS: frozenset[str] = frozenset(
         'document_correction_below_zero',
         'document_correction_would_go_negative',
         'document_insufficient_stock',
+        'document_insufficient_stock_expired',
         'document_insufficient_stock_record_elsewhere',
         'document_insufficient_stock_record_on_a_module_place',
         'document_return_quantity_exceeds_left',

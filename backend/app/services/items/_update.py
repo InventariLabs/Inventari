@@ -158,6 +158,7 @@ async def update_item(
     )
     old_values = _capture_old_values(item, update_data)
     old_location_id, old_quantity = item.storage_location_id, item.quantity
+    await _restate_the_batch_date_async(db, item, update_data, user)
     _apply_field_updates(item, update_data)
     # The stock goes to the new shelf first, as the record held it there,
     # and a quantity changed in the same request is then posted where the
@@ -536,6 +537,40 @@ AUDIT_PAYLOAD_SCHEMA = ('ItemUpdate', 'Item')
 def _capture_old_values(item: Item, update_data: dict[str, Any]) -> dict[str, Any]:
     """Snapshot pre-update attribute values for history/audit."""
     return {k: getattr(item, k) for k in update_data.keys() if hasattr(item, k)}
+
+
+async def _restate_the_batch_date_async(
+    db: AsyncSession,
+    item: Item,
+    update_data: dict[str, Any],
+    user: UserContextDTO,
+) -> None:
+    """Carry a record's changed expiry date to the batch it holds.
+
+    A batch's date is authoritative: FEFO orders by it and the draw holds
+    stock past it back, while the record's column is the copy stock without
+    a batch reads. Editing the copy on a record of a batch therefore
+    restates the batch through ``set_lot_expiry_async``, which moves the
+    batch's other records still holding the old date and journals the
+    choice; a record with a date of its own (an opened package) keeps it.
+    """
+    if 'expiry_date' not in update_data or item.lot_id is None:
+        return
+    expiry_date = update_data['expiry_date']
+    if expiry_date == item.expiry_date:
+        return
+    from app.services._stock_lot_ops import get_lot_async, set_lot_expiry_async
+
+    lot = await get_lot_async(db, item.organization_id, item.lot_id)
+    if lot is None or lot.expiry_date == expiry_date:
+        return
+    await set_lot_expiry_async(
+        db,
+        item.organization_id,
+        item.lot_id,
+        expiry_date,
+        user_id=user.id,
+    )
 
 
 def _apply_field_updates(item: Item, update_data: dict[str, Any]) -> None:
