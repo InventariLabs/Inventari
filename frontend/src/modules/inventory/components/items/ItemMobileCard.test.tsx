@@ -677,6 +677,24 @@ describe("ItemMobileCard — the places are still on their way", () => {
   });
 });
 
+describe("ItemMobileCard — the place uses the row's width", () => {
+  it("lets long place names truncate only at the row's edge, not at 140px", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({ location_id: "place-1" } as Partial<Item>)}
+        {...baseProps()}
+        storages={[
+          makeStorageSummary({ id: "place-1", name: "Long place name" }),
+        ]}
+      />,
+    );
+
+    const place = screen.getByTitle("Long place name");
+    expect(place).not.toHaveClass("max-w-[140px]");
+    expect(place).toHaveClass("min-w-0", "truncate");
+  });
+});
+
 describe("ItemMobileCard — a place at a partner", () => {
   it("names the partner beside the place", () => {
     render(
@@ -711,6 +729,23 @@ describe("ItemMobileCard — an opened package", () => {
       />,
     );
     expect(screen.getByText("Opened")).toBeInTheDocument();
+  });
+});
+
+describe("ItemMobileCard — a long name", () => {
+  it("wraps the product name instead of cutting it to one line", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          name: "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą",
+        })}
+        {...baseProps()}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { name: /Sok jabłkowy/ });
+    expect(heading).toHaveClass("line-clamp-2", "break-words");
+    expect(heading).not.toHaveClass("truncate");
   });
 });
 

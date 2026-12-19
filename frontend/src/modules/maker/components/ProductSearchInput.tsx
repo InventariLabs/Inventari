@@ -32,6 +32,17 @@ interface ProductSearchInputProps {
   formulaBadge?: boolean;
   /** Hears the text in the box while no product is picked. */
   onQueryChange?: (query: string) => void;
+  /**
+   * The unit a product created in the search starts in. Production weighs
+   * most of what it makes, so kilograms stay the default; a caller whose
+   * output is counted passes pieces.
+   */
+  defaultUomSymbol?: string | null;
+  /**
+   * Creates a product from the typed name and unit. A sheet that may be
+   * abandoned stages the product instead, so leaving creates nothing.
+   */
+  createProduct?: (name: string, uomId: string) => Promise<ProductOption>;
 }
 
 /** How many products the list shows. */
@@ -56,6 +67,8 @@ export function ProductSearchInput({
   excludeTemplateId,
   formulaBadge = false,
   onQueryChange,
+  defaultUomSymbol = "kg",
+  createProduct = makerProductsApi.create,
 }: ProductSearchInputProps) {
   const { t } = useTranslation("maker");
   const {
@@ -96,13 +109,11 @@ export function ProductSearchInput({
               ].slice(0, SHOWN)
             : products;
         }}
-        createProduct={makerProductsApi.create}
+        createProduct={createProduct}
         label={label}
         placeholder={placeholder ?? t("create.searchPlaceholder")}
         testId={testId}
-        // Production weighs most of what it makes and uses: a product
-        // created here starts in kilograms, and the panel offers the rest.
-        defaultUomSymbol="kg"
+        defaultUomSymbol={defaultUomSymbol}
         renderOptionMeta={
           formulaBadge
             ? (product) =>

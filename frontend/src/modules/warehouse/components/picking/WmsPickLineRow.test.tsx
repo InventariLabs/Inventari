@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { act } from "react";
 import i18n from "i18next";
 import { render, screen } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import WmsPickLineRow from "./WmsPickLineRow";
 import type { WmsPickLine } from "@/modules/warehouse/api/documents";
 
@@ -319,6 +320,16 @@ describe("WmsPickLineRow's date", () => {
 
     expect(screen.getByText("Lot: L-7")).toBeInTheDocument();
     expect(screen.getByText("Expires Oct 25, 2026")).toBeInTheDocument();
+  });
+
+  it("writes the date the way the rest of the document does", async () => {
+    // A spelled month ("25 paź 2026") beside the numeric dates of the lines
+    // above it made one document read in two formats.
+    await withLanguage("pl", async () => {
+      renderRow({ ...pendingLine, expiry_date: "2026-10-25" });
+
+      expect(screen.getByText(/25\.10\.2026/)).toBeInTheDocument();
+    });
   });
 
   it("shows no date for undated stock", () => {

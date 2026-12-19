@@ -12,6 +12,8 @@ interface POApprovalWorkflowWarningProps {
   requireAll: boolean;
   /** An approval threshold is set: orders above it need approval. */
   thresholdSet: boolean;
+  /** Whether the reader may configure the requirement this warning is about. */
+  canManage: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ interface POApprovalWorkflowWarningProps {
 export function POApprovalWorkflowWarning({
   requireAll,
   thresholdSet,
+  canManage,
 }: POApprovalWorkflowWarningProps) {
   const { t } = useTranslation("purchase_orders");
   const navigate = useNavigate();
@@ -53,20 +56,24 @@ export function POApprovalWorkflowWarning({
   const thresholdOnly = !requireAll;
   const body = approvalsEnabled
     ? {
-        text: t(
-          thresholdOnly
-            ? "settings.workflowMissing.descriptionThreshold"
-            : "settings.workflowMissing.description",
-        ),
+        text: canManage
+          ? t(
+              thresholdOnly
+                ? "settings.workflowMissing.descriptionThreshold"
+                : "settings.workflowMissing.description",
+            )
+          : t("settings.workflowMissing.descriptionReadOnly"),
         action: t("settings.workflowMissing.action"),
         to: NEW_PO_WORKFLOW_PATH,
       }
     : {
-        text: t(
-          thresholdOnly
-            ? "settings.workflowMissing.moduleDescriptionThreshold"
-            : "settings.workflowMissing.moduleDescription",
-        ),
+        text: canManage
+          ? t(
+              thresholdOnly
+                ? "settings.workflowMissing.moduleDescriptionThreshold"
+                : "settings.workflowMissing.moduleDescription",
+            )
+          : t("settings.workflowMissing.moduleDescriptionReadOnly"),
         action: t("settings.workflowMissing.moduleAction"),
         to: "/apps",
       };
@@ -82,9 +89,15 @@ export function POApprovalWorkflowWarning({
           <p className="text-sm">{body.text}</p>
         </div>
       </div>
-      <Button size="sm" className="shrink-0" onClick={() => navigate(body.to)}>
-        {body.action}
-      </Button>
+      {canManage && (
+        <Button
+          size="sm"
+          className="shrink-0"
+          onClick={() => navigate(body.to)}
+        >
+          {body.action}
+        </Button>
+      )}
     </div>
   );
 }

@@ -189,7 +189,8 @@
     "seeForLocation": "Niveles de stock de esta ubicación",
     "rows_one": "línea de stock",
     "rows_other": "líneas de stock",
-    "atPartner": "en {{partner}}"
+    "atPartner": "en {{partner}}",
+    "expires": "Caduca el {{date}}"
   },
   "lots": {
     "title": "Lotes",
@@ -273,7 +274,8 @@
       "value": "Valor"
     },
     "unpriced_one": "{{count}} producto no tiene historial de costes y queda fuera del total.",
-    "unpriced_other": "{{count}} productos no tienen historial de costes y quedan fuera del total."
+    "unpriced_other": "{{count}} productos no tienen historial de costes y quedan fuera del total.",
+    "todayStock": "Ver el stock de hoy"
   },
   "valueMovement": {
     "title": "Movimiento de valor",

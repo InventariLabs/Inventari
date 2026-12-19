@@ -11,7 +11,10 @@ import pytest
 from PIL import Image
 
 from app.core.exceptions import ValidationException
-from app.modules.printing.services.print_queue_service import _details_line
+from app.modules.printing.services.print_queue_service import (
+    _BEST_BEFORE_WORD,
+    _details_line,
+)
 from app.modules.printing.services.product_label_service import (
     ProductLabel,
     barcode_modules,
@@ -144,6 +147,75 @@ class TestABarcodeThatHasNoRoomToStand:
             require_fits(ProductLabel('Crate', '2000000000022'), 50.0, 5.0)
 
 
+class TestATightLabelKeepsItsBars:
+    """A long name and the lines under it shrink together to leave the bars
+    their minimum height on the sizes the label sheet offers."""
+
+    @pytest.mark.parametrize(
+        'size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 35.0), (50.0, 18.0)]
+    )
+    def test_a_batch_label_with_an_ordinary_name_prints(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+    @pytest.mark.parametrize('size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 18.0)])
+    def test_a_long_name_still_prints_on_the_offered_sizes(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe z kruszonką i lukrem domowym',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+    @pytest.mark.parametrize('size_mm', [(50.0, 24.0), (62.0, 29.0), (50.0, 35.0)])
+    def test_a_long_name_with_an_ingredient_list_prints_at_every_offered_size(
+        self, size_mm: tuple[float, float]
+    ) -> None:
+        """
+        An ordinary thirty-character name, the batch dates and the ingredient
+        list leave room for the bars and the legally sized list on every size.
+        """
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+            composition='Ingredients: Plums, SUGAR. May contain: nuts.',
+        )
+
+        png = generate_product_label_png(label, *size_mm)
+
+        assert read_bars(png) == barcode_modules(label.code)
+
+    def test_the_tape_width_holds_the_long_name_with_the_ingredient_list(self) -> None:
+        label = ProductLabel(
+            'Babeczki waniliowe kiermaszowe',
+            '20261217-1',
+            'Wyprodukowano 17.12.2026\nNajlepiej przed 20.12.2026',
+            composition='Ingredients: Plums, SUGAR. May contain: nuts.',
+        )
+
+        width = tape_width_mm([label])
+        png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
+        preview = generate_product_label_png(label, width, 18.0)
+
+        assert read_bars(png) == barcode_modules(label.code)
+        assert read_bars(preview) == barcode_modules(label.code)
+
+
 class TestALargerLabelKeepsItsDetailsWhole:
     """The text size follows the label's height; the line must still fit."""
 
@@ -266,16 +338,25 @@ class TestTapeWidth:
 
     def test_a_long_name_is_held_on_one_line_at_the_file_raster_too(self) -> None:
         """The preview and queue draw at 300 dpi, where the name's font is wider."""
+        from PIL import ImageDraw
+
+        from app.modules.printing.services import product_label_service as svc
+        from app.modules.printing.services.label_geometry import raster_for
+
         label = ProductLabel(
             'Plum butter 300 g with cinnamon from the autumn harvest',
             'STM-D8655C26',
         )
 
         width = tape_width_mm([label])
+        draw = ImageDraw.Draw(Image.new('L', (1, 1)))
+        for width_mm, fits in [(width, True), (width - 1, False)]:
+            raster = raster_for(width_mm, 18.0)
+            inner = raster.width_px - 2 * svc._padding_px(raster)
+            one_line = svc._name_width_px(draw, label.name, raster.height_px)
+            assert (one_line <= inner) is fits
 
         require_fits(label, width, 18.0)
-        with pytest.raises(ValidationException):
-            require_fits(label, width - 1, 18.0)
         png = generate_product_label_png(label, width, 18.0, dpi=180, max_height_px=128)
         assert bar_module_px(png) >= 2
         assert read_bars(png) == barcode_modules(label.code)
@@ -300,8 +381,11 @@ class TestDetailsLine:
     def test_the_lot_and_expiry_read_in_the_reader_language(self) -> None:
         assert (
             _details_line('L-0042', date(2027, 12, 31), 'pl')
-            == 'Partia L-0042 · Termin 31.12.2027'
+            == 'Partia L-0042 · Ważne do 31.12.2027'
         )
+
+    def test_a_food_label_keeps_the_best_before_word(self) -> None:
+        assert _BEST_BEFORE_WORD['pl'] == 'Najlepiej spożyć przed'
 
     def test_a_record_without_either_has_no_line(self) -> None:
         assert _details_line(None, None, 'en') is None

@@ -143,6 +143,16 @@ describe("UomSelect", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("anchors the modal sheet to the bottom of the screen", async () => {
+    const user = userEvent.setup();
+    render(<UomSelect value={PIECE.id} onChange={() => {}} />);
+
+    await user.click(screen.getAllByRole("button")[0]);
+    const sheet = screen.getByTestId("uom-select-sheet");
+    expect(sheet).not.toHaveClass("mb-16");
+    expect(sheet.style.maxHeight).toBe("85vh");
+  });
   it("leaves the form sheet around it open when Escape closes the picker", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

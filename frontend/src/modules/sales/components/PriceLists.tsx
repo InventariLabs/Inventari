@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button,
-  Card,
   ConfirmDialog,
   Input,
   QueryResult,
@@ -36,9 +35,7 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
   );
 
   return (
-    <Card className="flex flex-col gap-3 p-4">
-      <h2 className="m-0 text-base font-semibold">{t("prices.lists.title")}</h2>
-      <p className="m-0 text-sm text-on-muted">{t("prices.lists.hint")}</p>
+    <div className="flex flex-col gap-3">
       <QueryResult query={lists}>
         {(data) =>
           data.items.map((list) => (
@@ -88,7 +85,7 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
           </Button>
         </form>
       ) : null}
-    </Card>
+    </div>
   );
 }
 
@@ -104,6 +101,9 @@ function ListBlock({
   const remove = useDeletePriceList();
   const removeRow = useRemovePriceRow();
   const [confirming, setConfirming] = useState(false);
+  const [removingRow, setRemovingRow] = useState<
+    PriceList["rows"][number] | null
+  >(null);
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -150,9 +150,7 @@ function ListBlock({
                   aria-label={t("prices.lists.removeRowNamed", {
                     name: row.product_name,
                   })}
-                  onClick={() =>
-                    removeRow.mutate({ id: list.id, rowId: row.id })
-                  }
+                  onClick={() => setRemovingRow(row)}
                 >
                   {t("common.remove")}
                 </Button>
@@ -171,6 +169,20 @@ function ListBlock({
           remove.mutate(list.id, { onSuccess: () => setConfirming(false) })
         }
         onCancel={() => setConfirming(false)}
+      />
+      <ConfirmDialog
+        open={removingRow !== null}
+        title={t("prices.lists.removeRowTitle", {
+          name: removingRow?.product_name ?? "",
+        })}
+        message={t("prices.lists.removeRowHint")}
+        confirmLabel={t("common.remove")}
+        onConfirm={async () => {
+          if (!removingRow) return;
+          await removeRow.mutateAsync({ id: list.id, rowId: removingRow.id });
+          setRemovingRow(null);
+        }}
+        onCancel={() => setRemovingRow(null)}
       />
     </div>
   );

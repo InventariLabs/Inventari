@@ -58,6 +58,9 @@ class ErrorMessages(TypedDict):
     order_link_no_email: str
     order_link_no_mail: str
     order_link_partner_inactive: str
+    order_link_order_changed: str
+    sales_order_key_changed: str
+    sales_link_order_cannot_move: str
     sales_lines_required: str
     sales_order_stale: str
     sales_price_exists: str

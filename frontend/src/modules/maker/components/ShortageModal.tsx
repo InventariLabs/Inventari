@@ -83,7 +83,6 @@ export function ShortageModal({
         {isPhone ? (
           <ul className="divide-y divide-border" data-testid="shortage-cards">
             {shortages.map((s) => {
-              const figures = s.in_stock_unit ?? s;
               return (
                 <li
                   key={s.child_template_id}
@@ -104,21 +103,21 @@ export function ShortageModal({
                         {t("availability.needed")}
                       </div>
                       <div className="break-words text-on-secondary tabular-nums">
-                        {amount(figures.needed, figures.uom_symbol)}
+                        {amount(s.needed, s.uom_symbol)}
                       </div>
                     </div>
                     <div className="min-w-0">
-                      {/* The stock reading carries the unit it was counted in —
-                          litres must never be labelled as the line's unit. */}
+                      {/* The recipe line's unit, not the stock unit: the preview
+                          beside this dialog asked for the same grams. */}
                       <div className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
                         {t("availability.available")}
                       </div>
                       <div className="break-words text-on-secondary tabular-nums">
                         {amount(
-                          figures.available,
+                          s.available,
                           s.convertible === false
                             ? s.available_uom_symbol
-                            : figures.uom_symbol,
+                            : s.uom_symbol,
                         )}
                       </div>
                     </div>
@@ -129,14 +128,14 @@ export function ShortageModal({
                       <div
                         data-testid="shortage-card-missing"
                         className={
-                          figures.shortage === null
+                          s.shortage === null
                             ? "break-words font-normal text-on-muted"
                             : "break-words font-semibold text-on-danger tabular-nums"
                         }
                       >
-                        {figures.shortage === null
+                        {s.shortage === null
                           ? t("availability.shortUnknown")
-                          : amount(figures.shortage, figures.uom_symbol)}
+                          : amount(s.shortage, s.uom_symbol)}
                       </div>
                     </div>
                   </div>
@@ -163,7 +162,6 @@ export function ShortageModal({
               </thead>
               <tbody>
                 {shortages.map((s) => {
-                  const figures = s.in_stock_unit ?? s;
                   return (
                     <tr
                       key={s.child_template_id}
@@ -178,25 +176,25 @@ export function ShortageModal({
                         )}
                       </td>
                       <td className="py-2 px-3 text-right text-on-secondary">
-                        {amount(figures.needed, figures.uom_symbol)}
+                        {amount(s.needed, s.uom_symbol)}
                       </td>
                       <td className="py-2 px-3 text-right text-on-secondary">
-                        {/* The stock reading carries the unit it was counted in —
-                            litres must never be labelled as the line's unit. */}
+                        {/* The recipe line's unit, not the stock unit: the preview
+                            beside this dialog asked for the same grams. */}
                         {amount(
-                          figures.available,
+                          s.available,
                           s.convertible === false
                             ? s.available_uom_symbol
-                            : figures.uom_symbol,
+                            : s.uom_symbol,
                         )}
                       </td>
                       <td className="py-2 pl-3 text-right font-semibold text-on-danger">
-                        {figures.shortage === null ? (
+                        {s.shortage === null ? (
                           <span className="font-normal text-on-muted">
                             {t("availability.shortUnknown")}
                           </span>
                         ) : (
-                          amount(figures.shortage, figures.uom_symbol)
+                          amount(s.shortage, s.uom_symbol)
                         )}
                       </td>
                     </tr>

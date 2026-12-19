@@ -62,11 +62,11 @@ async def get_item_or_404_async(
         Item.id == item_id, in_ids(Item.storage_location_id, user_storage_ids)
     )
     if for_update:
-        query = query.options(selectinload(Item.uom)).with_for_update(
-            of=Item, key_share=True
-        )
+        query = query.options(
+            selectinload(Item.uom), selectinload(Item.lot)
+        ).with_for_update(of=Item, key_share=True)
     else:
-        query = query.options(joinedload(Item.uom))
+        query = query.options(joinedload(Item.uom), joinedload(Item.lot))
     result = await db.scalars(query)
     item = result.first()
     if not item:
@@ -78,6 +78,26 @@ async def get_item_or_404_async(
         # instead of claiming the record stopped existing.
         raise NotFoundRejectionError('item_archived')
     return item
+
+
+async def production_order_number_for_item_async(
+    db: AsyncSession,
+    item_id: UUID,
+) -> str | None:
+    """The production batch that made *item*, when a production run created it."""
+    birth = await db.scalar(
+        select(ItemHistory.changes)
+        .where(
+            ItemHistory.item_id == item_id,
+            ItemHistory.action == ItemAction.CREATED.value,
+        )
+        .order_by(ItemHistory.created_at.asc())
+        .limit(1)
+    )
+    if not isinstance(birth, dict) or birth.get('reason') != 'production_run':
+        return None
+    number = birth.get('production_order_number')
+    return number if isinstance(number, str) else None
 
 
 def _archived_at() -> ColumnElement[Any]:

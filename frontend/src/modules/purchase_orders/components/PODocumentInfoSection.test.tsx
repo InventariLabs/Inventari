@@ -44,6 +44,10 @@ describe("PODocumentInfoSection", () => {
 
     const note = screen.getByText("A supplier is needed to confirm this order");
     expect(note).toHaveAttribute("data-field-note");
-    expect(note.closest(".field-row")).not.toBeNull();
+    const row = note.closest(".field-row");
+    expect(row).not.toBeNull();
+    // A wrapped supplier name grows its trigger; the date stays top-aligned
+    // with it instead of being pushed down to match its bottom edge.
+    expect(row).toHaveClass("items-start");
   });
 });

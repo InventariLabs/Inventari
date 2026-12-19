@@ -24,16 +24,15 @@ import { useDocumentTitle } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
 
 /**
- * What a dead join link looks like: the link is named as the problem, and
- * the person who can issue a fresh one is named with it — the same shape
- * the public attestation page answers a dead link with. No button: a
- * signed-out reader has no account to navigate anywhere with (registering
- * from here is exactly the own-organization trap the message exists to
- * prevent), and a signed-in reader has already been told the link is at
- * fault.
+ * What a dead join link looks like: the link is named as the problem, the
+ * person who can issue a fresh one is named with it — the same shape the
+ * public attestation page answers a dead link with — and the card keeps the
+ * way home, so the visitor is not stranded: signed out, home leads to sign-in;
+ * signed in, it returns to the app.
  */
 function LinkNotFoundCard() {
   const { t } = useTranslation("common");
+  const navigate = useNavigate();
   return (
     <div className="min-h-screen flex items-center justify-center bg-surface p-4">
       <div className="bg-surface-card p-8 rounded-3xl shadow-md max-w-md w-full text-center">
@@ -44,9 +43,12 @@ function LinkNotFoundCard() {
         <p className="text-on-secondary mb-6">
           {t("settings.organization.linkNotFoundDesc")}
         </p>
-        <p className="text-sm text-on-muted">
+        <p className="text-sm text-on-muted mb-6">
           {t("settings.organization.linkNotFoundNext")}
         </p>
+        <Button type="button" onClick={() => navigate("/")} className="w-full">
+          {t("actions.close")}
+        </Button>
       </div>
     </div>
   );

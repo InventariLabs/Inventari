@@ -76,8 +76,6 @@ export default function MyAssetsPage() {
         title={t("my_assets.load_failed")}
         message={extractApiError(error, t("my_assets.load_failed_desc"))}
         onRetry={() => refetch()}
-        backTo="/equipment/assets"
-        backLabel={t("list.back")}
       />
     );
   }

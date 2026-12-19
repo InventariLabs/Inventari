@@ -214,7 +214,7 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
   };
 
   return (
-    <Card ref={cardRef} className="p-4 sm:p-5 space-y-4">
+    <Card ref={cardRef} className="p-4 sm:p-6 space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
         <p className="text-sm text-on-secondary mt-1">

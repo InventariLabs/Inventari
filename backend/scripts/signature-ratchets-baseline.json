@@ -378,7 +378,7 @@
   "backend/app/cli/commands_arch.py": 1,
   "backend/app/cli/commands_backfill.py": 16,
   "backend/app/cli/commands_db.py": 13,
-  "backend/app/cli/commands_demo.py": 29,
+  "backend/app/cli/commands_demo.py": 28,
   "backend/app/cli/commands_module.py": 21,
   "backend/app/cli/commands_qa.py": 28,
   "backend/app/cli/commands_secrets.py": 10,

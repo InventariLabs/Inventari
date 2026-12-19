@@ -170,7 +170,7 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
                   {isEditing ? (
                     <>
                       {thumbnail}
-                      <span className="flex-1 min-w-[7rem] truncate text-sm text-on">
+                      <span className="flex-1 min-w-[7rem] break-words text-sm text-on">
                         {line.child_template_name ?? line.child_template_id}
                       </span>
                       <div className="flex basis-full flex-wrap items-center gap-2">

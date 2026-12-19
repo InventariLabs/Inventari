@@ -174,7 +174,6 @@ export default function TemplatesPage() {
   const seedButton = useMemo(
     () => (
       <Button
-        size="sm"
         variant="outline"
         leftIcon={<Download size={16} />}
         onClick={() => seedMutate()}

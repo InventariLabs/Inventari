@@ -693,8 +693,8 @@ function RecipeFormContent({
           </div>
 
           {/* Servings + PrepTime */}
-          <div className="field-row grid grid-cols-2 gap-3">
-            <div className="flex items-end gap-2">
+          <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex min-w-0 items-end gap-2">
               <Input
                 label={t("form.servings")}
                 type="number"
@@ -702,6 +702,7 @@ function RecipeFormContent({
                 value={servings}
                 onChange={onField(setServings, setErrors, "servings")}
                 error={errors["servings"]}
+                wrapperClassName="min-w-0 flex-1"
               />
               {Number(servings) > 0 &&
                 Number(servings) !== baseServingsRef.current && (
@@ -714,8 +715,8 @@ function RecipeFormContent({
                       )
                     }
                     variant="ghost"
-                    size="contentSm"
-                    className="shrink-0 px-3 py-2 text-xs bg-primary-50 text-on hover:bg-primary-50 whitespace-nowrap"
+                    size="default"
+                    className="shrink-0 px-3 text-xs bg-primary-50 text-on hover:bg-primary-50 whitespace-nowrap"
                   >
                     {t("form.scale_ingredients")}
                   </Button>

@@ -6,7 +6,7 @@ import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import { useFormGuardStore } from "@/store/formGuardStore";
 
 import { PriceLists } from "../components/PriceLists";
@@ -142,5 +142,47 @@ describe("the price lists panel", () => {
     expect(
       await screen.findByRole("button", { name: /Raspberry syrup/ }),
     ).toBeInTheDocument();
+  });
+
+  it("asks before a price row is removed and deletes it only when told to", async () => {
+    let removed = 0;
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...LIST,
+              rows: [
+                {
+                  id: "88888888-8888-4888-8888-888888888888",
+                  product_template_id: PRODUCT.id,
+                  product_name: "Raspberry syrup",
+                  min_quantity: "1",
+                  price: "9.00",
+                },
+              ],
+            },
+          ]),
+        ),
+      ),
+      http.delete("/api/v1/sales/price-lists/:id/rows/:rowId", () => {
+        removed += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Remove the row for Raspberry syrup",
+      }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove the price for Raspberry syrup?");
+    expect(removed).toBe(0);
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(removed).toBe(1));
   });
 });

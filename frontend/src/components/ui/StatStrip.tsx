@@ -57,7 +57,7 @@ function Cell({ item }: { item: StatItem }) {
       <span className="text-xs text-on-muted">{item.label}</span>
       <span
         className={cn(
-          "text-xl font-semibold tabular-nums leading-tight",
+          "break-words text-xl font-semibold tabular-nums leading-tight",
           TONE[item.tone ?? "default"],
         )}
       >
@@ -112,6 +112,7 @@ export function StatStrip({
         <div
           key={item.key}
           className={cn(
+            "min-w-0",
             // An odd count leaves a lone cell on the last phone row; it takes
             // the whole row rather than leave a hole in the hairline grid.
             items.length === 5 && index === 4 && "col-span-2 sm:col-span-1",

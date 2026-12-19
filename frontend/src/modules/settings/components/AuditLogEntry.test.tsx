@@ -91,6 +91,13 @@ describe("AuditTarget — the record the row is about", () => {
     );
   }
 
+  it("keeps the target type on one line beside the copied id", () => {
+    renderTarget(quantityRow(null));
+    expect(screen.getByText("Product").parentElement).toHaveClass(
+      "whitespace-nowrap",
+    );
+  });
+
   it("names the document an approval entry is about", () => {
     // The entry is about the approval request, but the reader is after the
     // document: eight characters of the request's uuid answered nothing.
@@ -120,6 +127,23 @@ describe("AuditTarget — the record the row is about", () => {
 
     expect(screen.getByText("Receipt – draft 5F1C")).toBeInTheDocument();
     expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
+  it("names a document by its number, not by the product its entry is about", () => {
+    renderTarget({
+      ...quantityRow(null),
+      action: "UPDATE",
+      target_type: "document",
+      target_id: DOCUMENT_ID,
+      snapshot: {
+        number: "OUT/2026/003",
+        code: "OUT/2026/003-P1",
+        name: "Butter Extra 82%",
+      },
+    });
+
+    expect(screen.getByText("OUT/2026/003")).toBeInTheDocument();
+    expect(screen.queryByText("Butter Extra 82%")).not.toBeInTheDocument();
   });
 
   it("calls a product entry that carries the equipment block an asset", () => {

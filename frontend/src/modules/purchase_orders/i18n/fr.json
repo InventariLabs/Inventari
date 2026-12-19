@@ -196,8 +196,10 @@
     "workflowMissing": {
       "title": "L'approbation est exigée, mais rien ne l'applique",
       "description": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation sera refusée. Créez le flux ou désactivez cette exigence.",
+      "descriptionReadOnly": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation d'un bon de commande nécessitant une approbation sera refusée.",
       "action": "Créer un flux",
       "moduleDescription": "Le module Approbations est désactivé, un bon de commande n'a donc nulle part où attendre. Activez le module ou désactivez cette exigence.",
+      "moduleDescriptionReadOnly": "Le module Approbations est désactivé, un bon de commande nécessitant une approbation n'a donc nulle part où attendre.",
       "descriptionThreshold": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation au-dessus du seuil sera refusée. Créez le flux ou videz le seuil d'approbation.",
       "moduleDescriptionThreshold": "Le module Approbations est désactivé, un bon de commande au-dessus du seuil n'a donc nulle part où attendre. Activez le module ou videz le seuil d'approbation.",
       "moduleAction": "Ouvrir les applications"
@@ -238,6 +240,10 @@
     "noSupplierTitle": "Choisissez un fournisseur",
     "noSupplierDescription": "Sélectionnez un fournisseur ci-dessus pour voir et modifier son tarif.",
     "noSupplierDescriptionReadOnly": "Sélectionnez un fournisseur ci-dessus pour voir son tarif.",
+    "noSuppliersTitle": "Aucun fournisseur pour l'instant",
+    "noSuppliersDescription": "Ajoutez un fournisseur dans Partenaires pour commencer à enregistrer ses prix.",
+    "noSuppliersDescriptionReadOnly": "Un fournisseur doit encore être ajouté dans Partenaires — une personne qui gère les partenaires peut le faire.",
+    "openPartners": "Ouvrir Partenaires",
     "deleteConfirmTitle": "Supprimer le prix ?",
     "unitPricePositive": "Le prix doit être supérieur à 0",
     "minQuantityPositive": "La quantité min. doit être supérieure à 0",

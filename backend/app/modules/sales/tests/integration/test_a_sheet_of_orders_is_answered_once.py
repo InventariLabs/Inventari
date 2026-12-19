@@ -154,3 +154,23 @@ class TestASheetOfOrdersIsAnsweredOnce:
         )
         assert analyzed.status_code == 200, analyzed.text
         assert analyzed.json()['headers'] == ['Kto', 'Nr', 'Kod', 'Ile']
+
+    def test_a_mislabelled_xlsx_is_refused_with_a_next_step(
+        self, client: TestClient, headers: dict[str, str]
+    ) -> None:
+        response = client.post(
+            f'{API}/orders/import/analyze',
+            headers={**headers, 'Accept-Language': 'pl'},
+            files={
+                'file': (
+                    'orders.xlsx',
+                    b'not a zip file',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                )
+            },
+        )
+
+        assert response.status_code == 400
+        detail = response.json()['detail']
+        assert detail['code'] == 'SHEET_UNREADABLE'
+        assert 'Sprawdź' in detail['message']

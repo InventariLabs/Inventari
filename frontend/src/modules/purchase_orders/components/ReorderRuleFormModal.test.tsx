@@ -233,7 +233,11 @@ describe("ReorderRuleFormModal validation", () => {
         .getByRole("spinbutton", { name })
         .closest("div.grid") as HTMLElement;
     for (const name of ["Min", "Max", /safety/i]) {
-      expect(field(name)).toHaveClass("grid-rows-subgrid", "row-span-4");
+      expect(field(name)).toHaveClass(
+        "grid-rows-subgrid",
+        "row-span-4",
+        "[&>label]:self-end",
+      );
     }
     const row = field("Min").parentElement as HTMLElement;
     expect(row).toHaveClass("grid-cols-3");

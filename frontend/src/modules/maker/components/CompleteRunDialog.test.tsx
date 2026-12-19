@@ -84,6 +84,18 @@ describe("closing a run asks what it needs", () => {
     expect(completeButton()).toBeEnabled();
   });
 
+  it("ends the planned hint once when the unit abbreviation ends in a dot", () => {
+    openDialog({
+      ...order,
+      planned_qty: "12",
+      output_uom_symbol: "pcs",
+    } as ProductionOrder);
+
+    const hint = screen.getByText(/the plan was/);
+    expect(hint).toHaveTextContent("the plan was 12 pcs.");
+    expect(hint.textContent).not.toContain("..");
+  });
+
   it("opens on the run's batch and sends it", async () => {
     openDialog({ ...order, output_lot_name: "Barn smoke" } as ProductionOrder);
 

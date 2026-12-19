@@ -22,7 +22,8 @@ export interface RuleFormState {
 
 /** One field of the thresholds row: label, input, description and error take
  *  four rows of the grid they share with their neighbours. */
-const THRESHOLD_FIELD = "grid grid-rows-subgrid row-span-4 gap-y-1.5 space-y-0";
+const THRESHOLD_FIELD =
+  "grid grid-rows-subgrid row-span-4 gap-y-1.5 space-y-0 [&>label]:self-end";
 
 export const emptyForm: RuleFormState = {
   id: null,

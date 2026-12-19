@@ -326,6 +326,30 @@ describe("ProductionListPage run card result", () => {
   });
 });
 
+describe("ProductionListPage — what a completed run made", () => {
+  it("shows the quantity that came out, not only the plan", () => {
+    listData = {
+      items: [
+        {
+          ...order,
+          status: "COMPLETED",
+          planned_qty: "10",
+          actual_qty: "12",
+          output_uom_symbol: "pcs",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+      has_more: false,
+    };
+    renderPage();
+
+    expect(screen.getByText(/^Made: 12 pcs\.$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Planned:/)).not.toBeInTheDocument();
+  });
+});
+
 describe("ProductionListPage run numbers", () => {
   beforeEach(() => {
     listData = {
@@ -356,6 +380,28 @@ describe("ProductionListPage run numbers", () => {
     expect(heading.className).not.toContain("truncate");
     expect(number.className).toContain("shrink-0");
     expect(number.className).toContain("whitespace-nowrap");
+  });
+
+  it("wraps a long product name on the card instead of cutting it", () => {
+    listData = {
+      items: [
+        {
+          ...order,
+          number: "PR/2026/0007",
+          output_template_name:
+            "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą",
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+      has_more: false,
+    };
+    renderPage();
+
+    const link = screen.getByRole("link", { name: /Sok jabłkowy/ });
+    expect(link).toHaveClass("break-words");
+    expect(link).not.toHaveClass("truncate");
   });
 
   it("finds a run by its number", () => {

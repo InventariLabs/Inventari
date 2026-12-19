@@ -2,6 +2,7 @@ import { categoryLabel, unitLabel } from "@/lib/i18nHelpers";
 import {
   formatDate,
   formatDateTime,
+  formatMoney,
   formatQuantityLocale,
   formatUnitPrice,
 } from "@/utils/formatters";
@@ -61,6 +62,10 @@ const MAX_DEPTH = 4;
  * which order was received or withdrawn.
  */
 const IDENTITY_KEYS = ["name", "number"] as const;
+
+/** A document is named by its number: a `name` in its entry is the product
+ *  the entry is about, a change line like any other. */
+const DOCUMENT_IDENTITY_KEYS = ["number", "name"] as const;
 
 /**
  * The key a create's snapshot names the owning module under. It says which
@@ -146,17 +151,25 @@ const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
  * The identity is already in the record: reading it costs no query, which is
  * what a journal cannot afford per row.
  */
-function identityKey(snapshot: Record<string, unknown>): string | null {
-  for (const key of IDENTITY_KEYS) {
+function identityKey(
+  snapshot: Record<string, unknown>,
+  targetType?: string,
+): string | null {
+  const keys =
+    targetType === "document" ? DOCUMENT_IDENTITY_KEYS : IDENTITY_KEYS;
+  for (const key of keys) {
     const value = snapshot[key];
     if (typeof value === "string" && value.trim() !== "") return key;
   }
   return null;
 }
 
-export function snapshotIdentity(snapshot: unknown): string | null {
+export function snapshotIdentity(
+  snapshot: unknown,
+  targetType?: string,
+): string | null {
   if (!isPlainObject(snapshot)) return null;
-  const key = identityKey(snapshot);
+  const key = identityKey(snapshot, targetType);
   const value = key === null ? null : snapshot[key];
   return typeof value === "string" ? value : null;
 }
@@ -282,6 +295,24 @@ function priceOf(
   return formatUnitPrice(amount, currency);
 }
 
+const MONEY_FIELDS: ReadonlySet<string> = new Set([
+  "total_cost",
+  "material_cost",
+]);
+
+/** A whole amount as money when the entry carries its currency beside it. */
+function moneyOf(
+  container: Record<string, unknown>,
+  key: string,
+): string | null {
+  if (!MONEY_FIELDS.has(key)) return null;
+  const amount = container[key];
+  const currency = container.currency;
+  if (typeof currency !== "string" || currency === "") return null;
+  if (typeof amount !== "string" && typeof amount !== "number") return null;
+  return formatMoney(amount, currency);
+}
+
 /** What a figure is in, written beside it: read with it, never on its own. */
 const MEASURE_KEYS: ReadonlySet<string> = new Set([
   "quantity_unit",
@@ -293,11 +324,6 @@ const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
   "quantity",
   "planned_qty",
   "qty_per_batch",
-]);
-
-const TYPED_PRICE_FIELDS: ReadonlySet<string> = new Set([
-  "typed_unit_price_before",
-  "typed_unit_price_after",
 ]);
 
 /**
@@ -327,11 +353,16 @@ function measured(
         to: withUnit(change.to),
       };
     }
-    if (currency && TYPED_PRICE_FIELDS.has(change.path)) {
-      const price = formatUnitPrice(text(change.path), currency);
+    if (change.path === "typed_unit_price" && currency) {
+      const formatSide = (side: string) => {
+        if (isEmptyValue(side)) return side;
+        const price = formatUnitPrice(side, currency);
+        return priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price;
+      };
       return {
         ...change,
-        to: priceUnit ? `${price} / ${unitLabel(t, priceUnit)}` : price,
+        from: change.from === null ? null : formatSide(change.from),
+        to: formatSide(change.to),
       };
     }
     return change;
@@ -486,6 +517,17 @@ const MAINTENANCE_TYPE_KEYS: Record<string, string> = {
   OTHER: "equipment:maintenance.type_other",
 };
 
+const DISCREPANCY_CODE_KEYS: Record<string, string> = {
+  DAMAGE: "stock_takes:reasons.discrepancy.codes.DAMAGE",
+  EXPIRED: "stock_takes:reasons.discrepancy.codes.EXPIRED",
+  LOSS: "stock_takes:reasons.discrepancy.codes.LOSS",
+  WRONG_LOCATION: "stock_takes:reasons.discrepancy.codes.WRONG_LOCATION",
+  WRONG_UNIT: "stock_takes:reasons.discrepancy.codes.WRONG_UNIT",
+  MISCOUNT: "stock_takes:reasons.discrepancy.codes.MISCOUNT",
+  SYSTEM_ERROR: "stock_takes:reasons.discrepancy.codes.SYSTEM_ERROR",
+  OTHER: "stock_takes:reasons.discrepancy.codes.OTHER",
+};
+
 const DISPUTE_TYPE_KEYS: Record<string, string> = {
   MISSING: "equipment:attestation.disputeType.MISSING",
   DAMAGED: "equipment:attestation.disputeType.DAMAGED",
@@ -562,6 +604,10 @@ const VALUE_RESOLVERS: Record<
   // shares the field name; the partners file has no word for it, and it
   // falls through to the journal's own values.
   type: (t, code) => t(`partners:types.${code}`, { defaultValue: "" }),
+  // Why a counted quantity differs: the words the counting screen offers. A
+  // code it has no word for (an order line's shortage) falls through to the
+  // journal's own values.
+  discrepancy_code: (t, code) => mappedWord(t, DISCREPANCY_CODE_KEYS, code),
   // What kind of maintenance was done: the words the maintenance form offers.
   maintenance_type: (t, code) => mappedWord(t, MAINTENANCE_TYPE_KEYS, code),
   // What a person reported on an attestation: the attestation screen's words.
@@ -995,8 +1041,12 @@ function walk(
         depth + 1,
         out,
         resolveId,
-        referenceNameOf(beforeFields, key, t) ?? priceOf(beforeFields, key),
-        referenceNameOf(afterFields, key, t) ?? priceOf(afterFields, key),
+        referenceNameOf(beforeFields, key, t) ??
+          priceOf(beforeFields, key) ??
+          moneyOf(beforeFields, key),
+        referenceNameOf(afterFields, key, t) ??
+          priceOf(afterFields, key) ??
+          moneyOf(afterFields, key),
         t,
       );
     }
@@ -1031,9 +1081,11 @@ export function auditChanges(
   _action: string,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
-  return measured(snapshotChanges(snapshot, resolveId, t), snapshot, t);
+  const changes = snapshotChanges(snapshot, resolveId, t, targetType);
+  return measured(changes, snapshot, t);
 }
 
 /** The lines of an entry, every value as it was recorded. */
@@ -1041,6 +1093,7 @@ function snapshotChanges(
   snapshot: Record<string, unknown>,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
   const before = snapshot.before;
   const after = snapshot.after;
@@ -1058,7 +1111,7 @@ function snapshotChanges(
     const moved = new Set(out.map((change) => change.path));
     return [
       ...out,
-      ...flatFields(snapshot, resolveId, t).filter(
+      ...flatFields(snapshot, resolveId, t, targetType).filter(
         (change) => !moved.has(change.path),
       ),
     ];
@@ -1070,7 +1123,7 @@ function snapshotChanges(
   // the record of what happened, and an UPDATE row shows it rather than a dash.
   // Same reading as a CREATE: what the entry came with, minus
   // the identity (the Target column already shows it) and minus the empties.
-  return flatFields(snapshot, resolveId, t);
+  return flatFields(snapshot, resolveId, t, targetType);
 }
 
 /**
@@ -1138,6 +1191,17 @@ function fieldsListText(value: unknown, t: TranslateFn): string | null {
   );
 }
 
+/** A unit or currency written beside a figure, never a line of its own. */
+function isMeasureKey(key: string, snapshot: Record<string, unknown>): boolean {
+  if (MEASURE_KEYS.has(key)) return true;
+  return (
+    key === "currency" &&
+    (snapshot.purchase_price != null ||
+      snapshot.total_cost != null ||
+      snapshot.material_cost != null)
+  );
+}
+
 /**
  * The snapshot's own fields, minus its identity and minus the two sides.
  *
@@ -1150,8 +1214,9 @@ function flatFields(
   snapshot: Record<string, unknown>,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
-  const identity = identityKey(snapshot);
+  const identity = identityKey(snapshot, targetType);
   const lines = Object.entries(snapshot)
     .filter(
       ([key, value]) =>
@@ -1173,7 +1238,7 @@ function flatFields(
           (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
         ) &&
         key !== OWNER_MODULE_KEY &&
-        !MEASURE_KEYS.has(key) &&
+        !isMeasureKey(key, snapshot) &&
         // The purpose's own word, written beside its key: it is how
         // `purpose` reads, not a field of the record.
         key !== PURPOSE_LABEL_KEY &&
@@ -1199,6 +1264,8 @@ function flatFields(
       from: null,
       to:
         referenceNameOf(snapshot, key, t) ??
+        priceOf(snapshot, key) ??
+        moneyOf(snapshot, key) ??
         purposeWord(snapshot, key, t) ??
         (key === FIELD_DEFINITIONS_KEY
           ? fieldDefinitionNames(value, t)
@@ -1210,7 +1277,38 @@ function flatFields(
           : (sessionStatusWord(key, value, t) ??
             leafText(key, value, resolveId, t))),
     }));
-  return asStatusMove(lines);
+  return asTypedPriceMove(asStatusMove(lines), snapshot);
+}
+
+/**
+ * A typed ingredient price has a before and an after written as two flat
+ * keys. Shown as two unrelated lines the new price had no old one beside it;
+ * one change reads the way every other price in the journal does.
+ */
+function asTypedPriceMove(
+  lines: AuditChange[],
+  snapshot: Record<string, unknown>,
+): AuditChange[] {
+  const hasBefore = "typed_unit_price_before" in snapshot;
+  const hasAfter = "typed_unit_price_after" in snapshot;
+  if (!hasBefore && !hasAfter) return lines;
+  const before = snapshot.typed_unit_price_before;
+  const after = snapshot.typed_unit_price_after;
+  const asText = (value: unknown) =>
+    value === null || value === undefined || value === ""
+      ? null
+      : String(value);
+  const from = asText(before);
+  const to = asText(after);
+  if (from === null && to === null) return lines;
+  return [
+    ...lines.filter(
+      (line) =>
+        line.path !== "typed_unit_price_before" &&
+        line.path !== "typed_unit_price_after",
+    ),
+    { path: "typed_unit_price", from, to: to ?? "—" },
+  ];
 }
 
 /**

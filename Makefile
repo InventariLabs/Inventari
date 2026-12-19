@@ -1,4 +1,4 @@
-.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
+.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -338,6 +338,7 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 	@echo "$(BLUE)[INFO]$(NC) Checking the edge's 404 rules spare the app's routes and built files (needs the build)..."
 	docker compose exec frontend npm run check:edge-probes
 	@$(MAKE) --no-print-directory perf-phone
+	@$(MAKE) --no-print-directory check-layout
 # ─── frontend/package.json targets NO make target calls ───────────────────
 # Measured: 92 scripts, 56 called above/here, the rest are deliberate and
 # each of these has a reason to stay out of the automated gates:
@@ -410,6 +411,8 @@ check-frontend: ## Run frontend eslint + prettier, typecheck + production build,
 #                                      database it runs against), not a gate.
 #   perf:phone                       — `make perf-phone` runs the script
 #                                      itself, with the stack's API address.
+#   check:layout                     — `make check-layout` runs the script
+#                                      itself, after the fixture it needs.
 
 lint-architecture: ## Check architecture boundaries for backend modules
 	@echo "$(BLUE)[INFO]$(NC) Checking architecture boundaries..."
@@ -641,6 +644,12 @@ perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail p
 	@echo "$(BLUE)[INFO]$(NC) Measuring the core screens on the phone profile (CPU 4x, slow 4G)..."
 	@api="$${PHONE_BUDGET_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && PHONE_BUDGET_API="$$api" node scripts/measure-phone-budget.mjs
+
+check-layout: ## Open every screen and form at 1440 and 390 px and fail on controls out of line, a label on a second line or a cut control (needs a built dist/ and a running stack; works in its own QA organization)
+	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
+	@$(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one >/dev/null
+	@api="$${LAYOUT_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
+		cd frontend && LAYOUT_API="$$api" node scripts/check-screen-layout.mjs
 
 test-e2e-isolated: ## Run Playwright E2E on the secondary dev2 stack (dev DB stays clean)
 	@echo "$(BLUE)[INFO]$(NC) Running E2E on the isolated dev2 stack (ports +100)..."

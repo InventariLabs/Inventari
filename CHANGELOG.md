@@ -14,11 +14,72 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The ingredient conversion list keeps the System or Custom badge on a phone,
+  under the conversion's name, so a built-in conversion can be told from a
+  custom one without scrolling sideways.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button
   icons keep the standard gap, header icons share one centre line, and the
   line-items table header sits inside its rounded card.
+- Jar and product barcode labels with a long product name print at the offered
+  sizes, including 50 × 24 mm, 62 × 29 mm and 18 mm high tape: the name and the
+  lines under it shrink together until the barcode keeps its readable height
+  and, when the ingredient list and allergens are ticked, leave that block its
+  legal minimum size, instead of refusing the label.
+- Purchase orders: in the desktop list the order number starts at the same
+  left edge as the Number column heading instead of 16px further in.
+- Production, products and locations: the recipe scale button keeps the fields'
+  height and no longer squeezes the servings field on a phone; price fields keep
+  their place when a validation message appears, carry visible labels and open
+  in the default unit; ingredient labels line up with the unit hint under the
+  unit; cost card titles align; long names wrap where there is room; finished
+  batch tiles share one grid and source lines take a full-width row on a phone;
+  a partly used package's size sits under its quantity and action icons stay
+  aligned where the plus is missing; the last statistics tab fits, the unit
+  sheet reaches the bottom, location check choices stack in a column and Add
+  place sits on the right.
+- Webhooks: the event picker names the production events in the reader's
+  language instead of showing raw keys such as `maker.batch_cancelled`; the API
+  key list writes dates the way the rest of the app does (`17.12.2026`),
+  without an abbreviated month.
+- Sales and order link: price lists sit in a fold above the product prices
+  instead of under the whole catalogue; the import result's link opens the
+  order list filtered to waiting orders; a damaged or mislabelled sheet stays
+  refused on the import card with a clear next step and clears the chosen
+  file; the partner tab names its month figure as gross confirmed orders while
+  the report names net sales; and the customer picker that issues an order
+  link says no customer matches.
+- Warehouse and inventory screens say what they do and agree with each other:
+  **Paste rows** on the receive screen opens the paste tab, not the file upload;
+  the price and the VAT rate there have a column heading each; a card on the
+  occupancy grid counts the same locations as that location's row in the list;
+  the location tree lists locations in walk order, then by name, as the contents
+  table does; the reconciliation screen says that its cost comparison is about
+  quantities, so goods of unknown cost are not a difference; stock on a date,
+  before anything has moved, offers a button to today's stock levels; and the
+  audit log names a document's packing entries by the document number, with the
+  product among the changes.
+- Viewer accounts no longer meet instructions for actions they cannot take:
+  the work board's heading stops telling them to drag cards onto people, the
+  purchase-order approval settings stay on screen read-only instead of leaving
+  the page blank under the notice, and the archived-products list shows its
+  view-only notice, hides the permanent-deletion setting, and describes the
+  archive without telling the account to delete products.
+- Empty lists and dead ends say where to go next: supplier prices in an
+  organization with no suppliers names the missing suppliers and links to
+  Partners instead of showing an empty picker, a dead invitation link offers
+  the same Close way out as a link without a code, and a failed My Assets read
+  no longer sends the reader to the full asset register; long fleet valuation
+  totals keep their currency whole and wrap inside their tiles instead of
+  running past the box.
+- Warehouse documents: every section card on a document's page uses the same
+  inner gutter, so the lines, value totals, delivery costs, corrections and
+  stock-movement titles start along one line on desktop and phone; packing and
+  shipment cards match.
+- Sales: confirming an order without a dispatch location now tells a seller
+  who cannot change it to ask someone who can manage sales, and where to
+  choose it, instead of repeating only the refusal.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free
@@ -40,6 +101,13 @@ says what the release does rather than what changed since them.
   them, list controls no longer start after an empty track, paginated lists
   pad evenly, small sheets fill a phone, and field text, hints, labels and
   button icons keep one inset.
+- Form footers keep every button label on one line on a phone: a button whose
+  words do not fit beside its neighbour takes a row of its own instead of
+  splitting the label, so creating a purchase order in German and the sales
+  payment and add-lines sheets read whole.
+- The line-items header keeps its actions on the screen with their labels
+  whole on a phone: when duplicate lines add the consolidate action, the
+  buttons wrap onto another row instead of running past the edge of the sheet.
 - Sales: order lines line up on desktop and phone whether or not a product
   already has a price, with price, quantity and discount in one row; the net
   price heading sits over its right-aligned fields; line amounts align with
@@ -51,6 +119,47 @@ says what the release does rather than what changed since them.
 - Order link: settings cards in a row share the same height, the actions
   heading sits over its buttons, and the customer's order page uses the
   seller's profile palette instead of the default teal.
+- Layout details across the app: the location code button stays on one line
+  and its example placeholder fits beside it, the ingredient settings tabs stay
+  on one row with an edge fade while more wait to the right, add-location
+  field toggles align their labels beside their icons, badges and column
+  headings keep their labels whole, recipe detail sections keep their spacing
+  and the production
+  actions draw one frame, the roles table keeps its row action inside the edge,
+  phone product cards give the location the row's width, the scanner card's
+  corners match its surface, and the header, statistics, products, production
+  cards and audit log controls line up with their neighbours.
+- Warehouse screens: on the stock take count sheet the steppers of rows with
+  a difference line up with the others, and the issue stepper's box is as
+  tall as its buttons on a phone. The stock take CSV writes units in the
+  reader's word, quantities as plain numbers, names the count's location
+  apart from the shelf and carries the note given with a reason; the audit log
+  says what a save changed instead of repeating the same quantity. The
+  missing-tax-ID warning no longer offers to confirm a completed document, the
+  delivery cost table of a draft receipt names its unit, prices keep their
+  places and tax rates drop the padding zeros in the line editor, pick lines
+  write dates like the rest of the document, the products list footer counts
+  pieces and packs next to the weight, and stock lines with no batch show
+  their expiry date. Several rows, cards and dialogs (receiving, the warehouse
+  start, the purchase order dialog, document cards, the correction and return
+  dialogs, the supplier and customer pickers) are aligned to one edge, and an
+  empty stock take list no longer shows two filled "new" buttons.
+- Production: completed batches show the quantity made on cards and in the
+  table; shortages in the new-batch dialog and recipe notices read in the
+  recipe's own unit; a new output product from a portion recipe starts in
+  pieces and is created only when the order is submitted; switching a unit
+  leaves an untouched default quantity at 1; a doubled full stop after a unit
+  abbreviation is gone; the recipe-to-stock dialog describes the outcome
+  instead of the mechanism; a produced product's overview names its
+  production cost and batch; and the Polish screens and print labels use one
+  expiry wording, "torebka" for a bag and lowercase millimetre units.
+- Audit log: a production batch's record creation carries its number, a
+  completed batch's total cost carries its currency, a typed price reads as
+  one old-to-new change, and a product created with a price shows it.
+- The add-product note now points to the place's tracked fields for the
+  purchase price instead of the stock-value display setting, and the photo
+  recognition module card describes only what the module does.
+- Layout: rentals, purchase orders, equipment, partners and the supporting screens line their controls up. The pickup Scan button sits level with its field and stacks beneath it on a phone, block time fields stay inside the sheet, a return card's checkbox sits inside its card, rental view tabs stay above the page header on a phone, calendar bars end in an ellipsis, and the bookings search and status filter fill the phone's width. A long supplier name no longer pushes the purchase-order date field down, the phone list card gives the supplier its own line with its icon whole, the order detail cards, line numbers and totals share one gutter, supplier prices and settings lose their doubled card padding, reorder-rule labels sit beside their fields, and header and save buttons keep the standard button height. Partner tabs scroll instead of wrapping, type badges stay on one line, e-mail addresses break between words, field labels share their values' baseline, and the data card fills the page. Equipment form labels line up with their fields, cards keep even gaps, header and filter buttons match their neighbours, and the asset list loses its empty band. The approvals queue link shares its row with the warehouse picker, the API key dialog's Cancel button is outlined, webhook actions form an even phone grid, and single-screen modules no longer leave a blank band above the title.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped
@@ -60,6 +169,14 @@ says what the release does rather than what changed since them.
 - Order link: a customer may send any number of orders through their link,
   with no cap on waiting orders or a daily limit; switching the link off stops
   a leaked one.
+- Order link: the basket says a quantity is more than free only where the
+  seller shows exact quantities, so the words setting cannot be used to read
+  stock by sending ever larger quantities; a send key reused with different
+  contents is refused instead of answering with the first order; a sent mail's
+  body is cleared once it leaves, so the link token does not stay in the mail
+  queue; and a waiting order from a link can no longer be moved to another
+  customer, keeping its note, reference and withdrawal with the customer who
+  sent it.
 - Order link page: a withdrawn order now says so in the headline and icon of
   the just-sent card instead of showing a green tick and a received headline;
   after sending and after sending another order the page returns to the top of
@@ -82,6 +199,11 @@ says what the release does rather than what changed since them.
   from a run or delivery stay promised and are reserved once the issue is
   decided, and a line cannot be lowered or removed past an issue that can still
   ship.
+- Sales: a line whose goods issue was sent back from approval offers no source
+  for the goods the draft issue already names, and reads as waiting only for the
+  rest it does not name; lines held on another issue or already shipped keep
+  their reservation badge. The order shows the sent-back notice and the
+  document's state until the issue is confirmed or cancelled.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
@@ -440,6 +562,9 @@ says what the release does rather than what changed since them.
   paste example in every language are read as written there.
 - Label preparation shows the preview first on a phone, the label size keeps
   its unit in lower case, and the label count lines up with the other fields.
+  A size typed by hand stays when a label switches between carrying a
+  description and carrying none, instead of being replaced by a remembered
+  size.
 - On a phone the approval workflow editor shows the whole stage name, the
   demo's module tiles no longer break a word, and buttons in the picking and
   coverage views keep their text on one line.
@@ -980,6 +1105,17 @@ says what the release does rather than what changed since them.
   access log or error log: the page address and the Referer read `redacted`
   where the key was, so reading its log can no longer let someone answer an
   attestation in a holder's name.
+- Sales orders say what a step does and what a figure means: removing a line
+  from an order or a price from a price list asks first, as removing a whole
+  list already did; the "Cancel the order" button is red and the sheet's own
+  way out reads "Keep the order", and the sheet names what was already paid
+  and that it comes back as a balance to return; a cancelled order no longer
+  offers the confirmation PDF, and one fetched through the API is marked
+  Cancelled; quantities on order lines, in the held and returned notes and on
+  the order-from-supplier buttons carry their unit; each line's unit price
+  reads "net" and its amount "Gross"; and on the Start screen the Waiting for
+  goods filter lists every order the tile counts, with a note on a partly
+  reserved order that part of its goods is still missing.
 
 ### Added
 
@@ -1411,6 +1547,14 @@ says what the release does rather than what changed since them.
 - The shopping list card on the overview keeps its progress bar to the same
   readable length, with the count right beside it instead of at the card's
   far edge.
+- The backend's request log says why a request was refused. The line of a 4xx
+  answer now carries the refusal's code and the field it names (`409
+  code=PERIOD_CLOSED`, `400 code=VALIDATION_ERROR field=quantity`), or for a
+  request that failed validation the location and type of each failing field
+  (`422 fields=body.rate:int_parsing`). The sentence shown to the user and the
+  values that were sent are not written to the log. A tool that reads the
+  line by its status keeps working: the new words follow the status and
+  nothing else moves.
 
 ## v0.14.0 - 2026-12-09
 

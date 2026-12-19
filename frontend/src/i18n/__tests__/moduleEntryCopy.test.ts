@@ -203,3 +203,16 @@ describe("warehouse tile blurb", () => {
     }
   });
 });
+
+describe("the photo recognition module card", () => {
+  it("describes what the module does, not what its absence takes away", () => {
+    for (const lang of MAINTAINED_LANGUAGES) {
+      const description =
+        resolveKey("modules:modules.vision.description", lang) ?? "";
+      expect(description.trim(), `${lang}: vision description`).toBeTruthy();
+      expect(description, `${lang}: vision description`).not.toMatch(
+        /disabled|switched off|wyłączon|ausgeschaltet|désactivé|desactivado|desativado/i,
+      );
+    }
+  });
+});

@@ -33,7 +33,8 @@
       "shortage_other": "Short of stock: {{count}} ingredients. Completing will be refused.",
       "batch": "Batch {{batch}}",
       "plannedFor": "Planned for {{date}}",
-      "startedOn": "Started {{date}}"
+      "startedOn": "Started {{date}}",
+      "made": "Made"
     },
     "sortLabel": "Sort",
     "sort": {
@@ -58,7 +59,8 @@
       "product": "Product",
       "status": "Status",
       "date": "Date",
-      "actions": "Actions"
+      "actions": "Actions",
+      "qty": "Quantity"
     }
   },
   "preview": {

@@ -69,19 +69,21 @@ export function InvoiceCard({
             </p>
           </>
         ) : null}
-        <div>
-          <Button
-            variant="outline"
-            onClick={async () =>
-              downloadBlob(
-                await salesApi.pdf(order.id),
-                `${order.number.replace("/", "-")}.pdf`,
-              )
-            }
-          >
-            {t("invoice.pdf")}
-          </Button>
-        </div>
+        {order.status === "CANCELLED" ? null : (
+          <div>
+            <Button
+              variant="outline"
+              onClick={async () =>
+                downloadBlob(
+                  await salesApi.pdf(order.id),
+                  `${order.number.replace("/", "-")}.pdf`,
+                )
+              }
+            >
+              {t("invoice.pdf")}
+            </Button>
+          </div>
+        )}
       </div>
       {records.length > 0 ? (
         <ul className="m-0 list-none p-0">

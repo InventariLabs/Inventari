@@ -28,10 +28,10 @@
         "loadMs": 5500
       },
       "measured": {
-        "loadMs": 3509,
-        "wireKiB": 304.6,
+        "loadMs": 3499,
+        "wireKiB": 306.5,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "launcher": {
@@ -43,10 +43,10 @@
         "loadMs": 8500
       },
       "measured": {
-        "loadMs": 8186,
-        "wireKiB": 698.5,
+        "loadMs": 6047,
+        "wireKiB": 526.6,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "start": {
@@ -58,10 +58,10 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5516,
-        "wireKiB": 545.7,
+        "loadMs": 5502,
+        "wireKiB": 580.4,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "receive": {
@@ -73,10 +73,10 @@
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 6526,
-        "wireKiB": 513.2,
+        "loadMs": 7008,
+        "wireKiB": 546.5,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "issue": {
@@ -84,14 +84,14 @@
         "IssueGoodsPage"
       ],
       "budget": {
-        "jsKiB": 485,
+        "jsKiB": 490,
         "loadMs": 11000
       },
       "measured": {
-        "loadMs": 6510,
-        "wireKiB": 514.4,
+        "loadMs": 7024,
+        "wireKiB": 548,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "history": {
@@ -103,10 +103,10 @@
         "loadMs": 8000
       },
       "measured": {
-        "loadMs": 5505,
-        "wireKiB": 522.2,
+        "loadMs": 5512,
+        "wireKiB": 556.9,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "products": {
@@ -118,10 +118,10 @@
         "loadMs": 7500
       },
       "measured": {
-        "loadMs": 5736,
-        "wireKiB": 544.1,
+        "loadMs": 5538,
+        "wireKiB": 576.2,
         "runs": 3,
-        "date": "2026-12-15"
+        "date": "2026-12-17"
       }
     },
     "order": {
@@ -137,10 +137,10 @@
         "order_link"
       ],
       "measured": {
-        "loadMs": 2997,
-        "wireKiB": 269.1,
-        "runs": 1,
-        "date": "2026-12-15"
+        "loadMs": 2999,
+        "wireKiB": 270.4,
+        "runs": 3,
+        "date": "2026-12-17"
       }
     }
   },

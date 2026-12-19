@@ -7,7 +7,7 @@ any order's, so a basket, the order made of it and its confirmation agree to the
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -17,7 +17,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import acquire_advisory_lock
-from app.core.module_sdk import EntityNotFoundError, ServiceRejectionError
+from app.core.module_sdk import (
+    ConflictRejectionError,
+    EntityNotFoundError,
+    ServiceRejectionError,
+)
 from app.core.public_api import core_api
 from app.modules.warehouse.warehouse_api import warehouse_api
 
@@ -266,6 +270,14 @@ async def submit_order(
             )
         )
         if written is not None:
+            if not _same_request(
+                written,
+                lines=lines,
+                wanted_date=wanted_date,
+                customer_reference=customer_reference,
+                note=note,
+            ):
+                raise ConflictRejectionError('sales_order_key_changed')
             return written
     ordered = _ordered(lines)
     currency = await customer_order_currency(db, org_id, partner_id)
@@ -339,6 +351,53 @@ async def _asked_of(
 
 def asked_of(order: SalesOrder) -> Asked | None:
     return Asked.model_validate(order.asked) if order.asked else None
+
+
+def _line_key(
+    lines: Iterable[tuple[UUID | None, Decimal]],
+) -> list[tuple[str, Decimal]]:
+    return sorted((str(product_id), quantity) for product_id, quantity in lines)
+
+
+def _same_request(
+    order: SalesOrder,
+    *,
+    lines: Sequence[OrderLineInput],
+    wanted_date: date | None,
+    customer_reference: str | None,
+    note: str | None,
+) -> bool:
+    """Whether the order was written from exactly this request."""
+
+    asked = asked_of(order)
+    if asked is None:
+        return False
+    return (
+        asked.wanted_date == wanted_date
+        and asked.customer_reference == customer_reference
+        and asked.note == note
+        and _line_key((line.product_template_id, line.quantity) for line in asked.lines)
+        == _line_key((line.product_template_id, line.quantity) for line in lines)
+    )
+
+
+async def submitted_request(
+    db: AsyncSession,
+    org_id: UUID,
+    order_id: UUID,
+    *,
+    partner_id: UUID | None = None,
+) -> Asked | None:
+    """What the customer sent with the order, or nothing when it is not theirs."""
+
+    conditions = [
+        SalesOrder.organization_id == org_id,
+        SalesOrder.id == order_id,
+    ]
+    if partner_id is not None:
+        conditions.append(SalesOrder.partner_id == partner_id)
+    order = await db.scalar(select(SalesOrder).where(*conditions))
+    return asked_of(order) if order is not None else None
 
 
 async def same_as(

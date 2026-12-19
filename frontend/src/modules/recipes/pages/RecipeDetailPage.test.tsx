@@ -195,6 +195,14 @@ describe("RecipeDetailPage", () => {
     });
   });
 
+  it("spaces the right-hand sections away from each other", async () => {
+    render(<RecipeDetailPage />, { wrapper: createWrapper() });
+    await screen.findByText("Pasta Carbonara");
+
+    const instructions = screen.getAllByText("Instructions")[0];
+    expect(instructions.closest(".space-y-4")).not.toBeNull();
+  });
+
   it("renders back navigation button", async () => {
     render(<RecipeDetailPage />, { wrapper: createWrapper() });
 

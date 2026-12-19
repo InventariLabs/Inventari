@@ -123,11 +123,31 @@ describe("RecipeIngredientForm", () => {
     expect(screen.getByTestId("uom-convertible-hint").textContent).toMatch(
       /pcs/,
     );
-    // Said at the full row width, not inside the picker's narrow column.
+    // From sm up the hint sits under the unit column, not the ingredient one.
     expect(screen.getByTestId("uom-convertible-hint").className).toContain(
-      "sm:basis-full",
+      "sm:col-start-3",
+    );
+    expect(screen.getByTestId("uom-convertible-hint").className).toContain(
+      "sm:row-start-2",
     );
     expect(screen.getByTestId("uom-select").getAttribute("data-hint")).toBe("");
+  });
+
+  it("reads the hint before the Add button on a phone and under the unit column from sm up", async () => {
+    // Below sm the row is one column: the sentence explains the unit picker,
+    // so it comes right after it and above the button. From sm up it keeps
+    // the width of the unit and action columns on the second grid row.
+    const user = userEvent.setup();
+    render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
+    await user.click(screen.getByText("pick a product"));
+
+    const hint = screen.getByTestId("uom-convertible-hint");
+    const addButton = screen.getByTestId("maker-composition-add-line");
+    expect(
+      hint.compareDocumentPosition(addButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(hint.className).toContain("sm:col-span-2");
   });
 
   it("puts the unit label on the same label-to-control gap as its neighbours", async () => {
@@ -143,21 +163,18 @@ describe("RecipeIngredientForm", () => {
     expect(selected.parentElement).toHaveClass("space-y-1.5");
   });
 
-  it("reads the hint before the Add button on a phone and after the row from sm up", async () => {
-    // Below sm the row is a column: the sentence explains the unit picker, so
-    // it comes right after it and above the button. From sm up `order-last`
-    // moves it back under the whole row.
+  it("gives the selected product and unit picker the same label gap as the fields", async () => {
     const user = userEvent.setup();
     render(<RecipeIngredientForm recipeId="r1" outputTemplateId="tpl-out" />);
     await user.click(screen.getByText("pick a product"));
 
-    const hint = screen.getByTestId("uom-convertible-hint");
-    const addButton = screen.getByTestId("maker-composition-add-line");
     expect(
-      hint.compareDocumentPosition(addButton) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(hint.className).toContain("sm:order-last");
+      screen.getByTestId("maker-composition-child-selected").parentElement
+        ?.className,
+    ).toContain("space-y-1.5");
+    const unitPicker = screen.getByTestId("uom-select");
+    expect(unitPicker.parentElement?.className).toContain("space-y-1.5");
+    expect(unitPicker.previousElementSibling).toHaveClass("block", "uppercase");
   });
 
   it("drops the hint rather than naming a unit it cannot read when the units failed", async () => {

@@ -18570,6 +18570,8 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -18920,6 +18922,10 @@ export interface components {
             product_name?: string | null;
             /** Quantity */
             quantity: string;
+            /** Uom Id */
+            uom_id?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Unit Price */
             unit_price?: string | null;
             /**
@@ -20416,6 +20422,8 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Production Order Number */
+            production_order_number?: string | null;
             /**
              * Is Deleted
              * @default false
@@ -20461,6 +20469,11 @@ export interface components {
             total_weight: number;
             /** Total Volume */
             total_volume: number;
+            /**
+             * Counted Units
+             * @default []
+             */
+            counted_units: components["schemas"]["UnitQuantity"][];
             /** Total Value */
             total_value: number | null;
             /**
@@ -21598,6 +21611,8 @@ export interface components {
             quantity: string;
             /** Uom Id */
             uom_id: string | null;
+            /** Unit */
+            unit?: string | null;
             /** List Price */
             list_price: string | null;
             /** Price Source */
@@ -21624,6 +21639,11 @@ export interface components {
             quantity_returned: string;
             /** Quantity Reserved */
             quantity_reserved: string;
+            /**
+             * Quantity Sent Back
+             * @default 0.000
+             */
+            quantity_sent_back: string;
             /** Note */
             note: string | null;
             /** Reserve State */
@@ -32461,6 +32481,11 @@ export interface components {
             document_number?: string | null;
             /** Promises */
             promises?: components["schemas"]["PromiseOut"][];
+            /**
+             * Waiting
+             * @default false
+             */
+            waiting: boolean;
             /** Line Count */
             line_count?: number | null;
             /** Received At */
@@ -34726,6 +34751,16 @@ export interface components {
             symbol: string;
             /** Factor */
             factor?: string | null;
+        };
+        /**
+         * UnitQuantity
+         * @description A quantity of stock in one unit: 12 packs, 40 pieces.
+         */
+        UnitQuantity: {
+            /** Uom Symbol */
+            uom_symbol: string;
+            /** Quantity */
+            quantity: string;
         };
         /** UnitSchema */
         UnitSchema: {

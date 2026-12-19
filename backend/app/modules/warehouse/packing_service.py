@@ -376,7 +376,7 @@ async def set_line_async(
         AuditAction.UPDATE,
         {
             'code': package_code(doc.number, package.number),
-            'name': doc_line.name,
+            'product_name': doc_line.name,
             'quantity': _quantity_text(quantity),
             'old_quantity': _quantity_text(old),
         },

@@ -392,17 +392,17 @@ export default memo(function ItemMobileCard({
             selectionMode ? onToggleSelect(item.id) : onItemClick(item)
           }
         >
-          <h3 className="text-sm font-semibold text-on truncate leading-tight mb-1">
+          <h3 className="text-sm font-semibold text-on line-clamp-2 break-words leading-tight mb-1">
             {item.name}
           </h3>
 
           <ItemIdentifiers item={item} t={t} />
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="flex items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-              <MapPin size={10} className="text-on-muted" />
+            <div className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+              <MapPin size={10} className="shrink-0 text-on-muted" />
               <span
-                className="truncate max-w-[140px]"
+                className="min-w-0 truncate"
                 title={getStorageName(item.location_id, item.shelf_location)}
               >
                 {getStorageName(item.location_id, item.shelf_location)}

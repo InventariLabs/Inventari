@@ -1,1 +1,7 @@
-{}
+{
+  "event.maker.batch_cancelled": "Se anuló un lote",
+  "event.maker.batch_finished": "Se terminó un lote",
+  "event.maker.batch_moved": "Se movió un lote planificado a otro día o se cambió su tamaño",
+  "event.maker.batch_started": "Se inició un lote",
+  "event.maker.portion_added": "Se puso en el almacén una parte lista de un lote"
+}

@@ -1,1 +1,7 @@
-{}
+{
+  "event.maker.batch_cancelled": "Eine Charge wurde storniert",
+  "event.maker.batch_finished": "Eine Charge wurde abgeschlossen",
+  "event.maker.batch_moved": "Eine geplante Charge wurde auf einen anderen Tag verschoben oder in ihrer Größe geändert",
+  "event.maker.batch_started": "Eine Charge wurde gestartet",
+  "event.maker.portion_added": "Ein fertiger Teil einer Charge wurde eingelagert"
+}

@@ -457,6 +457,28 @@ describe("useItemForm — changing the unit", () => {
     );
   });
 
+  it("leaves the untouched default quantity alone when the unit changes", async () => {
+    const onSubmit = vi.fn();
+    const { result } = renderHook(
+      () => ({
+        form: useItemForm({ onSubmit }),
+        uoms: useUoms(),
+      }),
+      { wrapper: QueryWrapper },
+    );
+    await waitFor(() => expect(result.current.uoms.data).toBeDefined());
+
+    act(() => {
+      result.current.form.handleInputChange("uom_id", GRAM);
+    });
+    act(() => {
+      result.current.form.handleInputChange("uom_id", KILOGRAM);
+    });
+
+    expect(result.current.form.formData.quantity).toBe("1");
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
   it("leaves an empty quantity empty", async () => {
     const { result } = renderItemForm({
       ...defaultProps,

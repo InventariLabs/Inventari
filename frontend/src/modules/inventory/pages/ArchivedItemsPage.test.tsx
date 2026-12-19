@@ -5,6 +5,7 @@ import { renderRouted as renderWithProviders } from "@/test/utils";
 import { useAuthStore } from "@/store/authStore";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { useArchivedItems } from "@/modules/inventory/hooks/useItems";
+import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 import {
   CONSUMPTION_REASONS,
   DELETION_REASONS,
@@ -85,10 +86,11 @@ function stubServerSearch(params?: {
   } as unknown as ReturnType<typeof useArchivedItems>;
 }
 
-/** An archive that holds exactly this one row. */
-function archiveOf(row: object): ReturnType<typeof useArchivedItems> {
+/** An archive that holds exactly this one row, or none when null. */
+function archiveOf(row: object | null): ReturnType<typeof useArchivedItems> {
+  const items = row ? [row] : [];
   return {
-    data: { items: [row], total: 1, limit: 50, offset: 0, has_more: false },
+    data: { items, total: items.length, limit: 50, offset: 0, has_more: false },
     isLoading: false,
   } as unknown as ReturnType<typeof useArchivedItems>;
 }
@@ -123,6 +125,15 @@ vi.mock("@/modules/settings/hooks/useOrganization", () => ({
   useOrganization: vi.fn(() => ({ data: null })),
   useShowModuleData: vi.fn(() => false),
 }));
+
+function serveOrganization(
+  settings: Record<string, unknown>,
+  activeProfileId = "food_home",
+) {
+  vi.mocked(useOrganization).mockReturnValue({
+    data: { settings, active_profile_id: activeProfileId },
+  } as unknown as ReturnType<typeof useOrganization>);
+}
 
 const purgeLabel = /^Delete .* permanently$/;
 
@@ -256,15 +267,8 @@ describe("ArchivedItemsPage", () => {
     }
   });
 
-  it("hides the purge action when the org disabled permanent deletion", async () => {
-    const { useOrganization } =
-      await import("@/modules/settings/hooks/useOrganization");
-    vi.mocked(useOrganization).mockReturnValue({
-      data: {
-        settings: { allow_permanent_delete: false },
-        active_profile_id: "food_home",
-      },
-    } as unknown as ReturnType<typeof useOrganization>);
+  it("hides the purge action when the org disabled permanent deletion", () => {
+    serveOrganization({ allow_permanent_delete: false });
 
     renderPage();
 
@@ -277,11 +281,7 @@ describe("ArchivedItemsPage", () => {
   ])(
     "says where permanent deletion is switched on, with %s",
     async (_label, rows) => {
-      const { useOrganization } =
-        await import("@/modules/settings/hooks/useOrganization");
-      vi.mocked(useOrganization).mockReturnValue({
-        data: { settings: { allow_permanent_delete: false } },
-      } as unknown as ReturnType<typeof useOrganization>);
+      serveOrganization({ allow_permanent_delete: false });
       mockUseArchivedItems.mockReturnValue({
         data: {
           items: rows,
@@ -463,18 +463,31 @@ describe("ArchivedItemsPage", () => {
     }
   });
 
-  it("offers neither action to an account that may not change products", async () => {
+  it("shows a view-only account the read-only notice and no purge-setting hint", async () => {
+    signIn(["items:read"]);
+    serveOrganization({ allow_permanent_delete: false });
+    mockUseArchivedItems.mockReturnValue(archiveOf(null));
+
+    renderPage();
+
+    expect(
+      await screen.findByText("You can view this, not change it"),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("archived-purge-hint")).not.toBeInTheDocument();
+    expect(screen.queryByText(/switched off/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Deleted products appear here. This account can only view them.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Products you delete/i)).not.toBeInTheDocument();
+  });
+
+  it("offers neither action to an account that may not change products", () => {
     // The API refuses restore without `items:write` and purge without
     // `items:purge`, so the screen offers neither action without them.
     signIn([]);
-    const { useOrganization } =
-      await import("@/modules/settings/hooks/useOrganization");
-    vi.mocked(useOrganization).mockReturnValue({
-      data: {
-        settings: { allow_permanent_delete: true },
-        active_profile_id: "food_home",
-      },
-    } as unknown as ReturnType<typeof useOrganization>);
+    serveOrganization({ allow_permanent_delete: true });
 
     renderPage();
 
@@ -491,15 +504,8 @@ describe("ArchivedItemsPage", () => {
     expect(screen.getAllByRole("button", { name: /restore/i })).toHaveLength(3);
   });
 
-  it("shows the purge action when the org allows permanent deletion", async () => {
-    const { useOrganization } =
-      await import("@/modules/settings/hooks/useOrganization");
-    vi.mocked(useOrganization).mockReturnValue({
-      data: {
-        settings: { allow_permanent_delete: true },
-        active_profile_id: "equipment_wms",
-      },
-    } as unknown as ReturnType<typeof useOrganization>);
+  it("shows the purge action when the org allows permanent deletion", () => {
+    serveOrganization({ allow_permanent_delete: true }, "equipment_wms");
 
     renderPage();
 

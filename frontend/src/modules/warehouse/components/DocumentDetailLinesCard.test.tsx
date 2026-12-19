@@ -482,6 +482,16 @@ describe("DocumentDetailLinesCard — heading level", () => {
     renderCard([line({})]);
     expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
   });
+
+  it("starts the title at the card's own gutter, not a second padding", () => {
+    renderCard([line({})]);
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    // The header already pads by px-4 sm:px-6; the card itself must not add
+    // p-6 on top, or the title sat 24 px right of the other card titles.
+    expect(card?.className).toContain("p-0");
+    expect(card?.className).not.toContain("p-6");
+  });
 });
 
 describe("DocumentDetailLinesCard — where the goods went", () => {

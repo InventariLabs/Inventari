@@ -126,7 +126,9 @@ function CandidateCard({
           </p>
         )}
       </div>
-      <div className="flex items-center justify-center gap-3">
+      {/* The "lg" buttons are 48px; the box takes the same height at every
+          width, from the same top edge. */}
+      <div className="flex items-start justify-center gap-3">
         <Button
           variant="outline"
           size="lg"
@@ -146,7 +148,7 @@ function CandidateCard({
           // The line names the warehouse record, which may be an opened
           // package whose remainder is stock.
           allowOpenRemainder
-          className="text-center text-lg font-semibold"
+          className="h-12 md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
         <Button
@@ -356,7 +358,7 @@ export function PhoneLineByLine({
                   className="flex items-center justify-between gap-3 px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-on">
+                    <p className="row-name text-sm font-medium text-on">
                       {line.name}
                     </p>
                     <p className="text-sm text-on-secondary">

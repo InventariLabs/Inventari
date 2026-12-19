@@ -88,6 +88,7 @@ export default function BlocksPage() {
 
   useEffect(() => {
     setHeader({
+      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: (
         <Button
@@ -105,7 +106,6 @@ export default function BlocksPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p

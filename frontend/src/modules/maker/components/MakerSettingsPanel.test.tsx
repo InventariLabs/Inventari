@@ -191,6 +191,19 @@ describe("MakerSettingsPanel", () => {
       "false",
     );
   });
+
+  it("stacks the availability check choices on a phone", async () => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+    renderPanel();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /advanced/i, expanded: false }),
+    );
+    const global = screen.getByTestId("maker-settings-scope-global");
+    const perLocation = screen.getByTestId("maker-settings-scope-per-location");
+    expect(global.parentElement).toBe(perLocation.parentElement);
+    expect(global.parentElement).toHaveClass("flex-col", "sm:flex-row");
+  });
 });
 
 describe("MakerSettingsPanel — the rate the timed steps cost", () => {

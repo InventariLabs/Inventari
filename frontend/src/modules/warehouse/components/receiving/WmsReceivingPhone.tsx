@@ -337,7 +337,7 @@ function CountStepper({
           })}
           value={quantity}
           onQuantityChange={(next) => onChange(next ?? 0)}
-          className="h-12 text-center text-lg font-semibold"
+          className="h-12 md:h-12 text-center text-lg font-semibold"
           wrapperClassName="w-28"
         />
         <Button

@@ -481,6 +481,11 @@ export function useItemForm({
     initialFormState(initialData, lastItem, defaultQuantity),
   );
   const quantityTouchedRef = useRef(false);
+  // A new record opens with the form's one-piece default when nobody gave a
+  // quantity. That prefill is not a measured amount in whatever unit is
+  // picked later, so switching the unit leaves it at 1 instead of turning it
+  // into 0.001 kg.
+  const defaultQuantityUntouchedRef = useRef(initialData?.quantity == null);
 
   /**
    * The form as it stood when it was last filled from the record — the
@@ -546,7 +551,9 @@ export function useItemForm({
       setFormData((prev) => {
         const from = findUom(uomCategories, chosenUomId);
         const to = findUom(uomCategories, templateUomId);
-        const quantity = convertQuantity(prev.quantity, from, to);
+        const quantity = defaultQuantityUntouchedRef.current
+          ? prev.quantity
+          : convertQuantity(prev.quantity, from, to);
         announceRestatedQuantity(prev.quantity, quantity, from, to, t);
         return { ...prev, uom_id: templateUomId, quantity };
       });
@@ -645,7 +652,10 @@ export function useItemForm({
         }));
       } else {
         const strValue = value as string;
-        if (name === "quantity") quantityTouchedRef.current = true;
+        if (name === "quantity") {
+          quantityTouchedRef.current = true;
+          defaultQuantityUntouchedRef.current = false;
+        }
         if (name === "uom_id") {
           // A unit the matched product is not counted in is a deliberate
           // choice, and the server will not take it unconfirmed
@@ -657,11 +667,9 @@ export function useItemForm({
             // inside the update rather than off the render that started the
             // change: a prefill landing in between would otherwise restate
             // "500 g" from the unit the reader had replaced a moment ago.
-            const nextQuantity = convertedQuantity(
-              prev,
-              strValue,
-              uomCategories,
-            );
+            const nextQuantity = defaultQuantityUntouchedRef.current
+              ? prev.quantity
+              : convertedQuantity(prev, strValue, uomCategories);
             announceRestatedQuantity(
               prev.quantity,
               nextQuantity,
