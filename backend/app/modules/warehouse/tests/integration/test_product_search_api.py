@@ -533,6 +533,7 @@ class TestStockSearchTellsRowsApart:
         assert data[0]['merged'] is True
         assert data[0]['batch_number'] is None
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_per_record_row_names_its_label_and_a_merged_row_none(
         self,
         client: TestClient,

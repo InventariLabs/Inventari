@@ -186,12 +186,18 @@ function posted() {
 }
 
 async function pickRice(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByRole("combobox", { name: /Item/ }), "rice");
+  await user.type(
+    await screen.findByRole("combobox", { name: /Item/ }),
+    "rice",
+  );
   await user.click(await screen.findByRole("option", { name: /Jasmine Rice/ }));
 }
 
 async function pickSaffron(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByRole("combobox", { name: /Item/ }), "saffron");
+  await user.type(
+    await screen.findByRole("combobox", { name: /Item/ }),
+    "saffron",
+  );
   await user.click(await screen.findByRole("option", { name: /Saffron/ }));
 }
 
