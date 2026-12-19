@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.warehouse.tests.integration._records import (
@@ -1404,6 +1405,104 @@ class TestStockSearchTellsRowsApart:
             '2026-10-05': Decimal('4'),
             '2027-01-20': Decimal('1'),
         }
+
+
+@pytest.mark.integration
+class TestStockSearchNamesTheBatch:
+    """A picked row names the batch it holds, so a line built from it keeps
+    that batch; a merged row is a shelf total and names no single batch."""
+
+    @pytest.mark.parametrize('merge', ['false', 'true'])
+    def test_a_per_record_row_names_its_batch(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+        merge: str,
+    ) -> None:
+        template = ProductTemplate(organization_id=doc_org.id, name='Batch search')
+        db_session.add(template)
+        db_session.flush()
+        lot = StockLot(
+            organization_id=doc_org.id,
+            product_template_id=template.id,
+            name='V-OLD',
+        )
+        db_session.add(lot)
+        db_session.flush()
+        _sow(
+            db_session,
+            async_engine_fixture,
+            doc_org,
+            template,
+            doc_source_location.id,
+            Decimal('5'),
+            lot_id=lot.id,
+            expiry_date=date(2026, 12, 10),
+        )
+
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'batch',
+                'location_id': str(doc_source_location.id),
+                'merge': merge,
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert [row['batch_number'] for row in data] == ['V-OLD']
+        assert data[0]['expiry_date'] == '2026-12-10'
+
+    def test_a_merged_row_names_no_batch(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+    ) -> None:
+        template = ProductTemplate(organization_id=doc_org.id, name='Batchless merge')
+        db_session.add(template)
+        db_session.flush()
+        for name, quantity in (('L-1', '3'), ('L-2', '4')):
+            lot = StockLot(
+                organization_id=doc_org.id,
+                product_template_id=template.id,
+                name=name,
+            )
+            db_session.add(lot)
+            db_session.flush()
+            _sow(
+                db_session,
+                async_engine_fixture,
+                doc_org,
+                template,
+                doc_source_location.id,
+                Decimal(quantity),
+                lot_id=lot.id,
+            )
+
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'batchless',
+                'location_id': str(doc_source_location.id),
+                'merge': 'true',
+            },
+        )
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert len(data) == 1
+        assert data[0]['merged'] is True
+        assert Decimal(str(data[0]['available_quantity'])) == Decimal('7')
+        assert data[0]['batch_number'] is None
 
 
 @pytest.mark.integration

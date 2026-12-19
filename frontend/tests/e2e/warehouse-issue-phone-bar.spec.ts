@@ -20,6 +20,27 @@ async function endsAboveBar(page: Page, control: Locator): Promise<boolean> {
   return Boolean(bar && box && box.y + box.height <= bar.y);
 }
 
+test("a fresh form's product search is reachable without scrolling", async ({
+  page,
+  authenticatedPage,
+}) => {
+  void authenticatedPage;
+  await page.goto("/warehouse/issue");
+  const search = page.getByRole("textbox", { name: "Scan or type a name" });
+  await expect(search).toBeVisible({ timeout: 15000 });
+
+  const hitIsField = await search.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      box.left + box.width / 2,
+      box.top + box.height / 2,
+    );
+    return hit === element || element.contains(hit);
+  });
+  expect(hitIsField).toBe(true);
+  expect(await endsAboveBar(page, search)).toBe(true);
+});
+
 test("the product search can be scrolled clear of the action bar", async ({
   page,
   authenticatedPage,

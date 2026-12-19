@@ -30,6 +30,9 @@ says what the release does rather than what changed since them.
   undated stock only, never a dated batch listed beside it. The posted line
   carries the record, batch and date the draw took, so its undo, cost layer
   and waste report name the same stock.
+- Issuing goods: a stock row picked for a line keeps its batch and best-before
+  date on the line and in “More fields”, and on a phone a fresh issue or move
+  form no longer opens with the pinned action bar covering the search field.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,

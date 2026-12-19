@@ -363,6 +363,10 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
+      // A picked row keeps the batch and date it stood for; a summed row
+      // names neither and carries the marker below.
+      batch_number: product.batch_number ?? "",
+      expiry_date: product.expiry_date ?? "",
       // A row the person picked replaces an earlier scan, and a summed row
       // says it names no single chosen batch.
       meta_data: withStockMarkers(existing.meta_data, {

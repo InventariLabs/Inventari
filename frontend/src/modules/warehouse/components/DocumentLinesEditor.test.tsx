@@ -779,6 +779,41 @@ describe("DocumentLinesEditor — what a picked stock row tells the server", () 
     expect(picked?.[1].meta_data).toBeUndefined();
   });
 
+  it("keeps the batch and date of the batch row picked from the list", async () => {
+    searchResults.current = [
+      {
+        product_template_id: "tmpl-1",
+        item_id: "item-old",
+        name: "Yogurt",
+        sku: null,
+        barcode: null,
+        brand: null,
+        image_url: null,
+        uom_id: null,
+        batch_number: "V-OLD",
+        expiry_date: "2026-12-10",
+      },
+    ];
+    const onUpdateLine = vi.fn();
+    const user = userEvent.setup();
+    renderEditor({
+      lines: [{ ...emptyLine, name: "" }],
+      needsStockRow: true,
+      onUpdateLine,
+    });
+
+    await user.type(screen.getByRole("combobox", { name: /item/i }), "Yog");
+    await user.click(screen.getAllByRole("option")[0]);
+
+    const picked = onUpdateLine.mock.calls.find(
+      ([, updates]) => updates.item_id === "item-old",
+    );
+    expect(picked?.[1]).toMatchObject({
+      batch_number: "V-OLD",
+      expiry_date: "2026-12-10",
+    });
+  });
+
   it("marks a summed row picked from the list as naming no chosen batch", async () => {
     searchResults.current = [
       {

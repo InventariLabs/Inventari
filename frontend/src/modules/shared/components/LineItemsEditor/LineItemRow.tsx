@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
+import { formatDate } from "@/utils/formatters";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
 import { LineItemOptionalPanel } from "./LineItemOptionalPanel";
 import {
@@ -230,6 +231,28 @@ const CLEARED_PRODUCT = {
   image_url: null,
 };
 
+/** The batch and best-before date a picked stock row carries, under the name. */
+function LotAndExpiry({
+  line,
+  labels,
+}: {
+  line: LineItem;
+  labels: LineItemsEditorLabels;
+}) {
+  const parts = [
+    line.batch_number &&
+      [labels.batchNumber, line.batch_number].filter(Boolean).join(": "),
+    line.expiry_date &&
+      [labels.expiryDate, formatDate(line.expiry_date)]
+        .filter(Boolean)
+        .join(": "),
+  ].filter(Boolean);
+  if (parts.length === 0) return null;
+  return (
+    <span className="block text-xs text-on-secondary">{parts.join(" · ")}</span>
+  );
+}
+
 /** The chevron that opens or closes a row's optional fields. */
 function OptionalToggle({
   expanded,
@@ -353,6 +376,7 @@ export const LineItemRow = memo(function LineItemRow({
                         {line.brand}
                       </span>
                     )}
+                    <LotAndExpiry line={line} labels={labels} />
                   </div>
                   <Button
                     type="button"

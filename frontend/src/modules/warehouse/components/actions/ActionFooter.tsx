@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { cn } from "@/lib/utils";
 
 interface ActionFooterProps {
   /** Lines entered so far. */
@@ -60,7 +61,12 @@ export function ActionFooter({
   return (
     <Card
       ref={footerRef}
-      className="sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg md:bottom-2"
+      // An empty list has nothing to post yet: pinning the bar on a phone
+      // would cover the search field a fresh form opens on.
+      className={cn(
+        "sticky bottom-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+0.5rem)] z-[var(--z-sticky)] flex flex-wrap items-center justify-between gap-3 p-4 shadow-lg md:bottom-2",
+        count === 0 && "max-md:static",
+      )}
     >
       <div className="min-w-0 space-y-1">
         <p className="text-sm text-on-secondary">

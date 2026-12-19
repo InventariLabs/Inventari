@@ -1,11 +1,13 @@
 """Product search service for warehouse module."""
 
+from collections.abc import Mapping, Sequence
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO, ProductTemplateDTO
+from app.core.public_api import core_api
 
 from ._types import ProductHit, StockHit
 
@@ -121,8 +123,13 @@ async def search_stock_items_async(
             quantity_above=Decimal('0'),
             limit=limit,
         )
+        lot_names = await _lot_names_async(
+            db,
+            org_id,
+            [item for item, _offered, merged in summary if not merged],
+        )
         rows = [
-            _item_dto_to_dict(item, offered=offered, merged=merged)
+            _item_dto_to_dict(item, offered=offered, merged=merged, lot_names=lot_names)
             for item, offered, merged in summary
         ]
     else:
@@ -135,9 +142,23 @@ async def search_stock_items_async(
             quantity_above=Decimal('0'),
             limit=limit,
         )
-        rows = [_item_dto_to_dict(i) for i in page.items]
+        lot_names = await _lot_names_async(db, org_id, page.items)
+        rows = [_item_dto_to_dict(i, lot_names=lot_names) for i in page.items]
     rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
     return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+
+
+async def _lot_names_async(
+    db: AsyncSession, org_id: UUID, items: Sequence[ItemDTO]
+) -> dict[UUID, str]:
+    """The names of the batches those records hold, read in one statement."""
+    lot_ids = list({item.lot_id for item in items if item.lot_id is not None})
+    if not lot_ids:
+        return {}
+    return {
+        lot.id: lot.name
+        for lot in await core_api.stock.get_lots_by_ids_async(db, org_id, lot_ids)
+    }
 
 
 async def _name_the_partners_async(
@@ -288,12 +309,18 @@ def _item_dto_to_dict(
     item: ItemDTO,
     offered: Decimal | None = None,
     merged: bool = False,
+    lot_names: Mapping[UUID, str] | None = None,
 ) -> StockHit:
     return {
         'product_template_id': str(item.template_id) if item.template_id else None,
         'item_id': str(item.id),
         'available_quantity': offered if offered is not None else item.quantity,
         'merged': merged,
+        'batch_number': (
+            lot_names.get(item.lot_id)
+            if not merged and lot_names and item.lot_id is not None
+            else None
+        ),
         # A per-record row says the day its record was added — the date the
         # product card prints, not an instant a browser would shift into its
         # own zone — since on a shelf of unmarked twins the quantity was the

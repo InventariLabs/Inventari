@@ -27368,6 +27368,8 @@ export interface components {
             expiry_date?: string | null;
             /** Serial Number */
             serial_number?: string | null;
+            /** Batch Number */
+            batch_number?: string | null;
             /** Added Date */
             added_date?: string | null;
             /** Merged */
