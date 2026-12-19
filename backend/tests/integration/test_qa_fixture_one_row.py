@@ -24,7 +24,7 @@ from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
-from app.models.storage_location import StorageLocation
+from app.models.storage_location import LocationUsage, StorageLocation
 from app.models.uom import Uom
 from app.models.user import User
 
@@ -90,6 +90,30 @@ async def test_the_one_record_is_filed_where_the_core_list_shows_it(
         .where(Item.organization_id == org.id, unclaimed_by_a_module({'equipment'}))
     )
     assert shown == 1
+
+
+async def test_the_one_record_never_stands_on_a_virtual_place(
+    real_async_db_session: AsyncSession,
+):
+    from app.cli.commands_qa import _seed_one
+
+    db = real_async_db_session
+    org, user = await _module_profile_org(db)
+    db.add(
+        StorageLocation(
+            organization_id=org.id,
+            name='Inventory Loss (Virtual)',
+            usage=LocationUsage.INVENTORY,
+            created_by=user.id,
+        )
+    )
+    await db.flush()
+
+    await _seed_one(db, org, user)
+
+    item = (await db.scalars(select(Item).where(Item.organization_id == org.id))).one()
+    location = await db.get(StorageLocation, item.storage_location_id)
+    assert location.usage == LocationUsage.INTERNAL
 
 
 async def test_the_one_variant_has_one_order_and_one_link(

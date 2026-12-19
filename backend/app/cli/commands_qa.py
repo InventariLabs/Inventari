@@ -16,6 +16,10 @@ that is not development or staging.
 
     python manage.py qa fixture --variant many --reset --yes
 
+The three filled organizations have every module on: ``one`` holds one of each
+record a screen lists, ``many`` several, and ``blank`` nothing at all, its
+locations archived. ``empty`` keeps what its profile switched on.
+
 Running it twice leaves the same state: organizations are looked up by their
 admin's address, and volume is topped up to the target rather than added to.
 
@@ -35,6 +39,7 @@ from typing import TYPE_CHECKING, Any, cast
 import typer
 from rich.console import Console
 
+from app import database
 from app.cli import guard_disposable_install
 from app.core.contracts import UserContextDTO
 from app.core.module_registry import module_registry
@@ -43,6 +48,8 @@ from app.models.ai_connection import AiConnection
 from app.services.module_lifecycle_service import enable_modules_async
 
 if TYPE_CHECKING:
+    from uuid import UUID
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from app.models.organization import Organization
@@ -180,7 +187,7 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
     from app.models.category import Category
     from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
-    from app.models.storage_location import StorageLocation
+    from app.models.storage_location import LocationUsage, StorageLocation
     from app.schemas.item import ItemCreate
     from app.services.items._create import (
         _default_piece_uom_id_async,
@@ -205,6 +212,9 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
             select(StorageLocation).where(
                 StorageLocation.organization_id == org.id,
                 StorageLocation.context_tag.is_(None),
+                # A shelf: a profile also seeds virtual places, and a record
+                # standing on one is stock nothing can be drawn from.
+                StorageLocation.usage == LocationUsage.INTERNAL,
             )
         )
     ).first()
@@ -414,6 +424,19 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
         db.close()
 
 
+async def _seed_screens(
+    variant: str, organization_id: UUID, admin_id: UUID
+) -> dict[str, int]:
+    """What each module screen of *variant* needs on top of the volume.
+
+    ``blank`` is the other way round: its profile's locations are archived, so
+    the warehouse screens have their empty states.
+    """
+    from app.cli._qa_screen_seed import seed_variant
+
+    return await seed_variant(variant, organization_id, admin_id)
+
+
 # ---------------------------------------------------------------------------
 # Reset
 # ---------------------------------------------------------------------------
@@ -579,8 +602,6 @@ async def _reset(variant: str) -> dict[str, int]:
     """Open a session of its own and clear one variant. See ``fixture --reset``."""
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
-    from app import database
-
     database.init_async_engine()
     factory = cast(
         'async_sessionmaker[AsyncSession]',
@@ -595,7 +616,6 @@ async def _reset(variant: str) -> dict[str, int]:
 async def _provision(variant: str, password: str, profile_id: str) -> dict[str, Any]:
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
-    from app import database
     from app.core._require_module import invalidate_org_module_caches
 
     # The session factory is a module global the initialiser rebinds, so it has
@@ -612,9 +632,17 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         await _apply_profile(db, org, admin, profile_id)
         await _ensure_member(db, org, variant, 'viewer', password)
         await _ensure_member(db, org, variant, 'user', password)
+        # Every module on in the organizations a screen pass walks through;
+        # ``empty`` keeps what its profile switched on.
+        if variant != 'empty':
+            module_registry.discover_modules()
+            await _enable_qa_modules(
+                db,
+                org,
+                admin,
+                tuple(m.metadata.name for m in module_registry.get_all()),
+            )
         counts = await _seed_one(db, org, admin) if variant == 'one' else {}
-        if variant == 'blank':
-            await _enable_qa_modules(db, org, admin, ('sales', 'order_link'))
         if variant == 'many':
             counts['ai_connection'] = 1 if await _seed_ai_stub(db, org, admin) else 0
         await db.commit()
@@ -623,7 +651,7 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         await invalidate_org_module_caches(org.id, standalone=True)
         return {
             'organization': org.name,
-            'organization_id': str(org.id),
+            'organization_id': org.id,
             'admin': admin.email,
             'admin_id': admin.id,
             'seeded': counts,
@@ -665,6 +693,15 @@ def _provision_variants(
                 **(result['seeded'] or {}),
                 **_seed_many(result['organization_id'], result['admin_id'], items),
             }
+        if name != 'empty':
+            try:
+                screens = asyncio.run(
+                    _seed_screens(name, result['organization_id'], result['admin_id'])
+                )
+            except Exception as exc:  # noqa: BLE001 — a CLI reports, it does not raise at the user
+                console.print(f'[red]✘ {name}: {exc}[/]')
+                sys.exit(1)
+            result['seeded'] = {**(result['seeded'] or {}), **screens}
 
         console.print(
             f'[green]✔[/] {result["organization"]} — {result["admin"]} '

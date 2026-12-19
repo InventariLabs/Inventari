@@ -47,14 +47,23 @@ class TestTheSharedHelpers:
             lambda org, admin, items: calls.append(('seed_many', items)) or {'item': 1},
         )
 
+        async def fake_screens(name, org, admin):
+            calls.append(('screens', name))
+            return {}
+
+        monkeypatch.setattr(commands_qa, '_seed_screens', fake_screens)
+
         commands_qa._provision_variants(
             ['one', 'many'], 'QaFixture123', 'equipment_wms', 7
         )
 
+        # The screen records stand on the volume, so they come after it.
         assert calls == [
             ('provision', 'one'),
+            ('screens', 'one'),
             ('provision', 'many'),
             ('seed_many', 7),
+            ('screens', 'many'),
         ]
 
     def test_a_failing_provision_stops_the_command(self, monkeypatch):
