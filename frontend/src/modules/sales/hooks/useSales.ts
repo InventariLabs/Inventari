@@ -279,6 +279,8 @@ export function usePrices(params: {
   scope: "base" | "list" | "customer";
   scope_id?: string;
   q?: string;
+  limit?: number;
+  offset?: number;
 }) {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.sales.prices(params),

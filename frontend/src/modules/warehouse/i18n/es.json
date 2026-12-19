@@ -2519,6 +2519,7 @@
     "soldQuantity": "Vendido",
     "leftQuantity": "Queda",
     "unitPrice": "Precio unitario",
+    "rate": "Cambio ({{currency}})",
     "nothingThere": "No hay mercancía suya en esta ubicación.",
     "submit": "Registrar la venta",
     "settled": "Venta registrada como {{number}}",

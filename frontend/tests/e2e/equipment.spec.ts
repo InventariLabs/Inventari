@@ -253,8 +253,8 @@ test.describe("Equipment — valuation", () => {
       route.fulfill({
         json: {
           total_purchase_value: 514800,
-          total_book_value: "394814.47",
-          total_depreciation: "119985.53",
+          total_book_value: "419128.56",
+          total_depreciation: "95671.44",
           by_category: [],
           asset_count: 5,
           depreciable_count: 5,

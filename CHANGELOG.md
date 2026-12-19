@@ -19,6 +19,19 @@ says what the release does rather than what changed since them.
   tapped instead of the removal order's; a scanned stock label names its batch
   the same way, while a product barcode leaves the batch to the removal order.
   The issue screen's hint says the picked batch leaves first, else the oldest.
+- Products and batches: correcting a product's best-before date now changes its
+  batch's date too, so the goods can be issued and every screen and stock rule
+  reads the same date; an opened package or a record with its own date keeps it,
+  saving an unchanged date leaves the batch alone, clearing the date clears the
+  batch's date, and a refusal caused by stock past its date now says so instead
+  of reporting none available.
+- Sales: the order list's search now narrows the list by order number, customer
+  reference or customer name; on a phone an order shows which customer it is
+  for above its status; the Prices screen pages through the whole catalogue,
+  shows its count and prints every product, a search that matches nothing says
+  so instead of calling the catalogue empty, and days to pay that are not a
+  whole number from 0 to 365 are refused on the field instead of being saved as
+  empty.
 - The ingredient conversion list keeps the System or Custom badge on a phone,
   under the conversion's name, so a built-in conversion can be told from a
   custom one without scrolling sideways.
@@ -105,6 +118,14 @@ says what the release does rather than what changed since them.
 - Sales: confirming an order without a dispatch location now tells a seller
   who cannot change it to ask someone who can manage sales, and where to
   choose it, instead of repeating only the refusal.
+- Undoing a finished production batch takes its output off the shelf it stands
+  on now, including after its place was archived and moved it; moving the goods
+  is not a use, while used goods still refuse the undo.
+- Locations: the archive dialog says restoring a place brings back the place
+  only, not the products moved out of it; an archived place opened from a scan
+  can be restored there, and its Back action points left. A used-up product's
+  hint stops naming an Add button that appears only after Move, and the move
+  dialog asks for a destination instead of naming the system place.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free
@@ -133,6 +154,9 @@ says what the release does rather than what changed since them.
 - The line-items header keeps its actions on the screen with their labels
   whole on a phone: when duplicate lines add the consolidate action, the
   buttons wrap onto another row instead of running past the edge of the sheet.
+- On a phone, the tab strips of stock movements, statistics and document
+  history wrap onto another line instead of cutting the last tabs off at the
+  screen edge, so every label is readable without swiping sideways.
 - Sales: order lines line up on desktop and phone whether or not a product
   already has a price, with price, quantity and discount in one row; the net
   price heading sits over its right-aligned fields; line amounts align with
@@ -185,6 +209,21 @@ says what the release does rather than what changed since them.
   purchase price instead of the stock-value display setting, and the photo
   recognition module card describes only what the module does.
 - Layout: rentals, purchase orders, equipment, partners and the supporting screens line their controls up. The pickup Scan button sits level with its field and stacks beneath it on a phone, block time fields stay inside the sheet, a return card's checkbox sits inside its card, rental view tabs stay above the page header on a phone, calendar bars end in an ellipsis, and the bookings search and status filter fill the phone's width. A long supplier name no longer pushes the purchase-order date field down, the phone list card gives the supplier its own line with its icon whole, the order detail cards, line numbers and totals share one gutter, supplier prices and settings lose their doubled card padding, reorder-rule labels sit beside their fields, and header and save buttons keep the standard button height. Partner tabs scroll instead of wrapping, type badges stay on one line, e-mail addresses break between words, field labels share their values' baseline, and the data card fills the page. Equipment form labels line up with their fields, cards keep even gaps, header and filter buttons match their neighbours, and the asset list loses its empty band. The approvals queue link shares its row with the warehouse picker, the API key dialog's Cancel button is outlined, webhook actions form an even phone grid, and single-screen modules no longer leave a blank band above the title.
+- Production and stock values: a batch's total is now the sum of the amounts
+  its lines print, so 5,59 + 5,59 reads 11,18 instead of 11,17 and the
+  ingredient lines add up to the total above them. A finished run posts its
+  output at that same total, so the stock on a date report and the batch record
+  state one value, and the difference beside the estimate subtracts the two
+  totals the page shows. Unit costs show money at the currency's places
+  (0,93 zł, not 0,930983 zł), keeping extra places only below a grosz, while a
+  typed sale price and the margin beside it keep the rate they were typed at
+  and add up on the page: the new-batch sheet's sentence subtracts the cost it
+  prints, and the price calculator is handed the three-place quantity a run
+  keeps. A
+  finished run keeps its planned quantities and estimate instead of rescaling
+  them to the quantity made. Stock on a date narrowed to one place says that
+  values are shown for the whole stock only, instead of claiming there is no
+  cost history.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped
@@ -244,8 +283,12 @@ says what the release does rather than what changed since them.
   otherwise, in all six languages.
 - Sales: a standing order and goods at a partner's place price in the
   customer's price list currency, taking the last exchange rate for that
-  currency; a standing order with no rate yet records a problem instead of
-  writing the order in the organization's currency.
+  currency; both ways of settling a partner's sale take that rate themselves
+  when none was used yet, the standing-order form names the currency its
+  prices and typed net prices are in, and a standing order with no rate yet
+  records a problem instead of writing the order in the organization's
+  currency. On a phone the order-line net price field has room to show its
+  currency beside the whole figure.
 - Sales: the confirmation mail and PDF write changed quantities with the
   reader's unit word and decimal separator, and the seller's order screens
   and refusal dialog write quantities in the reader's decimal format.
@@ -1417,6 +1460,14 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Sample data: a freshly seeded organization's shipped orders now have the
+  dispatch documents behind them, so the sales report and a product's history
+  show what went out; the demo has a second order link; and seeded order tax
+  follows the organization's country instead of always 23%.
+- Brazilian Portuguese: the Production module calls its recipes fórmulas and
+  its new-recipe button Nova fórmula instead of listas and Nova lista, so they
+  no longer read as shopping lists. The module blurb, audit log target, product
+  empty states and server refusals use the same word.
 - Order link page: each product's price is shown gross with the net price
   beside it, its quantity breaks show both prices, and each line's value and
   quantity line sum are gross, matching the total below. The offer hint says

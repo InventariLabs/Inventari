@@ -560,7 +560,7 @@
     "description": "Descripción / notas",
     "labelCode": "Código de etiqueta",
     "addedOn": "Añadido el",
-    "virtualStorageHint": "{{location}}: el sistema movió este registro aquí cuando se vació su stock — ya no cuenta para el stock. «Mover» lo devuelve a un estante y «Añadir» restaura la cantidad.",
+    "virtualStorageHint": "{{location}}: el sistema movió este registro aquí cuando se vació su stock — ya no cuenta para el stock. «Mover» lo devuelve a un estante; después puedes añadir la cantidad.",
     "notFound": "Este producto ya no existe, o no tienes acceso a él.",
     "inArchive": "Este producto está en el archivo.",
     "inArchiveNamed": "«{{name}}» está en el archivo.",

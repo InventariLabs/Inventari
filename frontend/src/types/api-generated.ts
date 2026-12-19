@@ -4648,7 +4648,8 @@ export interface paths {
          *
          *     The run stays as it was, marked REVERSED; the movements of the way back
          *     name it, beside the ones of the way in. Refused (400) for a run that is
-         *     not completed and for one whose output has since left its shelf.
+         *     not completed and for one whose output has been used or taken off stock;
+         *     moving it to another location does not refuse the undo.
          */
         post: operations["reverse_production_order_api_v1_maker_production_orders__order_id__reverse_post"];
         delete?: never;
@@ -19231,6 +19232,8 @@ export interface components {
             price_list_name?: string | null;
             /** Currency */
             currency?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
             /** Lines */
             lines: components["schemas"]["HeldLine"][];
             /** Total Net */
@@ -26311,6 +26314,8 @@ export interface components {
             lines: components["schemas"]["PartnerSettlementLine"][];
             /** Notes */
             notes?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
         };
         /**
          * PartnerSettlementLine
@@ -26328,6 +26333,16 @@ export interface components {
             left_quantity?: number | string | null;
             /** Unit Price */
             unit_price?: number | string | null;
+        };
+        /**
+         * PartnerSettlementTerms
+         * @description The currency the next settlement is written in, and the last rate used for it.
+         */
+        PartnerSettlementTerms: {
+            /** Currency */
+            currency?: string | null;
+            /** Exchange Rate */
+            exchange_rate?: string | null;
         };
         /** PartnerSnapshot */
         PartnerSnapshot: {
@@ -26368,6 +26383,7 @@ export interface components {
             lines: components["schemas"]["PartnerSoldLine"][];
             /** Currency */
             currency?: string | null;
+            terms?: components["schemas"]["PartnerSettlementTerms"] | null;
         };
         /**
          * PartnerSoldLine
@@ -34510,6 +34526,8 @@ export interface components {
             min_shelf_life_percent: number | null;
             /** Standing As Offer */
             standing_as_offer: boolean;
+            /** Currency */
+            currency?: string | null;
             /** Version */
             version: number;
         };
@@ -53050,6 +53068,7 @@ export interface operations {
                 status?: string | null;
                 partner_id?: string | null;
                 late?: boolean;
+                search?: string | null;
                 q?: string | null;
                 limit?: number;
                 cursor?: string | null;

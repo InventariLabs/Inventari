@@ -74,10 +74,17 @@ export async function seed(call) {
       lines: receiptLines,
     });
   }
-  const order = await one("/api/v1/sales/orders", () => ({
-    partner_id: customer.id,
-    lines: [{ ...line, quantity: "2", unit_price: "12.50" }],
-  }));
+  // A confirmed order: the QA fixture holds an incoming order (AWAITING) whose
+  // screen asks the seller to confirm it instead of opening the seller's order
+  // sheets (a payment, added lines, edited details).
+  const order = await one(
+    "/api/v1/sales/orders",
+    () => ({
+      partner_id: customer.id,
+      lines: [{ ...line, quantity: "2", unit_price: "12.50" }],
+    }),
+    "/api/v1/sales/orders?status=CONFIRMED",
+  );
   const purchase = await one("/api/v1/purchase-orders", () => ({
     partner_id: supplier.id,
     lines: [{ ...line, quantity_ordered: "10", unit_price: "8.00" }],

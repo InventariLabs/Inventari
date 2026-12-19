@@ -16,6 +16,7 @@ import {
 
 import type { Terms } from "../api/sales";
 import { usePriceLists, useSaveTerms } from "../hooks/useSales";
+import { termsDaysOf } from "../lib/terms";
 
 type TermsDraft = {
   listId: string;
@@ -70,14 +71,15 @@ export function TermsForm({
   const [draft, setDraft] = useState(initial);
   useFormGuard(changedFrom(draft, initial), t("partner.guardName"));
   const share = shareOf(draft.shelfLife);
+  const days = termsDaysOf(draft.days);
   const submit = () => {
-    if (!share.valid) return;
+    if (!share.valid || !days.valid) return;
     save.mutate(
       {
         partnerId,
         data: {
           price_list_id: draft.listId || null,
-          payment_terms_days: draft.days.trim() ? Number(draft.days) : null,
+          payment_terms_days: days.value,
           delivery_address: draft.address.trim() || null,
           min_shelf_life_percent: share.value,
           standing_as_offer: draft.asOffer,
@@ -122,6 +124,7 @@ export function TermsForm({
             label={t("new.terms")}
             inputMode="numeric"
             value={draft.days}
+            error={days.valid ? undefined : t("new.termsRange")}
             onChange={(event) =>
               setDraft((prev) => ({ ...prev, days: event.target.value }))
             }
@@ -159,7 +162,7 @@ export function TermsForm({
           lineCount={0}
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
-          submitDisabled={!share.valid}
+          submitDisabled={!share.valid || !days.valid}
           onCancel={onClose}
           onSubmit={submit}
         />

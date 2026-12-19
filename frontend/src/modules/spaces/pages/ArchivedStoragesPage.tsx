@@ -14,13 +14,12 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useMediaQuery } from "@/module-sdk";
 import { useReturnTarget } from "@/module-sdk";
-import { invalidation } from "@/lib/api/invalidation";
-import { useAppMutation } from "@/lib/api/mutationFactory";
 import { storagesApi } from "@/lib/api/storages";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { queryKeys } from "@/hooks/queries/keys";
+import { useUnarchiveStorage } from "@/modules/shared/hooks/useStorageMutations";
 import { formatDate, locationPathBelowName } from "@/utils/helpers";
-import type { ArchivedStorageLocation, StorageLocation } from "@/types";
+import type { ArchivedStorageLocation } from "@/types";
 
 /**
  * Archived locations, and the way back.
@@ -96,15 +95,8 @@ export default function ArchivedStoragesPage() {
     },
   });
 
-  const restoreMutation = useAppMutation<StorageLocation, string>(
-    (id) => storagesApi.unarchive(id),
-    (qc, _storage, id) => {
-      // The restored place reappears in the tree, in the counts beside it and
-      // in every list the location feeds; refreshing only the archive left
-      // it missing from the tree until a reload.
-      invalidation.storages(qc, id);
-    },
-    { errorFallback: t("locations:errors.cannotRestore") },
+  const restoreMutation = useUnarchiveStorage(
+    t("locations:errors.cannotRestore"),
   );
 
   const handleRestore = (storage: ArchivedStorageLocation) => {

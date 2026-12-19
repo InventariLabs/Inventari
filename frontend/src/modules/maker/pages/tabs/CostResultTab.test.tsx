@@ -384,6 +384,80 @@ describe("CostResultTab when some ingredients are priced", () => {
     expect(tile?.textContent).not.toMatch(/0[.,]005\b/);
   });
 
+  it("shows the estimated unit cost in money, not six decimals", () => {
+    // 11.17 / 12 = 0.930983 a piece: the tab read "0,930983 zł".
+    breakdown = {
+      ...breakdown!,
+      total_cost: "11.18",
+      unit_cost: "0.930983",
+      ingredients_cost: "11.18",
+      entries: [
+        { ...entry, unit_cost: "1.005", cost: "11.18", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, batch_yield_qty: "12" }} />
+      </QueryWrapper>,
+    );
+
+    const tile = screen.getByText("Estimated unit cost").closest("div");
+    expect(tile?.textContent).toMatch(/0[.,]93/);
+    expect(tile?.textContent).not.toMatch(/0[.,]930983/);
+  });
+
+  it("keeps a typed sale price at its rate and a margin the page adds up to", () => {
+    // 0,125 zł a unit against 0,930983 a unit: the price reads 0,125,
+    // the cost 0,93 and the margin -0,805 — not a price of 0,13 beside
+    // -0,81, which 0,13 − 0,93 = −0,80 contradicts.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "11.18",
+      unit_cost: "0.930983",
+      ingredients_cost: "11.18",
+      entries: [
+        { ...entry, unit_cost: "1.005", cost: "11.18", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, reference_price: "0.125" }} />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("0.125 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/-0\.805\s*\?/);
+    expect(line.textContent).not.toMatch(/0\.81/);
+  });
+
+  it("subtracts the price and cost the page prints, not their rounded-off parts", () => {
+    // 10,004 prints as 10,00 and 0,936 prints as 0,94; the margin beside
+    // them is 9,06, not the 9,07 the raw figures round to.
+    breakdown = {
+      ...breakdown!,
+      total_cost: "4.68",
+      unit_cost: "0.936",
+      ingredients_cost: "4.68",
+      entries: [
+        { ...entry, unit_cost: "0.936", cost: "4.68", cost_source: "avco" },
+      ],
+      missing_cost_lines: [],
+    };
+    render(
+      <QueryWrapper>
+        <CostResultTab recipe={{ ...recipe, reference_price: "10.004" }} />
+      </QueryWrapper>,
+    );
+
+    expect(screen.getByText("10.00 ?")).toBeInTheDocument();
+    const line = screen.getByText(/Savings vs shop price:/);
+    expect(line.textContent).toMatch(/9\.06\s*\?/);
+    expect(line.textContent).not.toMatch(/9\.07/);
+  });
+
   it("reads the unit cost at the yield a run plans, not the stored four places", () => {
     // 56.1614 over the stored 0.8043 kg is 69.8263; a run plans 0.804 kg,
     // and the cost is the batch over that quantity: 69.85.

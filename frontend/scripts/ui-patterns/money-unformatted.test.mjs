@@ -56,6 +56,17 @@ describe("money-unformatted", () => {
     expect(findings).toEqual([]);
   });
 
+  it("accepts a unit cost wrapped in unitCost() or formatUnitCost()", () => {
+    const { findings } = moneyUnformatted.run(
+      file(`<div>
+  <span>{unitCost(row.unit_cost)}</span>
+  <span>{formatUnitCost(row.unit_cost, currency, locale)}</span>
+</div>`),
+    );
+
+    expect(findings).toEqual([]);
+  });
+
   it("does not report a label that merely shares the field's name", () => {
     const { findings } = moneyUnformatted.run(
       file(`<th>{labels.subtotal}</th>

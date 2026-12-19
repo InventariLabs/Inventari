@@ -48,9 +48,12 @@ const EVERY_KEYS = {
 export function StandingOrders({
   partnerId,
   canWrite,
+  currency,
 }: {
   partnerId: string;
   canWrite: boolean;
+  /** The customer's order currency, so the picker and the prices name it. */
+  currency?: string;
 }) {
   const { t } = useTranslation("sales");
   const standing = useStandingOrders(partnerId);
@@ -91,6 +94,7 @@ export function StandingOrders({
       {editing !== undefined ? (
         <StandingSheet
           partnerId={partnerId}
+          currency={currency}
           order={editing}
           onClose={() => setEditing(undefined)}
         />
@@ -199,10 +203,12 @@ function standingLine(line: LineDraft) {
 
 function StandingSheet({
   partnerId,
+  currency,
   order,
   onClose,
 }: {
   partnerId: string;
+  currency?: string;
   order: StandingOrder | null;
   onClose: () => void;
 }) {
@@ -300,6 +306,7 @@ function StandingSheet({
             standing
             lines={lines}
             partnerId={partnerId}
+            currency={currency}
             onChange={(next) => {
               setTouched(true);
               setLines(next);

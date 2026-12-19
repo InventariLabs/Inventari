@@ -703,6 +703,8 @@ class TermsOut(BaseModel):
     delivery_address: str | None
     min_shelf_life_percent: int | None
     standing_as_offer: bool
+    #: The currency this customer's orders are priced in: their list's, else ours.
+    currency: str | None = None
     version: int
 
 
@@ -933,6 +935,8 @@ class HeldOut(BaseModel):
     price_list_name: str | None = None
     #: The currency the prices and total are in: the partner's list's, else ours.
     currency: str | None = None
+    #: The last rate used for that currency; None until one is given.
+    exchange_rate: Decimal | None = None
     lines: list[HeldLine]
     total_net: Money
 

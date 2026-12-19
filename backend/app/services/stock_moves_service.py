@@ -694,33 +694,43 @@ async def any_departure_async(
     organization_id: UUID,
     *,
     product_template_id: UUID,
-    from_location_id: UUID,
+    from_location_id: UUID | None = None,
     lot_id: UUID | None,
     owner_id: UUID | None,
     since: datetime,
     excluded_reference_ids: Sequence[UUID] = (),
+    transfers_are_departures: bool = True,
 ) -> bool:
     """Whether stock left one group after *since*, other than excluded moves.
 
     One question the document correction path asks before it undoes a
     posted line: the line still says ten, but has anything taken those
-    goods off the shelf since? Answers for one product, one shelf, one batch
-    and one owner — ``lot_id`` and ``owner_id`` compare null-safely, because
-    "no batch" is a group of its own. ``excluded_reference_ids`` names the
-    documents that restate the original (its corrections and returns), whose
-    movements are not a use of the stock. ``since`` compares the moment the
-    row was recorded, which is the moment the goods landed and the clock the
-    document's own arithmetic runs on.
+    goods off the shelf since? Answers for one product, one batch and one
+    owner — ``lot_id`` and ``owner_id`` compare null-safely, because "no
+    batch" is a group of its own. *from_location_id* narrows the answer to
+    one shelf; omitted, it asks across every shelf the goods may have moved
+    to. ``transfers_are_departures`` says whether a movement between two of
+    the organization's own shelves counts as a use: document corrections
+    count it, and a caller that treats a transfer as a move rather than a use
+    passes ``False``. ``excluded_reference_ids`` names the documents that
+    restate the original (its corrections and returns), whose movements are
+    not a use of the stock. ``since`` compares the moment the row was recorded,
+    which is the moment the goods landed and the clock the document's own
+    arithmetic runs on.
     """
     conditions: list[ColumnElement[bool]] = [
         StockMove.organization_id == organization_id,
         StockMove.product_template_id == product_template_id,
-        StockMove.from_location_id == from_location_id,
         StockMove.state == StockMoveState.DONE.value,
         StockMove.created_at >= since,
         StockMove.lot_id.is_not_distinct_from(lot_id),
         StockMove.owner_id.is_not_distinct_from(owner_id),
     ]
+    if from_location_id is not None:
+        conditions.append(StockMove.from_location_id == from_location_id)
+    if not transfers_are_departures:
+        conditions.append(StockMove.from_location_id.isnot(None))
+        conditions.append(StockMove.to_location_id.is_(None))
     if excluded_reference_ids:
         conditions.append(
             or_(

@@ -153,16 +153,28 @@ async def compute_breakdown(
         else:
             rows.append((child_id, child_qty, unit, rate * child_qty))
 
-    ingredients_cost = sum((c for _, _, _, c in rows if c is not None), Decimal('0'))
+    # A total is the sum of the amounts the lines print, each rounded once.
+    # Summing the unrounded products and rounding once let two ingredient
+    # lines reading 5,59 each stand under a total of 11,17.
+    line_costs = [
+        quantise(cost) if cost is not None else None for _, _, _, cost in rows
+    ]
+    ingredients_cost = sum(
+        (cost for cost in line_costs if cost is not None), Decimal('0')
+    )
     # The batch costs more than its ingredients: the fixed lines and the
     # time its steps take are part of what a unit has to be sold for.
     fixed_cost, labour_cost = await cost_rollup.overheads_for_qty(
         db, organization_id, recipe, overheads_qty or qty
     )
+    fixed_cost = quantise(fixed_cost)
+    labour_cost = quantise(labour_cost)
     total_cost = ingredients_cost + fixed_cost + labour_cost
 
     entries: list[CostBreakdownEntry] = []
-    for index, (child_id, child_qty, unit, cost) in enumerate(rows):
+    for index, ((child_id, child_qty, unit, _raw_cost), cost) in enumerate(
+        zip(rows, line_costs, strict=True)
+    ):
         pct: Decimal | None = None
         # A share of the whole batch cost: the same figure the entries are
         # listed under, so the shares and the fixed and labour lines beside
@@ -178,7 +190,7 @@ async def compute_breakdown(
                 # price below a grosz (0.007) rounded to 0.01 here disagrees
                 # with the line it costed and with the run page.
                 unit_cost=quantise_or_none(rates.get(child_id), 4),
-                cost=quantise_or_none(cost) if cost is not None else None,
+                cost=cost,
                 percentage_of_total=pct,
                 cost_source={
                     'layers': 'avco',
@@ -196,12 +208,10 @@ async def compute_breakdown(
         output_template_id=template_id,
         planned_qty=qty,
         planned_uom_symbol=planned_uom.symbol if planned_uom else None,
-        total_cost=quantise_or_none(total_cost) or Decimal('0.00'),
-        ingredients_cost=quantise_or_none(ingredients_cost) or Decimal('0.00'),
-        # The parts stay amounts of money; the total and the unit above are
-        # derived from their unrounded values.
-        fixed_cost=quantise(fixed_cost),
-        labour_cost=quantise(labour_cost),
+        total_cost=total_cost,
+        ingredients_cost=ingredients_cost,
+        fixed_cost=fixed_cost,
+        labour_cost=labour_cost,
         unit_cost=(quantise(total_cost / qty, PRICE_SCALE) if total_cost > 0 else None),
         entries=entries,
         missing_cost_lines=missing,

@@ -59,6 +59,8 @@ interface StockAsOfResultProps {
   report: StockAsOfReport;
   day: string;
   showInventoryValue: boolean;
+  /** The report is narrowed to one place: values are kept whole-stock only. */
+  locationFiltered: boolean;
   money: (
     amount: number | string | null | undefined,
     currency?: string | null,
@@ -78,6 +80,7 @@ function StockAsOfResult({
   report,
   day,
   showInventoryValue,
+  locationFiltered,
   money,
   t,
 }: StockAsOfResultProps) {
@@ -187,10 +190,17 @@ function StockAsOfResult({
         {showInventoryValue &&
           report.value_source == null &&
           excludedCurrencies.length === 0 && (
-            // Not a zero dressed as a valuation: `purchase_price` is a
-            // field on a form today and cannot say what a shelf was worth
-            // last month (decision D2 of the standards audit).
-            <p>{t("inventory:asOf.noValueSource")}</p>
+            // A place filter leaves the layers alone — they are kept per
+            // product, not per shelf — so say that values need the whole
+            // stock rather than calling the ledger's cost history absent.
+            // Otherwise it is not a zero dressed as a valuation:
+            // `purchase_price` is a field on a form today and cannot say
+            // what a shelf was worth last month.
+            <p>
+              {locationFiltered
+                ? t("inventory:asOf.wholeStockOnly")
+                : t("inventory:asOf.noValueSource")}
+            </p>
           )}
         {showInventoryValue && Boolean(report.excluded_currency_products) && (
           // The history is there, in money this total cannot add. Saying
@@ -420,6 +430,7 @@ export default function StockAsOfPage() {
             report={report}
             day={day}
             showInventoryValue={showInventoryValue}
+            locationFiltered={Boolean(locationId)}
             money={money}
             t={t}
           />

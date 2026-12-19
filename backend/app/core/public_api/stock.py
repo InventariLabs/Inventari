@@ -625,13 +625,13 @@ class CoreStockAPI:
         db: AsyncSession,
         organization_id: UUID,
         lot_id: UUID,
-        expiry_date: date,
+        expiry_date: date | None,
         *,
         rejected_expiry_date: date | None = None,
         document_number: str | None = None,
         user_id: UUID | None = None,
     ) -> StockLotDTO | None:
-        """Give a batch the expiry date a person chose for it, in the audit log.
+        """Give or clear a batch's expiry date as a person chose it, in the audit log.
 
         The records holding the batch under its old date take the new one; a
         record with a date of its own (an opened package) keeps it.

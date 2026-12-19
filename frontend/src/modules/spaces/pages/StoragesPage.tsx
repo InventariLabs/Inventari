@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Archive, Boxes, Info, Plus, SearchX } from "lucide-react";
+import {
+  Archive,
+  ArrowLeft,
+  Boxes,
+  Info,
+  Plus,
+  RotateCcw,
+  SearchX,
+} from "lucide-react";
 import {
   Link,
   useNavigate,
@@ -7,6 +15,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
@@ -24,6 +33,7 @@ import {
 import { useHiddenStorageCount } from "@/modules/spaces/hooks/useHiddenStorageCount";
 import { useStorageMove } from "@/modules/spaces/hooks/useStorageMove";
 import { useSelectedStorage } from "@/modules/spaces/hooks/useSelectedStorage";
+import { useUnarchiveStorage } from "@/modules/shared/hooks/useStorageMutations";
 import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
 import { isNotFoundError } from "@/lib/errors";
 import { StoragesEmptyState } from "@/modules/spaces/components/StoragesEmptyState";
@@ -224,6 +234,7 @@ export default function StoragesPage() {
             <EmptyStateAction
               label={t("locations:detail.backToList")}
               onClick={() => select("")}
+              leftIcon={ArrowLeft}
             />
           }
         />
@@ -377,6 +388,7 @@ export default function StoragesPage() {
  */
 type WithheldLocation = {
   kind: "module" | "virtual" | "archived";
+  id: string;
   name: string;
 };
 
@@ -387,9 +399,11 @@ function withheldFor(
   const archived = Boolean(
     (found.settings as { archived?: boolean } | null | undefined)?.archived,
   );
-  if (found.context_tag) return { kind: "module", name: found.name };
-  if (isVirtualUsage(found.usage)) return { kind: "virtual", name: found.name };
-  if (archived) return { kind: "archived", name: found.name };
+  if (found.context_tag)
+    return { kind: "module", id: found.id, name: found.name };
+  if (isVirtualUsage(found.usage))
+    return { kind: "virtual", id: found.id, name: found.name };
+  if (archived) return { kind: "archived", id: found.id, name: found.name };
   return null;
 }
 
@@ -401,6 +415,8 @@ function WithheldPane({
   onBack: () => void;
 }) {
   const { t } = useTranslation(["locations", "common"]);
+  const canRestore = useCanWrite("locations");
+  const restore = useUnarchiveStorage(t("locations:errors.cannotRestore"));
   const copy = {
     module: {
       icon: Boxes,
@@ -424,17 +440,38 @@ function WithheldPane({
       }),
     },
   }[withheld.kind];
+  const backAction = (
+    <EmptyStateAction
+      label={t("locations:detail.backToList")}
+      onClick={onBack}
+      leftIcon={ArrowLeft}
+    />
+  );
+  const canRestoreThis = withheld.kind === "archived" && canRestore;
   return (
     <EmptyState
       icon={copy.icon}
       title={copy.title}
       description={copy.description}
       primaryAction={
-        <EmptyStateAction
-          label={t("locations:detail.backToList")}
-          onClick={onBack}
-        />
+        canRestoreThis ? (
+          <Button
+            disabled={restore.isPending}
+            leftIcon={<RotateCcw size={16} />}
+            onClick={() =>
+              restore.mutate(withheld.id, {
+                onSuccess: () =>
+                  toast.success(t("locations:messages.storageRestored")),
+              })
+            }
+          >
+            {t("locations:archived.restore")}
+          </Button>
+        ) : (
+          backAction
+        )
       }
+      secondaryAction={canRestoreThis ? backAction : undefined}
     />
   );
 }

@@ -21,6 +21,7 @@ from app.modules.sales.models import (
     SalesOrder,
     SalesPriceList,
 )
+from app.modules.warehouse.models import Document
 from seed_demo_data import clean_seed_data
 from tests.integration._demo_world import ids, seeded_organization
 
@@ -98,19 +99,52 @@ class TestTheSellingWeek:
     def test_the_waiting_order_came_through_its_customers_link(
         self, db_session: Session, seeded: uuid.UUID
     ) -> None:
-        link = (
+        links = (
             db_session.query(OrderLink)
             .filter(OrderLink.organization_id == seeded)
-            .one()
+            .all()
         )
+        assert len(links) == 2
         row = (
             db_session.query(OrderLinkOrder)
             .filter(OrderLinkOrder.organization_id == seeded)
             .one()
         )
+        link = next(link for link in links if link.id == row.link_id)
         waiting = db_session.get(SalesOrder, row.order_id)
         assert waiting is not None and waiting.status == 'AWAITING'
-        assert (waiting.partner_id, row.link_id) == (link.partner_id, link.id)
+        assert waiting.partner_id == link.partner_id == row.partner_id
+
+    def test_what_shipped_has_a_completed_wz_the_report_counts(
+        self, db_session: Session, seeded: uuid.UUID
+    ) -> None:
+        orders = _orders(db_session, seeded)
+        documents = {
+            order_id: [
+                db_session.get(Document, link.document_id)
+                for link in db_session.get(SalesOrder, order_id).documents
+            ]
+            for order_id in (orders['D001'].id, orders['D002'].id)
+        }
+        assert documents[orders['D001'].id]
+        assert documents[orders['D002'].id]
+        for order_documents in documents.values():
+            for document in order_documents:
+                assert document is not None
+                assert document.type == 'OUT'
+                assert document.status == 'COMPLETED'
+                assert document.completed_at is not None
+                assert all(
+                    line.done_quantity > 0
+                    and (line.meta_data or {}).get('sales', {}).get('order_line_id')
+                    for line in document.lines
+                )
+        # The closed order shipped in another month than the late one, so the
+        # report has a period with one product row and one with several.
+        assert (
+            min(doc.completed_at for doc in documents[orders['D002'].id]).month
+            != max(doc.completed_at for doc in documents[orders['D001'].id]).month
+        )
 
     def test_the_rows_a_reader_sees_carry_no_seed_marker(
         self, db_session: Session, seeded: uuid.UUID

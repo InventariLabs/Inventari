@@ -23,7 +23,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 
 from . import _prices, _queries
 from ._journal import journal
-from ._pricing import resolve_price
+from ._pricing import customer_currency, resolve_price
 from ._settings import get_settings, save_settings
 from ._standing import standing_problems
 from .models import SalesCustomerTerms, SalesOrder, SalesPriceList
@@ -76,6 +76,17 @@ async def _location_name(
         return None
     location = await core_api.locations.get_async(db, org_id, location_id)
     return location.name if location else None
+
+
+async def _terms_out(
+    db: AsyncSession,
+    org_id: UUID,
+    partner_id: UUID,
+    row: SalesCustomerTerms,
+) -> TermsOut:
+    return TermsOut.model_validate(row).model_copy(
+        update={'currency': await customer_currency(db, org_id, partner_id)}
+    )
 
 
 async def _terms_snapshot(
@@ -174,16 +185,18 @@ def register_price_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PaginatedResponse[PriceLine]:
-        lines = await _prices.price_table(
+        lines, total = await _prices.price_table(
             db,
             org_id,
             scope=scope,
             scope_id=scope_id,
             q=q,
             with_margin=current_user.has_permission('sales:margin'),
+            offset=offset,
+            limit=limit,
         )
-        return PaginatedResponse[PriceLine].from_full_list(
-            lines, offset=offset, limit=limit
+        return PaginatedResponse[PriceLine].from_slice(
+            lines, offset=offset, limit=limit, total=total
         )
 
     @router.put(
@@ -471,7 +484,9 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         org_id: UUID = Depends(require_org),
     ) -> TermsOut | None:
         row = await _prices.get_terms(db, org_id, partner_id)
-        return TermsOut.model_validate(row) if row else None
+        if row is None:
+            return None
+        return await _terms_out(db, org_id, partner_id, row)
 
     @router.put('/partners/{partner_id}/terms', response_model=TermsOut)
     async def save_terms(
@@ -498,7 +513,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
                 name=partner.name if partner else None,
                 **moved,
             )
-        return TermsOut.model_validate(row)
+        return await _terms_out(db, org_id, partner_id, row)
 
     @router.get('/partners/{partner_id}/sales', response_model=PartnerSalesOut)
     async def partner_sales(
@@ -512,7 +527,11 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         )
         terms = await _prices.get_terms(db, org_id, partner_id)
         return PartnerSalesOut(
-            terms=TermsOut.model_validate(terms) if terms else None,
+            terms=(
+                await _terms_out(db, org_id, partner_id, terms)
+                if terms is not None
+                else None
+            ),
             orders=orders,
             month_sales=month_sales,
             owed_now=owed,

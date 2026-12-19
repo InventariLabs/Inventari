@@ -560,7 +560,7 @@
     "description": "Description / notes",
     "labelCode": "Code d'étiquette",
     "addedOn": "Ajouté le",
-    "virtualStorageHint": "{{location}} : le système a déplacé cet enregistrement ici lorsque son stock a été vidé — il ne compte plus dans les stocks. « Déplacer » le ramène sur une étagère, puis « Ajouter » restaure la quantité.",
+    "virtualStorageHint": "{{location}} : le système a déplacé cet enregistrement ici lorsque son stock a été vidé — il ne compte plus dans les stocks. « Déplacer » le ramène sur une étagère ; vous pouvez ensuite ajouter la quantité.",
     "notFound": "Ce produit n'existe plus, ou vous n'y avez pas accès.",
     "inArchive": "Ce produit est dans l'archive.",
     "inArchiveNamed": "« {{name}} » est dans l'archive.",

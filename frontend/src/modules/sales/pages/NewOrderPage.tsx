@@ -35,6 +35,27 @@ import {
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
+import { termsDaysOf } from "../lib/terms";
+
+function readyToSave(input: {
+  partnerId: string;
+  lineCount: number;
+  unfinished: boolean;
+  runDayMissing: boolean;
+  termsValid: boolean;
+}): boolean {
+  return (
+    Boolean(input.partnerId) &&
+    input.lineCount > 0 &&
+    !input.unfinished &&
+    !input.runDayMissing &&
+    input.termsValid
+  );
+}
+
+function termsMessage(valid: boolean, message: string): string | undefined {
+  return valid ? undefined : message;
+}
 
 /** Anything typed on a line counts as work; the sheet's first empty line does not. */
 function lineTouched(line: LineDraft): boolean {
@@ -83,10 +104,12 @@ function SaveHint({
   partnerId,
   unfinished,
   runDayMissing,
+  termsInvalid,
 }: {
   partnerId: string;
   unfinished: boolean;
   runDayMissing: boolean;
+  termsInvalid: boolean;
 }) {
   const { t } = useTranslation("sales");
   if (!partnerId)
@@ -102,6 +125,10 @@ function SaveHint({
   if (runDayMissing)
     return (
       <p className="m-0 mr-auto text-sm text-on-muted">{t("new.needRunDay")}</p>
+    );
+  if (termsInvalid)
+    return (
+      <p className="m-0 mr-auto text-sm text-on-muted">{t("new.termsRange")}</p>
     );
   return (
     <p className="m-0 mr-auto text-sm text-on-muted">{t("new.needLine")}</p>
@@ -127,6 +154,7 @@ function orderBody(
   },
 ): OrderCreate {
   const currency = typed.currency.trim().toUpperCase();
+  const days = termsDaysOf(typed.termsDays);
   return {
     partner_id: typed.partnerId,
     as_offer: asOffer,
@@ -136,8 +164,7 @@ function orderBody(
     promised_date: typed.promised || undefined,
     customer_reference: typed.reference.trim() || undefined,
     delivery_address: typed.address.trim() || undefined,
-    payment_terms_days:
-      typed.termsDays === "" ? undefined : Number(typed.termsDays),
+    payment_terms_days: days.value ?? undefined,
     note: typed.note.trim() || undefined,
     valid_until: asOffer && typed.validUntil ? typed.validUntil : undefined,
     currency: currency || undefined,
@@ -192,8 +219,14 @@ export default function NewOrderPage() {
   );
   const runDayMissing = needsRunDay(lines);
   const unfinished = lines.some(needsFixing);
-  const ready =
-    Boolean(partnerId) && payloads.length > 0 && !unfinished && !runDayMissing;
+  const paymentDays = termsDaysOf(termsDays);
+  const ready = readyToSave({
+    partnerId,
+    lineCount: payloads.length,
+    unfinished,
+    runDayMissing,
+    termsValid: paymentDays.valid,
+  });
 
   // The first empty line is the sheet's starting point, not work; a customer
   // or anything typed anywhere in the sheet is.
@@ -214,6 +247,7 @@ export default function NewOrderPage() {
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
 
   const submit = (asOffer: boolean) => {
+    if (!ready) return;
     const body = orderBody(asOffer, payloads, {
       partnerId,
       promised,
@@ -322,6 +356,7 @@ export default function NewOrderPage() {
               label={t("new.terms")}
               inputMode="numeric"
               value={termsDays}
+              error={termsMessage(paymentDays.valid, t("new.termsRange"))}
               placeholder={
                 terms.data?.payment_terms_days != null
                   ? String(terms.data.payment_terms_days)
@@ -393,6 +428,7 @@ export default function NewOrderPage() {
             partnerId={partnerId}
             unfinished={unfinished}
             runDayMissing={runDayMissing}
+            termsInvalid={!paymentDays.valid}
           />
         ) : null}
         <Button

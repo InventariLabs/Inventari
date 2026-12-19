@@ -7,6 +7,7 @@ import { QueryFailure } from "@/components/ui/QueryResult";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { useLocationOffer } from "@/module-sdk";
 import { LocationCombobox } from "@/module-sdk";
+import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { OUTPUT_LOCATION_SCOPE } from "../lib/outputLocationScope";
 import {
   useProductionForm,
@@ -244,8 +245,13 @@ function useRecordingGuard(form: ProductionForm) {
 
 /** What the calculator prices: what came out or should, else one unit. */
 function producedQuantity(form: ReturnType<typeof useProductionForm>): string {
-  if (form.asksQuantity && form.parsedQty > 0) return String(form.parsedQty);
-  return form.ingredients.planned ?? "1";
+  const qty =
+    form.asksQuantity && form.parsedQty > 0
+      ? String(form.parsedQty)
+      : (form.ingredients.planned ?? "1");
+  // A planned quantity from the ingredient inputs can carry more places than
+  // a run's quantity column keeps; the calculator takes the same three.
+  return plannedYieldQty(qty) || "1";
 }
 
 /** The run a price belongs to: a run sized by its ingredients is priced on them. */

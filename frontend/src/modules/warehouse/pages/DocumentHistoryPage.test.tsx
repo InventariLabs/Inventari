@@ -120,6 +120,15 @@ describe("DocumentHistoryPage", () => {
     answer(ENTRIES);
   });
 
+  it("wraps the history chips so a phone shows every type", () => {
+    renderWithProviders(<DocumentHistoryPage />);
+
+    const list = screen.getByRole("tablist");
+    expect(list.className).toContain("flex-wrap");
+    expect(list.className).not.toContain("overflow-x-auto");
+    expect(list.closest(".overflow-x-auto")).toBeNull();
+  });
+
   it("asks only for completed documents, latest completed first", () => {
     // The row prints when a document was completed, so that is the order:
     // a dispatch written last week and completed today leads the list.

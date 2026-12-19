@@ -152,8 +152,8 @@ class ProductionOrderLineRead(BaseModel):
     unit_cost_snapshot: Decimal | None
     cost_source: str | None
     #: What the formula predicted for this ingredient when the run closed:
-    #: its standard quantity for the output that came out, at the estimated
-    #: rate. ``None`` on runs that closed before the estimate was kept.
+    #: its standard quantity for the planned run, at the estimated rate.
+    #: ``None`` on runs that closed before the estimate was kept.
     estimated_qty: Decimal | None = None
     estimated_unit_cost_snapshot: Decimal | None = None
     # What the records lacked of ``consumed_qty`` on a run recorded after the

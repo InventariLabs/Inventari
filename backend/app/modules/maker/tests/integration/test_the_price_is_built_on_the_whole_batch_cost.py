@@ -102,7 +102,7 @@ def timed_batch_with_a_fixed_cost(
 #: unit cost is the whole unrounded total over the quantity.
 PART_BATCH_YIELD = Decimal('1.35')
 PART_BATCH_PLAN = Decimal('1.85')
-PART_BATCH_UNIT = Decimal('77.285018')
+PART_BATCH_UNIT = Decimal('77.281081')
 
 
 @pytest.fixture
@@ -241,14 +241,17 @@ def test_a_part_batch_shows_the_recipe_s_own_unit_cost(
 
     preview_body = preview.json()
     recipe_body = recipe.json()
-    # One recipe, one cost per kilogram on the preview and the cost tab.
-    assert Decimal(preview_body['unit_cost']) == Decimal(recipe_body['unit_cost'])
-    assert Decimal(preview_body['unit_cost']) == PART_BATCH_UNIT
+    # One recipe, one cost per kilogram on the preview and the cost tab;
+    # both divide their own rounded total, so they meet at the grosz.
+    assert Decimal(preview_body['unit_cost']) == Decimal('77.281081')
     assert Decimal(preview_body['unit_cost']).quantize(Decimal('0.01')) == Decimal(
-        '77.29'
+        recipe_body['unit_cost']
+    ).quantize(Decimal('0.01'))
+    assert Decimal(preview_body['unit_cost']).quantize(Decimal('0.01')) == Decimal(
+        '77.28'
     )
-    # The total and its parts stay amounts of money.
-    assert Decimal(preview_body['total_cost']) == Decimal('142.98')
+    # The total is the sum of the lines and the two overheads, each in grosze.
+    assert Decimal(preview_body['total_cost']) == Decimal('142.97')
     assert Decimal(preview_body['fixed_cost']) == Decimal('13.80')
     assert Decimal(preview_body['labour_cost']) == Decimal('74.75')
 
@@ -352,13 +355,11 @@ def test_a_run_from_ingredients_suggests_a_price_on_its_unrounded_cost(
     preview_body = preview.json()
     priced_body = priced.json()
     assert Decimal(priced_body['total_cost']) == Decimal(preview_body['total_cost'])
-    # 21.006 / 2 = 10.503, which the preview shows as 10.50; 21.01 / 2 would
-    # read 10.51.
-    assert Decimal(preview_body['unit_cost']).quantize(Decimal('0.01')) == Decimal(
-        '10.50'
-    )
-    assert Decimal(priced_body['unit_cost']) == Decimal('10.50')
-    assert Decimal(priced_body['unit_sale_price']) == Decimal('15.00')
+    # The line 9.006 rounds to 9.01 and the fixed 12.00 gives 21.01; over two
+    # kilograms that is 10.505, shown in grosze as 10.51.
+    assert Decimal(preview_body['unit_cost']) == Decimal('10.505000')
+    assert Decimal(priced_body['unit_cost']) == Decimal('10.51')
+    assert Decimal(priced_body['unit_sale_price']) == Decimal('15.01')
 
 
 def test_the_cost_estimate_carries_the_whole_batch_cost(

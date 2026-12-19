@@ -90,7 +90,8 @@ jobs:
         with:
           path-to-signatures: 'signatures/cla.json'
           path-to-document: 'https://github.com/InventariLabs/Inventari/blob/main/CLA.md'
-          branch: 'main'
+          # Signatures live on a branch no ruleset protects, so the bot can commit to it.
+          branch: 'cla-signatures'
           allowlist: dependabot[bot],renovate[bot],github-actions[bot],jerzypiatek
           create-file-commit-message: 'chore: add CLA signatures file'
           signed-commit-message: 'chore: $contributorName signed the CLA'

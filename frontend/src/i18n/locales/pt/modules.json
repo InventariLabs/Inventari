@@ -85,7 +85,7 @@
     },
     "maker": {
       "name": "Produção",
-      "description": "Fabrica algo e quer saber custo e estoque: listas de materiais, plano semanal, lotes de vários dias, etiquetas, rastreabilidade."
+      "description": "Fabrica algo e quer saber custo e estoque: fórmulas, plano semanal, lotes de vários dias, etiquetas, rastreabilidade."
     },
     "items": {
       "name": "Estoque"

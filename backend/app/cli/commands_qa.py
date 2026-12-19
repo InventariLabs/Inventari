@@ -9,7 +9,8 @@ clicked.
 Every account here has a known password, so the command refuses to run anywhere
 that is not development or staging.
 
-    python manage.py qa fixture              all three, equipment_wms profile
+    python manage.py qa fixture              all four, equipment_wms profile
+    python manage.py qa fixture --variant blank --profile equipment_wms
     python manage.py qa fixture --variant many --items 300
     python manage.py qa fixture --profile food_home
 
@@ -29,12 +30,23 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import typer
 from rich.console import Console
 
 from app.cli import guard_disposable_install
+from app.core.contracts import UserContextDTO
+from app.core.module_registry import module_registry
+from app.core.public_api import core_api
+from app.models.ai_connection import AiConnection
+from app.services.module_lifecycle_service import enable_modules_async
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.models.organization import Organization
+    from app.models.user import User
 
 qa_app = typer.Typer(no_args_is_help=True)
 console = Console()
@@ -46,7 +58,11 @@ DEFAULT_MANY = 150
 #: but the login screen refuses is not a fixture, it is a bug report.
 DEFAULT_PASSWORD = 'QaFixture123'  # noqa: S105 — a fixture account, refused outside dev
 
-VARIANT_VOLUMES = {'empty': 0, 'one': 1, 'many': DEFAULT_MANY}
+VARIANT_VOLUMES = {'empty': 0, 'blank': 0, 'one': 1, 'many': DEFAULT_MANY}
+
+#: The in-process order reader the "many" fixture binds for the sales screens.
+AI_STUB_NAME = 'QA order reader'
+AI_STUB_URL = 'stub://qa-order-reader'
 
 
 def _email(variant: str, suffix: str = '') -> str:
@@ -161,7 +177,6 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
     """Exactly one of each core record — the state between empty and many."""
     from sqlalchemy import func, select
 
-    from app.core.contracts import UserContextDTO
     from app.models.category import Category
     from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
@@ -281,6 +296,91 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
         )
         created['item'] = 1
 
+    from app.cli._qa_sales_seed import seed_order_and_link
+
+    for key, amount in (await seed_order_and_link(db, org, user, template)).items():
+        created[key] = created.get(key, 0) + amount
+
+    return created
+
+
+async def _enable_qa_modules(
+    db: AsyncSession, org: Organization, user: User, names: tuple[str, ...]
+) -> None:
+    """Switch the named modules (and what they require) on through the lifecycle path."""
+    current = list(org.enabled_modules or [])
+    ordered: list[str] = []
+    seen: set[str] = set()
+
+    def visit(name: str) -> None:
+        if name in seen or name in current:
+            return
+        seen.add(name)
+        module = module_registry.get(name)
+        if module is None:
+            return
+        for required in getattr(module.metadata, 'requires', ()):
+            visit(required)
+        ordered.append(name)
+
+    for name in names:
+        visit(name)
+    if not ordered:
+        return
+    modules = [module_registry.get(name) for name in ordered]
+    context = UserContextDTO(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        organization_id=org.id,
+        is_superuser=False,
+    )
+    await enable_modules_async(
+        [module for module in modules if module is not None],
+        org.id,
+        db=db,
+        user=context,
+    )
+    org.enabled_modules = [*current, *ordered]
+
+
+async def _seed_ai_stub(db: AsyncSession, org: Organization, user: User) -> bool:
+    """Bind an answering, in-process order reader to both sales AI purposes."""
+    from sqlalchemy import select
+
+    connection = (
+        await db.scalars(
+            select(AiConnection).where(
+                AiConnection.organization_id == org.id,
+                AiConnection.name == AI_STUB_NAME,
+            )
+        )
+    ).first()
+    created = False
+    if connection is None:
+        connection = AiConnection(
+            organization_id=org.id,
+            name=AI_STUB_NAME,
+            provider='custom',
+            api_key_enc='',
+            api_base_url=AI_STUB_URL,
+            model_name='qa-stub',
+            capabilities=['text', 'vision'],
+        )
+        db.add(connection)
+        await db.flush()
+        created = True
+    context = UserContextDTO(
+        id=user.id,
+        email=user.email,
+        role=user.role,
+        organization_id=org.id,
+        is_superuser=False,
+    )
+    for purpose_key in ('sales.order_parse', 'sales.order_photo'):
+        await core_api.ai_connections.set_binding_async(
+            db, org.id, purpose_key, connection.id, context
+        )
     return created
 
 
@@ -304,6 +404,9 @@ def _seed_many(org_id: Any, created_by: Any, items: int) -> dict[str, int]:
     try:
         org = db.get(Organization, org_id)
         modules = list(org.enabled_modules or []) if org is not None else []
+        for needed in ('sales', 'order_link'):
+            if needed not in modules:
+                modules.append(needed)
         return demo.seed_organization(
             db, org_id, created_by, items=items, modules=modules
         )
@@ -474,7 +577,7 @@ async def reset_variant_async(db: Any, variant: str) -> dict[str, int]:
 
 async def _reset(variant: str) -> dict[str, int]:
     """Open a session of its own and clear one variant. See ``fixture --reset``."""
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+    from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app import database
 
@@ -490,7 +593,7 @@ async def _reset(variant: str) -> dict[str, int]:
 
 
 async def _provision(variant: str, password: str, profile_id: str) -> dict[str, Any]:
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+    from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from app import database
     from app.core._require_module import invalidate_org_module_caches
@@ -510,6 +613,10 @@ async def _provision(variant: str, password: str, profile_id: str) -> dict[str, 
         await _ensure_member(db, org, variant, 'viewer', password)
         await _ensure_member(db, org, variant, 'user', password)
         counts = await _seed_one(db, org, admin) if variant == 'one' else {}
+        if variant == 'blank':
+            await _enable_qa_modules(db, org, admin, ('sales', 'order_link'))
+        if variant == 'many':
+            counts['ai_connection'] = 1 if await _seed_ai_stub(db, org, admin) else 0
         await db.commit()
         # A CLI has no app lifespan, so the cache client is unset here: clear
         # the running app's module caches through a connection of our own.
@@ -554,9 +661,10 @@ def _provision_variants(
             sys.exit(1)
 
         if name == 'many':
-            result['seeded'] = _seed_many(
-                result['organization_id'], result['admin_id'], items
-            )
+            result['seeded'] = {
+                **(result['seeded'] or {}),
+                **_seed_many(result['organization_id'], result['admin_id'], items),
+            }
 
         console.print(
             f'[green]✔[/] {result["organization"]} — {result["admin"]} '
@@ -571,7 +679,7 @@ def _provision_variants(
 @qa_app.command()
 def fixture(
     variant: str = typer.Option(
-        'all', help='empty | one | many | all — which organization to provision'
+        'all', help='empty | blank | one | many | all — which organization to provision'
     ),
     profile: str = typer.Option(
         'equipment_wms',

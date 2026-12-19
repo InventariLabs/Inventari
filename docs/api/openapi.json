@@ -16369,7 +16369,7 @@
           "maker"
         ],
         "summary": "Reverse Production Order",
-        "description": "Take a completed run back: ingredients return, the output leaves.\n\nThe run stays as it was, marked REVERSED; the movements of the way back\nname it, beside the ones of the way in. Refused (400) for a run that is\nnot completed and for one whose output has since left its shelf.",
+        "description": "Take a completed run back: ingredients return, the output leaves.\n\nThe run stays as it was, marked REVERSED; the movements of the way back\nname it, beside the ones of the way in. Refused (400) for a run that is\nnot completed and for one whose output has been used or taken off stock;\nmoving it to another location does not refuse the undo.",
         "operationId": "reverse_production_order_api_v1_maker_production_orders__order_id__reverse_post",
         "security": [
           {
@@ -30777,6 +30777,23 @@
               "type": "boolean",
               "default": false,
               "title": "Late"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
             }
           },
           {
@@ -66720,6 +66737,17 @@
             ],
             "title": "Currency"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/HeldLine"
@@ -86122,6 +86150,21 @@
               }
             ],
             "title": "Notes"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
           }
         },
         "type": "object",
@@ -86193,6 +86236,35 @@
         ],
         "title": "PartnerSettlementLine",
         "description": "One product of the settlement: what sold, or what is left on the shelf."
+      },
+      "PartnerSettlementTerms": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          }
+        },
+        "type": "object",
+        "title": "PartnerSettlementTerms",
+        "description": "The currency the next settlement is written in, and the last rate used for it."
       },
       "PartnerSnapshot": {
         "properties": {
@@ -86309,6 +86381,16 @@
               }
             ],
             "title": "Currency"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerSettlementTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -109144,6 +109226,17 @@
           "standing_as_offer": {
             "type": "boolean",
             "title": "Standing As Offer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "version": {
             "type": "integer",

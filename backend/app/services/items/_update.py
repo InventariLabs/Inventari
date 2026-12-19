@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -16,6 +16,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.logging import get_logger
 from app.core.money import quantise
+from app.core.open_package import is_marked_open
 from app.core.posting_batch import current_batch
 from app.i18n.service import get_unit_label, stated_quantity
 from app.models.audit_log import AuditAction, AuditTargetType
@@ -33,6 +34,7 @@ from app.schemas.item import (
     ItemUpdate,
     _take_unit_confirmation,
 )
+from app.services._stock_lot_ops import get_lot_async, set_lot_expiry_async
 from app.services.audit_service import (
     audit_key,
     audit_value,
@@ -158,6 +160,8 @@ async def update_item(
     )
     old_values = _capture_old_values(item, update_data)
     old_location_id, old_quantity = item.storage_location_id, item.quantity
+    if 'expiry_date' in update_data:
+        await _restate_the_batch_date_async(db, item, update_data['expiry_date'], user)
     _apply_field_updates(item, update_data)
     # The stock goes to the new shelf first, as the record held it there,
     # and a quantity changed in the same request is then posted where the
@@ -536,6 +540,43 @@ AUDIT_PAYLOAD_SCHEMA = ('ItemUpdate', 'Item')
 def _capture_old_values(item: Item, update_data: dict[str, Any]) -> dict[str, Any]:
     """Snapshot pre-update attribute values for history/audit."""
     return {k: getattr(item, k) for k in update_data.keys() if hasattr(item, k)}
+
+
+async def _restate_the_batch_date_async(
+    db: AsyncSession,
+    item: Item,
+    expiry_date: date | None,
+    user: UserContextDTO,
+) -> None:
+    """Carry a record's changed expiry date to the batch it holds.
+
+    A batch's date is authoritative: FEFO orders by it and the draw holds
+    stock past it back, while the record's column is the copy stock without
+    a batch reads. Editing the copy on a record of a batch therefore
+    restates the batch through ``set_lot_expiry_async``, which moves the
+    batch's other records still holding the old date and journals the
+    choice. A record with a date of its own — an opened package, its mark
+    alone enough even while it still holds the batch's old date, or a record
+    whose date already differs from the batch's — keeps it and leaves the
+    batch and its other records untouched. Saving an unchanged date restates
+    nothing, so a form that re-sends the date cannot move a batch.
+    """
+    if item.lot_id is None or expiry_date == item.expiry_date:
+        return
+    lot = await get_lot_async(db, item.organization_id, item.lot_id)
+    if lot is None or lot.expiry_date == expiry_date:
+        return
+    if is_marked_open(item.meta_data):
+        return
+    if item.expiry_date != lot.expiry_date:
+        return
+    await set_lot_expiry_async(
+        db,
+        item.organization_id,
+        item.lot_id,
+        expiry_date,
+        user_id=user.id,
+    )
 
 
 def _apply_field_updates(item: Item, update_data: dict[str, Any]) -> None:

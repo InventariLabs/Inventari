@@ -2519,6 +2519,7 @@
     "soldQuantity": "Vendido",
     "leftQuantity": "Resta",
     "unitPrice": "Preço unitário",
+    "rate": "Câmbio ({{currency}})",
     "nothingThere": "Não há mercadoria sua neste local.",
     "submit": "Lançar a venda",
     "settled": "Venda lançada como {{number}}",

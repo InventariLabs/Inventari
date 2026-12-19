@@ -325,19 +325,29 @@ async def price_table(
     scope_id: UUID | None,
     q: str | None,
     with_margin: bool,
-) -> list[PriceLine]:
-    """Every product with the price the chosen scope gives it, and where it comes from.
+    offset: int,
+    limit: int,
+) -> tuple[list[PriceLine], int]:
+    """One page of products with the price the chosen scope gives each, and where it comes from.
 
     ``scope`` is ``base``, ``list`` (``scope_id`` the list) or ``customer`` (the partner).
     Cost and margin appear only for a reader with the margin permission, and a product whose
-    cost is unknown says so instead of showing a margin.
+    cost is unknown says so instead of showing a margin. Returns the page and how many
+    products match: prices are resolved for the page only, since resolving one costs queries.
     """
 
+    total = await core_api.product_templates.count_for_org_async(db, org_id)
     products = (
-        await core_api.product_templates.search_ranked_async(db, org_id, q, limit=200)
+        await core_api.product_templates.search_ranked_async(
+            db, org_id, q, limit=max(total, 1)
+        )
         if q
-        else await core_api.product_templates.list_for_org_async(db, org_id, limit=500)
+        else await core_api.product_templates.list_for_org_async(
+            db, org_id, limit=max(total, 1)
+        )
     )
+    matched = len(products)
+    products = products[offset : offset + limit]
     ids = [p.id for p in products]
     units = await core_api.product_templates.names_and_units_async(db, org_id, ids)
     base_rows = {
@@ -407,7 +417,7 @@ async def price_table(
                     (resolved.price - cost) / resolved.price * HUNDRED
                 ).quantize(Decimal('0.1'))
         lines.append(line)
-    return lines
+    return lines, matched
 
 
 async def _scoped(

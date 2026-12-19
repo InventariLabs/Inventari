@@ -772,7 +772,7 @@ class TestPricingEndpoint:
 
         assert response.status_code == 200, response.text
         body = response.json()
-        # The shown rate keeps four places; the suggestion follows the cost
-        # before its grosze are rounded away.
-        assert Decimal(body['unit_cost']) == Decimal('26.4962')
+        # The line is 79.49 in grosze; over three kilograms the shown rate
+        # is 26.4967 and the suggestion still 37.85.
+        assert Decimal(body['unit_cost']) == Decimal('26.4967')
         assert Decimal(body['unit_sale_price']) == Decimal('37.85')

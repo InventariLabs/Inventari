@@ -153,6 +153,36 @@ describe("an offer's valid-until date", () => {
   });
 });
 
+describe("an order's days to pay", () => {
+  it("refuses a value that is not a whole number instead of clearing it", async () => {
+    let sent: unknown;
+    server.use(
+      http.patch("/api/v1/sales/orders/:id", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(order);
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <HeaderSheet
+        order={{ ...order, status: "CONFIRMED", payment_terms_days: 14 }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const field = screen.getByLabelText("Days to pay");
+    expect(field).toHaveValue("14");
+    await user.clear(field);
+    await user.type(field, "14 dni");
+    expect(
+      screen.getByText("A whole number from 0 to 365"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sent).toBeUndefined();
+  });
+});
+
 describe("cancelling an order", () => {
   const paid = {
     ...order,

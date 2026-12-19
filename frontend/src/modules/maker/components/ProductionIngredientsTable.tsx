@@ -75,8 +75,8 @@ interface Row {
   plannedDraws?: PlannedDraw[];
   /** Closed run recorded after the fact: what the records did not hold. */
   shortfall?: string | null;
-  /** The formula's guess when the run closed: the standard quantity for the
-   * output that came out, at the rate the estimate gave it. */
+  /** The formula's guess when the run closed: the planned standard quantity,
+   * at the rate the estimate gave it. */
   estimatedQty?: string | null;
   estimatedUnitCost?: string | null;
   /** What the difference between the estimate and the actual came from: a

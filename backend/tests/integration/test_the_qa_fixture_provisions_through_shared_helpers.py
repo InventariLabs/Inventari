@@ -16,8 +16,8 @@ pytestmark = pytest.mark.integration
 
 
 class TestTheSharedHelpers:
-    def test_all_names_the_three_variants(self):
-        assert commands_qa._wanted_variants('all') == ['empty', 'one', 'many']
+    def test_all_names_the_four_variants(self):
+        assert commands_qa._wanted_variants('all') == ['empty', 'blank', 'one', 'many']
 
     def test_an_unknown_variant_stops_the_command(self):
         with pytest.raises(typer.Exit):
