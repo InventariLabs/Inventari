@@ -524,9 +524,13 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
       },
     ];
 
-    async function enterOnTheList(keys: string, mergeStockRows: boolean) {
+    async function enterOnTheList(
+      keys: string,
+      mergeStockRows: boolean,
+      listed: LineItemProduct[] = rows(),
+    ) {
       priceHint.mockResolvedValue({ unit_price: null, tax_rate: null });
-      searchResults.current = rows();
+      searchResults.current = listed;
       const onUpdateLine = vi.fn();
       const user = userEvent.setup();
       renderEditor({
@@ -568,6 +572,30 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           batch_number: "L2612/A7",
           expiry_date: inDays(87),
           meta_data: undefined,
+        }),
+      );
+    });
+
+    it("keeps a summed first row to its undated stock for a typed code", async () => {
+      const [dated] = rows();
+      const summed = {
+        ...product,
+        item_id: "item-undated",
+        barcode: "5901234123457",
+        available_quantity: 5,
+        merged: true,
+      };
+
+      const onUpdateLine = await enterOnTheList("{Enter}", true, [
+        summed,
+        dated,
+      ]);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          item_id: "item-undated",
+          meta_data: { warehouse: { merged_stock_row: true } },
         }),
       );
     });

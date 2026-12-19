@@ -443,9 +443,11 @@ export function DocumentLinesEditor({
       ),
       // A row the person named replaces an earlier scan. A product code
       // entered on a dispatch or write-off names no record, as its barcode
-      // scan does not, and a summed row names no single chosen batch.
+      // scan does not. A summed row names no single chosen batch and stays
+      // within the undated stock it totals, so it is not marked as scanned,
+      // which would let the draw reach dated batches.
       meta_data: withStockMarkers(existing.meta_data, {
-        scanned_product: !named && mergeStockRows,
+        scanned_product: !named && mergeStockRows && !product.merged,
         [SUMMED_STOCK_MARKER]: Boolean(product.merged),
       }),
     });
