@@ -62,7 +62,7 @@ export function raisedWithoutMeasurement(before, after) {
       problems.push(
         `${screen}: jsKiB rose ${beforeKib} → ${now} without a fresh measurement — ` +
           `its measured block still says ${base?.measured?.date ?? "nothing"}. ` +
-          "Measure the screen and record it in the same change (`npm run perf:phone -- --record`).",
+          "`make raise-phone-budget` measures the screens and sets the limits in one step.",
       );
     }
   }

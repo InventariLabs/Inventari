@@ -22,11 +22,18 @@
  *   npm run build                       # the production bundle
  *   PHONE_BUDGET_API=http://127.0.0.1:8000 npm run perf:phone
  *   npm run perf:phone -- --record      # also rewrite `measured` in the file
+ *                                       # and set every size limit from dist/
+ *
+ * `make raise-phone-budget` is the last line with the build in front of it: the
+ * one way a size limit is raised.
  *
  * The budgets live in `phone-budget.json`. The bytes half is enforced on every
  * build by `check-bundle-budget.mjs` (`make check-frontend`), from `dist/`
- * alone. The time half is enforced here, and `make check-frontend` runs it as
- * its last step (`make perf-phone` on its own) against the running stack. The
+ * alone, and `--record` has that script write its limits, so a raised limit
+ * and the measurement beside it land together.
+ *
+ * The time half is enforced here, and `make check-frontend` runs it as its
+ * last step (`make perf-phone` on its own) against the running stack. The
  * load-time budgets sit 1.5x above what was measured, because a timing,
  * unlike a byte count, drifts. A screen whose first run is well under its
  * budget keeps that one run: with that much headroom a second and third run
@@ -45,6 +52,7 @@
  * customer's link is measured the way a customer meets it: signed out, from
  * a link made for the run.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -222,6 +230,11 @@ if (record) {
   }
   writeFileSync(budgetFile, `${JSON.stringify(budget, null, 2)}\n`);
   console.log("perf:phone: measured numbers recorded in scripts/phone-budget.json");
+  execFileSync(
+    process.execPath,
+    [join(root, "scripts", "check-bundle-budget.mjs"), "--write"],
+    { stdio: "inherit" },
+  );
 }
 
 if (failed) {

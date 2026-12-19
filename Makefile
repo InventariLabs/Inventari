@@ -1,4 +1,4 @@
-.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
+.PHONY: help setup setup-hooks dev-up dev-up-full up down deploy backup-key backup-verify backup-status status logs logs-backend logs-frontend lint check-commit-messages audit lint-frontend check-frontend perf-phone raise-phone-budget check-layout check-audit-fields-fresh lint-architecture typecheck validate-module module-smoke new-module new-community-module format frontend-format test test-backend test-frontend test-e2e test-e2e-affected e2e-example-module test-e2e-ui test-unit test-integration test-coverage check-diff-coverage mutate-stock test-fast test-profile clean clean-test db-migrate db-upgrade db-reset db-seed db-seed-demo db-seed-clean demo-reset release-db-snapshot shell db-shell scan-dead create-admin off-import off-count generate-api-docs check-openapi-fresh loadtest-seed seed-scale measure-scale
 
 # Default goal
 .DEFAULT_GOAL := help
@@ -640,10 +640,14 @@ e2e-example-module: ## Install the guide's example module, walk it in the browse
 test-e2e-ui: ## Run Playwright E2E tests with UI
 	cd frontend && npx playwright test --ui
 
+raise-phone-budget: ## Set every size limit in frontend/scripts/phone-budget.json from a fresh build, with a fresh phone measurement (needs a running stack)
+	$(DOCKER_COMPOSE) exec -T frontend npm run build
+	@$(MAKE) --no-print-directory perf-phone PERF_PHONE_ARGS=--record
+
 perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail past the load-time budget (needs a built dist/ and a running stack; puts it on the warehouse profile)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the core screens on the phone profile (CPU 4x, slow 4G)..."
 	@api="$${PHONE_BUDGET_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
-		cd frontend && PHONE_BUDGET_API="$$api" node scripts/measure-phone-budget.mjs
+		cd frontend && PHONE_BUDGET_API="$$api" node scripts/measure-phone-budget.mjs $(PERF_PHONE_ARGS)
 
 check-layout: ## Open every screen and form at 1440 and 390 px and fail on controls out of line, a label on a second line or a cut control (needs a built dist/ and a running stack; works in its own QA organization)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
