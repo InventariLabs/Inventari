@@ -663,7 +663,8 @@ apart.
 | `PO_APPROVAL_RACE_CONDITION` | The approval request could not be created — it may have been handled by another action. Try again. |
 | `PO_APPROVAL_WORKFLOW_MISSING` | This purchase order needs an approval, but nobody has been set up to give it yet. Ask your administrator to set it up. |
 | `PO_CANCEL_COMPLETED` | Cannot cancel a completed purchase order |
-| `PO_CANCEL_RECEIVED_QUANTITIES` | Cannot cancel this purchase order because quantities have been received — cancel the linked receipts first |
+| `PO_CANCEL_RECEIVED_QUANTITIES` | Cannot cancel this purchase order because quantities have been received — close the order to end it with what arrived |
+| `PO_CLOSE_INVALID_STATUS` | Only a confirmed purchase order can be closed |
 | `PO_CONFIRM_INVALID_STATUS` | This purchase order cannot be confirmed in its current state. |
 | `PO_EMAIL_INVALID_ADDRESS` | Invalid partner email address: {email} |
 | `PO_EMAIL_INVALID_STATUS` | Cannot send email for a purchase order in status {status}. Only CONFIRMED or COMPLETED are allowed. |

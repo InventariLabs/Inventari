@@ -59,6 +59,13 @@ export const purchaseOrdersApi = {
     return response.data;
   },
 
+  close: async (id: string): Promise<PurchaseOrder> => {
+    const response = await api.post<PurchaseOrder>(
+      `/purchase-orders/${id}/close`,
+    );
+    return response.data;
+  },
+
   getLinkedReceipts: async (id: string): Promise<LinkedReceipt[]> => {
     return getEveryPage<LinkedReceipt>(
       `/purchase-orders/${id}/linked-receipts`,

@@ -225,4 +225,57 @@ describe("POActionBar", () => {
       screen.getByTitle("The order names no supplier."),
     ).toBeInTheDocument();
   });
+
+  it("closes a confirmed order that has received goods instead of cancelling it", async () => {
+    const onAction = vi.fn();
+    const received = {
+      ...draftOrder(),
+      status: "CONFIRMED" as const,
+      lines: [
+        {
+          id: "line-1",
+          purchase_order_id: "po-1",
+          product_template_id: null,
+          name: "Widget",
+          quantity_ordered: "10",
+          quantity_received: "4",
+          unit_price: "2.00",
+          uom_id: null,
+          uom_symbol: null,
+          tax_rate: null,
+          line_number: 1,
+          notes: null,
+        },
+      ],
+    };
+    render(<POActionBar {...baseProps} po={received} onAction={onAction} />);
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+
+    expect(
+      screen.queryByRole("button", { name: "Cancel order" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Close order" }));
+    expect(onAction).toHaveBeenCalledWith("close");
+  });
+
+  it("keeps cancelling a confirmed order that has received nothing", async () => {
+    const onAction = vi.fn();
+    render(
+      <POActionBar
+        {...baseProps}
+        po={{ ...draftOrder(), status: "CONFIRMED" }}
+        onAction={onAction}
+      />,
+    );
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    expect(
+      screen.queryByRole("button", { name: "Close order" }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel order" }));
+    expect(onAction).toHaveBeenCalledWith("cancel");
+  });
 });

@@ -256,9 +256,12 @@ export const invalidation = {
         queryKey: queryKeys.purchaseOrders.detail(poId),
       });
     }
-    // An order that is cancelled, moved or received short is what a sales
-    // line is promised from: the order and the Start screen read that change
-    // from this event.
+    // An expected delivery leaves the To do list when its order closes,
+    // cancels or is received in full.
+    queryClient.invalidateQueries({ queryKey: queryKeys.documents.all });
+    // An order that is cancelled, closed, moved or received short is what a
+    // sales line is promised from: the order and the Start screen read that
+    // change from this event.
     this.sales(queryClient);
   },
 

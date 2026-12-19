@@ -11,6 +11,7 @@ interface Props {
   onEdit: (po: PurchaseOrderRow) => void;
   onConfirm: (po: PurchaseOrderRow) => void;
   onCancel: (po: PurchaseOrderRow) => void;
+  onClose: (po: PurchaseOrderRow) => void;
 }
 
 /** A table from `md` up, the card stack on a phone (§14.1). */
@@ -21,6 +22,7 @@ export function PurchaseOrderList(props: Props) {
     onEdit,
     onConfirm,
     onCancel,
+    onClose,
     canWrite,
     canManage,
   } = props;
@@ -39,6 +41,7 @@ export function PurchaseOrderList(props: Props) {
               onEdit={() => onEdit(po)}
               onConfirm={() => onConfirm(po)}
               onCancel={() => onCancel(po)}
+              onClose={() => onClose(po)}
             />
           ))}
         </div>

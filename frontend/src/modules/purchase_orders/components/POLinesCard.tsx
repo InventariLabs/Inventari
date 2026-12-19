@@ -307,7 +307,8 @@ export function POLinesCard({
   // Receiving only becomes possible once the order is confirmed; a progress
   // bar at 0% on a draft said "nothing arrived" without saying that nothing
   // could have arrived yet.
-  const showReceived = status === "CONFIRMED" || status === "COMPLETED";
+  const showReceived =
+    status === "CONFIRMED" || status === "COMPLETED" || status === "CLOSED";
   const money = (value: number) => formatMoney(value, currency, locale);
   const rows = lines.map(figuresOf);
   const Lines = isPhone ? LinesList : LinesTable;

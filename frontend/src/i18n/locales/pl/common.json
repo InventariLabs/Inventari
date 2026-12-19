@@ -520,6 +520,7 @@
         "name": "Nazwa",
         "new_status": "Nowy status",
         "notes": "Notatki",
+        "not_delivered": "Niedostarczono",
         "number": "Numer",
         "number_padding": "Długość numeru",
         "numbering_format": "Format numeracji dokumentów",

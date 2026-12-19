@@ -718,6 +718,9 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.purchaseOrders.all);
+      // The order's expected delivery is a To do task; ending or receiving
+      // the order changes that list too.
+      expect(keys).toContainEqual(queryKeys.documents.all);
     });
 
     it("also invalidates detail when poId provided", () => {

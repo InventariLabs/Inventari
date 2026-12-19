@@ -518,6 +518,7 @@
         "name": "Nombre",
         "new_status": "Estado nuevo",
         "notes": "Notas",
+        "not_delivered": "No entregado",
         "number": "Número",
         "number_padding": "Longitud del número",
         "numbering_format": "Formato de número de documento",

@@ -8,6 +8,7 @@ import {
   Download,
   ListChecks,
   MoreHorizontal,
+  PackageCheck,
   PackagePlus,
   PencilLine,
 } from "lucide-react";
@@ -15,6 +16,7 @@ import { ActionMenu } from "@/components/ui/ActionMenu";
 import { Button } from "@/components/ui/Button";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { PurchaseOrder } from "../types/purchase-orders";
+import { hasReceivedGoods } from "../lib/received";
 import type { POActionType } from "./POActionDialogs";
 
 interface POActionBarProps {
@@ -279,21 +281,30 @@ export function POActionBar({
     });
   }
 
-  if (
-    canWrite &&
-    canManage &&
-    (po.status === "DRAFT" ||
+  if (canWrite && canManage) {
+    if (po.status === "CONFIRMED" && hasReceivedGoods(po)) {
+      items.push({
+        key: "close",
+        label: t("closeOrderAction"),
+        icon: PackageCheck,
+        variant: "ghost",
+        destructive: true,
+        onClick: () => onAction("close"),
+      });
+    } else if (
+      po.status === "DRAFT" ||
       po.status === "CONFIRMED" ||
-      po.status === "PENDING_APPROVAL")
-  ) {
-    items.push({
-      key: "cancel",
-      label: t("cancelOrderAction"),
-      icon: XCircle,
-      variant: "ghost",
-      destructive: true,
-      onClick: () => onAction("cancel"),
-    });
+      po.status === "PENDING_APPROVAL"
+    ) {
+      items.push({
+        key: "cancel",
+        label: t("cancelOrderAction"),
+        icon: XCircle,
+        variant: "ghost",
+        destructive: true,
+        onClick: () => onAction("cancel"),
+      });
+    }
   }
   return (
     <Actions

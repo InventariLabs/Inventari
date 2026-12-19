@@ -21442,7 +21442,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^(DRAFT|PENDING_APPROVAL|CONFIRMED|COMPLETED|CANCELLED)$"
+                  "pattern": "^(DRAFT|PENDING_APPROVAL|CONFIRMED|CLOSED|COMPLETED|CANCELLED)$"
                 },
                 {
                   "type": "null"
@@ -23394,6 +23394,57 @@
         ],
         "summary": "Cancel Purchase Order",
         "operationId": "cancel_purchase_order_api_v1_purchase_orders__po_id__cancel_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "po_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Po Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOrderSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/purchase-orders/{po_id}/close": {
+      "post": {
+        "tags": [
+          "Purchase Orders"
+        ],
+        "summary": "Close Purchase Order",
+        "operationId": "close_purchase_order_api_v1_purchase_orders__po_id__close_post",
         "security": [
           {
             "OAuth2PasswordBearer": []
@@ -93185,6 +93236,7 @@
               "DRAFT",
               "PENDING_APPROVAL",
               "CONFIRMED",
+              "CLOSED",
               "CANCELLED",
               "COMPLETED"
             ],
@@ -93407,6 +93459,7 @@
               "DRAFT",
               "PENDING_APPROVAL",
               "CONFIRMED",
+              "CLOSED",
               "CANCELLED",
               "COMPLETED"
             ],

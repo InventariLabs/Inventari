@@ -53,6 +53,7 @@ vi.mock("../hooks/usePurchaseOrders", () => ({
   useLinkedReceipts: vi.fn(),
   useConfirmPurchaseOrder: vi.fn(),
   useCancelPurchaseOrder: vi.fn(),
+  useClosePurchaseOrder: vi.fn(),
   useSendPoEmail: vi.fn(),
   useDownloadPoPdf: vi.fn(),
   useApprovePO: vi.fn(),
@@ -118,7 +119,14 @@ function po(over: Partial<PurchaseOrder> = {}): PurchaseOrder {
 type Mutation = { mutateAsync: ReturnType<typeof vi.fn>; isPending: boolean };
 const mutation = (): Mutation => ({ mutateAsync: vi.fn(), isPending: false });
 let m: Record<
-  "confirm" | "cancel" | "send" | "pdf" | "approve" | "reject" | "request",
+  | "confirm"
+  | "cancel"
+  | "close"
+  | "send"
+  | "pdf"
+  | "approve"
+  | "reject"
+  | "request",
   Mutation
 >;
 const refetch = vi.fn();
@@ -191,6 +199,7 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     m = {
       confirm: mutation(),
       cancel: mutation(),
+      close: mutation(),
       send: mutation(),
       pdf: mutation(),
       approve: mutation(),
@@ -204,6 +213,9 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     );
     vi.mocked(poHooks.useCancelPurchaseOrder).mockReturnValue(
       m.cancel as unknown as ReturnType<typeof poHooks.useCancelPurchaseOrder>,
+    );
+    vi.mocked(poHooks.useClosePurchaseOrder).mockReturnValue(
+      m.close as unknown as ReturnType<typeof poHooks.useClosePurchaseOrder>,
     );
     vi.mocked(poHooks.useSendPoEmail).mockReturnValue(
       m.send as unknown as ReturnType<typeof poHooks.useSendPoEmail>,
@@ -291,6 +303,52 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
       expect(toast.success).toHaveBeenCalledWith("Purchase order cancelled"),
     );
     expect(m.confirm.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("closes a part-received order from the overflow menu", async () => {
+    m.close.mutateAsync.mockResolvedValue(po({ status: "CLOSED" }));
+    arrange(
+      po({
+        status: "CONFIRMED",
+        lines: [
+          {
+            id: "l-1",
+            purchase_order_id: "po-1",
+            product_template_id: null,
+            name: "Widget",
+            quantity_ordered: "10",
+            quantity_received: "4",
+            unit_price: "2.00",
+            uom_id: null,
+            uom_symbol: null,
+            tax_rate: null,
+            line_number: 1,
+            notes: null,
+          },
+        ],
+      }),
+    );
+    renderPage();
+    await userEvent.click(
+      within(header()).getByRole("button", { name: "More actions" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Cancel order" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Close order" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: /close order PO\/2026\/007/i,
+    });
+    expect(dialog).toHaveTextContent(/already arrived/i);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close order" }),
+    );
+    expect(m.close.mutateAsync).toHaveBeenCalledWith("po-1");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Purchase order closed"),
+    );
   });
 
   it("asks for approval on a draft when a workflow exists", async () => {

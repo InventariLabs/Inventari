@@ -97,7 +97,7 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po_status: str | None = Query(
             None,
             alias='status',
-            pattern='^(DRAFT|PENDING_APPROVAL|CONFIRMED|COMPLETED|CANCELLED)$',
+            pattern='^(DRAFT|PENDING_APPROVAL|CONFIRMED|CLOSED|COMPLETED|CANCELLED)$',
         ),
         partner_id: UUID | None = Query(None),
         with_lines: bool = Query(
@@ -196,6 +196,25 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
             from ._service_workflow import cancel_purchase_order as _cancel_po
 
             po = await _cancel_po(db, org_id, po_id, current_user.id)
+            return PurchaseOrderSchema.model_validate(po)
+        except POHasOpenReceiptsError as exc:
+            raise ConflictException(
+                code='PO_HAS_OPEN_RECEIPTS', message=str(exc.args[0])
+            ) from exc
+
+    @router.post('/{po_id}/close', response_model=PurchaseOrderSchema)
+    async def close_purchase_order(
+        po_id: UUID,
+        _: None = require_permission('purchase_orders:manage'),
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> PurchaseOrderSchema:
+        try:
+            from ._service_workflow import POHasOpenReceiptsError
+            from ._service_workflow import close_purchase_order as _close_po
+
+            po = await _close_po(db, org_id, po_id, current_user.id)
             return PurchaseOrderSchema.model_validate(po)
         except POHasOpenReceiptsError as exc:
             raise ConflictException(

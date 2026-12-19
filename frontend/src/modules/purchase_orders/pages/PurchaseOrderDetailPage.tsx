@@ -24,6 +24,7 @@ import {
   useLinkedReceipts,
   useConfirmPurchaseOrder,
   useCancelPurchaseOrder,
+  useClosePurchaseOrder,
   useSendPoEmail,
   useDownloadPoPdf,
   useApprovePO,
@@ -172,6 +173,7 @@ export default function PurchaseOrderDetailPage() {
   const confirmMutation = useConfirmPurchaseOrder();
   const showConfirmRefusal = usePOConfirmRefusalToast();
   const cancelMutation = useCancelPurchaseOrder();
+  const closeMutation = useClosePurchaseOrder();
   const sendEmailMutation = useSendPoEmail();
   const downloadPdfMutation = useDownloadPoPdf();
   const approvePOMutation = useApprovePO();
@@ -301,6 +303,15 @@ export default function PurchaseOrderDetailPage() {
     setActionType(null);
   };
 
+  const handleClose = async () => {
+    if (!po) return;
+    await runWithToast(() => closeMutation.mutateAsync(po.id), {
+      success: t("closeSuccess"),
+      errorFallback: t("unknownError"),
+    });
+    setActionType(null);
+  };
+
   const handleSendEmail = async () => {
     if (!po) return;
     // The supplier reads this e-mail; send it in the language the user is
@@ -352,6 +363,8 @@ export default function PurchaseOrderDetailPage() {
         return handleConfirm();
       case "cancel":
         return handleCancel();
+      case "close":
+        return handleClose();
       case "approve":
         return handleApprove();
       case "requestApproval":

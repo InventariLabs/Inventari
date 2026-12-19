@@ -399,6 +399,23 @@ describe("POActionDialogs", () => {
       screen.queryByRole("button", { name: "Cancel" }),
     ).not.toBeInTheDocument();
   });
+
+  it("closing explains that received goods stay and the rest will not come", () => {
+    renderDialogs(makePo({ number: "PO/2026/017" }), "close");
+
+    expect(
+      screen.getByRole("alertdialog", { name: "Close order PO/2026/017?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/close the order with what has already arrived/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/remaining quantities will no longer be expected/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Close order" }),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("POActionDialogs — an approval nothing can run", () => {

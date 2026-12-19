@@ -86,9 +86,10 @@ function buildSteps(
     ];
   }
 
+  const last = po.status === "CLOSED" ? "CLOSED" : "COMPLETED";
   const ordered: string[] = wentThroughApproval
-    ? ["DRAFT", "PENDING_APPROVAL", "CONFIRMED", "COMPLETED"]
-    : ["DRAFT", "CONFIRMED", "COMPLETED"];
+    ? ["DRAFT", "PENDING_APPROVAL", "CONFIRMED", last]
+    : ["DRAFT", "CONFIRMED", last];
   const currentIndex = ordered.indexOf(po.status);
   const dateFor = (status: string) =>
     status === "DRAFT"
@@ -99,7 +100,7 @@ function buildSteps(
           : null
         : status === "CONFIRMED"
           ? (po.confirmed_at ?? null)
-          : po.status === "COMPLETED"
+          : status === "COMPLETED"
             ? completedAt
             : null;
 

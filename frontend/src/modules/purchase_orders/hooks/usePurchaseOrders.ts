@@ -104,6 +104,15 @@ export function useCancelPurchaseOrder() {
   );
 }
 
+export function useClosePurchaseOrder() {
+  return useAppMutation<PurchaseOrder, string>(
+    purchaseOrdersApi.close,
+    (qc, _, id) => {
+      invalidation.purchaseOrders(qc, id);
+    },
+  );
+}
+
 export function useSendPoEmail() {
   return useMutation<
     { status: string; message: string },
