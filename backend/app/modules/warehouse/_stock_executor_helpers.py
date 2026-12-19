@@ -677,10 +677,11 @@ _MERGED_STOCK_META = 'merged_stock_row'
 
 
 def _is_product_scan_line(line: DocumentLine) -> bool:
-    """Whether a product barcode put this line on the sheet, not a chosen record.
+    """Whether the line was entered by its product, not by a chosen record.
 
-    The scanner names the first record it finds only so the line can be
-    confirmed; the person chose no batch, so the write-off draws for them.
+    A scanned product barcode, or a product code entered in the Item box,
+    names the first record found only so the line can be confirmed; the person
+    chose no batch, so the write-off draws for them.
     """
     own = (line.meta_data or {}).get(_WAREHOUSE_META)
     return isinstance(own, dict) and bool(own.get(_SCANNED_PRODUCT_META))
@@ -775,8 +776,8 @@ async def _write_off_takes_async(
 
     A batch the line names wins. Otherwise the record the line names is the
     one the operator chose: its batch leaves, past its date or not, and a
-    batchless record draws from batchless stock alone. A line added by a
-    product barcode names a record nobody chose: an expired write-off takes
+    batchless record draws from batchless stock alone. A line entered by its
+    product names a record nobody chose: an expired write-off takes
     expired batches first, and any other write-off draws in the removal
     order across the records. A line added by a summed search row names no
     chosen batch either: it draws across the undated stock the row totals,

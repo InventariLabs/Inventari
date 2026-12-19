@@ -206,13 +206,13 @@ that used to take the drawn batches back off the records
 (`_reduce_stock_cache`) is gone. A line that names its batch
 draws that batch and no other, and a write-off takes the batch its line's
 record holds, past its date or not, or batchless stock when that record holds
-no batch. A line a product barcode added names a record nobody chose: an
-expired write-off of it takes expired batches first and any remainder in the
-removal order, and any other write-off of it draws in the removal order
-across the records. A line from a summed search row names no chosen batch
-either: it draws across the undated stock the row totals, never a dated
-record listed beside it. What the draw took stamps each posted line with its
-record, batch and date. A scrap of the batch the operator confirmed may still
+no batch. A line entered by its product, by a scanned barcode or a code typed
+in the Item box, names a record nobody chose: an expired write-off of it takes
+expired batches first and any remainder in the removal order, and any other
+write-off of it draws in the removal order across the records. A line from a
+summed search row names no chosen batch either: it draws across the undated
+stock the row totals, never a dated record listed beside it. What the draw
+took stamps each posted line with its record, batch and date. A scrap of the batch the operator confirmed may still
 take it after a recall (`require_active_lot=False` is a named-batch-only
 lift).
 

@@ -553,6 +553,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           item_id: "item-b2",
           batch_number: "",
           expiry_date: "",
+          meta_data: { warehouse: { scanned_product: true } },
         }),
       );
     });
@@ -566,6 +567,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           item_id: "item-a7",
           batch_number: "L2612/A7",
           expiry_date: inDays(87),
+          meta_data: undefined,
         }),
       );
     });
@@ -624,6 +626,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           serial_number: "SN-1",
           batch_number: "L2612/A7",
           expiry_date: inDays(87),
+          meta_data: undefined,
         }),
       );
     });
@@ -638,6 +641,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           serial_number: undefined,
           batch_number: "",
           expiry_date: "",
+          meta_data: { warehouse: { scanned_product: true } },
         }),
       );
     });
@@ -651,6 +655,7 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
           item_id: "item-b2",
           batch_number: "L2612/B2",
           expiry_date: inDays(190),
+          meta_data: undefined,
         }),
       );
     });
