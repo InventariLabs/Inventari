@@ -45,6 +45,18 @@ export function useArchiveStorage(errorFallback?: string) {
   );
 }
 
+/** Restoring an archived place returns the place itself, not what archiving
+ * moved out of it. */
+export function useUnarchiveStorage(errorFallback?: string) {
+  return useAppMutation(
+    (storageId: string) => storagesApi.unarchive(storageId),
+    (qc, _data, storageId) => {
+      invalidation.storages(qc, storageId);
+    },
+    { errorFallback },
+  );
+}
+
 export function useCreateStorageHierarchy(errorFallback?: string) {
   return useAppMutation(
     (data: Parameters<typeof storagesApi.createHierarchy>[0]) =>

@@ -4,9 +4,10 @@ The run itself stays as it was — a completed run is immutable — and the way
 back from a typo is the reversing entry beside it, the way a receipt or an
 issue is undone: every ingredient goes back to the shelf, batch and date it
 was taken from, the output leaves the shelf it was put on, and the moves
-register shows both under the run. Only while the output stands untouched:
-goods made by the run that have since left their shelf cannot be taken off
-it again, and the run says so instead.
+register shows both under the run. Moving the output to another location is
+not a use: the reversal takes it off the shelf it stands on. Goods made by
+the run that have been used or taken off stock refuse the reversal, and the
+run says so instead.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.models.storage_location import LocationUsage, StorageLocation
+from app.models.user import User
 from app.modules.maker.models import BoMLine, MakerRecipe
 
 pytestmark = pytest.mark.integration
@@ -44,6 +46,19 @@ def _template(db: Session, org: Organization, name: str) -> ProductTemplate:
     db.commit()
     db.refresh(template)
     return template
+
+
+def _location(db: Session, org: Organization, user: User, name: str) -> StorageLocation:
+    location = StorageLocation(
+        organization_id=org.id,
+        name=f'{name} {uuid.uuid4().hex[:6]}',
+        created_by=user.id,
+        usage=LocationUsage.INTERNAL,
+    )
+    db.add(location)
+    db.commit()
+    db.refresh(location)
+    return location
 
 
 def _recipe(
@@ -320,6 +335,130 @@ class TestACompletedRunIsTakenBack:
         assert response.status_code == 400, response.text
         assert 'correction' in response.json()['detail']['message']
         # Nothing came back: the run stands as it was.
+        assert _quantity(db_session, plum_butter['early_plums']) == 0
+        detail = client.get(f'{ORDERS}/{run["id"]}', headers=mk_auth_headers)
+        assert detail.json()['status'] == 'COMPLETED'
+
+    def test_output_moved_to_another_location_is_taken_off_there(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        plum_butter: dict[str, Any],
+    ) -> None:
+        run = _run(client, mk_auth_headers, plum_butter['butter'], mk_output_loc, '2')
+        produced = UUID(run['produced_item_id'])
+        moved = client.patch(
+            f'/api/v1/items/{produced}/move',
+            headers=mk_auth_headers,
+            json={'to_location_id': str(mk_input_loc.id)},
+        )
+        assert moved.status_code == 200, moved.text
+
+        response = client.post(f'{ORDERS}/{run["id"]}/reverse', headers=mk_auth_headers)
+
+        assert response.status_code == 200, response.text
+        assert response.json()['status'] == 'REVERSED'
+        assert _quantity(db_session, produced) == 0
+        assert _quantity(db_session, plum_butter['early_plums']) == Decimal('3')
+        assert _quantity(db_session, plum_butter['late_plums']) == Decimal('3')
+        moves = client.get(
+            f'{ORDERS}/{run["id"]}/stock-moves', headers=mk_auth_headers
+        ).json()['items']
+        taken_off = [
+            m
+            for m in moves
+            if m['from_location_id'] == str(mk_input_loc.id)
+            and m['product_template_id'] == str(plum_butter['butter'].id)
+        ]
+        assert [Decimal(m['quantity']) for m in taken_off] == [Decimal('2')]
+        assert _drift(client, mk_auth_headers) == (0, 0)
+
+    def test_output_moved_away_and_back_is_still_taken_back(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        plum_butter: dict[str, Any],
+    ) -> None:
+        run = _run(client, mk_auth_headers, plum_butter['butter'], mk_output_loc, '2')
+        produced = UUID(run['produced_item_id'])
+        for target in (mk_input_loc, mk_output_loc):
+            moved = client.patch(
+                f'/api/v1/items/{produced}/move',
+                headers=mk_auth_headers,
+                json={'to_location_id': str(target.id)},
+            )
+            assert moved.status_code == 200, moved.text
+
+        response = client.post(f'{ORDERS}/{run["id"]}/reverse', headers=mk_auth_headers)
+
+        assert response.status_code == 200, response.text
+        assert response.json()['status'] == 'REVERSED'
+        assert _quantity(db_session, produced) == 0
+        assert _quantity(db_session, plum_butter['early_plums']) == Decimal('3')
+        assert _drift(client, mk_auth_headers) == (0, 0)
+
+    def test_archiving_the_output_location_does_not_block_the_reversal(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_user: User,
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        plum_butter: dict[str, Any],
+    ) -> None:
+        output_loc = _location(db_session, mk_org, mk_user, 'Run output shelf')
+        run = _run(client, mk_auth_headers, plum_butter['butter'], output_loc, '2')
+        archived = client.post(
+            f'/api/v1/locations/{output_loc.id}/archive',
+            headers=mk_auth_headers,
+            json={'move_items_to': str(mk_input_loc.id)},
+        )
+        assert archived.status_code == 200, archived.text
+
+        response = client.post(f'{ORDERS}/{run["id"]}/reverse', headers=mk_auth_headers)
+
+        assert response.status_code == 200, response.text
+        assert response.json()['status'] == 'REVERSED'
+        assert _quantity(db_session, UUID(run['produced_item_id'])) == 0
+        assert _quantity(db_session, plum_butter['early_plums']) == Decimal('3')
+        assert _drift(client, mk_auth_headers) == (0, 0)
+
+    def test_used_output_refilled_after_a_move_still_refuses_the_reversal(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+        plum_butter: dict[str, Any],
+    ) -> None:
+        run = _run(client, mk_auth_headers, plum_butter['butter'], mk_output_loc, '2')
+        produced = UUID(run['produced_item_id'])
+        moved = client.patch(
+            f'/api/v1/items/{produced}/move',
+            headers=mk_auth_headers,
+            json={'to_location_id': str(mk_input_loc.id)},
+        )
+        assert moved.status_code == 200, moved.text
+        for quantity in ('1', '2'):
+            used = client.patch(
+                f'/api/v1/items/{produced}/quantity',
+                headers=mk_auth_headers,
+                json={'quantity': quantity},
+            )
+            assert used.status_code == 200, used.text
+
+        response = client.post(f'{ORDERS}/{run["id"]}/reverse', headers=mk_auth_headers)
+
+        assert response.status_code == 400, response.text
         assert _quantity(db_session, plum_butter['early_plums']) == 0
         detail = client.get(f'{ORDERS}/{run["id"]}', headers=mk_auth_headers)
         assert detail.json()['status'] == 'COMPLETED'

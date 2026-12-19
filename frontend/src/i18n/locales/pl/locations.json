@@ -249,7 +249,7 @@
     "archiveConfirmUnknown": "Nie udało się sprawdzić, co jest w tym miejscu. Jeśli coś w nim jest, wskaż, dokąd to przenieść — inaczej archiwizacja zostanie odrzucona.",
     "archiveTargetLabel": "Przenieś produkty do",
     "archiveTargetNone": "Wybierz miejsce docelowe",
-    "archiveReversible": "Można to cofnąć: zarchiwizowane miejsca przywrócisz w widoku Zarchiwizowane miejsca.",
+    "archiveReversible": "Można to cofnąć: zarchiwizowane miejsca przywrócisz w widoku Zarchiwizowane miejsca. Przywrócenie zwraca samo miejsce — przeniesione z niego produkty zostają tam, gdzie są.",
     "archiveSubLocations_one": "{{count}} miejsce w środku nie jest archiwizowane razem z nim: widać je na najwyższym poziomie list, dopóki to miejsce nie zostanie przywrócone.",
     "archiveSubLocations_few": "{{count}} miejsca w środku nie są archiwizowane razem z nim: widać je na najwyższym poziomie list, dopóki to miejsce nie zostanie przywrócone.",
     "archiveSubLocations_many": "{{count}} miejsc w środku nie jest archiwizowanych razem z nim: widać je na najwyższym poziomie list, dopóki to miejsce nie zostanie przywrócone.",
@@ -314,7 +314,7 @@
   },
   "zoneArchived": {
     "title": "To miejsce jest zarchiwizowane",
-    "description": "„{{name}}” jest zarchiwizowane i nie trafia na aktywną listę. Żeby je otworzyć, najpierw przywróć je z archiwum."
+    "description": "„{{name}}” jest zarchiwizowane i nie trafia na aktywną listę. Przywróć je, żeby znów je otworzyć i przechowywać w nim produkty."
   },
   "usage": {
     "internal": "Zwykłe",

@@ -231,7 +231,7 @@
     "archiveConfirmUnknown": "Der Inhalt dieses Lagerorts konnte nicht geprüft werden. Falls er etwas enthält, wählen Sie ein Ziel — sonst wird das Archivieren abgelehnt.",
     "archiveTargetLabel": "Produkte verschieben nach",
     "archiveTargetNone": "Ziellagerort wählen",
-    "archiveReversible": "Das lässt sich rückgängig machen: Archivierte Lagerorte können unter „Archivierte Lagerorte\" wiederhergestellt werden.",
+    "archiveReversible": "Das lässt sich rückgängig machen: Archivierte Lagerorte können unter „Archivierte Lagerorte\" wiederhergestellt werden. Die Wiederherstellung bringt nur den Lagerort zurück — die Produkte bleiben dort, wohin das Archivieren sie verschoben hat.",
     "archiveSubLocations_one": "Der {{count}} Lagerort darin wird nicht mit archiviert: Er erscheint in den Listen auf oberster Ebene, bis dieser wiederhergestellt wird.",
     "archiveSubLocations_other": "Die {{count}} Lagerorte darin werden nicht mit archiviert: Sie erscheinen in den Listen auf oberster Ebene, bis dieser wiederhergestellt wird.",
     "archivePutawayRules_one": "{{count}} Einlagerungsregel zeigt hierher. Sie behält diesen Lagerort als Ziel, bis sie geändert wird.",
@@ -286,7 +286,7 @@
   },
   "zoneArchived": {
     "title": "Dieser Lagerort ist archiviert",
-    "description": "„{{name}}“ ist archiviert und bleibt aus der aktiven Liste heraus. Zum Öffnen zuerst aus dem Archiv wiederherstellen."
+    "description": "„{{name}}“ ist archiviert und bleibt aus der aktiven Liste heraus. Stellen Sie es wieder her, um es zu öffnen und dort wieder Produkte zu lagern."
   },
   "usage": {
     "internal": "Regulär",

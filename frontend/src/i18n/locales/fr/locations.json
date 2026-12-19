@@ -237,7 +237,7 @@
     "archiveConfirmUnknown": "Impossible de vérifier le contenu de cet emplacement. S'il contient quelque chose, choisissez où le déplacer — sinon l'archivage sera refusé.",
     "archiveTargetLabel": "Déplacer les produits vers",
     "archiveTargetNone": "Choisir un emplacement cible",
-    "archiveReversible": "Vous pouvez revenir en arrière : les emplacements archivés se restaurent depuis Emplacements archivés.",
+    "archiveReversible": "Vous pouvez revenir en arrière : les emplacements archivés se restaurent depuis Emplacements archivés. La restauration ne ramène que l'emplacement — les produits déplacés restent là où l'archivage les a transférés.",
     "archiveSubLocations_one": "L’{{count}} emplacement qu’il contient n’est pas archivé avec lui : il apparaît au premier niveau des listes jusqu’à la restauration de celui-ci.",
     "archiveSubLocations_other": "Les {{count}} emplacements qu’il contient ne sont pas archivés avec lui : ils apparaissent au premier niveau des listes jusqu’à la restauration de celui-ci.",
     "archivePutawayRules_one": "{{count}} règle de rangement pointe vers cet emplacement. Elle le conservera comme cible jusqu’à modification.",
@@ -292,7 +292,7 @@
   },
   "zoneArchived": {
     "title": "Cet emplacement est archivé",
-    "description": "« {{name}} » est archivé et reste hors de la liste active. Pour l'ouvrir, restaurez-le d'abord depuis l'archive."
+    "description": "« {{name}} » est archivé et reste hors de la liste active. Restaurez-le pour l'ouvrir de nouveau et y stocker des produits."
   },
   "usage": {
     "internal": "Ordinaire",

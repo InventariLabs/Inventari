@@ -271,21 +271,25 @@ class CoreStockMovesAPI:
         organization_id: UUID,
         *,
         product_template_id: UUID,
-        from_location_id: UUID,
+        from_location_id: UUID | None = None,
         lot_id: UUID | None,
         owner_id: UUID | None,
         since: datetime,
         excluded_reference_ids: Sequence[UUID] = (),
+        transfers_are_departures: bool = True,
     ) -> bool:
         """Whether stock left one group after *since*, other than these moves.
 
         The existence read a correction asks before it undoes a posted line:
-        one product, one shelf, one batch and one owner, compared null-safely
-        for batch and owner. ``excluded_reference_ids`` names the documents
-        that restate the original — its corrections and returns — so their
-        movements are not counted as a use of the stock. ``since`` compares
-        the moment the row was recorded, the clock the document's own
-        arithmetic runs on.
+        one product, one batch and one owner, compared null-safely for batch
+        and owner, on one shelf or across every shelf when *from_location_id*
+        is omitted. ``transfers_are_departures`` decides whether a move between
+        two shelves counts as a use: document corrections count it, and a
+        caller that treats a transfer as a move rather than a use passes
+        ``False``. ``excluded_reference_ids`` names the documents that restate
+        the original — its corrections and returns — so their movements are
+        not counted as a use of the stock. ``since`` compares the moment the
+        row was recorded, the clock the document's own arithmetic runs on.
         """
         from app.services.stock_moves_service import any_departure_async as _any
 
@@ -298,6 +302,7 @@ class CoreStockMovesAPI:
             owner_id=owner_id,
             since=since,
             excluded_reference_ids=excluded_reference_ids,
+            transfers_are_departures=transfers_are_departures,
         )
 
     @reads

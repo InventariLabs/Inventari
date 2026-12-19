@@ -237,7 +237,7 @@
     "archiveConfirmUnknown": "Could not check what this location holds. If it holds anything, choose where to move it — otherwise archiving will be refused.",
     "archiveTargetLabel": "Move products to",
     "archiveTargetNone": "Select a target location",
-    "archiveReversible": "You can undo this: archived locations can be restored from Archived locations.",
+    "archiveReversible": "You can undo this: archived locations can be restored from Archived locations. Restoring brings back the location only — products moved out of it stay where archiving moved them.",
     "archiveSubLocations_one": "The {{count}} location inside it is not archived with it: it shows at the top level of the lists until this one is restored.",
     "archiveSubLocations_other": "The {{count}} locations inside it are not archived with it: they show at the top level of the lists until this one is restored.",
     "archivePutawayRules_one": "{{count}} putaway rule points here. It will keep this location as its target until edited.",
@@ -292,7 +292,7 @@
   },
   "zoneArchived": {
     "title": "This location is archived",
-    "description": "“{{name}}” is archived and stays off the active list. To open it, restore it from the archive first."
+    "description": "“{{name}}” is archived and stays off the active list. Restore it to open it and store products here again."
   },
   "usage": {
     "internal": "Regular",

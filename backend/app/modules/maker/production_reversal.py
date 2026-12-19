@@ -51,10 +51,10 @@ async def reverse_production(
     """Put back what a completed run consumed and take off what it made.
 
     Refused for a run that is not completed, and for a run whose output has
-    since left its shelf: the goods it made are not there to take back,
-    and taking other stock in their place would hide the use. The rule is the
-    warehouse's own for undoing a document — a later movement off the shelf
-    refuses the undo even when another receipt has replenished it.
+    been used or taken off stock: less than the run made stands to take back,
+    and taking other stock in its place would hide the use. Moving the output
+    between places is not a use — the reversal takes it off the shelf it stands
+    on.
 
     Nothing commits here; the request owns the transaction, so a refusal
     halfway leaves the run and the stock as they were.
@@ -309,26 +309,29 @@ async def _check_the_output_is_there(
     made: Decimal,
     since: datetime,
 ) -> None:
-    """Refuse the reversal when a quantity of the run's output has left its shelf."""
+    """Refuse the reversal when the run's output has been used or is gone.
+
+    The record may stand on another shelf than the one the run put it on:
+    moving it is not a use. A movement off the shelves since it was made — a
+    draw, an issue, a stock take taking it down — refuses the reversal even
+    when later stock replenished the record.
+    """
     produced = (
         await core_api.items.get_for_update_async(db, organization_id, item_id)
         if item_id is not None
         else None
     )
-    if (
-        produced is None
-        or (produced.quantity or Decimal('0')) < made
-        or produced.location_id != order.output_storage_location_id
-        or await core_api.stock_moves.any_departure_async(
-            db,
-            organization_id,
-            product_template_id=order.output_template_id,
-            from_location_id=order.output_storage_location_id,
-            lot_id=produced.lot_id,
-            owner_id=None,
-            since=since,
-            excluded_reference_ids=[order.id],
-        )
+    if produced is None or (produced.quantity or Decimal('0')) < made:
+        raise ServiceRejectionError('production_reverse_output_used')
+    if await core_api.stock_moves.any_departure_async(
+        db,
+        organization_id,
+        product_template_id=order.output_template_id,
+        lot_id=produced.lot_id,
+        owner_id=None,
+        since=since,
+        excluded_reference_ids=[order.id],
+        transfers_are_departures=False,
     ):
         raise ServiceRejectionError('production_reverse_output_used')
 
@@ -345,6 +348,10 @@ async def _take_the_output_off(
     layer_id: UUID | None,
 ) -> None:
     """Take a quantity of the run's output off the record the run opened for it.
+
+    The output leaves the shelf the record stands on now: moving the record
+    between places carries the goods with it, and the reversal takes them off
+    where they are.
 
     *layer_id* is the cost layer that record's goods came in on — the run's
     own, or the portion's — so the books give up what the run put in and not
@@ -363,7 +370,7 @@ async def _take_the_output_off(
         organization_id,
         order.output_template_id,
         made,
-        from_location_id=order.output_storage_location_id,
+        from_location_id=produced.location_id,
         # The batch the run put the output into: the movement says the same
         # batch the record it takes from is in.
         lot_id=produced.lot_id,

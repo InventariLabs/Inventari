@@ -266,7 +266,7 @@
     "archiveConfirmUnknown": "Não foi possível verificar o que este local contém. Se ele contiver algo, escolha para onde movê-lo — caso contrário, o arquivamento será recusado.",
     "archiveTargetLabel": "Mover produtos para",
     "archiveTargetNone": "Selecione um local de destino",
-    "archiveReversible": "Você pode desfazer: os locais arquivados podem ser restaurados em Locais arquivados.",
+    "archiveReversible": "Você pode desfazer: os locais arquivados podem ser restaurados em Locais arquivados. A restauração traz de volta apenas o local — os produtos movidos ficam onde o arquivamento os colocou.",
     "archiveSubLocations_one": "O {{count}} local dentro dele não é arquivado junto: aparece no nível superior das listas até este ser restaurado.",
     "archiveSubLocations_other": "Os {{count}} locais dentro dele não são arquivados junto: aparecem no nível superior das listas até este ser restaurado.",
     "archivePutawayRules_one": "{{count}} regra de armazenagem aponta para cá. Ela manterá este local como destino até ser editada.",
@@ -321,7 +321,7 @@
   },
   "zoneArchived": {
     "title": "Este local está arquivado",
-    "description": "“{{name}}” está arquivado e fica fora da lista ativa. Para abri-lo, restaure-o primeiro a partir do arquivo."
+    "description": "“{{name}}” está arquivado e fica fora da lista ativa. Restaure-o para abri-lo e voltar a guardar produtos nele."
   },
   "usage": {
     "internal": "Comum",
