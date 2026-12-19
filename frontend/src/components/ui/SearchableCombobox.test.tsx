@@ -99,6 +99,24 @@ describe("SearchableCombobox", () => {
     expect(screen.getByRole("combobox")).toHaveAttribute("title", longName);
   });
 
+  it("puts the chosen record's path beside its name in a row of fields", () => {
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: "Shelf A", path: "Main Warehouse" }]}
+        value="1"
+        singleLineWide
+      />,
+    );
+    const path = screen.getByText("Main Warehouse");
+    expect(path).toHaveClass("sm:truncate");
+    expect(path.parentElement).toHaveClass("sm:flex");
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "title",
+      "Shelf A · Main Warehouse",
+    );
+  });
+
   it("shows an option's whole name in the picker instead of clipping it", () => {
     const longName = "N".repeat(80);
     render(

@@ -807,8 +807,10 @@ function WarehouseAndPrint({
   const { t } = useTranslation("warehouse");
   return (
     <>
-      <div className="w-56">
+      {/* As wide as the chosen name, within bounds; the whole row on a phone. */}
+      <div className="w-full sm:w-auto sm:min-w-56 sm:max-w-96">
         <LocationCombobox
+          singleLineWide
           label={t("putaway.locations.storage")}
           scope={{ purpose: "stock" }}
           value={warehouseId}

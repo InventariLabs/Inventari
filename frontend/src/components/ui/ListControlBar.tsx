@@ -84,7 +84,9 @@ export interface ListControlBarProps {
  */
 export function RowLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 text-xs font-medium text-on-muted">
+    // Centred beside its control, also in a row that lines controls up by
+    // their bottoms.
+    <span className="shrink-0 self-center text-xs font-medium text-on-muted">
       {children}
     </span>
   );
