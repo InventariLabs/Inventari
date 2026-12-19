@@ -468,6 +468,39 @@ describe("AttentionCard in its compact strip", () => {
     expect(row.lastElementChild).toContainElement(action);
   });
 
+  it("drops the action under the chips and the quiet line instead of squeezing them", () => {
+    // A zero-basis group (`flex-1`) always fitted beside the action, so at
+    // 390px the chips stood one per line and the quiet line ran one word per
+    // line, and a `shrink-0` wrapper kept the slot's sentence from wrapping.
+    // jsdom has no layout, so this pins the rule: each group wraps at its own
+    // width, and the action may shrink.
+    const action = <p>Every proposal is already on the list</p>;
+    const { unmount } = renderStrip({ actions: action });
+    const chips = screen.getByRole("link", { name: "2 expired" }).parentElement;
+    expect(chips?.className).toContain("grow");
+    expect(chips?.className).not.toContain("flex-1");
+    const wrapper = screen.getByText(
+      "Every proposal is already on the list",
+    ).parentElement;
+    expect(wrapper?.className).not.toContain("shrink-0");
+    expect(wrapper?.className).toContain("min-w-0");
+    unmount();
+
+    renderStrip({
+      chips: [{ key: "all", count: 0, href: "/inventory/items" }],
+      actions: action,
+    });
+    const quietGroup = screen.getByRole("heading", {
+      name: "All under control",
+    }).parentElement?.parentElement;
+    expect(quietGroup?.className).toContain("basis-48");
+    expect(quietGroup?.className).not.toContain("flex-1");
+    expect(
+      screen.getByText("Every proposal is already on the list").parentElement
+        ?.className,
+    ).not.toContain("shrink-0");
+  });
+
   it("holds its tongue while loading and keeps a failure visible", () => {
     const { unmount } = renderStrip({ loading: true });
     expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();

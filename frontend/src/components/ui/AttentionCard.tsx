@@ -302,7 +302,12 @@ function AttentionStrip({
     return (
       <Card className="p-4 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div
+            className={cn(
+              "flex min-w-0 grow items-center gap-3",
+              actions && "basis-48",
+            )}
+          >
             <CheckCircle2
               size={18}
               className="shrink-0 text-on-success"
@@ -320,9 +325,7 @@ function AttentionStrip({
           <CardLink to={quiet.linkHref} arrow className="text-xs">
             {quiet.linkLabel}
           </CardLink>
-          {actions && (
-            <div className="flex shrink-0 items-center gap-3">{actions}</div>
-          )}
+          {actions && <StripActions>{actions}</StripActions>}
         </div>
       </Card>
     );
@@ -332,7 +335,7 @@ function AttentionStrip({
     <Card className="p-4 sm:px-5">
       {busy && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 grow flex-wrap items-center gap-x-3 gap-y-2">
             <h2 className="flex items-center gap-2 text-base font-semibold text-on">
               <AlertTriangle
                 size={18}
@@ -364,11 +367,7 @@ function AttentionStrip({
               );
             })}
           </div>
-          {actions && (
-            <div className="ml-auto flex shrink-0 items-center gap-3">
-              {actions}
-            </div>
-          )}
+          {actions && <StripActions>{actions}</StripActions>}
         </div>
       )}
       {unavailable && (
@@ -378,6 +377,19 @@ function AttentionStrip({
         />
       )}
     </Card>
+  );
+}
+
+/**
+ * The strip's action at its right end. Both groups wrap at their own width:
+ * the heading and the chips keep one line and the action drops under them as
+ * soon as it would squeeze them, and the slot's sentence states ("already on
+ * the list", "no permission") may shrink and wrap on a line of their own
+ * instead of running past the card.
+ */
+function StripActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="ml-auto flex min-w-0 items-center gap-3">{children}</div>
   );
 }
 
