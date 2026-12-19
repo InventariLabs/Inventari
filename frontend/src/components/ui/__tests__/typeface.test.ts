@@ -60,7 +60,7 @@ function faces(): Map<string, Set<string>> {
     found.set(
       key,
       (found.get(key) ?? new Set()).add(
-        file.replace(/^.*-(latin(-ext)?)\.woff2$/, "$1"),
+        file.replace(/^.*-(latin(-ext)?|cyrillic)\.woff2$/, "$1"),
       ),
     );
   }
@@ -126,24 +126,58 @@ describe("The interface typeface", () => {
     }
   });
 
-  it("ships every weight the interface uses, latin and latin-ext, with its licence", () => {
+  it("ships every weight the interface uses, with the licence of each family", () => {
     // font-synthesis is off, so a weight with no face renders as its neighbour.
     const found = faces();
     const expected = [
       ...["400", "500", "600", "700"].map((w) => `Red Hat Text ${w}`),
       ...["500", "600", "700"].map((w) => `Red Hat Display ${w}`),
+      ...["400", "500", "600", "700"].map((w) => `Golos Text ${w}`),
     ];
     expect([...found.keys()].sort()).toEqual(expected.sort());
-    for (const subsets of found.values()) {
-      expect([...subsets].sort()).toEqual(["latin", "latin-ext"]);
+    for (const [key, subsets] of found) {
+      const wanted = key.startsWith("Golos Text")
+        ? ["cyrillic"]
+        : ["latin", "latin-ext"];
+      expect([...subsets].sort(), key).toEqual(wanted);
     }
     const shipped = readdirSync(resolve(ROOT, "public/fonts")).filter((f) =>
       f.endsWith(".woff2"),
     );
-    expect(shipped).toHaveLength(expected.length * 2);
+    expect(shipped).toHaveLength(7 * 2 + 4);
     expect(
       readFileSync(resolve(ROOT, "public/fonts/OFL.txt"), "utf8"),
     ).toContain("Copyright 2024 The Red Hat Project Authors");
+    expect(
+      readFileSync(resolve(ROOT, "public/fonts/OFL-Golos-Text.txt"), "utf8"),
+    ).toContain("Copyright 2019 The Golos Text Project Authors");
+  });
+
+  it("sets Cyrillic in Golos Text, which Red Hat has no letters for", () => {
+    // Red Hat Text and Display carry no Cyrillic, so the browser walks the stack
+    // for each Russian letter: Golos Text comes straight after them, before the
+    // platform font, so the words match each other on every device.
+    expect(declaration(rootBlock(), "font-family")).toMatch(
+      /^"Red Hat Text", "Golos Text", system-ui/,
+    );
+    const titles = CSS.match(/\n\s*h1,\s*h2\s*\{([^}]*)\}/);
+    expect(declaration(titles![1], "font-family")).toMatch(
+      /^"Red Hat Display", "Red Hat Text", "Golos Text", system-ui/,
+    );
+  });
+
+  it("fetches Golos Text only where the page shows Cyrillic", () => {
+    // Every other language keeps its fonts as they were: the files load on
+    // demand, only for a character inside the declared range.
+    const golos = [...CSS.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+      .map(([, body]) => body)
+      .filter((body) => /font-family:\s*"Golos Text"/.test(body));
+    expect(golos).toHaveLength(4);
+    for (const body of golos) {
+      const range = declaration(body, "unicode-range")!;
+      expect(range).toContain("U+0400-045F");
+      expect(range).not.toMatch(/U\+0000/);
+    }
   });
 });
 
