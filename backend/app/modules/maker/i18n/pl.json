@@ -1,1 +1,7 @@
-{}
+{
+  "event.maker.batch_cancelled": "Partia została anulowana",
+  "event.maker.batch_finished": "Zakończono partię",
+  "event.maker.batch_moved": "Zaplanowaną partię przeniesiono na inny dzień lub zmieniono jej wielkość",
+  "event.maker.batch_started": "Rozpoczęto partię",
+  "event.maker.portion_added": "Gotowa część partii trafiła na stan"
+}

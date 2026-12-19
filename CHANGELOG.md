@@ -36,6 +36,10 @@ says what the release does rather than what changed since them.
   aligned where the plus is missing; the last statistics tab fits, the unit
   sheet reaches the bottom, location check choices stack in a column and Add
   place sits on the right.
+- Webhooks: the event picker names the production events in the reader's
+  language instead of showing raw keys such as `maker.batch_cancelled`; the API
+  key list writes dates the way the rest of the app does (`17.12.2026`),
+  without an abbreviated month.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free
