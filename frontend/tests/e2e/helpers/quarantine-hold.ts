@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 import { arrivedField, chooseLocation, choosePartner } from "./receive-screen";
 import type { ReceivingSeed, SeededProduct, SeededShelf } from "./receive-seed";
 

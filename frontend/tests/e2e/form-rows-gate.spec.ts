@@ -69,6 +69,50 @@ test.describe("the form row check", () => {
     expect(page.viewportSize()).toEqual({ width: 800, height: 600 });
   });
 
+  test("measures a dialog that opens while the assertion waits, without its clock", async ({
+    context,
+  }, testInfo) => {
+    const page = await context.newPage();
+    await page.setContent(`
+      <style>
+        @keyframes slow { from { opacity: 0.99 } to { opacity: 1 } }
+        [role="dialog"] { animation: slow 5s linear; }
+      </style>
+      <div id="root"><p>Loading…</p></div>
+    `);
+    await page.evaluate(() => {
+      const i18n = {
+        language: "en",
+        async changeLanguage(next: string) {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          this.language = next;
+        },
+        async loadLanguages() {},
+      };
+      (window as { inventariI18n?: typeof i18n }).inventariI18n = i18n;
+    });
+    await watchDialogs(page, testInfo);
+    // The dialog arrives only after the assertion has started, as the item
+    // edit dialog does once its record has been fetched.
+    const markup =
+      '<div role="dialog" aria-label="Slow dialog" style="display:flex;gap:8px">' +
+      '<input name="first" style="width:112px;height:40px" />' +
+      '<input name="second" style="width:112px;height:40px" />' +
+      "</div>";
+    await page.evaluate((next: string) => {
+      setTimeout(() => {
+        const root = document.getElementById("root");
+        if (root) root.innerHTML = next;
+      }, 200);
+    }, markup);
+
+    // Measuring takes over two seconds; an assertion whose timer included it
+    // would expire, while measuring after the assertion has seen the dialog
+    // leaves the check its whole budget.
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1500 });
+    expect(Object.keys(formRowsOf(page))).toContain("dialog Slow dialog");
+  });
+
   test("fails a new pair, keeps a frozen one and reports a paid one", async ({
     context,
   }) => {

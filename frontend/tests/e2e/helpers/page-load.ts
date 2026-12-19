@@ -1,4 +1,5 @@
-import { expect, type Page, type Response } from "@playwright/test";
+import type { Page, Response } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 interface WaitOptions {
   method?: string;

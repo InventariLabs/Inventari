@@ -1,5 +1,5 @@
 import type { Page, Response } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /** What every paged list endpoint answers with. */
 export interface ListBody {

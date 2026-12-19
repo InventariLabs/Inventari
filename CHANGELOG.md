@@ -1197,6 +1197,10 @@ says what the release does rather than what changed since them.
   reads "net" and its amount "Gross"; and on the Start screen the Waiting for
   goods filter lists every order the tile counts, with a note on a partly
   reserved order that part of its goods is still missing.
+- Sample data: the demo seed numbers every storage location it leaves,
+  including a virtual Consumed, Inventory Loss or Production place a seeded
+  stock move opens after the walk was numbered, so the Spaces list has a place
+  in the walk for every location.
 
 ### Added
 

@@ -455,3 +455,49 @@ class TestTheShelvesAreNumberedForTheWalk:
 
         numbers = [location.sequence for location in locations]
         assert len(set(numbers)) == len(numbers), 'two locations share a walk number'
+
+    def test_a_place_opened_after_the_hierarchy_is_numbered_too(
+        self, db_session: Session, demo_world, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A stock door that empties a record opens the virtual places late."""
+        import seed_demo_data
+        from app.services.storage._defaults import ensure_virtual_locations_async
+
+        original_extras = seed_demo_data._seed_module_extras
+
+        def extras_then_open_virtual_places(
+            db, org_id, created_by, enabled, maker_ids, say
+        ):
+            result = original_extras(db, org_id, created_by, enabled, maker_ids, say)
+
+            async def _open(adb):
+                await ensure_virtual_locations_async(adb, str(org_id), str(created_by))
+                await adb.commit()
+
+            seed_demo_data._run_on_own_engine(_open)
+            return result
+
+        monkeypatch.setattr(
+            seed_demo_data,
+            '_seed_module_extras',
+            extras_then_open_virtual_places,
+        )
+        org_id = ids(demo_world('org-60-late-places', seeded_organization(items=60)))[0]
+        locations = (
+            db_session.query(StorageLocation)
+            .filter(StorageLocation.organization_id == org_id)
+            .all()
+        )
+        names = {location.name for location in locations}
+        assert {
+            'Consumed (Virtual)',
+            'Inventory Loss (Virtual)',
+            'Production (Virtual)',
+        } <= names
+
+        unnumbered = [
+            location.name for location in locations if location.sequence is None
+        ]
+        assert not unnumbered, f'locations with no walk number: {unnumbered}'
+        numbers = [location.sequence for location in locations]
+        assert len(set(numbers)) == len(numbers), 'two locations share a walk number'

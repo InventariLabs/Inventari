@@ -5775,10 +5775,22 @@ def _number_the_walk(db, org_id, locations) -> None:
     What the seed did not build — the roots a profile put down before it, in
     an organization that onboarded first — takes the numbers after the walk:
     a location a visitor opens should not be the one place with no number.
+    The same pass runs once more when the seed ends, because a later step
+    (a stock door that empties a record opens the organization's virtual
+    places) can create a place after the hierarchy was numbered.
     """
     for position, location in enumerate(locations.values(), start=1):
         location.sequence = position
     db.flush()
+    highest = (
+        db.query(StorageLocation.sequence)
+        .filter(
+            StorageLocation.organization_id == org_id,
+            StorageLocation.sequence.is_not(None),
+        )
+        .order_by(StorageLocation.sequence.desc())
+        .first()
+    )
     elsewhere = (
         db.query(StorageLocation)
         .filter(
@@ -5788,7 +5800,9 @@ def _number_the_walk(db, org_id, locations) -> None:
         .order_by(StorageLocation.name, StorageLocation.id)
         .all()
     )
-    for position, location in enumerate(elsewhere, start=len(locations) + 1):
+    for position, location in enumerate(
+        elsewhere, start=(highest[0] if highest else 0) + 1
+    ):
         location.sequence = position
     db.flush()
 
@@ -6177,6 +6191,8 @@ def seed_organization(db, org_id, created_by, *, items, modules=None, report=Non
         )
 
     extras = _seed_module_extras(db, org_id, created_by, enabled, maker_ids, say)
+    _number_the_walk(db, org_id, locations)
+    db.commit()
 
     return {
         'storage_locations': len(locations),
