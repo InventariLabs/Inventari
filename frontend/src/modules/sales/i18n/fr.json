@@ -354,7 +354,8 @@
     "choose": "Choisir un lieu"
   },
   "partner": {
-    "monthSales": "Ventes ce mois-ci",
+    "monthSales": "Commandes confirmées ce mois-ci",
+    "monthSalesNote": "brut, selon la date de commande",
     "owed": "Dû maintenant",
     "asLastTime": "Commander comme la dernière fois",
     "newOrder": "Nouvelle commande",
@@ -391,7 +392,8 @@
     "run": "Importer",
     "done": "Commandes créées : {{created}} ; lignes refusées : {{refused}}",
     "seeOrders": "Voir les commandes qui vous attendent",
-    "rowRefused": "Ligne {{row}} : {{reason}}"
+    "rowRefused": "Ligne {{row}} : {{reason}}",
+    "analyzeFailed": "Ce fichier n'a pas pu être lu comme un tableur. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv valide, puis réessayez."
   },
   "guide": {
     "heading": "Comment fonctionne la vente ici",
@@ -551,7 +553,7 @@
     "period": "Période",
     "lastTwelve": "12 derniers mois",
     "csv": "Télécharger le CSV",
-    "sales": "Ventes",
+    "sales": "Ventes nettes",
     "ofWithoutCost": "dont {{amount}} sans coût connu",
     "ofServices": "dont {{amount}} de services",
     "costOfGoods": "Coût des marchandises vendues",

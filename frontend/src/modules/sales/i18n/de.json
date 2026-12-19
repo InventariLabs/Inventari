@@ -354,7 +354,8 @@
     "choose": "Ort wählen"
   },
   "partner": {
-    "monthSales": "Verkauf in diesem Monat",
+    "monthSales": "Bestätigte Aufträge in diesem Monat",
+    "monthSalesNote": "brutto, nach Bestelldatum",
     "owed": "Jetzt fällig",
     "asLastTime": "Wie zuletzt bestellen",
     "newOrder": "Neuer Auftrag",
@@ -391,7 +392,8 @@
     "run": "Importieren",
     "done": "Aufträge angelegt: {{created}}; Zeilen abgelehnt: {{refused}}",
     "seeOrders": "Aufträge ansehen, die auf Sie warten",
-    "rowRefused": "Zeile {{row}}: {{reason}}"
+    "rowRefused": "Zeile {{row}}: {{reason}}",
+    "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut."
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",
@@ -551,7 +553,7 @@
     "period": "Zeitraum",
     "lastTwelve": "Letzte 12 Monate",
     "csv": "CSV herunterladen",
-    "sales": "Umsatz",
+    "sales": "Nettoumsatz",
     "ofWithoutCost": "davon {{amount}} ohne bekannte Kosten",
     "ofServices": "davon {{amount}} Leistungen",
     "costOfGoods": "Wareneinsatz",

@@ -354,7 +354,8 @@
     "choose": "Escolha um local"
   },
   "partner": {
-    "monthSales": "Vendas este mês",
+    "monthSales": "Encomendas confirmadas este mês",
+    "monthSalesNote": "bruto, pela data da encomenda",
     "owed": "A pagar agora",
     "asLastTime": "Pedir como da última vez",
     "newOrder": "Novo pedido",
@@ -391,7 +392,8 @@
     "run": "Importar",
     "done": "Pedidos criados: {{created}}; linhas recusadas: {{refused}}",
     "seeOrders": "Ver os pedidos que o esperam",
-    "rowRefused": "Linha {{row}}: {{reason}}"
+    "rowRefused": "Linha {{row}}: {{reason}}",
+    "analyzeFailed": "Não foi possível ler este arquivo como planilha. Verifique se é um arquivo .xlsx ou .csv válido e tente novamente."
   },
   "guide": {
     "heading": "Como funciona a venda aqui",
@@ -551,7 +553,7 @@
     "period": "Período",
     "lastTwelve": "Últimos 12 meses",
     "csv": "Transferir CSV",
-    "sales": "Vendas",
+    "sales": "Vendas líquidas",
     "ofWithoutCost": "das quais {{amount}} sem custo conhecido",
     "ofServices": "das quais {{amount}} em serviços",
     "costOfGoods": "Custo do vendido",

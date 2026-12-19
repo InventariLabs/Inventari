@@ -354,7 +354,8 @@
     "choose": "Elija un lugar"
   },
   "partner": {
-    "monthSales": "Ventas este mes",
+    "monthSales": "Pedidos confirmados este mes",
+    "monthSalesNote": "bruto, por fecha de pedido",
     "owed": "Se debe ahora",
     "asLastTime": "Pedir como la última vez",
     "newOrder": "Nuevo pedido",
@@ -391,7 +392,8 @@
     "run": "Importar",
     "done": "Pedidos creados: {{created}}; filas rechazadas: {{refused}}",
     "seeOrders": "Ver los pedidos que le esperan",
-    "rowRefused": "Fila {{row}}: {{reason}}"
+    "rowRefused": "Fila {{row}}: {{reason}}",
+    "analyzeFailed": "No se pudo leer este archivo como hoja de cálculo. Compruebe que sea un archivo .xlsx o .csv válido e inténtelo de nuevo."
   },
   "guide": {
     "heading": "Cómo funciona la venta aquí",
@@ -551,7 +553,7 @@
     "period": "Periodo",
     "lastTwelve": "Últimos 12 meses",
     "csv": "Descargar CSV",
-    "sales": "Ventas",
+    "sales": "Ventas netas",
     "ofWithoutCost": "de ellas {{amount}} sin coste conocido",
     "ofServices": "de ellas {{amount}} en servicios",
     "costOfGoods": "Coste de lo vendido",

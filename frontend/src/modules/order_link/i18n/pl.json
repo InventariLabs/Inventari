@@ -215,6 +215,7 @@
     },
     "noMatch": "Żaden link nie pasuje",
     "noMatchHint": "Zmień wyszukiwanie albo stan.",
+    "noCustomer": "Nie ma takiego klienta",
     "empty": "Żaden klient nie ma jeszcze linku",
     "emptyHint": "Wydaj link, a klient sam złoży zamówienie po swoich cenach; każde potwierdzasz.",
     "footnote": "Link wydajesz, wysyłasz, wymieniasz i wyłączasz na stronie klienta, w zakładce „Link do zamówień”. Tutaj widać wszystkie naraz.",

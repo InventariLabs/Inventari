@@ -1742,6 +1742,28 @@ describe("the prices screen", () => {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
   });
+
+  it("keeps the price lists in a fold above the product table", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const toggle = await screen.findByTestId("price-lists-toggle");
+    const table = await screen.findByRole("table", { name: "Prices" });
+    expect(toggle.closest("details")).not.toHaveAttribute("open");
+    expect(
+      toggle.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("Price lists")).toBeInTheDocument();
+  });
 });
 
 describe("the phone's sales navigation and tools", () => {
@@ -1810,5 +1832,61 @@ describe("the phone's sales navigation and tools", () => {
     expect(amount).not.toBeNull();
     expect(amount).toHaveTextContent(/123[.,]00/);
     expect(link?.lastElementChild).toBe(amount);
+  });
+});
+
+describe("the order list and import", () => {
+  it("opens the order list on the status named in the address", async () => {
+    let askedStatus: string | null = "not asked";
+    server.use(
+      http.get("/api/v1/sales/orders", ({ request }) => {
+        askedStatus = new URL(request.url).searchParams.get("status");
+        return HttpResponse.json({
+          items: [],
+          total: 0,
+          limit: 25,
+          offset: 0,
+          has_more: false,
+          total_capped: false,
+          next_cursor: null,
+        });
+      }),
+    );
+    const user = renderPage(<OrdersPage />, "/sales/orders?status=AWAITING");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("AWAITING");
+    await waitFor(() => expect(askedStatus).toBe("AWAITING"));
+
+    await user.selectOptions(screen.getByLabelText("Status"), "");
+    await waitFor(() => expect(askedStatus).toBeNull());
+  });
+
+  it("keeps a damaged sheet's refusal on the card and clears the chosen file", async () => {
+    const message =
+      "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again.";
+    server.use(
+      http.post("/api/v1/sales/orders/import/analyze", () =>
+        HttpResponse.json(
+          { detail: { code: "SHEET_UNREADABLE", message } },
+          { status: 400 },
+        ),
+      ),
+    );
+    vi.mocked(toast.error).mockClear();
+    const user = userEvent.setup();
+    renderPage(<ImportPage />, "/sales/import");
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(["not a zip"], "zly-plik.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    await user.upload(input, file);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByText("zly-plik.xlsx")).not.toBeInTheDocument();
+    expect(input.value).toBe("");
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
