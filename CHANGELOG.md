@@ -74,6 +74,9 @@ says what the release does rather than what changed since them.
   inner gutter, so the lines, value totals, delivery costs, corrections and
   stock-movement titles start along one line on desktop and phone; packing and
   shipment cards match.
+- Sales: confirming an order without a dispatch location now tells a seller
+  who cannot change it to ask someone who can manage sales, and where to
+  choose it, instead of repeating only the refusal.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

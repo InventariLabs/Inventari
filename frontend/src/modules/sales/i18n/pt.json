@@ -731,6 +731,7 @@
     "hintNoEmail": "O cliente lê isto na sua página. Sem motivo não é possível recusar."
   },
   "errors": {
-    "openCustomer": "Abrir o cliente"
+    "openCustomer": "Abrir o cliente",
+    "dispatchNeedsManager": "Peça a alguém que possa gerenciar vendas que escolha o local de expedição em Vendas → Preços."
   }
 }

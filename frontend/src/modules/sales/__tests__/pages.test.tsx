@@ -790,7 +790,12 @@ describe("an order", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        description:
+          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+      }),
+    );
     expect(
       screen.queryByRole("dialog", { name: "Dispatch location" }),
     ).not.toBeInTheDocument();
@@ -1051,6 +1056,71 @@ describe("a new order", () => {
       expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
     );
     await waitFor(() => expect(orders).toBe(2));
+  });
+
+  it("tells a seller who cannot save the dispatch location who can choose it", async () => {
+    const saved: unknown[] = [];
+    const message = "Choose where the goods are dispatched from";
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", () =>
+        HttpResponse.json(
+          { detail: { code: "SALES_NO_DISPATCH_LOCATION", message } },
+          { status: 400 },
+        ),
+      ),
+      http.put("/api/v1/sales/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({
+          dispatch_location_id: "loc-main",
+          default_dispatch_location_id: null,
+        });
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        description:
+          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+      }),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Dispatch location" }),
+    ).not.toBeInTheDocument();
+    expect(saved).toEqual([]);
   });
 
   it("saves the customer the sheet shows, not one picked before", async () => {

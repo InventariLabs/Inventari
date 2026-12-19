@@ -725,6 +725,7 @@
     "hintNoEmail": "Der Kunde liest das auf seiner Seite. Ohne Begründung kann nicht abgelehnt werden."
   },
   "errors": {
-    "openCustomer": "Kunde öffnen"
+    "openCustomer": "Kunde öffnen",
+    "dispatchNeedsManager": "Bitten Sie jemanden, der den Verkauf verwalten darf, den Versandort unter Verkauf → Preise zu wählen."
   }
 }

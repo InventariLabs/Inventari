@@ -731,6 +731,7 @@
     "hintNoEmail": "El cliente lo lee en su página. Sin motivo no se puede rechazar."
   },
   "errors": {
-    "openCustomer": "Abrir el cliente"
+    "openCustomer": "Abrir el cliente",
+    "dispatchNeedsManager": "Pida a alguien que pueda gestionar ventas que elija el lugar de despacho en Ventas → Precios."
   }
 }
