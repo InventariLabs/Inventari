@@ -209,7 +209,7 @@ export default function ItemsContent({
         }
         cards={
           mobileGroups ? (
-            <div className="space-y-2 pb-4">
+            <div className="space-y-2">
               {/* The swipe hint belongs to the first card on the page, whichever
               group it landed in — a flat index would restart per group. */}
               {(() => {
@@ -254,7 +254,7 @@ export default function ItemsContent({
               })()}
             </div>
           ) : (
-            <div className="space-y-2 pb-4">
+            <div className="space-y-2">
               {items.map((item, index) => (
                 <ItemMobileCard
                   key={item.id}

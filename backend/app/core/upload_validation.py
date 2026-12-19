@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from fastapi import HTTPException, UploadFile
 from PIL import Image, ImageFile
 
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ServiceRejectionError, ValidationException
 from app.core.file_signature import resolve_mime, validate_signature
 from app.i18n import Language
 from app.i18n.service import get_current_lang
@@ -162,7 +162,10 @@ async def read_import_file(file: UploadFile, lang: Language | None = None) -> by
     ext = os.path.splitext(file.filename or '')[1].lower()
     mime = _EXT_TO_MIME.get(ext)
     if mime is not None:
-        validate_signature(content, mime)
+        try:
+            validate_signature(content, mime)
+        except ValidationException as exc:
+            raise ServiceRejectionError('sheet_unreadable') from exc
     if ext in _ZIP_BASED_EXTENSIONS and _decompressed_size_exceeds(
         content, MAX_DECOMPRESSED_IMPORT_SIZE
     ):

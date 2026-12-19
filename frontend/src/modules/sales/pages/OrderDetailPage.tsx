@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   LoadingSpinner,
   QueryError,
   ReadOnlyNotice,
@@ -13,6 +14,7 @@ import {
   StaleRecordNotice,
   formatDateInZone,
   formatDateTime,
+  formatQuantityLocalized,
   isNotFoundError,
   useCanWrite,
   useModulePageHeader,
@@ -51,7 +53,7 @@ import {
   useReserveOrder,
   useSendOrder,
 } from "../hooks/useSales";
-import { formatQty, useMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 
 type Dialog =
   | { kind: "payment" }
@@ -62,6 +64,22 @@ type Dialog =
   | { kind: "line"; line: OrderLine }
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
+
+/** A line's reserve badge: a sent-back draft covers what it names, not the rest. */
+function reserveStateOf(line: OrderLine): string | null {
+  if (!line.reserve_state) return null;
+  const sentBack = Number(line.quantity_sent_back ?? 0);
+  if (sentBack <= 0 || line.reserve_state !== "none") return line.reserve_state;
+  const uncovered = Math.round(
+    (Number(line.quantity) -
+      Number(line.quantity_shipped) -
+      Number(line.quantity_returned) -
+      Number(line.quantity_reserved) -
+      sentBack) *
+      1000,
+  );
+  return uncovered > 0 ? "none" : null;
+}
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -357,6 +375,10 @@ function LinesCard({
   const { t } = useTranslation("sales");
   const money = useMoney();
   const remove = useRemoveLine();
+  const [removing, setRemoving] = useState<OrderLine | null>(null);
+  /** A quantity with the unit the line is counted in: 3 packs read unlike 3 kg. */
+  const qty = (line: OrderLine, value: string | null | undefined) =>
+    formatQuantityLocalized(t, value, line.unit);
   const editable =
     canWrite && ["OFFER", "AWAITING", "CONFIRMED"].includes(order.status);
   return (
@@ -394,8 +416,10 @@ function LinesCard({
             <span className="min-w-0 flex-[1_1_220px]">
               <span className="block text-sm font-semibold">{line.name}</span>
               <span className="block text-sm text-on-muted">
-                {formatQty(line.quantity)} ×{" "}
-                {money(line.unit_price, order.currency)}
+                {t("detail.unitPrice", {
+                  quantity: qty(line, line.quantity),
+                  price: money(line.unit_price, order.currency),
+                })}
                 {line.price_source ? (
                   <>
                     {" · "}
@@ -409,31 +433,33 @@ function LinesCard({
               {line.is_stock && order.status === "CONFIRMED" ? (
                 <span className="block text-sm text-on-secondary">
                   {t("detail.progress", {
-                    shipped: formatQty(line.quantity_shipped),
-                    reserved: formatQty(line.quantity_reserved),
+                    shipped: qty(line, line.quantity_shipped),
+                    reserved: qty(line, line.quantity_reserved),
                   })}
                 </span>
               ) : null}
               {Number(line.quantity_returned) > 0 ? (
                 <span className="block text-sm text-on-secondary">
                   {t("detail.returned", {
-                    returned: formatQty(line.quantity_returned),
+                    returned: qty(line, line.quantity_returned),
                   })}
                 </span>
               ) : null}
               {line.short_dated ? (
                 <span className="block text-sm text-on-warning">
                   {t("detail.shortDated", {
-                    quantity: formatQty(line.short_dated),
+                    quantity: qty(line, line.short_dated),
                   })}
                 </span>
               ) : null}
             </span>
-            {line.reserve_state ? (
+            {reserveStateOf(line) ? (
               <Badge
-                variant={line.reserve_state === "full" ? "success" : "warning"}
+                variant={
+                  reserveStateOf(line) === "full" ? "success" : "warning"
+                }
               >
-                <ReserveLabel state={line.reserve_state} />
+                <ReserveLabel state={reserveStateOf(line)!} />
               </Badge>
             ) : null}
             {editable ? (
@@ -455,14 +481,7 @@ function LinesCard({
                     <Button
                       variant="ghostDanger"
                       aria-label={t("lines.removeNamed", { name: line.name })}
-                      isLoading={remove.isPending}
-                      onClick={() =>
-                        remove.mutate({
-                          id: order.id,
-                          lineId: line.id,
-                          version: order.version,
-                        })
-                      }
+                      onClick={() => setRemoving(line)}
                     >
                       {t("common.remove")}
                     </Button>
@@ -472,6 +491,9 @@ function LinesCard({
             ) : null}
             <span className="ml-auto w-28 shrink-0 text-right text-sm font-semibold tabular-nums">
               {money(line.line_gross, order.currency)}
+              <span className="block font-normal text-on-muted">
+                {t("detail.gross")}
+              </span>
             </span>
             <LinePromises
               order={order}
@@ -498,6 +520,22 @@ function LinesCard({
           {money(order.money.total_gross, order.currency)}
         </dd>
       </dl>
+      <ConfirmDialog
+        open={removing !== null}
+        title={t("lines.removeTitle", { name: removing?.name ?? "" })}
+        message={t("lines.removeHint")}
+        confirmLabel={t("common.remove")}
+        onConfirm={async () => {
+          if (!removing) return;
+          await remove.mutateAsync({
+            id: order.id,
+            lineId: removing.id,
+            version: order.version,
+          });
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
     </Card>
   );
 }

@@ -90,6 +90,7 @@ export default function CalendarPage() {
 
   useEffect(() => {
     setHeader({
+      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Link
@@ -119,7 +120,6 @@ export default function CalendarPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       {optionsFailed ? (
         <p
           role="alert"
@@ -165,7 +165,7 @@ export default function CalendarPage() {
             {t("calendar.today")}
           </Button>
         </div>
-        <div className="w-52">
+        <div className="w-full sm:w-52">
           <NativeSelect
             label={t("calendar.model")}
             value={model}
@@ -179,7 +179,7 @@ export default function CalendarPage() {
             ))}
           </NativeSelect>
         </div>
-        <div className="w-48">
+        <div className="w-full sm:w-48">
           <NativeSelect
             label={t("calendar.category")}
             value={category}
@@ -458,7 +458,7 @@ function Row({
             <div
               key={`${bar.kind}-${index}`}
               title={`${label} · ${formatDateInZone(bar.starts_at, timezone)}`}
-              className={`absolute flex h-7 items-center overflow-hidden whitespace-nowrap rounded-md border px-2 text-xs font-medium ${
+              className={`absolute block h-7 overflow-hidden text-ellipsis whitespace-nowrap rounded-md border px-2 py-[5px] text-xs font-medium leading-4 ${
                 BAR_STYLES[bar.kind] ?? BAR_STYLES.reserved
               }`}
               style={{

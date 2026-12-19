@@ -1,1 +1,7 @@
-{}
+{
+  "event.maker.batch_cancelled": "A batch was cancelled",
+  "event.maker.batch_finished": "A batch was finished",
+  "event.maker.batch_moved": "A planned batch was moved to another day or size",
+  "event.maker.batch_started": "A batch was started",
+  "event.maker.portion_added": "A ready part of a batch was added to stock"
+}

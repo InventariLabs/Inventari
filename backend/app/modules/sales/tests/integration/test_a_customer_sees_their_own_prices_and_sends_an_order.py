@@ -321,6 +321,23 @@ class TestSendingAndReadingBack:
         assert theirs.id != first.id
         assert len(orders_of(engine, sales_org, customer.id)) == 1
 
+    def test_one_key_with_changed_contents_is_refused(
+        self,
+        async_engine_fixture: AsyncEngine,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        engine = async_engine_fixture
+        first = submit(engine, sales_org, customer, (syrup, '2'), key='form-1')
+        with pytest.raises(ServiceRejectionError) as refused:
+            submit(engine, sales_org, customer, (syrup, '3'), key='form-1')
+
+        assert refused.value.key == 'sales_order_key_changed'
+        assert refused.value.status_code == 409
+        assert [o.id for o in orders_of(engine, sales_org, customer.id)] == [first.id]
+
     def test_a_waiting_order_withdraws_and_a_confirmed_one_refuses_to(
         self,
         client: TestClient,

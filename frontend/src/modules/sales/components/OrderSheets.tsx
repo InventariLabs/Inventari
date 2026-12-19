@@ -30,6 +30,7 @@ import {
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
+import { useMoney } from "../lib/money";
 import { termsDaysOf } from "../lib/terms";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 import { UrgentField } from "./Urgent";
@@ -41,16 +42,22 @@ const END_KEYS = {
     title: "end.cancelTitle",
     hint: "end.cancelHint",
     submit: "end.cancelSubmit",
+    back: "end.cancelBack",
+    danger: true,
   },
   close: {
     title: "end.closeTitle",
     hint: "end.closeHint",
     submit: "end.closeSubmit",
+    back: "common.cancel",
+    danger: false,
   },
   refuse: {
     title: "end.refuseTitle",
     hint: "end.refuseHint",
     submit: "end.refuseSubmit",
+    back: "common.cancel",
+    danger: true,
   },
 } as const;
 
@@ -150,6 +157,7 @@ export function EndSheet({
   onClose: Done;
 }) {
   const { t } = useTranslation("sales");
+  const money = useMoney();
   const end = useEndOrder();
   const [reason, setReason] = useState("");
   useFormGuard(reason.trim() !== "", t("guardName"));
@@ -180,6 +188,13 @@ export function EndSheet({
       >
         <SheetBody className="flex flex-col gap-4 p-5">
           <p className="m-0 text-sm text-on-secondary">{hint}</p>
+          {Number(order.money.paid) > 0 ? (
+            <p className="m-0 text-sm text-on-secondary">
+              {t("end.paidHint", {
+                paid: money(order.money.paid, order.currency),
+              })}
+            </p>
+          ) : null}
           <Textarea
             label={t("end.reason")}
             value={reason}
@@ -189,8 +204,9 @@ export function EndSheet({
         <FormSheetFooter
           isPending={end.isPending}
           lineCount={0}
-          cancelText={t("common.cancel")}
+          cancelText={t(keys.back)}
           submitText={submitText}
+          submitVariant={keys.danger ? "danger" : undefined}
           submitDisabled={needReason && !reason.trim()}
           onCancel={onClose}
           onSubmit={save}

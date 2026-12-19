@@ -187,7 +187,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
       </div>
 
       {/* Warning banner */}
-      <div className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
+      <div className="mx-4 mt-4 sm:mx-5 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
         <AlertTriangle
           size={15}
           className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
@@ -212,7 +212,7 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
             className="rounded-xl border border-border bg-surface-raised p-3 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-on truncate">
+              <span className="row-name text-sm font-medium text-on">
                 {line.line_name}
               </span>
               <span className="text-xs text-on-secondary shrink-0">

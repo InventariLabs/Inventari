@@ -250,4 +250,30 @@ describe("PriceForAmountInput — what was paid, for how much", () => {
 
     expect(paidField().closest(".flex-wrap")).not.toBeNull();
   });
+
+  it("labels every field visibly", () => {
+    renderInput();
+
+    expect(screen.getByText("Price", { selector: "label" })).toHaveAttribute(
+      "for",
+      paidField().id,
+    );
+    expect(
+      screen.getByText("Amount bought", { selector: "label" }),
+    ).toHaveAttribute("for", amountField().id);
+    expect(
+      screen.getByText("Unit bought", { selector: "label" }),
+    ).toHaveAttribute("for", unitField().id);
+  });
+
+  it("keeps a validation message under the row so the fields do not move", () => {
+    renderInput();
+
+    fireEvent.change(paidField(), { target: { value: "abc" } });
+
+    const row = paidField().closest(".flex-wrap");
+    expect(row).not.toBeNull();
+    expect(row).not.toContainElement(screen.getByRole("alert"));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a number.");
+  });
 });

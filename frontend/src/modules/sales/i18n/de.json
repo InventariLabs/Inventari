@@ -105,7 +105,8 @@
     "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
     "confirm": "{{who}}: ein Auftrag zu bestätigen",
     "changed": "{{who}}: das Erwartete hat sich geändert",
-    "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt"
+    "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt",
+    "partlyShort": "Ein Teil der Ware fehlt noch; versandt werden kann nur, was reserviert ist."
   },
   "todoBadge": {
     "late": "Verspätet",
@@ -201,7 +202,9 @@
     "priceOptional": "Leer lassen, um den heutigen Preis zu nehmen",
     "written": "In der Nachricht: „{{written}}“",
     "unmatched": "Keinem Produkt zugeordnet",
-    "noQuantity": "Keine Menge"
+    "noQuantity": "Keine Menge",
+    "removeTitle": "{{name}} aus der Bestellung entfernen?",
+    "removeHint": "Die Position verlässt die Bestellung, und die dafür reservierte Ware wird freigegeben."
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -219,7 +222,9 @@
     "refuseTitle": "Auftrag ablehnen",
     "refuseHint": "Der Grund bleibt beim Auftrag.",
     "refuseSubmit": "Auftrag ablehnen",
-    "reason": "Grund"
+    "reason": "Grund",
+    "cancelBack": "Bestellung behalten",
+    "paidHint": "Für diese Bestellung wurden {{paid}} bezahlt. Was nicht versandt wurde, wird nicht geschuldet; dieser Teil erscheint als Guthaben, das dem Kunden zurückzugeben ist."
   },
   "confirmSheet": {
     "title": "Angebot bestätigen",
@@ -261,7 +266,8 @@
     "returned": "zurückgegeben {{returned}}",
     "shortDated": "{{quantity}} im Bestand laufen für diesen Kunden zu früh ab",
     "linkNoEmail": "Dieser Kunde hat keine E-Mail-Adresse. Benachrichtigen Sie ihn telefonisch oder per SMS.",
-    "linkNoEmailPhone": "Dieser Kunde hat keine E-Mail-Adresse. Benachrichtigen Sie ihn telefonisch oder per SMS: {{phone}}."
+    "linkNoEmailPhone": "Dieser Kunde hat keine E-Mail-Adresse. Benachrichtigen Sie ihn telefonisch oder per SMS: {{phone}}.",
+    "unitPrice": "{{quantity}} × {{price}} netto"
   },
   "documents": {
     "reserved": "Reserviert",
@@ -338,7 +344,9 @@
       "removeTitle": "Liste {{name}} entfernen?",
       "removeHint": "Aufträge behalten die Preise, die sie schon übernommen haben.",
       "removeNamed": "Liste {{name}} entfernen",
-      "removeRowNamed": "Zeile für {{name}} entfernen"
+      "removeRowNamed": "Zeile für {{name}} entfernen",
+      "removeRowTitle": "Den Preis für {{name}} entfernen?",
+      "removeRowHint": "Spätere Bestellungen werden ohne ihn bepreist. Bereits erfasste Bestellungen behalten ihre Preise."
     }
   },
   "settings": {
@@ -349,7 +357,8 @@
     "choose": "Ort wählen"
   },
   "partner": {
-    "monthSales": "Verkauf in diesem Monat",
+    "monthSales": "Bestätigte Aufträge in diesem Monat",
+    "monthSalesNote": "brutto, nach Bestelldatum",
     "owed": "Jetzt fällig",
     "asLastTime": "Wie zuletzt bestellen",
     "newOrder": "Neuer Auftrag",
@@ -386,7 +395,8 @@
     "run": "Importieren",
     "done": "Aufträge angelegt: {{created}}; Zeilen abgelehnt: {{refused}}",
     "seeOrders": "Aufträge ansehen, die auf Sie warten",
-    "rowRefused": "Zeile {{row}}: {{reason}}"
+    "rowRefused": "Zeile {{row}}: {{reason}}",
+    "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut."
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",
@@ -546,7 +556,7 @@
     "period": "Zeitraum",
     "lastTwelve": "Letzte 12 Monate",
     "csv": "CSV herunterladen",
-    "sales": "Umsatz",
+    "sales": "Nettoumsatz",
     "ofWithoutCost": "davon {{amount}} ohne bekannte Kosten",
     "ofServices": "davon {{amount}} Leistungen",
     "costOfGoods": "Wareneinsatz",
@@ -718,6 +728,7 @@
     "hintNoEmail": "Der Kunde liest das auf seiner Seite. Ohne Begründung kann nicht abgelehnt werden."
   },
   "errors": {
-    "openCustomer": "Kunde öffnen"
+    "openCustomer": "Kunde öffnen",
+    "dispatchNeedsManager": "Bitten Sie jemanden, der den Verkauf verwalten darf, den Versandort unter Verkauf → Preise zu wählen."
   }
 }

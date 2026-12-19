@@ -132,6 +132,33 @@ describe("ProductionTable — the result column", () => {
   });
 });
 
+describe("ProductionTable — what a completed run made", () => {
+  it("shows the quantity that came out instead of the planned one", () => {
+    render(
+      <MemoryRouter>
+        <ProductionTable
+          orders={[
+            {
+              ...order,
+              status: "COMPLETED",
+              planned_qty: "10",
+              actual_qty: "12",
+              output_uom_symbol: "pcs",
+            },
+          ]}
+          isDuplicating={false}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole("columnheader", { name: "Quantity" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "12 pcs." })).toBeInTheDocument();
+    expect(screen.queryByText("10 pcs.")).not.toBeInTheDocument();
+  });
+});
+
 describe("ProductionTable — the day under a run", () => {
   const renderRows = (orders: ProductionOrder[]) =>
     render(

@@ -243,6 +243,53 @@ describe("the start screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("lists under Waiting for goods every order the tile counts, a partly reserved one too", async () => {
+    server.use(
+      http.get("/api/v1/sales/start", () =>
+        HttpResponse.json({
+          ...start,
+          counts: { ...start.counts, waiting_for_goods: 2 },
+          todo: [
+            {
+              order_id: ORDER_ID,
+              number: "SO/2026/007",
+              partner_name: "Cafe Rose",
+              kind: "ready",
+              promised_date: null,
+              waiting: true,
+            },
+            {
+              order_id: "77777777-7777-4777-8777-777777777777",
+              number: "SO/2026/008",
+              partner_name: "Cafe Lime",
+              kind: "ready",
+              promised_date: null,
+              waiting: false,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = renderPage(<StartPage />);
+    expect(
+      await screen.findByText(
+        "Some of the goods are still missing; only what is reserved can ship.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/Cafe (Rose|Lime): ready to ship/)).toHaveLength(
+      2,
+    );
+
+    await user.selectOptions(
+      screen.getByLabelText("Show"),
+      "Waiting for goods",
+    );
+    expect(screen.getAllByText(/Cafe (Rose|Lime): ready to ship/)).toHaveLength(
+      1,
+    );
+    expect(screen.getByText(/SO\/2026\/007/)).toBeInTheDocument();
+  });
+
   it("keeps the to-do heading at the top of its card, level with the filter", async () => {
     renderPage(<StartPage />);
     const heading = await screen.findByRole("heading", { name: /To do/ });
@@ -514,6 +561,84 @@ describe("an order", () => {
     expect(await screen.findByText("Balance to return")).toBeInTheDocument();
   });
 
+  it("asks before a line leaves the order and removes it only when told to", async () => {
+    let removed = 0;
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_shipped: "0.000",
+              quantity_returned: "0.000",
+            },
+          ],
+        }),
+      ),
+      http.delete("/api/v1/sales/orders/:id/lines/:lineId", () => {
+        removed += 1;
+        return HttpResponse.json(order);
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Remove line Raspberry syrup",
+      }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Remove Raspberry syrup from the order?");
+    expect(removed).toBe(0);
+
+    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(removed).toBe(1));
+  });
+
+  it("names the unit of a line's quantities and which of its amounts are net and gross", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [{ ...line, unit: "kg", quantity_returned: "0.000" }],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    const row = (await screen.findByText("Raspberry syrup")).closest("li");
+    expect(row).toHaveTextContent(/10 kg × .*10[.,]00 net/);
+    expect(row).toHaveTextContent("shipped 5 kg, held 5 kg");
+    expect(row).toHaveTextContent(/123[.,]00\s*Gross/);
+  });
+
+  it("offers no confirmation PDF for a cancelled order", async () => {
+    const cancelled = {
+      ...order,
+      status: "CANCELLED",
+      shipping_state: "cancelled",
+    };
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () => HttpResponse.json(cancelled)),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    await screen.findByText("Raspberry syrup");
+    expect(
+      screen.queryByRole("button", { name: "Download confirmation (PDF)" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("sends the version it read when it is confirmed", async () => {
     let sent: unknown;
     server.use(
@@ -674,7 +799,12 @@ describe("an order", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Confirm" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        description:
+          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+      }),
+    );
     expect(
       screen.queryByRole("dialog", { name: "Dispatch location" }),
     ).not.toBeInTheDocument();
@@ -935,6 +1065,71 @@ describe("a new order", () => {
       expect(saved).toEqual([{ dispatch_location_id: "loc-main" }]),
     );
     await waitFor(() => expect(orders).toBe(2));
+  });
+
+  it("tells a seller who cannot save the dispatch location who can choose it", async () => {
+    const saved: unknown[] = [];
+    const message = "Choose where the goods are dispatched from";
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", () =>
+        HttpResponse.json(
+          { detail: { code: "SALES_NO_DISPATCH_LOCATION", message } },
+          { status: 400 },
+        ),
+      ),
+      http.put("/api/v1/sales/settings", async ({ request }) => {
+        saved.push(await request.json());
+        return HttpResponse.json({
+          dispatch_location_id: "loc-main",
+          default_dispatch_location_id: null,
+        });
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(message, {
+        description:
+          "Ask someone who can manage sales to choose the dispatch location in Sales → Prices.",
+      }),
+    );
+    expect(
+      screen.queryByRole("dialog", { name: "Dispatch location" }),
+    ).not.toBeInTheDocument();
+    expect(saved).toEqual([]);
   });
 
   it("refuses days to pay that are not a whole number", async () => {
@@ -1772,6 +1967,28 @@ describe("the prices screen", () => {
       vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
     }
   });
+
+  it("keeps the price lists in a fold above the product table", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const toggle = await screen.findByTestId("price-lists-toggle");
+    const table = await screen.findByRole("table", { name: "Prices" });
+    expect(toggle.closest("details")).not.toHaveAttribute("open");
+    expect(
+      toggle.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("Price lists")).toBeInTheDocument();
+  });
 });
 
 describe("the phone's sales navigation and tools", () => {
@@ -1840,5 +2057,61 @@ describe("the phone's sales navigation and tools", () => {
     expect(amount).not.toBeNull();
     expect(amount).toHaveTextContent(/123[.,]00/);
     expect(link?.lastElementChild).toBe(amount);
+  });
+});
+
+describe("the order list and import", () => {
+  it("opens the order list on the status named in the address", async () => {
+    let askedStatus: string | null = "not asked";
+    server.use(
+      http.get("/api/v1/sales/orders", ({ request }) => {
+        askedStatus = new URL(request.url).searchParams.get("status");
+        return HttpResponse.json({
+          items: [],
+          total: 0,
+          limit: 25,
+          offset: 0,
+          has_more: false,
+          total_capped: false,
+          next_cursor: null,
+        });
+      }),
+    );
+    const user = renderPage(<OrdersPage />, "/sales/orders?status=AWAITING");
+
+    expect(screen.getByLabelText("Status")).toHaveValue("AWAITING");
+    await waitFor(() => expect(askedStatus).toBe("AWAITING"));
+
+    await user.selectOptions(screen.getByLabelText("Status"), "");
+    await waitFor(() => expect(askedStatus).toBeNull());
+  });
+
+  it("keeps a damaged sheet's refusal on the card and clears the chosen file", async () => {
+    const message =
+      "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again.";
+    server.use(
+      http.post("/api/v1/sales/orders/import/analyze", () =>
+        HttpResponse.json(
+          { detail: { code: "SHEET_UNREADABLE", message } },
+          { status: 400 },
+        ),
+      ),
+    );
+    vi.mocked(toast.error).mockClear();
+    const user = userEvent.setup();
+    renderPage(<ImportPage />, "/sales/import");
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(["not a zip"], "zly-plik.xlsx", {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    await user.upload(input, file);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(screen.queryByText("zly-plik.xlsx")).not.toBeInTheDocument();
+    expect(input.value).toBe("");
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

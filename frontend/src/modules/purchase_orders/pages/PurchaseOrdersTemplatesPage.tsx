@@ -110,7 +110,6 @@ export default function PurchaseOrdersTemplatesPage() {
       actions:
         canWrite && templates && templates.length > 0 ? (
           <Button
-            size="sm"
             leftIcon={<Plus size={16} />}
             onClick={() => {
               setEditingTemplate(undefined);

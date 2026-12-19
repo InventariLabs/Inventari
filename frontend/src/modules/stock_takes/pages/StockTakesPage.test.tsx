@@ -644,8 +644,12 @@ describe("StockTakesPage — what its controls do", () => {
     renderAt();
     await screen.findByText("No stock takes");
 
-    // The header carries its own copy of the button; this is the page's.
-    fireEvent.click(screen.getByRole("button", { name: "New stock take" }));
+    // The header carries its own copy of the button; this is the page's, and
+    // not a second filled one beside the header's.
+    const own = screen.getByRole("button", { name: "New stock take" });
+    expect(own).toHaveClass("border-border");
+    expect(own).not.toHaveClass("bg-primary-700");
+    fireEvent.click(own);
 
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });

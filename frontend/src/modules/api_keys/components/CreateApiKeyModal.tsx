@@ -271,7 +271,7 @@ export default function CreateApiKeyModal({
           <SheetActions>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={discard.requestClose}
             >
               {t("common:form.cancel")}

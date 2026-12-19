@@ -27,7 +27,7 @@ export function POLinkedReceiptsCard({
   const navigate = useNavigate();
 
   return (
-    <Card className="p-5">
+    <Card className="p-4 sm:p-6">
       <h2 className="text-sm font-medium text-on-secondary mb-3">
         {t("linkedReceipts")}
       </h2>

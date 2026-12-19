@@ -367,6 +367,13 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
     org = await core_api.organizations.get_async(db, org_id)
     own_currency = org.currency if org else None
 
+    waiting = {
+        id(w)
+        for w in work
+        if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'}
+        or (w.waits if w.waits is not None else _waits(w.order))
+    }
+
     todo = [
         await _to_confirm(
             db, org_id, o, names.get(o.partner_id) if o.partner_id else None
@@ -384,6 +391,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             document_id=w.document_id,
             document_number=w.document_number,
             promises=_awaited(w.order),
+            waiting=id(w) in waiting,
         )
         for w in [*failures, *work]
     ]
@@ -408,12 +416,6 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             in_organization_currency(money.owed_now, order, own_currency) or ZERO
         )
     owed_rows.sort(key=lambda row: (row.due_on or date.max, row.number))
-    waiting = [
-        w
-        for w in work
-        if w.kind in {'waiting', 'arrived', 'sent_back', 'changed'}
-        or (w.waits if w.waits is not None else _waits(w.order))
-    ]
     return StartOut(
         counts=StartCounts(
             late=sum(1 for w in work if is_late(w.order, today)),

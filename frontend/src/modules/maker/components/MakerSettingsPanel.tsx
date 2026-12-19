@@ -310,7 +310,7 @@ export function MakerSettingsPanel() {
           <p className="text-xs text-on-muted mb-3">
             {t("settings.availabilityCheckScopeHint")}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               type="button"
               variant={scope === "GLOBAL" ? "success" : "outline"}

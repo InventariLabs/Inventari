@@ -67,7 +67,7 @@
     "presets": "Préréglages",
     "globalSettings": "Paramètres globaux",
     "labelDescription": "Description de l'étiquette (sur PNG)",
-    "customSize": "Taille personnalisée (mm)",
+    "customSize": "Taille personnalisée",
     "width": "Largeur",
     "height": "Hauteur",
     "tip": "L'aperçu est le fichier : il est produit par le même générateur que le téléchargement, donc ce qui s'affiche est ce qui s'imprime.",

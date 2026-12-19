@@ -270,6 +270,7 @@ function renderPage(
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
       <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
+        {data.beforeHeader}
         {headerActions ? data.actions : null}
         {children}
       </PageHeaderContext.Provider>
@@ -362,6 +363,15 @@ describe("rentals screens", () => {
     await screen.findByText("Szkoła Podstawowa nr 3");
     expect(screen.getByText("Projektor 4K ×2")).toBeInTheDocument();
     expect(screen.getAllByText("Reserved").length).toBeGreaterThan(0);
+  });
+
+  it("stacks the bookings search and status full width on a phone", async () => {
+    renderPage(<BookingsPage />);
+
+    const search = await screen.findByLabelText("Search");
+    expect(search.closest(".min-w-0")).toHaveClass("sm:flex-1");
+    const status = screen.getByLabelText("Status");
+    expect(status.closest(".sm\\:w-48")).toHaveClass("w-full", "sm:w-48");
   });
 
   it("a writer still gets New booking and the row actions on Today", async () => {

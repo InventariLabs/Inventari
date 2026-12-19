@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { WmsPickLine } from "@/modules/warehouse/api/documents";
 import { unitLabel } from "@/lib/i18nHelpers";
-import { formatDateMedium, formatQuantityValue } from "@/utils/formatters";
+import { formatDate, formatQuantityValue } from "@/utils/formatters";
 import ShelfConfirmation, {
   type ShelfConfirmationState,
 } from "../ShelfConfirmation";
@@ -105,7 +105,7 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
           {line.expiry_date && (
             <p className="text-xs text-on-muted break-words">
               {t("picking.expires", {
-                date: formatDateMedium(line.expiry_date),
+                date: formatDate(line.expiry_date),
               })}
             </p>
           )}

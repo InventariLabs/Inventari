@@ -433,6 +433,9 @@ async def _trace_async(
     after_names = await _reference_names(
         db, {f: data.get(f, changed[f][1]) for f in changed}
     )
+    if 'purchase_price' in changed:
+        before_names['currency'] = old_values.get('currency', item.currency)
+        after_names['currency'] = item.currency
     await log_history_async(
         db,
         item,

@@ -67,7 +67,7 @@
     "presets": "Presets",
     "globalSettings": "Global Settings",
     "labelDescription": "Label Description (on PNG)",
-    "customSize": "Custom Size (mm)",
+    "customSize": "Custom Size",
     "width": "Width",
     "height": "Height",
     "tip": "The preview is the file — it is rendered by the same generator the download uses, so what you see is what prints.",

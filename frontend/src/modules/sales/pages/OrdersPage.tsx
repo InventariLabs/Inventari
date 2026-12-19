@@ -15,6 +15,7 @@ import {
   useDebounce,
   useKeysetPaging,
   useModulePageHeader,
+  useQueuedSearchParams,
 } from "@/module-sdk";
 
 import {
@@ -43,7 +44,14 @@ export default function OrdersPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [searchParams, writeParams] = useQueuedSearchParams();
+  const requestedStatus = searchParams.get("status");
+  const status = STATUSES.find((value) => value === requestedStatus) ?? "";
+  const setStatus = (value: string) =>
+    writeParams((next) => {
+      if (value) next.set("status", value);
+      else next.delete("status");
+    });
   const debounced = useDebounce(search.trim(), 250);
   const paging = useKeysetPaging({ debounced, status });
   const orders = useOrders({

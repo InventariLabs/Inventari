@@ -39,7 +39,10 @@ export { default as LoadingSpinner } from "@/components/LoadingSpinner";
 
 // The languages, and values printed in the reader's.
 export { SUPPORTED_LANGUAGES, type Language } from "@/i18n/languages";
-export { formatDate } from "@/utils/helpers";
+// Re-export from the module that defines it: `utils/helpers` re-exports the
+// date formatters beside the location and expiry helpers, which would pull
+// that whole chunk into every public page that only needs a date.
+export { formatDate } from "@/utils/formatters";
 export { decimalForInput, formatQuantityLocale } from "@/utils/formatters";
 
 export { useDebounce } from "@/hooks/useDebounce";

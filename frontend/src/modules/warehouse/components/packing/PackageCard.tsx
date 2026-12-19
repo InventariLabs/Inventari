@@ -120,7 +120,7 @@ export function PackageCard({
               key={line.document_line_id}
               className="flex items-center justify-between gap-2 text-sm"
             >
-              <span className="min-w-0 truncate text-on">
+              <span className="row-name text-on">
                 {line.product_name ?? t("picking.unknown_product")}
               </span>
               <span className="flex shrink-0 items-center gap-1">

@@ -484,7 +484,7 @@
     "Can": "Puszka",
     "Bottle": "Butelka",
     "Box": "Pudełko",
-    "Bag": "Worek",
+    "Bag": "Torebka",
     "Meter": "Metr",
     "Centimeter": "Centymetr"
   },
@@ -496,8 +496,7 @@
   "manageStorages": "Zarządzaj miejscami",
   "manageStoragesTitle": "Otwórz listę miejsc",
   "priceNote": {
-    "place": "Aby wpisać tu cenę zakupu, dodaj „Cena” do śledzonych pól tego miejsca.",
-    "setting": "Pole ceny zakupu pojawia się po włączeniu „Pokaż wartość zapasów” w ustawieniach modułu Statystyki."
+    "place": "Aby wpisać tu cenę zakupu, dodaj „Cena” do śledzonych pól tego miejsca."
   },
   "uom": {
     "recentlyUsed": "Ostatnio używane"
@@ -622,7 +621,10 @@
     "productTotal": "We wszystkich miejscach",
     "minQuantity": "Próg niskiego stanu",
     "backToList": "Wróć do produktów",
-    "removalStrategy": "Kolejność wydawania"
+    "removalStrategy": "Kolejność wydawania",
+    "batch": "Partia",
+    "productionBatch": "Partia produkcji",
+    "productionCost": "Koszt wytworzenia"
   },
   "threshold": {
     "title": "Alert o niskim stanie",
@@ -659,7 +661,7 @@
     "equipmentNote": "Tę pozycję się przyjmuje i likwiduje, a nie zużywa i usuwa."
   },
   "noArchivedItemsDescRestoreOnly": "Usunięte produkty trafiają tutaj i można je przywrócić.",
-  "noArchivedItemsDescViewOnly": "Produkty, które usuniesz, trafią tutaj. Przywrócenie wymaga uprawnienia, którego to konto nie ma.",
+  "noArchivedItemsDescViewOnly": "Usunięte produkty trafiają tutaj. To konto może je tylko oglądać.",
   "archivedSearchPlaceholder": "Szukaj w archiwum…",
   "archivedNoMatches": "Żaden zarchiwizowany produkt nie pasuje do tej nazwy.",
   "archivedNoMatchesDesc": "Sprawdź pisownię albo wyczyść wyszukiwanie, żeby zobaczyć całe archiwum.",

@@ -15,6 +15,14 @@ import { Badge } from "@/components/ui/Badge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
 describe("uppercase is reserved for a status", () => {
+  it("keeps a badge's label on one line in a tight row", () => {
+    render(<Badge>1 record</Badge>);
+
+    expect(screen.getByText("1 record").className).toContain(
+      "whitespace-nowrap",
+    );
+  });
+
   it("leaves a plain badge in sentence case", () => {
     render(<Badge>3 of 7 purchased</Badge>);
 

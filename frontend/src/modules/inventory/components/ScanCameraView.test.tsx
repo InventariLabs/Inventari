@@ -20,6 +20,23 @@ const baseProps = {
   onClearStorageContext: vi.fn(),
 };
 
+describe("ScanCameraView — the camera card's corners", () => {
+  it("paints the card with the surface while the camera is off", () => {
+    const { container } = render(<ScanCameraView {...baseProps} />);
+    const reader = container.querySelector("#qr-reader")!;
+    expect(reader).toHaveClass("bg-surface");
+    expect(reader).not.toHaveClass("bg-black");
+    expect(reader.parentElement).not.toHaveClass("bg-black");
+  });
+
+  it("paints the card black while the camera is running", () => {
+    const { container } = render(
+      <ScanCameraView {...baseProps} isCameraActive />,
+    );
+    expect(container.querySelector("#qr-reader")).toHaveClass("bg-black");
+  });
+});
+
 describe("ScanCameraView — typing a code by hand", () => {
   it("is offered when the camera is not running", () => {
     render(<ScanCameraView {...baseProps} onManualCode={vi.fn()} />);

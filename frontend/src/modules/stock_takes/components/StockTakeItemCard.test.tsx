@@ -95,6 +95,52 @@ describe("StockTakeItemCard — 390px structural guard", () => {
     expect(String(field?.className)).toContain("xs:flex-none");
     expect(String(field?.className)).toContain("xs:w-16");
   });
+
+  it("keeps the stepper in one place below xs when a difference adds the recount button", () => {
+    const { container } = render(
+      <StockTakeItemCard
+        itemId="1"
+        item={undefined}
+        stockTakeItem={undefined}
+        counted="2"
+        savedCount={2}
+        discrepancy="missing"
+        isSaved={false}
+        isUnsaved={false}
+        isUpdatePending={false}
+        isInProgress={true}
+        blindMode={false}
+        note=""
+        awaitingRecount={false}
+        counts={[]}
+        onRequestRecount={() => {}}
+        reasonCode=""
+        reasonNote=""
+        showReasonErrors={false}
+        onReasonChange={() => {}}
+        onNoteChange={() => {}}
+        onQuantityChange={() => {}}
+        onQuantityStep={() => {}}
+        onSave={() => {}}
+      />,
+    );
+
+    // The recording row wraps below xs, so the recount button can take its
+    // own line under the stepper instead of pushing "−" 52 px to the right.
+    const controls = findWithClass(container, "xs:w-auto");
+    expect(String(controls?.className)).toContain("flex-wrap");
+    expect(String(controls?.className)).toContain("xs:flex-nowrap");
+
+    const recount = screen.getByRole("button", {
+      name: /count .* again/i,
+    });
+    const slot = recount.parentElement;
+    expect(String(slot?.className)).toContain("order-last");
+    expect(String(slot?.className)).toContain("w-full");
+    expect(String(slot?.className)).toContain("basis-full");
+    expect(String(slot?.className)).toContain("justify-end");
+    expect(String(slot?.className)).toContain("xs:contents");
+  });
 });
 
 describe("StockTakeItemCard — two records of one product", () => {

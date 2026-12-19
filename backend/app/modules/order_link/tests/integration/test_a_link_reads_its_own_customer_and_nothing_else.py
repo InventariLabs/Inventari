@@ -284,17 +284,34 @@ class TestEachLinkShowsItsOwnPrices:
         assert saved.status_code == 200, saved.text
         assert _products(client, token)['Raspberry syrup']['free_quantity'] == '100.000'
 
-    def test_more_than_is_free_is_said_without_the_number(
-        self, client: TestClient, token: str, syrup: ProductTemplate
+    def test_more_than_is_free_is_only_said_when_availability_is_exact(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        token: str,
+        syrup: ProductTemplate,
     ) -> None:
-        response = client.post(
-            f'{PUBLIC}/basket',
-            headers=bearer(token),
-            json={'lines': wanted((syrup, '101'))},
+        def basket(quantity: str) -> Any:
+            response = client.post(
+                f'{PUBLIC}/basket',
+                headers=bearer(token),
+                json={'lines': wanted((syrup, quantity))},
+            )
+            assert response.status_code == 200, response.text
+            return response
+
+        # Neither at the stock figure nor above it can the words setting tell.
+        in_words = [basket(quantity) for quantity in ('100', '101')]
+        assert [r.json()['lines'][0]['short'] for r in in_words] == [False, False]
+        assert '100.000' not in in_words[1].text
+
+        saved = client.put(
+            f'{API}/settings', headers=headers, json={'availability': 'exact'}
         )
-        assert response.status_code == 200, response.text
-        assert response.json()['lines'][0]['short'] is True
-        assert '100.000' not in response.text
+        assert saved.status_code == 200, saved.text
+
+        assert basket('100').json()['lines'][0]['short'] is False
+        assert basket('101').json()['lines'][0]['short'] is True
 
 
 class TestTheOfferIsGroupedByCategory:

@@ -109,9 +109,7 @@ export default function PartnerSettlementSlot({
               key={line.product_template_id ?? line.product_name}
               className="flex items-baseline justify-between gap-3 py-1.5"
             >
-              <span className="min-w-0 truncate text-on">
-                {line.product_name}
-              </span>
+              <span className="row-name text-on">{line.product_name}</span>
               <span className="shrink-0 tabular-nums text-on-secondary">
                 {formatQuantityLocalized(
                   t,

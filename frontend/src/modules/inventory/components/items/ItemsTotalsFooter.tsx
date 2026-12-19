@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useMoney } from "@/hooks/useMoney";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { formatQuantityLocale } from "@/utils/formatters";
 import type { ItemAggregates } from "@/types";
 
@@ -54,13 +55,21 @@ export default function ItemsTotalsFooter({ aggregates }: Props) {
   const totalValue = showInventoryValue ? aggregates.total_value : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 px-3 sm:px-4 py-2.5 bg-surface-card rounded-xl border border-border">
+    <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 px-3 sm:px-4 py-2.5 bg-surface-card rounded-xl border border-border">
       <span className="text-[10px] font-medium uppercase tracking-widest text-on-muted mr-auto">
         {t("totals.label")}
       </span>
       <span className="text-sm text-on-secondary tabular-nums">
         {t("totals.positions", { count: aggregates.count })}
       </span>
+      {(aggregates.counted_units ?? []).map((unit) => (
+        <span
+          key={unit.uom_symbol}
+          className="text-sm text-on-secondary tabular-nums"
+        >
+          {formatQuantityLocalized(t, unit.quantity, unit.uom_symbol)}
+        </span>
+      ))}
       {aggregates.total_weight > 0 && (
         <span className="text-sm text-on-secondary tabular-nums">
           {t("totals.weight", {

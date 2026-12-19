@@ -64,6 +64,20 @@ function renderSlot(documentStatus: string, stockAlreadyApplied?: boolean) {
 }
 
 describe("DocumentMovesSlot", () => {
+  it("puts its heading in the same padded card as the document's other sections", () => {
+    enabledModules = ["warehouse"];
+
+    renderSlot("COMPLETED");
+
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    // On the document page every other section is a Card with p-4 sm:p-6,
+    // so its title starts at the same 24px gutter.
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+    expect(String(heading.className)).not.toContain("px-1");
+  });
+
   it("asks only for the movements this document recorded", () => {
     enabledModules = ["warehouse"];
     listSpy.mockClear();

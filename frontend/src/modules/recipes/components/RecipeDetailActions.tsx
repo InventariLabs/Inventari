@@ -152,10 +152,10 @@ export function RecipeDetailActions({
       {canWrite && (
         <div className="hidden sm:flex items-center gap-1 rounded-lg px-1 bg-surface-card/60 ring-1 ring-inset ring-border">
           <span title={t("recipes:actions.cook_for_stock_hint")}>
-            <CookForStockButton recipe={recipe} />
+            <CookForStockButton recipe={recipe} className="border-0" />
           </span>
           <span title={t("recipes:actions.add_to_meal_plan_hint")}>
-            <AddToMealPlanButton recipe={recipe} />
+            <AddToMealPlanButton recipe={recipe} className="border-0" />
           </span>
         </div>
       )}

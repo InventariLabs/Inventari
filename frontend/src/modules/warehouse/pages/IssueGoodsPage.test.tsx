@@ -309,7 +309,7 @@ describe("IssueGoodsPage", () => {
     // The field asks the gram rate per kilogram once the units have arrived;
     // a typed 125,5 there is stored as the six-place gram rate.
     await waitFor(() => expect(price).toHaveValue(""));
-    expect((await screen.findAllByText("/ kg")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/\/ kg$/)).length).toBeGreaterThan(0);
     await user.type(price, "125.5");
     await user.click(
       screen.getByRole("button", { name: "Issue to the customer" }),

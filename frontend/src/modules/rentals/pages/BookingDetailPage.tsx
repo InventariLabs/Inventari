@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Printer, RotateCcw } from "lucide-react";
 
 import {
+  BreakableEmail,
   Button,
   Card,
   Checkbox,
@@ -721,15 +722,15 @@ function UnitReturnBlock({
 }) {
   const { t } = useTranslation("rentals");
   return (
-    <fieldset className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
-      <legend className="text-sm font-semibold">
+    <div className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
+      <div className="text-sm font-semibold">
         <Checkbox
           className="h-5 w-5"
           checked={selected}
           onChange={(event) => onSelected(event.target.checked)}
           label={<span>{unit.item_name}</span>}
         />
-      </legend>
+      </div>
       {selected ? (
         <>
           <div className="flex flex-wrap gap-1.5">
@@ -796,7 +797,7 @@ function UnitReturnBlock({
       ) : (
         <span className="text-xs text-on-muted">{t("detail.staysOut")}</span>
       )}
-    </fieldset>
+    </div>
   );
 }
 
@@ -810,8 +811,8 @@ function BookingFacts({ booking }: { booking: Booking }) {
         <Fact label={t("detail.who")}>
           <span className="block">{booking.borrower_name}</span>
           {booking.borrower_email ? (
-            <span className="block text-xs text-on-muted">
-              {booking.borrower_email}
+            <span className="block text-xs text-on-muted break-words [overflow-wrap:anywhere]">
+              <BreakableEmail email={booking.borrower_email} />
             </span>
           ) : null}
         </Fact>

@@ -106,6 +106,19 @@ describe("PurchaseOrderTable", () => {
     expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
   });
 
+  it("starts the order number at the header's left edge", () => {
+    render(<PurchaseOrderTable purchaseOrders={[baseRow]} {...handlers} />);
+
+    const header = screen.getByRole("columnheader", { name: "Number" });
+    const button = screen.getByRole("button", { name: "PO/2026/001" });
+    // The cell pads both the heading and the row; the button sits inside the
+    // cell, so its own horizontal padding indents the number past the heading.
+    expect(header).toHaveClass("px-4");
+    expect(button.closest("td")).toHaveClass("px-4");
+    expect(button).toHaveClass("px-0");
+    expect(button).not.toHaveClass("px-4");
+  });
+
   it("opens the order from its number", async () => {
     const onView = vi.fn();
     render(

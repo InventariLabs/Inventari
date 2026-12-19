@@ -180,7 +180,13 @@ function AddOneButton({
     isEquipmentRecord(item) ||
     item.serial_number
   ) {
-    return null;
+    return (
+      <span
+        aria-hidden="true"
+        data-testid="item-add-one-spacer"
+        className="inline-block h-8 w-8 shrink-0"
+      />
+    );
   }
   return (
     <Button
@@ -332,40 +338,42 @@ function ItemTableRowBase({
 
   const quantityContent = (
     <>
-      {/* Right-aligned digits against a left-aligned unit slot, so the
-                numbers form a column. Aligning the pair as one block put the
-                digits wherever the unit's width left them: "10 szt." sat far
-                left of "8 g", and nothing in the column lined up. */}
-      <span className="font-medium text-sm leading-none tabular-nums text-on text-right">
-        {badgeNumber}
-      </span>
-      {/* The unit slot is always filled, with the symbol or with the
-                mark the product uses for a value it does not have.
-                Not printing anything was meant to avoid inventing "pcs" for a
-                product that records no unit — but 2661 of 3243 products record
-                none, so the column was a wall of bare numbers that read as
-                complete. "10" with nothing after it does not stop a reader
-                assuming pieces; it just moves the invention off the screen and
-                into their head. "10 —" says the quantity is known and the unit
-                is not, which is the truth. */}
-      {/* Lower case, and no `uppercase` to force it. The catalogue
-                already writes these correctly — "szt.", "kg", "g", "ml" — and
-                the class was overriding good data with bad: unit symbols are
-                case-sensitive, so "G" is not a gram and "ML" is not how a
-                millilitre is written. Polish abbreviates them lower case
-                besides, and shouting them made the unit outweigh the number
-                it belongs to.
-                The slot has a minimum width so the digits beside it line up
-                across rows; a long unit grows its own row rather than being
-                cut. */}
-      <span
-        className="min-w-[2.75rem] text-left text-xs font-medium text-on-muted"
-        title={effectiveUnit ? undefined : t("items:stock.noUnitRecorded")}
-      >
-        {badgeUnit || "—"}
+      <span className="flex items-center justify-end gap-1.5">
+        {/* Right-aligned digits against a left-aligned unit slot, so the
+                  numbers form a column. Aligning the pair as one block put the
+                  digits wherever the unit's width left them: "10 szt." sat far
+                  left of "8 g", and nothing in the column lined up. */}
+        <span className="font-medium text-sm leading-none tabular-nums text-on text-right">
+          {badgeNumber}
+        </span>
+        {/* The unit slot is always filled, with the symbol or with the
+                  mark the product uses for a value it does not have.
+                  Not printing anything was meant to avoid inventing "pcs" for a
+                  product that records no unit — but 2661 of 3243 products record
+                  none, so the column was a wall of bare numbers that read as
+                  complete. "10" with nothing after it does not stop a reader
+                  assuming pieces; it just moves the invention off the screen and
+                  into their head. "10 —" says the quantity is known and the unit
+                  is not, which is the truth. */}
+        {/* Lower case, and no `uppercase` to force it. The catalogue
+                  already writes these correctly — "szt.", "kg", "g", "ml" — and
+                  the class was overriding good data with bad: unit symbols are
+                  case-sensitive, so "G" is not a gram and "ML" is not how a
+                  millilitre is written. Polish abbreviates them lower case
+                  besides, and shouting them made the unit outweigh the number
+                  it belongs to.
+                  The slot has a minimum width so the digits beside it line up
+                  across rows; a long unit grows its own row rather than being
+                  cut. */}
+        <span
+          className="min-w-[2.75rem] text-left text-xs font-medium text-on-muted"
+          title={effectiveUnit ? undefined : t("items:stock.noUnitRecorded")}
+        >
+          {badgeUnit || "—"}
+        </span>
       </span>
       {partial && (
-        <span className="text-xs text-on-muted whitespace-nowrap">
+        <span className="block text-right text-xs text-on-muted whitespace-nowrap">
           {partialPackageOfSize(t, partial)}
         </span>
       )}
@@ -416,13 +424,13 @@ function ItemTableRowBase({
             <div className="flex items-start gap-2">
               <p
                 data-testid="item-name"
-                className="text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
+                className="self-center text-sm font-semibold text-on group-hover:text-accent-700 transition-colors leading-tight line-clamp-2 break-words"
                 title={item.name}
               >
                 {item.name}
               </p>
               {item.brand && (
-                <span className="shrink-0 text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded mt-0.5">
+                <span className="shrink-0 text-[10px] font-medium text-on-secondary uppercase tracking-tight bg-surface-raised px-1.5 py-0.5 rounded">
                   {item.brand}
                 </span>
               )}
@@ -511,7 +519,7 @@ function ItemTableRowBase({
           {/* A figure, not a control: a click on a quantity that opened
               "Set stock alert" gave no warning of it. The alert has its own
               button among the row's actions. */}
-          <div className="flex items-center justify-end gap-1.5 px-2 py-1">
+          <div className="flex flex-col items-end gap-0.5 px-2 py-1">
             {quantityContent}
           </div>
         </div>
