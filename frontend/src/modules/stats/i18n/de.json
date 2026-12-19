@@ -185,7 +185,7 @@
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
-        "meaning": "Für wie viel vom Bestand keine Kostenhistorie gespeichert ist."
+        "meaning": "Ob die Kostenaufzeichnungen so viel abdecken, wie auf Lager ist. Nur Mengen: Ware mit unbekannten Kosten gilt als abgedeckt."
       }
     },
     "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · {{howMuch}}",

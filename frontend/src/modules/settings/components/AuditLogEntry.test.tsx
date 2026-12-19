@@ -129,6 +129,23 @@ describe("AuditTarget — the record the row is about", () => {
     expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
   });
 
+  it("names a document by its number, not by the product its entry is about", () => {
+    renderTarget({
+      ...quantityRow(null),
+      action: "UPDATE",
+      target_type: "document",
+      target_id: DOCUMENT_ID,
+      snapshot: {
+        number: "OUT/2026/003",
+        code: "OUT/2026/003-P1",
+        name: "Butter Extra 82%",
+      },
+    });
+
+    expect(screen.getByText("OUT/2026/003")).toBeInTheDocument();
+    expect(screen.queryByText("Butter Extra 82%")).not.toBeInTheDocument();
+  });
+
   it("calls a product entry that carries the equipment block an asset", () => {
     // An asset's edit is written as a product entry and its status change as
     // an asset one; the Target column gives both the same word.

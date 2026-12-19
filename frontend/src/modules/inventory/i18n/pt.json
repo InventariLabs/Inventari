@@ -274,7 +274,8 @@
       "value": "Valor"
     },
     "unpriced_one": "{{count}} produto não tem histórico de custos e ficou fora do total.",
-    "unpriced_other": "{{count}} produtos não têm histórico de custos e ficaram fora do total."
+    "unpriced_other": "{{count}} produtos não têm histórico de custos e ficaram fora do total.",
+    "todayStock": "Ver os níveis de estoque de hoje"
   },
   "valueMovement": {
     "title": "Movimento de valor",

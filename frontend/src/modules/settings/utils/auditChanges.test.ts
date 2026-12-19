@@ -2469,3 +2469,14 @@ describe("the sales journal reads in the reader's words", () => {
     ]);
   });
 });
+
+describe("a document's entry about one of its products", () => {
+  it("shows the product as what changed, and the number as the target", () => {
+    const snapshot = { number: "OUT/2026/003", name: "Butter Extra 82%" };
+
+    expect(snapshotIdentity(snapshot, "document")).toBe("OUT/2026/003");
+    expect(
+      auditChanges(snapshot, "UPDATE", undefined, undefined, "document"),
+    ).toEqual([{ path: "name", from: null, to: "Butter Extra 82%" }]);
+  });
+});

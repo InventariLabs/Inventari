@@ -58,6 +58,8 @@ type ImportTarget =
     };
 
 type DocumentImportModalProps = ImportTarget & {
+  /** The tab the sheet opens on: the one the pressed control named. */
+  initialSource?: SourceMode;
   onClose: () => void;
   /** The import is done: a draft was written to (re-read it), or the lines
    *  in the result are the form's to add. */
@@ -263,7 +265,9 @@ export function DocumentImportModal(props: DocumentImportModalProps) {
   const documentId = "documentId" in props ? props.documentId : undefined;
   const { t } = useTranslation(["warehouse", "common"]);
   const queryClient = useQueryClient();
-  const [sourceMode, setSourceMode] = useState<SourceMode>("file");
+  const [sourceMode, setSourceMode] = useState<SourceMode>(
+    props.initialSource ?? "file",
+  );
   const [file, setFile] = useState<File | null>(null);
   const [pasteText, setPasteText] = useState<string>("");
   // One answer from the analyze step, kept whole: the headers, the rows in

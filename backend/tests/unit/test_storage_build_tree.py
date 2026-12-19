@@ -37,6 +37,18 @@ def _collect_ids(nodes):
     return ids
 
 
+def test_siblings_stand_in_walk_order_then_by_name():
+    """The tree lists a family in the order the paged location lists do."""
+    root = _make_location('Root')
+    family = [_make_location(name, root) for name in ('b', 'C', 'a', 'Z', 'y')]
+    for loc, sequence in zip(family, (None, 20, None, 10, 20), strict=True):
+        loc.sequence = sequence
+
+    tree = build_tree([family[0], *family[1:], root], {})
+
+    assert [node.name for node in tree[0].children] == ['Z', 'C', 'y', 'a', 'b']
+
+
 class TestBuildTreeShape:
     """What the forest looks like for a well-formed set of locations."""
 

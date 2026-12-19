@@ -50,6 +50,7 @@ from app.core.product_profiles import DEFAULT_PROFILE_ID, get_profile
 from app.models.label_pool import LabelPool
 from app.models.organization import Organization
 from app.models.storage_location import LocationUsage, StorageLocation
+from app.services.storage._queries import walk_order
 
 #: The business default: zone letter, rack and level two digits each.
 TREE_TEMPLATE = '{zone}-{rack:02}-{level:02}'
@@ -252,7 +253,7 @@ class _Tree:
         for row in self.by_id.values():
             self.children.setdefault(row.parent_id, []).append(row)
         for siblings in self.children.values():
-            siblings.sort(key=_walk_order)
+            siblings.sort(key=walk_order)
 
     def chain(self, location_id: UUID) -> list[StorageLocation]:
         """The location and its ancestors, the warehouse first."""
@@ -271,11 +272,6 @@ class _Tree:
             out.append(node)
             stack.extend(self.children.get(node.id, []))
         return out
-
-
-def _walk_order(row: StorageLocation) -> tuple[Any, ...]:
-    """The order a person reads siblings in: their walk number, then name."""
-    return (row.sequence is None, row.sequence or 0, row.name.casefold(), str(row.id))
 
 
 async def _tree_async(db: AsyncSession, organization_id: UUID) -> _Tree:

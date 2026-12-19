@@ -274,7 +274,8 @@
       "value": "Value"
     },
     "unpriced_one": "{{count}} product has no cost history and is left out of the total.",
-    "unpriced_other": "{{count}} products have no cost history and are left out of the total."
+    "unpriced_other": "{{count}} products have no cost history and are left out of the total.",
+    "todayStock": "Show today’s stock levels"
   },
   "valueMovement": {
     "title": "Value movement",

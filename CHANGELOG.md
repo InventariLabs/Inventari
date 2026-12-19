@@ -47,6 +47,16 @@ says what the release does rather than what changed since them.
   file; the partner tab names its month figure as gross confirmed orders while
   the report names net sales; and the customer picker that issues an order
   link says no customer matches.
+- Warehouse and inventory screens say what they do and agree with each other:
+  **Paste rows** on the receive screen opens the paste tab, not the file upload;
+  the price and the VAT rate there have a column heading each; a card on the
+  occupancy grid counts the same locations as that location's row in the list;
+  the location tree lists locations in walk order, then by name, as the contents
+  table does; the reconciliation screen says that its cost comparison is about
+  quantities, so goods of unknown cost are not a difference; stock on a date,
+  before anything has moved, offers a button to today's stock levels; and the
+  audit log names a document's packing entries by the document number, with the
+  product among the changes.
 - Sales reservations: changing a confirmed line's price or discount keeps the
   customer's minimum shelf-life rule on its warehouse line, so a dispatch still
   picks goods that last long enough; two lines of one product share the free

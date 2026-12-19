@@ -72,6 +72,7 @@ export function ReceiveLinesCard({
 }: Props) {
   const { t } = useTranslation("warehouse");
   const showTax = showPrices && taxHandling !== "NONE";
+  const columns = 5 + Number(showPrices) + Number(showTax);
   const { carton, keepCarton, dropCarton, selectProduct } =
     useCartonCode(onSelectProduct);
 
@@ -132,7 +133,12 @@ export function ReceiveLinesCard({
               </th>
               {showPrices && (
                 <th scope="col" className="px-2 py-2 font-medium">
-                  {showTax ? t("receive.priceAndVat") : t("receive.unitPrice")}
+                  {t("receive.unitPrice")}
+                </th>
+              )}
+              {showTax && (
+                <th scope="col" className="px-2 py-2 font-medium">
+                  {t("receive.vatRate")}
                 </th>
               )}
               <th scope="col" className="w-10 px-2 py-2">
@@ -143,10 +149,7 @@ export function ReceiveLinesCard({
           <tbody>
             {lines.length === 0 ? (
               <tr>
-                <td
-                  colSpan={showPrices ? 6 : 5}
-                  className="px-4 py-10 text-center"
-                >
+                <td colSpan={columns} className="px-4 py-10 text-center">
                   <p className="text-sm font-medium text-on">
                     {t("receive.emptyTitle")}
                   </p>

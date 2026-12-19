@@ -708,11 +708,21 @@ async def get_breadcrumb_async(
     return path
 
 
+def walk_order(row: StorageLocation) -> tuple[bool, int, str, str]:
+    """The order a person reads siblings in: their walk number, then name."""
+    return (row.sequence is None, row.sequence or 0, row.name.casefold(), str(row.id))
+
+
 def build_tree(
     locations: list[StorageLocation],
     item_counts: dict[UUID, int],
 ) -> list[StorageLocationNode]:
-    """Builds a nested tree from a flat list of StorageLocation objects."""
+    """Builds a nested tree from a flat list of StorageLocation objects.
+
+    Roots and the children of every node stand in walk order, the order the
+    location lists page in, whatever order the rows were read in.
+    """
+    locations = sorted(locations, key=walk_order)
     node_map: dict[UUID, StorageLocationNode] = {}
     below: dict[UUID, int] = {}
     for loc in locations:

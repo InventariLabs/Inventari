@@ -239,6 +239,29 @@ describe("StockAsOfPage", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["STOCK_AS_OF_NO_HISTORY", 1],
+    ["STOCK_AS_OF_BEFORE_LEDGER", 0],
+  ])("leads from %s to today's stock %i time(s)", (code, buttons) => {
+    state = {
+      data: undefined,
+      isError: true,
+      error: {
+        isAxiosError: true,
+        response: {
+          status: 400,
+          data: { detail: { code, message: "No history." } },
+        },
+      },
+    };
+
+    renderPage();
+
+    expect(
+      screen.queryAllByRole("button", { name: "Show today’s stock levels" }),
+    ).toHaveLength(buttons);
+  });
+
   it("offers a retry when the server failed rather than refused", () => {
     state = {
       data: undefined,

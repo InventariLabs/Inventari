@@ -63,6 +63,10 @@ const MAX_DEPTH = 4;
  */
 const IDENTITY_KEYS = ["name", "number"] as const;
 
+/** A document is named by its number: a `name` in its entry is the product
+ *  the entry is about, a change line like any other. */
+const DOCUMENT_IDENTITY_KEYS = ["number", "name"] as const;
+
 /**
  * The key a create's snapshot names the owning module under. It says which
  * kind of record the Target column shows, so it is not also a change line.
@@ -147,17 +151,25 @@ const ORDER_LINK_ACTS: ReadonlySet<string> = new Set([
  * The identity is already in the record: reading it costs no query, which is
  * what a journal cannot afford per row.
  */
-function identityKey(snapshot: Record<string, unknown>): string | null {
-  for (const key of IDENTITY_KEYS) {
+function identityKey(
+  snapshot: Record<string, unknown>,
+  targetType?: string,
+): string | null {
+  const keys =
+    targetType === "document" ? DOCUMENT_IDENTITY_KEYS : IDENTITY_KEYS;
+  for (const key of keys) {
     const value = snapshot[key];
     if (typeof value === "string" && value.trim() !== "") return key;
   }
   return null;
 }
 
-export function snapshotIdentity(snapshot: unknown): string | null {
+export function snapshotIdentity(
+  snapshot: unknown,
+  targetType?: string,
+): string | null {
   if (!isPlainObject(snapshot)) return null;
-  const key = identityKey(snapshot);
+  const key = identityKey(snapshot, targetType);
   const value = key === null ? null : snapshot[key];
   return typeof value === "string" ? value : null;
 }
@@ -1069,9 +1081,11 @@ export function auditChanges(
   _action: string,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
-  return measured(snapshotChanges(snapshot, resolveId, t), snapshot, t);
+  const changes = snapshotChanges(snapshot, resolveId, t, targetType);
+  return measured(changes, snapshot, t);
 }
 
 /** The lines of an entry, every value as it was recorded. */
@@ -1079,6 +1093,7 @@ function snapshotChanges(
   snapshot: Record<string, unknown>,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
   const before = snapshot.before;
   const after = snapshot.after;
@@ -1096,7 +1111,7 @@ function snapshotChanges(
     const moved = new Set(out.map((change) => change.path));
     return [
       ...out,
-      ...flatFields(snapshot, resolveId, t).filter(
+      ...flatFields(snapshot, resolveId, t, targetType).filter(
         (change) => !moved.has(change.path),
       ),
     ];
@@ -1108,7 +1123,7 @@ function snapshotChanges(
   // the record of what happened, and an UPDATE row shows it rather than a dash.
   // Same reading as a CREATE: what the entry came with, minus
   // the identity (the Target column already shows it) and minus the empties.
-  return flatFields(snapshot, resolveId, t);
+  return flatFields(snapshot, resolveId, t, targetType);
 }
 
 /**
@@ -1199,8 +1214,9 @@ function flatFields(
   snapshot: Record<string, unknown>,
   resolveId?: IdResolver,
   t?: TranslateFn,
+  targetType?: string,
 ): AuditChange[] {
-  const identity = identityKey(snapshot);
+  const identity = identityKey(snapshot, targetType);
   const lines = Object.entries(snapshot)
     .filter(
       ([key, value]) =>

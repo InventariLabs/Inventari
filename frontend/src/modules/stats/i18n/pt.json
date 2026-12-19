@@ -191,7 +191,7 @@
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
-        "meaning": "Quanto do que há em estoque não tem histórico de custo registrado."
+        "meaning": "Se os registros de custo cobrem tanto quanto há em estoque. Apenas quantidades: a mercadoria de custo desconhecido conta como coberta."
       }
     },
     "previousLine": "Medição anterior ({{when}}): {{howMany}} · {{howMuch}}",
