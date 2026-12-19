@@ -161,6 +161,23 @@ function suggestionFromHint(
   return { suggestion, priceFitsDocument };
 }
 
+/**
+ * Batch, serial and best-before date a picked search result writes onto the
+ * line. Only a stock-row search owns them: its row stands for a batch (a
+ * summed row names none, clearing an earlier value). A catalogue pick names
+ * no batch, so the line keeps whatever batch and date were typed or imported.
+ */
+function pickedLotUpdates(
+  product: LineItemProduct,
+  named: boolean,
+  needsStockRow: boolean,
+  stockLocationId: string | null | undefined,
+  mergeStockRows: boolean,
+): Partial<ReceiptDraftLine> {
+  if (!needsStockRow && !stockLocationId && product.item_id == null) return {};
+  return batchOfRow(product, named || !mergeStockRows);
+}
+
 function computeLineValue(
   quantity: number,
   price: string,
@@ -417,7 +434,13 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
-      ...batchOfRow(product, named || !mergeStockRows),
+      ...pickedLotUpdates(
+        product,
+        named,
+        needsStockRow,
+        stockLocationId,
+        mergeStockRows,
+      ),
       // A row the person picked replaces an earlier scan, and a summed row
       // says it names no single chosen batch.
       meta_data: withStockMarkers(existing.meta_data, {

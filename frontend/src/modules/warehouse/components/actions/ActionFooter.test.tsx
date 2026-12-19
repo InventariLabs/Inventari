@@ -40,4 +40,23 @@ describe("ActionFooter — the page's scroll padding clears the pinned bar", () 
     unmount();
     expect(root.style.getPropertyValue("--sticky-action-clearance")).toBe("");
   });
+
+  it("does not pin an empty list's bar over a phone form", () => {
+    const props = {
+      error: null,
+      errorFix: null,
+      pending: false,
+      label: "Issue",
+      onPost: vi.fn(),
+    };
+    const { rerender } = render(<ActionFooter {...props} count={0} />);
+    expect(screen.getByText("0 lines").closest(".sticky")).toHaveClass(
+      "max-md:static",
+    );
+
+    rerender(<ActionFooter {...props} count={1} />);
+    expect(screen.getByText("1 line").closest(".sticky")).not.toHaveClass(
+      "max-md:static",
+    );
+  });
 });

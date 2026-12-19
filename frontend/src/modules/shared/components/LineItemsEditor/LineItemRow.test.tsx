@@ -421,6 +421,34 @@ describe("LineItemRow — optional fields", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows the picked batch and date on the line and in more fields", () => {
+    const props = makeProps();
+    const line = makeLine({
+      item_id: "item-1",
+      batch_number: "V-OLD",
+      expiry_date: "2026-12-10",
+    });
+    const { rerender } = render(
+      <LineItemRow
+        {...props}
+        features={{ optionalFields: true }}
+        line={line}
+      />,
+    );
+    expect(screen.getByText(/Batch Number: V-OLD/)).toBeInTheDocument();
+    expect(screen.getByText(/Expiry Date:/)).toBeInTheDocument();
+
+    rerender(
+      <LineItemRow
+        {...props}
+        features={{ optionalFields: true }}
+        isOptionalExpanded={true}
+        line={line}
+      />,
+    );
+    expect(screen.getByLabelText("Batch Number")).toHaveValue("V-OLD");
+  });
+
   it("shows batch, serial and notes when expanded", () => {
     const props = makeProps();
     render(
