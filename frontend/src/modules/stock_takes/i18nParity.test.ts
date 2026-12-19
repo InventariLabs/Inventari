@@ -16,6 +16,7 @@ import de from "./i18n/de.json";
 import fr from "./i18n/fr.json";
 import es from "./i18n/es.json";
 import pt from "./i18n/pt.json";
+import ru from "./i18n/ru.json";
 
 type Catalog = Record<string, unknown>;
 
@@ -131,6 +132,15 @@ describe(" i18n parity (every shipped language)", () => {
       const value = String(pathGet(catalog, "progress.countedOf"));
       expect(value).toContain("{{counted}}");
       expect(value).toContain("{{total}}");
+    },
+  );
+
+  it.each(["confirm.overCap.message_few", "confirm.overTolerance.message_few"])(
+    "ru says товара in %s",
+    (key) => {
+      const value = String(pathGet(ru, key));
+      expect(value).toContain("{{count}} товара");
+      expect(value).not.toContain("{{count}} товаров");
     },
   );
 
