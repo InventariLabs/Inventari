@@ -6706,7 +6706,7 @@
             {
               "kind": "KEYWORD_ONLY",
               "name": "from_location_id",
-              "required": true
+              "required": false
             },
             {
               "kind": "KEYWORD_ONLY",
@@ -6726,6 +6726,11 @@
             {
               "kind": "KEYWORD_ONLY",
               "name": "excluded_reference_ids",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "transfers_are_departures",
               "required": false
             }
           ]
