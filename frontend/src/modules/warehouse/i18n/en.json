@@ -2519,6 +2519,7 @@
     "soldQuantity": "Sold",
     "leftQuantity": "Still there",
     "unitPrice": "Unit price",
+    "rate": "Rate ({{currency}})",
     "nothingThere": "Nothing of yours stands at this location.",
     "submit": "Book the sale",
     "settled": "Sale booked as {{number}}",

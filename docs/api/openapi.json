@@ -66737,6 +66737,17 @@
             ],
             "title": "Currency"
           },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/HeldLine"
@@ -86139,6 +86150,21 @@
               }
             ],
             "title": "Notes"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
           }
         },
         "type": "object",
@@ -86210,6 +86236,35 @@
         ],
         "title": "PartnerSettlementLine",
         "description": "One product of the settlement: what sold, or what is left on the shelf."
+      },
+      "PartnerSettlementTerms": {
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          }
+        },
+        "type": "object",
+        "title": "PartnerSettlementTerms",
+        "description": "The currency the next settlement is written in, and the last rate used for it."
       },
       "PartnerSnapshot": {
         "properties": {
@@ -86326,6 +86381,16 @@
               }
             ],
             "title": "Currency"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartnerSettlementTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -109150,6 +109215,17 @@
           "standing_as_offer": {
             "type": "boolean",
             "title": "Standing As Offer"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
           },
           "version": {
             "type": "integer",

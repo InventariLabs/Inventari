@@ -128,6 +128,8 @@ export default function PartnerSettlementSlot({
           partnerId={data.partnerId}
           partnerName={data.partnerName}
           places={data.places}
+          settlementCurrency={sold.data?.terms?.currency}
+          settlementRate={sold.data?.terms?.exchange_rate}
           onClose={() => setSettling(false)}
         />
       )}

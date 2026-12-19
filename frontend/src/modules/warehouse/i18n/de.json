@@ -2519,6 +2519,7 @@
     "soldQuantity": "Verkauft",
     "leftQuantity": "Noch da",
     "unitPrice": "Stückpreis",
+    "rate": "Kurs ({{currency}})",
     "nothingThere": "An diesem Lagerort steht keine Ware von Ihnen.",
     "submit": "Verkauf buchen",
     "settled": "Verkauf als {{number}} gebucht",

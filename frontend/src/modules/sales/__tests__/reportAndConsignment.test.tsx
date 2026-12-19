@@ -438,4 +438,76 @@ describe("the goods at a partner", () => {
       ).not.toBeInTheDocument(),
     );
   });
+
+  it("takes the rate when the partner's currency has no order yet", async () => {
+    let sent: unknown;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json({
+          ...held("6"),
+          currency: "USD",
+          exchange_rate: null,
+        }),
+      ),
+      http.post(
+        "/api/v1/warehouse/partner-settlements",
+        async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({}, { status: 201 });
+        },
+      ),
+    );
+    const user = renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+    const rate = await screen.findByLabelText("Rate (USD)");
+    expect(rate).toHaveValue("");
+    const settle = screen.getByRole("button", { name: "Settle what sold" });
+    expect(settle).toBeDisabled();
+
+    await user.type(rate, "4.25");
+    await waitFor(() => expect(settle).toBeEnabled());
+    await user.click(settle);
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        partner_id: PARTNER_ID,
+        location_id: PLACE_ID,
+        exchange_rate: "4.25",
+        lines: [
+          {
+            product_template_id: PRODUCT_ID,
+            left_quantity: null,
+            unit_price: null,
+          },
+        ],
+      }),
+    );
+  });
+
+  it("pre-fills the last rate and settles in the partner's currency", async () => {
+    let sent: unknown;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json({
+          ...held("6"),
+          currency: "USD",
+          exchange_rate: "4.25",
+        }),
+      ),
+      http.post(
+        "/api/v1/warehouse/partner-settlements",
+        async ({ request }) => {
+          sent = await request.json();
+          return HttpResponse.json({}, { status: 201 });
+        },
+      ),
+    );
+    const user = renderWithin(<GoodsAtPartner partnerId={PARTNER_ID} />);
+    const rate = await screen.findByLabelText("Rate (USD)");
+    expect(rate).toHaveValue("4.25");
+    const settle = screen.getByRole("button", { name: "Settle what sold" });
+    await waitFor(() => expect(settle).toBeEnabled());
+    await user.click(settle);
+
+    await waitFor(() => expect(sent).toMatchObject({ exchange_rate: "4.25" }));
+  });
 });

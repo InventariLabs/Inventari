@@ -240,6 +240,25 @@ describe("the order lines editor", () => {
     expect(await screen.findByLabelText("Net price")).toBeInTheDocument();
   });
 
+  it("gives the net price two columns on a narrow line so the currency does not cover it", () => {
+    withModules("sales");
+    render(
+      <OrderLinesEditor
+        lines={[emptyLine("service")]}
+        partnerId={PARTNER_ID}
+        currency="EUR"
+        onChange={() => undefined}
+      />,
+    );
+
+    const price = screen.getByLabelText("Net price");
+    expect(price.parentElement).toHaveTextContent("EUR");
+    expect(price.closest(".min-w-0")).toHaveClass(
+      "col-span-2",
+      "md:col-span-1",
+    );
+  });
+
   it("names the product's price in the reader's money format", async () => {
     server.use(
       http.get("/api/v1/sales/products/search", () =>
