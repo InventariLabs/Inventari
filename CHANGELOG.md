@@ -12,14 +12,6 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Changed
-
-- Inventory overview: what needs attention is one compact strip with a chip
-  per cause and a total, each opening the products list filtered to that
-  cause, beside the reorder button; places are tiles showing each place's
-  record count, place count and what needs attention in it instead of bars
-  whose length carried no meaning. The Equipment overview keeps its list.
-
 ### Fixed
 
 - Warehouse issue and move: picking a batch row from the product search now
@@ -1487,6 +1479,12 @@ says what the release does rather than what changed since them.
   unit labels in the reader's language.
 
 ### Changed
+
+- Inventory overview: what needs attention is one compact strip with a chip
+  per cause and a total, each opening the products list filtered to that
+  cause, beside the reorder button; places are tiles showing each place's
+  record count, place count and what needs attention in it instead of bars
+  whose length carried no meaning. The Equipment overview keeps its list.
 
 - Sample data: a freshly seeded organization's shipped orders now have the
   dispatch documents behind them, so the sales report and a product's history
