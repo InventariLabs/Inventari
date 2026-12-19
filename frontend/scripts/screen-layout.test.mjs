@@ -1,6 +1,6 @@
 /**
  * What the layout check does with what the browser measured: the key a fault
- * is frozen by, and the sorting against the baseline and the exceptions.
+ * is reported by, and the sorting against the exceptions.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,35 +31,24 @@ describe("judgeFaults", () => {
     ["/c @390: wrapped: z", "two lines"],
   ]);
 
-  it("fails what the baseline does not hold", () => {
-    const verdict = judgeFaults(found, ["/a @1440: row: x"], []);
-    expect(verdict.fresh).toEqual(["/b @1440: row: y", "/c @390: wrapped: z"]);
-    expect(verdict.kept).toEqual(["/a @1440: row: x"]);
-  });
-
-  it("reports a frozen fault that is gone, so the baseline only shrinks", () => {
-    const verdict = judgeFaults(found, ["/gone @1440: row: q"], []);
-    expect(verdict.paid).toEqual(["/gone @1440: row: q"]);
+  it("fails every finding no exception names", () => {
+    expect(judgeFaults(found, []).faults).toEqual([...found.keys()]);
   });
 
   it("lets an excepted layout through and says when an exception is idle", () => {
-    const verdict = judgeFaults(
-      found,
-      [],
-      [
-        { match: "/b @1440", reason: "meant to differ" },
-        { match: "nowhere", reason: "stale" },
-      ],
-    );
-    expect(verdict.fresh).toEqual(["/a @1440: row: x", "/c @390: wrapped: z"]);
+    const verdict = judgeFaults(found, [
+      { match: "/b @1440", reason: "meant to differ" },
+      { match: "nowhere", reason: "stale" },
+    ]);
+    expect(verdict.faults).toEqual(["/a @1440: row: x", "/c @390: wrapped: z"]);
     expect(verdict.idle.map((entry) => entry.match)).toEqual(["nowhere"]);
   });
 
   it("refuses an exception with no reason", () => {
-    const verdict = judgeFaults(found, [], [{ match: "/b", reason: " " }]);
+    const verdict = judgeFaults(found, [{ match: "/b", reason: " " }]);
     expect(verdict.unreasoned).toHaveLength(1);
     // And it excepts nothing: a reasonless exception is not one.
-    expect(verdict.fresh).toContain("/b @1440: row: y");
+    expect(verdict.faults).toContain("/b @1440: row: y");
   });
 });
 
@@ -147,10 +136,8 @@ describe("the draft receipt the check seeds", () => {
     return { call, requests };
   };
   const writtenLines = (requests) =>
-    requests.find(
-      (request) =>
-        request.method !== "GET" && request.body?.lines,
-    )?.body.lines;
+    requests.find((request) => request.method !== "GET" && request.body?.lines)
+      ?.body.lines;
 
   it("looks for the confirmed order, not an incoming one the QA fixture seeded", async () => {
     const { call, requests } = fakeStack();

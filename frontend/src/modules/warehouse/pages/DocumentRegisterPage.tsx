@@ -1298,8 +1298,7 @@ export default function DocumentRegisterPage() {
           <div className="ml-auto">
             <Button
               variant="outline"
-              size="sm"
-              leftIcon={<Download size={14} />}
+              leftIcon={<Download size={16} />}
               onClick={handleCsvExport}
               disabled={!data || data.summary.total_documents === 0}
             >

@@ -152,7 +152,7 @@
     "reduceTo_one": "Auf {{count}} Gerät reduzieren",
     "reduceTo_other": "Auf {{count}} Geräte reduzieren",
     "moveTo": "Auf {{from}} – {{to}} verschieben, wenn genug frei sind",
-    "addLine": "Ausrüstung hinzufügen (ein Modell, ein bestimmtes Stück oder ein Set)",
+    "addLine": "Ausrüstung hinzufügen",
     "note": "Notiz (optional)",
     "notePlaceholder": "z. B. Herr Nowak holt es ab",
     "needBorrower": "Wählen Sie, wer nimmt",

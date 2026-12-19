@@ -2616,7 +2616,7 @@
       "all": "Wszyscy",
       "none": "Nieprzydzielone"
     },
-    "addOwn": "Dodaj własną kartę, np. „przestawić regał”",
+    "addOwn": "Dodaj własną kartę",
     "empty": "Nic tu nie ma.",
     "truncated": "Pokazano {{shown}} z {{total}} kart.",
     "card": {

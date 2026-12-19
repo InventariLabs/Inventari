@@ -81,7 +81,7 @@ export default function WmsPickCoverageDialog({
       <SheetFooter>
         {/* A button whose words do not fit beside the other one takes a row
             of its own instead of breaking them. */}
-        <SheetActions className="flex-wrap [&>button]:whitespace-nowrap">
+        <SheetActions>
           {canLeaveOut ? (
             <>
               <Button variant="outline" onClick={onStartAnyway}>

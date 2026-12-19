@@ -240,7 +240,10 @@ describe("ReorderRuleFormModal validation", () => {
       );
     }
     const row = field("Min").parentElement as HTMLElement;
-    expect(row).toHaveClass("grid-cols-3");
+    expect(row).toHaveClass("grid-cols-2", "sm:grid-cols-3");
+    // On a phone the safety stock takes a row of its own: a third of the
+    // screen is narrower than its label's longest word.
+    expect(field(/safety/i)).toHaveClass("col-span-2", "sm:col-span-1");
     expect(row).toHaveClass("items-stretch");
     expect(row).not.toHaveClass("items-end");
   });

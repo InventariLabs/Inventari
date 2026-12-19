@@ -254,11 +254,7 @@ export default function DocumentScanPage() {
             leftIcon={<Search size={15} />}
             data-scanner-input=""
           />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={isResolving || !manualNumber.trim()}
-          >
+          <Button type="submit" disabled={isResolving || !manualNumber.trim()}>
             {isResolving ? (
               <Loader2 size={16} className="animate-spin" />
             ) : (

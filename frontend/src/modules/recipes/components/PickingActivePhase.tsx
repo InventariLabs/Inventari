@@ -422,7 +422,9 @@ export default function PickingActivePhase({
                     })}
                   </p>
                 </div>
-                <SheetActions className="shrink-0 mt-5">
+                {/* The recommended button carries a date: alone on its row it is
+                    still wider than a phone, so these labels may wrap. */}
+                <SheetActions className="shrink-0 mt-5 [&>button]:whitespace-normal">
                   <Button
                     variant="outline"
                     onClick={() =>

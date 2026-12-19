@@ -410,8 +410,10 @@ export function SheetActions({
   return (
     <div
       className={cn(
-        "flex items-center justify-end gap-2",
-        "[&>button]:flex-1 sm:[&>button]:flex-initial",
+        "flex flex-wrap items-center justify-end gap-2",
+        // A button whose words do not fit beside the other one takes a row of
+        // its own instead of breaking them.
+        "[&>button]:flex-1 sm:[&>button]:flex-initial [&>button]:whitespace-nowrap",
         className,
       )}
       {...props}

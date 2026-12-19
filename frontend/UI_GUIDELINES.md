@@ -1145,11 +1145,10 @@ hint; a hint written by hand carries `data-field-note`.
 form at 1440 and 390 px, in Polish, German and French, and fails on controls of
 one row that differ in top or height by more than 2 px, a button or badge label
 on a second line, and a control or table cell cut at the edge of its container.
-What was open when it was switched on is frozen in
-`scripts/screen-layout-baseline.json`, which only shrinks (`npm run check:layout
--- --write-baseline` drops what is paid). A layout that is meant to differ goes
-to `scripts/screen-layout-exceptions.json` with its reason; a control with no box
-of its own, a tile and two cards side by side are never compared as one row.
+Every such fault fails; there is no baseline. A layout that is meant to differ
+goes to `scripts/screen-layout-exceptions.json` with its reason; a control with
+no box of its own, a tile and two cards side by side are never compared as one
+row.
 
 ### 5.3 Error display
 

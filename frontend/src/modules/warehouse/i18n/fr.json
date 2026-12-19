@@ -2428,7 +2428,7 @@
       "all": "Tout le monde",
       "none": "Non attribué"
     },
-    "addOwn": "Ajouter votre propre carte, p. ex. « déplacer le rayonnage »",
+    "addOwn": "Ajouter votre propre carte",
     "empty": "Rien ici.",
     "truncated": "{{shown}} cartes affichées sur {{total}}.",
     "card": {

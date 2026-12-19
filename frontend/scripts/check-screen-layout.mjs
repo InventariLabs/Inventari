@@ -13,15 +13,12 @@
  *
  *   make check-layout                      # fixture, then this script
  *   npm run check:layout -- --only /sales  # the screens whose address holds it
- *   npm run check:layout -- --write-baseline
  *
- * `screen-layout-baseline.json` freezes what was open when the check was
- * switched on; a fault it does not hold fails. It only shrinks: a paid entry
- * is reported, and `--write-baseline` drops it. A layout that is meant to
- * differ goes to `screen-layout-exceptions.json` as a `match` (part of the
- * reported line) with its `reason`, never to the baseline.
+ * Every fault fails. A layout that is meant to differ goes to
+ * `screen-layout-exceptions.json` as a `match` (part of the reported line)
+ * with its `reason`.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -42,7 +39,6 @@ import {
 
 const scripts = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(scripts, "..", "dist");
-const baselineFile = join(scripts, "screen-layout-baseline.json");
 const exceptionsFile = join(scripts, "screen-layout-exceptions.json");
 
 const API = process.env.LAYOUT_API ?? "http://127.0.0.1:8000";
@@ -60,7 +56,6 @@ const WIDTHS = {
 };
 
 const args = process.argv.slice(2);
-const writeBaseline = args.includes("--write-baseline");
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 
 /** An authorized call to the stack's API, answering the JSON. */
@@ -355,43 +350,16 @@ try {
   server.close();
 }
 
-const baseline = existsSync(baselineFile)
-  ? JSON.parse(readFileSync(baselineFile, "utf8")).faults
-  : [];
 const exceptions = JSON.parse(readFileSync(exceptionsFile, "utf8")).exceptions;
-const visited = (key) => !only || key.split(" @")[0].includes(only);
-const verdict = judgeFaults(found, baseline.filter(visited), exceptions);
+const verdict = judgeFaults(found, exceptions);
 
 const seconds = Math.round((Date.now() - started) / 1000);
 const count = jobs.filter(wanted).length + signedOutJobs.filter(wanted).length;
 console.log(
   `check:layout: ${count} screens and forms at ${Object.keys(WIDTHS).join(" and ")} px ` +
-    `in ${LANGUAGES.join(", ")}: ${seconds} s, ${verdict.kept.length} frozen, ` +
-    `${verdict.fresh.length} new.`,
+    `in ${LANGUAGES.join(", ")}: ${seconds} s, ${verdict.faults.length} faults.`,
 );
 
-if (writeBaseline) {
-  if (only || broken.length > 0) {
-    console.error(
-      "check:layout: a baseline is written from a whole run that opened everything.",
-    );
-    broken.forEach((line) => console.error(`  ${line}`));
-    process.exit(1);
-  }
-  const faults = [...verdict.kept, ...verdict.fresh].sort();
-  writeFileSync(baselineFile, `${JSON.stringify({ faults }, null, 2)}\n`);
-  console.log(
-    `check:layout: ${faults.length} entries written to the baseline.`,
-  );
-  process.exit(0);
-}
-
-if (verdict.paid.length > 0 && !only) {
-  console.log(
-    `\n${verdict.paid.length} frozen faults are gone — run --write-baseline to drop them:`,
-  );
-  verdict.paid.forEach((key) => console.log(`  ${key}`));
-}
 if (!only) {
   for (const entry of verdict.idle) {
     console.log(`\nAn exception matches nothing, drop it: ${entry.match}`);
@@ -405,9 +373,9 @@ if (broken.length > 0) {
   console.error("\nCould not be opened, so nothing is known about them:");
   broken.sort().forEach((line) => console.error(`  ${line}`));
 }
-if (verdict.fresh.length > 0) {
-  console.error("\nLayout faults the baseline does not hold:");
-  for (const key of verdict.fresh.sort()) {
+if (verdict.faults.length > 0) {
+  console.error("\nLayout faults:");
+  for (const key of verdict.faults.sort()) {
     console.error(`  ${key}\n      ${found.get(key)}`);
   }
   console.error(
@@ -416,5 +384,5 @@ if (verdict.fresh.length > 0) {
   );
 }
 process.exit(
-  verdict.fresh.length + broken.length + verdict.unreasoned.length > 0 ? 1 : 0,
+  verdict.faults.length + broken.length + verdict.unreasoned.length > 0 ? 1 : 0,
 );

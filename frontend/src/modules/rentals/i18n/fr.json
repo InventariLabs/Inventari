@@ -152,7 +152,7 @@
     "reduceTo_one": "Réduire à {{count}} bien",
     "reduceTo_other": "Réduire à {{count}} biens",
     "moveTo": "Déplacer au {{from}} – {{to}}, quand assez sont libres",
-    "addLine": "Ajouter du matériel (un modèle, une unité précise ou un kit)",
+    "addLine": "Ajouter du matériel",
     "note": "Note (facultatif)",
     "notePlaceholder": "p. ex. M. Nowak viendra le chercher",
     "needBorrower": "Choisissez qui le prend",

@@ -2428,7 +2428,7 @@
       "all": "Todos",
       "none": "Sem responsável"
     },
-    "addOwn": "Adicione seu próprio cartão, ex.: “mover a estante”",
+    "addOwn": "Adicione seu próprio cartão",
     "empty": "Nada aqui.",
     "truncated": "Mostrando {{shown}} de {{total}} cartões.",
     "card": {

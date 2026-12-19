@@ -168,7 +168,7 @@
     "reduceTo_many": "Zmniejsz do {{count}} sztuk",
     "reduceTo_other": "Zmniejsz do {{count}} sztuki",
     "moveTo": "Przesuń na {{from}} – {{to}}, gdy wolne są wszystkie",
-    "addLine": "Dodaj sprzęt (model, konkretną sztukę lub zestaw)",
+    "addLine": "Dodaj sprzęt",
     "note": "Notatka (opcjonalnie)",
     "notePlaceholder": "np. odbierze pan Nowak",
     "needBorrower": "Wybierz, kto bierze",

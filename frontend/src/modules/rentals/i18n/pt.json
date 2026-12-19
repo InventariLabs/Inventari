@@ -152,7 +152,7 @@
     "reduceTo_one": "Reduzir para {{count}} unidade",
     "reduceTo_other": "Reduzir para {{count}} unidades",
     "moveTo": "Mover para {{from}} – {{to}}, quando houver suficientes livres",
-    "addLine": "Adicionar equipamento (um modelo, uma unidade específica ou um conjunto)",
+    "addLine": "Adicionar equipamento",
     "note": "Nota (opcional)",
     "notePlaceholder": "p. ex. o Sr. Nowak vem buscá-lo",
     "needBorrower": "Escolha quem leva",
