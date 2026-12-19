@@ -73,6 +73,7 @@ describe("DocumentMovesSlot", () => {
     const card = heading.closest("div.rounded-xl");
     // On the document page every other section is a Card with p-4 sm:p-6,
     // so its title starts at the same 24px gutter.
+    expect(card?.className).toContain("p-4");
     expect(card?.className).toContain("sm:p-6");
     expect(String(heading.className)).not.toContain("px-1");
   });
