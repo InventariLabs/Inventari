@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   MemoryRouter,
@@ -110,5 +110,46 @@ describe("useNavLeaveGuard", () => {
     await user.click(screen.getByText("Section of this page"));
 
     expect(screen.queryByText("Unsaved changes")).not.toBeInTheDocument();
+  });
+
+  describe("a form with a save on its way", () => {
+    let answer: (unsaved: boolean) => void = () => {};
+    let asked = 0;
+
+    beforeEach(() => {
+      asked = 0;
+      const answered = new Promise<boolean>((resolve) => {
+        answer = resolve;
+      });
+      useFormGuardStore.getState().setDirtyForm("Count", () => {
+        asked += 1;
+        return answered;
+      });
+    });
+
+    it("takes the last exit asked for, once", async () => {
+      const user = userEvent.setup();
+      renderProbe();
+
+      await user.click(screen.getByText("Current page"));
+      await user.click(screen.getByText("Other page"));
+      await user.click(screen.getByText("Other page"));
+      await act(async () => answer(false));
+
+      expect(asked).toBe(1);
+      expect(screen.getByTestId("path")).toHaveTextContent("/other");
+    });
+
+    it("drops the exit of a reader who left some other way", async () => {
+      const user = userEvent.setup();
+      renderProbe();
+
+      await user.click(screen.getByText("Other page"));
+      // The suite's `window.location` is a plain object: history does not move it.
+      Object.assign(window.location, { href: "http://localhost:3000/away" });
+      await act(async () => answer(false));
+
+      expect(screen.getByTestId("path")).toHaveTextContent("/here");
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useFormGuardStore } from "@/store/formGuardStore";
@@ -21,29 +21,52 @@ export function useNavLeaveGuard() {
   const navigate = useNavigate();
   const location = useLocation();
   const dirtyForm = useFormGuardStore((s) => s.dirtyForm);
+  const settle = useFormGuardStore((s) => s.settleDirtyForm);
   const { confirm, confirmDialogProps } = useConfirm();
+  /** The exit last asked for while a form's saves are being waited for. */
+  const waitingRef = useRef<(() => void) | null>(null);
 
   /** Runs `go` (a navigation) unless a dirty form is registered and the
-   * reader declines to leave. */
+   * reader declines to leave. A form with a save on its way is asked about
+   * only after it has answered. */
   const guardNavigate = useCallback(
     (go: () => void) => {
       if (!dirtyForm) {
         go();
         return;
       }
-      void confirm({
-        title: t("form.unsavedTitle", "Unsaved changes"),
-        message: t("form.unsavedLeave", {
-          form: dirtyForm,
-          defaultValue: "{{form}}: you have unsaved changes. Leave anyway?",
-        }),
-        confirmLabel: t("form.leaveAnyway", "Leave anyway"),
-        cancelLabel: t("actions.cancel", "Cancel"),
-      }).then((ok) => {
-        if (ok) go();
+      const ask = (leave: () => void) =>
+        void confirm({
+          title: t("form.unsavedTitle", "Unsaved changes"),
+          message: t("form.unsavedLeave", {
+            form: dirtyForm,
+            defaultValue: "{{form}}: you have unsaved changes. Leave anyway?",
+          }),
+          confirmLabel: t("form.leaveAnyway", "Leave anyway"),
+          cancelLabel: t("actions.cancel", "Cancel"),
+        }).then((ok) => {
+          if (ok) leave();
+        });
+      if (!settle) {
+        ask(go);
+        return;
+      }
+      // A second press while waiting replaces the first: two "back"s run one
+      // after the other would leave two screens.
+      const alreadyWaiting = waitingRef.current !== null;
+      waitingRef.current = go;
+      if (alreadyWaiting) return;
+      const from = window.location.href;
+      void settle().then((unsaved) => {
+        const latest = waitingRef.current!;
+        waitingRef.current = null;
+        // Left some other way meanwhile (the browser's own back): done.
+        if (window.location.href !== from) return;
+        if (unsaved) ask(latest);
+        else latest();
       });
     },
-    [dirtyForm, confirm, t],
+    [dirtyForm, settle, confirm, t],
   );
 
   /**

@@ -31,6 +31,12 @@ says what the release does rather than what changed since them.
 - A product with a weight or volume per unit can be added with a quantity of 0,
   before the first delivery; this failed with "could not add the product".
   Changing such a product's weight unit while none is in stock works too.
+- Counting stock: typing a number and pressing Back at once no longer warns
+  of unsaved changes for a count that was being stored. The question comes
+  only if the save fails or cannot be sent.
+- Corrections: typing a larger reduction than a line allows no longer creates
+  a correction with a smaller one. The typed number stays, the field says the
+  limit, and the correction cannot be created until it fits.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button

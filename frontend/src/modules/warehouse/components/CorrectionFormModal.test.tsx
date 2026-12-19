@@ -99,6 +99,29 @@ describe("CorrectionFormModal", () => {
     expect(screen.queryByText("-0.5")).not.toBeInTheDocument();
   });
 
+  it("keeps an over-limit change in the field and creates nothing from it", async () => {
+    const user = userEvent.setup();
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    const create = () =>
+      screen.getByRole("button", { name: "Create correction (1 line)" });
+
+    await user.type(deltaInput, "-24", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    });
+    await user.tab();
+
+    expect((deltaInput as HTMLInputElement).value).toBe("-24");
+    expect(deltaInput).toBeInvalid();
+    expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
+    expect(create()).toBeDisabled();
+
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
+
+    expect(create()).toBeEnabled();
+  });
+
   it("flags a negative delta past the executed quantity instead of rewriting it", () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
@@ -110,6 +133,7 @@ describe("CorrectionFormModal", () => {
     // The typed figure stays as the reader typed it and says why it cannot
     // be saved; it is not silently rewritten to -3.
     expect((deltaInput as HTMLInputElement).value).toBe("-15");
+    expect(screen.getByText("You can remove up to 3")).toBeInTheDocument();
     expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /create correction/i }),
@@ -440,6 +464,42 @@ describe("CorrectionFormModal", () => {
     await user.click(submit);
 
     expect(mutateMock).not.toHaveBeenCalled();
+  });
+
+  it("submits the delta with the reason", async () => {
+    const user = userEvent.setup();
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+
+    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
+
+    await user.selectOptions(
+      screen.getByTestId("correction-reason-code"),
+      "OTHER",
+    );
+    await user.type(
+      screen.getByTestId("correction-reason-note"),
+      "Damage found during cycle count",
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Create correction (1 line)" }),
+    );
+
+    expect(mutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        corrects_document_id: "doc-1",
+        lines: [
+          expect.objectContaining({
+            original_line_number: 1,
+            quantity_delta: -3,
+          }),
+        ],
+        reason_code: "OTHER",
+        notes: "Damage found during cycle count",
+      }),
+      expect.any(Object),
+    );
   });
 
   describe("leaving a filled-in sheet", () => {
