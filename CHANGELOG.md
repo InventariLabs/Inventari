@@ -1449,6 +1449,10 @@ says what the release does rather than what changed since them.
   dispatch documents behind them, so the sales report and a product's history
   show what went out; the demo has a second order link; and seeded order tax
   follows the organization's country instead of always 23%.
+- Brazilian Portuguese: the Production module calls its recipes fórmulas and
+  its new-recipe button Nova fórmula instead of listas and Nova lista, so they
+  no longer read as shopping lists. The module blurb, audit log target, product
+  empty states and server refusals use the same word.
 - Order link page: each product's price is shown gross with the net price
   beside it, its quantity breaks show both prices, and each line's value and
   quantity line sum are gross, matching the total below. The offer hint says
