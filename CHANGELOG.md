@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The ingredient conversion list keeps the System or Custom badge on a phone,
+  under the conversion's name, so a built-in conversion can be told from a
+  custom one without scrolling sideways.
 - Shared controls are consistent across screens: checkboxes use the app's
   green instead of the browser's blue, select values and placeholders match
   the weight of inputs beside them, toasts use the app's typeface, button
