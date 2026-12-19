@@ -143,6 +143,9 @@ says what the release does rather than what changed since them.
 - The line-items header keeps its actions on the screen with their labels
   whole on a phone: when duplicate lines add the consolidate action, the
   buttons wrap onto another row instead of running past the edge of the sheet.
+- On a phone, the tab strips of stock movements, statistics and document
+  history wrap onto another line instead of cutting the last tabs off at the
+  screen edge, so every label is readable without swiping sideways.
 - Sales: order lines line up on desktop and phone whether or not a product
   already has a price, with price, quantity and discount in one row; the net
   price heading sits over its right-aligned fields; line amounts align with

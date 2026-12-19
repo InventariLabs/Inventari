@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsPanels, TabsTrigger } from "./Tabs";
 
 const bar = (props?: {
   scrollable?: boolean;
+  wrap?: boolean;
   className?: string;
   size?: "sm" | "default";
 }) => {
@@ -58,6 +59,21 @@ describe("TabsList", () => {
     expect(screen.getByRole("tablist").className).not.toContain(
       "overflow-x-auto",
     );
+  });
+
+  /**
+   * A page's own handful of sections reads every label whole on a phone by
+   * breaking onto the next line; scrolling would leave the last one hidden
+   * past the edge.
+   */
+  it("wraps onto another line instead of scrolling when asked", () => {
+    render(bar({ wrap: true }));
+
+    const list = screen.getByRole("tablist");
+    expect(list.className).toContain("flex-wrap");
+    expect(list.className).toContain("justify-start");
+    expect(list.className).not.toContain("overflow-x-auto");
+    expect(list.className).not.toContain("[justify-content:safe_center]");
   });
 
   it("merges a caller className", () => {

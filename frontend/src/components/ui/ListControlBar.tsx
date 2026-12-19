@@ -27,6 +27,12 @@ export interface ListControlBarPrimaryTabsProps {
    * both start with "All" read as one filter in two states — name them.
    */
   label?: string;
+  /**
+   * Let a page's own handful of taps break onto another line instead of
+   * hiding their last labels past a phone's edge with only a scroll gesture
+   * to find them.
+   */
+  wrap?: boolean;
 }
 
 export interface ListControlBarSecondaryFilter {
@@ -326,8 +332,8 @@ function PrimaryTrack({
   primaryTabs?: ListControlBarPrimaryTabsProps;
 }) {
   if (!filterButton && !primaryTabs) return null;
-  return (
-    <ScrollRow className="flex items-center gap-2 min-w-0">
+  const content = (
+    <>
       {filterButton && <FilterButton button={filterButton} />}
 
       {primaryTabs?.label && <RowLabel>{primaryTabs.label}</RowLabel>}
@@ -338,8 +344,9 @@ function PrimaryTrack({
           onValueChange={primaryTabs.onChange}
           defaultValue={primaryTabs.value}
           panels={false}
+          className={primaryTabs.wrap ? "min-w-0" : undefined}
         >
-          <TabsList aria-label={primaryTabs.label}>
+          <TabsList aria-label={primaryTabs.label} wrap={primaryTabs.wrap}>
             {primaryTabs.options.map((opt) => (
               <TabsTrigger
                 key={opt.value}
@@ -354,7 +361,17 @@ function PrimaryTrack({
           </TabsList>
         </Tabs>
       )}
-    </ScrollRow>
+    </>
+  );
+
+  // Wrapped tabs grow to more than one line, so they need no horizontal
+  // scroller around them.
+  if (primaryTabs?.wrap) {
+    return <div className="flex items-center gap-2 min-w-0">{content}</div>;
+  }
+
+  return (
+    <ScrollRow className="flex items-center gap-2 min-w-0">{content}</ScrollRow>
   );
 }
 

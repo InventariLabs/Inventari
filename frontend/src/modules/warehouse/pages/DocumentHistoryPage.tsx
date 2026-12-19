@@ -50,6 +50,7 @@ export default function DocumentHistoryPage() {
               onChange: (value) =>
                 history.setChip(value as typeof history.chip),
               label: t("warehouse:history.filterLabel"),
+              wrap: true,
               options: HISTORY_CHIPS.map((chip) => ({
                 value: chip.key,
                 label: t(`history.chips.${chip.key}`),
