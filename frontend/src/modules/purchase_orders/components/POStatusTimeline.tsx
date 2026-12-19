@@ -100,7 +100,7 @@ function buildSteps(
           : null
         : status === "CONFIRMED"
           ? (po.confirmed_at ?? null)
-          : status === "COMPLETED"
+          : po.status === "COMPLETED"
             ? completedAt
             : null;
 
