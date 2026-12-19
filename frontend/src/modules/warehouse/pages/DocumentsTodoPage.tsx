@@ -487,7 +487,7 @@ export default function DocumentsTodoPage() {
       <Link
         to="/warehouse/approvals"
         // The height of the warehouse select beside it.
-        className={buttonVariants({ variant: "outline" })}
+        className={`${buttonVariants({ variant: "outline" })} shrink-0`}
       >
         <Inbox size={16} aria-hidden="true" />
         {t("navigation.approvalsQueue")}
@@ -507,7 +507,7 @@ export default function DocumentsTodoPage() {
     ) : null;
     if (!approvals && !warehouse) return undefined;
     return (
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <div className="flex w-full items-center gap-2 sm:w-auto">
         {approvals}
         {warehouse}
       </div>

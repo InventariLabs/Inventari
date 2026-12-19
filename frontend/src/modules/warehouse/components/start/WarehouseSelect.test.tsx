@@ -20,6 +20,7 @@ describe("the warehouse selector", () => {
     );
 
     const select = screen.getByRole("combobox", { name: "Location" });
+    expect(select).toHaveAttribute("aria-label", "Location");
     expect(select).toHaveValue("");
     expect(
       screen.getByRole("option", { name: "All locations" }),

@@ -243,10 +243,11 @@ export const WebhookCard = memo(function WebhookCard({
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-1 md:shrink-0 md:flex-nowrap border-t border-border pt-2 md:border-0 md:pt-0">
+        <div className="grid grid-cols-2 gap-2 border-t border-border pt-2 md:flex md:flex-nowrap md:items-center md:gap-1 md:border-0 md:pt-0 md:shrink-0">
           <Button
             size="sm"
             variant="ghost"
+            className="w-full md:w-auto"
             onClick={onLogs}
             title={t("logs")}
             aria-label={`${t("logs")} ${webhook.name}`}
@@ -263,7 +264,7 @@ export const WebhookCard = memo(function WebhookCard({
                   onClick={onReactivate}
                   title={t("reactivate")}
                   aria-label={`${t("reactivate")} ${webhook.name}`}
-                  className="text-accent-600 dark:text-accent-400"
+                  className="w-full text-accent-600 dark:text-accent-400 md:w-auto"
                 >
                   <RefreshCw className="w-4 h-4" />
                   <span className="md:hidden ml-1.5">{t("reactivate")}</span>
@@ -276,6 +277,7 @@ export const WebhookCard = memo(function WebhookCard({
                 title={t("test")}
                 aria-label={`${t("test")} ${webhook.name}`}
                 aria-describedby={TEST_HINT_ID}
+                className="w-full md:w-auto"
               >
                 <Send className="w-4 h-4" />
                 <span className="md:hidden ml-1.5">{t("test")}</span>
@@ -286,6 +288,7 @@ export const WebhookCard = memo(function WebhookCard({
                 onClick={onEdit}
                 title={t("edit")}
                 aria-label={`${t("edit")} ${webhook.name}`}
+                className="w-full md:w-auto"
               >
                 <Edit2 className="w-4 h-4" />
                 <span className="md:hidden ml-1.5">{t("edit")}</span>
@@ -296,6 +299,7 @@ export const WebhookCard = memo(function WebhookCard({
                 onClick={onDelete}
                 title={t("delete")}
                 aria-label={`${t("delete")} ${webhook.name}`}
+                className="w-full md:w-auto"
               >
                 <Trash2 className="w-4 h-4" />
                 <span className="md:hidden ml-1.5">{t("delete")}</span>

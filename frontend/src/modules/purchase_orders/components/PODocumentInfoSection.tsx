@@ -70,7 +70,7 @@ export function PODocumentInfoSection({
         <p className="text-sm text-on-secondary">{hint}</p>
       </div>
 
-      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="field-row grid grid-cols-1 items-start sm:grid-cols-2 gap-4">
         <div className="space-y-1">
           <SearchableCombobox
             focusOnMount

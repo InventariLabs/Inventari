@@ -145,6 +145,10 @@ describe("DynamicField — editing reaches the form", () => {
     );
     expect(screen.getByLabelText(/Cost centre/)).toHaveValue("CC-7");
     expect(screen.getByText("*")).toBeInTheDocument();
+    // Labels line up with the field edge; only the required mark is offset.
+    expect(screen.getByText(/Cost centre/).closest("label")).not.toHaveClass(
+      "ml-1",
+    );
   });
 });
 

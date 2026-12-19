@@ -822,9 +822,9 @@ one** desktop nav item. A tab that selects the module's only page is noise, so a
 single-screen module (partners, shopping lists) renders no bar — and that is the
 rule, not an oversight to fix.
 
-The shell **reserves the band's height** either way, so a single-screen module's
-content starts at the same height as every other module's. Do not add a
-placeholder tab to fill it.
+A single-screen module draws no bar and no blank spacer in its place; its page
+title starts under the app bar. Do not add a placeholder tab or an empty band to
+stand in for it.
 
 ### 2.14a A module's settings live in the module, last in its nav
 

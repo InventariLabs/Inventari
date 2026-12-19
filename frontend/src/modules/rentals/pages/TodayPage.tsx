@@ -29,6 +29,7 @@ export default function TodayPage() {
 
   useEffect(() => {
     setHeader({
+      beforeHeader: <RentalsTabs />,
       title: t("title"),
       subtitle: today.data
         ? formatDateInZone(today.data.date, timezone)
@@ -57,7 +58,6 @@ export default function TodayPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       <ReadOnlyNotice module="rentals" />
       <QueryResult query={today}>
         {(data) => (

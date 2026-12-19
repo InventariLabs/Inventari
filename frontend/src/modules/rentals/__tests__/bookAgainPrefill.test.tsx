@@ -259,9 +259,11 @@ describe("book again", () => {
     expect(pickupDate).toHaveClass("h-11", "md:h-10");
     expect(pickupTime).toHaveClass("h-11", "md:h-10");
     // The date owns the wider share of the row, with room for the longest
-    // numeric day ("09.12.2026") plus its calendar icon.
+    // numeric day ("09.12.2026") plus its calendar icon; both tracks can
+    // shrink so the time control stays inside a two-column sheet beside a
+    // sibling DateTimeField.
     expect(pickupDate.parentElement?.parentElement).toHaveClass(
-      "grid-cols-[minmax(8.5rem,3fr)_minmax(5.5rem,2fr)]",
+      "grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
       "items-start",
     );
     expect(pickupTime).toHaveValue("09:00");
