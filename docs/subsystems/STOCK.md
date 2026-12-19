@@ -180,9 +180,14 @@ A batch's date is authoritative: FEFO orders by it and the draw holds a batch
 past its date back, while a record of the batch carries a copy for the expiry
 lists. Editing a record's expiry date restates the batch through
 `set_lot_expiry_async`, which moves the batch's other records still holding
-the old date and journals the choice; a record with a date of its own (an
-opened package) keeps it. A shortage that leaves stock past its date out says
-so rather than reporting none available.
+the old date and journals the choice; a record with a date of its own — an
+opened package, marked so even while it still holds the batch's date, or one
+whose date already differs from the batch's — keeps it and leaves the batch
+alone. Saving the date a sealed record already carries still repairs a batch
+that drifted from it. A shortage that leaves stock past its date out says so
+rather than reporting none available, unless the door may take that stock (a
+write-off or transfer naming its batch) or the quantity would still fall short
+with it.
 
 The plan is read under the anchors. A draw on one shelf locks its anchor
 first. A draw on every shelf of a product locks the anchors there are, and

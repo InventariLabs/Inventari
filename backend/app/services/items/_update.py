@@ -16,6 +16,7 @@ from app.core.exceptions import ServiceRejectionError
 from app.core.interceptors import interceptor_pipeline
 from app.core.logging import get_logger
 from app.core.money import quantise
+from app.core.open_package import is_marked_open
 from app.core.posting_batch import current_batch
 from app.i18n.service import get_unit_label, stated_quantity
 from app.models.audit_log import AuditAction, AuditTargetType
@@ -554,12 +555,19 @@ async def _restate_the_batch_date_async(
     a batch reads. Editing the copy on a record of a batch therefore
     restates the batch through ``set_lot_expiry_async``, which moves the
     batch's other records still holding the old date and journals the
-    choice; a record with a date of its own (an opened package) keeps it.
+    choice. A record with a date of its own — an opened package, its mark
+    alone enough even while it still holds the batch's old date, or a record
+    whose date already differs from the batch's — keeps it and leaves the
+    batch and its other records untouched.
     """
-    if item.lot_id is None or expiry_date == item.expiry_date:
+    if item.lot_id is None:
         return
     lot = await get_lot_async(db, item.organization_id, item.lot_id)
     if lot is None or lot.expiry_date == expiry_date:
+        return
+    if is_marked_open(item.meta_data):
+        return
+    if item.expiry_date != lot.expiry_date and expiry_date != item.expiry_date:
         return
     await set_lot_expiry_async(
         db,
