@@ -36,6 +36,7 @@ from ._stock_executor_helpers import (
     _receipt_holds_at_async,
     _resolve_lot,
     _write_off_takes_async,
+    _WriteOffTake,
     line_source_shelf,
     lock_document_stock_async,
     stands_on_a_module_place,
@@ -368,6 +369,7 @@ async def _hold_line_on_shelf(
             location_id=shelf,
             quantity=to_reserve,
         )
+        expired_blocked = _expired_stock_is_left_out(takes)
         reserved = Decimal('0')
         for take in takes:
             result = await reserve_for_document_async(
@@ -398,7 +400,14 @@ async def _hold_line_on_shelf(
                     )
                     raise StockShortageError(line, elsewhere)
                 raise await _stock_shortage(
-                    db, doc, line, item, template_id, available=available, needed=needed
+                    db,
+                    doc,
+                    line,
+                    item,
+                    template_id,
+                    available=available,
+                    needed=needed,
+                    expired_blocked=expired_blocked,
                 )
             reserved += take.quantity
         return
@@ -437,6 +446,18 @@ async def _hold_line_on_shelf(
             shelves=[shelf] if shelf is not None else [],
             expired_blocked=lot_id is None,
         )
+
+
+def _expired_stock_is_left_out(takes: list[_WriteOffTake]) -> bool:
+    """Whether a write-off's draws pass over expired stock they could name.
+
+    False once any draw takes a batch whatever its date, or is narrowed to
+    batchless or undated stock: a shortfall there is quantity alone.
+    """
+    return all(
+        take.require_active_lot and not take.batchless and not take.undated
+        for take in takes
+    )
 
 
 class StockShortageError(ServiceRejectionError):
@@ -666,6 +687,7 @@ async def _hold_a_zone_line(
             quantity=needed,
             among_shelves=shelves,
         )
+        expired_blocked = _expired_stock_is_left_out(takes)
         draws = []
         for take in takes:
             draws.extend(
@@ -688,6 +710,7 @@ async def _hold_a_zone_line(
         lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
         if lot_id is None:
             lot_id = await _the_batch_the_door_takes(db, doc, line, item)
+        expired_blocked = lot_id is None or not _is_a_release_door(doc)
         draws = await core_api.stock.plan_draw_async(
             db,
             doc.organization_id,
@@ -697,7 +720,7 @@ async def _hold_a_zone_line(
             any_owner=True,
             by_record=True,
             lot_id=lot_id,
-            require_active_lot=lot_id is None or not _is_a_release_door(doc),
+            require_active_lot=expired_blocked,
             among_shelves=shelves,
         )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
@@ -711,6 +734,7 @@ async def _hold_a_zone_line(
             available=taken,
             needed=needed,
             shelves=shelves,
+            expired_blocked=expired_blocked,
         )
     shares: dict[UUID, tuple[UUID, Decimal]] = {}
     for draw in draws:
