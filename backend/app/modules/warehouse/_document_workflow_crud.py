@@ -571,15 +571,17 @@ async def _hold_a_zone_line(
     )
     if item is not None and item.location_id not in shelves:
         await refuse_another_partners_place(db, doc, item.location_id)
-    lot_id = await _the_batch_the_door_takes(
-        db,
-        doc,
-        line,
-        item,
-        template_id=template_id,
-        needed=needed,
-        among_shelves=shelves,
-    )
+    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    if lot_id is None:
+        lot_id = await _the_batch_the_door_takes(
+            db,
+            doc,
+            line,
+            item,
+            template_id=template_id,
+            needed=needed,
+            among_shelves=shelves,
+        )
     draws = await core_api.stock.plan_draw_async(
         db,
         doc.organization_id,
@@ -589,7 +591,7 @@ async def _hold_a_zone_line(
         any_owner=True,
         by_record=True,
         lot_id=lot_id,
-        require_active_lot=lot_id is None,
+        require_active_lot=lot_id is None or not _is_a_release_door(doc),
         among_shelves=shelves,
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
