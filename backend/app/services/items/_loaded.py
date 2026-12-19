@@ -56,15 +56,33 @@ async def read_back_a_new_record(
     """
     if current_batch(db) is None:
         await db.refresh(item)
-        return
-    set_committed_value(item, 'storage_location', storage)
-    set_committed_value(item, 'category', category)
-    set_committed_value(item, 'template', template)
-    set_committed_value(
-        item,
-        'uom',
-        await db.get(Uom, item.uom_id) if item.uom_id is not None else None,
-    )
+    else:
+        set_committed_value(item, 'storage_location', storage)
+        set_committed_value(item, 'category', category)
+        set_committed_value(item, 'template', template)
+        set_committed_value(
+            item,
+            'uom',
+            await db.get(Uom, item.uom_id) if item.uom_id is not None else None,
+        )
+    await load_weight_unit(db, item)
+
+
+async def load_weight_unit(db: AsyncSession, item: Item) -> None:
+    """Load the unit the product's weight is in, which a record's weight reads.
+
+    A product this request minted or gave another weight unit does not have it
+    loaded, and reading the record back leaves a product the session already
+    holds as it is. Nothing else is sure to load it: a record with no quantity
+    posts no stock, and the response cannot load it while being serialised.
+    """
+    card = item.template
+    if (
+        card is not None
+        and card.weight_uom_id is not None
+        and 'weight_uom' in inspect(card).unloaded
+    ):
+        await db.refresh(card, ['weight_uom'])
 
 
 async def give_the_card_and_category(db: AsyncSession, record: Item) -> None:
