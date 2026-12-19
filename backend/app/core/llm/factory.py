@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from app.core.llm.enums import LlmProtocol, protocol_for
+from app.core.llm.stub_client import STUB_URL_PREFIX, StubClient
 
 if TYPE_CHECKING:
     from app.core.llm.base import LlmClient
@@ -24,7 +25,13 @@ def get_client(connection: AiConnection) -> LlmClient:
     Dispatch is on the wire protocol (3 cases), not the provider string
     (16 values). Adding a new OpenAI-compatible provider is zero backend
     code — just a descriptor entry on the frontend.
+
+    The QA fixture's ``stub://`` connection is the one exception: it resolves
+    to the in-process stub and never reaches an HTTP adapter.
     """
+    base_url = getattr(connection, 'api_base_url', '') or ''
+    if isinstance(base_url, str) and base_url.startswith(STUB_URL_PREFIX):
+        return StubClient(connection)
     protocol = protocol_for(connection.provider)
 
     if protocol is None:

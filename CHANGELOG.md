@@ -1442,6 +1442,10 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Sample data: a freshly seeded organization's shipped orders now have the
+  dispatch documents behind them, so the sales report and a product's history
+  show what went out; the demo has a second order link; and seeded order tax
+  follows the organization's country instead of always 23%.
 - Order link page: each product's price is shown gross with the net price
   beside it, its quantity breaks show both prices, and each line's value and
   quantity line sum are gross, matching the total below. The offer hint says
