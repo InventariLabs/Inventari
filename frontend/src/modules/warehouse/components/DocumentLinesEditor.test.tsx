@@ -920,3 +920,115 @@ describe("DocumentLinesEditor — a search limited to the source location", () =
     expect(screen.queryByText(/Products in/)).not.toBeInTheDocument();
   });
 });
+
+describe("DocumentLinesEditor — what a picked stock row tells the server", () => {
+  afterEach(() => {
+    searchResults.current = [];
+  });
+
+  it("drops the scan marker when a row is picked from the list", async () => {
+    searchResults.current = [
+      {
+        product_template_id: "tmpl-1",
+        item_id: "item-new",
+        name: "Chosen row",
+        sku: null,
+        barcode: null,
+        brand: null,
+        image_url: null,
+        uom_id: null,
+      },
+    ];
+    const onUpdateLine = vi.fn();
+    const user = userEvent.setup();
+    renderEditor({
+      lines: [
+        {
+          ...emptyLine,
+          name: "",
+          meta_data: { warehouse: { scanned_product: true } },
+        },
+      ],
+      needsStockRow: true,
+      onUpdateLine,
+    });
+
+    await user.type(screen.getByRole("combobox", { name: /item/i }), "Cho");
+    await user.click(screen.getAllByRole("option")[0]);
+
+    const picked = onUpdateLine.mock.calls.find(
+      ([, updates]) => updates.item_id === "item-new",
+    );
+    expect(picked?.[1].meta_data).toBeUndefined();
+  });
+
+  it("marks a summed row picked from the list as naming no chosen batch", async () => {
+    searchResults.current = [
+      {
+        product_template_id: "tmpl-1",
+        item_id: "seed",
+        name: "Summed row",
+        merged: true,
+        sku: null,
+        barcode: null,
+        brand: null,
+        image_url: null,
+        uom_id: null,
+      },
+    ];
+    const onUpdateLine = vi.fn();
+    const user = userEvent.setup();
+    renderEditor({
+      lines: [
+        {
+          ...emptyLine,
+          name: "",
+          meta_data: { warehouse: { scanned_product: true } },
+        },
+      ],
+      needsStockRow: true,
+      onUpdateLine,
+    });
+
+    await user.type(screen.getByRole("combobox", { name: /item/i }), "Sum");
+    await user.click(screen.getAllByRole("option")[0]);
+
+    const picked = onUpdateLine.mock.calls.find(
+      ([, updates]) => updates.item_id === "seed",
+    );
+    expect(picked?.[1].meta_data).toEqual({
+      warehouse: { merged_stock_row: true },
+    });
+  });
+
+  it("clears both stock-choice markers when the product is cleared", async () => {
+    const onUpdateLine = vi.fn();
+    const user = userEvent.setup();
+    renderEditor({
+      lines: [
+        {
+          ...emptyLine,
+          item_id: "item-1",
+          product_template_id: "tpl-1",
+          meta_data: {
+            warehouse: {
+              scanned_product: true,
+              merged_stock_row: true,
+            },
+            certs_demo: { number: "C-1" },
+          },
+        },
+      ],
+      onUpdateLine,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    const cleared = onUpdateLine.mock.calls.find(
+      ([, updates]) => updates.item_id === undefined && "item_id" in updates,
+    );
+    expect(cleared?.[1].meta_data).toEqual({
+      certs_demo: { number: "C-1" },
+    });
+  });
+});

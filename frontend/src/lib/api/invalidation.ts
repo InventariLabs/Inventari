@@ -20,6 +20,24 @@ import { queryKeys } from "@/hooks/queries/keys";
  * key exists: nothing reads one, so an invalidation addressed to it would
  * reach a cache entry that does not exist.
  */
+
+/** The order caches a write moves: the lists, the detail it names, and the
+ * sales answers promised from the order. A document write reaches these
+ * beside its own list and must not invalidate `documents.all` a second
+ * time. */
+function invalidateOrderCaches(queryClient: QueryClient, poId?: string) {
+  queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+  if (poId) {
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.purchaseOrders.detail(poId),
+    });
+  }
+  // An order that is cancelled, closed, moved or received short is what a
+  // sales line is promised from: the order and the Start screen read that
+  // change from this event.
+  invalidation.sales(queryClient);
+}
+
 export const invalidation = {
   /** Invalidate the movement ledger — the answer to "what just happened to
    * stock?". Every writer of moves funnels through one of the helpers below
@@ -250,16 +268,10 @@ export const invalidation = {
 
   /** Invalidate purchase order caches. */
   purchaseOrders(queryClient: QueryClient, poId?: string) {
-    queryClient.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
-    if (poId) {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.purchaseOrders.detail(poId),
-      });
-    }
-    // An order that is cancelled, moved or received short is what a sales
-    // line is promised from: the order and the Start screen read that change
-    // from this event.
-    this.sales(queryClient);
+    invalidateOrderCaches(queryClient, poId);
+    // An expected delivery leaves the To do list when its order closes,
+    // cancels or is received in full.
+    queryClient.invalidateQueries({ queryKey: queryKeys.documents.all });
   },
 
   /** Invalidate equipment caches. */
@@ -303,7 +315,7 @@ export const invalidation = {
     // A receipt that names order lines moves what the order has received,
     // and an undone one moves it back. The order screen held its own copy
     // for five minutes and went on saying nothing had arrived.
-    this.purchaseOrders(queryClient);
+    invalidateOrderCaches(queryClient);
     if (docId) {
       queryClient.invalidateQueries({
         queryKey: queryKeys.documents.detail(docId),

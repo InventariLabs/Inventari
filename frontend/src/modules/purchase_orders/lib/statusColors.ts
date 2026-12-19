@@ -7,6 +7,7 @@ export const STATUS_COLORS: Record<
   DRAFT: "default",
   PENDING_APPROVAL: "warning",
   CONFIRMED: "success",
+  CLOSED: "default",
   COMPLETED: "success",
   CANCELLED: "danger",
 };

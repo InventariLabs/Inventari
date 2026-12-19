@@ -160,4 +160,31 @@ describe("POStatusTimeline — a received order says when", () => {
       "2026-08-05T12:00:00Z",
     );
   });
+
+  it("leaves the last rung undated while a receipt has only part of the order", () => {
+    render(
+      <POStatusTimeline
+        po={order("CONFIRMED", { confirmed_at: "2026-08-02T10:00:00Z" })}
+        completedAt="2026-08-05T12:00:00Z"
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+
+    expect(rungs().find((l) => l.includes("status.COMPLETED"))).not.toContain(
+      "2026-08-05T12:00:00Z",
+    );
+  });
+
+  it("ends a closed-short order at Closed instead of Completed", () => {
+    render(
+      <POStatusTimeline
+        po={order("CLOSED", { confirmed_at: "2026-08-02T10:00:00Z" })}
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+
+    const labels = rungs();
+    expect(labels.some((l) => l.includes("status.CLOSED"))).toBe(true);
+    expect(labels.some((l) => l.includes("status.COMPLETED"))).toBe(false);
+  });
 });

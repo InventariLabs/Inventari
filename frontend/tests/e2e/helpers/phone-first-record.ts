@@ -1,4 +1,5 @@
-import { expect, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /**
  * The phone the lists are measured on: a small Android, 360x800.

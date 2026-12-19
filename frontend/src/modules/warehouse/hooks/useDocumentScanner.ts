@@ -9,9 +9,11 @@ import { storagesApi } from "@/lib/api/storages";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
 import { itemSku, productCode, type Item, type LabelScanView } from "@/types";
-import type {
-  ReceiptDraftLine,
-  QuickAddLineDraft,
+import {
+  SCANNED_PRODUCT_MARKER,
+  withStockMarkers,
+  type ReceiptDraftLine,
+  type QuickAddLineDraft,
 } from "../components/documentFormShared";
 
 interface UseDocumentScannerOptions {
@@ -238,6 +240,11 @@ export function useDocumentScanner({
             notes: "",
             unit_price: "",
             tax_rate: "",
+            // A product's barcode names a record nobody chose; a write-off
+            // reads the marker and draws for the person.
+            meta_data: withStockMarkers(undefined, {
+              [SCANNED_PRODUCT_MARKER]: true,
+            }),
           });
           announce(productName);
           return;

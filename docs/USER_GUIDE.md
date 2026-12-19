@@ -1870,7 +1870,10 @@ and VAT.
   stock. A partial delivery is simply one receipt of several; the receipt is
   listed under **Linked receipts** on the order. The order is **Completed**
   when everything has been received.
-- **Cancel order** is possible until something has been received.
+- **Cancel order** is possible until something has been received. **Close order** ends a
+  part-received order when the rest will not come: the receipts already posted stay, the
+  remainder is no longer expected, and the audit log records who closed it and what did not
+  arrive.
 
 ![Purchase order PO/2026/001 to Ortolana Imports, confirmed: the order details and its notes, the status so far, and four lines of pasta, passata, rice and chocolate with their quantity, their unit price with the unit — such as A$3.20 / pcs. — and their net, 10% tax and total in Australian dollars, none received yet](images/purchase-order.webp)
 

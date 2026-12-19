@@ -310,6 +310,7 @@ export const API_ROUTES = [
   "/api/v1/purchase-orders/{po_id}/approval-requirement",
   "/api/v1/purchase-orders/{po_id}/approve",
   "/api/v1/purchase-orders/{po_id}/cancel",
+  "/api/v1/purchase-orders/{po_id}/close",
   "/api/v1/purchase-orders/{po_id}/confirm",
   "/api/v1/purchase-orders/{po_id}/create-receipt",
   "/api/v1/purchase-orders/{po_id}/import-lines",

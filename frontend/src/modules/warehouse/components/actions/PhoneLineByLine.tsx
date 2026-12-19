@@ -11,9 +11,11 @@ import { useUomPrecision } from "@/hooks/useUomPrecision";
 import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { ProductSearchResult } from "@/modules/warehouse/api/documents";
-import type {
-  LineFieldErrors,
-  ReceiptDraftLine,
+import {
+  SUMMED_STOCK_MARKER,
+  withStockMarkers,
+  type LineFieldErrors,
+  type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
@@ -71,6 +73,9 @@ function candidateFrom(
       notes: "",
       unit_price: "",
       tax_rate: "",
+      meta_data: withStockMarkers(undefined, {
+        [SUMMED_STOCK_MARKER]: Boolean(result.merged),
+      }),
     },
   };
 }

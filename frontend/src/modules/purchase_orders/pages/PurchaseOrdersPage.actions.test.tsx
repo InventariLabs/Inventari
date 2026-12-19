@@ -139,6 +139,10 @@ describe("PurchaseOrdersPage — row actions post to the order they name", () =>
         posted.push("cancel");
         return HttpResponse.json({ ...order, status: "CANCELLED" });
       }),
+      http.post("/api/v1/purchase-orders/po-1/close", () => {
+        posted.push("close");
+        return HttpResponse.json({ ...order, status: "CLOSED" });
+      }),
     );
   });
 
@@ -193,6 +197,59 @@ describe("PurchaseOrdersPage — row actions post to the order they name", () =>
       expect(toast.success).toHaveBeenCalledWith("Purchase order cancelled"),
     );
     expect(posted).toEqual(["cancel"]);
+  });
+
+  it("closes a part-received order from the row menu", async () => {
+    const partReceived: PurchaseOrder = {
+      ...order,
+      status: "CONFIRMED",
+      lines: [
+        {
+          id: "line-1",
+          purchase_order_id: "po-1",
+          product_template_id: null,
+          name: "Widget",
+          quantity_ordered: "10",
+          quantity_received: "4",
+          unit_price: "2.00",
+          uom_id: null,
+          uom_symbol: null,
+          tax_rate: null,
+          line_number: 1,
+          notes: null,
+        },
+      ],
+    };
+    server.use(
+      http.get("/api/v1/purchase-orders", () =>
+        HttpResponse.json({
+          items: [purchaseOrderRow(partReceived)],
+          total: 1,
+        }),
+      ),
+      http.get("/api/v1/purchase-orders/po-1", () =>
+        HttpResponse.json(partReceived),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("PO/2026/001");
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    expect(
+      screen.queryByRole("button", { name: /cancel/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /close order/i }));
+    const dialog = await screen.findByRole("alertdialog", {
+      name: /close order PO\/2026\/001/i,
+    });
+    expect(dialog).toHaveTextContent(/already arrived/i);
+    await user.click(
+      within(dialog).getByRole("button", { name: "Close order" }),
+    );
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Purchase order closed"),
+    );
+    expect(posted).toEqual(["close"]);
   });
 
   it("toasts a refused confirm as an error and closes the dialog", async () => {

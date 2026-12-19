@@ -16,7 +16,7 @@ Tests:
 - FEFO via dispatch (template FEFO, 3 lots different expiry → earliest consumed)
 - Explicit batch_number via dispatch (chosen lot consumed, others untouched)
 - Per-lot preservation via transfer (per-lot breakdown at destination)
-- FEFO via scrap (template FEFO → earliest expiry consumed)
+- A scrap takes the batch of the record its line names
 """
 
 from __future__ import annotations
@@ -578,10 +578,10 @@ class TestFefoTransfer:
 
 
 @pytest.mark.integration
-class TestFefoScrap:
-    """SCRAP document without explicit batch/serial picks earliest-expiry lot first."""
+class TestScrapTakesTheBatchItsRecordNames:
+    """A SCRAP line names a record, so its batch is the one the write-off takes."""
 
-    def test_scrap_uses_fefo(
+    def test_scrap_does_not_draw_across_batches(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -618,24 +618,22 @@ class TestFefoScrap:
                 lot_id=lot.id,
             )
 
-        item = _make_fefo_item(
-            db_session,
-            doc_org.id,
-            template.id,
-            doc_source_location.id,
-            Decimal('12'),
-        )
-        db_session.commit()
+        item = db_session.scalars(
+            select(Item).where(
+                Item.organization_id == doc_org.id,
+                Item.template_id == template.id,
+                Item.lot_id == lot_old.id,
+            )
+        ).one()
 
-        # Scrap 5 units. FEFO order: OLD-LOT (4 fully) + MID-LOT (1).
-        # NEW-LOT untouched.
+        # The record names OLD-LOT; only that batch leaves.
         _create_scrap(
             client,
             doc_auth_headers,
             source_location_id=doc_source_location.id,
             item_id=item.id,
             template_id=template.id,
-            quantity=5,
+            quantity=4,
         )
 
         assert _quant_quantity(
@@ -643,7 +641,7 @@ class TestFefoScrap:
         ) == Decimal('0')
         assert _quant_quantity(
             db_session, doc_org.id, lot_mid.id, doc_source_location.id
-        ) == Decimal('3')
+        ) == Decimal('4')
         assert _quant_quantity(
             db_session, doc_org.id, lot_new.id, doc_source_location.id
         ) == Decimal('4')

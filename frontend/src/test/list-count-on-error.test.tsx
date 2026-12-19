@@ -48,6 +48,7 @@ vi.mock("@/modules/purchase_orders/hooks/usePurchaseOrders", () => ({
   usePurchaseOrder: () => ({ data: undefined }),
   useConfirmPurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
   useCancelPurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
+  useClosePurchaseOrder: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("@/modules/purchase_orders/hooks/usePOConfirmOffer", () => ({

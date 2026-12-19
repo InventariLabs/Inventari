@@ -314,6 +314,23 @@ describe("invalidation helpers", () => {
       expect(keys).toContainEqual(queryKeys.documents.all);
     });
 
+    it("invalidates the documents list once, not again through the order caches", () => {
+      // The list is a To do read, and its refresh restarts on each
+      // invalidation. An order cache reached through documents() must not
+      // invalidate the same list a second time.
+      const qc = makeClient();
+      invalidation.documents(qc, "doc-1");
+      const keys = vi
+        .mocked(qc.invalidateQueries)
+        .mock.calls.map((c) => (c[0] as { queryKey: unknown }).queryKey);
+      expect(
+        keys.filter(
+          (key) =>
+            JSON.stringify(key) === JSON.stringify(queryKeys.documents.all),
+        ),
+      ).toHaveLength(1);
+    });
+
     it("also invalidates detail when docId provided", () => {
       const qc = makeClient();
       invalidation.documents(qc, "doc-1");
@@ -718,6 +735,9 @@ describe("invalidation helpers", () => {
         (c) => (c[0] as { queryKey: unknown }).queryKey,
       );
       expect(keys).toContainEqual(queryKeys.purchaseOrders.all);
+      // The order's expected delivery is a To do task; ending or receiving
+      // the order changes that list too.
+      expect(keys).toContainEqual(queryKeys.documents.all);
     });
 
     it("also invalidates detail when poId provided", () => {

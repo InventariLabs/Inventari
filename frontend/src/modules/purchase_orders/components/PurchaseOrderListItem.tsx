@@ -5,6 +5,7 @@ import {
   CheckCircle,
   XCircle,
   PencilLine,
+  PackageCheck,
   Building2,
 } from "lucide-react";
 import { ActionMenu, type ActionMenuAction } from "@/components/ui/ActionMenu";
@@ -20,17 +21,19 @@ import {
 import { unitLabel } from "@/lib/i18nHelpers";
 import type { PurchaseOrderRow } from "@/modules/purchase_orders/types/purchase-orders";
 import { STATUS_COLORS } from "@/modules/purchase_orders/lib/statusColors";
+import { hasReceivedGoods } from "@/modules/purchase_orders/lib/received";
 
 interface Props {
   purchaseOrder: PurchaseOrderRow;
   /** Whether this account may change the order — the row's actions are writes. */
   canWrite: boolean;
-  /** Cancelling answers to `purchase_orders:manage`, a step above writing. */
+  /** Cancelling and closing answer to `purchase_orders:manage`, a step above writing. */
   canManage: boolean;
   onView: () => void;
   onEdit: () => void;
   onConfirm: () => void;
   onCancel: () => void;
+  onClose: () => void;
 }
 
 const PurchaseOrderListItem = memo(function PurchaseOrderListItem({
@@ -41,6 +44,7 @@ const PurchaseOrderListItem = memo(function PurchaseOrderListItem({
   onEdit,
   onConfirm,
   onCancel,
+  onClose,
 }: Props) {
   const { t, i18n } = useTranslation("purchase_orders");
   const po = purchaseOrder;
@@ -109,11 +113,13 @@ const PurchaseOrderListItem = memo(function PurchaseOrderListItem({
         <RowActions
           number={po.number}
           status={po.status}
+          hasReceived={hasReceivedGoods(po)}
           canWrite={canWrite}
           canManage={canManage}
           onEdit={onEdit}
           onConfirm={onConfirm}
           onCancel={onCancel}
+          onClose={onClose}
         />
       </div>
     </div>
@@ -165,10 +171,12 @@ interface ReceiptUnitProgress {
 export function buildReceiptProgress(
   po: PurchaseOrderRow,
 ): ReceiptUnitProgress[] | null {
-  // A completed order keeps its figure: a blank Received cell on a finished
-  // order reads as "nothing arrived".
+  // A completed or closed-short order keeps its figure: a blank Received cell
+  // on a finished order reads as "nothing arrived".
   if (
-    (po.status !== "CONFIRMED" && po.status !== "COMPLETED") ||
+    (po.status !== "CONFIRMED" &&
+      po.status !== "COMPLETED" &&
+      po.status !== "CLOSED") ||
     po.line_count === 0
   )
     return null;
@@ -259,11 +267,14 @@ interface RowActionsProps {
   /** The order's number: the "⋯" button names the order it acts on. */
   number: string;
   status: PurchaseOrderRow["status"];
+  /** Whether any goods arrived: a received order closes, it cannot cancel. */
+  hasReceived: boolean;
   canWrite: boolean;
   canManage: boolean;
   onEdit: () => void;
   onConfirm: () => void;
   onCancel: () => void;
+  onClose: () => void;
 }
 
 /**
@@ -282,11 +293,13 @@ interface RowActionsProps {
 export function RowActions({
   number,
   status,
+  hasReceived,
   canWrite,
   canManage,
   onEdit,
   onConfirm,
   onCancel,
+  onClose,
 }: RowActionsProps) {
   const { t } = useTranslation("purchase_orders");
   const isMobile = useMediaQuery("(max-width: 639px)");
@@ -296,9 +309,12 @@ export function RowActions({
   }
 
   const isDraft = status === "DRAFT";
+  const canClose = canManage && status === "CONFIRMED" && hasReceived;
   const canCancel =
     canManage &&
-    (isDraft || status === "CONFIRMED" || status === "PENDING_APPROVAL");
+    (isDraft ||
+      status === "PENDING_APPROVAL" ||
+      (status === "CONFIRMED" && !hasReceived));
   const edit: ActionMenuAction = {
     id: "edit",
     label: t("edit"),
@@ -318,8 +334,16 @@ export function RowActions({
     onSelect: onCancel,
     destructive: true,
   };
+  const close: ActionMenuAction = {
+    id: "close",
+    label: t("closeOrderAction"),
+    icon: <PackageCheck className="w-4 h-4" />,
+    onSelect: onClose,
+    destructive: true,
+  };
   const menu = [
     ...(isMobile && isDraft ? [edit, confirm] : []),
+    ...(canClose ? [close] : []),
     ...(canCancel ? [cancel] : []),
   ];
 

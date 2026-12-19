@@ -24,6 +24,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     Numeric,
+    Select,
     column,
     exists,
     func,
@@ -245,6 +246,28 @@ def _unheld(
     return unheld, giving
 
 
+def _narrow_to_kind[QueryT: Select[Any]](
+    candidates: QueryT,
+    *,
+    lot_id: UUID | None,
+    batchless: bool,
+    undated: bool,
+) -> QueryT:
+    """Narrow a draw to its named batch, batchless stock or undated stock."""
+    if undated:
+        candidates = candidates.where(
+            Item.expiry_date.is_(None),
+            Item.serial_number.is_(None),
+        )
+    if lot_id is not None or batchless:
+        candidates = candidates.where(
+            Item.lot_id.is_(None)
+            if batchless
+            else Item.lot_id.is_not_distinct_from(lot_id)
+        )
+    return candidates
+
+
 async def plan_draw_async(
     db: AsyncSession,
     organization_id: UUID,
@@ -256,6 +279,8 @@ async def plan_draw_async(
     owner_id: UUID | None = None,
     any_owner: bool = False,
     lot_id: UUID | None = None,
+    batchless: bool = False,
+    undated: bool = False,
     require_active_lot: bool = True,
     except_document_id: UUID | None = None,
     among_shelves: Sequence[UUID] | None = None,
@@ -274,9 +299,13 @@ async def plan_draw_async(
     with *any_owner*.
 
     *lot_id* narrows the candidates to that one batch — the door an operator
-    pointed at a batch takes. *require_active_lot* False lifts the ACTIVE
-    demand for the named batch: scrapping is what a recalled batch is for,
-    and the door that takes it by name must still find its records.
+    pointed at a batch takes. *batchless* narrows them to records in no batch
+    — the door an operator pointed at a batchless record takes. *undated*
+    narrows them to records with no expiry date and no serial — the stock a
+    summed search row stands for.
+    *require_active_lot* False lifts the ACTIVE demand for the named batch:
+    scrapping is what a recalled batch is for, and the door that takes it by
+    name must still find its records.
 
     What a grain has free is its records less its reservation rows --
     *except_document_id*'s own not counted, for the document that asks what
@@ -344,8 +373,9 @@ async def plan_draw_async(
         assert lot_id is not None, (
             'require_active_lot=False is for a draw that names its batch'
         )
-    if lot_id is not None:
-        candidates = candidates.where(Item.lot_id.is_not_distinct_from(lot_id))
+    candidates = _narrow_to_kind(
+        candidates, lot_id=lot_id, batchless=batchless, undated=undated
+    )
     if not any_owner:
         candidates = candidates.where(owner_predicate(owner_id, Item.owner_id))
     records = (await db.execute(records_in_removal_order(candidates, strategy))).all()

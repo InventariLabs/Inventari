@@ -516,6 +516,7 @@
         "name": "Nome",
         "new_status": "Novo status",
         "notes": "Observações",
+        "not_delivered": "Não entregue",
         "number": "Número",
         "number_padding": "Preenchimento do número",
         "numbering_format": "Formato do número do documento",

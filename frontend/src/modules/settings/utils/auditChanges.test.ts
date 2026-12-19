@@ -1427,6 +1427,28 @@ describe("a status an entry writes as its old and new value", () => {
     ]);
   });
 
+  it("names what did not arrive when a purchase order closed short", () => {
+    const changes = auditChanges(
+      {
+        number: "PO/2026/007",
+        not_delivered: [{ name: "Mąka", quantity: "10", unit: "pcs" }],
+        before: { status: "CONFIRMED" },
+        after: { status: "CLOSED" },
+      },
+      "UPDATE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([
+      { path: "status", from: "Potwierdzone", to: "Zamknięte" },
+      { path: "not_delivered", from: null, to: "Mąka × 10 pcs" },
+    ]);
+    expect(auditFieldLabel("not_delivered", catalogueT(plCommon))).toBe(
+      "Niedostarczono",
+    );
+  });
+
   it("names a stock take's statuses as its own screen does", () => {
     const changes = auditChanges(
       { old_status: "in_progress", new_status: "cancelled" },
@@ -1763,6 +1785,9 @@ describe("formatAuditValue statuses", () => {
         // written apart and agree on every one of the five.
         expect(values[code], `${language} ${code}`).toBe(orders[code]);
       }
+      // A closed-short order is the purchase orders' own ending, read in
+      // the word its list shows.
+      expect(values.CLOSED, `${language} CLOSED`).toBe(orders.CLOSED);
       for (const [code, key] of APPROVAL_STATUSES) {
         expect(values[code], `${language} ${code}`).toBe(approvals[key]);
       }

@@ -6631,6 +6631,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders/{po_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Purchase Order */
+        post: operations["close_purchase_order_api_v1_purchase_orders__po_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase-orders/{po_id}/confirm": {
         parameters: {
             query?: never;
@@ -28639,7 +28656,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+            status: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "CLOSED" | "CANCELLED" | "COMPLETED";
             /** Partner Id */
             partner_id: string | null;
             /** Partner Name */
@@ -28707,7 +28724,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+            status: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "CLOSED" | "CANCELLED" | "COMPLETED";
             /** Partner Id */
             partner_id: string | null;
             /** Partner Name */
@@ -49157,6 +49174,37 @@ export interface operations {
         };
     };
     cancel_purchase_order_api_v1_purchase_orders__po_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                po_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_purchase_order_api_v1_purchase_orders__po_id__close_post: {
         parameters: {
             query?: never;
             header?: never;

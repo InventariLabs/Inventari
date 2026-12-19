@@ -21,6 +21,7 @@ vi.mock("sonner", () => ({
 vi.mock("@/utils/helpers", () => ({ downloadBlob: vi.fn() }));
 
 const enabled = { value: ["purchase_orders"] as string[] };
+const closeOrder = vi.hoisted(() => vi.fn());
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
     enabledModules: enabled.value,
@@ -53,6 +54,7 @@ vi.mock("../hooks/usePurchaseOrders", () => ({
   useLinkedReceipts: vi.fn(),
   useConfirmPurchaseOrder: vi.fn(),
   useCancelPurchaseOrder: vi.fn(),
+  useClosePurchaseOrder: () => ({ mutateAsync: closeOrder, isPending: false }),
   useSendPoEmail: vi.fn(),
   useDownloadPoPdf: vi.fn(),
   useApprovePO: vi.fn(),
@@ -291,6 +293,52 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
       expect(toast.success).toHaveBeenCalledWith("Purchase order cancelled"),
     );
     expect(m.confirm.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("closes a part-received order from the overflow menu", async () => {
+    closeOrder.mockResolvedValue(po({ status: "CLOSED" }));
+    arrange(
+      po({
+        status: "CONFIRMED",
+        lines: [
+          {
+            id: "l-1",
+            purchase_order_id: "po-1",
+            product_template_id: null,
+            name: "Widget",
+            quantity_ordered: "10",
+            quantity_received: "4",
+            unit_price: "2.00",
+            uom_id: null,
+            uom_symbol: null,
+            tax_rate: null,
+            line_number: 1,
+            notes: null,
+          },
+        ],
+      }),
+    );
+    renderPage();
+    await userEvent.click(
+      within(header()).getByRole("button", { name: "More actions" }),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Cancel order" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Close order" }),
+    );
+    const dialog = await screen.findByRole("alertdialog", {
+      name: /close order PO\/2026\/007/i,
+    });
+    expect(dialog).toHaveTextContent(/already arrived/i);
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Close order" }),
+    );
+    expect(closeOrder).toHaveBeenCalledWith("po-1");
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith("Purchase order closed"),
+    );
   });
 
   it("asks for approval on a draft when a workflow exists", async () => {

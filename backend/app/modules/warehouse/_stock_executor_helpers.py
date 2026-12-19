@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -7,7 +10,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO, StorageDTO
+from app.core.contracts import ItemDTO, LotStatus, StockLotDTO, StorageDTO
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
@@ -646,3 +649,163 @@ async def _resolve_lot(
         is_serial=bool(line.serial_number),
         expiry_date=line.expiry_date,
     )
+
+
+def _lot_is_expired(lot: StockLotDTO, today: date) -> bool:
+    """Whether the batch's date has passed, as its status reads it."""
+    if lot.status == LotStatus.EXPIRED:
+        return True
+    if lot.status != LotStatus.ACTIVE:
+        return False
+    dates = [day for day in (lot.use_by_date, lot.expiry_date) if day is not None]
+    return bool(dates) and min(dates) < today
+
+
+def _lot_expiry_key(lot: StockLotDTO) -> tuple[date, datetime, str]:
+    """Earliest date first, then oldest batch, for a stable expired draw."""
+    dates = [day for day in (lot.use_by_date, lot.expiry_date) if day is not None]
+    return (
+        min(dates),
+        lot.created_at or datetime.min.replace(tzinfo=UTC),
+        str(lot.id),
+    )
+
+
+_WAREHOUSE_META = 'warehouse'
+_SCANNED_PRODUCT_META = 'scanned_product'
+_MERGED_STOCK_META = 'merged_stock_row'
+
+
+def _is_product_scan_line(line: DocumentLine) -> bool:
+    """Whether a product barcode put this line on the sheet, not a chosen record.
+
+    The scanner names the first record it finds only so the line can be
+    confirmed; the person chose no batch, so the write-off draws for them.
+    """
+    own = (line.meta_data or {}).get(_WAREHOUSE_META)
+    return isinstance(own, dict) and bool(own.get(_SCANNED_PRODUCT_META))
+
+
+def _is_merged_stock_line(line: DocumentLine) -> bool:
+    """Whether a summed search row put this line on the sheet.
+
+    The row totals undated records of one product on one shelf and names one
+    of them only so the line can be confirmed; the person chose no batch.
+    """
+    own = (line.meta_data or {}).get(_WAREHOUSE_META)
+    return isinstance(own, dict) and bool(own.get(_MERGED_STOCK_META))
+
+
+@dataclass(frozen=True)
+class _WriteOffTake:
+    """One draw a write-off line makes: how much, from which batch."""
+
+    lot_id: UUID | None
+    quantity: Decimal
+    require_active_lot: bool = True
+    batchless: bool = False
+    undated: bool = False
+
+
+async def _expired_first_takes_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    location_id: UUID | None,
+    quantity: Decimal,
+    today: date,
+    *,
+    among_shelves: Sequence[UUID] | None = None,
+) -> list[_WriteOffTake]:
+    """Expired batches earliest first, then the rest by removal order."""
+    quants = await core_api.stock.list_quants_async(
+        db,
+        doc.organization_id,
+        product_template_id=template_id,
+        storage_location_id=location_id,
+        storage_location_ids=(
+            list(among_shelves) if among_shelves is not None else None
+        ),
+    )
+    lot_ids = sorted({q.lot_id for q in quants if q.lot_id is not None})
+    if not lot_ids:
+        return [_WriteOffTake(None, quantity)]
+    lots = await core_api.stock.get_lots_by_ids_async(db, doc.organization_id, lot_ids)
+    expired = sorted(
+        (lot for lot in lots if _lot_is_expired(lot, today)),
+        key=_lot_expiry_key,
+    )
+    takes: list[_WriteOffTake] = []
+    remaining = quantity
+    for lot in expired:
+        if remaining <= 0:
+            break
+        plan = await core_api.stock.plan_draw_async(
+            db,
+            doc.organization_id,
+            template_id,
+            location_id,
+            remaining,
+            any_owner=True,
+            lot_id=lot.id,
+            require_active_lot=False,
+            among_shelves=among_shelves,
+        )
+        give = sum((part.consumed for part in plan), Decimal('0'))
+        if give > 0:
+            takes.append(_WriteOffTake(lot.id, give, require_active_lot=False))
+            remaining -= give
+    if remaining > 0:
+        takes.append(_WriteOffTake(None, remaining))
+    return takes
+
+
+async def _write_off_takes_async(
+    db: AsyncSession,
+    doc: Document,
+    line: DocumentLine,
+    item: ItemDTO | None,
+    *,
+    template_id: UUID | None,
+    location_id: UUID | None,
+    quantity: Decimal,
+    among_shelves: Sequence[UUID] | None = None,
+) -> list[_WriteOffTake]:
+    """The draws a write-off line makes, in the order it makes them.
+
+    A batch the line names wins. Otherwise the record the line names is the
+    one the operator chose: its batch leaves, past its date or not, and a
+    batchless record draws from batchless stock alone. A line added by a
+    product barcode names a record nobody chose: an expired write-off takes
+    expired batches first, and any other write-off draws in the removal
+    order across the records. A line added by a summed search row names no
+    chosen batch either: it draws across the undated stock the row totals,
+    never a dated record listed beside it. The remainder after expired stock
+    is what the removal order gives, so a write-off never takes a good batch
+    while an expired one is left.
+    """
+    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    if lot_id is not None:
+        return [_WriteOffTake(lot_id, quantity, require_active_lot=False)]
+    if item is None:
+        return [_WriteOffTake(None, quantity)]
+    if _is_product_scan_line(line):
+        if doc.reason_code != 'EXPIRED':
+            return [_WriteOffTake(None, quantity)]
+        if template_id is None:
+            return [_WriteOffTake(None, quantity)]
+        today = await core_api.organizations.today_async(db, doc.organization_id)
+        return await _expired_first_takes_async(
+            db,
+            doc,
+            template_id,
+            location_id,
+            quantity,
+            today,
+            among_shelves=among_shelves,
+        )
+    if _is_merged_stock_line(line):
+        return [_WriteOffTake(None, quantity, undated=True)]
+    if item.lot_id is not None:
+        return [_WriteOffTake(item.lot_id, quantity, require_active_lot=False)]
+    return [_WriteOffTake(None, quantity, batchless=True)]

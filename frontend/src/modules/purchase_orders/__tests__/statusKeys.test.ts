@@ -22,6 +22,7 @@ const PO_STATUSES = [
   "DRAFT",
   "PENDING_APPROVAL",
   "CONFIRMED",
+  "CLOSED",
   "COMPLETED",
   "CANCELLED",
 ] as const;

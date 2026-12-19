@@ -9,6 +9,7 @@ named record written once under the anchors.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -33,6 +34,8 @@ from ._stock_executor_helpers import (
     _release_the_quarantine_hold_async,
     _require_stock_at,
     _resolve_lot,
+    _write_off_takes_async,
+    _WriteOffTake,
     line_source_shelf,
 )
 from .document_line_split import date_line_by_goods_taken_async
@@ -84,6 +87,7 @@ async def _take_the_line_off_the_records(
     lot_id: UUID | None,
     user_id: UUID,
     require_active_lot: bool = True,
+    takes: Sequence[_WriteOffTake] | None = None,
 ) -> list[QuantConsumptionDTO]:
     """Take the line's quantity off the shelf, records first.
 
@@ -113,45 +117,65 @@ async def _take_the_line_off_the_records(
             )
         return []
 
-    # A scrap takes the goods out by design; an ordinary dispatch of held
-    # goods does not and meets the receipt's hold below.
-    await _release_the_quarantine_hold_async(
-        db,
-        doc,
-        template_id=stock_template_id,
-        shelf_id=location_id,
-        quantity=executed_quantity,
-        lot_id=lot_id,
+    steps = (
+        list(takes)
+        if takes is not None
+        else [
+            _WriteOffTake(
+                lot_id=lot_id,
+                quantity=executed_quantity,
+                require_active_lot=require_active_lot,
+            )
+        ]
     )
-    return await core_api.stock.take_from_the_records_async(
-        db,
-        doc.organization_id,
-        stock_template_id,
-        location_id,
-        executed_quantity,
-        lot_id=lot_id,
-        user_id=user_id,
-        source_document_id=doc.id,
-        history_changes=_base_history(doc),
-        require_active_lot=require_active_lot,
-        expires_from=await line_expires_from(db, doc.organization_id, line.meta_data),
-        # The owner scope follows the one rule every door answers by (the
-        # owner comes from the document line — docs/subsystems/STOCK.md):
-        # a line that names no owner does not restrict, which is exactly
-        # the scope the reservation promised at confirmation. When lines
-        # grow an owner column, the door passes it here as owner_id and
-        # drops any_owner — the promise and the issue keep answering by
-        # the same line either way.
-        any_owner=True,
-        # The literal, not StockMoveReferenceType: a module does not import
-        # a core model. The value is StockMoveReferenceType.DOCUMENT's.
-        reference_type='document',
-        reference_id=doc.id,
-        # The goods leave for good: a record the draw empties is filed under
-        # the Consumed place, like one used up by hand, instead of standing
-        # on the shelf at 0 pcs.
-        file_when_emptied=True,
-    )
+    expires_from = await line_expires_from(db, doc.organization_id, line.meta_data)
+    consumed: list[QuantConsumptionDTO] = []
+    for step in steps:
+        # A scrap takes the goods out by design; an ordinary dispatch of held
+        # goods does not and meets the receipt's hold below.
+        await _release_the_quarantine_hold_async(
+            db,
+            doc,
+            template_id=stock_template_id,
+            shelf_id=location_id,
+            quantity=step.quantity,
+            lot_id=step.lot_id,
+        )
+        consumed.extend(
+            await core_api.stock.take_from_the_records_async(
+                db,
+                doc.organization_id,
+                stock_template_id,
+                location_id,
+                step.quantity,
+                lot_id=step.lot_id,
+                batchless=step.batchless,
+                undated=step.undated,
+                user_id=user_id,
+                source_document_id=doc.id,
+                history_changes=_base_history(doc),
+                require_active_lot=step.require_active_lot,
+                expires_from=expires_from,
+                # The owner scope follows the one rule every door answers by
+                # (the owner comes from the document line —
+                # docs/subsystems/STOCK.md): a line that names no owner does
+                # not restrict, which is exactly the scope the reservation
+                # promised at confirmation. When lines grow an owner column,
+                # the door passes it here as owner_id and drops any_owner —
+                # the promise and the issue keep answering by the same line
+                # either way.
+                any_owner=True,
+                # The literal, not StockMoveReferenceType: a module does not
+                # import a core model. The value is StockMoveReferenceType.DOCUMENT's.
+                reference_type='document',
+                reference_id=doc.id,
+                # The goods leave for good: a record the draw empties is
+                # filed under the Consumed place, like one used up by hand,
+                # instead of standing on the shelf at 0 pcs.
+                file_when_emptied=True,
+            )
+        )
+    return consumed
 
 
 async def dispatch_item(
@@ -384,7 +408,16 @@ async def scrap_item(
         template_id=stock_template_id,
         location_id=scrap_location,
     )
-    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    takes = await _write_off_takes_async(
+        db,
+        doc,
+        line,
+        item,
+        template_id=stock_template_id,
+        location_id=scrap_location,
+        quantity=executed_quantity,
+    )
+    lot_id = takes[0].lot_id if len(takes) == 1 else None
     consumed = await _take_the_line_off_the_records(
         db,
         doc,
@@ -403,13 +436,15 @@ async def scrap_item(
         # by accident.
         lot_id=lot_id,
         user_id=user_id,
-        require_active_lot=False,
+        takes=takes,
     )
     taken_by_line = [(line, executed_quantity)]
-    if lot_id is None and consumed:
-        # A write-off that drew across batches stands on one line per batch,
-        # so its undo puts each one back instead of one batchless quantity.
-        # The batches are the ones the draw named, not the product's history.
+    if consumed:
+        # A write-off stands on the line(s) the draw actually served: each
+        # line names the record, batch and date the goods came from, even
+        # when that is not the record the line started with. Its undo then
+        # returns each part to the batch it left, and the cost layer and the
+        # waste report name the right record.
         batches = {
             lot.id: lot
             for lot in await core_api.stock.get_lots_by_ids_async(

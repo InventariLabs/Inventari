@@ -1,6 +1,7 @@
-import { expect, type Page, type Request } from '@playwright/test';
+import { type Page, type Request } from '@playwright/test';
 
 import { test as authTest } from './auth';
+import { expect } from './base';
 import { ean13Modules, gs1128Modules, gs1DataMatrixRows, qrDrawings } from '../helpers/barcode';
 
 /**

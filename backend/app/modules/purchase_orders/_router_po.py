@@ -37,6 +37,8 @@ from ._service_crud import (
 from ._service_crud import (
     update_purchase_order as _update_po,
 )
+from ._service_workflow import POHasOpenReceiptsError
+from ._service_workflow import close_purchase_order as _close_po
 from ._update_canon import refuse_named_nulls
 from .schemas import (
     CreateReceiptFromPO,
@@ -97,7 +99,7 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po_status: str | None = Query(
             None,
             alias='status',
-            pattern='^(DRAFT|PENDING_APPROVAL|CONFIRMED|COMPLETED|CANCELLED)$',
+            pattern='^(DRAFT|PENDING_APPROVAL|CONFIRMED|CLOSED|COMPLETED|CANCELLED)$',
         ),
         partner_id: UUID | None = Query(None),
         with_lines: bool = Query(
@@ -202,6 +204,22 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
                 code='PO_HAS_OPEN_RECEIPTS', message=str(exc.args[0])
             ) from exc
 
+    @router.post('/{po_id}/close', response_model=PurchaseOrderSchema)
+    async def close_purchase_order(
+        po_id: UUID,
+        _: None = require_permission('purchase_orders:manage'),
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> PurchaseOrderSchema:
+        try:
+            po = await _close_po(db, org_id, po_id, current_user.id)
+            return PurchaseOrderSchema.model_validate(po)
+        except POHasOpenReceiptsError as exc:
+            raise ConflictException(
+                code='PO_HAS_OPEN_RECEIPTS', message=str(exc.args[0])
+            ) from exc
+
     @router.post(
         '/{po_id}/create-receipt',
         response_model=ReceiptFromPOSchema,
@@ -295,7 +313,7 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po = await _get_po(db, org_id, po_id)
         if not po:
             raise NotFoundException('purchase_order', get_current_lang())
-        if po.status not in {'CONFIRMED', 'COMPLETED'}:
+        if po.status not in {'CONFIRMED', 'CLOSED', 'COMPLETED'}:
             raise catalogue_refusal('po_pdf_invalid_status', status=po.status)
         try:
             from .po_pdf_service import generate_po_pdf

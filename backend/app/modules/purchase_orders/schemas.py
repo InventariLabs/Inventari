@@ -196,7 +196,9 @@ class PurchaseOrderSchema(BaseModel):
     id: UUID
     organization_id: UUID
     number: str
-    status: Literal['DRAFT', 'PENDING_APPROVAL', 'CONFIRMED', 'CANCELLED', 'COMPLETED']
+    status: Literal[
+        'DRAFT', 'PENDING_APPROVAL', 'CONFIRMED', 'CLOSED', 'CANCELLED', 'COMPLETED'
+    ]
     partner_id: UUID | None
     partner_name: str | None = None
     scheduled_date: date | None

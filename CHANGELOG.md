@@ -27,6 +27,16 @@ says what the release does rather than what changed since them.
   saving an unchanged date leaves the batch alone, clearing the date clears the
   batch's date, and a refusal caused by stock past its date now says so instead
   of reporting none available.
+- Writing off stock from the issue screen now takes the batch of the record
+  chosen, or batchless stock for a batchless record, instead of drawing a
+  newer, still-good batch in the removal order, and confirmation holds that
+  same stock. A product barcode scanned into a write-off marks its line as
+  unpicked: an expired write-off takes expired batches first and only the
+  remainder from good stock, while another write-off draws across records
+  in the removal order. A row that sums undated records draws across that
+  undated stock only, never a dated batch listed beside it. The posted line
+  carries the record, batch and date the draw took, so its undo, cost layer
+  and waste report name the same stock.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,
@@ -67,6 +77,10 @@ says what the release does rather than what changed since them.
   lines under it shrink together until the barcode keeps its readable height
   and, when the ingredient list and allergens are ticked, leave that block its
   legal minimum size, instead of refusing the label.
+- Purchase orders: a part-received order can be closed when the rest will
+  not arrive — the receipts already posted stay, the remainder leaves what is
+  on its way and the deliveries to do, and the audit log records who closed it
+  and how much did not arrive.
 - Purchase orders: in the desktop list the order number starts at the same
   left edge as the Number column heading instead of 16px further in.
 - Production, products and locations: the recipe scale button keeps the fields'
@@ -1190,6 +1204,10 @@ says what the release does rather than what changed since them.
   reads "net" and its amount "Gross"; and on the Start screen the Waiting for
   goods filter lists every order the tile counts, with a note on a partly
   reserved order that part of its goods is still missing.
+- Sample data: the demo seed numbers every storage location it leaves,
+  including a virtual Consumed, Inventory Loss or Production place a seeded
+  stock move opens after the walk was numbered, so the Spaces list has a place
+  in the walk for every location.
 
 ### Added
 

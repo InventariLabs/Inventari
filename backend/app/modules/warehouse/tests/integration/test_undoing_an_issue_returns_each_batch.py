@@ -1,9 +1,10 @@
 """Undoing an issue that drew across batches puts each batch back.
 
-An issue (or a write-off) of two on a shelf holding one batchless and one of batch L-1 draws
+An issue of two on a shelf holding one batchless and one of batch L-1 draws
 one from each. Undoing it writes one correction line per batch, so each batch
 comes back as itself and the recall trace of L-1 holds. The issue stands on
-one line per batch it took, and the undo restates each of them.
+one line per batch it took, and the undo restates each of them. A write-off
+names its record, so it takes that record's batch instead of drawing across.
 """
 
 from __future__ import annotations
@@ -128,9 +129,8 @@ async def _shelf_receiving(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('doc_type', ['OUT', 'SCRAP'])
 async def test_undo_of_a_two_batch_issue_restores_each_batch(
-    real_async_db_session: AsyncSession, doc_type: str
+    real_async_db_session: AsyncSession,
 ) -> None:
     db = real_async_db_session
     org, user, template, shelf = await _shelf_receiving(db, (None, 'L-1'))
@@ -148,9 +148,8 @@ async def test_undo_of_a_two_batch_issue_restores_each_batch(
         db,
         org.id,
         DocumentCreate(
-            type=doc_type,
+            type='OUT',
             source_location_id=shelf.id,
-            reason_code='DAMAGED' if doc_type == 'SCRAP' else None,
             lines=[
                 DocumentLineCreate(
                     item_id=record,
@@ -174,11 +173,11 @@ async def test_undo_of_a_two_batch_issue_restores_each_batch(
 async def test_undo_of_a_one_batch_issue_from_another_record_restores_that_batch(
     real_async_db_session: AsyncSession, doc_type: str
 ) -> None:
-    """The line names the batchless record, but the draw takes the batch.
+    """An issue draws the earlier batch; a write-off takes the batchless record it names.
 
-    The batch arrived first, so the draw takes it. The line must stand on the
-    record the goods left, or its undo would return the unit to the record the
-    line names while the ledger credits the batch.
+    The batch arrived first, so an issue's draw takes it while a write-off
+    stays on the batchless stock its record names. Either line must stand on
+    the record the goods left, or its undo would credit the wrong store.
     """
     db = real_async_db_session
     org, user, template, shelf = await _shelf_receiving(db, ('L-1', None))
@@ -209,9 +208,9 @@ async def test_undo_of_a_one_batch_issue_from_another_record_restores_that_batch
         ),
         user.id,
     )
-    assert await _held_by_batch(db, org.id, template.id, shelf.id) == {
-        None: Decimal('1')
-    }
+    assert await _held_by_batch(db, org.id, template.id, shelf.id) == (
+        {None: Decimal('1')} if doc_type == 'OUT' else {'L-1': Decimal('1')}
+    )
 
     await undo_document(db, org.id, issue.id, user.id)
 
@@ -224,11 +223,11 @@ async def test_undo_of_a_one_batch_issue_from_another_record_restores_that_batch
 async def test_undo_of_a_batchless_issue_from_a_batch_record_restores_batchless(
     real_async_db_session: AsyncSession, doc_type: str
 ) -> None:
-    """The line names the batch's record, but the draw takes the batchless unit.
+    """The line names the batch's record; a write-off takes its batch, an issue draws the oldest.
 
-    The batchless unit arrived first and carries no date, so the draw takes it
-    and the line has neither a date nor a batch to say so. It must still stand
-    on the record the goods left, or its undo would credit the named batch.
+    The batchless unit arrived first and carries no date, so an issue takes
+    it while a write-off takes L-1. Either line must stand on the record the
+    goods left, or its undo would credit the wrong batch.
     """
     db = real_async_db_session
     org, user, template, shelf = await _shelf_receiving(db, (None, 'L-1'))
@@ -259,9 +258,9 @@ async def test_undo_of_a_batchless_issue_from_a_batch_record_restores_batchless(
         ),
         user.id,
     )
-    assert await _held_by_batch(db, org.id, template.id, shelf.id) == {
-        'L-1': Decimal('1')
-    }
+    assert await _held_by_batch(db, org.id, template.id, shelf.id) == (
+        {'L-1': Decimal('1')} if doc_type == 'OUT' else {None: Decimal('1')}
+    )
 
     await undo_document(db, org.id, issue.id, user.id)
 

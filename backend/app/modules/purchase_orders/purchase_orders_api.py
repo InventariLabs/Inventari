@@ -1018,6 +1018,8 @@ async def _supply(
             state = 'open'
         elif order.status == 'COMPLETED':
             state = 'done'
+        elif order.status == 'CLOSED':
+            state = 'done' if arrived >= ordered else 'cancelled'
         supply.append(
             IncomingSupplyDTO(
                 source_id=line.id,

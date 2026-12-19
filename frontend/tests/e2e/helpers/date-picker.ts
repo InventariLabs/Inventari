@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /**
  * How the calendar names a day's button, in either regional English: a

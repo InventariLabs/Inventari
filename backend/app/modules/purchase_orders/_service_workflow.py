@@ -38,7 +38,7 @@ from app.modules.warehouse.warehouse_api import warehouse_api
 from app.schemas.partner import SUPPLIER_ROLE_TYPES
 
 from . import _notification_labels as _labels
-from ._journal import journal_order_act
+from ._journal import journal_order_act, not_delivered_state
 from ._service_crud import get_purchase_order
 
 # Re-export: ``recalculate_po_quantities`` was moved to
@@ -444,6 +444,76 @@ async def cancel_purchase_order(
     )
 
     # the event rides this transaction through the outbox
+    payload_obj = PurchaseOrderCancelledPayload(
+        po_id=str(po.id),
+        po_number=po.number,
+        organization_id=str(org_id),
+    )
+    await core_api.events.emit_transactional_async(
+        db, PurchaseOrderEvent.CANCELLED, payload_obj
+    )
+
+    return po
+
+
+async def close_purchase_order(
+    db: AsyncSession,
+    org_id: UUID,
+    po_id: UUID,
+    user_id: UUID,
+) -> PurchaseOrder:
+    """Close a confirmed order with what arrived; the rest will not come.
+
+    Posted receipts stay, and the order stops expecting its outstanding
+    quantities, so they leave the deliveries to do and what is on its way.
+    Refused while receipts are still open, as a cancel is, and for any order
+    that is not confirmed. The journal records who closed it and each line's
+    quantity that will not arrive.
+    """
+    po = await get_purchase_order(db, org_id, po_id, for_update=True)
+    if not po:
+        raise ServiceRejectionError('purchase_order_not_found')
+
+    if po.status != 'CONFIRMED':
+        raise ServiceRejectionError('po_close_invalid_status')
+
+    linked_receipts = await list_linked_receipts(db, po.id, org_id)
+    open_receipts = [
+        receipt
+        for receipt in linked_receipts
+        if getattr(receipt, 'status', None) in _OPEN_RECEIPT_STATUSES
+    ]
+    if open_receipts:
+        numbers = [
+            getattr(receipt, 'number', None) or str(getattr(receipt, 'id', '?'))
+            for receipt in open_receipts
+        ]
+        raise POHasOpenReceiptsError(
+            get_error_message(
+                'po_close_open_receipts',
+                get_current_lang(),
+                numbers=', '.join(numbers),
+            ),
+            numbers,
+        )
+
+    previous_status = po.status
+    not_delivered = not_delivered_state(po)
+    po.status = 'CLOSED'
+    await db.flush()
+    await db.refresh(po)
+    await journal_order_act(
+        db,
+        org_id,
+        user_id,
+        po,
+        before={'status': previous_status},
+        after={'status': po.status},
+        act={'not_delivered': not_delivered} if not_delivered else None,
+    )
+
+    # Listeners that follow what an order still owes hear an ending, as they
+    # do when an order is cancelled.
     payload_obj = PurchaseOrderCancelledPayload(
         po_id=str(po.id),
         po_number=po.number,

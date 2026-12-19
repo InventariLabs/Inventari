@@ -11,6 +11,8 @@ import {
 import { UomSelect } from "@/modules/shared/components/UomSelect";
 import { DocumentQuickAddPanel } from "@/modules/warehouse/components/DocumentQuickAddPanel";
 import {
+  SUMMED_STOCK_MARKER,
+  withStockMarkers,
   type LineFieldErrors,
   type QuickAddLineDraft,
   type ReceiptDraftLine,
@@ -376,7 +378,12 @@ export function DocumentLinesEditor({
   const handleUpdateLine = (key: string, updates: Partial<LineItem>) => {
     const index = indexByKey.get(key);
     if (index === undefined) return;
-    onUpdateLine(index, toReceiptLineUpdates(updates));
+    const next = toReceiptLineUpdates(updates);
+    if ("item_id" in updates && updates.item_id === null) {
+      // Unpicking the product leaves no stock choice for the line to carry.
+      next.meta_data = withStockMarkers(lines[index].meta_data, {});
+    }
+    onUpdateLine(index, next);
   };
 
   const handleRemoveLine = (key: string) => {
@@ -411,6 +418,12 @@ export function DocumentLinesEditor({
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
       ...batchOfRow(product, named || !mergeStockRows),
+      // A row the person picked replaces an earlier scan, and a summed row
+      // says it names no single chosen batch.
+      meta_data: withStockMarkers(existing.meta_data, {
+        scanned_product: false,
+        [SUMMED_STOCK_MARKER]: Boolean(product.merged),
+      }),
     });
 
     // auto-suggest unit price from the partner pricelist or the

@@ -9,6 +9,7 @@ import { POConfirmDialog } from "./POConfirmDialog";
 export type POActionType =
   | "confirm"
   | "cancel"
+  | "close"
   | "send"
   | "approve"
   | "reject"
@@ -60,6 +61,17 @@ export function POActionDialogs({
         message={t("cancelOrderDescription")}
         variant="danger"
         confirmLabel={t("cancelOrderAction")}
+        cancelLabel={t("keepOrderAction")}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />
+
+      <ConfirmDialog
+        open={actionType === "close"}
+        title={t("closeOrder", { number: po.number })}
+        message={t("closeOrderDescription")}
+        variant="danger"
+        confirmLabel={t("closeOrderAction")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={onConfirm}
         onCancel={onCancel}
