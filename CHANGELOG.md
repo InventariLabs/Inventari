@@ -20,9 +20,10 @@ says what the release does rather than what changed since them.
   same stock. A product barcode scanned into a write-off marks its line as
   unpicked: an expired write-off takes expired batches first and only the
   remainder from good stock, while another write-off draws across records
-  in the removal order. The posted line carries the record, batch and date
-  the draw took, so its undo, cost layer and waste report name the same
-  stock.
+  in the removal order. A row that sums undated records draws across that
+  undated stock only, never a dated batch listed beside it. The posted line
+  carries the record, batch and date the draw took, so its undo, cost layer
+  and waste report name the same stock.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,

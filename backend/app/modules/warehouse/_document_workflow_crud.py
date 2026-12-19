@@ -379,8 +379,9 @@ async def _hold_line_on_shelf(
                 document_id=doc.id,
                 document_line_id=line.id,
                 lot_id=take.lot_id,
-                require_active_lot=take.require_active_lot,
                 batchless=take.batchless,
+                undated=take.undated,
+                require_active_lot=take.require_active_lot,
             )
             if not result.success:
                 available = (
@@ -613,6 +614,7 @@ async def _hold_a_zone_line(
                     lot_id=take.lot_id,
                     require_active_lot=take.require_active_lot,
                     batchless=take.batchless,
+                    undated=take.undated,
                     among_shelves=shelves,
                 )
             )

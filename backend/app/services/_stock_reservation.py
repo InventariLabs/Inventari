@@ -50,6 +50,7 @@ async def reserve_for_document_async(
     document_line_id: UUID | None = None,
     lot_id: UUID | None = None,
     batchless: bool = False,
+    undated: bool = False,
     require_active_lot: bool = True,
 ) -> ReservationResult:
     """Atomically reserve stock for one document, under the groups' anchors.
@@ -112,6 +113,7 @@ async def reserve_for_document_async(
         any_owner=True,
         lot_id=lot_id,
         batchless=batchless,
+        undated=undated,
         require_active_lot=require_active_lot,
     )
     if plan.free < needed_qty:

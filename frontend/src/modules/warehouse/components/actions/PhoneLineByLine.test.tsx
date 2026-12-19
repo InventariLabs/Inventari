@@ -67,7 +67,10 @@ vi.mock("@/hooks/useScanCamera", () => ({
   },
 }));
 
-function renderEntry(lines: ReceiptDraftLine[] = []) {
+function renderEntry(
+  lines: ReceiptDraftLine[] = [],
+  onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -78,7 +81,7 @@ function renderEntry(lines: ReceiptDraftLine[] = []) {
       merge={false}
       wholeRecord={false}
       lineErrors={{}}
-      onAdd={vi.fn()}
+      onAdd={onAdd}
       onRemove={vi.fn()}
     />,
     {
@@ -229,5 +232,40 @@ describe("PhoneLineByLine", () => {
     ]);
 
     expect(await screen.findByText(/^Quantity: 1,?200 g$/)).toBeInTheDocument();
+  });
+
+  it("marks a summed search row as naming no chosen batch", async () => {
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([
+          {
+            product_template_id: "tpl-quark",
+            item_id: "seed",
+            name: "Lean Quark",
+            available_quantity: "16",
+            merged: true,
+            location_name: "Shelf A",
+            uom_id: null,
+            uom_symbol: null,
+          },
+        ]),
+      ),
+    );
+    const onAdd = vi.fn();
+    renderEntry([], onAdd);
+    const search = screen.getByRole("textbox", {
+      name: /Scan or type a name/i,
+    });
+    fireEvent.change(search, { target: { value: "Lean" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Lean Quark/ }));
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Add$/ }));
+
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({
+        item_id: "seed",
+        meta_data: { warehouse: { merged_stock_row: true } },
+      }),
+    );
   });
 });

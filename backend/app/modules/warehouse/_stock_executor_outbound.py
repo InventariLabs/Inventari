@@ -150,6 +150,7 @@ async def _take_the_line_off_the_records(
                 step.quantity,
                 lot_id=step.lot_id,
                 batchless=step.batchless,
+                undated=step.undated,
                 user_id=user_id,
                 source_document_id=doc.id,
                 history_changes=_base_history(doc),

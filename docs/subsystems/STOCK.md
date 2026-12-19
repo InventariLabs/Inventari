@@ -196,7 +196,9 @@ record holds, past its date or not, or batchless stock when that record holds
 no batch. A line a product barcode added names a record nobody chose: an
 expired write-off of it takes expired batches first and any remainder in the
 removal order, and any other write-off of it draws in the removal order
-across the records. What the draw took stamps each posted line with its
+across the records. A line from a summed search row names no chosen batch
+either: it draws across the undated stock the row totals, never a dated
+record listed beside it. What the draw took stamps each posted line with its
 record, batch and date. A scrap of the batch the operator confirmed may still
 take it after a recall (`require_active_lot=False` is a named-batch-only
 lift).

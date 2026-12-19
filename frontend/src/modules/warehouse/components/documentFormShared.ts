@@ -45,6 +45,42 @@ export function sentMetaData(
   return meta && Object.keys(meta).length > 0 ? meta : undefined;
 }
 
+/** Marks a line a product barcode scan added: its record was not chosen. */
+export const SCANNED_PRODUCT_MARKER = "scanned_product";
+/** Marks a line a summed undated shelf row added: it names no chosen batch. */
+export const SUMMED_STOCK_MARKER = "merged_stock_row";
+export type StockChoiceMarker =
+  typeof SCANNED_PRODUCT_MARKER | typeof SUMMED_STOCK_MARKER;
+
+/** Whether the line carries one of the warehouse's stock-choice markers. */
+export function hasStockMarker(
+  meta: DocumentMetaData | null | undefined,
+  marker: StockChoiceMarker,
+): boolean {
+  return Boolean(meta?.warehouse?.[marker]);
+}
+
+/**
+ * *meta* with the stock-choice markers set as *markers* says: a true marker
+ * is written, a false or missing one is removed. Other warehouse fields and
+ * other modules' fields stay as they are.
+ */
+export function withStockMarkers(
+  meta: DocumentMetaData | null | undefined,
+  markers: Partial<Record<StockChoiceMarker, boolean>>,
+): DocumentMetaData | undefined {
+  const warehouse = { ...((meta ?? {}).warehouse ?? {}) };
+  for (const marker of [SCANNED_PRODUCT_MARKER, SUMMED_STOCK_MARKER] as const) {
+    if (markers[marker]) warehouse[marker] = true;
+    else delete warehouse[marker];
+  }
+  const { warehouse: _old, ...others } = meta ?? {};
+  if (Object.keys(warehouse).length > 0) {
+    return { ...others, warehouse };
+  }
+  return Object.keys(others).length > 0 ? others : undefined;
+}
+
 /** The line as other modules' slots see it. */
 export function receiptLineView(line: ReceiptDraftLine): DraftLineView {
   return {

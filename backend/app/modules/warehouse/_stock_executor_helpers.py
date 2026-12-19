@@ -673,6 +673,7 @@ def _lot_expiry_key(lot: StockLotDTO) -> tuple[date, datetime, str]:
 
 _WAREHOUSE_META = 'warehouse'
 _SCANNED_PRODUCT_META = 'scanned_product'
+_MERGED_STOCK_META = 'merged_stock_row'
 
 
 def _is_product_scan_line(line: DocumentLine) -> bool:
@@ -685,6 +686,16 @@ def _is_product_scan_line(line: DocumentLine) -> bool:
     return isinstance(own, dict) and bool(own.get(_SCANNED_PRODUCT_META))
 
 
+def _is_merged_stock_line(line: DocumentLine) -> bool:
+    """Whether a summed search row put this line on the sheet.
+
+    The row totals undated records of one product on one shelf and names one
+    of them only so the line can be confirmed; the person chose no batch.
+    """
+    own = (line.meta_data or {}).get(_WAREHOUSE_META)
+    return isinstance(own, dict) and bool(own.get(_MERGED_STOCK_META))
+
+
 @dataclass(frozen=True)
 class _WriteOffTake:
     """One draw a write-off line makes: how much, from which batch."""
@@ -693,6 +704,7 @@ class _WriteOffTake:
     quantity: Decimal
     require_active_lot: bool = True
     batchless: bool = False
+    undated: bool = False
 
 
 async def _expired_first_takes_async(
@@ -766,9 +778,11 @@ async def _write_off_takes_async(
     batchless record draws from batchless stock alone. A line added by a
     product barcode names a record nobody chose: an expired write-off takes
     expired batches first, and any other write-off draws in the removal
-    order across the records. The remainder after expired stock is what the
-    removal order gives, so a write-off never takes a good batch while an
-    expired one is left.
+    order across the records. A line added by a summed search row names no
+    chosen batch either: it draws across the undated stock the row totals,
+    never a dated record listed beside it. The remainder after expired stock
+    is what the removal order gives, so a write-off never takes a good batch
+    while an expired one is left.
     """
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is not None:
@@ -790,6 +804,8 @@ async def _write_off_takes_async(
             today,
             among_shelves=among_shelves,
         )
+    if _is_merged_stock_line(line):
+        return [_WriteOffTake(None, quantity, undated=True)]
     if item.lot_id is not None:
         return [_WriteOffTake(item.lot_id, quantity, require_active_lot=False)]
     return [_WriteOffTake(None, quantity, batchless=True)]

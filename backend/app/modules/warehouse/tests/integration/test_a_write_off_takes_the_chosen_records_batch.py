@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -42,14 +43,15 @@ def _receive(
     partner: Partner,
     *,
     batch: str | None,
-    expiry: date,
+    expiry: date | None,
     quantity: int,
 ) -> None:
     line: dict[str, Any] = {
         'product_template_id': str(template.id),
         'expected_quantity': quantity,
-        'expiry_date': expiry.isoformat(),
     }
+    if expiry is not None:
+        line['expiry_date'] = expiry.isoformat()
     if batch is not None:
         line['batch_number'] = batch
     created = create_document(
@@ -94,6 +96,7 @@ def _write_off(
     reason: str = 'EXPIRED',
     batch: str | None = None,
     scanned: bool = False,
+    merged: bool = False,
 ) -> dict[str, Any]:
     line: dict[str, Any] = {
         'item_id': str(record.id),
@@ -101,8 +104,13 @@ def _write_off(
     }
     if batch is not None:
         line['batch_number'] = batch
-    if scanned:
-        line['meta_data'] = {'warehouse': {'scanned_product': True}}
+    if scanned or merged:
+        own: dict[str, Any] = {}
+        if scanned:
+            own['scanned_product'] = True
+        if merged:
+            own['merged_stock_row'] = True
+        line['meta_data'] = {'warehouse': own}
     created = create_document(
         client,
         headers,
@@ -559,8 +567,10 @@ def test_a_scanned_write_off_draws_across_its_records(
     doc_template: ProductTemplate,
     db_session: Session,
 ) -> None:
-    doc_template.removal_strategy = 'FIFO'
+    doc_template.removal_strategy = 'FEFO'
     db_session.commit()
+    # Both records are good; only their best-before dates tell them apart,
+    # and FEFO takes the earlier one first whatever order they were written.
     _receive(
         client,
         doc_auth_headers,
@@ -693,3 +703,223 @@ def test_a_scanned_expired_write_off_takes_expired_then_the_remainder(
         line['batch_number']: Decimal(str(line['done_quantity']))
         for line in completed['lines']
     } == {'V-OLD': Decimal('5'), 'V-NEW': Decimal('1')}
+
+
+def _summed_row(
+    client: TestClient,
+    headers: dict[str, str],
+    shelf: StorageLocation,
+    template: ProductTemplate,
+) -> dict[str, Any]:
+    response = client.get(
+        '/api/v1/warehouse/product-search',
+        headers=headers,
+        params={
+            'q': template.name,
+            'location_id': str(shelf.id),
+            'merge': 'true',
+        },
+    )
+    assert response.status_code == 200, response.text
+    rows: list[dict[str, Any]] = [row for row in response.json() if row.get('merged')]
+    assert len(rows) == 1, rows
+    return rows[0]
+
+
+def test_a_summed_undated_row_draws_across_the_undated_stock_it_sums(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    # A FEFO product refuses a receipt with no expiry date; the undated
+    # stock is received first, then the product goes back to drawing by date.
+    doc_template.removal_strategy = 'FIFO'
+    db_session.commit()
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-UNDATED',
+        expiry=None,
+        quantity=10,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch=None,
+        expiry=None,
+        quantity=6,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-DATED',
+        expiry=_today() + timedelta(days=60),
+        quantity=10,
+    )
+    db_session.expire_all()
+    undated = _record(db_session, doc_template, 'V-UNDATED')
+    batchless = db_session.scalars(
+        select(Item).where(
+            Item.template_id == doc_template.id,
+            Item.lot_id.is_(None),
+        )
+    ).one()
+    dated = _record(db_session, doc_template, 'V-DATED')
+    undated_id, batchless_id, dated_id = undated.id, batchless.id, dated.id
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+
+    row = _summed_row(client, doc_auth_headers, doc_target_location, doc_template)
+    assert Decimal(str(row['available_quantity'])) == Decimal('16')
+    seed = db_session.get(Item, UUID(row['item_id']))
+    assert seed is not None
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        seed,
+        quantity=12,
+        reason='DAMAGED',
+        merged=True,
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, undated_id) + _quantity(
+        db_session, batchless_id
+    ) == Decimal('4')
+    assert _quantity(db_session, undated_id) < Decimal('10')
+    assert _quantity(db_session, batchless_id) < Decimal('6')
+    assert _quantity(db_session, dated_id) == Decimal('10')
+    assert sum(
+        (Decimal(str(line['done_quantity'])) for line in completed['lines']),
+        Decimal('0'),
+    ) == Decimal('12')
+
+
+def test_a_summed_undated_row_marked_expired_still_skips_dated_stock(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FIFO'
+    db_session.commit()
+    for batch, expiry, quantity in (
+        ('V-UNDATED-A', None, 10),
+        ('V-UNDATED-B', None, 6),
+        ('V-EXPIRED', _today() - timedelta(days=10), 5),
+        ('V-GOOD', _today() + timedelta(days=60), 10),
+    ):
+        _receive(
+            client,
+            doc_auth_headers,
+            doc_target_location,
+            doc_template,
+            doc_partner,
+            batch=batch,
+            expiry=expiry,
+            quantity=quantity,
+        )
+    db_session.expire_all()
+    first = _record(db_session, doc_template, 'V-UNDATED-A')
+    second = _record(db_session, doc_template, 'V-UNDATED-B')
+    expired = _record(db_session, doc_template, 'V-EXPIRED')
+    good = _record(db_session, doc_template, 'V-GOOD')
+    first_id, second_id, expired_id, good_id = (
+        first.id,
+        second.id,
+        expired.id,
+        good.id,
+    )
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+
+    row = _summed_row(client, doc_auth_headers, doc_target_location, doc_template)
+    assert Decimal(str(row['available_quantity'])) == Decimal('16')
+    seed = db_session.get(Item, UUID(row['item_id']))
+    assert seed is not None
+
+    _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        seed,
+        quantity=12,
+        reason='EXPIRED',
+        merged=True,
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, first_id) < Decimal('10')
+    assert _quantity(db_session, second_id) < Decimal('6')
+    assert _quantity(db_session, first_id) + _quantity(
+        db_session, second_id
+    ) == Decimal('4')
+    assert _quantity(db_session, expired_id) == Decimal('5')
+    assert _quantity(db_session, good_id) == Decimal('10')
+
+
+def test_a_chosen_undated_batch_still_takes_only_that_batch(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FIFO'
+    db_session.commit()
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-ONE',
+        expiry=None,
+        quantity=10,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-TWO',
+        expiry=None,
+        quantity=6,
+    )
+    db_session.expire_all()
+    one = _record(db_session, doc_template, 'V-ONE')
+    two = _record(db_session, doc_template, 'V-TWO')
+    one_id, two_id = one.id, two.id
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+
+    _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        two,
+        quantity=3,
+        reason='DAMAGED',
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, one_id) == Decimal('10')
+    assert _quantity(db_session, two_id) == Decimal('3')

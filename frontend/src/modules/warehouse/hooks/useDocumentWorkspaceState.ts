@@ -2,8 +2,12 @@ import { useCallback, useState } from "react";
 import { formatDecimalQty } from "@/utils/formatters";
 import type { DocumentMetaData, SetMetaData } from "@/lib/moduleRegistry";
 import {
+  hasStockMarker,
+  SCANNED_PRODUCT_MARKER,
   sentMetaData,
+  SUMMED_STOCK_MARKER,
   withModuleValues,
+  withStockMarkers,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
 import { useDocumentMetaData } from "@/modules/warehouse/hooks/useDocumentMetaData";
@@ -347,6 +351,19 @@ export function useDocumentWorkspaceState({
               // straight off a response of its own.
               quantity:
                 Number(currentLine.quantity) + (Number(line.quantity) || 1),
+              // A marker holds only when every piece merged into the line
+              // carried it: a later picked row or scan does not keep the
+              // line an unpicked scan or a summed row it stopped being.
+              meta_data: withStockMarkers(currentLine.meta_data, {
+                scanned_product:
+                  hasStockMarker(
+                    currentLine.meta_data,
+                    SCANNED_PRODUCT_MARKER,
+                  ) && hasStockMarker(line.meta_data, SCANNED_PRODUCT_MARKER),
+                merged_stock_row:
+                  hasStockMarker(currentLine.meta_data, SUMMED_STOCK_MARKER) &&
+                  hasStockMarker(line.meta_data, SUMMED_STOCK_MARKER),
+              }),
             }
           : currentLine,
       );

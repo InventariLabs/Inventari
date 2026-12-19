@@ -25,6 +25,7 @@ async def reserve_for_document_async(
     document_line_id: UUID | None = None,
     lot_id: UUID | None = None,
     batchless: bool = False,
+    undated: bool = False,
     require_active_lot: bool = True,
 ) -> Any:
     """Reserve available stock for a document line via CoreAPI.
@@ -45,6 +46,7 @@ async def reserve_for_document_async(
         document_line_id=document_line_id,
         lot_id=lot_id,
         batchless=batchless,
+        undated=undated,
         require_active_lot=require_active_lot,
     )
 
