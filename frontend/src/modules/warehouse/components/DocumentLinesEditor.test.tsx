@@ -814,6 +814,44 @@ describe("DocumentLinesEditor — what a picked stock row tells the server", () 
     });
   });
 
+  it("keeps a typed batch and date when a catalogue product is picked", async () => {
+    searchResults.current = [
+      {
+        product_template_id: "tmpl-1",
+        item_id: null,
+        name: "Widget",
+        sku: null,
+        barcode: null,
+        brand: null,
+        image_url: null,
+        uom_id: null,
+      },
+    ];
+    const onUpdateLine = vi.fn();
+    const user = userEvent.setup();
+    renderEditor({
+      lines: [
+        {
+          ...emptyLine,
+          name: "",
+          batch_number: "B-TYPED",
+          expiry_date: "2026-12-31",
+        },
+      ],
+      onUpdateLine,
+    });
+
+    await user.type(screen.getByRole("combobox", { name: /item/i }), "Wid");
+    await user.click(screen.getAllByRole("option")[0]);
+
+    const picked = onUpdateLine.mock.calls.find(
+      ([, updates]) => updates.product_template_id === "tmpl-1",
+    );
+    expect(picked).toBeDefined();
+    expect(picked?.[1]).not.toHaveProperty("batch_number");
+    expect(picked?.[1]).not.toHaveProperty("expiry_date");
+  });
+
   it("marks a summed row picked from the list as naming no chosen batch", async () => {
     searchResults.current = [
       {
