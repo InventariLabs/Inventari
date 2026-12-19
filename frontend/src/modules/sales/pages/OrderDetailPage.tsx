@@ -65,6 +65,22 @@ type Dialog =
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
 
+/** A line's reserve badge: a sent-back draft covers what it names, not the rest. */
+function reserveStateOf(line: OrderLine): string | null {
+  if (!line.reserve_state) return null;
+  const sentBack = Number(line.quantity_sent_back ?? 0);
+  if (sentBack <= 0 || line.reserve_state !== "none") return line.reserve_state;
+  const uncovered = Math.round(
+    (Number(line.quantity) -
+      Number(line.quantity_shipped) -
+      Number(line.quantity_returned) -
+      Number(line.quantity_reserved) -
+      sentBack) *
+      1000,
+  );
+  return uncovered > 0 ? "none" : null;
+}
+
 export default function OrderDetailPage() {
   const { id } = useParams();
   const { t } = useTranslation("sales");
@@ -432,11 +448,13 @@ function LinesCard({
                 </span>
               ) : null}
             </span>
-            {line.reserve_state ? (
+            {reserveStateOf(line) ? (
               <Badge
-                variant={line.reserve_state === "full" ? "success" : "warning"}
+                variant={
+                  reserveStateOf(line) === "full" ? "success" : "warning"
+                }
               >
-                <ReserveLabel state={line.reserve_state} />
+                <ReserveLabel state={reserveStateOf(line)!} />
               </Badge>
             ) : null}
             {editable ? (

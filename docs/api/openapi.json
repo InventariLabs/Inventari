@@ -73587,6 +73587,11 @@
             "type": "string",
             "title": "Quantity Reserved"
           },
+          "quantity_sent_back": {
+            "type": "string",
+            "title": "Quantity Sent Back",
+            "default": "0.000"
+          },
           "note": {
             "anyOf": [
               {

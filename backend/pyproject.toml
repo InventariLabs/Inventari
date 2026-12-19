@@ -887,15 +887,16 @@ ignore_names = [
     # The sales module's order and price screens: fields the services stamp onto
     # the ORM row or the response model after it is built (where a price came from,
     # the margin of a price line, the balance to return on an ended order, the
-    # goods on the shelf for a line, who ended an order). The row and the schema
-    # sit in files excluded above and the consumers are the screens reading the
-    # API response, so the scan sees only the assignment.
+    # goods on the shelf for a line, what a sent-back draft names, who ended an
+    # order). The row and the schema sit in files excluded above and the consumers
+    # are the screens reading the API response, so the scan sees only the assignment.
     "price_source",
     "price_source_name",
     "no_cost",
     "margin_percent",
     "balance_to_return",
     "goods_available",
+    "quantity_sent_back",
     "ended_by_user",
     # The doors another module calls for a customer ordering by itself
     # (sales/sales_api.py): what it may order and at what price, sending the order

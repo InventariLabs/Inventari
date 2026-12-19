@@ -98,7 +98,8 @@ function unpromisedOf(line: OrderLine): number {
     Number(line.quantity) -
     Number(line.quantity_shipped) -
     Number(line.quantity_returned) -
-    Number(line.quantity_reserved);
+    Number(line.quantity_reserved) -
+    Number(line.quantity_sent_back ?? 0);
   return Math.max(Math.round((unreserved - awaited) * 1000) / 1000, 0);
 }
 

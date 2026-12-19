@@ -17,9 +17,9 @@ from ._reserve import (
     DocumentRead,
     available_for,
     dispatch_location,
+    line_document_quantities,
     locked_reason,
     read_documents,
-    reserved_by_line,
     short_dated,
 )
 from ._state import is_late, order_money, reserve_state, shipping_state
@@ -113,7 +113,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         if order.partner_id is not None
         else None
     )
-    reserved = await reserved_by_line(db, org_id, order)
+    reserved, sent_back_named = await line_document_quantities(db, org_id, order)
     sent_back = any(doc.blocks_reserving for doc in documents)
     place = (
         await dispatch_location(db, org_id, order)
@@ -129,6 +129,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         out = LineOut.model_validate(line)
         out.unit = symbols.get(line.uom_id) if line.is_stock and line.uom_id else None
         out.quantity_reserved = held
+        out.quantity_sent_back = sent_back_named.get(line.id, ZERO)
         out.promises = line_promises(order, line)
         out.reserve_state = (
             reserve_state(line, held) if order.status == 'CONFIRMED' else None

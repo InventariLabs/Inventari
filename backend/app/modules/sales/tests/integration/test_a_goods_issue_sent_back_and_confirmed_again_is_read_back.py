@@ -317,6 +317,113 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
         assert removed.json()['detail']['code'] == 'SALES_LINE_IN_WAREHOUSE'
         assert len(read(client, headers, order['id'])['lines']) == 2
 
+    def test_a_sent_back_issue_names_only_the_lines_it_holds(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order, _ = _rejected_order(
+            client,
+            headers,
+            customer,
+            syrup,
+            lines=[stock_line(syrup, '100'), stock_line(syrup, '40')],
+        )
+
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '100.000',
+            '0.000',
+        ]
+        assert [line['reserve_state'] for line in order['lines']] == [
+            'none',
+            'none',
+        ]
+
+    def test_a_partly_held_line_says_how_much_the_draft_names(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order, _ = _rejected_order(
+            client,
+            headers,
+            customer,
+            syrup,
+            lines=[stock_line(syrup, '30'), stock_line(syrup, '500')],
+        )
+
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '30.000',
+            '70.000',
+        ]
+        assert [line['quantity_reserved'] for line in order['lines']] == [
+            '0.000',
+            '0.000',
+        ]
+
+    def test_two_goods_issues_keep_their_own_sent_back_quantities(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        goods_issue_approvals: Organization,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        priced: dict[str, Any],
+    ) -> None:
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '30')
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '30'), stock_line(syrup, '40')],
+        )
+        assert [d['state'] for d in order['documents']] == ['waiting_approval']
+        first_document = order['documents'][0]['document_id']
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '0.000',
+            '0.000',
+        ]
+
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '40')
+        reserved = client.post(
+            f'{API}/orders/{order["id"]}/reserve',
+            headers=headers,
+            json={'version': order['version']},
+        )
+        assert reserved.status_code == 200, reserved.text
+        assert sorted(d['state'] for d in reserved.json()['documents']) == [
+            'waiting_approval',
+            'waiting_approval',
+        ]
+
+        rejected = client.post(
+            f'{APPROVALS}/documents/{first_document}/reject', headers=headers
+        )
+        assert rejected.status_code == 200, rejected.text
+        back = read(client, headers, order['id'])
+        first, second = back['lines']
+        assert (first['quantity_sent_back'], first['reserve_state']) == (
+            '30.000',
+            'none',
+        )
+        assert (second['quantity_sent_back'], second['reserve_state']) == (
+            '0.000',
+            'full',
+        )
+        assert second['quantity_reserved'] == '40.000'
+
 
 class TestAPromiseWaitsForASentBackGoodsIssue:
     def _order_waiting_for_a_run(

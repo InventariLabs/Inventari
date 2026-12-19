@@ -21639,6 +21639,11 @@ export interface components {
             quantity_returned: string;
             /** Quantity Reserved */
             quantity_reserved: string;
+            /**
+             * Quantity Sent Back
+             * @default 0.000
+             */
+            quantity_sent_back: string;
             /** Note */
             note: string | null;
             /** Reserve State */
