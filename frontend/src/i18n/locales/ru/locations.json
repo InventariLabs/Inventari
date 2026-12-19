@@ -158,8 +158,7 @@
   "reorg": {
     "noMoveTargets": "Нет места, куда можно переместить этот объект",
     "moveTo": "Переместить в…",
-    "moveToTop": "На верхний уровень",
-    "archiveOrDelete": "Архивировать или удалить…"
+    "moveToTop": "На верхний уровень"
   },
   "fieldLabels": {
     "barcode": "Код товара",
@@ -355,7 +354,6 @@
     "products_few": "{{count}} товара",
     "products_many": "{{count}} товаров",
     "products_other": "{{count}} товара",
-    "topLevel": "верхний уровень",
     "choiceLabel": "Что произошло с объектом «{{name}}»",
     "correction": "Исправляю только структуру",
     "physical": "Объект физически переместили",

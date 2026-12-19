@@ -27,7 +27,6 @@
   },
   "unknown": "Неизвестно",
   "noCategory": "Без категории",
-  "noBrand": "Без бренда",
   "filterByCategory": "Фильтр по категории",
   "categoryModuleWarning": "При выборе категории «{{category}}» запись будет относиться к модулю «{{module}}» и перестанет учитываться как товар.",
   "carriedOver": {
@@ -323,7 +322,6 @@
   "minStockLevel": "Предупредить, если количество меньше:",
   "minStockHelp": "Задайте порог, чтобы товар отображался в списке «Заканчиваются».",
   "minQuantityPlaceholder": "Например, 2",
-  "configureStorage": "Настроить",
   "configureStorageTitle": "Настроить место хранения",
   "manageStorages": "Управление местами хранения",
   "manageStoragesTitle": "Открыть список мест хранения",
@@ -361,7 +359,6 @@
   },
   "messages": {
     "itemDeleted": "Товар удалён",
-    "deletePending": "Товар «{{name}}» будет удалён",
     "addedToShoppingList": "Добавлено в список покупок.",
     "addToShoppingListFailed": "Не удалось добавить товар в список покупок",
     "updateSuccess": "Изменения сохранены",

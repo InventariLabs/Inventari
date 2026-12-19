@@ -43,6 +43,11 @@ const WORDS: Record<Language, { message: string; reload: string }> = {
       "Parte do aplicativo não foi carregada. Verifique sua conexão e recarregue a página.",
     reload: "Recarregar página",
   },
+  ru: {
+    message:
+      "Часть приложения не загрузилась. Проверьте подключение и перезагрузите страницу.",
+    reload: "Перезагрузить страницу",
+  },
 };
 
 /**
