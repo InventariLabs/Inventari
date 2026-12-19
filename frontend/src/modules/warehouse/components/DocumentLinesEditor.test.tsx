@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi, type Mock } from "vitest";
+import { addDays, format } from "date-fns";
 import { fireEvent, render, screen } from "@/test/utils";
 import { withLanguage } from "@/test/mocks/i18n";
 import userEvent from "@testing-library/user-event";
@@ -835,7 +836,7 @@ describe("DocumentLinesEditor — what a picked stock row tells the server", () 
           ...emptyLine,
           name: "",
           batch_number: "B-TYPED",
-          expiry_date: "2026-12-31",
+          expiry_date: format(addDays(new Date(), 30), "yyyy-MM-dd"),
         },
       ],
       onUpdateLine,
