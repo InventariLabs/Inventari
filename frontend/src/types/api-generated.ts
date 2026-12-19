@@ -53048,6 +53048,7 @@ export interface operations {
                 status?: string | null;
                 partner_id?: string | null;
                 late?: boolean;
+                search?: string | null;
                 q?: string | null;
                 limit?: number;
                 cursor?: string | null;

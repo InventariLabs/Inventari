@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales: the order list's search now narrows the list by order number, customer
+  reference or customer name; on a phone an order shows which customer it is
+  for above its status; the Prices screen pages through the whole catalogue,
+  shows its count and prints every product, a search that matches nothing says
+  so instead of calling the catalogue empty, and days to pay that are not a
+  whole number from 0 to 365 are refused on the field instead of being saved as
+  empty.
 - The ingredient conversion list keeps the System or Custom badge on a phone,
   under the conversion's name, so a built-in conversion can be told from a
   custom one without scrolling sideways.

@@ -180,6 +180,7 @@ def register_order_routes(router: APIRouter) -> None:
         ),
         partner_id: UUID | None = None,
         late: bool = False,
+        search: str | None = Query(None, max_length=100),
         q: str | None = Query(None, max_length=100),
         limit: int = Query(50, ge=1, le=200),
         cursor: str | None = None,
@@ -189,8 +190,15 @@ def register_order_routes(router: APIRouter) -> None:
     ) -> KeysetPaginatedResponse[OrderRow]:
         today = await core_api.organizations.today_async(db, org_id)
         position = decode_keyset_cursor(cursor) if cursor else None
-        conditions = _queries.order_filters(
-            org_id, today, status=status, partner_id=partner_id, late=late, q=q
+        # The screens send `search`; `q` stays as the name the route first shipped with.
+        conditions = await _queries.order_filters(
+            db,
+            org_id,
+            today,
+            status=status,
+            partner_id=partner_id,
+            late=late,
+            q=search if search is not None else q,
         )
         orders, total = await _queries.list_orders(
             db,

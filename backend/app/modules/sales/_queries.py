@@ -12,6 +12,7 @@ from sqlalchemy import ColumnElement, SQLColumnExpression, exists, func, or_, se
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cursor import KeysetCursor
+from app.core.db_utils import escape_ilike
 from app.core.keyset import read_page_after
 from app.core.public_api import core_api
 
@@ -57,7 +58,8 @@ def _unshipped_stock_line() -> ColumnElement[bool]:
     )
 
 
-def order_filters(
+async def order_filters(
+    db: AsyncSession,
     org_id: UUID,
     today: date,
     *,
@@ -77,11 +79,15 @@ def order_filters(
             SalesOrder.promised_date < today,
             _unshipped_stock_line(),
         ]
-    if q:
-        like = f'%{q.strip()}%'
+    if q and q.strip():
+        term = q.strip()
+        like = f'%{escape_ilike(term)}%'
+        partner_ids = await core_api.partners.ids_named_like_async(db, org_id, term)
         conditions.append(
             or_(
-                SalesOrder.number.ilike(like), SalesOrder.customer_reference.ilike(like)
+                SalesOrder.number.ilike(like),
+                SalesOrder.customer_reference.ilike(like),
+                SalesOrder.partner_id.in_(partner_ids),
             )
         )
     return conditions

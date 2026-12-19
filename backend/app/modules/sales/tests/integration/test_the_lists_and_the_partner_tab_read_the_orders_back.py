@@ -9,10 +9,12 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core.testing import ModuleTestHelper
 from app.models.item import Item
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.user import User
 from app.modules.sales.models import SalesOrder
 
 from ._scene import API, order_of, ship, stock_line
@@ -46,6 +48,42 @@ class TestTheListsAndThePartnerTabReadTheOrdersBack:
         seen = [r['id'] for r in first['items'] + second['items']]
         assert sorted(seen) == sorted(m['id'] for m in made)
         assert second['next_cursor'] is None
+
+    def test_search_finds_orders_by_number_reference_and_customer_name(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        stocked: Item,
+        trading: dict[str, Any],
+    ) -> None:
+        other = h.create_partner(
+            sales_org, sales_user, name='Bistro Beta', type='CUSTOMER'
+        )
+        first = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '1')],
+            customer_reference='REF-ALPHA',
+        )
+        second = order_of(client, headers, other, [stock_line(syrup, '1')])
+
+        def found(**params: str) -> list[str]:
+            response = client.get(f'{API}/orders', headers=headers, params=params)
+            assert response.status_code == 200, response.text
+            return [row['id'] for row in response.json()['items']]
+
+        assert found(search='Aroma') == [first['id']]
+        assert found(search='Bistro') == [second['id']]
+        assert found(search=first['number']) == [first['id']]
+        assert found(search='REF-ALPHA') == [first['id']]
+        assert found(search='no-such-order') == []
+        assert found(q='Aroma') == [first['id']]
 
     def test_the_origin_of_an_order_is_listed(
         self,

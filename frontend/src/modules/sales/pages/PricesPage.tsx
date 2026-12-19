@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Printer } from "lucide-react";
+import { Printer, SearchX } from "lucide-react";
 
 import {
   Badge,
@@ -12,6 +12,7 @@ import {
   InlineQueryError,
   Input,
   NativeSelect,
+  Pagination,
   QueryResult,
   ReadOnlyNotice,
   SearchableCombobox,
@@ -20,6 +21,7 @@ import {
   Th,
   formatQuantityLocale,
   decimalForInput,
+  getEveryPage,
   unitLabel,
   useCanWrite,
   useDebounce,
@@ -49,6 +51,14 @@ import { useMoney } from "../lib/money";
 
 type Scope = "base" | "list" | "customer";
 
+const PAGE_SIZE = 100;
+
+function scopeIdOf(scope: Scope, listId: string, partnerId: string): string {
+  if (scope === "list") return listId;
+  if (scope === "customer") return partnerId;
+  return "";
+}
+
 export default function PricesPage() {
   const { t } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
@@ -61,28 +71,60 @@ export default function PricesPage() {
   const [listId, setListId] = useState("");
   const [partnerId, setPartnerId] = useState("");
   const [search, setSearch] = useState("");
-  const debounced = useDebounce(search, 250);
+  const [offset, setOffset] = useState(0);
+  const [printLines, setPrintLines] = useState<PriceLine[] | null>(null);
+  const debounced = useDebounce(search.trim(), 250);
   const lists = usePriceLists();
   const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
-  const scopeId =
-    scope === "list" ? listId : scope === "customer" ? partnerId : "";
+  const scopeId = scopeIdOf(scope, listId, partnerId);
   const prices = usePrices({
     scope,
     scope_id: scopeId || undefined,
     q: debounced || undefined,
+    limit: PAGE_SIZE,
+    offset,
   });
+  const filtered = Boolean(debounced);
+  const currency =
+    scope === "list"
+      ? lists.data?.items.find((list) => list.id === listId)?.currency
+      : undefined;
+
+  const currentLines = prices.data?.items;
+  const printPriceList = useCallback(async () => {
+    try {
+      const lines = await getEveryPage<PriceLine>("/sales/prices", {
+        scope,
+        scope_id: scopeId || undefined,
+        q: debounced || undefined,
+      });
+      setPrintLines(lines);
+    } catch {
+      // Printing the page already on screen still beats a button that does nothing.
+      setPrintLines(currentLines ?? []);
+    }
+  }, [scope, scopeId, debounced, currentLines]);
+
+  useEffect(() => {
+    if (!printLines) return;
+    const timer = window.setTimeout(() => {
+      window.print();
+      setPrintLines(null);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [printLines]);
 
   useEffect(() => {
     setHeader({
       title: t("prices.title"),
       actions: (
-        <Button variant="outline" onClick={() => window.print()}>
+        <Button variant="outline" onClick={() => void printPriceList()}>
           <Printer className="mr-1 h-4 w-4" aria-hidden="true" />
           {t("prices.print")}
         </Button>
       ),
     });
-  }, [setHeader, t]);
+  }, [setHeader, t, printPriceList]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -92,7 +134,10 @@ export default function PricesPage() {
         <NativeSelect
           label={t("prices.scope")}
           value={scope}
-          onChange={(event) => setScope(event.target.value as Scope)}
+          onChange={(event) => {
+            setOffset(0);
+            setScope(event.target.value as Scope);
+          }}
         >
           <option value="base">{t("prices.scopes.base")}</option>
           <option value="list">{t("prices.scopes.list")}</option>
@@ -102,7 +147,10 @@ export default function PricesPage() {
           <NativeSelect
             label={t("prices.list")}
             value={listId}
-            onChange={(event) => setListId(event.target.value)}
+            onChange={(event) => {
+              setOffset(0);
+              setListId(event.target.value);
+            }}
           >
             <option value="">{t("prices.chooseList")}</option>
             {(lists.data?.items ?? []).map((list) => (
@@ -127,7 +175,10 @@ export default function PricesPage() {
               onSearchChange={picker.setSearch}
               loading={picker.loading}
               value={partnerId}
-              onChange={setPartnerId}
+              onChange={(next) => {
+                setOffset(0);
+                setPartnerId(next);
+              }}
               placeholder={t("new.chooseCustomer")}
               searchPlaceholder={t("new.searchCustomer")}
               emptyMessage={t("new.noCustomer")}
@@ -140,7 +191,10 @@ export default function PricesPage() {
         <Input
           label={t("prices.search")}
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setOffset(0);
+            setSearch(event.target.value);
+          }}
         />
       </Card>
       {scope === "list" || canManage ? (
@@ -156,27 +210,41 @@ export default function PricesPage() {
         <QueryResult query={prices}>
           {(data) =>
             data.items.length === 0 ? (
-              <EmptyState
-                title={t("prices.empty")}
-                description={t("prices.emptyHint")}
-              />
+              filtered ? (
+                <EmptyState
+                  icon={SearchX}
+                  title={t("prices.noMatch")}
+                  description={t("prices.noMatchHint")}
+                />
+              ) : (
+                <EmptyState
+                  title={t("prices.empty")}
+                  description={t("prices.emptyHint")}
+                />
+              )
             ) : (
-              <PriceTable
-                lines={data.items}
-                currency={
-                  scope === "list"
-                    ? lists.data?.items.find((list) => list.id === listId)
-                        ?.currency
-                    : undefined
-                }
-                scope={scope}
-                partnerId={partnerId}
-                withMargin={withMargin}
-                editable={
-                  canWrite &&
-                  (scope === "customer" || (scope === "base" && canManage))
-                }
-              />
+              <>
+                <PriceTable
+                  lines={data.items}
+                  currency={currency}
+                  scope={scope}
+                  partnerId={partnerId}
+                  withMargin={withMargin}
+                  editable={
+                    canWrite &&
+                    (scope === "customer" || (scope === "base" && canManage))
+                  }
+                />
+                <Pagination
+                  skip={offset}
+                  limit={PAGE_SIZE}
+                  total={data.total}
+                  totalCapped={data.total_capped}
+                  onPrev={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+                  onNext={() => setOffset(offset + PAGE_SIZE)}
+                  onPageChange={(next) => setOffset((next - 1) * PAGE_SIZE)}
+                />
+              </>
             )
           }
         </QueryResult>
@@ -189,6 +257,18 @@ export default function PricesPage() {
         />
       )}
       {canManage ? <SettingsCard /> : null}
+      {printLines ? (
+        <div className="hidden print:block" data-testid="prices-print">
+          <PriceTable
+            lines={printLines}
+            currency={currency}
+            scope={scope}
+            partnerId={partnerId}
+            withMargin={withMargin}
+            editable={false}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -174,16 +174,18 @@ def register_price_routes(router: APIRouter) -> None:
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
     ) -> PaginatedResponse[PriceLine]:
-        lines = await _prices.price_table(
+        lines, total = await _prices.price_table(
             db,
             org_id,
             scope=scope,
             scope_id=scope_id,
             q=q,
             with_margin=current_user.has_permission('sales:margin'),
+            offset=offset,
+            limit=limit,
         )
-        return PaginatedResponse[PriceLine].from_full_list(
-            lines, offset=offset, limit=limit
+        return PaginatedResponse[PriceLine].from_slice(
+            lines, offset=offset, limit=limit, total=total
         )
 
     @router.put(

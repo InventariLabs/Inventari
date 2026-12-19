@@ -31,6 +31,7 @@ import {
   type LineDraft,
 } from "../lib/lines";
 import { useMoney } from "../lib/money";
+import { termsDaysOf } from "../lib/terms";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 import { UrgentField } from "./Urgent";
 
@@ -497,6 +498,7 @@ export function HeaderSheet({
   const [note, setNote] = useState(order.note ?? "");
   const [invoice, setInvoice] = useState(order.external_invoice_number ?? "");
   const [urgent, setUrgent] = useState(order.urgent);
+  const days = termsDaysOf(terms);
   useFormGuard(
     urgent !== order.urgent ||
       promised !== (order.promised_date ?? "") ||
@@ -512,6 +514,7 @@ export function HeaderSheet({
     t("guardName"),
   );
   const save = () => {
+    if (!days.valid) return;
     const data: Parameters<typeof update.mutate>[0]["data"] = {
       version: order.version,
     };
@@ -529,7 +532,7 @@ export function HeaderSheet({
       terms !==
       (order.payment_terms_days == null ? "" : String(order.payment_terms_days))
     ) {
-      data.payment_terms_days = terms === "" ? null : Number(terms);
+      data.payment_terms_days = days.value;
     }
     if (order.status === "OFFER" && validUntil !== (order.valid_until ?? "")) {
       data.valid_until = validUntil || null;
@@ -577,6 +580,7 @@ export function HeaderSheet({
             label={t("new.terms")}
             inputMode="numeric"
             value={terms}
+            error={days.valid ? undefined : t("new.termsRange")}
             onChange={(event) => setTerms(event.target.value)}
           />
           <UrgentField checked={urgent} onChange={setUrgent} />
@@ -603,6 +607,7 @@ export function HeaderSheet({
           lineCount={0}
           cancelText={t("common.cancel")}
           submitText={t("common.save")}
+          submitDisabled={!days.valid}
           onCancel={onClose}
           onSubmit={save}
         />

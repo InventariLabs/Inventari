@@ -400,6 +400,44 @@ describe("a customer's standing orders", () => {
     );
   });
 
+  it("refuses days to pay that are not a whole number instead of clearing the terms", async () => {
+    let sent: unknown;
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json({ items: [] }),
+      ),
+      http.put("/api/v1/sales/partners/:id/terms", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = renderPage(
+      <TermsForm
+        partnerId={PARTNER_ID}
+        terms={{
+          partner_id: PARTNER_ID,
+          price_list_id: null,
+          payment_terms_days: 14,
+          delivery_address: null,
+          min_shelf_life_percent: null,
+          standing_as_offer: false,
+          version: 2,
+        }}
+        onClose={() => {}}
+      />,
+    );
+
+    const field = screen.getByLabelText("Days to pay");
+    await user.clear(field);
+    await user.type(field, "14 dni");
+    expect(
+      screen.getByText("A whole number from 0 to 365"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(sent).toBeUndefined();
+  });
+
   it("asks before leaving only after the customer's terms were changed", async () => {
     server.use(
       http.get("/api/v1/sales/price-lists", () =>
