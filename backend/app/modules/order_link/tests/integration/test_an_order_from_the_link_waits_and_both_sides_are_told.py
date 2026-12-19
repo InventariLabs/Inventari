@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
@@ -76,6 +76,52 @@ class TestWhatIsWritten:
             .count()
         )
         assert count == 1
+
+    def test_a_key_resent_with_changed_contents_is_refused(
+        self,
+        client: TestClient,
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        key = uuid4().hex
+        body: dict[str, Any] = {
+            'key': key,
+            'wanted_date': earliest(client, token).isoformat(),
+            'customer_reference': 'PO-1',
+            'note': 'First',
+            'lines': wanted((syrup, '1')),
+        }
+        first = client.post(f'{PUBLIC}/orders', headers=bearer(token), json=body)
+        assert first.status_code == 201, first.text
+
+        changed = [
+            {**body, 'lines': wanted((syrup, '2'))},
+            {**body, 'note': 'Second'},
+            {**body, 'customer_reference': 'PO-2'},
+            {
+                **body,
+                'wanted_date': (
+                    earliest(client, token) + timedelta(days=1)
+                ).isoformat(),
+            },
+        ]
+        for attempt in changed:
+            refused = client.post(
+                f'{PUBLIC}/orders', headers=bearer(token), json=attempt
+            )
+            assert refused.status_code == 409, refused.text
+            assert code_of(refused) == 'ORDER_LINK_ORDER_CHANGED'
+
+        h.db.expire_all()
+        orders = (
+            h.db.query(SalesOrder)
+            .filter(SalesOrder.organization_id == sales_org.id)
+            .all()
+        )
+        assert len(orders) == 1
+        assert (orders[0].customer_reference, orders[0].note) == ('PO-1', 'First')
 
     def test_the_partner_tab_names_the_last_order_of_the_link_it_shows(
         self,
@@ -317,6 +363,60 @@ class TestThePageKnowsWhetherAMailCanGoOut:
         assert answer.status_code == 201, answer.text
         assert answer.json()['receipt_mailed'] is False
         assert outbox == []
+
+
+class TestAWaitingLinkOrderStaysWithItsCustomer:
+    def test_a_waiting_link_order_cannot_move_to_another_customer(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        h: ModuleTestHelper,
+        sales_org: Organization,
+        sales_user: User,
+        customer: Partner,
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        sent_order = send(
+            client,
+            token,
+            (syrup, '2'),
+            note='Secret note',
+            customer_reference='CAFE-7',
+        )
+        assert sent_order.status_code == 201, sent_order.text
+        order_id = sent_order.json()['order_id']
+        other = h.create_partner(
+            sales_org,
+            sales_user,
+            name='Other Café',
+            type='CUSTOMER',
+            email='other@example.com',
+        )
+        other_token = issue(client, headers, other)
+        listed = client.get(f'{SALES}/orders/{order_id}', headers=headers)
+        assert listed.status_code == 200, listed.text
+
+        moved = client.patch(
+            f'{SALES}/orders/{order_id}',
+            headers=headers,
+            json={'version': listed.json()['version'], 'partner_id': str(other.id)},
+        )
+
+        assert moved.status_code == 400, moved.text
+        assert code_of(moved) == 'SALES_LINK_ORDER_CANNOT_MOVE'
+        after = client.get(f'{SALES}/orders/{order_id}', headers=headers).json()
+        assert after['partner_id'] == str(customer.id)
+        assert read(client, other_token)['content']['orders'] == []
+        refused = client.post(
+            f'{PUBLIC}/orders/{order_id}/withdraw', headers=bearer(other_token)
+        )
+        assert refused.status_code == 404
+        shown = read(client, token)['content']['orders'][0]
+        assert (shown['note'], shown['customer_reference']) == (
+            'Secret note',
+            'CAFE-7',
+        )
 
 
 class TestBothSidesAreTold:

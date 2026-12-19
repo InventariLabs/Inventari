@@ -297,6 +297,30 @@ describe("StockTakeReportPage", () => {
     expect(screen.queryByText("Eggs")).not.toBeInTheDocument();
   });
 
+  it("shows a line's own note beside its discrepancy reason", async () => {
+    const [milk, butter] = mockReport.discrepancy_items;
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          discrepancy_items: [
+            {
+              ...milk,
+              notes: "Dented box",
+              discrepancy_reason_code: "DAMAGE",
+              discrepancy_reason: "Crushed corner",
+            },
+            butter,
+          ],
+        }),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/Dented box/)).toBeInTheDocument();
+    expect(screen.getByText(/Crushed corner/)).toBeInTheDocument();
+  });
+
   it("says whether the second look at a row agreed with the first", async () => {
     // A recount that confirms the first number is the strongest thing a
     // report can say; one that contradicts it is worth knowing before the
@@ -687,6 +711,72 @@ describe("StockTakeReportPage — quantities carry their unit, the file its proo
         .find((line) => line.includes("Bananas"));
       expect(csvRow).toContain("Aug 13, 2026");
       expect(csvRow).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("writes the file's quantities as plain numbers, its unit in the reader's word and the reason note, under two different location headings", async () => {
+    const user = userEvent.setup();
+    const flour = {
+      id: "f",
+      item_name: "Flour",
+      system_quantity: "1150.000",
+      counted_quantity: "1120.000",
+      difference: "-30.000",
+      uom_symbol: "pcs",
+      shelf_location: "Warehouse > Dock",
+      discrepancy_reason_code: "OTHER",
+      discrepancy_reason: "Two crates went to the fair",
+      notes: "Checked twice",
+      is_discrepancy: 1,
+    };
+    server.use(
+      http.get("/api/v1/stock-takes/st-1/report", () =>
+        HttpResponse.json({
+          ...mockReport,
+          all_items: [flour],
+          discrepancy_items: [flour],
+          tolerated_items: [],
+        }),
+      ),
+    );
+    let captured = "";
+    class BlobSpy extends Blob {
+      constructor(parts: BlobPart[], options?: BlobPropertyBag) {
+        super(parts, options);
+        captured += (parts ?? []).map(String).join("");
+      }
+    }
+    vi.stubGlobal("Blob", BlobSpy);
+    vi.stubGlobal(
+      "URL",
+      Object.assign(URL, {
+        createObjectURL: vi.fn(() => "blob:report"),
+        revokeObjectURL: vi.fn(),
+      }),
+    );
+
+    try {
+      renderPage();
+      await user.click(
+        await screen.findByRole("button", { name: "Export CSV" }),
+      );
+      // The first captured line carries the mocked JSON response too, so the
+      // heading is read as the part after the last "}".
+      const headerLine = captured.split("\n")[0];
+      const headers = headerLine
+        .slice(headerLine.lastIndexOf("}") + 1)
+        .split(",");
+      expect(headers).toContain("Location");
+      expect(headers).toContain("Count location");
+      expect(new Set(headers).size).toBe(headers.length);
+      expect(headers).toContain("Reason note");
+      const lines = captured.split("\n").slice(1);
+      const row = lines.find((line) => line.includes("Flour"))!;
+      expect(row).not.toContain("1150.000");
+      expect(row).toContain("Flour,1150,1120,pcs.,-30,");
+      expect(row).toContain("Two crates went to the fair");
     } finally {
       vi.unstubAllGlobals();
     }

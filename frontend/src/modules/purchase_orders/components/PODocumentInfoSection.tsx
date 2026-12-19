@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
@@ -32,6 +33,8 @@ interface PODocumentInfoSectionProps {
   /** Opens the inline partner-create shortcut with the typed query. */
   onPartnerCreate?: (query: string) => void;
   createPartnerLabel?: string;
+  /** A field of the document that stands with the others, inside the card. */
+  extraField?: ReactNode;
 }
 
 export function PODocumentInfoSection({
@@ -56,6 +59,7 @@ export function PODocumentInfoSection({
   notesLabel,
   onPartnerCreate,
   createPartnerLabel,
+  extraField,
 }: PODocumentInfoSectionProps) {
   return (
     <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
@@ -66,7 +70,7 @@ export function PODocumentInfoSection({
         <p className="text-sm text-on-secondary">{hint}</p>
       </div>
 
-      <div className="field-row grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="field-row grid grid-cols-1 items-start sm:grid-cols-2 gap-4">
         <div className="space-y-1">
           <SearchableCombobox
             focusOnMount
@@ -98,6 +102,7 @@ export function PODocumentInfoSection({
           onChange={(e) => onScheduledDateChange(e)}
           min={scheduledDateMin}
         />
+        {extraField}
       </div>
 
       <Textarea

@@ -150,6 +150,16 @@ function another(
   }
 }
 
+/** Whether Undo is offered, and why it is not: held goods, used stock or
+ *  nothing posted to take back. */
+function undoState(document: WarehouseDocument, undoable: boolean) {
+  const heldBack = undoable && holdsGoodsBack(document.lines);
+  const stockUsed = undoable && document.stock_used_since === true;
+  const canUndo =
+    undoable && !heldBack && !stockUsed && !postedNothing(document.lines);
+  return { heldBack, stockUsed, canUndo };
+}
+
 /**
  * The answer of a one-screen action once the document is posted: what moved,
  * the document the office got (linked), Print, and Undo with the sentence
@@ -182,8 +192,7 @@ export function PostedActionResult({
   const count = lineCount ?? document.lines?.length ?? 0;
   const undoable =
     !pending && !reversal && UNDOABLE_DOCUMENT_TYPES.has(document.type);
-  const heldBack = undoable && holdsGoodsBack(document.lines);
-  const canUndo = undoable && !heldBack && !postedNothing(document.lines);
+  const { heldBack, stockUsed, canUndo } = undoState(document, undoable);
   // Once the reversal is posted the heading and the sentence under it tell
   // the undo: "Issued 1 line — the goods have left stock" above "Undone"
   // said two opposite things. An undo waiting for approval has moved
@@ -291,6 +300,12 @@ export function PostedActionResult({
       {heldBack && (
         <p className="border-t border-border pt-4 text-sm text-on-muted">
           {t("posted.undoHeldGoods")}
+        </p>
+      )}
+
+      {stockUsed && (
+        <p className="border-t border-border pt-4 text-sm text-on-muted">
+          {t("posted.undoStockUsed")}
         </p>
       )}
 

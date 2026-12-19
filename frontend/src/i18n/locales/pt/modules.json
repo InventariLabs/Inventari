@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Reconhecimento por foto",
-      "description": "Lê o nome, a marca e a validade de um produto a partir da foto do rótulo. Desativado, o cadastro de produtos perde a aba de foto e as tabelas nutricionais precisam ser digitadas."
+      "description": "Lê o nome, a marca e a validade de um produto a partir da foto do rótulo."
     },
     "stats": {
       "name": "Estatísticas",

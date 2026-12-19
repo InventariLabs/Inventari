@@ -522,6 +522,10 @@ class DocumentSchema(BaseModel):
     #: and neither Undo nor a correction may move the shelf through it. The
     #: screen reads this to name the action for what it does.
     stock_already_applied: bool = False
+    #: True when later movements took stock this document posted off its
+    #: shelf, so a one-press undo would be refused and the screen offers a
+    #: correction instead. Transient — populated on document reads.
+    stock_used_since: bool = False
     lines: list[DocumentLineSchema]
     created_by: UUID
     #: The module that created the document through its API, when one owns
@@ -934,6 +938,9 @@ class ExtraCostLinePreview(BaseModel):
     line_id: UUID
     product_name: str | None = None
     quantity: Decimal
+    #: The unit both unit figures below are per.
+    uom_id: UUID | None = None
+    uom_symbol: str | None = None
     unit_price: Decimal | None = None
     surcharge: Decimal = Decimal('0')
     unit_cost_after: Decimal | None = None

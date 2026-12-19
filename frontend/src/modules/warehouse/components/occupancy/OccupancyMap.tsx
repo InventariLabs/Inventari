@@ -28,24 +28,54 @@ interface OccupancyBlock {
   shelves: OccupancyNode[];
 }
 
-/** Shelves grouped under the location that holds them, in walk order. */
+/**
+ * Shelves grouped into cards, in walk order: a location with others under it
+ * heads its own card, which its own shelf is part of, as its count in the
+ * list includes it.
+ */
 function toBlocks(nodes: OccupancyNode[], byId: Map<string, OccupancyNode>) {
   const blocks = new Map<string, OccupancyBlock>();
   for (const node of nodes) {
     if (!node.cell) continue;
-    const key = node.parent_id ?? "top";
+    const key = node.has_children
+      ? node.location_id
+      : (node.parent_id ?? "top");
     let block = blocks.get(key);
     if (!block) {
-      block = {
-        key,
-        container: node.parent_id ? (byId.get(node.parent_id) ?? null) : null,
-        shelves: [],
-      };
+      block = { key, container: byId.get(key) ?? null, shelves: [] };
       blocks.set(key, block);
     }
     block.shelves.push(node);
   }
-  return [...blocks.values()];
+  const walk = [...byId.keys()];
+  return [...blocks.values()].sort(
+    (a, b) => walk.indexOf(a.key) - walk.indexOf(b.key),
+  );
+}
+
+/**
+ * A card's counts, the ones the location's row in the list prints: every
+ * shelf below it, and how many of those stand in cards further down.
+ */
+function blockCounts(block: OccupancyBlock, byId: Map<string, OccupancyNode>) {
+  const summary = block.container?.summary;
+  if (!summary) {
+    const limited = block.shelves.filter((n) => n.cell?.fill != null);
+    return {
+      shelves: block.shelves.length,
+      withLimit: limited.length,
+      inside: 0,
+    };
+  }
+  let inside = 0;
+  for (const node of byId.values()) {
+    if (node.parent_id === block.key) inside += node.summary?.shelves ?? 0;
+  }
+  return {
+    shelves: summary.shelves,
+    withLimit: summary.with_limit,
+    inside,
+  };
 }
 
 function tileClass(cell: OccupancyCell): string {
@@ -108,6 +138,7 @@ export function OccupancyMap({
         {blocks.map((block) => {
           const dense = block.shelves.length > DENSE_FROM;
           const title = block.container?.name ?? t("occupancy.map.topLevel");
+          const counts = blockCounts(block, byId);
           return (
             <section
               key={block.key}
@@ -128,14 +159,13 @@ export function OccupancyMap({
                 )}
                 <h3 className="text-sm font-semibold text-on">{title}</h3>
                 <p className="text-xs text-on-secondary">
-                  {t("occupancy.summary.locations", {
-                    count: block.shelves.length,
-                  })}
+                  {t("occupancy.summary.locations", { count: counts.shelves })}
                   {" · "}
                   {t("occupancy.summary.withLimit", {
-                    count: block.shelves.filter((n) => n.cell?.fill != null)
-                      .length,
+                    count: counts.withLimit,
                   })}
+                  {counts.inside > 0 &&
+                    ` · ${t("occupancy.map.inside", { count: counts.inside })}`}
                 </p>
               </div>
               <div

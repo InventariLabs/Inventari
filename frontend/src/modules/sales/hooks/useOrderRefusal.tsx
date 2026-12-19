@@ -33,9 +33,10 @@ type PendingDispatch = {
  *
  * A missing dispatch location opens the choice where the refusal appeared,
  * saves it as the module setting and retries the action, for someone allowed
- * to save the setting. A missing customer tax ID links to the customer whose
- * number is filled in, asking before that link leaves typed work. Anything
- * else is said as the API wrote it.
+ * to save the setting; a seller without that right is told who can choose it.
+ * A missing customer tax ID links to the customer whose number is filled in,
+ * asking before that link leaves typed work. Anything else is said as the API
+ * wrote it.
  */
 export function useOrderRefusal(partnerId?: string | null) {
   const { t } = useTranslation("sales");
@@ -55,11 +56,17 @@ export function useOrderRefusal(partnerId?: string | null) {
     (error: unknown, retry: () => void, fallback?: string) => {
       const reason = fallback ?? t("common:errors.actionFailed");
       const code = extractApiErrorCode(error);
-      if (code === NO_DISPATCH_LOCATION && canManage) {
-        setPlace("");
-        setPending({
-          message: extractApiError(error, t("settings.hint")),
-          retry,
+      if (code === NO_DISPATCH_LOCATION) {
+        if (canManage) {
+          setPlace("");
+          setPending({
+            message: extractApiError(error, t("settings.hint")),
+            retry,
+          });
+          return;
+        }
+        toast.error(extractApiError(error, reason), {
+          description: t("errors.dispatchNeedsManager"),
         });
         return;
       }

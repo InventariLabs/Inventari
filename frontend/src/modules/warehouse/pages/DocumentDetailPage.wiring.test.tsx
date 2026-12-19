@@ -338,6 +338,22 @@ describe("DocumentDetailPage — header actions open what they name", () => {
     expect(screen.getByText(/set aside in quarantine/)).toBeInTheDocument();
   });
 
+  it("offers no undo on a receipt whose stock later movements used", () => {
+    // Later movements used the stock, so the server refuses the undo:
+    // the page says why and points at a correction before any confirmation.
+    givenDocument({
+      type: "IN",
+      status: "COMPLETED",
+      stock_used_since: true,
+    });
+    renderPage();
+    expect(headerProps().canUndo).toBe(false);
+    expect(
+      screen.getByText(/later movements used the stock/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/New correction/)).toBeInTheDocument();
+  });
+
   it("opens the return form and closes it", () => {
     givenDocument({ status: "COMPLETED" });
     renderPage();

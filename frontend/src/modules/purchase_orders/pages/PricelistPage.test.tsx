@@ -188,4 +188,58 @@ describe("PricelistPage", () => {
     expect(await screen.findByText("Pick a supplier")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add price" })).toBeDisabled();
   });
+
+  it("says there are no suppliers yet and where to add one", async () => {
+    signInWith([
+      "purchase_orders:read",
+      "purchase_orders:write",
+      "partners:read",
+      "partners:write",
+    ]);
+    mockApi();
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json({ items: [], total: 0 }),
+      ),
+    );
+    render(<PageHost />);
+
+    expect(
+      await screen.findByRole("heading", { name: "No suppliers yet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Add a supplier in Partners to start recording their prices.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open partners" })).toHaveAttribute(
+      "href",
+      "/partners",
+    );
+    expect(screen.queryByText("Pick a supplier")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("combobox", { name: "Supplier" }));
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    expect(screen.getAllByText(/No suppliers yet/).length).toBeGreaterThan(0);
+  });
+
+  it("tells a reader who cannot add suppliers who can", async () => {
+    signInWith(["purchase_orders:read", "partners:read"]);
+    mockApi();
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json({ items: [], total: 0 }),
+      ),
+    );
+    render(<PageHost />);
+
+    expect(
+      await screen.findByText(
+        "A supplier still has to be added in Partners, where someone who manages partners can add one.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open partners" }),
+    ).not.toBeInTheDocument();
+  });
 });

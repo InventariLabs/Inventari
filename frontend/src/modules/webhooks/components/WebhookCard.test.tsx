@@ -240,3 +240,15 @@ describe("WebhookCard status", () => {
     expect(container.querySelector("[class*='bg-accent']")).toBeNull();
   });
 });
+
+describe("WebhookCard — phone action grid", () => {
+  it("lays the action buttons out in an even grid on a phone", () => {
+    renderCard({});
+
+    const logs = screen.getByRole("button", {
+      name: /Delivery log/,
+    }).parentElement;
+    expect(logs).toHaveClass("grid", "grid-cols-2");
+    expect(logs?.className).toContain("md:flex");
+  });
+});

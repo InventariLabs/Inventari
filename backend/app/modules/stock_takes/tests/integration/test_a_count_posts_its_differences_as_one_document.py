@@ -344,14 +344,17 @@ class TestACountPostsItsDifferencesAsOneDocument:
             row.discrepancy_reason_code = 'SYSTEM_ERROR'
             if row.item_id == oil.id:
                 row.discrepancy_reason = 'Two boxes behind the bin'
+                row.notes = 'Bruised apples'
+            else:
+                row.notes = 'Dented box'
         db_session.commit()
 
         _close(client, headers, take_id)
 
         (document,) = _documents(db_session, org)
         assert sorted((line.name, line.notes) for line in document.lines) == [
-            ('Oil', 'Two boxes behind the bin'),
-            ('Rice', None),
+            ('Oil', 'Two boxes behind the bin — Bruised apples'),
+            ('Rice', 'Dented box'),
         ]
         picked = {'stock_takes': {'discrepancy_reason_code': 'SYSTEM_ERROR'}}
         assert [line.meta_data for line in document.lines] == [picked, picked]

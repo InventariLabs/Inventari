@@ -191,7 +191,7 @@
       },
       "layerQuant": {
         "name": "Historial de coste vs estante",
-        "meaning": "Qué parte de las existencias no tiene historial de coste registrado."
+        "meaning": "Si los registros de coste cubren tanto como hay en existencias. Solo cantidades: la mercancía de coste desconocido cuenta como cubierta."
       }
     },
     "previousLine": "Medición anterior ({{when}}): {{howMany}} · {{howMuch}}",

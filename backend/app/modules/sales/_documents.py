@@ -32,7 +32,7 @@ from app.core.public_api import core_api
 
 from ._orders import format_address
 from ._state import order_money
-from ._status_labels import order_status_label
+from ._status_labels import ORDER_STATUS_LABELS, order_status_label
 from .models import SalesOrder
 from .schemas import Asked, ConfirmationOrder
 
@@ -348,7 +348,11 @@ async def order_pdf(
         else labels['document'],
         'print_subtitle': None,
         'print_number': order.number,
-        'print_status': None,
+        'print_status': ORDER_STATUS_LABELS.get(lang[:2], ORDER_STATUS_LABELS['en'])[
+            'CANCELLED'
+        ]
+        if order.status == 'CANCELLED'
+        else None,
         'print_dates': [],
         'promised_text': format_date_for(lang, order.promised_date, country=country)
         if order.promised_date

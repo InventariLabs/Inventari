@@ -103,6 +103,14 @@ describe("StockReconciliationPanel", () => {
     expect(within(ledgerRow!).getAllByText("—")).toHaveLength(2);
   });
 
+  it("does not read a zero cost gap as every product having a cost", () => {
+    renderPanel();
+
+    expect(
+      screen.getByText(/goods whose cost is unknown count as covered/),
+    ).toBeInTheDocument();
+  });
+
   it("names the pair whose standing gap is by design", () => {
     renderPanel();
     expect(screen.getAllByText(/stays the same is normal/)).toHaveLength(2);

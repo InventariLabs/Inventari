@@ -84,6 +84,12 @@ describe("StorageWizardStepContent — neutral base fields", () => {
         .filter((b) => labels.some((l) => b.textContent?.startsWith(l)));
       expect(toggleButtons.length).toBe(4);
     });
+
+    it("aligns each toggle label beside its icon instead of centring it", () => {
+      renderStep({ step: 3 });
+      const button = screen.getByRole("button", { name: /Product code/ });
+      expect(within(button).getByText("Product code")).toHaveClass("text-left");
+    });
   });
 
   describe("step 2 (preview chips)", () => {

@@ -1256,6 +1256,29 @@ const dist = join(root, "dist");
  * others stand under theirs (initial 200.4, app first paint 386.5 of 390,
  * login 312.1 of 315, launcher 406.4 of 410, start 521.5 of 530, receive
  * 482.4 of 485, issue 483.6 of 485, history 491.3 of 500).
+ *
+ * Re-measured 2026-12-17 on the branch that tidies the warehouse screens'
+ * layout and wording: the issue screen measures 485.1 KiB gz against its 485.
+ * What grew is copy in six languages (the finished-document tax ID warning,
+ * the unit beside a delivery cost, the count and audit wording) in the
+ * per-language chunk every first paint loads, and the small amount of code
+ * that formats prices and dates the way the document does; no import walked
+ * into the screen. The issue phone budget moves a step of five, to 490; the
+ * others stand under theirs (initial 200.6, app first paint 387.6 of 390,
+ * login 313.0 of 315, launcher 407.5 of 410, start 524.1 of 530, receive
+ * 483.7 of 485, history 493.9 of 500, products 511.2 of 515).
+ *
+ * Re-measured 2026-12-17 on the warehouse screen fixes: the issue screen
+ * measures 485.3 KiB gz against its 485. The branch adds the discard, undo
+ * and correction sentences to the warehouse catalog in six languages, which
+ * every signed-in start loads, and scrolls the picked product clear of the
+ * pinned bar in the issue screen's own chunk; no import walked into the
+ * startup path (initial 200.6 of 245, app first paint 387.6 of 390, App chunk
+ * 53.4 KiB gz over initial). The issue phone budget moves a step of five, to
+ * 490, beside a fresh measurement (issue 7014 ms, 548.0 KiB on the wire); the
+ * others stand under theirs (sign-in 308.1 of 310, login 313.0 of 315,
+ * launcher 407.6 of 410, start 524.1 of 530, receive 483.8 of 485, history
+ * 493.9 of 500, products 511.2 of 515, order 324.9 of 325).
  */
 const BUDGETS = {
   initial: 245,

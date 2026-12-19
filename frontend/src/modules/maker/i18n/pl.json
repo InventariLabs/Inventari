@@ -35,7 +35,8 @@
       "shortage_other": "Brak zapasu: {{count}} składników. Zamknięcie zostanie odrzucone.",
       "batch": "Partia {{batch}}",
       "plannedFor": "Zaplanowano na {{date}}",
-      "startedOn": "Rozpoczęto {{date}}"
+      "startedOn": "Rozpoczęto {{date}}",
+      "made": "Wyprodukowano"
     },
     "sortLabel": "Sortuj",
     "sort": {
@@ -60,7 +61,8 @@
       "product": "Produkt",
       "status": "Status",
       "date": "Data",
-      "actions": "Akcje"
+      "actions": "Akcje",
+      "qty": "Ilość"
     }
   },
   "preview": {

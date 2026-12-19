@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from . import _customer, _workflow
 from ._documents import ConfirmationBlock, register_confirmation_block
 from .schemas import (
+    Asked,
     Basket,
     ConfirmationOrder,
     CustomerLastLine,
@@ -95,6 +96,20 @@ class SalesApi:
             language=language,
         )
         return SubmittedOrderDTO(id=order.id, number=order.number, status=order.status)
+
+    async def submitted_request_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        order_id: UUID,
+        *,
+        partner_id: UUID | None = None,
+    ) -> Asked | None:
+        """What the customer sent with an order, written once and never rewritten."""
+
+        return await _customer.submitted_request(
+            db, org_id, order_id, partner_id=partner_id
+        )
 
     async def withdraw_order_async(
         self,

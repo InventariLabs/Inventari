@@ -56,6 +56,7 @@ class TestItemsAggregates:
             'product_count': 0,
             'total_weight': 0.0,
             'total_volume': 0.0,
+            'counted_units': [],
             'total_value': 0.0,
             # Nothing is under way, so no part of the total is production's.
             'work_in_progress_value': 0.0,
@@ -353,6 +354,51 @@ class TestVolumeIsNotWeight:
 
         assert data['total_weight'] == pytest.approx(1.5)
         assert data['total_volume'] == pytest.approx(2.0)
+
+
+class TestPiecesAreNotLostBehindTheWeight:
+    """A list of pieces and packs shows how many, not only how heavy."""
+
+    def test_the_footer_sums_whole_units_per_unit(
+        self, client, auth_headers, test_storage_location, db_session
+    ):
+        from sqlalchemy import select
+
+        from app.models.uom import Uom
+
+        litre = db_session.scalars(select(Uom).where(Uom.symbol == 'l')).one()
+        _create_item(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Flour 500 g',
+            quantity=3,
+            weight_value=500.0,
+        )
+        _create_item(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Flour 1 kg',
+            quantity=4,
+            weight_value=1000.0,
+        )
+        _create_item(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Mleko 2%',
+            quantity=2,
+            uom_id=str(litre.id),
+        )
+
+        data = _aggregates(client, auth_headers)
+
+        # The litres are in total_volume already; only the pieces are left.
+        assert [
+            (unit['uom_symbol'], float(unit['quantity']))
+            for unit in data['counted_units']
+        ] == [('pcs', 7.0)]
 
 
 def _reprice(client, auth_headers, item, price):

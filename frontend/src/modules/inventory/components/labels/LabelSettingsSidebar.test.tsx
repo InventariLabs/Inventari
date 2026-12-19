@@ -81,6 +81,16 @@ describe("LabelSettingsSidebar", () => {
     expect(width.className).not.toContain("bg-surface-inset");
   });
 
+  it("keeps the millimetre unit lower case under the all-caps headings", () => {
+    renderSidebar();
+
+    const units = screen.getAllByText("(mm)");
+    expect(units.length).toBeGreaterThan(0);
+    for (const unit of units) {
+      expect(unit).toHaveClass("normal-case");
+    }
+  });
+
   it("names each field for a reader, not just for the eye", () => {
     renderSidebar();
 
@@ -438,6 +448,118 @@ describe("the sizes on offer follow what the label carries", () => {
         showCode: true,
         width: 24,
         height: 24,
+      }),
+    );
+  });
+
+  it("applies the remembered size when the current one is remembered for the old content", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 70, height: 30 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: false,
+      showCode: false,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.codeOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: true,
+        showCode: true,
+        width: 20,
+        height: 18,
+      }),
+    );
+  });
+
+  it("applies the remembered size when a description is switched on from a custom remembered size", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 60, height: 40 },
+      labelSizeWithoutDescription: { width: 70, height: 30 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: true,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", {
+        name: enLabels.previewModal.content.description,
+      })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: false,
+        width: 60,
+        height: 40,
+      }),
+    );
+  });
+
+  it("keeps a typed size when the description is switched off", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: false,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", { name: enLabels.previewModal.content.codeOnly })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: true,
+        showCode: true,
+        width: 70,
+        height: 30,
+      }),
+    );
+  });
+
+  it("keeps a typed size when the description is switched on", () => {
+    useSettingsStore.setState({
+      labelSizeWithDescription: { width: 50, height: 18 },
+      labelSizeWithoutDescription: { width: 20, height: 18 },
+    });
+    const setPrintSettings = renderWith({
+      ...settings,
+      width: 70,
+      height: 30,
+      qrOnly: true,
+      showCode: true,
+    });
+
+    screen
+      .getByRole("radio", {
+        name: enLabels.previewModal.content.descriptionAndCode,
+      })
+      .click();
+
+    expect(setPrintSettings).toHaveBeenCalledWith(
+      expect.objectContaining({
+        qrOnly: false,
+        showCode: true,
+        width: 70,
+        height: 30,
       }),
     );
   });

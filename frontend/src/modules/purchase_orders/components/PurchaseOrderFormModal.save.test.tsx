@@ -6,6 +6,11 @@ import { toast } from "sonner";
 import PurchaseOrderFormModal from "./PurchaseOrderFormModal";
 import type { PurchaseOrder } from "../types/purchase-orders";
 
+vi.mock("@/modules/warehouse/moduleApi", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/modules/warehouse/moduleApi")>()),
+  useDocumentProfile: () => ({ data: undefined }),
+}));
+
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));

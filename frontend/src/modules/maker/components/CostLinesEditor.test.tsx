@@ -58,6 +58,14 @@ describe("CostLinesEditor", () => {
     signOut();
   });
 
+  it("keeps the add button's words on one line on a phone", () => {
+    renderEditor();
+    expect(screen.getByTestId("maker-cost-line-add")).toHaveClass(
+      "shrink-0",
+      "whitespace-nowrap",
+    );
+  });
+
   it("lists existing cost lines with kind badge and formatted amount", () => {
     renderEditor();
     expect(screen.getByText("Oven time")).toBeInTheDocument();
@@ -297,6 +305,29 @@ describe("CostLinesEditor", () => {
     const total = screen.getByText("PLN 16.50");
     expect(total).toBeInTheDocument();
     expect(total).not.toHaveTextContent(/batch/i);
+  });
+
+  it("keeps the section heading and the add button on one line", () => {
+    renderEditor();
+
+    const heading = screen.getByText("Fixed costs / batch");
+    expect(heading).toHaveClass("whitespace-nowrap");
+    expect(heading.parentElement).toHaveClass("flex-wrap");
+    const add = screen.getByTestId("maker-cost-line-add");
+    expect(add).toHaveClass("shrink-0", "whitespace-nowrap");
+  });
+
+  it("lets a cost line name wrap rather than cutting it", () => {
+    renderEditor({
+      lines: [{ ...lines[0], label: "A long packaging cost name" }],
+    });
+
+    expect(screen.getByText("A long packaging cost name")).toHaveClass(
+      "break-words",
+    );
+    expect(screen.getByText("A long packaging cost name")).not.toHaveClass(
+      "truncate",
+    );
   });
 
   it("does not print the amount twice when a single line is the whole sum", () => {

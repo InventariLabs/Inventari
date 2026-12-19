@@ -109,7 +109,8 @@
     "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
     "confirm": "{{who}}: zamówienie do potwierdzenia",
     "changed": "{{who}}: zmieniło się to, na co czeka zamówienie",
-    "invoice_failed": "{{who}}: faktura nie powstała"
+    "invoice_failed": "{{who}}: faktura nie powstała",
+    "partlyShort": "Części towaru nadal brakuje; wysłać można tylko to, co jest zarezerwowane."
   },
   "todoBadge": {
     "late": "Spóźnione",
@@ -204,7 +205,9 @@
     "priceOptional": "Zostaw puste, żeby wziąć dzisiejszą cenę",
     "written": "W wiadomości: „{{written}}”",
     "unmatched": "Nie dopasowano towaru",
-    "noQuantity": "Brak ilości"
+    "noQuantity": "Brak ilości",
+    "removeTitle": "Usunąć {{name}} z zamówienia?",
+    "removeHint": "Pozycja znika z zamówienia, a zarezerwowany dla niej towar wraca do puli."
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -222,7 +225,9 @@
     "refuseTitle": "Odrzuć zamówienie",
     "refuseHint": "Powód zostaje przy zamówieniu.",
     "refuseSubmit": "Odrzuć zamówienie",
-    "reason": "Powód"
+    "reason": "Powód",
+    "cancelBack": "Zostaw zamówienie",
+    "paidHint": "Na to zamówienie wpłacono {{paid}}. Za to, co nie zostało wysłane, nic się nie należy, więc ta część pojawi się jako saldo do zwrotu klientowi."
   },
   "confirmSheet": {
     "title": "Potwierdź ofertę",
@@ -266,7 +271,8 @@
     "returned": "zwrócone {{returned}}",
     "shortDated": "{{quantity}} na stanie ma za krótki termin dla tego klienta",
     "linkNoEmail": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em.",
-    "linkNoEmailPhone": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em: {{phone}}."
+    "linkNoEmailPhone": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em: {{phone}}.",
+    "unitPrice": "{{quantity}} × {{price}} netto"
   },
   "documents": {
     "reserved": "Zarezerwowane",
@@ -341,7 +347,9 @@
       "removeTitle": "Usunąć cennik {{name}}?",
       "removeHint": "Zamówienia zachowują ceny, które już wzięły.",
       "removeNamed": "Usuń cennik {{name}}",
-      "removeRowNamed": "Usuń wiersz dla {{name}}"
+      "removeRowNamed": "Usuń wiersz dla {{name}}",
+      "removeRowTitle": "Usunąć cenę dla {{name}}?",
+      "removeRowHint": "Późniejsze zamówienia będą wyceniane bez niej. Zamówienia już złożone zachowują swoje ceny."
     }
   },
   "settings": {
@@ -352,7 +360,8 @@
     "choose": "Wybierz miejsce"
   },
   "partner": {
-    "monthSales": "Sprzedaż w tym miesiącu",
+    "monthSales": "Potwierdzone zamówienia w tym miesiącu",
+    "monthSalesNote": "brutto, według daty zamówienia",
     "owed": "Do zapłaty teraz",
     "asLastTime": "Zamów jak ostatnio",
     "newOrder": "Nowe zamówienie",
@@ -389,7 +398,8 @@
     "run": "Importuj",
     "done": "Utworzono zamówień: {{created}}; odrzucono wierszy: {{refused}}",
     "seeOrders": "Zobacz zamówienia czekające na ciebie",
-    "rowRefused": "Wiersz {{row}}: {{reason}}"
+    "rowRefused": "Wiersz {{row}}: {{reason}}",
+    "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie."
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",
@@ -549,7 +559,7 @@
     "period": "Okres",
     "lastTwelve": "Ostatnie 12 miesięcy",
     "csv": "Pobierz CSV",
-    "sales": "Sprzedaż",
+    "sales": "Sprzedaż netto",
     "ofWithoutCost": "w tym {{amount}} bez znanego kosztu",
     "ofServices": "w tym {{amount}} usług",
     "costOfGoods": "Koszt sprzedanego",
@@ -735,6 +745,7 @@
     "hintNoEmail": "Klient przeczyta to na swojej stronie. Bez powodu odmówić nie można."
   },
   "errors": {
-    "openCustomer": "Otwórz klienta"
+    "openCustomer": "Otwórz klienta",
+    "dispatchNeedsManager": "Poproś osobę, która może zarządzać sprzedażą, o wybranie miejsca wydania w Sprzedaż → Ceny."
   }
 }

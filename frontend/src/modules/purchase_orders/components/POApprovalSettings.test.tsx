@@ -60,9 +60,15 @@ const poWorkflow = {
   is_active: true,
 };
 
-function arrange(mutateAsync: Mock) {
+function arrange(
+  mutateAsync: Mock,
+  settings: {
+    approval_threshold: string | number | null;
+    approval_required: boolean;
+  } = { approval_threshold: 1000, approval_required: false },
+) {
   mockedUsePOSettings.mockReturnValue({
-    data: { approval_threshold: 1000, approval_required: false },
+    data: settings,
     isLoading: false,
   } as unknown as ReturnType<typeof poHooks.usePOSettings>);
   mockedUseUpdatePOSettings.mockReturnValue({
@@ -80,7 +86,11 @@ describe("POApprovalSettings", () => {
     // backend answers to purchase_orders:manage. The workflow warning reads
     // the dedicated configured-endpoint, which answers without any grant
     // over approvals.
-    signInWith(["purchase_orders:write", "purchase_orders:manage"]);
+    signInWith([
+      "purchase_orders:read",
+      "purchase_orders:write",
+      "purchase_orders:manage",
+    ]);
   });
 
   afterEach(() => {
@@ -285,8 +295,8 @@ describe("POApprovalSettings", () => {
 
   describe("behind purchase_orders:manage", () => {
     // Whether an order needs approval is not a buyer's own call: the PUT
-    // answers to :manage, so a member holding only :write gets no form and no
-    // "Settings saved" for it.
+    // answers to :manage, so a member holding only :write gets no Save and no
+    // "Settings saved" for it, while the saved values stay on screen.
     it.each([
       [
         "a member who may write orders",
@@ -302,18 +312,48 @@ describe("POApprovalSettings", () => {
         /you can view this, not change it/i,
         /ask an administrator/i,
       ],
-    ])("offers no save surface to %s", async (_who, grants, notice, hint) => {
-      signInWith(grants);
-      arrange(vi.fn());
+    ])(
+      "shows the saved settings read-only to %s, with no save surface",
+      async (_who, grants, notice, hint) => {
+        signInWith(grants);
+        arrange(vi.fn());
+
+        render(<POApprovalSettings />);
+
+        expect(await screen.findByText(notice)).toBeInTheDocument();
+        expect(screen.getByText(hint)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: /save/i }),
+        ).not.toBeInTheDocument();
+        const threshold = screen.getByLabelText(/threshold/i);
+        expect(threshold).toHaveValue(1000);
+        expect(threshold).toBeDisabled();
+        expect(
+          screen.getByRole("checkbox", { name: /require approval/i }),
+        ).toBeDisabled();
+      },
+    );
+
+    it("shows a viewer the saved approval settings instead of a blank page", () => {
+      signInWith(["purchase_orders:read"]);
+      arrange(vi.fn(), {
+        approval_threshold: "5000.00",
+        approval_required: true,
+      });
 
       render(<POApprovalSettings />);
 
-      expect(await screen.findByText(notice)).toBeInTheDocument();
-      expect(screen.getByText(hint)).toBeInTheDocument();
+      expect(
+        screen.getByRole("checkbox", { name: /require approval/i }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("checkbox", { name: /require approval/i }),
+      ).toBeDisabled();
+      expect(screen.getByLabelText(/threshold/i)).toHaveValue(5000);
+      expect(screen.getByLabelText(/threshold/i)).toBeDisabled();
       expect(
         screen.queryByRole("button", { name: /save/i }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(/threshold/i)).not.toBeInTheDocument();
     });
 
     it("keeps the form for an account that may manage the module", () => {
@@ -331,5 +371,56 @@ describe("POApprovalSettings", () => {
         screen.queryByText(/you can use this, not reconfigure it/i),
       ).not.toBeInTheDocument();
     });
+
+    it.each([
+      [
+        "a viewer with no workflow and approval required",
+        ["purchase_orders:read"],
+        true,
+        { approval_threshold: null, approval_required: true },
+        /No approval workflow exists for purchase orders, so confirming a purchase order that needs approval is refused/,
+      ],
+      [
+        "a member with a threshold and no workflow",
+        ["purchase_orders:read", "purchase_orders:write"],
+        true,
+        { approval_threshold: 1000, approval_required: false },
+        /No approval workflow exists for purchase orders, so confirming a purchase order that needs approval is refused/,
+      ],
+      [
+        "a viewer with the Approvals module off",
+        ["purchase_orders:read"],
+        false,
+        { approval_threshold: 1000, approval_required: false },
+        /The Approvals module is off, so a purchase order that needs approval has nowhere to wait/,
+      ],
+      [
+        "a member with the Approvals module off",
+        ["purchase_orders:read", "purchase_orders:write"],
+        false,
+        { approval_threshold: null, approval_required: true },
+        /The Approvals module is off, so a purchase order that needs approval has nowhere to wait/,
+      ],
+    ])(
+      "states the missing enforcement to %s without an instruction or button",
+      async (_who, grants, approvalsOn, settings, fact) => {
+        signInWith(grants);
+        isModuleEnabled.mockReturnValue(approvalsOn);
+        withWorkflows([]);
+        arrange(vi.fn(), settings);
+
+        render(<POApprovalSettings />);
+
+        expect(await screen.findByText(fact)).toBeInTheDocument();
+        expect(
+          screen.queryByText(
+            /Create the workflow|clear the approval threshold|Enable it|turn the requirement off/i,
+          ),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: /Create workflow|Open apps/i }),
+        ).not.toBeInTheDocument();
+      },
+    );
   });
 });

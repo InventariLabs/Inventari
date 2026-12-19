@@ -115,6 +115,8 @@
     "guardName": "Formularz dokumentu",
     "discardTitle": "Odrzucić ten dokument?",
     "discardMessage": "Wprowadzony partner, miejsca i pozycje zostaną utracone. Tej operacji nie można cofnąć.",
+    "discardTitleEdit": "Odrzucić niezapisane zmiany?",
+    "discardMessageEdit": "Tylko niezapisane zmiany zostaną utracone. Zapisany szkic pozostanie bez zmian. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
     "discardCancel": "Wróć do edycji",
     "documentSectionEyebrow": "Ustawienia dokumentu",
@@ -893,6 +895,7 @@
     "executed": "Wykonano",
     "delta": "Zmiana",
     "minDelta": "Możesz odjąć najwyżej {{max}}",
+    "overMinDelta": "Nie można odjąć więcej niż {{max}}",
     "limitByDraftCorrection": "Szkic korekty {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
     "limitByDraftReturn": "Szkic zwrotu {{number}} już zajmuje część tej pozycji — usuń go, aby odjąć więcej.",
     "limitByDocument": "Dokument {{number}} już zajmuje część tej pozycji.",
@@ -2346,7 +2349,11 @@
       "noLimitHint": "Bez limitu — ustaw go, żeby widzieć zajętość",
       "total": "Razem zajęte {{fill}}%",
       "totalOver": "Razem zajęte {{fill}}% — ponad limit",
-      "setLimits": "Ustaw limity tego miejsca"
+      "setLimits": "Ustaw limity tego miejsca",
+      "inside_one": "w tym {{count}} w miejscach wewnątrz",
+      "inside_few": "w tym {{count}} w miejscach wewnątrz",
+      "inside_many": "w tym {{count}} w miejscach wewnątrz",
+      "inside_other": "w tym {{count}} w miejscach wewnątrz"
     }
   },
   "receive": {
@@ -2425,7 +2432,7 @@
     "received": "Przyjechało",
     "putOn": "Połóż na",
     "unitPrice": "Cena netto",
-    "priceAndVat": "Cena / VAT",
+    "vatRate": "Stawka VAT",
     "remove": "Usuń",
     "quantityLabel": "Ile przyjechało: {{product}}",
     "unitPriceLabel": "Cena netto: {{product}}",
@@ -2522,16 +2529,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "Partner „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
+    "doneMessage": "Partner „{{name}}” nie ma NIP-u. NIP dopisz u partnera, gdy będzie to możliwe.",
     "messageNoName": "Ten partner nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u partnera, gdy będzie to możliwe.",
+    "doneMessageNoName": "Ten partner nie ma NIP-u. NIP dopisz u partnera, gdy będzie to możliwe.",
     "openPartner": "Otwórz partnera",
     "supplier": {
       "message": "Dostawca „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u dostawcy, gdy będzie to możliwe.",
+      "doneMessage": "Dostawca „{{name}}” nie ma NIP-u. NIP dopisz u dostawcy, gdy będzie to możliwe.",
       "messageNoName": "Ten dostawca nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u dostawcy, gdy będzie to możliwe.",
+      "doneMessageNoName": "Ten dostawca nie ma NIP-u. NIP dopisz u dostawcy, gdy będzie to możliwe.",
       "open": "Otwórz dostawcę"
     },
     "customer": {
       "message": "Klient „{{name}}” nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u klienta, gdy będzie to możliwe.",
+      "doneMessage": "Klient „{{name}}” nie ma NIP-u. NIP dopisz u klienta, gdy będzie to możliwe.",
       "messageNoName": "Ten klient nie ma NIP-u. Dokument można nadal potwierdzić i zrealizować; NIP dopisz u klienta, gdy będzie to możliwe.",
+      "doneMessageNoName": "Ten klient nie ma NIP-u. NIP dopisz u klienta, gdy będzie to możliwe.",
       "open": "Otwórz klienta"
     }
   },
@@ -2584,11 +2597,15 @@
     "undoHintReceive": "Cofnięcie zdejmie towar ze stanu i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintIssue": "Cofnięcie przywróci towar na stan i zapisze korektę do {{number}}. Nic nie znika z historii.",
     "undoHintMove": "Cofnięcie przeniesie towar z powrotem i zapisze zwrot do {{number}}. Nic nie znika z historii.",
-    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Aby zmienić to, co leży na półce, wybierz na dokumencie „Nowa korekta”, a wstrzymany towar załatw osobno."
+    "undoHeldGoods": "Cofnięcie nie jest dostępne: część tego przyjęcia jest wstrzymana w kwarantannie. Aby zmienić to, co leży na półce, wybierz na dokumencie „Nowa korekta”, a wstrzymany towar załatw osobno.",
+    "undoStockUsed": "Cofnięcie nie jest dostępne: późniejsze ruchy zużyły zaksięgowany stan. Aby zmienić to, co zostało, wybierz na dokumencie „Nowa korekta”."
   },
   "board": {
     "title": "Tablica pracy",
     "subtitle": "Te same zadania co na Starcie, według etapu. Karty przesuwają się same: gdy ktoś zaczyna skanować, karta idzie do „W trakcie”, gdy kończy — do „Gotowe dziś”. Przeciągnij kartę na osobę, żeby jej to przydzielić.",
+    "readOnly": {
+      "subtitle": "Te same zadania co na Starcie, według etapu. Karty przesuwają się same: gdy ktoś zaczyna skanować, karta idzie do „W trakcie”, gdy kończy — do „Gotowe dziś”."
+    },
     "columns": {
       "todo": "Do zrobienia",
       "in_progress": "W trakcie",

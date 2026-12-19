@@ -31,7 +31,7 @@ export function DocumentShipmentCard({ shipment }: Props) {
   );
 
   return (
-    <Card className="p-4 sm:p-5 space-y-3">
+    <Card className="p-4 sm:p-6 space-y-3">
       <h2 className="flex items-center gap-2 text-lg font-semibold text-on">
         <Truck size={18} className="text-on-secondary" aria-hidden="true" />
         {t("shipping.cardTitle")}

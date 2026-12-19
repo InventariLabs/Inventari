@@ -15,6 +15,7 @@ import { usePartnerPicker } from "@/hooks/usePartnerPicker";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { Partner, PartnerType } from "@/types";
 import { SUPPLIER_ROLE_TYPES } from "@/module-sdk";
+import { useDocumentProfile } from "@/modules/warehouse/moduleApi";
 import { PartnerInlineCreate } from "@/modules/partners/moduleApi";
 import {
   useCreatePurchaseOrder,
@@ -100,13 +101,30 @@ function collectEmptyNameErrors(
  * A line with no price yet leaves nothing to total, as on the saved order, so
  * the footer stays away rather than printing 0.00.
  */
-function footerTotals(lines: POLineInput[]) {
+function defaultTaxRateOf(
+  profile:
+    | {
+        tax_handling?: string;
+        default_tax_rate?: string | number | null;
+        country_tax_rate?: string | number | null;
+      }
+    | null
+    | undefined,
+): string | undefined {
+  if (profile?.tax_handling !== "SIMPLE_RATE") return undefined;
+  const rate = profile.default_tax_rate ?? profile.country_tax_rate;
+  return rate != null ? String(rate) : undefined;
+}
+
+function footerTotals(lines: POLineInput[], defaultTaxRate?: string) {
   if (lines.some((l) => l.unit_price === "")) return {};
   const totals = totalAmounts(
     lines.map((l) => ({
       quantity: l.quantity_ordered,
       unit_price: l.unit_price,
-      tax_rate: l.tax_rate,
+      // A blank VAT field is not "no tax": the server stamps the product's
+      // rate or the profile default, so the preview counts the same rate.
+      tax_rate: l.tax_rate || l.effective_tax_rate || defaultTaxRate,
     })),
   );
   return {
@@ -131,6 +149,8 @@ export default function PurchaseOrderFormModal({
   );
   const [notes, setNotes] = useState(purchaseOrder?.notes ?? "");
   const orgCurrency = useOrganizationCurrency();
+  const { data: documentProfile } = useDocumentProfile();
+  const defaultTaxRate = defaultTaxRateOf(documentProfile);
   // currency defaults to the organization currency and is always
   // sent, so no order can be created without one. The field is editable so an
   // order against a supplier billing in another currency records that currency
@@ -385,6 +405,20 @@ export default function PurchaseOrderFormModal({
           notesLabel={t("form.notes")}
           onPartnerCreate={handlePartnerCreate}
           createPartnerLabel={t("form.createNewPartner")}
+          extraField={
+            <NativeSelect
+              label={t("form.currency")}
+              value={currency ?? ""}
+              onChange={(e) => changeCurrency(e.target.value || null)}
+            >
+              <option value="">{t("form.currencyPlaceholder")}</option>
+              {CURRENCY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {currencyLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
+          }
         />
         {partnersError != null && (
           <InlineQueryError error={partnersError} onRetry={retryPartners} />
@@ -402,20 +436,6 @@ export default function PurchaseOrderFormModal({
           </div>
         )}
 
-        <NativeSelect
-          label={t("form.currency")}
-          value={currency ?? ""}
-          onChange={(e) => changeCurrency(e.target.value || null)}
-          wrapperClassName="w-full sm:w-64"
-        >
-          <option value="">{t("form.currencyPlaceholder")}</option>
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>
-              {code} — {currencyLabel(code, i18n.language)}
-            </option>
-          ))}
-        </NativeSelect>
-
         <POLinesSection
           lines={lines}
           scanOpen={scanOpen}
@@ -430,10 +450,11 @@ export default function PurchaseOrderFormModal({
           onUpdateData={updateLineData}
           onRemove={removeLine}
           t={t}
+          defaultTaxRate={defaultTaxRate}
           currency={currency}
           nameErrors={nameErrors}
           priceErrors={priceErrors}
-          {...footerTotals(lines)}
+          {...footerTotals(lines, defaultTaxRate)}
           subtotalLabel={t("form.subtotal")}
           taxAmountLabel={t("form.taxAmount")}
           totalLabel={t("form.total")}

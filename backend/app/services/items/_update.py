@@ -44,7 +44,7 @@ from ._consumed_place import (
     bring_back_from_consumed_async,
     file_under_consumed_async,
 )
-from ._loaded import settle_category
+from ._loaded import load_weight_unit, settle_category
 from ._module_owner import resolve_module_owner
 from ._product_code import place_edited_product_code_async
 from ._stock_quant import (
@@ -910,6 +910,7 @@ async def _announce_update_async(
     # reload the ``uom`` loaded with the record, so the response named the
     # unit the edit had just replaced.
     await db.refresh(item, ['category', 'template', 'uom'])
+    await load_weight_unit(db, item)
     await interceptor_pipeline.run_after_item_update(item.id, update_data, context)
 
 

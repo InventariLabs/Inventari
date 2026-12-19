@@ -463,6 +463,7 @@ export function DocumentLinesEditor({
       formatLineValue={formatLineValue}
       totals={totals}
       totalsCurrency={currency ?? undefined}
+      priceCurrency={currency}
       testIds={{
         shell: "document-lines-table-shell",
         desktopHeader: "document-lines-desktop-header",

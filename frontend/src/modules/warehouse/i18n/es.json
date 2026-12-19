@@ -113,6 +113,8 @@
     "guardName": "El formulario del documento",
     "discardTitle": "¿Descartar este documento?",
     "discardMessage": "Se perderán el socio, las ubicaciones y las líneas introducidas. Esta acción no se puede deshacer.",
+    "discardTitleEdit": "¿Descartar los cambios sin guardar?",
+    "discardMessageEdit": "Solo se perderán los cambios sin guardar. El borrador guardado se conserva tal como está. Esta acción no se puede deshacer.",
     "discardConfirm": "Descartar",
     "discardCancel": "Seguir editando",
     "documentSectionEyebrow": "Configuración del documento",
@@ -811,6 +813,7 @@
     "executed": "Ejecutado",
     "delta": "Cambio",
     "minDelta": "Puedes quitar como máximo {{max}}",
+    "overMinDelta": "No se puede quitar más de {{max}}",
     "limitByDraftCorrection": "El borrador de corrección {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
     "limitByDraftReturn": "El borrador de devolución {{number}} ya ocupa parte de esta línea; elimínalo para quitar más.",
     "limitByDocument": "El documento {{number}} ya ocupa parte de esta línea.",
@@ -2188,7 +2191,9 @@
       "noLimitHint": "Sin límite — fije uno para ver la ocupación",
       "total": "Ocupada al {{fill}} % en total",
       "totalOver": "Ocupada al {{fill}} % en total — sobre el límite",
-      "setLimits": "Fijar los límites de esta ubicación"
+      "setLimits": "Fijar los límites de esta ubicación",
+      "inside_one": "{{count}} de ellas en ubicaciones interiores",
+      "inside_other": "{{count}} de ellas en ubicaciones interiores"
     }
   },
   "receive": {
@@ -2255,7 +2260,7 @@
     "received": "Llegado",
     "putOn": "Colocar en",
     "unitPrice": "Precio unitario",
-    "priceAndVat": "Precio / IVA",
+    "vatRate": "Tipo de IVA",
     "remove": "Quitar",
     "quantityLabel": "Cuánto ha llegado: {{product}}",
     "unitPriceLabel": "Precio unitario: {{product}}",
@@ -2344,16 +2349,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "El socio «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "doneMessage": "El socio «{{name}}» no tiene ID fiscal. Añada el número en el socio cuando pueda.",
     "messageNoName": "Este socio no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el socio cuando pueda.",
+    "doneMessageNoName": "Este socio no tiene ID fiscal. Añada el número en el socio cuando pueda.",
     "openPartner": "Abrir el socio",
     "supplier": {
       "message": "El proveedor «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "doneMessage": "El proveedor «{{name}}» no tiene ID fiscal. Añada el número en el proveedor cuando pueda.",
       "messageNoName": "Este proveedor no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el proveedor cuando pueda.",
+      "doneMessageNoName": "Este proveedor no tiene ID fiscal. Añada el número en el proveedor cuando pueda.",
       "open": "Abrir el proveedor"
     },
     "customer": {
       "message": "El cliente «{{name}}» no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "doneMessage": "El cliente «{{name}}» no tiene ID fiscal. Añada el número en el cliente cuando pueda.",
       "messageNoName": "Este cliente no tiene ID fiscal. El documento se puede confirmar y completar de todos modos; añada el número en el cliente cuando pueda.",
+      "doneMessageNoName": "Este cliente no tiene ID fiscal. Añada el número en el cliente cuando pueda.",
       "open": "Abrir el cliente"
     }
   },
@@ -2398,11 +2409,15 @@
     "undoHintReceive": "Deshacer vuelve a sacar la mercancía del stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintIssue": "Deshacer devuelve la mercancía al stock y escribe una corrección de {{number}}. Nada desaparece del historial.",
     "undoHintMove": "Deshacer devuelve la mercancía a su sitio y escribe una devolución de {{number}}. Nada desaparece del historial.",
-    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado."
+    "undoHeldGoods": "Deshacer no está disponible: una parte de esta recepción está retenida en cuarentena. Para cambiar lo que hay en la estantería, use «Nueva corrección» en el documento y trate la mercancía retenida por separado.",
+    "undoStockUsed": "Deshacer no está disponible: movimientos posteriores consumieron el stock contabilizado. Para cambiar lo que queda, use «Nueva corrección» en el documento."
   },
   "board": {
     "title": "Tablero de trabajo",
     "subtitle": "El mismo trabajo que en Inicio, por etapa. Las tarjetas se mueven solas: cuando alguien empieza a escanear, la tarjeta pasa a «En curso»; cuando termina, a «Hecho hoy». Arrastra una tarjeta a una persona para asignársela.",
+    "readOnly": {
+      "subtitle": "El mismo trabajo que en Inicio, por etapa. Las tarjetas se mueven solas: cuando alguien empieza a escanear, la tarjeta pasa a « En curso »; cuando termina, a « Hecho hoy »."
+    },
     "columns": {
       "todo": "Por hacer",
       "in_progress": "En curso",

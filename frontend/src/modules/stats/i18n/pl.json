@@ -211,7 +211,7 @@
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
-        "meaning": "Ile z tego, co jest na stanie, nie ma zapisanej historii kosztu."
+        "meaning": "Czy zapisy kosztów obejmują tyle, ile jest na stanie. Liczą się tylko ilości: towar o nieznanym koszcie też jest nimi objęty."
       }
     },
     "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · {{howMuch}}",

@@ -5,7 +5,8 @@ import { DateInput } from "@/components/ui/DateInput";
 import { PastDayNote } from "@/modules/maker/components/PastDayNote";
 import { Checkbox } from "@/module-sdk";
 import { Input } from "@/components/ui/Input";
-import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { unitLabel } from "@/lib/i18nHelpers";
+import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { todayIso } from "@/utils/formatters";
 import { BestBeforeField } from "@/modules/maker/components/BestBeforeField";
 import { HoldNote } from "@/modules/maker/components/HoldNote";
@@ -50,7 +51,7 @@ export function CompleteRunDialog({
     runOverproductionBasis(order, run.used),
     run.actualQty,
   );
-  const planned = formatQuantityLocalized(
+  const planned = sentenceQuantity(
     t,
     order.planned_qty,
     order.output_uom_symbol,

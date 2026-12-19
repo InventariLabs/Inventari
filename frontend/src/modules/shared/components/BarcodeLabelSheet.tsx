@@ -241,13 +241,23 @@ export function BarcodeLabelSheet({
         </div>
         <div className="field-row grid grid-cols-3 gap-3">
           <Input
-            label={`${t("labels:previewModal.width")} (mm)`}
+            label={
+              <>
+                {t("labels:previewModal.width")}{" "}
+                <span className="normal-case">(mm)</span>
+              </>
+            }
             type="number"
             value={resolvedWidth}
             onChange={(e) => setSize("width", e.target.value)}
           />
           <Input
-            label={`${t("labels:previewModal.height")} (mm)`}
+            label={
+              <>
+                {t("labels:previewModal.height")}{" "}
+                <span className="normal-case">(mm)</span>
+              </>
+            }
             type="number"
             value={options.height}
             onChange={(e) => setSize("height", e.target.value)}

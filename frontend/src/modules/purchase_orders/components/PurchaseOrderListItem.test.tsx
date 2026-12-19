@@ -508,3 +508,41 @@ describe("PurchaseOrderListItem — receipt progress", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("PurchaseOrderListItem — the supplier line on a phone", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+  });
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("gives the supplier its own line and keeps its icon whole", () => {
+    const supplier = "Przedsiębiorstwo Wielobranżowe długiej nazwy";
+    render(
+      <PurchaseOrderListItem
+        purchaseOrder={{
+          ...purchaseOrderRow(draftPO),
+          partner_name: supplier,
+        }}
+        {...callbacks}
+      />,
+    );
+
+    const name = screen.getByText(supplier);
+    expect(name.parentElement).toHaveClass("flex", "min-w-0", "items-center");
+    expect(name.parentElement?.querySelector("svg")).toHaveClass("shrink-0");
+  });
+});

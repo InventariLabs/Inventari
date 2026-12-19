@@ -1347,6 +1347,7 @@ async def _receive_output(
         history_changes={
             'reason': 'production_run',
             'production_order_id': str(order.id),
+            'production_order_number': order.number or str(order.id),
         },
         post_the_change=False,
     )
@@ -1753,6 +1754,7 @@ async def _journal_closed(
     output = await core_api.product_templates.get_async(
         db, organization_id, order.output_template_id
     )
+    org = await core_api.organizations.get_async(db, organization_id)
     await core_api.audit_log.log_action_async(
         db,
         organization_id=organization_id,
@@ -1768,6 +1770,7 @@ async def _journal_closed(
             'quantity': _stored_qty(actual_qty),
             **await _quantity_unit(db, organization_id, output),
             'total_cost': quantise(total_cost, 2),
+            'currency': org.currency if org else None,
         },
     )
 

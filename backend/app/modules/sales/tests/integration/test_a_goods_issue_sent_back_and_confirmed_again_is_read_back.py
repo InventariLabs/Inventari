@@ -29,7 +29,7 @@ from app.modules.warehouse.tests.integration._documents import (
 
 from ..conftest import stock_of
 from ._scene import API, DOCUMENTS, order_of, read, stock_line
-from ._sources import InDays, confirmed_purchase, finish_run, planned_run
+from ._sources import PURCHASES, InDays, confirmed_purchase, finish_run, planned_run
 
 pytestmark = pytest.mark.integration
 
@@ -317,6 +317,113 @@ class TestAGoodsIssueSentBackAndConfirmedAgainIsReadBack:
         assert removed.json()['detail']['code'] == 'SALES_LINE_IN_WAREHOUSE'
         assert len(read(client, headers, order['id'])['lines']) == 2
 
+    def test_a_sent_back_issue_names_only_the_lines_it_holds(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order, _ = _rejected_order(
+            client,
+            headers,
+            customer,
+            syrup,
+            lines=[stock_line(syrup, '100'), stock_line(syrup, '40')],
+        )
+
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '100.000',
+            '0.000',
+        ]
+        assert [line['reserve_state'] for line in order['lines']] == [
+            'none',
+            'none',
+        ]
+
+    def test_a_partly_held_line_says_how_much_the_draft_names(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order, _ = _rejected_order(
+            client,
+            headers,
+            customer,
+            syrup,
+            lines=[stock_line(syrup, '30'), stock_line(syrup, '500')],
+        )
+
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '30.000',
+            '70.000',
+        ]
+        assert [line['quantity_reserved'] for line in order['lines']] == [
+            '0.000',
+            '0.000',
+        ]
+
+    def test_two_goods_issues_keep_their_own_sent_back_quantities(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+        goods_issue_approvals: Organization,
+        sales_org: Organization,
+        customer: Partner,
+        syrup: ProductTemplate,
+        shelf: StorageLocation,
+        priced: dict[str, Any],
+    ) -> None:
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '30')
+        order = order_of(
+            client,
+            headers,
+            customer,
+            [stock_line(syrup, '30'), stock_line(syrup, '40')],
+        )
+        assert [d['state'] for d in order['documents']] == ['waiting_approval']
+        first_document = order['documents'][0]['document_id']
+        assert [line['quantity_sent_back'] for line in order['lines']] == [
+            '0.000',
+            '0.000',
+        ]
+
+        stock_of(async_engine_fixture, db_session, sales_org, syrup, shelf, '40')
+        reserved = client.post(
+            f'{API}/orders/{order["id"]}/reserve',
+            headers=headers,
+            json={'version': order['version']},
+        )
+        assert reserved.status_code == 200, reserved.text
+        assert sorted(d['state'] for d in reserved.json()['documents']) == [
+            'waiting_approval',
+            'waiting_approval',
+        ]
+
+        rejected = client.post(
+            f'{APPROVALS}/documents/{first_document}/reject', headers=headers
+        )
+        assert rejected.status_code == 200, rejected.text
+        back = read(client, headers, order['id'])
+        first, second = back['lines']
+        assert (first['quantity_sent_back'], first['reserve_state']) == (
+            '30.000',
+            'none',
+        )
+        assert (second['quantity_sent_back'], second['reserve_state']) == (
+            '0.000',
+            'full',
+        )
+        assert second['quantity_reserved'] == '40.000'
+
 
 class TestAPromiseWaitsForASentBackGoodsIssue:
     def _order_waiting_for_a_run(
@@ -583,3 +690,80 @@ class TestAPromiseWaitsForASentBackGoodsIssue:
         assert after['lines'][0]['quantity_reserved'] == '110.000'
         [promise_out] = after['lines'][0]['promises']
         assert (promise_out['status'], promise_out['quantity']) == ('open', '10.000')
+
+
+class TestASentBackGoodsIssueIsNotBoughtAgain:
+    def test_order_from_supplier_buys_only_what_the_draft_leaves_short(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+    ) -> None:
+        order, _ = _rejected_order(
+            client, headers, customer, syrup, lines=[stock_line(syrup, '500')]
+        )
+        [line] = order['lines']
+        assert line['quantity_reserved'] == '0.000'
+
+        response = client.post(
+            f'{API}/orders/{order["id"]}/lines/{line["id"]}/supplier-order',
+            headers=headers,
+            json={'version': order['version']},
+        )
+
+        assert response.status_code == 201, response.text
+        [promise] = response.json()['lines'][0]['promises']
+        assert (promise['source_type'], promise['quantity']) == (
+            'purchase',
+            '400.000',
+        )
+        [bought] = client.get(PURCHASES, headers=headers).json()['items']
+        detail = client.get(f'{PURCHASES}/{bought["id"]}', headers=headers)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()['lines'][0]['quantity_ordered'] == '400.000'
+
+    def test_a_promise_cannot_cover_goods_the_sent_back_issue_names(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        goods_issue_approvals: Organization,
+        making: None,
+        customer: Partner,
+        syrup: ProductTemplate,
+        trading: dict[str, Any],
+        in_days: InDays,
+    ) -> None:
+        order, _ = _rejected_order(
+            client, headers, customer, syrup, lines=[stock_line(syrup, '500')]
+        )
+        [line] = order['lines']
+        promises = f'{API}/orders/{order["id"]}/lines/{line["id"]}/promises'
+
+        refused = client.post(
+            promises,
+            headers=headers,
+            json={
+                'source_type': 'new_run',
+                'quantity': '500',
+                'day': in_days(4),
+            },
+        )
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'SALES_PROMISE_OVER_LINE'
+
+        accepted = client.post(
+            promises,
+            headers=headers,
+            json={
+                'source_type': 'new_run',
+                'quantity': '400',
+                'day': in_days(4),
+            },
+        )
+        assert accepted.status_code == 201, accepted.text
+        [promise] = accepted.json()['lines'][0]['promises']
+        assert promise['quantity'] == '400.000'

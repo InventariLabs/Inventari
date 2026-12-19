@@ -173,6 +173,36 @@ describe("ProductionOrderStats", () => {
     });
   });
 
+  it("lays the base and completed metric tiles in one grid", () => {
+    render(
+      <ProductionOrderStats
+        order={order({
+          status: "COMPLETED",
+          actual_qty: "10",
+          estimated_total_cost: "48.20",
+          result_per_unit: "1.50",
+          scrap_qty: "2",
+        })}
+      />,
+    );
+
+    const labels = [
+      "Total cost",
+      "Estimated at completion",
+      "Created",
+      "Production date",
+      "Actual output",
+      "Savings vs shop price",
+      "Below the plan",
+    ];
+    const grids = new Set(
+      labels.map(
+        (label) => screen.getByText(label).closest("div.p-4")?.parentElement,
+      ),
+    );
+    expect(grids.size).toBe(1);
+  });
+
   it("renders the result tile with its per-unit note", () => {
     render(
       <ProductionOrderStats

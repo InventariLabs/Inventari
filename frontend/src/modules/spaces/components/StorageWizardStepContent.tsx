@@ -334,7 +334,7 @@ export function StepContent({
                 <span className="w-6 text-center text-on-muted">·</span>
               )}
               <span
-                className={`flex-1 text-sm font-semibold ${checked ? "text-primary-800" : "text-on-secondary"}`}
+                className={`flex-1 text-left text-sm font-semibold ${checked ? "text-primary-800" : "text-on-secondary"}`}
               >
                 {t(`locations:fieldLabels.${key}`, { defaultValue: key })}
               </span>

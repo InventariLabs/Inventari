@@ -82,7 +82,7 @@ export function PricelistEntriesTable({
     actions: readOnly ? undefined : { onEdit, onDelete },
   };
   return (
-    <Card>
+    <Card className="p-0 overflow-hidden">
       <TableOrCards
         table={<EntriesTable {...rows} />}
         cards={<EntryCards {...rows} />}
@@ -186,7 +186,7 @@ function EntryCards({ entries, duplicates, actions }: EntryListProps) {
   return (
     <ul className="divide-y divide-surface-inset/60 text-sm">
       {entries.map((entry) => (
-        <li key={entry.id} className="flex items-start gap-3 px-4 py-3">
+        <li key={entry.id} className="flex items-start gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0 flex-1 space-y-1">
             <p className="row-name font-medium text-on">
               {entry.product_name || entry.product_template_id}
@@ -219,19 +219,19 @@ function EntriesTable({ entries, duplicates, actions }: EntryListProps) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-surface-inset text-left text-xs uppercase tracking-wide text-on-muted">
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-4 py-3 sm:px-6">
               {t("pricelist.product")}
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-4 py-3 sm:px-6">
               {t("pricelist.price")}
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-4 py-3 sm:px-6">
               {t("pricelist.validity")}
             </th>
-            <th scope="col" className="px-4 py-3">
+            <th scope="col" className="px-4 py-3 sm:px-6">
               {t("pricelist.minQuantity")}
             </th>
-            <th scope="col" className="px-4 py-3 text-right">
+            <th scope="col" className="px-4 py-3 text-right sm:px-6">
               {t("pricelist.actions")}
             </th>
           </tr>
@@ -242,19 +242,19 @@ function EntriesTable({ entries, duplicates, actions }: EntryListProps) {
               key={entry.id}
               className="border-b border-surface-inset/60 last:border-0"
             >
-              <td className="px-4 py-3 font-medium text-on">
+              <td className="px-4 py-3 font-medium text-on sm:px-6">
                 {entry.product_name || entry.product_template_id}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3 sm:px-6">
                 <EntryPrice entry={entry} duplicates={duplicates} />
               </td>
-              <td className="px-4 py-3 text-on-secondary">
+              <td className="px-4 py-3 text-on-secondary sm:px-6">
                 {validityText(t, entry)}
               </td>
-              <td className="px-4 py-3 text-on-secondary">
+              <td className="px-4 py-3 text-on-secondary sm:px-6">
                 {minQuantityText(t, entry)}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3 sm:px-6">
                 {actions && <EntryActions entry={entry} actions={actions} />}
               </td>
             </tr>

@@ -197,6 +197,14 @@ describe("PartnerPage", () => {
     expect(
       within(header()).getByRole("button", { name: /edit/i }),
     ).toBeVisible();
+    // The data tab fills the page like every module tab beside it.
+    expect(
+      screen.getByText("marta@lipowa.example").closest(".rounded-xl"),
+    ).not.toHaveClass("max-w-3xl");
+    // The page tabs scroll sideways on a phone instead of wrapping out of order.
+    const tablist = screen.getByRole("tablist");
+    expect(tablist).not.toHaveClass("flex-wrap");
+    expect(tablist.className).toContain("overflow-x-auto");
   });
 
   it("puts a tab for each enabled module after the data, in priority order, with its count", async () => {

@@ -67,7 +67,7 @@
     "presets": "Predefinições",
     "globalSettings": "Configurações gerais",
     "labelDescription": "Descrição da etiqueta (no PNG)",
-    "customSize": "Tamanho personalizado (mm)",
+    "customSize": "Tamanho personalizado",
     "width": "Largura",
     "height": "Altura",
     "tip": "A visualização é o próprio arquivo: ela é gerada pelo mesmo gerador do download, então o que você vê é o que será impresso.",

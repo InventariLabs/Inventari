@@ -5,6 +5,7 @@ import type { Item } from "@/types";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import ItemTable, { ACTION_BUTTONS } from "./ItemTable";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { buildItemTemplate } from "@/test/factories/item";
 
 /**
  * A module column that no row on the page fills — "Formula" on a list
@@ -446,6 +447,39 @@ describe("ItemTable — focus ring and the stock alert", () => {
     expect(screen.getByText("0.9")).toBeInTheDocument();
   });
 
+  it("puts the partial package size under the quantity instead of shifting it", async () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[
+          makeItem("1", {
+            quantity: "0.5",
+            uom: {
+              id: "3",
+              name: "Piece",
+              symbol: "pcs",
+              category_name: "Unit",
+              rounding: "1.000000",
+            },
+            template: buildItemTemplate({
+              weight_value: 200,
+              weight_uom_id: "1",
+            }),
+          }),
+        ]}
+      />,
+    );
+
+    const partial = await screen.findByText("of 200 g");
+    expect(partial.parentElement).toHaveClass("flex-col", "items-end");
+    expect(partial.previousElementSibling).toHaveClass(
+      "flex",
+      "items-center",
+      "justify-end",
+    );
+    expect(partial.previousElementSibling).not.toContainElement(partial);
+  });
+
   it("draws the app's focus ring on the row button", () => {
     render(<ItemTable {...baseProps} items={[makeItem("1")]} />);
 
@@ -745,6 +779,17 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(name.closest("div.min-w-0")).not.toHaveClass("max-w-xs");
   });
 
+  it("centres the product name in the row it shares with its brand", () => {
+    render(
+      <ItemTable
+        {...baseProps}
+        items={[makeItem("1", { brand: "Acme" } as Partial<Item>)]}
+      />,
+    );
+
+    expect(screen.getByTestId("item-name")).toHaveClass("self-center");
+  });
+
   it("reads as a link before anyone hovers it", () => {
     renderWithStorage();
 
@@ -832,6 +877,14 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(
         screen.queryByRole("button", { name: /^Add 1 to / }),
       ).not.toBeInTheDocument();
+    });
+
+    it("keeps the action icons aligned where the plus button is missing", () => {
+      renderUsedUp();
+
+      const spacer = screen.getByTestId("item-add-one-spacer");
+      expect(spacer).toHaveAttribute("aria-hidden", "true");
+      expect(spacer).toHaveClass("h-8", "w-8", "shrink-0");
     });
   });
 

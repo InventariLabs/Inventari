@@ -277,8 +277,10 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
     onCreateNew,
     searchPlaceholder,
     emptyMessage,
+    singleLineWide,
     "aria-label": ariaLabel,
   }: {
+    singleLineWide?: boolean;
     id?: string;
     error?: string;
     label?: string;
@@ -312,6 +314,7 @@ vi.mock("@/components/ui/SearchableCombobox", () => ({
         aria-invalid={error ? true : undefined}
         data-search-placeholder={searchPlaceholder}
         data-empty-message={emptyMessage}
+        data-single-line={singleLineWide ? "true" : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -336,13 +339,16 @@ vi.mock("@/modules/warehouse/components/DocumentImportModal", () => ({
   DocumentImportModal: ({
     onImported,
     holdsUnsavedWork,
+    initialSource,
   }: {
     onImported: (result: Record<string, unknown>) => void;
     holdsUnsavedWork?: boolean;
+    initialSource?: string;
   }) => (
     <button
       type="button"
       data-holds-work={String(holdsUnsavedWork)}
+      data-source={initialSource}
       onClick={() => onImported(state.importResult)}
     >
       import-stub
@@ -576,6 +582,16 @@ describe("ReceiveGoodsPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "New supplier" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Add supplier" })).toBeVisible();
+  });
+
+  it("keeps the From field one line high beside the other fields of its row", () => {
+    // A long supplier name wrapped to two lines made this field taller than
+    // the destination and number fields next to it.
+    renderPage();
+    expect(screen.getByLabelText("From")).toHaveAttribute(
+      "data-single-line",
+      "true",
+    );
   });
 
   it("never reads the organization's locations whole", async () => {
@@ -1016,13 +1032,19 @@ describe("ReceiveGoodsPage", () => {
 
   it("keeps prices out of the way until accounting asks for them", async () => {
     const user = userEvent.setup();
+    state.taxHandling = "STANDARD";
     renderPage();
-    expect(screen.queryByText("Price / VAT")).not.toBeInTheDocument();
+    expect(screen.queryByText("VAT rate")).not.toBeInTheDocument();
 
     await user.click(
       screen.getByRole("button", { name: "Add prices for accounting" }),
     );
-    expect(screen.getByText("Unit price")).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "Unit price" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("columnheader", { name: "VAT rate" }),
+    ).toBeInTheDocument();
   });
 
   it("names the order's money beside each price it loaded", async () => {
@@ -1079,6 +1101,35 @@ describe("ReceiveGoodsPage", () => {
         unit_price: "0.07891",
       }),
     );
+  });
+
+  it("reads an order line priced by its unit symbol per kilogram too", async () => {
+    state.valueShown = true;
+    const gram = gramOrder();
+    ordersHook.mockImplementation((partnerId: string | null) => ({
+      orders: partnerId
+        ? [
+            {
+              ...gram,
+              lines: [{ ...gram.lines[0], uomId: null, unitPrice: "0.0125" }],
+            },
+          ]
+        : [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    await screen.findByText("Jasmine Rice");
+
+    const price = screen.getByRole("textbox", {
+      name: "Unit price: Jasmine Rice",
+    });
+    expect(price).toHaveValue("12.50");
+    expect(screen.getByText("PLN / kg")).toBeInTheDocument();
   });
 
   describe("a line with no price", () => {
@@ -1148,6 +1199,16 @@ describe("ReceiveGoodsPage", () => {
     expect(
       await screen.findByRole("button", { name: "import-stub" }),
     ).toHaveAttribute("data-holds-work", "true");
+  });
+
+  it("opens the import sheet on pasting, the thing its button names", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Paste rows" }));
+
+    expect(
+      await screen.findByRole("button", { name: "import-stub" }),
+    ).toHaveAttribute("data-source", "paste");
   });
 
   it("fills the sheet from pasted rows", async () => {

@@ -6,6 +6,7 @@
  * ledger, keyed by the document.
  */
 import { useTranslation } from "react-i18next";
+import { Card } from "@/components/ui/Card";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { RecentStockMoves } from "@/modules/inventory/components/moves/RecentStockMoves";
 import { recordsMovements } from "@/modules/inventory/constants/movementModules";
@@ -24,8 +25,8 @@ export default function DocumentMovesSlot({ data }: Props) {
   if (BEFORE_ANY_MOVEMENT.includes(data.documentStatus)) return null;
 
   return (
-    <section>
-      <h2 className="text-lg font-semibold text-on mb-4 px-1">
+    <Card className="p-4 sm:p-6 space-y-4">
+      <h2 className="text-lg font-semibold text-on">
         {t("inventory:moves.documentHeading")}
       </h2>
       <RecentStockMoves
@@ -38,6 +39,6 @@ export default function DocumentMovesSlot({ data }: Props) {
             : "inventory:moves.empty.documentDescription",
         )}
       />
-    </section>
+    </Card>
   );
 }

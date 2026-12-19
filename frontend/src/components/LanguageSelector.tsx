@@ -52,7 +52,7 @@ export function LanguageSelector({
         // for, the word the profile screen uses for the picker.
         aria-label={`${currentLanguage.name}, ${t("settings.language", "Language")}: ${currentLanguage.fullName}`}
         aria-expanded={isOpen}
-        className="min-h-11 px-3 py-1 md:min-h-0 md:px-2 hover:opacity-70 hover:bg-transparent"
+        className="min-h-11 px-3 py-1 md:min-h-0 md:h-8 md:px-2 hover:opacity-70 hover:bg-transparent"
       >
         <span className="text-xs font-medium text-on-secondary">
           {currentLanguage.name}

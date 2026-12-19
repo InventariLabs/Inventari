@@ -46,6 +46,7 @@ export default function BookingsPage() {
 
   useEffect(() => {
     setHeader({
+      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Link
@@ -61,7 +62,6 @@ export default function BookingsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       <ReadOnlyNotice module="rentals" />
       {partnerId || itemId ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-raised px-3 py-2 text-sm">
@@ -73,8 +73,8 @@ export default function BookingsPage() {
           </Link>
         </div>
       ) : null}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 basis-64">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="min-w-0 sm:flex-1 sm:basis-64">
           <Input
             type="search"
             label={t("bookings.search")}
@@ -85,7 +85,7 @@ export default function BookingsPage() {
             }}
           />
         </div>
-        <div className="w-48">
+        <div className="w-full sm:w-48">
           <NativeSelect
             label={t("bookings.status")}
             value={status}

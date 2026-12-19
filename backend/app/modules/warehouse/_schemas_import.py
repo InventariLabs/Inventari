@@ -94,6 +94,9 @@ class ProductSearchResult(BaseModel):
     #: Catalogue search only: what the product last cost, from its newest
     #: stock record that carries a price. A purchase line starts from it.
     purchase_price: Decimal | None = None
+    #: The rate a line of this product takes under the organization's tax
+    #: handling: its product or category rate, else the document default.
+    tax_rate: Decimal | None = None
     image_url: str | None = None
     is_stub: bool = False
 

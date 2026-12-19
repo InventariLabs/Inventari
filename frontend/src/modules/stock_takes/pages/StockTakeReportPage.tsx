@@ -2,7 +2,7 @@ import { csvCell, downloadCsv } from "@/lib/csv";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { formatDateTime, toAmount } from "@/utils/formatters";
+import { formatDateTime, formatDecimalQty, toAmount } from "@/utils/formatters";
 import { Download } from "lucide-react";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
@@ -19,7 +19,7 @@ import StockTakeClosedLocations from "../components/StockTakeClosedLocations";
 import StockTakePostingNote from "../components/StockTakePostingNote";
 import { numberTwins, recordMarks } from "../recordMarks";
 import type { StockTakeItem } from "../types/stock-takes";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
 
 function sortByAbsDifference(items: StockTakeItem[]): StockTakeItem[] {
@@ -143,8 +143,10 @@ export default function StockTakeReportPage() {
   const handleExport = () => {
     if (!report) return;
     // The file lands in a binder as counting evidence, so every row names
-    // its unit and the table carries the count's day, storage and starter —
-    // the same facts the movements export attaches to each of its rows.
+    // its unit in the reader's word for it and carries the count's day,
+    // storage and starter — the same facts the movements export attaches to
+    // each of its rows. Quantities are plain numbers a spreadsheet can add:
+    // no padding zeros, no thousands separator.
     const localMoment = (iso: string | null | undefined) =>
       iso ? formatDateTime(iso) : "";
     const headers = [
@@ -156,6 +158,7 @@ export default function StockTakeReportPage() {
       t("report.location"),
       t("report.record"),
       t("report.reason"),
+      t("report.reasonNote"),
       t("report.notes"),
       t("report.storage"),
       t("report.startedAt"),
@@ -165,10 +168,10 @@ export default function StockTakeReportPage() {
     const rows = sortByAbsDifference(report.all_items).map((item) =>
       [
         csvCell(item.item_name),
-        item.system_quantity ?? "",
-        item.counted_quantity ?? "",
-        csvCell(item.uom_symbol ?? ""),
-        item.difference ?? "",
+        formatDecimalQty(item.system_quantity),
+        formatDecimalQty(item.counted_quantity),
+        csvCell(unitLabel(t, item.uom_symbol)),
+        formatDecimalQty(item.difference),
         csvCell(item.shelf_location ?? ""),
         csvCell(marksOf(item).join(" · ")),
         csvCell(
@@ -176,6 +179,7 @@ export default function StockTakeReportPage() {
             ? tDyn(`reasons.discrepancy.codes.${item.discrepancy_reason_code}`)
             : "",
         ),
+        csvCell(item.discrepancy_reason ?? ""),
         csvCell(item.notes ?? ""),
         csvCell(report.location_name ?? ""),
         csvCell(localMoment(report.started_at)),
@@ -330,14 +334,24 @@ export default function StockTakeReportPage() {
                     })()}
                   </p>
                 )}
-                {item.discrepancy_reason_code && (
-                  <p className="text-xs text-on-secondary">
-                    {tDyn(
-                      `reasons.discrepancy.codes.${item.discrepancy_reason_code}`,
-                    )}
+                {(item.discrepancy_reason_code || item.notes) && (
+                  <p className="text-xs text-on-secondary whitespace-pre-wrap">
+                    {item.discrepancy_reason_code
+                      ? tDyn(
+                          `reasons.discrepancy.codes.${item.discrepancy_reason_code}`,
+                        )
+                      : ""}
                     {item.discrepancy_reason
                       ? ` — ${item.discrepancy_reason}`
                       : ""}
+                    {item.notes && (
+                      <>
+                        {item.discrepancy_reason_code || item.discrepancy_reason
+                          ? " — "
+                          : ""}
+                        {item.notes}
+                      </>
+                    )}
                   </p>
                 )}
               </div>

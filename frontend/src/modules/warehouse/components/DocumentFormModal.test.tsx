@@ -1625,6 +1625,13 @@ describe("DocumentFormModal validation accessibility", () => {
 
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    // Editing a saved draft drops only the unsaved changes; the draft and
+    // its partner, places and lines stay as they were saved.
+    expect(
+      screen.getByText(
+        "Only the unsaved changes will be lost. The saved draft stays as it is. This cannot be undone.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("reports a changed scrap reason on an existing draft as work", async () => {

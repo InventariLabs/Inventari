@@ -8,7 +8,7 @@ const badgeVariants = cva(
   // labels: `maker` rendered 51 uppercase runs, `inventory` 6. It is reserved
   // for the two places it still carries meaning, a column header and a status
   // pill, and `StatusBadge` adds it back for the second of those.
-  "inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-medium transition-colors",
+  "inline-flex items-center rounded-lg px-2 py-0.5 text-[10px] font-medium transition-colors whitespace-nowrap",
   {
     variants: {
       variant: {
@@ -53,7 +53,11 @@ function Badge({ className, variant, ...props }: BadgeProps) {
   // validateDOMNesting, and hydration meets a different tree than the
   // server rendered. `inline-flex` keeps the appearance.
   return (
-    <span className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span
+      data-slot="badge"
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
 

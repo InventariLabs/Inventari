@@ -62,6 +62,23 @@ describe("StatStrip", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
   });
 
+  it("keeps a long amount inside its cell by letting it wrap", () => {
+    const { container } = renderStrip(
+      <StatStrip
+        items={[
+          {
+            key: "a",
+            label: "Purchase value",
+            value: "514 800,00 USD",
+          },
+        ]}
+      />,
+    );
+    const cells = Array.from(container.firstElementChild?.children ?? []);
+    expect(cells[0]).toHaveClass("min-w-0");
+    expect(screen.getByText("514 800,00 USD")).toHaveClass("break-words");
+  });
+
   it("lets a final odd cell take the full row on a phone", () => {
     renderStrip(
       <StatStrip

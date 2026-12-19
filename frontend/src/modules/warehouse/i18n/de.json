@@ -113,6 +113,8 @@
     "guardName": "Das Belegformular",
     "discardTitle": "Diesen Beleg verwerfen?",
     "discardMessage": "Der eingegebene Partner, die Lagerorte und die Positionen gehen verloren. Das lässt sich nicht rückgängig machen.",
+    "discardTitleEdit": "Ungespeicherte Änderungen verwerfen?",
+    "discardMessageEdit": "Nur die ungespeicherten Änderungen gehen verloren. Der gespeicherte Entwurf bleibt unverändert. Das lässt sich nicht rückgängig machen.",
     "discardConfirm": "Verwerfen",
     "discardCancel": "Weiter bearbeiten",
     "documentSectionEyebrow": "Dokumenteinrichtung",
@@ -811,6 +813,7 @@
     "executed": "Ausgeführt",
     "delta": "Änderung",
     "minDelta": "Sie können höchstens {{max}} abziehen",
+    "overMinDelta": "Es können höchstens {{max}} abgezogen werden",
     "limitByDraftCorrection": "Der Entwurf der Korrektur {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
     "limitByDraftReturn": "Der Entwurf der Rückgabe {{number}} belegt bereits einen Teil dieser Position — löschen Sie ihn, um mehr abziehen zu können.",
     "limitByDocument": "Dokument {{number}} belegt bereits einen Teil dieser Position.",
@@ -2188,7 +2191,9 @@
       "noLimitHint": "Kein Limit — setzen Sie eines, um die Auslastung zu sehen",
       "total": "Insgesamt {{fill}} % belegt",
       "totalOver": "Insgesamt {{fill}} % belegt — über dem Limit",
-      "setLimits": "Limits dieses Lagerorts festlegen"
+      "setLimits": "Limits dieses Lagerorts festlegen",
+      "inside_one": "davon {{count}} in untergeordneten Lagerorten",
+      "inside_other": "davon {{count}} in untergeordneten Lagerorten"
     }
   },
   "receive": {
@@ -2255,7 +2260,7 @@
     "received": "Angekommen",
     "putOn": "Einlagern auf",
     "unitPrice": "Nettopreis",
-    "priceAndVat": "Preis / MwSt.",
+    "vatRate": "MwSt.-Satz",
     "remove": "Entfernen",
     "quantityLabel": "Wie viele angekommen: {{product}}",
     "unitPriceLabel": "Nettopreis: {{product}}",
@@ -2344,16 +2349,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "Partner „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "doneMessage": "Partner „{{name}}“ hat keine Steuer-ID. Tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
     "messageNoName": "Dieser Partner hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
+    "doneMessageNoName": "Dieser Partner hat keine Steuer-ID. Tragen Sie die Nummer beim Partner ein, sobald es Ihnen passt.",
     "openPartner": "Partner öffnen",
     "supplier": {
       "message": "Lieferant „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
+      "doneMessage": "Lieferant „{{name}}“ hat keine Steuer-ID. Tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
       "messageNoName": "Dieser Lieferant hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
+      "doneMessageNoName": "Dieser Lieferant hat keine Steuer-ID. Tragen Sie die Nummer beim Lieferanten ein, sobald es Ihnen passt.",
       "open": "Lieferant öffnen"
     },
     "customer": {
       "message": "Kunde „{{name}}“ hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
+      "doneMessage": "Kunde „{{name}}“ hat keine Steuer-ID. Tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
       "messageNoName": "Dieser Kunde hat keine Steuer-ID. Der Beleg kann trotzdem bestätigt und abgeschlossen werden; tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
+      "doneMessageNoName": "Dieser Kunde hat keine Steuer-ID. Tragen Sie die Nummer beim Kunden ein, sobald es Ihnen passt.",
       "open": "Kunde öffnen"
     }
   },
@@ -2398,11 +2409,15 @@
     "undoHintReceive": "Rückgängig nimmt die Ware wieder aus dem Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintIssue": "Rückgängig bucht die Ware zurück in den Bestand und schreibt eine Korrektur zu {{number}}. Aus dem Verlauf verschwindet nichts.",
     "undoHintMove": "Rückgängig lagert die Ware zurück und schreibt eine Rückgabe zu {{number}}. Aus dem Verlauf verschwindet nichts.",
-    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt."
+    "undoHeldGoods": "Rückgängig ist nicht möglich: Ein Teil dieses Wareneingangs ist in Quarantäne zurückgehalten. Was im Regal liegt, ändern Sie im Beleg über „Neue Korrektur“; die zurückgehaltene Ware klären Sie getrennt.",
+    "undoStockUsed": "Rückgängig ist nicht möglich: Spätere Bewegungen haben den gebuchten Bestand verbraucht. Was noch da ist, ändern Sie im Beleg über „Neue Korrektur“."
   },
   "board": {
     "title": "Arbeitsboard",
     "subtitle": "Dieselbe Arbeit wie auf Start, nach Stand sortiert. Karten wandern von selbst: Beginnt jemand zu scannen, geht die Karte nach „In Arbeit“, ist er fertig, nach „Heute erledigt“. Ziehen Sie eine Karte auf eine Person, um sie ihr zuzuweisen.",
+    "readOnly": {
+      "subtitle": "Dieselbe Arbeit wie auf Start, nach Stand sortiert. Karten wandern von selbst: Beginnt jemand zu scannen, geht die Karte nach „In Arbeit“, ist er fertig, nach „Heute erledigt“."
+    },
     "columns": {
       "todo": "Zu erledigen",
       "in_progress": "In Arbeit",

@@ -443,8 +443,7 @@
   "manageStorages": "Gestionar ubicaciones",
   "manageStoragesTitle": "Abrir la lista de ubicaciones",
   "priceNote": {
-    "place": "Para anotar aquí un precio de compra, añade «Precio» a los campos seguidos de esta ubicación.",
-    "setting": "La casilla del precio de compra aparece al activar «Mostrar valor del inventario» en los ajustes del módulo Estadísticas."
+    "place": "Para anotar aquí un precio de compra, añade «Precio» a los campos seguidos de esta ubicación."
   },
   "uom": {
     "recentlyUsed": "Usados recientemente"
@@ -571,7 +570,10 @@
     "productTotal": "En todas las ubicaciones",
     "minQuantity": "Umbral de stock bajo",
     "backToList": "Volver a los productos",
-    "removalStrategy": "Orden de salida"
+    "removalStrategy": "Orden de salida",
+    "batch": "Lote",
+    "productionBatch": "Lote de producción",
+    "productionCost": "Coste de producción"
   },
   "threshold": {
     "title": "Alerta de stock mínimo",
@@ -608,7 +610,7 @@
     "equipmentNote": "Este registro se devuelve y se desecha, no se consume ni se elimina."
   },
   "noArchivedItemsDescRestoreOnly": "Los productos eliminados aparecen aquí y se pueden restaurar.",
-  "noArchivedItemsDescViewOnly": "Los productos que elimines aparecerán aquí. Restaurarlos requiere un permiso que esta cuenta no tiene.",
+  "noArchivedItemsDescViewOnly": "Los productos eliminados aparecen aquí. Esta cuenta solo puede verlos.",
   "archivedSearchPlaceholder": "Buscar en el archivo…",
   "archivedNoMatches": "Ningún producto archivado coincide con ese nombre.",
   "archivedNoMatchesDesc": "Compruebe la ortografía o borre la búsqueda para ver todo el archivo.",

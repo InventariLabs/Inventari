@@ -186,7 +186,7 @@ function PhoneGoodsEntry({
           {extra.map((line) => (
             <li key={line.key} className="space-y-2 py-3">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 truncate text-sm font-medium text-on">
+                <p className="row-name text-sm font-medium text-on">
                   {line.name}
                 </p>
                 <Button

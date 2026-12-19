@@ -99,7 +99,30 @@ describe("CorrectionFormModal", () => {
     expect(screen.queryByText("-0.5")).not.toBeInTheDocument();
   });
 
-  it("clamps a negative delta to the executed quantity", async () => {
+  it("keeps an over-limit change in the field and creates nothing from it", async () => {
+    const user = userEvent.setup();
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    const create = () =>
+      screen.getByRole("button", { name: "Create correction (1 line)" });
+
+    await user.type(deltaInput, "-24", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    });
+    await user.tab();
+
+    expect((deltaInput as HTMLInputElement).value).toBe("-24");
+    expect(deltaInput).toBeInvalid();
+    expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
+    expect(create()).toBeDisabled();
+
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
+
+    expect(create()).toBeEnabled();
+  });
+
+  it("flags a negative delta past the executed quantity instead of rewriting it", () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
     expect(screen.getByText("Executed: 3")).toBeInTheDocument();
@@ -107,18 +130,20 @@ describe("CorrectionFormModal", () => {
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
     fireEvent.change(deltaInput, { target: { value: "-15" } });
 
-    // The reader's text stays until they leave the field — a rewrite
-    // mid-typing would eat the dot of a fraction. The bound is said
-    // meanwhile, and lands on blur.
+    // The typed figure stays as the reader typed it and says why it cannot
+    // be saved; it is not silently rewritten to -3.
     expect((deltaInput as HTMLInputElement).value).toBe("-15");
-    // the label describes the lower bound, not a maximum.
     expect(screen.getByText("You can remove up to 3")).toBeInTheDocument();
+    expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /create correction/i }),
+    ).toBeDisabled();
 
     fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-3");
+    expect((deltaInput as HTMLInputElement).value).toBe("-15");
   });
 
-  it("bounds a negative delta by what the document says can still be removed", () => {
+  it("flags a negative delta past what the document says can still be removed", () => {
     // Part of the receipt was held back, or an earlier return took some: the
     // line executed 3, the server says 2 can still come off.
     const base = makeDocument();
@@ -133,7 +158,11 @@ describe("CorrectionFormModal", () => {
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
     fireEvent.change(deltaInput, { target: { value: "-3" } });
     fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-2");
+    expect((deltaInput as HTMLInputElement).value).toBe("-3");
+    expect(screen.getByText("Can't remove more than 2")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /create correction/i }),
+    ).toBeDisabled();
   });
 
   it("says that the shelf holds less than the line executed", () => {
@@ -412,12 +441,37 @@ describe("CorrectionFormModal", () => {
     );
   });
 
-  it("submits the clamped delta with the reason", async () => {
+  it("does not submit a delta past what can be removed as another number", async () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
     const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
     fireEvent.change(deltaInput, { target: { value: "-15" } });
+
+    await user.selectOptions(
+      screen.getByTestId("correction-reason-code"),
+      "OTHER",
+    );
+    await user.type(
+      screen.getByTestId("correction-reason-note"),
+      "Damage found during cycle count",
+    );
+
+    const submit = screen.getByRole("button", {
+      name: "Create correction (1 line)",
+    });
+    expect(submit).toBeDisabled();
+    await user.click(submit);
+
+    expect(mutateMock).not.toHaveBeenCalled();
+  });
+
+  it("submits the delta with the reason", async () => {
+    const user = userEvent.setup();
+    render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
+
+    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    fireEvent.change(deltaInput, { target: { value: "-3" } });
 
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),

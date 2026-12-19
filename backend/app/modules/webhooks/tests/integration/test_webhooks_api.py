@@ -361,10 +361,12 @@ class TestAModulesEventDescribesItself:
         english = self._catalogue(client, admin_headers, 'en')
         if language != 'en':
             # The sentences are translated, not the English ones repeated.
-            assert (
-                events['recipe.created']['description']
-                != (english['recipe.created']['description'])
-            )
+            untranslated = [
+                name
+                for name, event in events.items()
+                if event['description'] == english[name]['description']
+            ]
+            assert untranslated == []
 
 
 @pytest.mark.integration

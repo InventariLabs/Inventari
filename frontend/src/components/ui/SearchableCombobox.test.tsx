@@ -81,6 +81,24 @@ describe("SearchableCombobox", () => {
     expect(name.className).not.toContain("truncate");
   });
 
+  it("keeps the chosen name on one line from sm: up when the field sits in a row", () => {
+    // A name of two lines makes this field taller than the fields beside it.
+    // Below sm: the fields stand in one column and the name still wraps.
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+        value="1"
+        singleLineWide
+      />,
+    );
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name", "sm:truncate");
+    expect(name.className).not.toMatch(/(^|\s)truncate/);
+    expect(screen.getByRole("combobox")).toHaveAttribute("title", longName);
+  });
+
   it("shows an option's whole name in the picker instead of clipping it", () => {
     const longName = "N".repeat(80);
     render(

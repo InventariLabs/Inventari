@@ -123,6 +123,7 @@ export function ReceiveLineRow({
   const quantity = typedAmount(line.quantity);
   const quantityInvalid = !Number.isFinite(quantity) || quantity <= 0;
   const expiryMissing = needsExpiry && !line.expiryDate;
+  const columns = 5 + Number(showPrices) + Number(showTax);
 
   return (
     <>
@@ -222,35 +223,36 @@ export function ReceiveLineRow({
         </td>
         {showPrices && (
           <td className="px-2 py-2.5">
-            <div className="flex items-start gap-1.5">
-              <UnitPriceInput
-                type="text"
-                aria-label={t("receive.unitPriceLabel", { product: line.name })}
-                value={line.unitPrice}
-                uomId={line.uomId}
-                currency={currency}
-                {...refused.unitPrice}
-                disabled={!canWrite}
-                onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
-                wrapperClassName="w-36"
-                className="text-right tabular-nums"
-              />
-              {showTax && (
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  aria-label={t("receive.vatLabel", { product: line.name })}
-                  value={line.taxRate}
-                  {...refused.taxRate}
-                  disabled={!canWrite}
-                  onChange={(event) =>
-                    onUpdate(line.key, { taxRate: event.target.value })
-                  }
-                  wrapperClassName="w-20"
-                  className="text-right tabular-nums"
-                />
-              )}
-            </div>
+            <UnitPriceInput
+              type="text"
+              aria-label={t("receive.unitPriceLabel", { product: line.name })}
+              value={line.unitPrice}
+              uomId={line.uomId}
+              uomSymbol={line.uomSymbol}
+              currency={currency}
+              {...refused.unitPrice}
+              disabled={!canWrite}
+              onChange={(unitPrice) => onUpdate(line.key, { unitPrice })}
+              wrapperClassName="w-36"
+              className="text-right tabular-nums"
+            />
+          </td>
+        )}
+        {showTax && (
+          <td className="px-2 py-2.5">
+            <Input
+              type="text"
+              inputMode="decimal"
+              aria-label={t("receive.vatLabel", { product: line.name })}
+              value={line.taxRate}
+              {...refused.taxRate}
+              disabled={!canWrite}
+              onChange={(event) =>
+                onUpdate(line.key, { taxRate: event.target.value })
+              }
+              wrapperClassName="w-20"
+              className="text-right tabular-nums"
+            />
           </td>
         )}
         <td className="px-2 py-2.5 text-right">
@@ -268,7 +270,7 @@ export function ReceiveLineRow({
       </tr>
       {showHeld && (
         <tr className="border-t border-border/60 bg-surface-inset/40">
-          <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
+          <td colSpan={columns} className="px-4 py-2">
             <ReceiveLineHeld
               line={line}
               canWrite={canWrite}
@@ -280,7 +282,7 @@ export function ReceiveLineRow({
       )}
       {showDetails && (
         <tr className="border-t border-border/60 bg-surface-inset/40">
-          <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
+          <td colSpan={columns} className="px-4 py-2">
             <LotUnclearNote line={line} className="mb-2" />
             <div className="flex flex-wrap items-end gap-3">
               <Input
@@ -321,7 +323,7 @@ export function ReceiveLineRow({
           while the slot draws nothing — a field that applies only once a lot
           is typed stays mounted, and so does its pre-submit check. */}
       <tr className="bg-surface-inset/40 has-[>td:empty]:hidden has-[.slot-container:empty]:hidden">
-        <td colSpan={showPrices ? 6 : 5} className="px-4 py-2">
+        <td colSpan={columns} className="px-4 py-2">
           <TypedSlot
             name="document_line_form_extra"
             className="max-w-md"

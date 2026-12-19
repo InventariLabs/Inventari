@@ -21,6 +21,7 @@ from app.core.module_sdk import (
 )
 from app.core.public_api import core_api
 from app.modules.sales.sales_api import sales_api
+from app.modules.sales.schemas import Asked
 
 from . import _mails
 from ._days import delivers_on, latest_day
@@ -53,6 +54,22 @@ async def _lock_link(db: AsyncSession, found: Visit) -> None:
         raise catalogue_status_refusal('order_link_dead', 410)
 
 
+def _same_request(asked: Asked | None, data: SendOrder) -> bool:
+    """Whether this key was first sent with exactly these contents."""
+
+    if asked is None:
+        return False
+    return (
+        asked.wanted_date == data.wanted_date
+        and asked.customer_reference == data.customer_reference
+        and asked.note == data.note
+        and sorted(
+            (str(line.product_template_id), line.quantity) for line in asked.lines
+        )
+        == sorted((str(line.product_id), line.quantity) for line in data.lines)
+    )
+
+
 async def send_order(
     db: AsyncSession,
     token: str | None,
@@ -77,6 +94,11 @@ async def send_order(
         .with_for_update()
     )
     if written is not None:
+        asked = await sales_api.submitted_request_async(
+            db, org_id, written.order_id, partner_id=partner.id
+        )
+        if not _same_request(asked, data):
+            raise catalogue_status_refusal('order_link_order_changed', 409)
         return SentOrder(
             order_id=written.order_id,
             number=written.number,

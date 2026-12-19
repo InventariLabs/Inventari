@@ -219,6 +219,49 @@ describe("PhoneLineByLine", () => {
     );
   });
 
+  it("scrolls a search result and the picked product clear of the pinned bar", async () => {
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    server.use(
+      http.get("/api/v1/warehouse/product-search", () =>
+        HttpResponse.json([
+          {
+            product_template_id: "tpl-quark",
+            item_id: "item-1",
+            name: "Lean Quark",
+            available_quantity: "5",
+            location_name: "Shelf A",
+            uom_id: null,
+            uom_symbol: null,
+          },
+        ]),
+      ),
+    );
+    try {
+      renderEntry();
+      const search = screen.getByRole("textbox", {
+        name: /Scan or type a name/i,
+      });
+      fireEvent.change(search, { target: { value: "Lean" } });
+      const result = await screen.findByRole("button", { name: /Lean Quark/ });
+      await waitFor(() =>
+        expect(scroll).toHaveBeenCalledWith({ block: "nearest" }),
+      );
+
+      scroll.mockClear();
+      fireEvent.click(result);
+      expect(
+        await screen.findByRole("button", { name: /^Add$/ }),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(scroll).toHaveBeenCalledWith({ block: "nearest" }),
+      );
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
   it("names the unit beside a listed line's quantity", async () => {
     server.use(
       http.get("/api/v1/uoms", () =>

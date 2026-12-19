@@ -193,6 +193,23 @@ describe("DocumentLinesEditor", () => {
     expect(screen.queryByText(/at least 1/i)).not.toBeInTheDocument();
   });
 
+  it("writes a price with the places its currency has", () => {
+    renderEditor({
+      lines: [
+        { ...emptyLine, unit_price: "125" },
+        { ...emptyLine, _key: "k2", unit_price: "2.7" },
+      ],
+      showValueFields: true,
+      currency: "PLN",
+    });
+
+    // "125" and "2,7" side by side read as two different kinds of figure.
+    expect(screen.getAllByDisplayValue(/^125[.,]00$/).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByDisplayValue(/^2[.,]70$/).length).toBeGreaterThan(0);
+  });
+
   it("asks a gram line for the price of a kilogram and stores the gram rate", async () => {
     const onUpdateLine = vi.fn();
     renderEditor({

@@ -474,7 +474,7 @@ export function CheckoutModal({
               variant="ghost"
               size="contentSm"
               className={cn(
-                "flex-1 py-1.5 min-h-11 md:min-h-0 rounded-md text-sm font-medium",
+                "flex-1 px-2 py-1.5 min-h-11 md:min-h-0 rounded-md text-sm font-medium whitespace-nowrap",
                 mode === "person"
                   ? "bg-surface-card hover:bg-surface-card text-on shadow-sm"
                   : "text-on-muted hover:text-on hover:bg-transparent",
@@ -489,7 +489,7 @@ export function CheckoutModal({
               variant="ghost"
               size="contentSm"
               className={cn(
-                "flex-1 py-1.5 min-h-11 md:min-h-0 rounded-md text-sm font-medium",
+                "flex-1 px-2 py-1.5 min-h-11 md:min-h-0 rounded-md text-sm font-medium whitespace-nowrap",
                 mode === "location"
                   ? "bg-surface-card hover:bg-surface-card text-on shadow-sm"
                   : "text-on-muted hover:text-on hover:bg-transparent",

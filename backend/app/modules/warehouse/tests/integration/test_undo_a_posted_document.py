@@ -141,6 +141,7 @@ class TestUndoAPostedDocument:
         assert original_body['status'] == 'COMPLETED'
         assert original_body['reversed_by_id'] == reversal['id']
         assert original_body['reversed_by_number'] == reversal['number']
+        assert original_body['stock_used_since'] is False
 
         db_session.expire_all()
         record = db_session.get(Item, record_id)
@@ -357,7 +358,7 @@ class TestUndoAPostedDocument:
         )
         assert undone.status_code == status.HTTP_400_BAD_REQUEST, undone.text
         detail = undone.json()['detail']
-        assert 'Correct' in detail['message']
+        assert 'New correction' in detail['message']
 
         # The refusal wrote nothing: no reversal, and the stock stays where
         # the later issue left it.
@@ -365,6 +366,9 @@ class TestUndoAPostedDocument:
             f'/api/v1/warehouse/documents/{posted["id"]}', headers=doc_auth_headers
         )
         assert original.json()['reversed_by_id'] is None
+        # The detail read tells the screen the stock was used, so Undo is
+        # not offered only to be refused after confirming.
+        assert original.json()['stock_used_since'] is True
         db_session.expire_all()
         record = db_session.get(Item, record_id)
         assert record is not None
@@ -438,7 +442,7 @@ class TestUndoAPostedDocument:
             f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
         )
         assert undone.status_code == status.HTTP_400_BAD_REQUEST, undone.text
-        assert 'Correct' in undone.json()['detail']['message']
+        assert 'New correction' in undone.json()['detail']['message']
 
         # The refusal wrote nothing: the stock the later issue left is still
         # there, and no reversal was added to the history.
@@ -669,7 +673,7 @@ class TestUndoAPostedDocument:
             f'/api/v1/warehouse/documents/{posted["id"]}/undo', headers=doc_auth_headers
         )
         assert undone.status_code == status.HTTP_400_BAD_REQUEST, undone.text
-        assert 'Correct' in undone.json()['detail']['message']
+        assert 'New correction' in undone.json()['detail']['message']
         db_session.expire_all()
         moved = db_session.get(Item, moved_id)
         assert moved is not None
@@ -765,7 +769,7 @@ class TestUndoAPostedDocument:
         )
 
         assert undone.status_code == status.HTTP_400_BAD_REQUEST, undone.text
-        assert 'Correct' in undone.json()['detail']['message']
+        assert 'New correction' in undone.json()['detail']['message']
         db_session.expire_all()
         assert (
             db_session.scalars(
@@ -867,7 +871,7 @@ class TestADocumentThatOnlyRecordsAnotherStepsMovement:
         assert undone.status_code == status.HTTP_400_BAD_REQUEST, undone.text
         message = undone.json()['detail']['message']
         assert 'nothing to undo' in message
-        assert 'Correct' not in message
+        assert 'New correction' not in message
 
         # The refusal wrote nothing and moved nothing.
         db_session.expire_all()

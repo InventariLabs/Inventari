@@ -1791,8 +1791,6 @@ def _ensure_module_catalogues(org_id):
     declared, and a second one would only duplicate it. The run says so on
     its own output as well.
     """
-    import asyncio
-
     from app.core.module_registry import module_registry
     from app.services.module_lifecycle_service import enable_modules_async
 
@@ -1802,18 +1800,11 @@ def _ensure_module_catalogues(org_id):
         print('  No equipment module registered — skipping its catalogue.')
         return
 
-    async def _seed():
-        # The factory is a module global that ``init_async_engine`` assigns,
-        # so it has to be read off the module after the call, not imported by
-        # name before it — a plain script has had no lifespan startup.
-        from app import database
+    async def _seed(adb):
+        await enable_modules_async(modules, str(org_id), db=adb)
+        await adb.commit()
 
-        database.init_async_engine()
-        async with database.AsyncSessionLocal() as adb:
-            await enable_modules_async(modules, str(org_id), db=adb)
-            await adb.commit()
-
-    asyncio.run(_seed())
+    _run_on_own_engine(_seed)
     print(f'  Module catalogues: {", ".join(m.metadata.name for m in modules)}')
     print(
         '  Module default storage locations: not seeded — the seed builds its own '

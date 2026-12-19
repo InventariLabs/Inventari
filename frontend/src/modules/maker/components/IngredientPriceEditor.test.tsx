@@ -121,31 +121,22 @@ describe("IngredientPriceEditor", () => {
     );
   });
 
-  it("saves a new price only once its unit is chosen", async () => {
-    // Preset to kilograms, "0.60 for 150" meant as grams is saved as the
-    // price of 150 kg and reads back as nothing.
+  it("opens a new price in the default unit and saves what was paid for that amount", async () => {
     renderEditor({ stockUomId: "u-g" });
     await userEvent.click(screen.getByTestId("maker-ingredient-price-edit"));
     const paid = await screen.findByTestId("maker-ingredient-price-input");
+    expect(screen.getByRole("combobox")).toHaveValue("u-kg");
+
     await userEvent.type(paid, "0.60");
     const amount = screen.getByRole("textbox", { name: "Amount bought" });
     await userEvent.clear(amount);
     await userEvent.type(amount, "150");
     await userEvent.click(screen.getByTestId("maker-ingredient-price-save"));
 
-    expect(setPrice).not.toHaveBeenCalled();
-    expect(screen.getByRole("combobox")).toHaveValue("");
-    expect(screen.getByRole("combobox")).toHaveAccessibleDescription(
-      "Choose the unit of the amount.",
-    );
-
-    await userEvent.selectOptions(screen.getByRole("combobox"), "u-g");
-    await userEvent.click(screen.getByTestId("maker-ingredient-price-save"));
-
     await waitFor(() =>
       expect(setPrice).toHaveBeenCalledWith({
         templateId: "tpl-salt",
-        unitPrice: "0.004",
+        unitPrice: "0.000004",
       }),
     );
   });

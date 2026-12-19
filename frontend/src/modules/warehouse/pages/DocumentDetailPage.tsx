@@ -517,6 +517,7 @@ function offersUndo(
         status: string;
         reversed_by_id?: string | null;
         stock_already_applied?: boolean;
+        stock_used_since?: boolean;
         lines?: ReadonlyArray<{
           held_quantity?: number | string | null;
           done_quantity?: number | string | null;
@@ -531,6 +532,9 @@ function offersUndo(
   // A document that only records another step's movement posted nothing:
   // there is no stock to take back, and the server refuses the undo.
   if (doc.stock_already_applied) return false;
+  // Later movements took some of the posted stock off the shelf: a one-press
+  // reversal would be refused, so the screen offers a correction instead.
+  if (doc.stock_used_since) return false;
   // Goods a receipt held back are on the quarantine shelf, out of the
   // reversal's reach: the server refuses, so the button is not offered.
   if (holdsGoodsBack(doc.lines)) return false;
@@ -549,11 +553,14 @@ function UndoRefusedNote({ doc }: { doc: WarehouseDocument }) {
   if (
     doc.status !== "COMPLETED" ||
     !UNDOABLE_DOCUMENT_TYPES.has(doc.type) ||
-    doc.reversed_by_id ||
-    !holdsGoodsBack(doc.lines)
+    doc.reversed_by_id
   ) {
     return null;
   }
+  if (doc.stock_used_since) {
+    return <p className="text-sm text-on-muted">{t("posted.undoStockUsed")}</p>;
+  }
+  if (!holdsGoodsBack(doc.lines)) return null;
   return <p className="text-sm text-on-muted">{t("posted.undoHeldGoods")}</p>;
 }
 

@@ -10,3 +10,13 @@ export function quantityText(
 ): string {
   return formatQuantityLocalized(...args).replace(/ /g, "\u00a0");
 }
+
+/**
+ * A quantity inside a sentence that writes its own full stop. An abbreviated
+ * unit ("szt.", "pcs.") ends in a dot, so the sentence must not add another.
+ */
+export function sentenceQuantity(
+  ...args: Parameters<typeof formatQuantityLocalized>
+): string {
+  return quantityText(...args).replace(/(?<!\.)\.(?!\.)$/, "");
+}

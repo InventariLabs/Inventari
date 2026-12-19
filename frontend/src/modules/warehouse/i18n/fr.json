@@ -113,6 +113,8 @@
     "guardName": "Le formulaire du document",
     "discardTitle": "Abandonner ce document ?",
     "discardMessage": "Le partenaire, les emplacements et les lignes saisis seront perdus. Cette action est irréversible.",
+    "discardTitleEdit": "Abandonner les modifications non enregistrées ?",
+    "discardMessageEdit": "Seules les modifications non enregistrées seront perdues. Le brouillon enregistré reste tel quel. Cette action est irréversible.",
     "discardConfirm": "Abandonner",
     "discardCancel": "Continuer la saisie",
     "documentSectionEyebrow": "Configuration du document",
@@ -811,6 +813,7 @@
     "executed": "Exécuté",
     "delta": "Écart",
     "minDelta": "Vous pouvez retirer au plus {{max}}",
+    "overMinDelta": "Impossible de retirer plus de {{max}}",
     "limitByDraftCorrection": "Le brouillon de correction {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
     "limitByDraftReturn": "Le brouillon de retour {{number}} retient déjà une partie de cette ligne — supprimez-le pour en retirer davantage.",
     "limitByDocument": "Le document {{number}} retient déjà une partie de cette ligne.",
@@ -2188,7 +2191,9 @@
       "noLimitHint": "Sans limite — fixez-en une pour voir le remplissage",
       "total": "Occupé à {{fill}} % au total",
       "totalOver": "Occupé à {{fill}} % au total — au-dessus de la limite",
-      "setLimits": "Fixer les limites de cet emplacement"
+      "setLimits": "Fixer les limites de cet emplacement",
+      "inside_one": "dont {{count}} dans les emplacements qu’il contient",
+      "inside_other": "dont {{count}} dans les emplacements qu’il contient"
     }
   },
   "receive": {
@@ -2255,7 +2260,7 @@
     "received": "Arrivé",
     "putOn": "Ranger sur",
     "unitPrice": "Prix unitaire",
-    "priceAndVat": "Prix / TVA",
+    "vatRate": "Taux de TVA",
     "remove": "Retirer",
     "quantityLabel": "Quantité arrivée : {{product}}",
     "unitPriceLabel": "Prix unitaire : {{product}}",
@@ -2344,16 +2349,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "doneMessage": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le partenaire quand vous le pourrez.",
     "messageNoName": "Ce partenaire n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "doneMessageNoName": "Ce partenaire n'a pas d'ID fiscal. Ajoutez le numéro sur le partenaire quand vous le pourrez.",
     "openPartner": "Ouvrir le partenaire",
     "supplier": {
       "message": "Le fournisseur « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "doneMessage": "Le fournisseur « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le fournisseur quand vous le pourrez.",
       "messageNoName": "Ce fournisseur n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "doneMessageNoName": "Ce fournisseur n'a pas d'ID fiscal. Ajoutez le numéro sur le fournisseur quand vous le pourrez.",
       "open": "Ouvrir le fournisseur"
     },
     "customer": {
       "message": "Le client « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "doneMessage": "Le client « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le client quand vous le pourrez.",
       "messageNoName": "Ce client n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "doneMessageNoName": "Ce client n'a pas d'ID fiscal. Ajoutez le numéro sur le client quand vous le pourrez.",
       "open": "Ouvrir le client"
     }
   },
@@ -2398,11 +2409,15 @@
     "undoHintReceive": "Annuler retire à nouveau la marchandise du stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintIssue": "Annuler remet la marchandise en stock et écrit une correction de {{number}}. Rien ne disparaît de l'historique.",
     "undoHintMove": "Annuler ramène la marchandise et écrit un retour de {{number}}. Rien ne disparaît de l'historique.",
-    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément."
+    "undoHeldGoods": "Annuler n'est pas possible : une partie de cette réception est retenue en quarantaine. Pour modifier ce qui est sur l'étagère, utilisez « Nouvelle correction » sur le document, et traitez la marchandise retenue séparément.",
+    "undoStockUsed": "Annuler n'est pas possible : des mouvements ultérieurs ont consommé le stock comptabilisé. Pour modifier ce qui reste, utilisez « Nouvelle correction » sur le document."
   },
   "board": {
     "title": "Tableau de travail",
     "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui ». Faites glisser une carte sur une personne pour la lui confier.",
+    "readOnly": {
+      "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui »."
+    },
     "columns": {
       "todo": "À faire",
       "in_progress": "En cours",

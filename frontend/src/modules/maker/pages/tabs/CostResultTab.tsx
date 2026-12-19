@@ -180,7 +180,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
           the lines it sums. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Card className="p-4">
-          <p className="text-xs text-on-muted uppercase tracking-widest font-medium">
+          <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
             {/* Layer rates today, not a measurement of a run — the card
                 above this tab names the same figure "estimated". */}
             {t("catalog.unitCostEstimated")}
@@ -233,14 +233,14 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
         </Card>
 
         <Card className="p-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-on-muted uppercase tracking-widest font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex min-h-11 items-center text-xs text-on-muted uppercase tracking-widest font-medium md:min-h-10">
               {priceWord.label}
             </p>
             {refPriceDraft === null ? (
               canManage && (
                 <Button
-                  size="sm"
+                  size="icon"
                   variant="ghost"
                   onClick={() => setRefPriceDraft(recipe.reference_price ?? "")}
                   aria-label={priceWord.edit}
@@ -358,7 +358,7 @@ export function CostResultTab({ recipe, onAddPrices }: CostResultTabProps) {
                     className="col-span-3 grid grid-cols-subgrid items-center text-sm px-1 py-1"
                   >
                     <span className="min-w-0 text-on">
-                      <span className="block truncate">
+                      <span className="block break-words">
                         {entry.child_template_name ??
                           entry.child_template_id.slice(0, 8)}
                       </span>

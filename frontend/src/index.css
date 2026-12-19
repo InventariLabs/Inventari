@@ -205,6 +205,13 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+
+  /* A visually hidden label takes no room, so the control after it must not
+     take the gap `space-y-1.5` puts below a label: a select or a field
+     without a visible label sat 6px below the button beside it. */
+  .space-y-1\.5 > .sr-only + :not([hidden]) {
+    margin-top: 0;
+  }
 }
 
 :root {

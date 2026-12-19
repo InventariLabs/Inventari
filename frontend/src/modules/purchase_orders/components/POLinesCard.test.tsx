@@ -31,7 +31,7 @@ function line(over: Partial<POLine> = {}): POLine {
 }
 
 function renderCard(lines: POLine[], status: POStatus = "CONFIRMED") {
-  render(
+  return render(
     <POLinesCard
       lines={lines}
       poNet={16800}
@@ -382,5 +382,38 @@ describe("POLinesCard — on a phone", () => {
       expect(only).toHaveTextContent("Dell Latitude 5540");
       expect(only).toHaveTextContent(pln(20664));
     });
+  });
+});
+
+/**
+ * The card title, the line numbers and the totals all sit on the same left
+ * edge, and the totals' right edge matches the sum column: one gutter inside
+ * the card, not a card padding plus a second inset.
+ */
+describe("POLinesCard — one gutter for title, rows and totals", () => {
+  it("sets the card padding and the table cells on one inset", () => {
+    const original = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation(() => ({
+      matches: false,
+      media: "",
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      const { container } = renderCard([line()]);
+
+      expect(container.querySelector(".rounded-xl")).toHaveClass("p-0");
+      const cells = container.querySelectorAll("th, td");
+      expect(cells.length).toBeGreaterThan(0);
+      for (const cell of cells) {
+        expect(cell.className).toContain("sm:px-6");
+      }
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

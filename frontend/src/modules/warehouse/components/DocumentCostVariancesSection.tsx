@@ -84,7 +84,7 @@ export function DocumentCostVariancesSection({
   };
 
   return (
-    <Card className="p-4 sm:p-5 space-y-4">
+    <Card className="p-4 sm:p-6 space-y-4">
       <div>
         <h2 className="text-lg font-semibold text-on">
           {t("warehouse:costVariances.sectionTitle")}

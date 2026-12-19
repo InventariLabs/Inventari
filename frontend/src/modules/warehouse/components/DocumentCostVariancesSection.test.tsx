@@ -74,6 +74,15 @@ describe("DocumentCostVariancesSection", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 12, 12) });
   });
 
+  it("pads its title like the document's other cards", () => {
+    renderWithProviders(<DocumentCostVariancesSection documentId="doc-1" />);
+
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+
   it("lists what was recorded, with its reason, and adds it up", () => {
     renderWithProviders(<DocumentCostVariancesSection documentId="doc-1" />);
 

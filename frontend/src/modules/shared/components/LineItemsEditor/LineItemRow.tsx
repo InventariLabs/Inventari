@@ -42,6 +42,8 @@ interface LineItemRowProps {
   error?: LineItemErrors;
   /** The line may name an opened package, so its quantity takes the remainder. */
   allowOpenRemainder?: boolean;
+  /** The money the prices are in: a price is written with its places. */
+  currency?: string | null;
   /** What the host draws under the row, if anything (a module's own field). */
   extra?: ReactNode;
 }
@@ -284,6 +286,7 @@ export const LineItemRow = memo(function LineItemRow({
   optionalPanelTestId,
   error,
   allowOpenRemainder,
+  currency,
   extra,
 }: LineItemRowProps) {
   const [expiryFieldOpen, setExpiryFieldOpen] = useState(
@@ -502,6 +505,7 @@ export const LineItemRow = memo(function LineItemRow({
             unitPriceFieldId={ids.unitPriceFieldId}
             taxRateFieldId={ids.taxRateFieldId}
             lineValue={lineValue}
+            currency={currency}
             error={error}
             onUpdate={onUpdate}
           />
@@ -540,6 +544,7 @@ export const LineItemRow = memo(function LineItemRow({
           unitPriceFieldId={ids.unitPriceFieldId}
           taxRateFieldId={ids.taxRateFieldId}
           lineValue={lineValue}
+          currency={currency}
           error={error}
           onUpdate={onUpdate}
         />

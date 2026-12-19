@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Fotoerkennung",
-      "description": "Liest Name, Marke und Haltbarkeitsdatum eines Produkts vom Foto seines Etiketts. Ausgeschaltet verliert das Anlegen eines Produkts den Foto-Tab, und Nährwerttabellen müssen eingetippt werden."
+      "description": "Liest Name, Marke und Haltbarkeitsdatum eines Produkts vom Foto seines Etiketts."
     },
     "stats": {
       "name": "Statistiken",

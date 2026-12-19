@@ -91,3 +91,7 @@ describe("the unit catalogue has a dictionary entry in every language", () => {
     },
   );
 });
+
+it("calls a bag a bag in Polish, not a sack", () => {
+  expect((plItems.uomNames as Record<string, unknown>).Bag).toBe("Torebka");
+});
