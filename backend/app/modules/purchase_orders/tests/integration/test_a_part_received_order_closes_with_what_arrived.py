@@ -19,9 +19,12 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.models.audit_log import AuditLog
+from app.modules.warehouse.tests.integration._documents import complete_document
 from tests.integration._shelf import run_in_async_session
 
 PO_URL = '/api/v1/purchase-orders'
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 
 def _create_order(
@@ -83,12 +86,7 @@ def _receive(
     assert receipt.status_code == status.HTTP_201_CREATED, receipt.text
     body: dict[str, Any] = receipt.json()
     if complete:
-        done = client.patch(
-            f'/api/v1/warehouse/documents/{body["id"]}/complete',
-            headers=headers,
-            json={'complete_as_planned': True},
-        )
-        assert done.status_code == status.HTTP_200_OK, done.text
+        complete_document(client, headers, body['id'])
     return body
 
 

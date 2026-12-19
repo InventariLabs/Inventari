@@ -37,6 +37,8 @@ from ._service_crud import (
 from ._service_crud import (
     update_purchase_order as _update_po,
 )
+from ._service_workflow import POHasOpenReceiptsError
+from ._service_workflow import close_purchase_order as _close_po
 from ._update_canon import refuse_named_nulls
 from .schemas import (
     CreateReceiptFromPO,
@@ -211,9 +213,6 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         org_id: UUID = Depends(require_org),
     ) -> PurchaseOrderSchema:
         try:
-            from ._service_workflow import POHasOpenReceiptsError
-            from ._service_workflow import close_purchase_order as _close_po
-
             po = await _close_po(db, org_id, po_id, current_user.id)
             return PurchaseOrderSchema.model_validate(po)
         except POHasOpenReceiptsError as exc:

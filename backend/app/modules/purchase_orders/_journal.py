@@ -84,13 +84,13 @@ async def _rule_shelves(
     }
 
 
-def not_delivered_state(po: PurchaseOrder) -> list[dict[str, Any]]:
+def not_delivered_state(po: PurchaseOrder) -> list[dict[str, str]]:
     """What each line still owes when an order is closed, as data.
 
     Lines already received in full are left out: only the quantities that
     will not arrive are named, each with its order unit when it has one.
     """
-    missing: list[dict[str, Any]] = []
+    missing: list[dict[str, str]] = []
     for line in po.lines:
         remaining = line.quantity_ordered - (line.quantity_received or Decimal('0'))
         if remaining <= 0:
@@ -98,7 +98,7 @@ def not_delivered_state(po: PurchaseOrder) -> list[dict[str, Any]]:
         name = line.name or (
             line.product_template.name if line.product_template is not None else ''
         )
-        entry: dict[str, Any] = {'name': name, 'quantity': _plain(remaining)}
+        entry: dict[str, str] = {'name': name, 'quantity': _plain(remaining)}
         if line.uom is not None and line.uom.symbol:
             entry['unit'] = line.uom.symbol
         missing.append(entry)
