@@ -22,6 +22,7 @@ const measuresState = vi.hoisted(() => ({
   data: undefined as unknown,
   isError: false,
 }));
+const header = vi.hoisted(() => ({ setHeader: vi.fn() }));
 
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => rights.write,
@@ -31,7 +32,7 @@ vi.mock("@/hooks/useMediaQuery", () => ({
   useMediaQuery: () => phone.is,
 }));
 vi.mock("@/hooks/useModulePageHeader", () => ({
-  useModulePageHeader: () => ({ setHeader: vi.fn() }),
+  useModulePageHeader: () => ({ setHeader: header.setHeader }),
 }));
 vi.mock("@/modules/warehouse/hooks/useDocumentsTodo", () => ({
   useDocumentsTodo: vi.fn(),
@@ -489,6 +490,30 @@ describe("DocumentsBoardPage", () => {
       "draggable",
       "false",
     );
+  });
+
+  it("does not tell a reader without write rights to drag cards onto people", () => {
+    rights.write = false;
+    serve([]);
+
+    render(<DocumentsBoardPage />);
+
+    const last = header.setHeader.mock.calls.at(-1)?.[0] as {
+      subtitle?: string;
+    };
+    expect(last.subtitle).toMatch(/by stage/i);
+    expect(last.subtitle).not.toMatch(/drag/i);
+  });
+
+  it("tells a reader who may assign how to give a card to someone", () => {
+    serve([]);
+
+    render(<DocumentsBoardPage />);
+
+    const last = header.setHeader.mock.calls.at(-1)?.[0] as {
+      subtitle?: string;
+    };
+    expect(last.subtitle).toMatch(/drag a card/i);
   });
 
   it("sends a phone to its own list of work", () => {

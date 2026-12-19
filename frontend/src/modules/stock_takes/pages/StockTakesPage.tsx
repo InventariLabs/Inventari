@@ -387,7 +387,10 @@ export default function StockTakesPage() {
               : t("empty.addFirst")}
           </p>
           {canWrite && (
+            // The header holds the filled "new stock take" already: two filled
+            // buttons are two first moves.
             <Button
+              variant="outline"
               onClick={() => setIsModalOpen(true)}
               leftIcon={<Plus size={16} />}
             >

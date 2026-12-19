@@ -64971,6 +64971,17 @@
             ],
             "title": "Lot Name"
           },
+          "production_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Order Number"
+          },
           "is_deleted": {
             "type": "boolean",
             "title": "Is Deleted",
@@ -65964,6 +65975,29 @@
           "quantity": {
             "type": "string",
             "title": "Quantity"
+          },
+          "uom_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Id"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
           },
           "unit_price": {
             "anyOf": [
@@ -69965,6 +69999,17 @@
             ],
             "title": "Lot Name"
           },
+          "production_order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Order Number"
+          },
           "is_deleted": {
             "type": "boolean",
             "title": "Is Deleted",
@@ -70035,6 +70080,14 @@
           "total_volume": {
             "type": "number",
             "title": "Total Volume"
+          },
+          "counted_units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitQuantity"
+            },
+            "type": "array",
+            "title": "Counted Units",
+            "default": []
           },
           "total_value": {
             "anyOf": [
@@ -73407,6 +73460,17 @@
             ],
             "title": "Uom Id"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "list_price": {
             "anyOf": [
               {
@@ -73522,6 +73586,11 @@
           "quantity_reserved": {
             "type": "string",
             "title": "Quantity Reserved"
+          },
+          "quantity_sent_back": {
+            "type": "string",
+            "title": "Quantity Sent Back",
+            "default": "0.000"
           },
           "note": {
             "anyOf": [
@@ -103741,6 +103810,11 @@
             "type": "array",
             "title": "Promises"
           },
+          "waiting": {
+            "type": "boolean",
+            "title": "Waiting",
+            "default": false
+          },
           "line_count": {
             "anyOf": [
               {
@@ -109704,6 +109778,25 @@
         ],
         "title": "UnitOption",
         "description": "A unit an ingredient's quantity may be written in.\n\n``factor`` is how much of the line's own unit one of this unit is, so a\nform scales a quantity written in it without asking."
+      },
+      "UnitQuantity": {
+        "properties": {
+          "uom_symbol": {
+            "type": "string",
+            "title": "Uom Symbol"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uom_symbol",
+          "quantity"
+        ],
+        "title": "UnitQuantity",
+        "description": "A quantity of stock in one unit: 12 packs, 40 pieces."
       },
       "UnitSchema": {
         "properties": {

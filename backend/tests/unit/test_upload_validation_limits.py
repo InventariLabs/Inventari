@@ -13,6 +13,7 @@ import zipfile
 import pytest
 
 from app.core import upload_validation
+from app.core.exceptions import ServiceRejectionError
 from app.core.upload_validation import (
     _decompressed_size_exceeds,
     _read_capped,
@@ -117,3 +118,15 @@ class TestZipBombGuard:
         upload = _CountingUpload(b'a,b\n1,2\n', filename='data.csv')
 
         assert await read_import_file(upload, 'en') == b'a,b\n1,2\n'
+
+
+class TestUnreadableImportSheet:
+    @pytest.mark.asyncio
+    async def test_a_mislabelled_xlsx_answers_as_an_unreadable_sheet(self):
+        upload = _CountingUpload(b'not a zip file', filename='orders.xlsx')
+
+        with pytest.raises(ServiceRejectionError) as caught:
+            await read_import_file(upload, 'en')
+
+        assert caught.value.key == 'sheet_unreadable'
+        assert 'valid .xlsx or .csv' in caught.value.sentence('en')

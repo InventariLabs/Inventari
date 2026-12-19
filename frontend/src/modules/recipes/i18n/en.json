@@ -852,7 +852,7 @@
   "cookForStock": {
     "button": "Cook a batch for stock",
     "title": "Cook a batch for stock",
-    "subtitle": "Create a production recipe from \"{{name}}\" and start a production order.",
+    "subtitle": "Cook \"{{name}}\" for stock: choose the product, how much one batch makes and where it goes.",
     "productLabel": "Output product",
     "productPlaceholder": "Search product…",
     "changeProduct": "Change",

@@ -11,6 +11,15 @@ import { LanguageSelector } from "@/components/LanguageSelector";
 import { LANGUAGES, communityCoverage } from "@/i18n/languages";
 
 describe("LanguageSelector", () => {
+  it("shares the header trigger height of the theme picker", () => {
+    render(<LanguageSelector />);
+    expect(screen.getByRole("button", { name: /Language/ })).toHaveClass(
+      "min-h-11",
+      "md:min-h-0",
+      "md:h-8",
+    );
+  });
+
   it("lists Português (Brasil) plain, like every other language", async () => {
     render(<LanguageSelector />);
 
@@ -22,6 +31,13 @@ describe("LanguageSelector", () => {
 
     const polish = screen.getByRole("button", { name: "Polski" });
     expect(within(polish).queryByText(/community/i)).toBeNull();
+  });
+
+  it("keeps its trigger out of an inline line box so header icons share a centre line", () => {
+    render(<LanguageSelector />);
+
+    const trigger = screen.getByRole("button", { name: /Language/ });
+    expect(trigger.parentElement).toHaveClass("flex");
   });
 
   it("marks no language as a community translation", () => {

@@ -9,6 +9,7 @@ import {
   NativeSelect,
   ReadOnlyNotice,
   RefusedRows,
+  extractApiError,
   useCanWrite,
   useModulePageHeader,
 } from "@/module-sdk";
@@ -55,6 +56,7 @@ export default function ImportPage() {
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const [file, setFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState(0);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -68,6 +70,7 @@ export default function ImportPage() {
 
   const pick = (chosen: File | null) => {
     setFile(chosen);
+    setFileError(null);
     setHeaders([]);
     setMapping({});
     run.reset();
@@ -86,6 +89,10 @@ export default function ImportPage() {
           if (found) guessed[field] = found;
         }
         setMapping(guessed);
+      },
+      onError: (error) => {
+        setFile(null);
+        setFileError(extractApiError(error, t("import.analyzeFailed")));
       },
     });
   };
@@ -109,7 +116,12 @@ export default function ImportPage() {
             accept=".csv,.xlsx,.xls"
             aria-label={t("import.file")}
             disabled={!canWrite}
-            onChange={(event) => pick(event.target.files?.[0] ?? null)}
+            onChange={(event) => {
+              const chosen = event.target.files?.[0] ?? null;
+              // Cleared, so choosing the same file again reads it again.
+              event.target.value = "";
+              pick(chosen);
+            }}
             className="hidden"
           />
           <Button
@@ -127,6 +139,11 @@ export default function ImportPage() {
             </span>
           ) : null}
         </div>
+        {fileError ? (
+          <p role="alert" className="m-0 text-sm text-on-danger">
+            {fileError}
+          </p>
+        ) : null}
       </Card>
       {headers.length > 0 && file ? (
         <Card className="flex flex-col gap-3 p-4">

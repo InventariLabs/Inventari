@@ -155,8 +155,11 @@ export default function DocumentsBoardPage() {
   const startCount = useStartCount();
 
   useEffect(() => {
-    setHeader({ title: t("board.title"), subtitle: t("board.subtitle") });
-  }, [setHeader, t]);
+    setHeader({
+      title: t("board.title"),
+      subtitle: canWrite ? t("board.subtitle") : t("board.readOnly.subtitle"),
+    });
+  }, [setHeader, t, canWrite]);
 
   const todoData = queries.todo.data;
   const progressData = queries.in_progress.data;

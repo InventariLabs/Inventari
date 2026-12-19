@@ -40,6 +40,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
               <Figure
                 label={t("partner.monthSales")}
                 value={money(summary.month_sales, null)}
+                note={t("partner.monthSalesNote")}
               />
               <Figure
                 label={t("partner.owed")}
@@ -144,11 +145,20 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
   );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({
+  label,
+  value,
+  note,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+}) {
   return (
     <div className="flex flex-col">
       <span className="text-sm text-on-muted">{label}</span>
       <span className="text-lg font-semibold tabular-nums">{value}</span>
+      {note ? <span className="text-xs text-on-muted">{note}</span> : null}
     </div>
   );
 }

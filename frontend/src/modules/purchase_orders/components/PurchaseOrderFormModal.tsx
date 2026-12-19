@@ -385,6 +385,20 @@ export default function PurchaseOrderFormModal({
           notesLabel={t("form.notes")}
           onPartnerCreate={handlePartnerCreate}
           createPartnerLabel={t("form.createNewPartner")}
+          extraField={
+            <NativeSelect
+              label={t("form.currency")}
+              value={currency ?? ""}
+              onChange={(e) => changeCurrency(e.target.value || null)}
+            >
+              <option value="">{t("form.currencyPlaceholder")}</option>
+              {CURRENCY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {code} — {currencyLabel(code, i18n.language)}
+                </option>
+              ))}
+            </NativeSelect>
+          }
         />
         {partnersError != null && (
           <InlineQueryError error={partnersError} onRetry={retryPartners} />
@@ -401,20 +415,6 @@ export default function PurchaseOrderFormModal({
             />
           </div>
         )}
-
-        <NativeSelect
-          label={t("form.currency")}
-          value={currency ?? ""}
-          onChange={(e) => changeCurrency(e.target.value || null)}
-          wrapperClassName="w-full sm:w-64"
-        >
-          <option value="">{t("form.currencyPlaceholder")}</option>
-          {CURRENCY_CODES.map((code) => (
-            <option key={code} value={code}>
-              {code} — {currencyLabel(code, i18n.language)}
-            </option>
-          ))}
-        </NativeSelect>
 
         <POLinesSection
           lines={lines}

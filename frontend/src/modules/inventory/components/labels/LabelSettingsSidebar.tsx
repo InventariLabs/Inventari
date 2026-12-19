@@ -102,14 +102,30 @@ function presetsFor(content: LabelContent): readonly LabelPreset[] {
  *
  * A preset is a guess about the labels somebody has, so it follows the
  * content: pick "QR square only" and the sizes on offer become square ones.
- * A size typed by hand is not a guess — somebody measured their labels — so
- * it is left exactly where it is. The difference between the two is whether
- * the current size is one of the presets.
+ * A remembered size was saved for the content it came from, so it follows
+ * too. A size typed by hand and not yet downloaded or sent — neither a preset
+ * nor the size remembered for the content being left — stays exactly where
+ * it is.
  *
  * The two tape presets switch into each other: jumping to the first size of
  * the other list would put a 24 mm tape user back on a size that shrinks
  * there (50 x 24 or 24 x 24 instead of 20 x 18).
  */
+function matchesSize(
+  settings: PrintSettings,
+  size: { width: number; height: number } | null,
+): boolean {
+  return (
+    size !== null &&
+    size.width === settings.width &&
+    size.height === settings.height
+  );
+}
+
+function isPresetSize(settings: PrintSettings): boolean {
+  return ALL_PRESETS.some((preset) => matchesSize(settings, preset));
+}
+
 function sizeFollowing(
   settings: PrintSettings,
   content: LabelContent,
@@ -117,7 +133,7 @@ function sizeFollowing(
   const next = presetsFor(content);
   const matches = (p: { width: number; height: number }) =>
     p.width === settings.width && p.height === settings.height;
-  if (next.some(matches) || !ALL_PRESETS.some(matches)) return null;
+  if (next.some(matches) || !isPresetSize(settings)) return null;
   if (matches(TAPE_WITH_DESCRIPTION)) return { ...TAPE_WITHOUT_DESCRIPTION };
   if (matches(TAPE_WITHOUT_DESCRIPTION)) return { ...TAPE_WITH_DESCRIPTION };
   return { width: next[0].width, height: next[0].height };
@@ -246,14 +262,20 @@ export function LabelSettingsSidebar({
 
         <div className="space-y-3">
           <p className="block text-[10px] font-medium text-on-muted uppercase tracking-widest">
-            {t("previewModal.customSize", { ns: "labels" })}
+            {t("previewModal.customSize", { ns: "labels" })}{" "}
+            <span className="normal-case">(mm)</span>
           </p>
           {/* items-end so a label that wraps to two lines lifts its own
               box instead of pushing its input below the neighbour's. In
               English neither wraps; in Polish the first one does. */}
           <div className="field-row grid grid-cols-2 gap-3">
             <Input
-              label={`${t("previewModal.width", { ns: "labels" })} (mm)`}
+              label={
+                <>
+                  {t("previewModal.width", { ns: "labels" })}{" "}
+                  <span className="normal-case">(mm)</span>
+                </>
+              }
               type="number"
               value={printSettings.width}
               onChange={(e) =>
@@ -265,7 +287,12 @@ export function LabelSettingsSidebar({
               className="dark:[color-scheme:dark]"
             />
             <Input
-              label={`${t("previewModal.height", { ns: "labels" })} (mm)`}
+              label={
+                <>
+                  {t("previewModal.height", { ns: "labels" })}{" "}
+                  <span className="normal-case">(mm)</span>
+                </>
+              }
               type="number"
               value={printSettings.height}
               onChange={(e) =>
@@ -301,11 +328,22 @@ export function LabelSettingsSidebar({
           // short code keeps the size somebody just picked or typed.
           const descriptionChanged =
             hasDescription(next) !== hasDescription(content);
+          const leftRemembered = hasDescription(content)
+            ? labelSizeWithDescription
+            : labelSizeWithoutDescription;
           const remembered = hasDescription(next)
             ? labelSizeWithDescription
             : labelSizeWithoutDescription;
+          // A remembered size follows the content it was saved under, and a
+          // preset follows the content too; only a size typed by hand and not
+          // yet downloaded or sent stays where it is.
+          const typedSize =
+            !isPresetSize(printSettings) &&
+            !matchesSize(printSettings, leftRemembered);
           const size = descriptionChanged
-            ? (remembered ?? sizeFollowing(printSettings, next))
+            ? typedSize
+              ? null
+              : (remembered ?? sizeFollowing(printSettings, next))
             : null;
           setPrintSettings({
             ...printSettings,

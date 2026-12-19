@@ -67,7 +67,7 @@
     "presets": "Voreinstellungen",
     "globalSettings": "Globale Einstellungen",
     "labelDescription": "Etikettenbeschreibung (auf PNG)",
-    "customSize": "Benutzerdefinierte Größe (mm)",
+    "customSize": "Benutzerdefinierte Größe",
     "width": "Breite",
     "height": "Höhe",
     "tip": "Die Vorschau ist die Datei — sie wird vom selben Generator erzeugt wie der Download, es wird also gedruckt, was zu sehen ist.",

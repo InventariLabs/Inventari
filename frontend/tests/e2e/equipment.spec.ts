@@ -230,6 +230,83 @@ test.describe("Equipment — valuation", () => {
     await expect(widget).toBeVisible({ timeout: 15000 });
   });
 
+  test("fleet valuation totals keep the currency whole at 1440 px in Polish", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    void authenticatedPage;
+    await page.route("**/api/v1/auth/me", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), preferred_language: "pl" },
+      });
+    });
+    await page.route(/\/api\/v1\/organizations\/my$/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        json: { ...(await response.json()), currency: "USD" },
+      });
+    });
+    await page.route(/\/api\/v1\/equipment\/valuation$/, (route) =>
+      route.fulfill({
+        json: {
+          total_purchase_value: 514800,
+          total_book_value: "394814.47",
+          total_depreciation: "119985.53",
+          by_category: [],
+          asset_count: 5,
+          depreciable_count: 5,
+          excluded_count: 0,
+        },
+      }),
+    );
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/equipment");
+    await expect(
+      page.getByRole("heading", { name: "Wycena floty" }),
+    ).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const label of ["Wartość zakupu", "Wartość księgowa", "Amortyzacja"]) {
+      const value = page
+        .getByText(label, { exact: true })
+        .locator("xpath=following-sibling::span[1]");
+      await expect(value).toContainText("USD");
+      const measured = await value.evaluate((element) => {
+        const text = element.textContent ?? "";
+        const currencyAt = text.indexOf("USD");
+        const node = element.firstChild;
+        if (!node || node.nodeType !== Node.TEXT_NODE || currencyAt < 0) {
+          return { currencyLines: 0, overflows: true, text };
+        }
+        const range = document.createRange();
+        range.setStart(node, currencyAt);
+        range.setEnd(node, currencyAt + "USD".length);
+        const currencyLines = new Set(
+          Array.from(range.getClientRects()).map((rect) =>
+            Math.round(rect.top),
+          ),
+        ).size;
+        return {
+          currencyLines,
+          overflows: element.scrollWidth > element.clientWidth + 1,
+          text,
+        };
+      });
+      expect(
+        measured.currencyLines,
+        `${label} splits the currency code in ${measured.text}`,
+      ).toBe(1);
+      expect(
+        measured.overflows,
+        `${label} runs past its tile in ${measured.text}`,
+      ).toBe(false);
+    }
+  });
+
   test("asset detail shows valuation card", async ({
     page,
     authenticatedPage,

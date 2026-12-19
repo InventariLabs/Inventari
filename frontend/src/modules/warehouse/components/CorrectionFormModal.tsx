@@ -222,22 +222,23 @@ export function CorrectionFormModal({
         </Button>
       </div>
 
-      {/* Warning banner */}
-      <div className="mx-4 mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
-        <AlertTriangle
-          size={15}
-          className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
-        />
-        <p className="text-xs text-amber-700 dark:text-amber-300">
-          {t("corrections.warning")}{" "}
-          {/* Which way a difference moves stock depends on the document it
-              corrects: the banner says so before the reader types one. */}
-          <DirectionHelp originalType={document.type} />
-        </p>
-      </div>
-
       {/* Lines */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        {/* Warning banner: it scrolls with the lines, so on a phone it does not
+        take a fixed share of the screen from them. */}
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 dark:border-amber-800/50 dark:bg-amber-950/20 px-3 py-2.5">
+          <AlertTriangle
+            size={15}
+            className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+          />
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            {t("corrections.warning")}{" "}
+            {/* Which way a difference moves stock depends on the document it
+          corrects: the banner says so before the reader types one. */}
+            <DirectionHelp originalType={document.type} />
+          </p>
+        </div>
+
         {lines.map((line, index) => (
           <div
             key={line.original_line_number}
@@ -311,10 +312,6 @@ export function CorrectionFormModal({
             )}
           </div>
         ))}
-      </div>
-
-      {/* General notes + footer */}
-      <div className="flex-shrink-0 border-t border-border p-4 sm:p-5 space-y-3">
         <ReasonCodeField
           testId="correction-reason"
           label={t("reasons.correction.label")}
@@ -326,6 +323,10 @@ export function CorrectionFormModal({
           onNoteChange={setGeneralNotes}
           showErrors={triedToSubmit}
         />
+      </div>
+
+      {/* Footer: the reason is part of the scrolling form, so only the buttons stay fixed */}
+      <div className="flex-shrink-0 border-t border-border p-4 sm:p-5 space-y-3">
         <div className="flex gap-2 justify-end">
           <Button variant="outline" onClick={discard.requestClose}>
             {t("common:form.cancel")}

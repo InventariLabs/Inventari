@@ -402,7 +402,7 @@ export function DocumentExecutionSection({
   });
 
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="p-4 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -464,7 +464,11 @@ export function DocumentExecutionSection({
         <div
           data-testid="document-operational-snapshot"
           className={`grid shrink-0 grid-cols-2 gap-2 ${
-            tiles.length > 2 ? "sm:grid-cols-4" : ""
+            tiles.length === 4
+              ? "sm:grid-cols-4"
+              : tiles.length === 3
+                ? "sm:grid-cols-3"
+                : ""
           }`}
         >
           {tiles.map((tile) => {

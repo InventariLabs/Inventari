@@ -14,6 +14,20 @@ import type { components } from "@/types/api-generated";
 
 type FleetValuation = components["schemas"]["FleetValuation"];
 
+// Intl joins an amount to its currency with a non-breaking space, so the
+// line breaker sees one word and breaks the currency code itself. A regular
+// space next to the currency lets it wrap whole while digit groups keep their
+// non-breaking separators.
+const CURRENCY_SEPARATOR = /(?<!\d)[\u00a0\u202f]|[\u00a0\u202f](?!\d)/g;
+
+function tileMoney(
+  value: string | number,
+  currency: string | null | undefined,
+  lang: string,
+): string {
+  return formatMoney(value, currency, lang).replace(CURRENCY_SEPARATOR, " ");
+}
+
 export function FleetValuationWidget() {
   const { t, i18n } = useTranslation("equipment");
   const currency = useOrganizationCurrency();
@@ -88,20 +102,20 @@ export function FleetValuationWidget() {
             {
               key: "purchase",
               label: t("valuation.total_purchase", "Purchase Value"),
-              value: formatMoney(val.total_purchase_value, currency, lang),
+              value: tileMoney(val.total_purchase_value, currency, lang),
             },
             ...(showFinance
               ? [
                   {
                     key: "book",
                     label: t("valuation.total_book", "Book Value"),
-                    value: formatMoney(val.total_book_value, currency, lang),
+                    value: tileMoney(val.total_book_value, currency, lang),
                     tone: "success" as const,
                   },
                   {
                     key: "depreciation",
                     label: t("valuation.total_depreciation", "Depreciation"),
-                    value: formatMoney(val.total_depreciation, currency, lang),
+                    value: tileMoney(val.total_depreciation, currency, lang),
                     tone: "warning" as const,
                   },
                 ]

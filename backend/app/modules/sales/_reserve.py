@@ -136,25 +136,38 @@ async def read_documents(
     return reads
 
 
-async def reserved_by_line(
+async def line_document_quantities(
     db: AsyncSession, org_id: UUID, order: SalesOrder
-) -> dict[UUID, Decimal]:
-    """What each line holds on the order's documents as the warehouse has them now."""
+) -> tuple[dict[UUID, Decimal], dict[UUID, Decimal]]:
+    """What each line holds on the order's documents, and what a sent-back draft names."""
 
     document_ids = [link.document_id for link in order.documents]
     if not document_ids:
-        return {}
+        return {}, {}
     rows = await warehouse_api.list_document_lines_async(db, org_id, document_ids)
     reserved: dict[UUID, Decimal] = {}
+    sent_back: dict[UUID, Decimal] = {}
     for row in rows:
-        if row.returns_line_id is not None or row.document_status not in HOLDING:
+        if row.returns_line_id is not None:
             continue
         mine = row.meta_data.get(MODULE) or {}
         key = mine.get('order_line_id')
         if not key:
             continue
         line_id = UUID(str(key))
-        reserved[line_id] = reserved.get(line_id, ZERO) + row.expected_quantity
+        if row.document_status in HOLDING:
+            reserved[line_id] = reserved.get(line_id, ZERO) + row.expected_quantity
+        elif row.document_status == 'DRAFT':
+            sent_back[line_id] = sent_back.get(line_id, ZERO) + row.expected_quantity
+    return reserved, sent_back
+
+
+async def reserved_by_line(
+    db: AsyncSession, org_id: UUID, order: SalesOrder
+) -> dict[UUID, Decimal]:
+    """What each line holds on the order's documents as the warehouse has them now."""
+
+    reserved, _ = await line_document_quantities(db, org_id, order)
     return reserved
 
 

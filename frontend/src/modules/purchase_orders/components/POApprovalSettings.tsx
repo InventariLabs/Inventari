@@ -33,11 +33,9 @@ export function POApprovalSettings() {
   const updateSettings = useUpdatePOSettings();
   const orgCurrency = useOrganizationCurrency();
   // The PUT behind this form answers to purchase_orders:manage: whether an
-  // order needs approval is not a buyer's own call. The form says so up
-  // front, in the words the other module settings screens use, instead of
-  // letting the save fail. The form is withheld from everyone without it, so
-  // a viewer gets the same sentence as the member: "you can view this" above
-  // an empty page would be untrue.
+  // order needs approval is not a buyer's own call. The settings stay on
+  // screen for everyone who may read them, with the form disabled and no
+  // Save for an account that may not change them — the notice above says why.
   const canManage = useCanManage("purchase_orders");
 
   const [threshold, setThreshold] = useState<string>("");
@@ -54,10 +52,6 @@ export function POApprovalSettings() {
     );
     setRequireAll(settings.approval_required);
     setInitialized(true);
-  }
-
-  if (!canManage) {
-    return <ReadOnlyNotice module="purchase_orders" right="manage" />;
   }
 
   const failOnThreshold = (message: string) => {
@@ -100,11 +94,14 @@ export function POApprovalSettings() {
 
   if (isLoading) {
     return (
-      <Card>
-        <CardContent className="p-5 text-sm text-on-secondary">
-          {t("common:messages.loading")}
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <ReadOnlyNotice module="purchase_orders" right="manage" />
+        <Card className="p-4 sm:p-6">
+          <CardContent className="text-sm text-on-secondary">
+            {t("common:messages.loading")}
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -114,86 +111,98 @@ export function POApprovalSettings() {
   // no business offering to write to it.
   if (isError) {
     return (
-      <Card>
-        <CardContent className="p-5">
-          <QueryError
-            error={error}
-            message={t("settings.loadFailed")}
-            onRetry={() => void refetch()}
-          />
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <ReadOnlyNotice module="purchase_orders" right="manage" />
+        <Card className="p-4 sm:p-6">
+          <CardContent>
+            <QueryError
+              error={error}
+              message={t("settings.loadFailed")}
+              onRetry={() => void refetch()}
+            />
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardContent className="p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck size={18} className="text-on-muted" />
-          <h2 className="text-sm font-medium text-on">{t("settings.title")}</h2>
-        </div>
-        <p className="mb-4 text-sm text-on-secondary">
-          {t("settings.description")}
-        </p>
-
-        <div className="space-y-4">
-          <POApprovalWorkflowWarning
-            requireAll={settings?.approval_required ?? false}
-            thresholdSet={settings?.approval_threshold != null}
-          />
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={requireAll}
-              onChange={(e) => setRequireAll(e.target.checked)}
-              className="h-4 w-4 rounded border-on-muted"
-            />
-            {t("settings.requireAll")}
-          </label>
-
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="po-approval-threshold"
-              className="block text-sm text-on-secondary"
-            >
-              {orgCurrency
-                ? t("settings.thresholdLabelWithCurrency", {
-                    currency: orgCurrency,
-                  })
-                : t("settings.thresholdLabel")}
-            </label>
-            <Input
-              wrapperClassName="max-w-xs"
-              id="po-approval-threshold"
-              type="number"
-              min="0"
-              step="0.01"
-              value={threshold}
-              error={thresholdError ?? undefined}
-              onChange={(e) => {
-                setThreshold(e.target.value);
-                if (thresholdError) setThresholdError(null);
-              }}
-              placeholder={t("settings.thresholdPlaceholder")}
-            />
-            <p className="text-xs text-on-muted">
-              {t("settings.thresholdHint")}
-            </p>
+    <div className="space-y-6">
+      <ReadOnlyNotice module="purchase_orders" right="manage" />
+      <Card className="p-4 sm:p-6">
+        <CardContent>
+          <div className="mb-4 flex items-center gap-2">
+            <ShieldCheck size={18} className="text-on-muted" />
+            <h2 className="text-sm font-medium text-on">
+              {t("settings.title")}
+            </h2>
           </div>
+          <p className="mb-4 text-sm text-on-secondary">
+            {t("settings.description")}
+          </p>
 
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Save size={16} />}
-            onClick={handleSave}
-            isLoading={updateSettings.isPending}
-          >
-            {t("settings.save")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          <fieldset disabled={!canManage} className="contents">
+            <div className="space-y-4">
+              <POApprovalWorkflowWarning
+                requireAll={settings?.approval_required ?? false}
+                thresholdSet={settings?.approval_threshold != null}
+                canManage={canManage}
+              />
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={requireAll}
+                  onChange={(e) => setRequireAll(e.target.checked)}
+                  className="h-4 w-4 rounded border-on-muted"
+                />
+                {t("settings.requireAll")}
+              </label>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="po-approval-threshold"
+                  className="block text-sm text-on-secondary"
+                >
+                  {orgCurrency
+                    ? t("settings.thresholdLabelWithCurrency", {
+                        currency: orgCurrency,
+                      })
+                    : t("settings.thresholdLabel")}
+                </label>
+                <Input
+                  wrapperClassName="max-w-xs"
+                  id="po-approval-threshold"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={threshold}
+                  error={thresholdError ?? undefined}
+                  onChange={(e) => {
+                    setThreshold(e.target.value);
+                    if (thresholdError) setThresholdError(null);
+                  }}
+                  placeholder={t("settings.thresholdPlaceholder")}
+                />
+                <p className="text-xs text-on-muted">
+                  {t("settings.thresholdHint")}
+                </p>
+              </div>
+
+              {canManage && (
+                <Button
+                  variant="primary"
+                  leftIcon={<Save size={16} />}
+                  onClick={handleSave}
+                  isLoading={updateSettings.isPending}
+                >
+                  {t("settings.save")}
+                </Button>
+              )}
+            </div>
+          </fieldset>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

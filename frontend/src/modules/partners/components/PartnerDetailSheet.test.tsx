@@ -89,6 +89,13 @@ describe("PartnerDetailSheet", () => {
     expect(heading).not.toHaveClass("truncate");
   });
 
+  it("keeps each field label on its value's baseline", () => {
+    render(<PartnerDetailSheet {...makeProps()} />);
+
+    const label = screen.getByText("Email");
+    expect(label.parentElement).toHaveClass("items-baseline");
+  });
+
   it("shows each line of the notes on a line of its own", () => {
     const notes = "Kim\nZoe Ui, zoe@beta.example";
     render(<PartnerDetailSheet {...makeProps({ notes })} />);

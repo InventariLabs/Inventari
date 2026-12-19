@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -143,6 +144,7 @@ class TestProductionRunAuditTrail:
         assert isinstance(snapshot['quantity'], str)
         assert Decimal(snapshot['quantity']) > 0
         assert isinstance(snapshot['total_cost'], str)
+        assert snapshot['currency'] == mk_org.currency
 
         # The consequences: every mirrored quantity change says what took it.
         qty_changes = [
@@ -161,6 +163,82 @@ class TestProductionRunAuditTrail:
             assert (entry.get('meta_data') or {}).get('production_order_id') == run[
                 'order_id'
             ], entry
+
+    def test_the_produced_record_names_its_batch_and_run(
+        self,
+        client: TestClient,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        run = _seed_run(
+            db_session, client, mk_org, mk_auth_headers, mk_input_loc, mk_output_loc
+        )
+        complete_resp = client.post(
+            f'/api/v1/maker/production/orders/{run["order_id"]}/complete',
+            headers=mk_auth_headers,
+        )
+        assert complete_resp.status_code == 200, complete_resp.text
+        body = complete_resp.json()
+        number = body['number']
+        item_id = body['produced_item_id']
+        assert item_id
+
+        item_resp = client.get(f'/api/v1/items/{item_id}', headers=mk_auth_headers)
+        assert item_resp.status_code == 200, item_resp.text
+        item = item_resp.json()
+        assert item['lot_name']
+        assert item['production_order_number'] == number
+
+        created = [
+            e
+            for e in _log_entries(client, mk_auth_headers)
+            if e['target_type'] == 'item'
+            and e['target_id'] == item_id
+            and e['action'] == 'CREATE'
+        ]
+        assert created, 'the produced record has no CREATE journal entry'
+        assert created[0]['reason'] == 'production_run'
+        assert created[0]['meta_data']['production_order_number'] == number
+
+    def test_a_record_born_with_a_price_names_both_price_and_currency(
+        self,
+        client: TestClient,
+        mk_org: Organization,
+        mk_auth_headers: dict[str, str],
+        mk_input_loc: StorageLocation,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        run = _seed_run(
+            db_session, client, mk_org, mk_auth_headers, mk_input_loc, mk_output_loc
+        )
+        from app.models.product_template import ProductTemplate
+
+        template = db_session.get(ProductTemplate, UUID(run['output_template_id']))
+        assert template is not None
+        record = post_on_shelf(
+            client,
+            mk_auth_headers,
+            template,
+            mk_output_loc.id,
+            '1',
+            purchase_price='2.50',
+        )
+
+        created = [
+            e
+            for e in _log_entries(client, mk_auth_headers)
+            if e['target_type'] == 'item'
+            and e['target_id'] == record['id']
+            and e['action'] == 'CREATE'
+        ]
+        assert created, 'the new record has no CREATE journal entry'
+        snapshot = created[0]['snapshot']
+        assert Decimal(snapshot['purchase_price']) == Decimal('2.50')
+        assert snapshot['currency'] == mk_org.currency
 
     def test_item_history_carries_the_reason(
         self,

@@ -537,59 +537,58 @@ export function ProductionOrderStats({ order }: ProductionOrderStatsProps) {
           {formatDateTime(order.created_at)}
         </StatTile>
         <RunDayTile order={order} />
+        {/* Actual / scrap / overproduced stats (completed orders only) */}
+        {order.status === "COMPLETED" && order.actual_qty && (
+          <>
+            <StatTile
+              label={t("detail.card.actualQty", {
+                defaultValue: "Actual output",
+              })}
+              icon={<Scale size={18} />}
+              note={plannedNote(t, order)}
+            >
+              {formatQuantityLocalized(
+                t,
+                order.actual_qty,
+                order.output_uom_symbol,
+              )}
+            </StatTile>
+            {/* Financial result snapshot (per-unit × actual output). */}
+            {order.result_per_unit !== null &&
+              order.result_per_unit !== undefined && (
+                <StatTile
+                  label={resultTerm.label}
+                  icon={<TrendingUp size={18} />}
+                  valueClass={
+                    Number(order.result_per_unit) >= 0
+                      ? "text-accent-600"
+                      : "text-red-500"
+                  }
+                  note={`${resultTerm.definition} ${t(
+                    "detail.card.resultPerUnit",
+                    {
+                      defaultValue: "({{amount}} per {{unit}})",
+                      unit: outputUnitName(t, order.output_uom_symbol),
+                      amount: formatUnitPrice(
+                        order.result_per_unit,
+                        currency,
+                        i18n.language,
+                      ),
+                    },
+                  )}`}
+                >
+                  {formatMoney(
+                    Number(order.result_per_unit) * Number(order.actual_qty),
+                    currency,
+                    i18n.language,
+                  )}
+                </StatTile>
+              )}
+            <VarianceTiles order={order} />
+          </>
+        )}
       </div>
       <UnshelvedCostNote order={order} />
-
-      {/* Actual / scrap / overproduced stats (completed orders only) */}
-      {order.status === "COMPLETED" && order.actual_qty && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <StatTile
-            label={t("detail.card.actualQty", {
-              defaultValue: "Actual output",
-            })}
-            icon={<Scale size={18} />}
-            note={plannedNote(t, order)}
-          >
-            {formatQuantityLocalized(
-              t,
-              order.actual_qty,
-              order.output_uom_symbol,
-            )}
-          </StatTile>
-          {/* Financial result snapshot (per-unit × actual output). */}
-          {order.result_per_unit !== null &&
-            order.result_per_unit !== undefined && (
-              <StatTile
-                label={resultTerm.label}
-                icon={<TrendingUp size={18} />}
-                valueClass={
-                  Number(order.result_per_unit) >= 0
-                    ? "text-accent-600"
-                    : "text-red-500"
-                }
-                note={`${resultTerm.definition} ${t(
-                  "detail.card.resultPerUnit",
-                  {
-                    defaultValue: "({{amount}} per {{unit}})",
-                    unit: outputUnitName(t, order.output_uom_symbol),
-                    amount: formatUnitPrice(
-                      order.result_per_unit,
-                      currency,
-                      i18n.language,
-                    ),
-                  },
-                )}`}
-              >
-                {formatMoney(
-                  Number(order.result_per_unit) * Number(order.actual_qty),
-                  currency,
-                  i18n.language,
-                )}
-              </StatTile>
-            )}
-          <VarianceTiles order={order} />
-        </div>
-      )}
     </>
   );
 }

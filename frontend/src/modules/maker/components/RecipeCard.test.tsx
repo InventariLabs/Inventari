@@ -118,6 +118,22 @@ describe("RecipeCard — the unit-cost line names its number", () => {
   });
 });
 
+describe("RecipeCard — a long name", () => {
+  it("wraps the recipe name instead of cutting it", () => {
+    renderCard({
+      ...baseRecipe,
+      name: "Sok jabłkowy tłoczony na zimno z sadu pod Warszawą — butelka 0,75 l",
+    });
+
+    const heading = screen.getByRole("heading", { name: /Sok jabłkowy/ });
+    expect(heading).toHaveClass("break-words");
+    expect(heading).not.toHaveClass("truncate");
+    expect(screen.getByRole("link", { name: /Sok jabłkowy/ })).not.toHaveClass(
+      "truncate",
+    );
+  });
+});
+
 describe("RecipeCard — a run that made more than planned", () => {
   it("says so under the unit cost after the last run", () => {
     renderCard({ ...baseRecipe, last_run_overproduced: true });
@@ -245,6 +261,19 @@ describe("RecipeCard stock label", () => {
     renderCard({ ...baseRecipe, ingredient_count: 0, stock_qty: "1" });
 
     expect(screen.getByText(/Output in stock:/)).toBeInTheDocument();
+  });
+});
+
+describe("RecipeCard — the last-production line", () => {
+  it("right-aligns the date under the unit cost above it", () => {
+    renderCard({
+      ...baseRecipe,
+      stock_qty: null,
+      last_produced_at: new Date().toISOString().slice(0, 10),
+    });
+
+    const line = screen.getByText(/Last produced/);
+    expect(line).toHaveClass("col-start-2", "text-right");
   });
 });
 

@@ -91,7 +91,7 @@ function ReceivedProgress({
   );
 }
 
-const th = "px-4 py-2.5 text-xs font-medium text-on-muted";
+const th = "px-4 py-2.5 text-xs font-medium text-on-muted sm:px-6";
 
 /**
  * The lines as columns, the way the document detail lays out its own.
@@ -154,10 +154,10 @@ function LinesTable({
                 key={line.id}
                 className="border-b border-border last:border-b-0"
               >
-                <td className="px-4 py-3 text-xs text-on-muted">
+                <td className="px-4 py-3 text-xs text-on-muted sm:px-6">
                   {line.line_number}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 sm:px-6">
                   <div className="font-medium text-on">{line.name}</div>
                   {line.product_template_id && (
                     <div className="text-xs text-on-secondary">
@@ -165,7 +165,7 @@ function LinesTable({
                     </div>
                   )}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap sm:px-6">
                   <span className="font-medium">
                     {formatQuantityValue(line.quantity_ordered)}
                   </span>{" "}
@@ -177,7 +177,7 @@ function LinesTable({
                       })}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap sm:px-6">
                   {line.unit_price ? (
                     <UnitPriceText
                       amount={line.unit_price}
@@ -189,10 +189,10 @@ function LinesTable({
                     "—"
                   )}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap sm:px-6">
                   {line.unit_price ? money(figures.net) : "—"}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap sm:px-6">
                   {line.unit_price && figures.taxRate > 0 ? (
                     <>
                       <div>{money(figures.tax)}</div>
@@ -208,11 +208,11 @@ function LinesTable({
                     "—"
                   )}
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium text-on">
+                <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap font-medium text-on sm:px-6">
                   {line.unit_price ? money(figures.gross) : "—"}
                 </td>
                 {showReceived && (
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3 text-right sm:px-6">
                     <ReceivedProgress figures={figures} t={t} />
                   </td>
                 )}
@@ -244,7 +244,7 @@ function LinesList({
       {rows.map((figures) => {
         const { line } = figures;
         return (
-          <li key={line.id} className="px-4 py-3 space-y-1 text-sm">
+          <li key={line.id} className="px-4 py-3 space-y-1 text-sm sm:px-6">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-medium text-on break-words">
@@ -313,7 +313,7 @@ export function POLinesCard({
   const Lines = isPhone ? LinesList : LinesTable;
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden p-0">
       <div className="px-4 sm:px-6 py-3 border-b border-border">
         <h2 className="text-sm font-medium text-on-secondary">
           {t("linesTitle", { ns: "purchase_orders", count: lines.length })}

@@ -683,6 +683,7 @@ function ImportSheet(props: {
     <Suspense fallback={null}>
       <DocumentImportModal
         {...target}
+        initialSource="paste"
         onClose={onClose}
         onImported={(result) => {
           const applied = importOutcome(lines, result);

@@ -1,1 +1,7 @@
-{}
+{
+  "event.maker.batch_cancelled": "Un lot a été annulé",
+  "event.maker.batch_finished": "Un lot a été terminé",
+  "event.maker.batch_moved": "Un lot planifié a été déplacé à un autre jour ou à une autre taille",
+  "event.maker.batch_started": "Un lot a été démarré",
+  "event.maker.portion_added": "Une partie prête d’un lot a été mise en stock"
+}

@@ -83,18 +83,20 @@ const PurchaseOrderListItem = memo(function PurchaseOrderListItem({
                 <span className="text-sm text-on-muted">{t("noPriceYet")}</span>
               )}
             </div>
-            <div className="text-sm text-on-secondary dark:text-on-muted mt-1">
-              {t("lines", { count: po.line_count })}
+            <div className="mt-1 flex flex-col gap-0.5 text-sm text-on-secondary dark:text-on-muted">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span>{t("lines", { count: po.line_count })}</span>
+                {po.scheduled_date && (
+                  <span>
+                    {t("scheduled")}: {formatDate(po.scheduled_date)}
+                    {isOverdue(po) && <OverdueBadge po={po} />}
+                  </span>
+                )}
+              </div>
               {po.partner_name && (
-                <span className="ml-2 inline-flex items-center gap-1">
-                  <Building2 size={13} className="inline text-on-muted" />
-                  {po.partner_name}
-                </span>
-              )}
-              {po.scheduled_date && (
-                <span className="ml-2">
-                  {t("scheduled")}: {formatDate(po.scheduled_date)}
-                  {isOverdue(po) && <OverdueBadge po={po} />}
+                <span className="flex min-w-0 items-center gap-1">
+                  <Building2 size={13} className="shrink-0 text-on-muted" />
+                  <span className="min-w-0 break-words">{po.partner_name}</span>
                 </span>
               )}
               {/* how much of a confirmed order has arrived. The row

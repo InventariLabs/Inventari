@@ -3,7 +3,7 @@ import { TableOrCards } from "@/module-sdk";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { KeyRound, Plus, Trash2 } from "lucide-react";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate } from "@/utils/formatters";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -176,7 +176,7 @@ export default function ApiKeysPage() {
                         <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
                           {t("table.created")}
                         </p>
-                        <p>{formatDateMedium(key.created_at)}</p>
+                        <p>{formatDate(key.created_at)}</p>
                       </div>
                       <div>
                         <p className="font-medium text-on-muted uppercase tracking-wide text-[10px] mb-0.5">
@@ -184,7 +184,7 @@ export default function ApiKeysPage() {
                         </p>
                         <p>
                           {key.last_used_at
-                            ? formatDateMedium(key.last_used_at)
+                            ? formatDate(key.last_used_at)
                             : t("table.notUsedYet")}
                         </p>
                       </div>
@@ -196,7 +196,7 @@ export default function ApiKeysPage() {
                         </p>
                         <p>
                           {key.expires_at
-                            ? formatDateMedium(key.expires_at)
+                            ? formatDate(key.expires_at)
                             : t("table.noExpiry")}
                         </p>
                       </div>
@@ -282,11 +282,11 @@ export default function ApiKeysPage() {
                             </span>
                           </td>
                           <td className="px-3 py-3 text-on-secondary">
-                            {formatDateMedium(key.created_at)}
+                            {formatDate(key.created_at)}
                           </td>
                           <td className="px-3 py-3 text-on-secondary">
                             {key.last_used_at
-                              ? formatDateMedium(key.last_used_at)
+                              ? formatDate(key.last_used_at)
                               : t("table.notUsedYet")}
                           </td>
                           <td
@@ -297,7 +297,7 @@ export default function ApiKeysPage() {
                             }
                           >
                             {key.expires_at
-                              ? formatDateMedium(key.expires_at)
+                              ? formatDate(key.expires_at)
                               : t("table.noExpiry")}
                           </td>
                           <td className="px-3 py-3 text-right">

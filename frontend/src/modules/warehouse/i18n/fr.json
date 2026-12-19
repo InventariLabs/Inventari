@@ -2188,7 +2188,9 @@
       "noLimitHint": "Sans limite — fixez-en une pour voir le remplissage",
       "total": "Occupé à {{fill}} % au total",
       "totalOver": "Occupé à {{fill}} % au total — au-dessus de la limite",
-      "setLimits": "Fixer les limites de cet emplacement"
+      "setLimits": "Fixer les limites de cet emplacement",
+      "inside_one": "dont {{count}} dans les emplacements qu’il contient",
+      "inside_other": "dont {{count}} dans les emplacements qu’il contient"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Arrivé",
     "putOn": "Ranger sur",
     "unitPrice": "Prix unitaire",
-    "priceAndVat": "Prix / TVA",
+    "vatRate": "Taux de TVA",
     "remove": "Retirer",
     "quantityLabel": "Quantité arrivée : {{product}}",
     "unitPriceLabel": "Prix unitaire : {{product}}",
@@ -2344,16 +2346,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "doneMessage": "Le partenaire « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le partenaire quand vous le pourrez.",
     "messageNoName": "Ce partenaire n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le partenaire quand vous le pourrez.",
+    "doneMessageNoName": "Ce partenaire n'a pas d'ID fiscal. Ajoutez le numéro sur le partenaire quand vous le pourrez.",
     "openPartner": "Ouvrir le partenaire",
     "supplier": {
       "message": "Le fournisseur « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "doneMessage": "Le fournisseur « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le fournisseur quand vous le pourrez.",
       "messageNoName": "Ce fournisseur n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le fournisseur quand vous le pourrez.",
+      "doneMessageNoName": "Ce fournisseur n'a pas d'ID fiscal. Ajoutez le numéro sur le fournisseur quand vous le pourrez.",
       "open": "Ouvrir le fournisseur"
     },
     "customer": {
       "message": "Le client « {{name}} » n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "doneMessage": "Le client « {{name}} » n'a pas d'ID fiscal. Ajoutez le numéro sur le client quand vous le pourrez.",
       "messageNoName": "Ce client n'a pas d'ID fiscal. Le document peut tout de même être confirmé et terminé ; ajoutez le numéro sur le client quand vous le pourrez.",
+      "doneMessageNoName": "Ce client n'a pas d'ID fiscal. Ajoutez le numéro sur le client quand vous le pourrez.",
       "open": "Ouvrir le client"
     }
   },
@@ -2403,6 +2411,9 @@
   "board": {
     "title": "Tableau de travail",
     "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui ». Faites glisser une carte sur une personne pour la lui confier.",
+    "readOnly": {
+      "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui »."
+    },
     "columns": {
       "todo": "À faire",
       "in_progress": "En cours",

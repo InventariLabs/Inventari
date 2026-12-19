@@ -630,6 +630,7 @@ def _register_module_events() -> None:
     """
     from app.core.module_identity import module_scope
     from app.modules.equipment.module import register_event_payloads as equipment
+    from app.modules.maker.module import register_event_payloads as maker
     from app.modules.purchase_orders.module import (
         register_event_payloads as purchase_orders,
     )
@@ -640,6 +641,7 @@ def _register_module_events() -> None:
 
     for name, register in (
         ('equipment', equipment),
+        ('maker', maker),
         ('purchase_orders', purchase_orders),
         ('recipes', recipes),
         ('rentals', rentals),

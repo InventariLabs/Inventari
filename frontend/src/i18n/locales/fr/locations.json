@@ -211,7 +211,7 @@
   "edit": {
     "nameLabel": "Nom",
     "qrCodeLabel": "QR code",
-    "qrCodePlaceholder": "ex. LOC-001, GLN-1234567890123, WAREHOUSE-A-1",
+    "qrCodePlaceholder": "ex. LOC-001",
     "downloadQrLabel": "Télécharger",
     "showDescriptionOnLabel": "Afficher la description sur l'étiquette",
     "qrDownloadError": "Échec du téléchargement du code QR",

@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button";
+import { Button, type ButtonProps } from "@/components/ui/Button";
 import { SheetActions, SheetFooter } from "@/components/ui/Sheet";
 
 /**
@@ -28,6 +28,8 @@ export interface FormSheetFooterProps {
   cancelText: string;
   /** Label of the submit button. */
   submitText: string;
+  /** The submit button's look; `danger` for a step that cannot be taken back. */
+  submitVariant?: ButtonProps["variant"];
   /** Blocks submission while the form is incomplete. */
   submitDisabled?: boolean;
   onCancel: () => void;
@@ -40,13 +42,16 @@ export function FormSheetFooter({
   lineCountText,
   cancelText,
   submitText,
+  submitVariant,
   submitDisabled = false,
   onCancel,
   onSubmit,
 }: FormSheetFooterProps) {
   return (
     <SheetFooter>
-      <SheetActions>
+      {/* A button whose words do not fit beside the other one takes a row of
+          its own instead of breaking them. */}
+      <SheetActions className="flex-wrap [&>button]:whitespace-nowrap">
         {lineCount > 0 && (
           <span className="text-xs text-on-secondary mr-auto hidden sm:inline">
             {lineCountText}
@@ -57,6 +62,7 @@ export function FormSheetFooter({
         </Button>
         <Button
           type="button"
+          variant={submitVariant}
           isLoading={isPending}
           disabled={submitDisabled}
           onClick={(e) => onSubmit(e as React.FormEvent)}

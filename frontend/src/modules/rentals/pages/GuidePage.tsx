@@ -20,12 +20,11 @@ export default function GuidePage() {
   const { setHeader } = useModulePageHeader();
 
   useEffect(() => {
-    setHeader({ title: t("title") });
+    setHeader({ beforeHeader: <RentalsTabs />, title: t("title") });
   }, [setHeader, t]);
 
   return (
     <div className="flex flex-col gap-5">
-      <RentalsTabs />
       <Card className="px-4 py-4">
         <h2 className="m-0 text-xl font-semibold">{t("guide.heading")}</h2>
         <p className="mb-0 mt-2 text-sm text-on-secondary">

@@ -29,6 +29,8 @@ import {
   usePartnerPicker,
 } from "@/module-sdk";
 
+import { Disclosure } from "@/modules/shared/components/Disclosure";
+
 import type { PriceLine } from "../api/sales";
 import { PartnersOffNotice } from "../components/PartnersOffNotice";
 import { PriceLists } from "../components/PriceLists";
@@ -141,6 +143,15 @@ export default function PricesPage() {
           onChange={(event) => setSearch(event.target.value)}
         />
       </Card>
+      {scope === "list" || canManage ? (
+        <Disclosure
+          title={t("prices.lists.title")}
+          hint={t("prices.lists.hint")}
+          data-testid="price-lists"
+        >
+          <PriceLists canManage={canManage} />
+        </Disclosure>
+      ) : null}
       {scopeId || scope === "base" ? (
         <QueryResult query={prices}>
           {(data) =>
@@ -177,9 +188,6 @@ export default function PricesPage() {
           description={t("prices.chooseHint")}
         />
       )}
-      {scope === "list" || canManage ? (
-        <PriceLists canManage={canManage} />
-      ) : null}
       {canManage ? <SettingsCard /> : null}
     </div>
   );

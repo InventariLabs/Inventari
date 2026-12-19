@@ -2188,7 +2188,9 @@
       "noLimitHint": "No limit — set one to see the fill",
       "total": "Total fill {{fill}}%",
       "totalOver": "Total fill {{fill}}% — over the limit",
-      "setLimits": "Set limits for this location"
+      "setLimits": "Set limits for this location",
+      "inside_one": "{{count}} of them in locations inside",
+      "inside_other": "{{count}} of them in locations inside"
     }
   },
   "receive": {
@@ -2255,7 +2257,7 @@
     "received": "Arrived",
     "putOn": "Put on",
     "unitPrice": "Unit price",
-    "priceAndVat": "Price / VAT",
+    "vatRate": "VAT rate",
     "remove": "Remove",
     "quantityLabel": "How many arrived: {{product}}",
     "unitPriceLabel": "Unit price: {{product}}",
@@ -2344,16 +2346,22 @@
   },
   "partnerTaxIdWarning": {
     "message": "{{name}} has no tax ID. You can still confirm and complete documents for this partner; add it on the partner when you are ready.",
+    "doneMessage": "{{name}} has no tax ID. Add it on the partner when you are ready.",
     "messageNoName": "This partner has no tax ID. You can still confirm and complete the document; add it on the partner when you are ready.",
+    "doneMessageNoName": "This partner has no tax ID. Add it on the partner when you are ready.",
     "openPartner": "Open the partner",
     "supplier": {
       "message": "Supplier {{name}} has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "doneMessage": "Supplier {{name}} has no tax ID. Add it on the supplier when you are ready.",
       "messageNoName": "This supplier has no tax ID. You can still confirm and complete the document; add it on the supplier when you are ready.",
+      "doneMessageNoName": "This supplier has no tax ID. Add it on the supplier when you are ready.",
       "open": "Open the supplier"
     },
     "customer": {
       "message": "Customer {{name}} has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "doneMessage": "Customer {{name}} has no tax ID. Add it on the customer when you are ready.",
       "messageNoName": "This customer has no tax ID. You can still confirm and complete the document; add it on the customer when you are ready.",
+      "doneMessageNoName": "This customer has no tax ID. Add it on the customer when you are ready.",
       "open": "Open the customer"
     }
   },
@@ -2403,6 +2411,9 @@
   "board": {
     "title": "Work board",
     "subtitle": "The same work as on Start, by stage. Cards move by themselves: when someone starts scanning a card goes to In progress, when they finish it goes to Done. Drag a card onto a person to give it to them.",
+    "readOnly": {
+      "subtitle": "The same work as on Start, by stage. Cards move by themselves: when someone starts scanning a card goes to In progress, when they finish it goes to Done."
+    },
     "columns": {
       "todo": "To do",
       "in_progress": "In progress",

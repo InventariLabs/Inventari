@@ -127,6 +127,25 @@ describe("DocumentShipmentCard", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it("pads its title like the document's other cards", () => {
+    renderWithProviders(
+      <DocumentShipmentCard
+        shipment={{
+          carrier: "InPost",
+          tracking_number: "6200 1234",
+          tracking_url: null,
+          shipped_at: "2026-10-17T12:00:00Z",
+          package_count: 1,
+        }}
+      />,
+    );
+
+    const heading = screen.getByRole("heading", { level: 2, name: "Shipment" });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+
   it("names the carrier, links the number and says how many, when and who", () => {
     renderWithProviders(
       <DocumentShipmentCard

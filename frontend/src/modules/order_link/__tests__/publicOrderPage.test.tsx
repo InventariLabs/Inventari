@@ -476,6 +476,50 @@ describe("the customer's order page", () => {
     expect(await quantity()).toHaveValue("2");
   });
 
+  it("refuses a retry with changed contents and sends the next try under a new key", async () => {
+    const keys: string[] = [];
+    let attempts = 0;
+    let orders: Order[] = [];
+    const refusal =
+      "An order was already received with different contents; check your orders before sending again.";
+    server.use(
+      http.get(`${ROOT}/page`, () => HttpResponse.json(live({ orders }))),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        const body = (await request.json()) as { key: string };
+        keys.push(body.key);
+        attempts += 1;
+        if (attempts === 1) {
+          return HttpResponse.json(
+            { detail: { code: "ORDER_LINK_ORDER_CHANGED", message: refusal } },
+            { status: 409 },
+          );
+        }
+        orders = [order];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    open();
+
+    await user.type(await quantity(), "2");
+    await user.click(await screen.findByRole("button", { name: "Send order" }));
+    expect(await screen.findByText(refusal)).toBeInTheDocument();
+    expect(screen.queryByText("We have your order ZK/1")).toBeNull();
+
+    await user.type(screen.getByRole("textbox", { name: "Notes" }), "Changed");
+    await user.click(screen.getByRole("button", { name: "Send order" }));
+
+    expect(
+      await screen.findByText("We have your order ZK/1"),
+    ).toBeInTheDocument();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
   it("offers the new earliest day when the shown one has passed", async () => {
     let earliest = "2026-11-30";
     server.use(

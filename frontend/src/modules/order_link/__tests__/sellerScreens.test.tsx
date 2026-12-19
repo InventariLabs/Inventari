@@ -195,6 +195,38 @@ describe("the order links screen", () => {
     expect(body).toHaveClass("p-5");
   });
 
+  it("says no customer matches, not no link matches, in the issue-a-link customer picker", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+      http.get("*/partners", () => HttpResponse.json(onePage([]))),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Issue a link" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Issue a link",
+    });
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Customer" }),
+    );
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Search customer" }),
+      "zzq",
+    );
+
+    expect(
+      await screen.findByText("No such customer", {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
+  });
+
   it("aligns the actions heading over the row's action button", async () => {
     server.use(
       http.get("*/order-link/links", () =>

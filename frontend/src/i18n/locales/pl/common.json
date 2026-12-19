@@ -767,7 +767,8 @@
         "seller_email": "Mail na adres",
         "seller_email_language": "Język e-maila",
         "contact_phone": "Telefon na stronie",
-        "contact_email": "E-mail na stronie"
+        "contact_email": "E-mail na stronie",
+        "typed_unit_price": "Cena wpisana"
       },
       "showWholeChange": "Pokaż całą zmianę",
       "showLess": "Pokaż mniej",
