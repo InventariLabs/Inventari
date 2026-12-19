@@ -11,10 +11,13 @@
  *
  * Every dialog and sheet with two or more fields that a spec opens is measured,
  * by the shared `page` fixture (`fixtures/base.ts`) through Playwright's
- * locator handler, so no spec calls anything. The accessibility scan measures
- * its screens too. Each surface is measured where it stands at 1440 and 390 px,
- * in Polish and in French (the maintained language with the longest labels),
- * and put back as it was.
+ * locator handler, so no spec calls anything. An assertion first measures a
+ * dialog already open before it starts its own clock; when the dialog appears
+ * only while the assertion waits, the check measures it after the assertion
+ * has seen it, so a slow measurement cannot time out the assertion. The
+ * accessibility scan measures its screens too. Each surface is measured where
+ * it stands at 1440 and 390 px, in Polish and in French (the maintained
+ * language with the longest labels), and put back as it was.
  *
  * `form-rows.baseline.json` freezes the rows that were crooked when the check
  * was switched on, per surface; a pair it does not hold fails the test that
@@ -347,43 +350,106 @@ export function formRowsOf(page: Page): FormRows {
  */
 const seen = new Set<string>();
 
+/** Set on a dialog a running assertion met; measured once it resolves. */
+const DEFERRED = "data-form-rows-deferred";
+/** How a watched page measures the dialogs open on it right now. */
+const dialogFlushes = new WeakMap<Page, () => Promise<void>>();
+/**
+ * Watched pages with a dialog assertion in flight. The locator handler must
+ * not measure inside the assertion's timeout: a dialog that appears after the
+ * assertion started is marked deferred and measured before the next step.
+ */
+const deferredAssertions = new WeakMap<Page, number>();
+
 /**
  * Measure every dialog or sheet holding two or more fields the first time it
  * stands in the way of an action or an assertion.
  */
 export async function watchDialogs(page: Page, testInfo: TestInfo) {
-  const unmeasured = page
+  const measureable = page
     .locator(`body:not(:has(${OPEN_PICKER})) ${DIALOGS}:not([${MEASURED}])`)
     .filter({ has: page.locator(CONTROLS).nth(1), visible: true })
     .first();
+  const unmeasured = page
+    .locator(
+      `body:not(:has(${OPEN_PICKER})) ${DIALOGS}:not([${MEASURED}]):not([${DEFERRED}])`,
+    )
+    .filter({ has: page.locator(CONTROLS).nth(1), visible: true })
+    .first();
+  const measureOpen = async () => {
+    const begun = Date.now();
+    await settle(page);
+    const surface = await readSurface(page);
+    const signature = JSON.stringify([
+      surface.dialog,
+      surface.notes,
+      surface.controls.map((control) => control.name),
+    ]);
+    if (!seen.has(signature)) {
+      const { dialog, offenders } = await measure(page);
+      if (dialog) record(page, `dialog ${dialog}`, offenders);
+      seen.add(signature);
+    }
+    await page.evaluate(
+      ([selector, mark, deferred]) =>
+        document.querySelectorAll(selector).forEach((el) => {
+          el.setAttribute(mark, "");
+          el.removeAttribute(deferred);
+        }),
+      [DIALOGS, MEASURED, DEFERRED],
+    );
+    // The measuring is not the test's time to pay for.
+    testInfo.setTimeout(testInfo.timeout + (Date.now() - begun));
+  };
+  const flush = async () => {
+    while (await measureable.isVisible().catch(() => false)) {
+      await measureOpen();
+    }
+  };
   await page.addLocatorHandler(
     unmeasured,
     async () => {
-      const begun = Date.now();
-      await settle(page);
-      const surface = await readSurface(page);
-      const signature = JSON.stringify([
-        surface.dialog,
-        surface.notes,
-        surface.controls.map((control) => control.name),
-      ]);
-      if (!seen.has(signature)) {
-        const { dialog, offenders } = await measure(page);
-        if (dialog) record(page, `dialog ${dialog}`, offenders);
-        seen.add(signature);
+      if ((deferredAssertions.get(page) ?? 0) > 0) {
+        await page.evaluate(
+          ([selector, deferred]) =>
+            document
+              .querySelectorAll(selector)
+              .forEach((el) => el.setAttribute(deferred, "")),
+          [DIALOGS, DEFERRED],
+        );
+        return;
       }
-      await page.evaluate(
-        ([selector, mark]) =>
-          document
-            .querySelectorAll(selector)
-            .forEach((el) => el.setAttribute(mark, "")),
-        [DIALOGS, MEASURED],
-      );
-      // The measuring is not the test's time to pay for.
-      testInfo.setTimeout(testInfo.timeout + (Date.now() - begun));
+      await flush();
     },
     { noWaitAfter: true },
   );
+  dialogFlushes.set(page, flush);
+}
+
+/**
+ * Run an assertion on a watched page without its clock paying for measuring
+ * the dialog: a dialog open before it starts is measured first, and one that
+ * opens while the assertion waits is deferred to the locator handler and
+ * measured here as soon as the assertion has seen it.
+ */
+export async function withDialogMeasurement<T>(
+  page: Page,
+  run: () => T | Promise<T>,
+): Promise<T> {
+  const flush = dialogFlushes.get(page);
+  if (!flush) return await run();
+  await flush();
+  deferredAssertions.set(page, (deferredAssertions.get(page) ?? 0) + 1);
+  let result: T;
+  try {
+    result = await run();
+  } finally {
+    const remaining = (deferredAssertions.get(page) ?? 1) - 1;
+    if (remaining > 0) deferredAssertions.set(page, remaining);
+    else deferredAssertions.delete(page);
+  }
+  await flush();
+  return result;
 }
 
 /** Crooked pairs the baseline lacks, and frozen ones that now line up. */

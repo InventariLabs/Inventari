@@ -326,10 +326,25 @@ test.describe("Warehouse — replenishing a pick face from reserve", () => {
     const s = await seed(testInfo.workerIndex);
     await markAsReserve(page, s);
 
+    // A slow proposal answer makes the old race repeatable: without waiting
+    // for the lines, the stock changes before this request reaches the server
+    // and the sheet opens already expired instead of letting the post be
+    // refused.
+    await page.route(
+      `**/api/v1/purchase-orders/replenishment/proposals/${s.ruleId}`,
+      async (route) => {
+        if (route.request().method() !== "GET") return route.continue();
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      },
+    );
     await page.goto(`/warehouse/todo?replenish=${s.ruleId}`);
     const sheet = page.getByRole("dialog", { name: "Replenish from reserve" });
     await showMoreUntilVisible(page, sheet);
     await expect(sheet).toContainText(s.productName);
+    // The sheet must hold the prepared lines before the stock changes behind
+    // it: the heading names the product while the proposal is still loading.
+    await expect(sheet.getByRole("listitem").first()).toBeVisible();
 
     // Somebody else fills the shelf while the sheet is open.
     await api.createItemForTemplate(token, {

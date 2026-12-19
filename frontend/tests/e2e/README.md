@@ -141,11 +141,15 @@ baseline (`scripts/a11y-baseline.json`, `npm run check:a11y-baseline`).
 The fields of one form row share their top edge: two controls side by side
 whose fields (label, box, note) overlap vertically may differ by 2 px at most.
 No spec calls the check. The shared `page` fixture measures every dialog and
-sheet with two or more fields that a spec opens, and the accessibility scan
+sheet with two or more fields that a spec opens: an assertion measures a
+dialog already open before its clock starts, and a dialog that opens while the
+assertion waits is measured as soon as the assertion has seen it, so the
+measurement never spends the assertion's timeout. The accessibility scan
 measures its screens, each at 1440 and 390 px in Polish and French (the
 longest labels), then puts the page back. Only Chromium measures; the WebKit
-projects would repeat it. The code is `tests/e2e/helpers/form-rows.ts`, and
-`form-rows-gate.spec.ts` tests the check itself.
+projects would repeat it. The code is `tests/e2e/helpers/form-rows.ts`,
+`tests/e2e/helpers/measured-expect.ts` and `form-rows-gate.spec.ts` tests the
+check itself.
 
 A dialog is measured the first time a worker meets it, and not while a picker
 is open over it. Measuring resizes the page for a moment; a screen that draws

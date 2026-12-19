@@ -162,4 +162,4 @@ export const test = playwrightTest.extend<{
   }
 });
 
-export { expect } from '@playwright/test';
+export { expect } from '../helpers/measured-expect';

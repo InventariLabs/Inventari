@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /**
  * Start and the Board show the first hundred tasks and offer "Show more" for

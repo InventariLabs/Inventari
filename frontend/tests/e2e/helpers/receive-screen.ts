@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /**
  * The moves a person makes on the Receive screen, one function each, so the

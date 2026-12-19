@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /**
  * A key i18next cannot resolve is rendered as the key itself: with a

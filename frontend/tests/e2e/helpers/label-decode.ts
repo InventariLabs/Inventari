@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
-import { expect, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "./measured-expect";
 
 /** The decoder the app's own camera screens use, run on a downloaded label. */
 const DECODER = fileURLToPath(
