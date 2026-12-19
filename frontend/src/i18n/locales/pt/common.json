@@ -728,7 +728,7 @@
         "order_lines": "Linhas",
         "purpose_label_key": "Finalidade",
         "partner_name": "Parceiro",
-        "consumption_rule": "Outra quantidade que a da lista",
+        "consumption_rule": "Outra quantidade que a da fórmula",
         "expected_loss_pct": "Quebra de processamento esperada",
         "good_batch": "Lote especialmente bom",
         "group_name": "Classe",
