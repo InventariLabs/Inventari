@@ -152,6 +152,16 @@ describe("the draft receipt the check seeds", () => {
         request.method !== "GET" && request.body?.lines,
     )?.body.lines;
 
+  it("looks for the confirmed order, not an incoming one the QA fixture seeded", async () => {
+    const { call, requests } = fakeStack();
+    await seed(call);
+    expect(requests).toContainEqual({
+      method: "GET",
+      path: "/api/v1/sales/orders?status=CONFIRMED",
+      body: undefined,
+    });
+  });
+
   it("gives the draft receipt two equal lines, so its sheet shows consolidate", async () => {
     const { call, requests } = fakeStack();
     await seed(call);
