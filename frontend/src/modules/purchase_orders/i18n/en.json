@@ -196,8 +196,10 @@
     "workflowMissing": {
       "title": "Approval is required, but nothing enforces it",
       "description": "No approval workflow exists for purchase orders, so confirming one is refused. Create the workflow, or turn the requirement off.",
+      "descriptionReadOnly": "No approval workflow exists for purchase orders, so confirming a purchase order that needs approval is refused.",
       "action": "Create workflow",
       "moduleDescription": "The Approvals module is off, so there is nowhere for a purchase order to wait. Enable it, or turn the requirement off.",
+      "moduleDescriptionReadOnly": "The Approvals module is off, so a purchase order that needs approval has nowhere to wait.",
       "descriptionThreshold": "No approval workflow exists for purchase orders, so confirming one above the threshold is refused. Create the workflow, or clear the approval threshold.",
       "moduleDescriptionThreshold": "The Approvals module is off, so there is nowhere for a purchase order above the threshold to wait. Enable it, or clear the approval threshold.",
       "moduleAction": "Open apps"
@@ -238,6 +240,10 @@
     "noSupplierTitle": "Pick a supplier",
     "noSupplierDescription": "Choose a supplier above to see and edit its price list.",
     "noSupplierDescriptionReadOnly": "Choose a supplier above to see its price list.",
+    "noSuppliersTitle": "No suppliers yet",
+    "noSuppliersDescription": "Add a supplier in Partners to start recording their prices.",
+    "noSuppliersDescriptionReadOnly": "A supplier still has to be added in Partners, where someone who manages partners can add one.",
+    "openPartners": "Open partners",
     "deleteConfirmTitle": "Delete price?",
     "unitPricePositive": "Price must be greater than 0",
     "minQuantityPositive": "Min qty must be greater than 0",

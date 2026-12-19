@@ -2411,6 +2411,9 @@
   "board": {
     "title": "Arbeitsboard",
     "subtitle": "Dieselbe Arbeit wie auf Start, nach Stand sortiert. Karten wandern von selbst: Beginnt jemand zu scannen, geht die Karte nach „In Arbeit“, ist er fertig, nach „Heute erledigt“. Ziehen Sie eine Karte auf eine Person, um sie ihr zuzuweisen.",
+    "readOnly": {
+      "subtitle": "Dieselbe Arbeit wie auf Start, nach Stand sortiert. Karten wandern von selbst: Beginnt jemand zu scannen, geht die Karte nach „In Arbeit“, ist er fertig, nach „Heute erledigt“."
+    },
     "columns": {
       "todo": "Zu erledigen",
       "in_progress": "In Arbeit",

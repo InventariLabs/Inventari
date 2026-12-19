@@ -196,8 +196,10 @@
     "workflowMissing": {
       "title": "Genehmigung ist erforderlich, wird aber von nichts durchgesetzt",
       "description": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung abgelehnt. Legen Sie einen Workflow an oder deaktivieren Sie die Anforderung.",
+      "descriptionReadOnly": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung einer genehmigungspflichtigen Bestellung abgelehnt.",
       "action": "Workflow anlegen",
       "moduleDescription": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung hat also keinen Warteplatz. Aktivieren Sie das Modul oder deaktivieren Sie die Anforderung.",
+      "moduleDescriptionReadOnly": "Das Modul Genehmigungen ist deaktiviert, eine genehmigungspflichtige Bestellung hat also keinen Warteplatz.",
       "descriptionThreshold": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung oberhalb der Schwelle abgelehnt. Legen Sie einen Workflow an oder leeren Sie die Genehmigungsschwelle.",
       "moduleDescriptionThreshold": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung oberhalb der Schwelle hat also keinen Warteplatz. Aktivieren Sie das Modul oder leeren Sie die Genehmigungsschwelle.",
       "moduleAction": "Apps öffnen"
@@ -238,6 +240,10 @@
     "noSupplierTitle": "Lieferanten wählen",
     "noSupplierDescription": "Wählen Sie oben einen Lieferanten, um seine Preisliste zu sehen und zu bearbeiten.",
     "noSupplierDescriptionReadOnly": "Wählen Sie oben einen Lieferanten, um seine Preisliste zu sehen.",
+    "noSuppliersTitle": "Noch keine Lieferanten",
+    "noSuppliersDescription": "Fügen Sie in Partner einen Lieferanten hinzu, um seine Preise zu erfassen.",
+    "noSuppliersDescriptionReadOnly": "Ein Lieferant muss noch in Partner hinzugefügt werden — das kann jemand tun, der Partner verwaltet.",
+    "openPartners": "Partner öffnen",
     "deleteConfirmTitle": "Preis löschen?",
     "unitPricePositive": "Der Preis muss größer als 0 sein",
     "minQuantityPositive": "Die Mindestmenge muss größer als 0 sein",

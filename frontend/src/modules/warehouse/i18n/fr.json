@@ -2411,6 +2411,9 @@
   "board": {
     "title": "Tableau de travail",
     "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui ». Faites glisser une carte sur une personne pour la lui confier.",
+    "readOnly": {
+      "subtitle": "Le même travail que sur Démarrer, par étape. Les cartes avancent seules : quand quelqu'un commence à scanner, la carte passe à « En cours », quand il termine, à « Terminé aujourd'hui »."
+    },
     "columns": {
       "todo": "À faire",
       "in_progress": "En cours",

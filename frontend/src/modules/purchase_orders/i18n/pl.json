@@ -204,8 +204,10 @@
     "workflowMissing": {
       "title": "Akceptacja jest wymagana, ale nic jej nie pilnuje",
       "description": "Nie ma przepływu akceptacji dla zamówień zakupu, więc potwierdzenie zamówienia zostanie odrzucone. Utwórz przepływ albo wyłącz ten wymóg.",
+      "descriptionReadOnly": "Nie ma przepływu akceptacji dla zamówień zakupu, więc potwierdzenie zamówienia wymagającego akceptacji zostanie odrzucone.",
       "action": "Utwórz przepływ",
       "moduleDescription": "Moduł Zatwierdzenia jest wyłączony, więc zamówienie nie ma gdzie czekać. Włącz moduł albo wyłącz ten wymóg.",
+      "moduleDescriptionReadOnly": "Moduł Zatwierdzenia jest wyłączony, więc zamówienie wymagające akceptacji nie ma gdzie czekać.",
       "descriptionThreshold": "Nie ma przepływu akceptacji dla zamówień zakupu, więc potwierdzenie zamówienia powyżej progu zostanie odrzucone. Utwórz przepływ albo wyczyść próg akceptacji.",
       "moduleDescriptionThreshold": "Moduł Zatwierdzenia jest wyłączony, więc zamówienie powyżej progu nie ma gdzie czekać. Włącz moduł albo wyczyść próg akceptacji.",
       "moduleAction": "Otwórz aplikacje"
@@ -246,6 +248,10 @@
     "noSupplierTitle": "Wybierz dostawcę",
     "noSupplierDescription": "Wskaż dostawcę powyżej, aby zobaczyć i edytować jego cennik.",
     "noSupplierDescriptionReadOnly": "Wskaż dostawcę powyżej, aby zobaczyć jego cennik.",
+    "noSuppliersTitle": "Brak dostawców",
+    "noSuppliersDescription": "Dodaj dostawcę w module Partnerzy, aby zacząć zapisywać jego ceny.",
+    "noSuppliersDescriptionReadOnly": "Dostawcę trzeba jeszcze dodać w module Partnerzy — może to zrobić osoba, która nim zarządza.",
+    "openPartners": "Otwórz Partnerów",
     "deleteConfirmTitle": "Usunąć cenę?",
     "unitPricePositive": "Cena musi być większa niż 0",
     "minQuantityPositive": "Min. ilość musi być większa niż 0",

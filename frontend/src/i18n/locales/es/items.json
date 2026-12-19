@@ -610,7 +610,7 @@
     "equipmentNote": "Este registro se devuelve y se desecha, no se consume ni se elimina."
   },
   "noArchivedItemsDescRestoreOnly": "Los productos eliminados aparecen aquí y se pueden restaurar.",
-  "noArchivedItemsDescViewOnly": "Los productos que elimines aparecerán aquí. Restaurarlos requiere un permiso que esta cuenta no tiene.",
+  "noArchivedItemsDescViewOnly": "Los productos eliminados aparecen aquí. Esta cuenta solo puede verlos.",
   "archivedSearchPlaceholder": "Buscar en el archivo…",
   "archivedNoMatches": "Ningún producto archivado coincide con ese nombre.",
   "archivedNoMatchesDesc": "Compruebe la ortografía o borre la búsqueda para ver todo el archivo.",

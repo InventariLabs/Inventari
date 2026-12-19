@@ -609,7 +609,7 @@
     "equipmentNote": "This record is returned and disposed of rather than consumed and deleted."
   },
   "noArchivedItemsDescRestoreOnly": "Products you delete will appear here, and you can put them back.",
-  "noArchivedItemsDescViewOnly": "Products you delete will appear here. Putting one back needs a permission this account does not have.",
+  "noArchivedItemsDescViewOnly": "Deleted products appear here. This account can only view them.",
   "archivedSearchPlaceholder": "Search archived products…",
   "archivedNoMatches": "No archived product matches that name.",
   "archivedNoMatchesDesc": "Check the spelling or clear the search to see the whole archive.",

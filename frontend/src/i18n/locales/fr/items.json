@@ -610,7 +610,7 @@
     "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé."
   },
   "noArchivedItemsDescRestoreOnly": "Les produits supprimés arrivent ici et peuvent être restaurés.",
-  "noArchivedItemsDescViewOnly": "Les produits supprimés apparaissent ici. Les restaurer demande une permission que ce compte n'a pas.",
+  "noArchivedItemsDescViewOnly": "Les produits supprimés apparaissent ici. Ce compte peut seulement les consulter.",
   "archivedSearchPlaceholder": "Rechercher dans les archives…",
   "archivedNoMatches": "Aucun produit archivé ne correspond à ce nom.",
   "archivedNoMatchesDesc": "Vérifiez l'orthographe ou effacez la recherche pour voir toute l'archive.",

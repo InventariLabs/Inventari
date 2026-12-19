@@ -609,7 +609,7 @@
     "equipmentNote": "Dieser Datensatz wird zurückgegeben und entsorgt statt verbraucht und gelöscht."
   },
   "noArchivedItemsDescRestoreOnly": "Gelöschte Produkte landen hier und lassen sich zurückholen.",
-  "noArchivedItemsDescViewOnly": "Gelöschte Produkte erscheinen hier. Zum Zurückholen fehlt diesem Konto die Berechtigung.",
+  "noArchivedItemsDescViewOnly": "Gelöschte Produkte erscheinen hier. Dieses Konto kann sie nur ansehen.",
   "archivedSearchPlaceholder": "Archiv durchsuchen…",
   "archivedNoMatches": "Kein archiviertes Produkt passt zu diesem Namen.",
   "archivedNoMatchesDesc": "Prüfen Sie die Schreibweise oder leeren Sie die Suche, um das ganze Archiv zu sehen.",

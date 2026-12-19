@@ -2411,6 +2411,9 @@
   "board": {
     "title": "Work board",
     "subtitle": "The same work as on Start, by stage. Cards move by themselves: when someone starts scanning a card goes to In progress, when they finish it goes to Done. Drag a card onto a person to give it to them.",
+    "readOnly": {
+      "subtitle": "The same work as on Start, by stage. Cards move by themselves: when someone starts scanning a card goes to In progress, when they finish it goes to Done."
+    },
     "columns": {
       "todo": "To do",
       "in_progress": "In progress",
