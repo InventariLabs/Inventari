@@ -933,7 +933,7 @@ ERRORS_FR: ErrorMessages = {
     'document_change_refused_by_check': 'Le document {number} ne peut pas être modifié : {detail}',
     'document_fields_closed': "Les champs d'un document terminé ou annulé ne peuvent plus être modifiés",
     'approval_workflow_not_found': "Workflow d'approbation introuvable",
-    'po_pdf_invalid_status': 'Le PDF ne peut être généré que pour les bons de commande confirmés ou terminés. Statut actuel : {status}',
+    'po_pdf_invalid_status': 'Le PDF ne peut être généré que pour les bons de commande confirmés, clôturés ou terminés. Statut actuel : {status}',
     'po_pdf_generation_failed': 'Échec de la génération du PDF',
     'email_delivery_failed': "Impossible d'envoyer l'e-mail — le serveur SMTP n'est peut-être pas configuré",
     'invalid_partner_type': "Ce type de partenaire n'est pas reconnu.",

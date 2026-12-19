@@ -390,6 +390,7 @@ COMMON_PDF_LABELS_PT: dict[str, str] = {
 DOC_STATUS_LABELS_EN: dict[str, str] = {
     'DRAFT': 'Draft',
     'CONFIRMED': 'Confirmed',
+    'CLOSED': 'Closed',
     'COMPLETED': 'Completed',
     'CANCELLED': 'Cancelled',
 }
@@ -397,6 +398,7 @@ DOC_STATUS_LABELS_EN: dict[str, str] = {
 DOC_STATUS_LABELS_PL: dict[str, str] = {
     'DRAFT': 'Projekt',
     'CONFIRMED': 'Potwierdzone',
+    'CLOSED': 'Zamknięte',
     'COMPLETED': 'Zakończone',
     'CANCELLED': 'Anulowane',
 }
@@ -404,6 +406,7 @@ DOC_STATUS_LABELS_PL: dict[str, str] = {
 DOC_STATUS_LABELS_DE: dict[str, str] = {
     'DRAFT': 'Entwurf',
     'CONFIRMED': 'Bestätigt',
+    'CLOSED': 'Geschlossen',
     'COMPLETED': 'Abgeschlossen',
     'CANCELLED': 'Storniert',
 }
@@ -411,6 +414,7 @@ DOC_STATUS_LABELS_DE: dict[str, str] = {
 DOC_STATUS_LABELS_FR: dict[str, str] = {
     'DRAFT': 'Brouillon',
     'CONFIRMED': 'Confirmé',
+    'CLOSED': 'Clôturé',
     'COMPLETED': 'Terminé',
     'CANCELLED': 'Annulé',
 }
@@ -418,6 +422,7 @@ DOC_STATUS_LABELS_FR: dict[str, str] = {
 DOC_STATUS_LABELS_ES: dict[str, str] = {
     'DRAFT': 'Borrador',
     'CONFIRMED': 'Confirmado',
+    'CLOSED': 'Cerrado',
     'COMPLETED': 'Completado',
     'CANCELLED': 'Cancelado',
 }
@@ -425,6 +430,7 @@ DOC_STATUS_LABELS_ES: dict[str, str] = {
 DOC_STATUS_LABELS_PT: dict[str, str] = {
     'DRAFT': 'Rascunho',
     'CONFIRMED': 'Confirmado',
+    'CLOSED': 'Fechado',
     'COMPLETED': 'Concluído',
     'CANCELLED': 'Cancelado',
 }

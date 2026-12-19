@@ -240,7 +240,7 @@ export function POActionBar({
       onAction,
     }),
   );
-  if (po.status === "CONFIRMED" || po.status === "COMPLETED") {
+  if (["CONFIRMED", "CLOSED", "COMPLETED"].includes(po.status)) {
     items.push({
       key: "downloadPdf",
       label: t("downloadPdf"),

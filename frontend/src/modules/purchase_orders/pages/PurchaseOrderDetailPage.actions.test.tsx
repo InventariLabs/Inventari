@@ -21,6 +21,7 @@ vi.mock("sonner", () => ({
 vi.mock("@/utils/helpers", () => ({ downloadBlob: vi.fn() }));
 
 const enabled = { value: ["purchase_orders"] as string[] };
+const closeOrder = vi.hoisted(() => vi.fn());
 vi.mock("@/contexts/ModulesContext", () => ({
   useModules: () => ({
     enabledModules: enabled.value,
@@ -53,7 +54,7 @@ vi.mock("../hooks/usePurchaseOrders", () => ({
   useLinkedReceipts: vi.fn(),
   useConfirmPurchaseOrder: vi.fn(),
   useCancelPurchaseOrder: vi.fn(),
-  useClosePurchaseOrder: vi.fn(),
+  useClosePurchaseOrder: () => ({ mutateAsync: closeOrder, isPending: false }),
   useSendPoEmail: vi.fn(),
   useDownloadPoPdf: vi.fn(),
   useApprovePO: vi.fn(),
@@ -119,14 +120,7 @@ function po(over: Partial<PurchaseOrder> = {}): PurchaseOrder {
 type Mutation = { mutateAsync: ReturnType<typeof vi.fn>; isPending: boolean };
 const mutation = (): Mutation => ({ mutateAsync: vi.fn(), isPending: false });
 let m: Record<
-  | "confirm"
-  | "cancel"
-  | "close"
-  | "send"
-  | "pdf"
-  | "approve"
-  | "reject"
-  | "request",
+  "confirm" | "cancel" | "send" | "pdf" | "approve" | "reject" | "request",
   Mutation
 >;
 const refetch = vi.fn();
@@ -199,7 +193,6 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     m = {
       confirm: mutation(),
       cancel: mutation(),
-      close: mutation(),
       send: mutation(),
       pdf: mutation(),
       approve: mutation(),
@@ -213,9 +206,6 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     );
     vi.mocked(poHooks.useCancelPurchaseOrder).mockReturnValue(
       m.cancel as unknown as ReturnType<typeof poHooks.useCancelPurchaseOrder>,
-    );
-    vi.mocked(poHooks.useClosePurchaseOrder).mockReturnValue(
-      m.close as unknown as ReturnType<typeof poHooks.useClosePurchaseOrder>,
     );
     vi.mocked(poHooks.useSendPoEmail).mockReturnValue(
       m.send as unknown as ReturnType<typeof poHooks.useSendPoEmail>,
@@ -306,7 +296,7 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
   });
 
   it("closes a part-received order from the overflow menu", async () => {
-    m.close.mutateAsync.mockResolvedValue(po({ status: "CLOSED" }));
+    closeOrder.mockResolvedValue(po({ status: "CLOSED" }));
     arrange(
       po({
         status: "CONFIRMED",
@@ -345,7 +335,7 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Close order" }),
     );
-    expect(m.close.mutateAsync).toHaveBeenCalledWith("po-1");
+    expect(closeOrder).toHaveBeenCalledWith("po-1");
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith("Purchase order closed"),
     );

@@ -313,7 +313,7 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
         po = await _get_po(db, org_id, po_id)
         if not po:
             raise NotFoundException('purchase_order', get_current_lang())
-        if po.status not in {'CONFIRMED', 'COMPLETED'}:
+        if po.status not in {'CONFIRMED', 'CLOSED', 'COMPLETED'}:
             raise catalogue_refusal('po_pdf_invalid_status', status=po.status)
         try:
             from .po_pdf_service import generate_po_pdf

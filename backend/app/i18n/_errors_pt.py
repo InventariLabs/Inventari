@@ -793,7 +793,7 @@ ERRORS_PT: ErrorMessages = {
     'document_change_refused_by_check': 'O documento {number} não pode ser alterado: {detail}',
     'document_fields_closed': 'Os campos de um documento concluído ou cancelado não podem mais ser alterados',
     'approval_workflow_not_found': 'Fluxo de aprovação não encontrado',
-    'po_pdf_invalid_status': 'O PDF só pode ser gerado para pedidos de compra CONFIRMED ou COMPLETED. Status atual: {status}',
+    'po_pdf_invalid_status': 'O PDF só pode ser gerado para pedidos de compra CONFIRMED, CLOSED ou COMPLETED. Status atual: {status}',
     'po_pdf_generation_failed': 'Falha ao gerar o PDF',
     'email_delivery_failed': 'Não foi possível enviar o e-mail — o SMTP pode não estar configurado',
     'invalid_partner_type': 'Este tipo de parceiro não é reconhecido.',

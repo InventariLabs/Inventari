@@ -675,7 +675,7 @@ apart.
 | `PO_LINE_PRODUCT_TEMPLATE_NOT_FOUND` | Product template {template_id} not found |
 | `PO_PARTNER_INACTIVE` | Cannot confirm the purchase order: supplier "{name}" is inactive |
 | `PO_PARTNER_NOT_SUPPLIER` | Cannot confirm the purchase order: supplier "{name}" has type "{partner_type}", which is not a supplier type |
-| `PO_PDF_INVALID_STATUS` | PDF can only be generated for CONFIRMED or COMPLETED purchase orders. Current status: {status} |
+| `PO_PDF_INVALID_STATUS` | PDF can only be generated for CONFIRMED, CLOSED or COMPLETED purchase orders. Current status: {status} |
 | `PO_RECEIPT_REQUIRES_CONFIRMED` | Only CONFIRMED purchase orders can create a receipt |
 | `PO_RECEIVE_QUANTITY_EXCEEDS` | Quantity {quantity} exceeds the remaining {remaining} for line {line} |
 | `PO_SUPPLIER_REQUIRED` | A purchase order cannot be confirmed without a supplier |

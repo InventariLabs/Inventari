@@ -186,6 +186,24 @@ describe("POActionBar", () => {
     );
   });
 
+  it("keeps the PDF of a closed order and offers nothing that would reopen it", () => {
+    render(
+      <POActionBar
+        {...baseProps}
+        po={{ ...draftOrder(), status: "CLOSED", partner_id: "partner-1" }}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /download pdf/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: /receive delivery|send to supplier|more actions|cancel/i,
+      }),
+    ).not.toBeInTheDocument();
+  });
+
   it("receives a confirmed order on the receive screen, with a parcel, not the download arrow", async () => {
     const onReceive = vi.fn();
     const { container } = render(

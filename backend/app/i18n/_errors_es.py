@@ -934,7 +934,7 @@ ERRORS_ES: ErrorMessages = {
     'document_change_refused_by_check': 'No se puede modificar el documento {number}: {detail}',
     'document_fields_closed': 'Los campos de un documento completado o cancelado ya no se pueden cambiar',
     'approval_workflow_not_found': 'Flujo de aprobación no encontrado',
-    'po_pdf_invalid_status': 'El PDF solo se puede generar para órdenes de compra confirmadas o completadas. Estado actual: {status}',
+    'po_pdf_invalid_status': 'El PDF solo se puede generar para órdenes de compra confirmadas, cerradas o completadas. Estado actual: {status}',
     'po_pdf_generation_failed': 'No se pudo generar el PDF',
     'email_delivery_failed': 'No se pudo enviar el correo: es posible que el servidor SMTP no esté configurado',
     'invalid_partner_type': 'Este tipo de socio no se reconoce.',

@@ -937,7 +937,7 @@ ERRORS_DE: ErrorMessages = {
     'document_change_refused_by_check': 'Dokument {number} kann nicht geändert werden: {detail}',
     'document_fields_closed': 'Die Felder eines abgeschlossenen oder stornierten Dokuments können nicht mehr geändert werden',
     'approval_workflow_not_found': 'Genehmigungsworkflow nicht gefunden',
-    'po_pdf_invalid_status': 'Ein PDF kann nur für bestätigte oder abgeschlossene Bestellungen erstellt werden. Aktueller Status: {status}',
+    'po_pdf_invalid_status': 'Ein PDF kann nur für bestätigte, geschlossene oder abgeschlossene Bestellungen erstellt werden. Aktueller Status: {status}',
     'po_pdf_generation_failed': 'PDF-Erstellung fehlgeschlagen',
     'email_delivery_failed': 'Die E-Mail konnte nicht gesendet werden — der SMTP-Server ist möglicherweise nicht konfiguriert',
     'invalid_partner_type': 'Dieser Partnertyp wird nicht erkannt.',

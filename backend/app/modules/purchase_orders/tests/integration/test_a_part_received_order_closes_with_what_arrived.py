@@ -8,9 +8,11 @@ and the journal records who closed the order and what never arrived.
 from __future__ import annotations
 
 from datetime import date
+from io import BytesIO
 from typing import Any
 from uuid import UUID
 
+import pypdf
 import pytest
 from fastapi import status
 from sqlalchemy import select
@@ -319,6 +321,45 @@ class TestAPartReceivedOrderCloses:
         assert snapshot['before'] == {'status': 'CONFIRMED'}
         assert snapshot['after'] == {'status': 'CLOSED'}
         assert snapshot['not_delivered'] == [{'name': 'Widget', 'quantity': '10'}]
+
+    def test_a_closed_order_still_prints_and_says_it_is_closed(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        po_partner: Any,
+        po_template: Any,
+        po_location: Any,
+    ) -> None:
+        order = _confirm(
+            client,
+            po_auth_headers,
+            _create_order(
+                client,
+                po_auth_headers,
+                partner_id=po_partner.id,
+                template_id=po_template.id,
+            ),
+        )
+        _receive(
+            client,
+            po_auth_headers,
+            order=order,
+            location_id=po_location.id,
+            quantity=60,
+        )
+        closed = client.post(f'{PO_URL}/{order["id"]}/close', headers=po_auth_headers)
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+
+        pdf = client.get(
+            f'{PO_URL}/{order["id"]}/pdf',
+            headers=po_auth_headers,
+            params={'lang': 'pl'},
+        )
+
+        assert pdf.status_code == status.HTTP_200_OK, pdf.text
+        reader = pypdf.PdfReader(BytesIO(pdf.content))
+        text = ''.join(page.extract_text() for page in reader.pages)
+        assert 'zamknięte' in text.casefold()
 
     def test_closing_is_refused_for_an_order_that_is_not_confirmed(
         self,
