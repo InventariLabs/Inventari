@@ -1,0 +1,1 @@
+A throwaway file for checking that the CLA bot can record a signature.
