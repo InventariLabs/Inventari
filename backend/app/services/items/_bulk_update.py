@@ -37,6 +37,7 @@ from ._update import (
     _changed_fields,
     _prepare_update_async,
     _reference_names,
+    _restate_the_batch_date_async,
     _sync_template_fields,
     _validate_quantity_and_currency,
     keep_record_in_card_unit_async,
@@ -351,6 +352,8 @@ async def _update_one_async(
     await keep_record_in_card_unit_async(db, item, data, template_uom_id)
     old_values = _capture_old_values(item, data)
     old_location, old_quantity = item.storage_location_id, item.quantity
+    if 'expiry_date' in data:
+        await _restate_the_batch_date_async(db, item, data['expiry_date'], user)
     _apply_field_updates(item, data)
     # The stock follows the record to its new shelf — the same call the
     # single move and the single edit make, so fifty records moved at once

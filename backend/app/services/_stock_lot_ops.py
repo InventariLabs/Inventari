@@ -287,13 +287,13 @@ async def set_lot_expiry_async(
     db: AsyncSession,
     organization_id: UUID,
     lot_id: UUID,
-    expiry_date: date,
+    expiry_date: date | None,
     *,
     rejected_expiry_date: date | None = None,
     document_number: str | None = None,
     user_id: UUID | None = None,
 ) -> StockLot | None:
-    """Set the date a batch expires on, and move its records with it.
+    """Set or clear the date a batch expires on, and move its records with it.
 
     A record of the batch carries a copy of the date, which the expiry lists
     read, so the ones holding the old date are restated here; a record with a
@@ -326,7 +326,7 @@ async def set_lot_expiry_async(
         snapshot={
             'lot_name': lot.name,
             'previous_expiry_date': previous and previous.isoformat(),
-            'expiry_date': expiry_date.isoformat(),
+            'expiry_date': expiry_date and expiry_date.isoformat(),
             'rejected_expiry_date': rejected_expiry_date
             and rejected_expiry_date.isoformat(),
             'document_number': document_number,

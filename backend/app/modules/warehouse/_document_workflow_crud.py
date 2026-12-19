@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.contracts import AuditAction, AuditTargetType
+from app.core.contracts import AuditAction, AuditTargetType, LotStatus
 from app.core.db_utils import acquire_advisory_lock
 from app.core.exceptions import (
     ForbiddenRejectionError,
@@ -382,7 +382,15 @@ async def _hold_line_on_shelf(
             )
             raise StockShortageError(line, elsewhere)
         raise await _stock_shortage(
-            db, doc, line, item, template_id, available=available, needed=needed
+            db,
+            doc,
+            line,
+            item,
+            template_id,
+            available=available,
+            needed=needed,
+            shelves=[shelf] if shelf is not None else [],
+            expired_blocked=lot_id is None,
         )
 
 
@@ -435,15 +443,73 @@ async def _stock_shortage(
     *,
     available: Decimal,
     needed: Decimal,
+    shelves: list[UUID] | None = None,
+    expired_blocked: bool = True,
 ) -> StockShortageError:
-    """The refusal for a line the shelf cannot cover."""
+    """The refusal for a line the shelf cannot cover.
+
+    *expired_blocked* is False for a door that may take expired stock by its
+    named batch (a write-off or a transfer): there the expired stock was
+    counted in what the draw could take, so a shortfall is quantity alone.
+    """
     product, unit = await _product_and_unit(db, doc, item, template_id)
+    if shelves is None:
+        shelf = line_source_shelf(line, doc, item)
+        shelves = [shelf] if shelf is not None else []
+    key = (
+        'document_insufficient_stock_expired'
+        if expired_blocked
+        and await _expired_stock_is_the_shortfall_async(
+            db,
+            doc,
+            template_id,
+            shelves,
+            available=available,
+            needed=needed,
+        )
+        else 'document_insufficient_stock'
+    )
     refusal = ServiceRejectionError(
-        'document_insufficient_stock',
+        key,
         product=product,
         **_shortfall(available, needed, unit),
     )
     return StockShortageError(line, refusal)
+
+
+async def _expired_stock_is_the_shortfall_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    shelves: list[UUID],
+    *,
+    available: Decimal,
+    needed: Decimal,
+) -> bool:
+    """Whether stock past its date is what the refusal leaves out.
+
+    Only if the shelves hold expired stock and counting it in would cover the
+    line: when the goods would still be short with it, the quantity is the
+    problem whatever their date.
+    """
+    expired = Decimal('0')
+    for shelf in shelves:
+        rows, _total = await core_api.stock.list_quant_rows_async(
+            db,
+            doc.organization_id,
+            product_template_id=template_id,
+            location_id=shelf,
+            limit=500,
+        )
+        expired += sum(
+            (
+                row.quantity
+                for row in rows
+                if row.lot_status == LotStatus.EXPIRED.value and row.quantity > 0
+            ),
+            Decimal('0'),
+        )
+    return expired > 0 and available + expired >= needed
 
 
 def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
@@ -557,7 +623,14 @@ async def _hold_a_zone_line(
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
         raise await _stock_shortage(
-            db, doc, line, item, template_id, available=taken, needed=needed
+            db,
+            doc,
+            line,
+            item,
+            template_id,
+            available=taken,
+            needed=needed,
+            shelves=shelves,
         )
     shares: dict[UUID, tuple[UUID, Decimal]] = {}
     for draw in draws:
