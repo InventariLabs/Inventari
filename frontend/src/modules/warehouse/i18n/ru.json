@@ -2312,7 +2312,6 @@
     "received": "Поступило",
     "putOn": "Разместить на",
     "unitPrice": "Цена за единицу",
-    "priceAndVat": "Цена / НДС",
     "remove": "Удалить",
     "quantityLabel": "Количество поступившего товара: {{product}}",
     "unitPriceLabel": "Цена за единицу товара: {{product}}",
