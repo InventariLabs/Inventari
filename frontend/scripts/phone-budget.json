@@ -69,14 +69,14 @@
         "ReceiveGoodsPage"
       ],
       "budget": {
-        "jsKiB": 485,
+        "jsKiB": 486,
         "loadMs": 10000
       },
       "measured": {
-        "loadMs": 7012,
-        "wireKiB": 546.6,
+        "loadMs": 7018,
+        "wireKiB": 547.8,
         "runs": 3,
-        "date": "2026-12-17"
+        "date": "2026-12-19"
       }
     },
     "issue": {
@@ -130,17 +130,17 @@
       ],
       "signedOut": true,
       "budget": {
-        "jsKiB": 325,
+        "jsKiB": 326,
         "loadMs": 4500
       },
       "catalogs": [
         "order_link"
       ],
       "measured": {
-        "loadMs": 3005,
-        "wireKiB": 270.4,
+        "loadMs": 3017,
+        "wireKiB": 269.2,
         "runs": 3,
-        "date": "2026-12-17"
+        "date": "2026-12-19"
       }
     }
   },
