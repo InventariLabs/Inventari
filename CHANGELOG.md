@@ -1186,6 +1186,20 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Russian is available as a community translation, written by a speaker of
+  it: about two thirds of the interface, with the rest shown in English until
+  it is translated. The language menu shows its share next to its name.
+  Russian is set in Golos Text, which comes with the application, because Red
+  Hat has no Cyrillic letters; it loads only on a page that shows Cyrillic, so
+  no other language downloads more than before.
+- It is said where to ask for help and where ideas go. Questions about
+  installing or using Inventari belong in GitHub Discussions, category Q&A, and
+  are answered within a day; a feature or a module you miss goes to the Ideas
+  category, where others can upvote it. The three install guides end with that
+  invitation, the README has a *Getting help* section (bugs as issues, private
+  matters and business modules to contact@inventari.app, security reports by
+  SECURITY.md), the public demo links Q&A and Ideas from its notice, and the
+  repository's new-issue page links both categories.
 - Label preparation offers two presets for 24 mm tape, which prints 18 mm
   across: 20 x 18 for a QR square or short code alone, and 50 x 18 for a
   label with a description. Switching content moves between the two tape

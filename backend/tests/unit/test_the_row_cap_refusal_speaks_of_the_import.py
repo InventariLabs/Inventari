@@ -8,7 +8,7 @@ smaller files for the same reason.
 
 import pytest
 
-from app.i18n import SUPPORTED_LANGUAGES
+from app.i18n import MAINTAINED_LANGUAGES
 from app.i18n.service import get_error_message
 
 KEY = 'import_too_many_rows'
@@ -40,5 +40,5 @@ def test_the_refusal_names_the_import_and_not_a_file(lang: str) -> None:
 
 
 def test_every_maintained_language_states_its_own_words() -> None:
-    assert sorted(IMPORT_WORD) == sorted(SUPPORTED_LANGUAGES)
-    assert sorted(FILE_WORD) == sorted(SUPPORTED_LANGUAGES)
+    assert sorted(IMPORT_WORD) == sorted(MAINTAINED_LANGUAGES)
+    assert sorted(FILE_WORD) == sorted(MAINTAINED_LANGUAGES)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve, sep } from "node:path";
 
 /**
  * i18next interpolates `{{token}}` only. A single-brace `{token}` in a
@@ -124,6 +124,154 @@ describe("i18n catalogues — keys", () => {
     const offenders = catalogueFiles().flatMap((file) =>
       duplicateKeys(readFileSync(file, "utf8")).map((k) => `${file} → ${k}`),
     );
+    expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * Placeholders are a contract between a catalogue and its English source: the
+ * callers pass the variables English names, so a translation that invents
+ * `{{location}}` or keeps `{{purpose}}` after English dropped it renders the
+ * braces to the reader. This compares every catalogue's placeholders with the
+ * English keys of the same namespace.
+ */
+
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+
+function baseKey(keyPath: string): string {
+  return keyPath.replace(PLURAL_SUFFIX, "");
+}
+
+function placeholdersIn(text: string): string[] {
+  return [...text.matchAll(/\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}/g)].map(
+    (match) => match[1],
+  );
+}
+
+function languageOf(file: string): string {
+  const parts = file.split(sep);
+  const localesIndex = parts.lastIndexOf("locales");
+  if (localesIndex !== -1) return parts[localesIndex + 1];
+  const i18nIndex = parts.lastIndexOf("i18n");
+  return parts[i18nIndex + 1].replace(/\.json$/, "");
+}
+
+function englishSibling(file: string): string | null {
+  if (languageOf(file) === "en") return null;
+  const parts = file.split(sep);
+  const localesIndex = parts.lastIndexOf("locales");
+  if (localesIndex !== -1) {
+    const sibling = [...parts];
+    sibling[localesIndex + 1] = "en";
+    return sibling.join(sep);
+  }
+  const i18nIndex = parts.lastIndexOf("i18n");
+  const sibling = [...parts];
+  sibling[i18nIndex + 1] = "en.json";
+  return sibling.join(sep);
+}
+
+interface EnglishKeyIndex {
+  exact: Map<string, Set<string>>;
+  families: Map<string, Set<string>>;
+}
+
+function buildEnglishIndex(file: string): EnglishKeyIndex {
+  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+  const exact = new Map<string, Set<string>>();
+  const families = new Map<string, Set<string>>();
+  for (const { keyPath, text } of walkStrings(parsed)) {
+    const placeholders = new Set(placeholdersIn(text));
+    exact.set(keyPath, placeholders);
+    const base = baseKey(keyPath);
+    const family = families.get(base) ?? new Set<string>();
+    for (const placeholder of placeholders) family.add(placeholder);
+    families.set(base, family);
+  }
+  return { exact, families };
+}
+
+function expectedPlaceholders(
+  index: EnglishKeyIndex,
+  keyPath: string,
+): Set<string> {
+  if (PLURAL_SUFFIX.test(keyPath)) {
+    return index.families.get(baseKey(keyPath)) ?? new Set();
+  }
+  const exact = index.exact.get(keyPath);
+  if (exact !== undefined) return exact;
+  // English carries only plural forms for this base (key_one/key_other).
+  return index.families.get(keyPath) ?? new Set();
+}
+
+describe("i18n catalogues — placeholders match the English source", () => {
+  it("no catalogue uses a placeholder the English key does not supply", () => {
+    const offenders: string[] = [];
+    for (const file of catalogueFiles()) {
+      const englishFile = englishSibling(file);
+      if (!englishFile) continue;
+      const index = buildEnglishIndex(englishFile);
+      const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+      for (const { keyPath, text } of walkStrings(parsed)) {
+        const expected = expectedPlaceholders(index, keyPath);
+        const extra = [...new Set(placeholdersIn(text))].filter(
+          (placeholder) => !expected.has(placeholder),
+        );
+        if (extra.length > 0) {
+          offenders.push(`${file} → ${keyPath}: ${extra.join(", ")}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the Russian catalogue carries every placeholder English supplies", () => {
+    const offenders: string[] = [];
+    for (const file of catalogueFiles()) {
+      if (languageOf(file) !== "ru") continue;
+      const englishFile = englishSibling(file);
+      if (!englishFile) continue;
+      const index = buildEnglishIndex(englishFile);
+      const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+      for (const { keyPath, text } of walkStrings(parsed)) {
+        const expected = expectedPlaceholders(index, keyPath);
+        const used = new Set(placeholdersIn(text));
+        const missing = [...expected].filter(
+          (placeholder) => !used.has(placeholder),
+        );
+        if (missing.length > 0) {
+          offenders.push(`${file} → ${keyPath}: ${missing.join(", ")}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("Russian _one plurals carry {{count}} where their siblings do", () => {
+    // Russian uses _one for 21, 31 and 101 too, so an _one sentence with the
+    // number written as "1" or "один" lies about the count.
+    const offenders: string[] = [];
+    for (const file of catalogueFiles()) {
+      if (languageOf(file) !== "ru") continue;
+      const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
+      const entries = [...walkStrings(parsed)];
+      const byKey = new Map(
+        entries.map(({ keyPath, text }) => [keyPath, text]),
+      );
+      for (const { keyPath, text } of entries) {
+        if (!keyPath.endsWith("_one")) continue;
+        const base = keyPath.slice(0, -4);
+        const siblings = ["zero", "two", "few", "many", "other"]
+          .map((suffix) => byKey.get(`${base}_${suffix}`))
+          .filter((value): value is string => value !== undefined);
+        if (
+          siblings.some((value) => value.includes("{{count}}")) &&
+          !text.includes("{{count}}")
+        ) {
+          offenders.push(`${file} → ${keyPath}`);
+        }
+      }
+    }
     expect(offenders).toEqual([]);
   });
 });

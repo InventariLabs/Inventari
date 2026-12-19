@@ -62,6 +62,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'nombre',
         'nome',
         'nome do equipamento',
+        'название',
     ],
     'serial_number': [
         'serial number',
@@ -75,6 +76,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'n.º de serie',
         'número de série',
         'n.º de série',
+        'серийный номер',
     ],
     'asset_tag': [
         'asset tag',
@@ -89,6 +91,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'etiqueta',
         'número de inventario',
         'etiqueta do equipamento',
+        'инвентарная метка',
     ],
     # Brand and manufacturer name the same thing about an asset, and the
     # detail screen shows one field. A file may head that column either way.
@@ -103,8 +106,9 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'hersteller',
         'fabricant',
         'fabricante',
+        'производитель',
     ],
-    'model': ['model', 'modell', 'modèle', 'modelo'],
+    'model': ['model', 'modell', 'modèle', 'modelo', 'модель'],
     'location': [
         'storage location',
         'location',
@@ -116,6 +120,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'ubicación',
         'ubicacion',
         'local',
+        'место хранения',
     ],
     'category': [
         'category',
@@ -124,6 +129,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'catégorie',
         'categoría',
         'categoria',
+        'категория',
     ],
     'purchase_price': [
         'purchase price',
@@ -137,6 +143,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'cost',
         'purchase cost',
         'value',
+        'цена покупки',
     ],
     'purchase_date': [
         'purchase date',
@@ -146,6 +153,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'fecha de compra',
         'data de compra',
         'purchased',
+        'дата покупки',
     ],
     'warranty_until': [
         'warranty until',
@@ -159,6 +167,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         "garantie jusqu'au",
         'garantía hasta',
         'garantia até',
+        'гарантия до',
     ],
     # Shelf calls an asset's notes its description.
     'notes': [
@@ -172,6 +181,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'notas',
         'observações',
         'description',
+        'примечания',
     ],
     'equipment_status': [
         'status',
@@ -182,6 +192,7 @@ _FIELD_ALIASES: dict[str, list[str]] = {
         'estado del equipo',
         'estado do equipamento',
         'gerätestatus',
+        'статус',
     ],
 }
 
