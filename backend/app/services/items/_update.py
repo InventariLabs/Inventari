@@ -558,16 +558,17 @@ async def _restate_the_batch_date_async(
     choice. A record with a date of its own — an opened package, its mark
     alone enough even while it still holds the batch's old date, or a record
     whose date already differs from the batch's — keeps it and leaves the
-    batch and its other records untouched.
+    batch and its other records untouched. Saving an unchanged date restates
+    nothing, so a form that re-sends the date cannot move a batch.
     """
-    if item.lot_id is None:
+    if item.lot_id is None or expiry_date == item.expiry_date:
         return
     lot = await get_lot_async(db, item.organization_id, item.lot_id)
     if lot is None or lot.expiry_date == expiry_date:
         return
     if is_marked_open(item.meta_data):
         return
-    if item.expiry_date != lot.expiry_date and expiry_date != item.expiry_date:
+    if item.expiry_date != lot.expiry_date:
         return
     await set_lot_expiry_async(
         db,

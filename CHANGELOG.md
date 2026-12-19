@@ -16,9 +16,10 @@ says what the release does rather than what changed since them.
 
 - Products and batches: correcting a product's best-before date now changes its
   batch's date too, so the goods can be issued and every screen and stock rule
-  reads the same date; an opened package keeps its own date, clearing the date
-  clears the batch's date, and a refusal caused by stock past its date now says
-  so instead of reporting none available.
+  reads the same date; an opened package or a record with its own date keeps it,
+  saving an unchanged date leaves the batch alone, clearing the date clears the
+  batch's date, and a refusal caused by stock past its date now says so instead
+  of reporting none available.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,

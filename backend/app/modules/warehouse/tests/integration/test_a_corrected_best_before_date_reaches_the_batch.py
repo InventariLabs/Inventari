@@ -522,7 +522,7 @@ class TestCorrectingTheRecordDate:
         stored = db_session.get(Item, own_id)
         assert stored is not None and stored.expiry_date == new_date
 
-    def test_resaving_the_same_date_repairs_an_out_of_sync_batch(
+    def test_resaving_the_same_date_does_not_restate_the_batch(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -556,13 +556,196 @@ class TestCorrectingTheRecordDate:
 
         db_session.expire_all()
         lot = db_session.get(StockLot, lot_id)
-        assert lot is not None and lot.expiry_date == future
-        issued = _issue_one(
+        assert lot is not None and lot.expiry_date == past
+        stored = db_session.get(Item, record_id)
+        assert stored is not None and stored.expiry_date == future
+        refused = _issue_one(
             client, doc_auth_headers, doc_source_location, fefo_template, record_id
         )
-        assert issued.status_code == status.HTTP_201_CREATED, issued.text
-        stored = db_session.get(Item, record_id)
-        assert stored is not None and stored.quantity == Decimal('7')
+        assert refused.status_code == status.HTTP_400_BAD_REQUEST, refused.text
+        detail = cast(dict[str, Any], refused.json()['detail'])
+        assert detail['code'] == 'DOCUMENT_INSUFFICIENT_STOCK_EXPIRED'
+
+    def test_renaming_a_record_with_its_own_date_leaves_the_batch_and_sealed_packs(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_source_location: StorageLocation,
+        fefo_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        batch_date = _today() - timedelta(days=10)
+        own_date = _today() + timedelta(days=90)
+        _receive_batch(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_source_location,
+            fefo_template,
+            batch_date,
+        )
+        sealed = _record(db_session, fefo_template)
+        sealed_id, lot_id = sealed.id, sealed.lot_id
+        assert lot_id is not None
+        sealed.quantity = Decimal('4')
+        own = Item(
+            organization_id=doc_org.id,
+            storage_location_id=doc_source_location.id,
+            template_id=fefo_template.id,
+            name=fefo_template.name,
+            quantity=Decimal('4'),
+            lot_id=lot_id,
+            expiry_date=own_date,
+        )
+        db_session.add(own)
+        db_session.commit()
+        own_id = own.id
+
+        edited = client.put(
+            f'{ITEMS}/{own_id}',
+            headers=doc_auth_headers,
+            json={'name': 'Renamed', 'expiry_date': own_date.isoformat()},
+        )
+        assert edited.status_code == status.HTTP_200_OK, edited.text
+
+        db_session.expire_all()
+        lot = db_session.get(StockLot, lot_id)
+        assert lot is not None and lot.expiry_date == batch_date
+        sealed_stored = db_session.get(Item, sealed_id)
+        assert sealed_stored is not None and sealed_stored.expiry_date == batch_date
+        own_stored = db_session.get(Item, own_id)
+        assert own_stored is not None
+        assert own_stored.name == 'Renamed'
+        assert own_stored.expiry_date == own_date
+
+    def test_a_bulk_rename_re_sending_an_own_date_leaves_the_batch_and_sealed_packs(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_source_location: StorageLocation,
+        fefo_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        batch_date = _today() - timedelta(days=10)
+        own_date = _today() + timedelta(days=90)
+        _receive_batch(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_source_location,
+            fefo_template,
+            batch_date,
+        )
+        sealed = _record(db_session, fefo_template)
+        sealed_id, lot_id = sealed.id, sealed.lot_id
+        assert lot_id is not None
+        sealed.quantity = Decimal('4')
+        own = Item(
+            organization_id=doc_org.id,
+            storage_location_id=doc_source_location.id,
+            template_id=fefo_template.id,
+            name=fefo_template.name,
+            quantity=Decimal('4'),
+            lot_id=lot_id,
+            expiry_date=own_date,
+        )
+        db_session.add(own)
+        db_session.commit()
+        own_id = own.id
+
+        edited = client.patch(
+            f'{ITEMS}/bulk',
+            headers=doc_auth_headers,
+            json={
+                'item_ids': [str(own_id)],
+                'update_data': {
+                    'name': 'Renamed',
+                    'expiry_date': own_date.isoformat(),
+                },
+            },
+        )
+        assert edited.status_code == status.HTTP_200_OK, edited.text
+
+        db_session.expire_all()
+        lot = db_session.get(StockLot, lot_id)
+        assert lot is not None and lot.expiry_date == batch_date
+        sealed_stored = db_session.get(Item, sealed_id)
+        assert sealed_stored is not None and sealed_stored.expiry_date == batch_date
+        own_stored = db_session.get(Item, own_id)
+        assert own_stored is not None and own_stored.expiry_date == own_date
+
+    def test_reimporting_over_a_record_re_sending_its_own_date_leaves_the_batch(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_source_location: StorageLocation,
+        fefo_template: ProductTemplate,
+        db_session: Session,
+    ) -> None:
+        batch_date = _today() - timedelta(days=10)
+        own_date = _today() + timedelta(days=90)
+        _receive_batch(
+            client,
+            doc_auth_headers,
+            doc_partner,
+            doc_source_location,
+            fefo_template,
+            batch_date,
+        )
+        sealed = _record(db_session, fefo_template)
+        sealed_id, lot_id = sealed.id, sealed.lot_id
+        assert lot_id is not None
+        sealed.quantity = Decimal('4')
+        own = Item(
+            organization_id=doc_org.id,
+            storage_location_id=doc_source_location.id,
+            template_id=fefo_template.id,
+            name=fefo_template.name,
+            quantity=Decimal('4'),
+            lot_id=lot_id,
+            expiry_date=own_date,
+            label_code='OWN-L-077',
+        )
+        db_session.add(own)
+        db_session.commit()
+        own_id = own.id
+
+        content = (
+            f'Name,Label Code,Expiry Date\nRenamed,OWN-L-077,{own_date.isoformat()}\n'
+        ).encode()
+        imported = client.post(
+            f'{ITEMS}/import',
+            headers=doc_auth_headers,
+            files={'file': ('stock.csv', content, 'text/csv')},
+            data={
+                'mapping_json': json.dumps(
+                    {
+                        'name': 'Name',
+                        'label_code': 'Label Code',
+                        'expiry_date': 'Expiry Date',
+                    }
+                ),
+                'on_label_match': 'overwrite',
+            },
+        )
+        assert imported.status_code == status.HTTP_200_OK, imported.text
+        assert imported.json()['updated'] == 1, imported.text
+
+        db_session.expire_all()
+        lot = db_session.get(StockLot, lot_id)
+        assert lot is not None and lot.expiry_date == batch_date
+        sealed_stored = db_session.get(Item, sealed_id)
+        assert sealed_stored is not None and sealed_stored.expiry_date == batch_date
+        own_stored = db_session.get(Item, own_id)
+        assert own_stored is not None
+        assert own_stored.name == 'Renamed'
+        assert own_stored.expiry_date == own_date
 
 
 class TestARefusalCausedByExpiredStock:
