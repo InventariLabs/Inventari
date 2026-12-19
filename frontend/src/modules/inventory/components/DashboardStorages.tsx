@@ -1,17 +1,18 @@
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { Link } from "react-router-dom";
 import type { StorageLocationNode } from "@/types";
-import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { CardLink } from "@/components/ui/CardLink";
 import {
+  COMPOSITION_TONE_CLASS,
   CompositionLegend,
-  CompositionRow,
-  type CompositionSegment,
+  type CompositionTone,
 } from "@/components/ui/CompositionBar";
 import { QueryError } from "@/components/ui/QueryResult";
 import { StorageRequired } from "@/modules/shared/components/StorageRequired";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
-import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
+import { cn } from "@/lib/utils";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
 
 /** Zones on the card; the storages list holds the rest. */
@@ -30,17 +31,22 @@ interface DashboardStoragesProps {
 
 type Segments = StorageComposition["segments"];
 
-function barSegments(s: Segments): CompositionSegment[] {
-  return [
-    { key: "bad", count: s.bad, tone: "danger" },
-    { key: "warn", count: s.warn, tone: "warning" },
-    { key: "low", count: s.low, tone: "info" },
-    { key: "ok", count: s.ok, tone: "ok" },
-  ];
+const MARKERS: ReadonlyArray<{
+  key: "bad" | "warn" | "low";
+  tone: CompositionTone;
+}> = [
+  { key: "bad", tone: "danger" },
+  { key: "warn", tone: "warning" },
+  { key: "low", tone: "info" },
+];
+
+/** The counts behind the legend: only the causes, never the neutral mass. */
+function markerSegments(s: Segments) {
+  return MARKERS.map(({ key }) => ({ key, count: s[key] }));
 }
 
-/** The bar in words: "52 records: 1 expiring, 2 low stock". */
-function barLabel(t: TFunction, count: number, s: Segments) {
+/** The markers in words: "52 records: 1 expiring, 2 low stock". */
+function tileLabel(t: TFunction, count: number, s: Segments) {
   const parts = [
     s.bad > 0 && t("common:dashboard.composition.expired", { count: s.bad }),
     s.warn > 0 && t("common:dashboard.composition.expiring", { count: s.warn }),
@@ -59,22 +65,21 @@ export default function DashboardStorages({
   onRetry,
 }: DashboardStoragesProps) {
   const { t } = useTranslation("common");
-  // The types only supply icons; a list that failed leaves the generic one.
-  const { data: storageTypes } = useStorageTypes();
-  const iconOf = new Map(storageTypes?.map((type) => [type.id, type.icon]));
   const byZone = new Map(composition.map((c) => [c.zoneId, c]));
 
   const zones = storageZones.slice(0, MAX_ZONES);
   const rows = zones.map((zone) => {
     const c = byZone.get(zone.id);
-    const count = c?.count ?? zone.subtree_items_count;
-    // A zone with no composition yet (its reads are still on their way, or
-    // one failed) has no "in order" share to draw: the bar stays a neutral
-    // track rather than claiming the place holds nothing to report.
-    const segments = c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 };
-    return { zone, count, segments };
+    return {
+      zone,
+      count: c?.count ?? zone.subtree_items_count,
+      segments: c?.segments ?? { bad: 0, warn: 0, low: 0, ok: 0 },
+      // A zone with no composition yet (its reads are still on their way, or
+      // one failed) is not a place with nothing to report: it draws no
+      // "In order" claim until every read behind the tiles has answered.
+      ready: c !== undefined,
+    };
   });
-  const maxCount = Math.max(0, ...rows.map((r) => r.count));
   // Two warehouses each have a "Rack R-1": a name the card holds twice is
   // told apart by the path above it.
   const names = storageZones.map((zone) => zone.name);
@@ -88,13 +93,38 @@ export default function DashboardStorages({
   );
 
   return (
-    <Card className="p-4 sm:p-5">
-      <CardHeader className="flex-row items-baseline justify-between space-y-0 pb-2">
-        <CardTitle>{t("common:dashboard.myStorages")}</CardTitle>
+    <section>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pb-3">
+        <CardTitle className="mr-auto">
+          {t("common:dashboard.myStorages")}
+        </CardTitle>
+        {!loadFailed && !loading && rows.length > 0 && (
+          <CompositionLegend
+            ariaLabel={t("common:dashboard.legend.label")}
+            entries={[
+              {
+                key: "bad",
+                tone: "danger",
+                label: t("common:dashboard.legend.bad"),
+              },
+              {
+                key: "warn",
+                tone: "warning",
+                label: t("common:dashboard.legend.warn"),
+              },
+              {
+                key: "low",
+                tone: "info",
+                label: t("common:dashboard.legend.low"),
+              },
+            ]}
+            bars={rows.map((r) => markerSegments(r.segments))}
+          />
+        )}
         <CardLink to="/inventory/locations" arrow className="text-xs">
           {t("common:dashboard.viewAll")}
         </CardLink>
-      </CardHeader>
+      </div>
 
       {loadFailed ? (
         <QueryError error={loadError} onRetry={onRetry} />
@@ -112,66 +142,76 @@ export default function DashboardStorages({
         // reader would have to find "add" a second time.
         <StorageRequired />
       ) : (
-        <>
-          <ul className="divide-y divide-border">
-            {rows.map(({ zone, count, segments }) => (
-              <CompositionRow
-                key={zone.id}
-                icon={
-                  (zone.location_type_id &&
-                    iconOf.get(zone.location_type_id)) ||
-                  "Package"
-                }
-                name={placeName(zone.id, zone.name) ?? zone.name}
-                href={`/inventory/locations/${zone.id}`}
-                meta={zoneMeta(t, zone, segments)}
-                count={count}
-                maxCount={maxCount}
-                segments={barSegments(segments)}
-                ariaLabel={barLabel(t, count, segments)}
-              />
-            ))}
-          </ul>
-          <CompositionLegend
-            className="pt-2"
-            ariaLabel={t("common:dashboard.legend.label")}
-            entries={[
-              { key: "ok", tone: "ok", label: t("common:dashboard.legend.ok") },
-              {
-                key: "warn",
-                tone: "warning",
-                label: t("common:dashboard.legend.warn"),
-              },
-              {
-                key: "bad",
-                tone: "danger",
-                label: t("common:dashboard.legend.bad"),
-              },
-              {
-                key: "low",
-                tone: "info",
-                label: t("common:dashboard.legend.low"),
-              },
-            ]}
-            bars={rows.map((r) => barSegments(r.segments))}
-          />
-        </>
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {rows.map(({ zone, count, segments, ready }) => {
+            const label = placeName(zone.id, zone.name) ?? zone.name;
+            const marks = MARKERS.filter(({ key }) => segments[key] > 0);
+            const ariaLabel = tileLabel(t, count, segments);
+            return (
+              <li key={zone.id} className="min-w-0">
+                <Link
+                  to={`/inventory/locations/${zone.id}`}
+                  className="block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <Card hoverable className="flex h-full flex-col gap-1 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 break-words text-sm font-semibold text-on">
+                        {label}
+                      </span>
+                      <span className="shrink-0 text-xl font-medium tabular-nums text-on">
+                        {count}
+                      </span>
+                    </div>
+                    <div className="flex items-end justify-between gap-3">
+                      <span className="text-xs text-on-muted">
+                        {t("common:dashboard.locationCount", {
+                          count: zone.children_count ?? 0,
+                        })}
+                      </span>
+                      {marks.length > 0 ? (
+                        <span
+                          role="img"
+                          aria-label={ariaLabel}
+                          className="flex shrink-0 items-center gap-3 text-xs tabular-nums text-on-secondary"
+                        >
+                          {marks.map(({ key, tone }) => (
+                            <span
+                              key={key}
+                              data-segment={key}
+                              className="inline-flex items-center gap-1"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "h-2 w-2 shrink-0 rounded-sm",
+                                  COMPOSITION_TONE_CLASS[tone],
+                                )}
+                              />
+                              {segments[key]}
+                            </span>
+                          ))}
+                        </span>
+                      ) : ready && count > 0 ? (
+                        <span
+                          role="img"
+                          aria-label={ariaLabel}
+                          className="shrink-0 text-xs text-on-muted"
+                        >
+                          {t("common:dashboard.legend.ok")}
+                        </span>
+                      ) : ready ? (
+                        <span className="shrink-0 text-xs text-on-muted">
+                          {t("common:dashboard.legend.ok")}
+                        </span>
+                      ) : null}
+                    </div>
+                  </Card>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </Card>
+    </section>
   );
-}
-
-// Every count through t() with `count`: one language's plural rule written
-// into a component is wrong in every language with more than two forms.
-function zoneMeta(t: TFunction, zone: StorageLocationNode, s: Segments) {
-  // The expired come first: the line names what has expired as well as what is
-  // expiring, so the worst thing in the place is never the one the words leave out.
-  return [
-    zone.children_count > 0 &&
-      t("common:dashboard.locationCount", { count: zone.children_count }),
-    s.bad > 0 && t("common:dashboard.composition.expired", { count: s.bad }),
-    s.warn > 0 && t("common:dashboard.composition.expiring", { count: s.warn }),
-  ]
-    .filter(Boolean)
-    .join(" · ");
 }

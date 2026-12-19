@@ -1,10 +1,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { Item, LowStockProduct, StorageLocationNode } from "@/types";
+import type { Item, StorageLocationNode } from "@/types";
 import { queryKeys } from "@/hooks/queries/keys";
 import { allForbidden } from "@/lib/errors";
 import { storagesApi } from "@/lib/api/storages";
-import { itemsApi } from "@/lib/api/items";
 import { useItems, type ItemsParams } from "@/modules/inventory/hooks/useItems";
 import {
   attentionCount,
@@ -50,30 +49,6 @@ export function mergeAttention(
     }
   }
   return merged;
-}
-
-export interface AttentionGroup {
-  key: string;
-  kind: AttentionKind;
-  /** The record behind the row. */
-  items: Item[];
-}
-
-/**
- * One row per counted record. A date belongs to a record, and so does the
- * shortfall that makes its product low: a product kept as three cartons is
- * three counted records, and the card names each of them the way the products
- * list behind the heading opens them. A record that is both dated and short
- * is still one row, carrying both reasons.
- */
-export function groupAttention(
-  records: readonly AttentionRecord[],
-): AttentionGroup[] {
-  return records.map(({ item, kind }) => ({
-    key: `${kind}:${item.id}`,
-    kind,
-    items: [item],
-  }));
 }
 
 export interface StorageComposition {
@@ -210,11 +185,10 @@ interface DashboardAttentionOptions {
 }
 
 /**
- * What the inventory overview has to say: the records that need a hand,
- * grouped for the attention card, and each zone's composition for the
- * storage bars. The rows come from three list queries the products screen
- * already answers; the heading's number comes from the one count the
- * statistics health card reads too.
+ * What the inventory overview has to say: the attention counts behind the
+ * strip, and each zone's composition for the storage tiles. The records come
+ * from three list queries the products screen already answers; the counts
+ * come from the one endpoint the statistics health card reads too.
  */
 export function useDashboardAttention({
   excludeModuleContexts,
@@ -243,7 +217,6 @@ export function useDashboardAttention({
       }),
     [expired.data, expiring.data, low.data],
   );
-  const groups = useMemo(() => groupAttention(records), [records]);
   const places = useRecordPlaces(records.map(({ item }) => item.location_id));
   const locations = useMemo(
     () => places.data ?? new Map<string, PlaceLink>(),
@@ -259,40 +232,25 @@ export function useDashboardAttention({
     [zones, records, locations],
   );
 
-  // The heading's number, from the one endpoint the statistics health card
-  // reads too: expired + expiring soon + short products, uncapped and
-  // product-level for low stock. The card's rows are the top of each list —
-  // the cap undercounts rows, never the number. Counting the low share off
-  // the capped `low` page is what let the two screens drift.
-  const lowProducts = useQuery<LowStockProduct[]>({
-    queryKey: [...queryKeys.stats.lowStock, excludeModuleContexts],
-    queryFn: () =>
-      itemsApi.getLowStockProducts({
-        exclude_module_contexts: excludeModuleContexts,
-      }),
-  });
+  // The numbers, from the one endpoint the statistics health card reads too:
+  // expired + expiring soon + short products, uncapped and product-level for
+  // low stock. Counting from the capped lists let the two screens drift.
   const counts = useAttentionCounts(excludeModuleContexts);
   const count = attentionCount(counts.data);
 
-  const queries = [expired, expiring, low, lowProducts, counts, places];
-  // Each one read by name: a list that failed leaves its rows out of the card,
-  // and the card has to say it is incomplete rather than look quiet.
+  const queries = [expired, expiring, low, counts, places];
+  // Each one read by name: a list that failed leaves its records out of the
+  // tiles, and the card has to say it is incomplete rather than look quiet.
   const failed =
-    expired.isError ||
-    expiring.isError ||
-    low.isError ||
-    lowProducts.isError ||
-    counts.isError;
-  // The bars say "in order" for what is left of a count, so they may only be
-  // drawn once every read behind them has answered: a pending or failed read
-  // is not a place with nothing to report.
+    expired.isError || expiring.isError || low.isError || counts.isError;
+  // The tiles say "in order" for what is left of a count, so they may only
+  // be marked once every read behind them has answered: a pending or failed
+  // read is not a place with nothing to report.
   const compositionReady = queries.every((q) => !q.isLoading && !q.isError);
   return {
-    groups,
-    lowProducts: lowProducts.data ?? [],
+    counts: counts.data,
     count,
     composition: compositionReady ? composition : [],
-    locations,
     isLoading: queries.some((q) => q.isLoading),
     isError: failed,
     /** Every failed request was refused: the account may not read this. */

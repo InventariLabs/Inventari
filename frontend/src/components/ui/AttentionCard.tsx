@@ -61,14 +61,47 @@ export function sortBySeverity(items: readonly AttentionItem[]) {
     .map(({ item }) => item);
 }
 
+/** The kinds of count a compact attention strip can carry. */
+export type AttentionStripChipKey = "all" | "expired" | "expiring" | "low";
+
+export interface AttentionStripChip {
+  key: AttentionStripChipKey;
+  /**
+   * The count behind the chip. A missing or non-numeric count leaves the chip
+   * out rather than drawing a zero the answer never gave.
+   */
+  count?: number | null;
+  href: string;
+}
+
+const CHIP_SEVERITY: Partial<Record<AttentionStripChipKey, AttentionSeverity>> =
+  {
+    expired: "expired",
+    expiring: "expiring",
+    low: "low",
+  };
+
 interface AttentionCardProps {
-  items: readonly AttentionItem[];
+  /**
+   * "rows" lists each record with its place; "strip" condenses the overview
+   * to one heading and a row of count chips, each opening the filtered list.
+   */
+  variant?: "rows" | "strip";
+  items?: readonly AttentionItem[];
   /** The busy heading, already counted: "3 items need attention". */
-  attentionLabel: string;
+  attentionLabel?: string;
   /** What the workspace holds, in both states: "84 products in 6 places". */
   summary?: string;
-  linkLabel: string;
-  linkHref: string;
+  linkLabel?: string;
+  linkHref?: string;
+  /** Strip heading when there is something to report: "Needs attention". */
+  heading?: string;
+  /**
+   * Strip counts in display order: the total, then each cause. The total is
+   * "all"; causes are "expired", "expiring" and "low". A chip without a
+   * number is left out.
+   */
+  chips?: readonly AttentionStripChip[];
   /** The one line shown when there is nothing to report. */
   quiet: { okText: string; linkLabel: string; linkHref: string };
   /**
@@ -119,15 +152,43 @@ interface AttentionCardProps {
  * The top of an overview: what needs doing, most urgent first — or, on a
  * quiet day, one green line saying nothing does.
  */
-export function AttentionCard({
-  items,
-  attentionLabel,
+export function AttentionCard(props: AttentionCardProps) {
+  const { variant = "rows", loading = false, unavailable, quiet } = props;
+  if (loading && !unavailable) return <AttentionSkeleton />;
+  if (variant === "strip") {
+    return (
+      <AttentionStrip
+        heading={props.heading ?? ""}
+        chips={props.chips ?? []}
+        summary={props.summary}
+        quiet={quiet}
+        unavailable={unavailable}
+        actions={props.actions}
+      />
+    );
+  }
+  return <AttentionRows {...props} />;
+}
+
+function AttentionSkeleton() {
+  return (
+    <Card className="p-4 sm:px-5" aria-busy="true">
+      <div className="flex items-center gap-3">
+        <div className="h-5 w-5 shrink-0 animate-pulse rounded-full bg-surface-inset" />
+        <div className="h-4 w-56 max-w-full animate-pulse rounded bg-surface-inset" />
+      </div>
+    </Card>
+  );
+}
+
+function AttentionRows({
+  items = [],
+  attentionLabel = "",
   summary,
-  linkLabel,
-  linkHref,
+  linkLabel = "",
+  linkHref = "",
   quiet,
   unavailable,
-  loading = false,
   actions,
   maxItems = 5,
   showAllLabel,
@@ -138,17 +199,6 @@ export function AttentionCard({
   const sorted = sortBySeverity(items);
   const rows = showAll ? sorted : sorted.slice(0, maxItems);
   const busy = rows.length > 0;
-
-  if (loading && !unavailable) {
-    return (
-      <Card className="p-4 sm:px-5" aria-busy="true">
-        <div className="flex items-center gap-3">
-          <div className="h-5 w-5 shrink-0 animate-pulse rounded-full bg-surface-inset" />
-          <div className="h-4 w-56 max-w-full animate-pulse rounded bg-surface-inset" />
-        </div>
-      </Card>
-    );
-  }
 
   if (!busy && !unavailable) {
     return (
@@ -190,27 +240,10 @@ export function AttentionCard({
         />
       )}
       {unavailable && (
-        <div
-          role="alert"
-          className={cn(
-            "flex items-center justify-between gap-3",
-            busy && "mt-3",
-          )}
-        >
-          {unavailable.forbidden ? (
-            <p className="text-sm text-on-warning">
-              <span className="font-medium">{t("access.denied")}.</span>{" "}
-              {t("access.deniedHint")}
-            </p>
-          ) : (
-            <>
-              <p className="text-sm text-on-warning">{unavailable.message}</p>
-              <Button variant="outline" size="sm" onClick={unavailable.onRetry}>
-                {unavailable.retryLabel}
-              </Button>
-            </>
-          )}
-        </div>
+        <UnavailableNotice
+          unavailable={unavailable}
+          className={cn(busy && "mt-3")}
+        />
       )}
       {busy && (
         // Above `sm` the rows share their columns: the name takes the width
@@ -240,6 +273,165 @@ export function AttentionCard({
         </p>
       )}
     </Card>
+  );
+}
+
+function AttentionStrip({
+  heading,
+  chips,
+  summary,
+  quiet,
+  unavailable,
+  actions,
+}: {
+  heading: string;
+  chips: readonly AttentionStripChip[];
+  summary?: string;
+  quiet: { okText: string; linkLabel: string; linkHref: string };
+  unavailable?: AttentionCardProps["unavailable"];
+  actions?: ReactNode;
+}) {
+  const { t } = useTranslation("common");
+  const known = chips.filter(
+    (chip): chip is AttentionStripChip & { count: number } =>
+      typeof chip.count === "number" && Number.isFinite(chip.count),
+  );
+  const busy = known.some((chip) => chip.count > 0);
+
+  if (!busy && !unavailable) {
+    return (
+      <Card className="p-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <CheckCircle2
+              size={18}
+              className="shrink-0 text-on-success"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-semibold text-on">{quiet.okText}</h2>
+              {summary && (
+                <p className="text-sm tabular-nums text-on-secondary">
+                  {summary}
+                </p>
+              )}
+            </div>
+          </div>
+          <CardLink to={quiet.linkHref} arrow className="text-xs">
+            {quiet.linkLabel}
+          </CardLink>
+          {actions && (
+            <div className="flex shrink-0 items-center gap-3">{actions}</div>
+          )}
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="p-4 sm:px-5">
+      {busy && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-on">
+              <AlertTriangle
+                size={18}
+                className="shrink-0 text-on-warning"
+                aria-hidden="true"
+              />
+              {unavailable?.partialLabel ?? heading}
+            </h2>
+            {known.map((chip) => {
+              const severity = CHIP_SEVERITY[chip.key];
+              return (
+                <Link
+                  key={chip.key}
+                  to={chip.href}
+                  className="inline-flex min-h-11 md:min-h-8 items-center gap-1.5 rounded-full border border-border bg-surface-card px-3 text-xs font-medium text-on hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  {severity && (
+                    <span
+                      aria-hidden="true"
+                      data-severity={severity}
+                      className={cn(
+                        "h-2 w-2 shrink-0 rounded-sm",
+                        SEVERITY_DOT[severity],
+                      )}
+                    />
+                  )}
+                  <StripChipLabel t={t} chip={chip} />
+                </Link>
+              );
+            })}
+          </div>
+          {actions && (
+            <div className="ml-auto flex shrink-0 items-center gap-3">
+              {actions}
+            </div>
+          )}
+        </div>
+      )}
+      {unavailable && (
+        <UnavailableNotice
+          unavailable={unavailable}
+          className={cn(busy && "mt-3")}
+        />
+      )}
+    </Card>
+  );
+}
+
+function StripChipLabel({
+  t,
+  chip,
+}: {
+  t: (key: string, options?: Record<string, unknown>) => string;
+  chip: AttentionStripChip & { count: number };
+}) {
+  switch (chip.key) {
+    case "all":
+      return (
+        <>
+          <span className="tabular-nums">{chip.count}</span>{" "}
+          {t("dashboard.attention.all")}
+        </>
+      );
+    case "expired":
+      return <>{t("dashboard.composition.expired", { count: chip.count })}</>;
+    case "expiring":
+      return <>{t("dashboard.composition.expiring", { count: chip.count })}</>;
+    case "low":
+      return <>{t("dashboard.composition.low", { count: chip.count })}</>;
+  }
+}
+
+function UnavailableNotice({
+  unavailable,
+  className,
+}: {
+  unavailable: NonNullable<AttentionCardProps["unavailable"]>;
+  className?: string;
+}) {
+  const { t } = useTranslation("common");
+  return (
+    <div
+      role="alert"
+      className={cn("flex items-center justify-between gap-3", className)}
+    >
+      {unavailable.forbidden ? (
+        <p className="text-sm text-on-warning">
+          <span className="font-medium">{t("access.denied")}.</span>{" "}
+          {t("access.deniedHint")}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-on-warning">{unavailable.message}</p>
+          <Button variant="outline" size="sm" onClick={unavailable.onRetry}>
+            {unavailable.retryLabel}
+          </Button>
+        </>
+      )}
+    </div>
   );
 }
 
