@@ -215,6 +215,10 @@ says what the release does rather than what changed since them.
   rest it does not name; lines held on another issue or already shipped keep
   their reservation badge. The order shows the sent-back notice and the
   document's state until the issue is confirmed or cancelled.
+- Sales: ordering a short order line from a supplier buys only what a goods
+  issue sent back from approval leaves uncovered instead of buying again the
+  goods that draft already names, and a promise added by hand cannot cover more
+  than that rest.
 - Adding a product in a warehouse workspace opens the quantity field empty and
   saves it as 0; a home workspace still starts at 1, and an existing product
   still asks for its quantity so clearing it cannot wipe the stock. On a phone,
