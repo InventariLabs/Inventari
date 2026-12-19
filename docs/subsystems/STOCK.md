@@ -191,9 +191,11 @@ taken, naming the document. The door writes no movement of its own. The
 records lead now; the guessing step
 that used to take the drawn batches back off the records
 (`_reduce_stock_cache`) is gone. A line that names its batch
-draws that batch and no other, and a scrap of the batch the operator
-confirmed may still take it after a recall (`require_active_lot=False` is
-a named-batch-only lift).
+draws that batch and no other, and a write-off takes the batch its line's
+record holds, past its date or not; a write-off of scanned goods marked
+expired takes an expired batch first when its named record holds a good one.
+A scrap of the batch the operator confirmed may still take it after a recall
+(`require_active_lot=False` is a named-batch-only lift).
 
 Some doors write the record first and check its grain after: a record's own posting, a
 transfer's movement once its record has moved (`post_movement_async`), a

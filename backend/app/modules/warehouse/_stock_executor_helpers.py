@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -7,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import ItemDTO, StorageDTO
+from app.core.contracts import ItemDTO, LotStatus, StockLotDTO, StorageDTO
 from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
@@ -646,3 +648,122 @@ async def _resolve_lot(
         is_serial=bool(line.serial_number),
         expiry_date=line.expiry_date,
     )
+
+
+def _lot_is_expired(lot: StockLotDTO, today: date) -> bool:
+    """Whether the batch's date has passed, as its status reads it."""
+    if lot.status == LotStatus.EXPIRED:
+        return True
+    if lot.status != LotStatus.ACTIVE:
+        return False
+    dates = [day for day in (lot.use_by_date, lot.expiry_date) if day is not None]
+    return bool(dates) and min(dates) < today
+
+
+def _lot_expiry_key(lot: StockLotDTO) -> tuple[date, datetime, str]:
+    """Earliest date first, then oldest batch, for a stable expired draw."""
+    dates = [day for day in (lot.use_by_date, lot.expiry_date) if day is not None]
+    return (
+        min(dates),
+        lot.created_at or datetime.min.replace(tzinfo=UTC),
+        str(lot.id),
+    )
+
+
+async def _expired_lot_with_quantity_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    location_id: UUID | None,
+    quantity: Decimal,
+    today: date,
+    *,
+    among_shelves: Sequence[UUID] | None = None,
+) -> UUID | None:
+    """The earliest expired batch on the shelf that can cover *quantity*."""
+    quants = await core_api.stock.list_quants_async(
+        db,
+        doc.organization_id,
+        product_template_id=template_id,
+        storage_location_id=location_id,
+        storage_location_ids=(
+            list(among_shelves) if among_shelves is not None else None
+        ),
+    )
+    lot_ids = sorted({q.lot_id for q in quants if q.lot_id is not None})
+    if not lot_ids:
+        return None
+    lots = await core_api.stock.get_lots_by_ids_async(db, doc.organization_id, lot_ids)
+    expired = sorted(
+        (lot for lot in lots if _lot_is_expired(lot, today)),
+        key=_lot_expiry_key,
+    )
+    for lot in expired:
+        plan = await core_api.stock.plan_draw_async(
+            db,
+            doc.organization_id,
+            template_id,
+            location_id,
+            None,
+            any_owner=True,
+            lot_id=lot.id,
+            require_active_lot=False,
+            among_shelves=among_shelves,
+        )
+        free = sum((part.consumed for part in plan), Decimal('0'))
+        if free >= quantity:
+            return lot.id
+    return None
+
+
+async def _write_off_lot_id_async(
+    db: AsyncSession,
+    doc: Document,
+    line: DocumentLine,
+    item: ItemDTO | None,
+    *,
+    template_id: UUID | None,
+    location_id: UUID | None,
+    quantity: Decimal | None,
+    among_shelves: Sequence[UUID] | None = None,
+) -> UUID | None:
+    """The batch a write-off line takes.
+
+    A batch the line names wins. Otherwise the record the line names says
+    which batch it holds, past its date or not. A product barcode scan names
+    a record nobody chose, for a write-off that says the goods expired: when
+    that record's batch is still good, the early expired batch on the shelf
+    is taken instead, or the record's own batch when none is there.
+    """
+    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    if lot_id is not None:
+        return lot_id
+    if item is None:
+        return None
+    if doc.reason_code != 'EXPIRED':
+        return item.lot_id
+    today = await core_api.organizations.today_async(db, doc.organization_id)
+    if item.lot_id is not None:
+        chosen = await core_api.stock.get_lot_async(
+            db, doc.organization_id, item.lot_id
+        )
+        if (
+            chosen is None
+            or chosen.status != LotStatus.ACTIVE
+            or _lot_is_expired(chosen, today)
+        ):
+            return item.lot_id
+    elif item.expiry_date is not None and item.expiry_date < today:
+        return item.lot_id
+    if template_id is None or quantity is None:
+        return item.lot_id
+    expired_lot = await _expired_lot_with_quantity_async(
+        db,
+        doc,
+        template_id,
+        location_id,
+        quantity,
+        today,
+        among_shelves=among_shelves,
+    )
+    return expired_lot or item.lot_id

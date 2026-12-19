@@ -35,6 +35,7 @@ from ._stock_executor_helpers import (
     _is_a_release_door,
     _receipt_holds_at_async,
     _resolve_lot,
+    _write_off_lot_id_async,
     line_source_shelf,
     lock_document_stock_async,
     stands_on_a_module_place,
@@ -357,7 +358,15 @@ async def _hold_line_on_shelf(
     to_reserve = needed - covered
     if to_reserve <= 0:
         return
-    lot_id = await _the_batch_the_door_takes(db, doc, line, item)
+    lot_id = await _the_batch_the_door_takes(
+        db,
+        doc,
+        line,
+        item,
+        template_id=template_id,
+        shelf=shelf,
+        needed=to_reserve,
+    )
     result = await reserve_for_document_async(
         db,
         organization_id=doc.organization_id,
@@ -464,7 +473,15 @@ def _shortfall(available: Decimal, needed: Decimal, unit: str) -> Shortfall:
 
 
 async def _the_batch_the_door_takes(
-    db: AsyncSession, doc: Document, line: DocumentLine, item: ItemDTO | None
+    db: AsyncSession,
+    doc: Document,
+    line: DocumentLine,
+    item: ItemDTO | None,
+    *,
+    template_id: UUID | None = None,
+    shelf: UUID | None = None,
+    needed: Decimal | None = None,
+    among_shelves: list[UUID] | None = None,
 ) -> UUID | None:
     """The batch a write-off or a transfer line will take by name, held or not.
 
@@ -474,16 +491,27 @@ async def _the_batch_the_door_takes(
     first, open to any dispatch in between. The scrap and the transfer take
     the batch they name whatever its state (``_take_the_line_off_the_records``,
     ``_carry_the_records_stock``), so the hold names the same batch on the
-    same terms: the line's batch, and for a transfer, which carries its
-    record as itself, the record's own. Any other door, and a line naming
-    none, answers None and holds by the removal strategy as before.
+    same terms: the line's batch, and for a transfer or a write-off, which
+    answer by the record they name, the record's own. Any other door, and a
+    line naming none, answers None and holds by the removal strategy as
+    before.
     """
     if not _is_a_release_door(doc):
         return None
+    if dt.is_scrap(doc.type):
+        return await _write_off_lot_id_async(
+            db,
+            doc,
+            line,
+            item,
+            template_id=template_id,
+            location_id=shelf,
+            quantity=needed,
+            among_shelves=among_shelves,
+        )
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
-    if lot_id is None and dt.is_transfer(doc.type) and item is not None:
-        records_batch: UUID | None = item.lot_id
-        return records_batch
+    if lot_id is None and item is not None:
+        return item.lot_id
     return lot_id
 
 
@@ -543,6 +571,15 @@ async def _hold_a_zone_line(
     )
     if item is not None and item.location_id not in shelves:
         await refuse_another_partners_place(db, doc, item.location_id)
+    lot_id = await _the_batch_the_door_takes(
+        db,
+        doc,
+        line,
+        item,
+        template_id=template_id,
+        needed=needed,
+        among_shelves=shelves,
+    )
     draws = await core_api.stock.plan_draw_async(
         db,
         doc.organization_id,
@@ -551,7 +588,8 @@ async def _hold_a_zone_line(
         needed,
         any_owner=True,
         by_record=True,
-        lot_id=await _resolve_lot(db, doc, line, create_if_missing=False),
+        lot_id=lot_id,
+        require_active_lot=lot_id is None,
         among_shelves=shelves,
     )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))

@@ -33,6 +33,7 @@ from ._stock_executor_helpers import (
     _release_the_quarantine_hold_async,
     _require_stock_at,
     _resolve_lot,
+    _write_off_lot_id_async,
     line_source_shelf,
 )
 from .document_line_split import date_line_by_goods_taken_async
@@ -384,7 +385,15 @@ async def scrap_item(
         template_id=stock_template_id,
         location_id=scrap_location,
     )
-    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+    lot_id = await _write_off_lot_id_async(
+        db,
+        doc,
+        line,
+        item,
+        template_id=stock_template_id,
+        location_id=scrap_location,
+        quantity=executed_quantity,
+    )
     consumed = await _take_the_line_off_the_records(
         db,
         doc,

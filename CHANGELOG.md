@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Writing off expired stock from the issue screen now takes the chosen
+  batch off the shelf instead of drawing a newer, still-good batch in the
+  removal order, and confirms when only the expired batch is left. A product
+  barcode scanned into an expired write-off takes the expired batch first
+  instead of an arbitrary good one.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,
