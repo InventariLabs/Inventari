@@ -186,8 +186,6 @@
         "search": "поиск: {{value}}"
       }
     },
-    "whereItLies": "Где хранится",
-    "seeForProduct": "Во всех местах хранения",
     "seeForLocation": "Остатки в этом месте хранения",
     "rows_one": "запись",
     "rows_few": "записи",

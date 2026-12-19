@@ -90,8 +90,7 @@
     "validation": {
       "nameRequired": "Введите название товара",
       "quantityPositive": "Количество должно быть больше 0",
-      "quantityMax": "Нельзя сохранить количество больше {{max}}",
-      "unitRequired": "Выберите единицу измерения"
+      "quantityMax": "Нельзя сохранить количество больше {{max}}"
     }
   },
   "addFromRecipes": {
