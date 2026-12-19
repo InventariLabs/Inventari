@@ -270,8 +270,8 @@ class TestCostRollupAndBreakdown:
         entry = body['entries'][0]
         assert Decimal(entry['unit_cost']) == Decimal('0.007')
         assert Decimal(entry['cost']) == Decimal('0.47')
-        # The same rate per gram of output, at the four places it is stored.
-        assert Decimal(body['unit_cost']) == Decimal('0.0007')
+        # The output's rate is the rounded total over the batch: 0.47 / 675.
+        assert Decimal(body['unit_cost']) == Decimal('0.000696')
 
     def test_the_preview_of_a_run_costs_what_the_breakdown_of_its_quantity_costs(
         self,
@@ -388,3 +388,46 @@ class TestCostRollupAndBreakdown:
             select(ShelfRow).where(ShelfRow.id == shelf.id)
         ).scalar_one()
         assert updated.quantity == original_qty
+
+
+class TestTheBreakdownAddsUp:
+    def test_the_total_is_the_sum_of_the_rounded_lines(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        db_session: Session,
+    ) -> None:
+        """Two 1.005 lines print 1.01 each and add to 2.02, not 2.01."""
+        soup = _make_template(db_session, mk_org, name='Two lines')
+        for name in ('First', 'Second'):
+            ingredient = _make_template(db_session, mk_org, name=name)
+            _seed_valuation(
+                db_session,
+                org_id=mk_org.id,
+                template_id=ingredient.id,
+                qty='10',
+                unit_cost='1.005',
+            )
+            _make_bom_line(
+                db_session,
+                mk_org,
+                parent_id=soup.id,
+                child_id=ingredient.id,
+                qty='1.0',
+            )
+
+        response = client.get(
+            f'/api/v1/maker/breakdown/{soup.id}?qty=1',
+            headers=mk_auth_headers,
+        )
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        line_sum = sum(
+            (Decimal(entry['cost']) for entry in body['entries']), Decimal('0')
+        )
+        assert line_sum == Decimal('2.02')
+        assert Decimal(body['ingredients_cost']) == line_sum
+        assert Decimal(body['total_cost']) == line_sum
+        assert Decimal(body['unit_cost']) == Decimal('2.020000')

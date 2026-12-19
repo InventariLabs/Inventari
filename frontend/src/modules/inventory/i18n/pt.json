@@ -256,6 +256,7 @@
     "caption": "Estoque de {{organization}} em {{date}}",
     "completeFrom": "O registro de movimentações começa em {{date}}. Nada antes disso é conhecido — não é zero.",
     "noValueSource": "Não há histórico de custos, então nenhum valor é informado. O preço de compra hoje é apenas um campo de formulário; ele não diz quanto valia uma prateleira no mês passado.",
+    "wholeStockOnly": "Os valores são mostrados apenas para todo o estoque. Escolha «Todos os locais» para vê-los.",
     "excludedCurrency_one": "{{count}} linha ficou fora do total: valorizada em {{currencies}}, não na moeda da organização ({{currency}}).",
     "excludedCurrency_other": "{{count}} linhas ficaram fora do total: valorizadas em {{currencies}}, não na moeda da organização ({{currency}}).",
     "formerCurrency_one": "{{count}} produto está valorizado em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não são convertidos nem entram no total.",

@@ -129,17 +129,30 @@ vi.mock("@/hooks/useCanWrite", () => ({
 afterEach(() => {
   writeAccess.items = true;
 });
-vi.mock("@/hooks/useMoney", () => {
-  // A rate keeps the places a price below a grosz has, up to the four a
-  // stored price keeps; an amount keeps the currency's own two.
+vi.mock("@/hooks/useMoney", async () => {
+  const { unitResult } = await import("@/utils/unitCost");
+  // The cost of a unit is money at the currency's places once it reaches a
+  // grosz; below one it keeps the places that say what it costs.
+  const unitCost = (amount: unknown) => {
+    const n = Number(amount);
+    if (Math.abs(n) >= 0.01 || n === 0) return `${n.toFixed(2)} zł`;
+    const text = n.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+    return `${text} zł`;
+  };
+  // A price per unit below one currency unit keeps its places.
   const unitPrice = (amount: unknown) => {
     const n = Number(amount);
-    const text = n.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
-    return `${text.includes(".") ? text : `${text}.00`} zł`;
+    const places = Math.abs(n) < 1 ? 6 : 2;
+    return `${n.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: places,
+    })} zł`;
   };
   return {
     useMoney: () => (amount: unknown) => `${Number(amount).toFixed(2)} zł`,
+    useUnitCost: () => unitCost,
     useUnitPrice: () => unitPrice,
+    unitResult,
   };
 });
 
@@ -577,6 +590,63 @@ describe("ProductionCreateSheet — pricing a run sized by its ingredients", () 
     });
   });
 
+  it("hands the calculator the planned quantity at the three places a run keeps", async () => {
+    pricingProps.current = undefined;
+    offer(STORAGES);
+    estimates.batch = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "12",
+      ingredients: [
+        {
+          template_id: "tpl-pork",
+          name: "Pork",
+          batch_qty: "1",
+          uom_id: "uom-kg",
+          uom_symbol: "kg",
+          unit_options: [],
+          grams_per_unit: "1000",
+          qty_step: "0.001",
+        },
+      ],
+    };
+    estimates.live = {
+      recipe_id: "recipe-1",
+      method: "WEIGHT",
+      batch_yield_qty: "12",
+      planned_qty: "12.0001",
+      batches: "1",
+      ingredients: [],
+    };
+    render(
+      <QueryWrapper>
+        <MemoryRouter>
+          <ProductionCreateSheet
+            open
+            onClose={vi.fn()}
+            preselectedProduct={{
+              output_template_id: "tpl-bread",
+              name: "Bread",
+              recipe_id: "recipe-1",
+            }}
+          />
+        </MemoryRouter>
+      </QueryWrapper>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "What goes in" }));
+    fireEvent.change(
+      await screen.findByTestId("maker-ingredient-qty-tpl-pork"),
+      { target: { value: "1" } },
+    );
+    pickStorage("Warehouse");
+    await waitFor(() =>
+      expect(pricingProps.current?.fromIngredients).toBeTruthy(),
+    );
+    fireEvent.click(screen.getByTestId("maker-create-pricing-button"));
+    expect(pricingProps.current).toMatchObject({ producedQty: "12" });
+  });
+
   it("tells the calculator when a missing quantity leaves only the recipe to price", async () => {
     pricingProps.current = undefined;
     offer(STORAGES);
@@ -978,6 +1048,28 @@ describe("ProductionCreateSheet — already made, in one step", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows the unit cost at two places, not six decimals", () => {
+    // 0.932021 a piece is money: the preview said "0.932021 zł za szt.".
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_uom_symbol: "pcs",
+      total_cost: "11.18",
+      unit_cost: "0.932021",
+      reference_price: null,
+      result_per_unit: null,
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+
+    expect(
+      within(screen.getByTestId("maker-create-needs")).getByText(
+        "Costs you 0.93 zł per pcs. · 11.18 zł in total",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0[.,]932021/)).not.toBeInTheDocument();
+  });
+
   it("reads the run's total from the batch cost, not the rounded rate", () => {
     // 0.0018 a gram over 675 g costs 1.19; the four-place rate times the
     // quantity drifts to 1.22, disagreeing with the lines it was costed at.
@@ -1093,6 +1185,54 @@ describe("ProductionCreateSheet — already made, in one step", () => {
         "You sell at 0.01 zł, which leaves 0.0093 zł on each g you make.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps a reference price below one złoty at its typed rate", () => {
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      planned_qty: "675",
+      planned_uom_symbol: "g",
+      total_cost: "0.47",
+      unit_cost: "0.0007",
+      reference_price: "0.125",
+      result_per_unit: "0.1243",
+    };
+    renderSheet();
+    typeQuantity("675");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText(
+        "You sell at 0.125 zł, which leaves 0.1243 zł on each g you make.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("works the margin out from the price and cost the sentence prints", () => {
+    // 0.125 zł against a cost printed as 0.93 zł: the loss is 0.805, not the
+    // 0.8092 the server's unrounded cost gave.
+    mocks.preview.data = {
+      ...PLUM_PREVIEW,
+      total_cost: "11.18",
+      unit_cost: "0.930983",
+      reference_price: "0.125",
+      result_per_unit: "-0.8092",
+    };
+    renderSheet();
+    typeQuantity("20");
+    pickStorage("Warehouse");
+    const needs = screen.getByTestId("maker-create-needs");
+
+    expect(
+      within(needs).getByText("Costs you 0.93 zł per kg · 11.18 zł in total"),
+    ).toBeInTheDocument();
+    expect(
+      within(needs).getByText(
+        "You sell at 0.125 zł, which is 0.805 zł per kg below cost.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(needs).queryByText(/0\.8092/)).not.toBeInTheDocument();
   });
 
   it("shows a reference price below a grosz in the margin sentence", () => {

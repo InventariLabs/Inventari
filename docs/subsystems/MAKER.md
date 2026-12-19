@@ -23,7 +23,7 @@ I have the ingredients?").
 | `maker_ingredient_prices` | A price typed once on a product, org-scoped: the last answer a cost estimate asks, after the layers and supplier quotes. One row per product, shared by every formula that uses it. |
 | `maker_production_orders` | Production order: DRAFT → COMPLETED / CANCELLED, DRAFT → IN_PROGRESS → COMPLETED / CANCELLED for a run started and finished apart, and COMPLETED → REVERSED when a finished run is taken back. Holds a snapshot of the financial result; for a started run also `started_on` / `started_at`, `material_cost` (what the start took — the run's work in progress) and `steps` (the formula's process steps copied at the start, each with `done_on`). A run from ingredients keeps `estimate_method`, `batches_put_in`, `estimate_yield_qty` (the formula's batch yield when it was estimated) and `ingredient_inputs` (what went in, per formula line); all four NULL on a run planned by its output. `output_layer_id` names the cost layer the run's output opened, so undoing the run takes the goods off the books at what the run put in rather than at the product's oldest layer; NULL on a run filled in portions (each portion keeps its own layer). |
 | `maker_production_portions` | One portion of an in-progress run's output: quantity, day, batch, the record it opened and the unit cost it was booked at. The closing quantity of `finish` is a portion too. |
-| `maker_production_order_lines` | Per-ingredient consumption audit recorded on completion: what the run took (`consumed_qty`, what was really used where the closing said so) beside the formula's standard for the actual output (`estimated_qty`). An ingredient changed at the closing is one line. |
+| `maker_production_order_lines` | Per-ingredient consumption audit recorded on completion: what the run took (`consumed_qty`, what was really used where the closing said so) beside the formula's standard for the planned run (`estimated_qty`). An ingredient changed at the closing is one line. |
 | `maker_module_settings` | The `*_module_settings` pattern (org_id PK, typed columns), including `labor_hourly_rate` — what an hour of the organization's own work costs. |
 | `maker_label_facts` | What a product's label says of it, one row per organization and product: `label_name` (the name it goes under in an ingredient list), `allergens` (the EU keys a person confirmed; NULL until someone checked, which is not the same as an empty list) and `may_contain`. A made product's list is computed from these facts on its ingredients. |
 | `maker_production_attachments` | Photos and files filed under a run; the files live under the organization's `maker/` storage folder and `/uploads/` serves them through `ProductionAttachmentResolver`. |
@@ -111,12 +111,12 @@ reads them the same way, as a formula of its own
 shortage checks and signals, the plan's coverage and needs, the batch plan
 (`order_id` on `GET /production/ingredient-batches`; a run not yet saved reads
 `ingredient_batches` off its preview), the cost breakdown (`order_id`) and the
-preview. Each order line keeps `estimated_qty` =
-batch quantity × the batches the actual output stands for
-(`actual / estimate_yield_qty`), so the quantity effect is the difference
-between what went in and what that output should have taken. An ingredient put
-in as `0` is a line that consumes nothing beside its standard; the batch record
-and the unpriced counts leave it out.
+preview. Each order line keeps `estimated_qty` = the formula's batch quantity
+× the batches the run was planned at (for a run from ingredients,
+`planned_qty / estimate_yield_qty`), so the quantity effect is the difference
+between what went in and what was planned. An ingredient put in as `0` is a
+line that consumes nothing beside its standard; the batch record and the
+unpriced counts leave it out.
 
 ### Classes
 
@@ -326,9 +326,9 @@ formula unreadable.
 ### Estimate against actual
 
 Completion reads the formula's answer before anything leaves the shelf — the
-shared estimate over the same exploded list, at the standard quantity for
-the output that actually came out (`formula qty × actual / planned`) — and
-keeps it on the order (`estimated_total_cost`) and per line
+shared estimate over the same exploded list, at the planned run's standard
+quantity, so a plan is not rewritten by the quantity that happened to come
+out — and keeps it on the order (`estimated_total_cost`) and per line
 (`estimated_qty`, `estimated_unit_cost_snapshot`). The page shows the two
 totals side by side, and splits each ingredient's difference into a **price**
 component (`(actual rate − estimated rate) × consumed qty`) and a

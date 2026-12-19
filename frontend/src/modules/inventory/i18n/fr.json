@@ -256,6 +256,7 @@
     "caption": "Stock de {{organization}} au {{date}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
     "noValueSource": "Aucun historique des coûts n'est tenu, donc aucune valeur n'est indiquée. Un prix d'achat est un champ de formulaire aujourd'hui ; il ne peut pas dire ce qu'un rayon valait le mois dernier.",
+    "wholeStockOnly": "Les valeurs sont indiquées uniquement pour l'ensemble du stock. Choisissez « Partout » pour les voir.",
     "excludedCurrency_one": "{{count}} ligne exclue du total : valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} lignes exclues du total : valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
     "formerCurrency_one": "{{count}} produit est valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont ni convertis ni ajoutés au total.",

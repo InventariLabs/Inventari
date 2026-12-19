@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.cost_estimates import UnitCostEstimate
+from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import bom_service
@@ -102,7 +103,8 @@ def _rollup_from_flat(
         if estimate.unit_cost is None:
             unrated += 1
         else:
-            total += estimate.unit_cost * child_qty
+            # A total adds the amounts its lines print, each rounded once.
+            total += quantise(estimate.unit_cost * child_qty)
     return CostRollup(
         total=total,
         ingredient_count=len(flat),
@@ -138,8 +140,6 @@ def labour_cost_per_batch(recipe: MakerRecipe, hourly_rate: Decimal | None) -> D
     minutes = process_minutes(recipe)
     if minutes <= 0:
         return Decimal('0')
-    from app.core.money import quantise
-
     return quantise(minutes / Decimal('60') * hourly_rate, 2)
 
 
@@ -159,9 +159,8 @@ async def overheads_for_qty(
     Both scale with the batches the quantity amounts to, the way a run
     records them. Every figure that says what a quantity costs — the
     preview, the cost estimate, the price calculator — adds these two to
-    the ingredients, so they all agree with the recipe page. Unrounded: a
-    caller that derives a unit cost divides the sum before rounding it, so
-    a part batch and its recipe show one figure.
+    the ingredients, so they all agree with the recipe page. Returned
+    before rounding so each caller rounds the part it prints into its total.
     """
     if recipe.batch_yield_qty <= 0:
         return Decimal('0.00'), Decimal('0.00')

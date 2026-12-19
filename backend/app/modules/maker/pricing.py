@@ -189,16 +189,19 @@ async def compute_pricing(
         if recipe is not None
         else (Decimal('0.00'), Decimal('0.00'))
     )
+    fixed_cost = quantise(fixed_cost)
+    labour_cost = quantise(labour_cost)
     total_cost = rollup.total + fixed_cost + labour_cost
 
     if produced_qty <= 0:
         unit_cost = Decimal('0')
         exact_unit_cost = Decimal('0')
     else:
-        # The price divides the cost before its grosze are rounded away:
-        # 26.4962 a unit at 30% is 37.85, while 26.50 is 37.86. The shown
-        # cost keeps four places, as a stored rate has: a product kept in
-        # grams can cost 0.0007 a gram, which two places read as free.
+        # The shown cost adds its rounded parts, and the unit cost divides
+        # that same total: the price calculator, the preview and the recipe
+        # tab quote one figure. The shown rate keeps four places, as a
+        # stored rate has: a product kept in grams can cost 0.0007 a gram,
+        # which two places read as free.
         exact_unit_cost = total_cost / produced_qty
         unit_cost = quantise(exact_unit_cost, 4)
 
@@ -209,13 +212,12 @@ async def compute_pricing(
     )
 
     return PricingOutcome(
-        # The parts and the total stay amounts of money; the unit cost and
-        # the suggested price above are derived from their unrounded values,
-        # the same figures the run's preview shows.
-        total_cost=quantise(total_cost),
-        ingredients_cost=quantise(rollup.total),
-        fixed_cost=quantise(fixed_cost),
-        labour_cost=quantise(labour_cost),
+        # The parts and the total are amounts of money in grosze; the unit
+        # cost and the suggested price are derived from that total.
+        total_cost=total_cost,
+        ingredients_cost=rollup.total,
+        fixed_cost=fixed_cost,
+        labour_cost=labour_cost,
         unit_cost=unit_cost,
         unit_sale_price=compute_sale_price(exact_unit_cost, target_margin_pct),
         ingredient_count=rollup.ingredient_count,

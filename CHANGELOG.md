@@ -187,6 +187,21 @@ says what the release does rather than what changed since them.
   purchase price instead of the stock-value display setting, and the photo
   recognition module card describes only what the module does.
 - Layout: rentals, purchase orders, equipment, partners and the supporting screens line their controls up. The pickup Scan button sits level with its field and stacks beneath it on a phone, block time fields stay inside the sheet, a return card's checkbox sits inside its card, rental view tabs stay above the page header on a phone, calendar bars end in an ellipsis, and the bookings search and status filter fill the phone's width. A long supplier name no longer pushes the purchase-order date field down, the phone list card gives the supplier its own line with its icon whole, the order detail cards, line numbers and totals share one gutter, supplier prices and settings lose their doubled card padding, reorder-rule labels sit beside their fields, and header and save buttons keep the standard button height. Partner tabs scroll instead of wrapping, type badges stay on one line, e-mail addresses break between words, field labels share their values' baseline, and the data card fills the page. Equipment form labels line up with their fields, cards keep even gaps, header and filter buttons match their neighbours, and the asset list loses its empty band. The approvals queue link shares its row with the warehouse picker, the API key dialog's Cancel button is outlined, webhook actions form an even phone grid, and single-screen modules no longer leave a blank band above the title.
+- Production and stock values: a batch's total is now the sum of the amounts
+  its lines print, so 5,59 + 5,59 reads 11,18 instead of 11,17 and the
+  ingredient lines add up to the total above them. A finished run posts its
+  output at that same total, so the stock on a date report and the batch record
+  state one value, and the difference beside the estimate subtracts the two
+  totals the page shows. Unit costs show money at the currency's places
+  (0,93 zł, not 0,930983 zł), keeping extra places only below a grosz, while a
+  typed sale price and the margin beside it keep the rate they were typed at
+  and add up on the page: the new-batch sheet's sentence subtracts the cost it
+  prints, and the price calculator is handed the three-place quantity a run
+  keeps. A
+  finished run keeps its planned quantities and estimate instead of rescaling
+  them to the quantity made. Stock on a date narrowed to one place says that
+  values are shown for the whole stock only, instead of claiming there is no
+  cost history.
 - Sales: money still owed for what shipped stays on Start, on the report and on
   the partner tab after an order is closed or cancelled, including a closed
   order of services only, and an ended order paid in full for what was shipped

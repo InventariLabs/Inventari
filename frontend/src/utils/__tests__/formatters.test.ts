@@ -17,6 +17,12 @@ import {
   zonedWallTimeToInstant,
   instantToZonedWall,
 } from "../formatters";
+import {
+  formatUnitCost,
+  roundUnitCost,
+  roundUnitPrice,
+  unitResult,
+} from "../unitCost";
 
 describe("formatUnitPrice — the price of one unit, below a grosz or cent", () => {
   it("shows a price per gram to the places it has, up to six", () => {
@@ -50,6 +56,40 @@ describe("formatUnitPrice — the price of one unit, below a grosz or cent", () 
   it("returns em-dash for a missing amount", () => {
     expect(formatUnitPrice(null, "PLN", "pl-PL")).toBe("\u2014");
     expect(formatUnitPrice("", "PLN", "pl-PL")).toBe("\u2014");
+  });
+});
+
+describe("formatUnitCost — money at the currency's places, rates below a grosz keep theirs", () => {
+  it("shows a cost at or above a grosz at the currency's two places", () => {
+    expect(formatUnitCost("0.930983", "PLN", "pl-PL")).toMatch(/^0,93\s*zł$/);
+    expect(formatUnitCost("0.932021", "PLN", "pl-PL")).toMatch(/^0,93\s*zł$/);
+    expect(formatUnitCost("10.505", "PLN", "pl-PL")).toMatch(/^10,51\s*zł$/);
+  });
+
+  it("keeps the places a cost below a grosz needs", () => {
+    expect(formatUnitCost("0.0075", "PLN", "pl-PL")).toMatch(/^0,0075\s*zł$/);
+    expect(formatUnitCost("0.000696", "PLN", "pl-PL")).toMatch(
+      /^0,000696\s*zł$/,
+    );
+  });
+
+  it("returns em-dash for a missing amount", () => {
+    expect(formatUnitCost(null, "PLN", "pl-PL")).toBe("\u2014");
+  });
+
+  it("gives the numeric figure it prints, for arithmetic beside it", () => {
+    expect(roundUnitPrice("0.125", "PLN", "pl-PL")).toBe(0.125);
+    expect(roundUnitPrice("12.345", "PLN", "pl-PL")).toBe(12.35);
+    expect(roundUnitCost("0.930983", "PLN", "pl-PL")).toBe(0.93);
+    expect(roundUnitCost("0.0075", "PLN", "pl-PL")).toBe(0.0075);
+    expect(roundUnitPrice(null, "PLN", "pl-PL")).toBeNull();
+    expect(roundUnitCost("not-a-number", "PLN", "pl-PL")).toBeNull();
+  });
+
+  it("works a margin out of the figures the page prints", () => {
+    expect(unitResult(0.125, 0.930983, "PLN", "pl-PL")).toBeCloseTo(-0.805);
+    expect(unitResult(10.004, 0.936, "PLN", "pl-PL")).toBeCloseTo(9.06);
+    expect(unitResult(0.94, 0.934167, "PLN", "pl-PL")).toBeCloseTo(0.005833);
   });
 });
 

@@ -341,7 +341,7 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
 
-        assert body['unit_cost_snapshot'] == '0.000700'
+        assert body['unit_cost_snapshot'] == '0.000696'
         assert body['result_per_unit'] == '0.0093'
         assert body['result_per_batch'] == '6.28'
 
@@ -404,7 +404,7 @@ class TestResultSnapshot:
         assert complete_resp.status_code == 200, complete_resp.text
         body = complete_resp.json()
 
-        assert body['unit_cost_snapshot'] == '0.000700'
+        assert body['unit_cost_snapshot'] == '0.000696'
         assert body['reference_price_snapshot'] == '0.0010'
         assert body['result_per_unit'] == '0.0003'
         assert body['result_per_batch'] == '0.20'

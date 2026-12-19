@@ -9,6 +9,7 @@ the run closed at — not a second division of an already rounded total.
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
@@ -435,3 +436,127 @@ def test_a_correction_keeps_the_six_place_rate_on_the_merged_line(
     [line] = detail['lines']
     assert Decimal(line['unit_cost_snapshot']) == Decimal('0.014967')
     assert Decimal(detail['total_cost']) == Decimal('4.98')
+
+
+@pytest.mark.usefixtures('frozen_clock')
+def test_a_multi_line_batch_is_worth_in_stock_what_the_batch_states(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+) -> None:
+    """Two 1.005 lines make a 2.02 batch, and stock on a date says 2.02 too."""
+    kg = _uom(db_session, 'kg')
+    output = _template(db_session, mk_org, 'Two-line batch', uom_id=kg.id)
+    first = _template(db_session, mk_org, 'First', uom_id=kg.id)
+    second = _template(db_session, mk_org, 'Second', uom_id=kg.id)
+    _recipe(
+        db_session,
+        mk_org,
+        output,
+        batch_yield_qty='1',
+        lines=[(first, '1'), (second, '1')],
+    )
+    for ingredient in (first, second):
+        post_on_shelf(
+            client,
+            mk_auth_headers,
+            ingredient,
+            mk_input_loc.id,
+            '10',
+            purchase_price='1.005',
+        )
+
+    draft = _order(
+        client,
+        mk_auth_headers,
+        {
+            'output_template_id': str(output.id),
+            'planned_qty': '1',
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+    completed = _complete(client, mk_auth_headers, draft['id'])
+
+    assert Decimal(completed['total_cost']) == Decimal('2.02')
+    assert Decimal(completed['unit_cost']) == Decimal('2.02')
+
+    db_session.expire_all()
+    layer = db_session.scalars(
+        select(StockValuationLayer).where(
+            StockValuationLayer.organization_id == mk_org.id,
+            StockValuationLayer.product_template_id == output.id,
+            StockValuationLayer.direction == 'IN',
+        )
+    ).one()
+    assert Decimal(layer.total_value) == Decimal('2.02')
+
+    tomorrow = (datetime.now(UTC) + timedelta(days=1)).date().isoformat()
+    report = client.get(
+        '/api/v1/stock-as-of',
+        headers=mk_auth_headers,
+        params={'as_of': tomorrow},
+    )
+    assert report.status_code == 200, report.text
+    row = next(
+        row
+        for row in report.json()['items']
+        if row['product_template_id'] == str(output.id)
+    )
+    assert Decimal(row['value']) == Decimal(completed['total_cost'])
+
+
+def test_a_finished_run_keeps_the_planned_standard_it_was_opened_at(
+    client: TestClient,
+    mk_auth_headers: dict[str, str],
+    mk_org: Organization,
+    mk_input_loc: StorageLocation,
+    mk_output_loc: StorageLocation,
+    db_session: Session,
+) -> None:
+    """12 planned at 0.70 kg, 11 made: the planned line stays 0.70, not 0.64."""
+    kg = _uom(db_session, 'kg')
+    pcs = _uom(db_session, 'pcs')
+    output = _template(db_session, mk_org, 'Twelve pieces', uom_id=pcs.id)
+    flour = _template(db_session, mk_org, 'Flour', uom_id=kg.id)
+    _recipe(
+        db_session,
+        mk_org,
+        output,
+        batch_yield_qty='12',
+        lines=[(flour, '0.70')],
+    )
+    post_on_shelf(
+        client,
+        mk_auth_headers,
+        flour,
+        mk_input_loc.id,
+        '10',
+        purchase_price='1.00',
+    )
+
+    draft = _order(
+        client,
+        mk_auth_headers,
+        {
+            'output_template_id': str(output.id),
+            'planned_qty': '12',
+            'output_location_id': str(mk_output_loc.id),
+        },
+    )
+    finished = client.post(
+        f'{ORDERS}/{draft["id"]}/complete',
+        headers=mk_auth_headers,
+        json={'actual_qty': '11'},
+    )
+    assert finished.status_code == 200, finished.text
+    detail = client.get(f'{ORDERS}/{draft["id"]}', headers=mk_auth_headers)
+    assert detail.status_code == 200, detail.text
+    body = detail.json()
+
+    [line] = body['lines']
+    assert Decimal(line['consumed_qty']) == Decimal('0.70')
+    assert Decimal(line['estimated_qty']) == Decimal('0.70')
+    assert Decimal(body['estimated_total_cost']) == Decimal('0.70')
