@@ -35,7 +35,7 @@ from ._stock_executor_helpers import (
     _is_a_release_door,
     _receipt_holds_at_async,
     _resolve_lot,
-    _write_off_lot_id_async,
+    _write_off_takes_async,
     line_source_shelf,
     lock_document_stock_async,
     stands_on_a_module_place,
@@ -358,15 +358,50 @@ async def _hold_line_on_shelf(
     to_reserve = needed - covered
     if to_reserve <= 0:
         return
-    lot_id = await _the_batch_the_door_takes(
-        db,
-        doc,
-        line,
-        item,
-        template_id=template_id,
-        shelf=shelf,
-        needed=to_reserve,
-    )
+    if dt.is_scrap(doc.type):
+        takes = await _write_off_takes_async(
+            db,
+            doc,
+            line,
+            item,
+            template_id=template_id,
+            location_id=shelf,
+            quantity=to_reserve,
+        )
+        reserved = Decimal('0')
+        for take in takes:
+            result = await reserve_for_document_async(
+                db,
+                organization_id=doc.organization_id,
+                product_template_id=template_id,
+                location_id=shelf,
+                needed_qty=take.quantity,
+                document_id=doc.id,
+                document_line_id=line.id,
+                lot_id=take.lot_id,
+                require_active_lot=take.require_active_lot,
+                batchless=take.batchless,
+            )
+            if not result.success:
+                available = (
+                    covered + reserved + (take.quantity - result.unreserved_quantity)
+                )
+                if item is not None and _stands_off_the_shelf(item, shelf):
+                    _, unit = await _product_and_unit(db, doc, item, template_id)
+                    elsewhere = await _record_stands_elsewhere(
+                        db,
+                        doc,
+                        item,
+                        'document_insufficient_stock_record_elsewhere',
+                        **_shortfall(available, needed, unit),
+                    )
+                    raise StockShortageError(line, elsewhere)
+                raise await _stock_shortage(
+                    db, doc, line, item, template_id, available=available, needed=needed
+                )
+            reserved += take.quantity
+        return
+    lot_id = await _the_batch_the_door_takes(db, doc, line, item)
     result = await reserve_for_document_async(
         db,
         organization_id=doc.organization_id,
@@ -477,40 +512,22 @@ async def _the_batch_the_door_takes(
     doc: Document,
     line: DocumentLine,
     item: ItemDTO | None,
-    *,
-    template_id: UUID | None = None,
-    shelf: UUID | None = None,
-    needed: Decimal | None = None,
-    among_shelves: list[UUID] | None = None,
 ) -> UUID | None:
-    """The batch a write-off or a transfer line will take by name, held or not.
+    """The batch a transfer line will take by name, held or not.
 
     A quarantined batch is never dispatchable, so a hold planned over
-    dispatchable stock found nothing and refused the document: writing off
+    dispatchable stock found nothing and refused the document: moving
     goods held back at the receipt meant releasing the batch for picking
-    first, open to any dispatch in between. The scrap and the transfer take
-    the batch they name whatever its state (``_take_the_line_off_the_records``,
-    ``_carry_the_records_stock``), so the hold names the same batch on the
-    same terms: the line's batch, and for a transfer or a write-off, which
-    answer by the record they name, the record's own. Any other door, and a
-    line naming none, answers None and holds by the removal strategy as
-    before.
+    first, open to any dispatch in between. The transfer takes the batch
+    it names whatever its state (``_carry_the_records_stock``), so the hold
+    names the same batch on the same terms: the line's batch, else the
+    record's own. Any other door, and a line naming none, answers None and
+    holds by the removal strategy as before.
     """
     if not _is_a_release_door(doc):
         return None
-    if dt.is_scrap(doc.type):
-        return await _write_off_lot_id_async(
-            db,
-            doc,
-            line,
-            item,
-            template_id=template_id,
-            location_id=shelf,
-            quantity=needed,
-            among_shelves=among_shelves,
-        )
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
-    if lot_id is None and item is not None:
+    if lot_id is None and dt.is_transfer(doc.type) and item is not None:
         return item.lot_id
     return lot_id
 
@@ -571,29 +588,50 @@ async def _hold_a_zone_line(
     )
     if item is not None and item.location_id not in shelves:
         await refuse_another_partners_place(db, doc, item.location_id)
-    lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
-    if lot_id is None:
-        lot_id = await _the_batch_the_door_takes(
+    if dt.is_scrap(doc.type):
+        takes = await _write_off_takes_async(
             db,
             doc,
             line,
             item,
             template_id=template_id,
-            needed=needed,
+            location_id=None,
+            quantity=needed,
             among_shelves=shelves,
         )
-    draws = await core_api.stock.plan_draw_async(
-        db,
-        doc.organization_id,
-        template_id,
-        None,
-        needed,
-        any_owner=True,
-        by_record=True,
-        lot_id=lot_id,
-        require_active_lot=lot_id is None or not _is_a_release_door(doc),
-        among_shelves=shelves,
-    )
+        draws = []
+        for take in takes:
+            draws.extend(
+                await core_api.stock.plan_draw_async(
+                    db,
+                    doc.organization_id,
+                    template_id,
+                    None,
+                    take.quantity,
+                    any_owner=True,
+                    by_record=True,
+                    lot_id=take.lot_id,
+                    require_active_lot=take.require_active_lot,
+                    batchless=take.batchless,
+                    among_shelves=shelves,
+                )
+            )
+    else:
+        lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
+        if lot_id is None:
+            lot_id = await _the_batch_the_door_takes(db, doc, line, item)
+        draws = await core_api.stock.plan_draw_async(
+            db,
+            doc.organization_id,
+            template_id,
+            None,
+            needed,
+            any_owner=True,
+            by_record=True,
+            lot_id=lot_id,
+            require_active_lot=lot_id is None or not _is_a_release_door(doc),
+            among_shelves=shelves,
+        )
     taken = sum((draw.consumed for draw in draws), Decimal('0'))
     if taken < needed:
         raise await _stock_shortage(

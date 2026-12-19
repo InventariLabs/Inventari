@@ -93,6 +93,7 @@ def _write_off(
     quantity: int,
     reason: str = 'EXPIRED',
     batch: str | None = None,
+    scanned: bool = False,
 ) -> dict[str, Any]:
     line: dict[str, Any] = {
         'item_id': str(record.id),
@@ -100,6 +101,8 @@ def _write_off(
     }
     if batch is not None:
         line['batch_number'] = batch
+    if scanned:
+        line['meta_data'] = {'warehouse': {'scanned_product': True}}
     created = create_document(
         client,
         headers,
@@ -168,7 +171,7 @@ def test_writing_off_an_expired_batch_takes_that_batch(
     )
     old_id, new_id = old.id, new.id
 
-    _write_off(
+    completed = _write_off(
         client,
         doc_auth_headers,
         doc_target_location,
@@ -179,6 +182,9 @@ def test_writing_off_an_expired_batch_takes_that_batch(
     db_session.expire_all()
     assert _quantity(db_session, old_id) == Decimal('2')
     assert _quantity(db_session, new_id) == Decimal('10')
+    line = completed['lines'][0]
+    assert line['batch_number'] == 'V-OLD'
+    assert line['expiry_date'] == (_today() - timedelta(days=9)).isoformat()
 
 
 def test_writing_off_the_good_batch_takes_that_batch_not_the_expired_one(
@@ -275,6 +281,7 @@ def test_a_product_barcode_scan_writing_off_expired_takes_the_expired_batch(
         new,
         quantity=3,
         reason='EXPIRED',
+        scanned=True,
     )
 
     db_session.expire_all()
@@ -354,3 +361,335 @@ def test_writing_off_expired_stock_with_no_batch_still_works(
 
     db_session.expire_all()
     assert _quantity(db_session, record_id) == Decimal('3')
+
+
+def test_writing_off_a_picked_good_batch_on_purpose_takes_that_batch(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    old, new = _two_batches(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_partner,
+        doc_template,
+        db_session,
+    )
+    old_id, new_id = old.id, new.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        new,
+        quantity=3,
+        reason='EXPIRED',
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, old_id) == Decimal('5')
+    assert _quantity(db_session, new_id) == Decimal('7')
+    assert completed['lines'][0]['batch_number'] == 'V-NEW'
+
+
+def test_writing_off_a_picked_batchless_record_takes_batchless_stock(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-OLD',
+        expiry=_today() - timedelta(days=9),
+        quantity=5,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch=None,
+        expiry=_today() + timedelta(days=102),
+        quantity=6,
+    )
+    db_session.expire_all()
+    expired = _record(db_session, doc_template, 'V-OLD')
+    batchless = db_session.scalars(
+        select(Item).where(
+            Item.template_id == doc_template.id,
+            Item.lot_id.is_(None),
+        )
+    ).one()
+    expired_id, batchless_id = expired.id, batchless.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        batchless,
+        quantity=3,
+        reason='EXPIRED',
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, expired_id) == Decimal('5')
+    assert _quantity(db_session, batchless_id) == Decimal('3')
+    assert completed['lines'][0]['item_id'] == str(batchless_id)
+
+
+def test_writing_off_a_picked_batchless_record_takes_it_beside_a_good_batch(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-GOOD',
+        expiry=_today() + timedelta(days=30),
+        quantity=10,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch=None,
+        expiry=_today() + timedelta(days=102),
+        quantity=6,
+    )
+    db_session.expire_all()
+    good = _record(db_session, doc_template, 'V-GOOD')
+    batchless = db_session.scalars(
+        select(Item).where(
+            Item.template_id == doc_template.id,
+            Item.lot_id.is_(None),
+        )
+    ).one()
+    good_id, batchless_id = good.id, batchless.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        batchless,
+        quantity=3,
+        reason='DAMAGED',
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, good_id) == Decimal('10')
+    assert _quantity(db_session, batchless_id) == Decimal('3')
+    assert completed['lines'][0]['item_id'] == str(batchless_id)
+
+
+def test_a_scanned_write_off_stamps_the_record_and_batch_it_took(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    old, new = _two_batches(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_partner,
+        doc_template,
+        db_session,
+    )
+    old_id, new_id = old.id, new.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        new,
+        quantity=3,
+        reason='EXPIRED',
+        scanned=True,
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, old_id) == Decimal('2')
+    assert _quantity(db_session, new_id) == Decimal('10')
+    line = completed['lines'][0]
+    assert line['item_id'] == str(old_id)
+    assert line['batch_number'] == 'V-OLD'
+    assert line['expiry_date'] == (_today() - timedelta(days=9)).isoformat()
+
+    undone = client.post(
+        f'/api/v1/warehouse/documents/{completed["id"]}/undo', headers=doc_auth_headers
+    )
+    assert undone.status_code == 200, undone.text
+    db_session.expire_all()
+    assert _quantity(db_session, old_id) == Decimal('5')
+    assert _quantity(db_session, new_id) == Decimal('10')
+
+
+def test_a_scanned_write_off_draws_across_its_records(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FIFO'
+    db_session.commit()
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-SMALL',
+        expiry=_today() + timedelta(days=30),
+        quantity=2,
+    )
+    _receive(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_template,
+        doc_partner,
+        batch='V-BIG',
+        expiry=_today() + timedelta(days=60),
+        quantity=10,
+    )
+    db_session.expire_all()
+    small = _record(db_session, doc_template, 'V-SMALL')
+    big = _record(db_session, doc_template, 'V-BIG')
+    small_id, big_id = small.id, big.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        small,
+        quantity=5,
+        reason='DAMAGED',
+        scanned=True,
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, small_id) == Decimal('0')
+    assert _quantity(db_session, big_id) == Decimal('7')
+    assert {
+        line['batch_number']: Decimal(str(line['done_quantity']))
+        for line in completed['lines']
+    } == {'V-SMALL': Decimal('2'), 'V-BIG': Decimal('3')}
+
+
+def test_a_scanned_expired_write_off_takes_expired_across_batches_first(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    doc_template.removal_strategy = 'FEFO'
+    db_session.commit()
+    for batch, expiry, quantity in (
+        ('V-OLD-A', _today() - timedelta(days=20), 3),
+        ('V-OLD-B', _today() - timedelta(days=10), 4),
+        ('V-GOOD', _today() + timedelta(days=102), 10),
+    ):
+        _receive(
+            client,
+            doc_auth_headers,
+            doc_target_location,
+            doc_template,
+            doc_partner,
+            batch=batch,
+            expiry=expiry,
+            quantity=quantity,
+        )
+    db_session.expire_all()
+    old_a = _record(db_session, doc_template, 'V-OLD-A')
+    old_b = _record(db_session, doc_template, 'V-OLD-B')
+    good = _record(db_session, doc_template, 'V-GOOD')
+    ids = (old_a.id, old_b.id, good.id)
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        good,
+        quantity=6,
+        reason='EXPIRED',
+        scanned=True,
+    )
+
+    db_session.expire_all()
+    assert tuple(_quantity(db_session, record_id) for record_id in ids) == (
+        Decimal('0'),
+        Decimal('1'),
+        Decimal('10'),
+    )
+    assert {
+        line['batch_number']: Decimal(str(line['done_quantity']))
+        for line in completed['lines']
+    } == {'V-OLD-A': Decimal('3'), 'V-OLD-B': Decimal('3')}
+
+
+def test_a_scanned_expired_write_off_takes_expired_then_the_remainder(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_target_location: StorageLocation,
+    doc_partner: Partner,
+    doc_template: ProductTemplate,
+    db_session: Session,
+) -> None:
+    old, new = _two_batches(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        doc_partner,
+        doc_template,
+        db_session,
+    )
+    old_id, new_id = old.id, new.id
+
+    completed = _write_off(
+        client,
+        doc_auth_headers,
+        doc_target_location,
+        new,
+        quantity=6,
+        reason='EXPIRED',
+        scanned=True,
+    )
+
+    db_session.expire_all()
+    assert _quantity(db_session, old_id) == Decimal('0')
+    assert _quantity(db_session, new_id) == Decimal('9')
+    assert {
+        line['batch_number']: Decimal(str(line['done_quantity']))
+        for line in completed['lines']
+    } == {'V-OLD': Decimal('5'), 'V-NEW': Decimal('1')}

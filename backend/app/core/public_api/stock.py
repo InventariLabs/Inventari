@@ -40,6 +40,7 @@ class CoreStockAPI:
         lot_id: UUID | None = None,
         owner_id: UUID | None = None,
         *,
+        batchless: bool = False,
         require_active_lot: bool = True,
         any_owner: bool = False,
         removal_strategy: str | None = None,
@@ -99,6 +100,7 @@ class CoreStockAPI:
             quantity,
             lot_id=lot_id,
             owner_id=owner_id,
+            batchless=batchless,
             require_active_lot=require_active_lot,
             any_owner=any_owner,
             removal_strategy=removal_strategy,
@@ -135,6 +137,7 @@ class CoreStockAPI:
         owner_id: UUID | None = None,
         any_owner: bool = False,
         lot_id: UUID | None = None,
+        batchless: bool = False,
         require_active_lot: bool = True,
         by_record: bool = False,
         except_document_id: UUID | None = None,
@@ -177,6 +180,7 @@ class CoreStockAPI:
             owner_id=owner_id,
             any_owner=any_owner,
             lot_id=lot_id,
+            batchless=batchless,
             require_active_lot=require_active_lot,
             except_document_id=except_document_id,
             among_shelves=among_shelves,
@@ -725,6 +729,7 @@ class CoreStockAPI:
         document_id: UUID,
         document_line_id: UUID | None = None,
         lot_id: UUID | None = None,
+        batchless: bool = False,
         require_active_lot: bool = True,
     ) -> ReservationResultDTO:
         """Atomically reserve stock for one document, under the groups' anchors.
@@ -752,6 +757,7 @@ class CoreStockAPI:
             document_id=document_id,
             document_line_id=document_line_id,
             lot_id=lot_id,
+            batchless=batchless,
             require_active_lot=require_active_lot,
         )
 

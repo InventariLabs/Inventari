@@ -6127,6 +6127,11 @@
             },
             {
               "kind": "KEYWORD_ONLY",
+              "name": "batchless",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
               "name": "require_active_lot",
               "required": false
             },
@@ -6433,6 +6438,11 @@
             },
             {
               "kind": "KEYWORD_ONLY",
+              "name": "batchless",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
               "name": "require_active_lot",
               "required": false
             }
@@ -6579,6 +6589,11 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "owner_id",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "batchless",
               "required": false
             },
             {

@@ -14,11 +14,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- Writing off expired stock from the issue screen now takes the chosen
-  batch off the shelf instead of drawing a newer, still-good batch in the
-  removal order, and confirms when only the expired batch is left. A product
-  barcode scanned into an expired write-off takes the expired batch first
-  instead of an arbitrary good one.
+- Writing off stock from the issue screen now takes the batch of the record
+  chosen, or batchless stock for a batchless record, instead of drawing a
+  newer, still-good batch in the removal order, and confirmation holds that
+  same stock. A product barcode scanned into a write-off marks its line as
+  unpicked: an expired write-off takes expired batches first and only the
+  remainder from good stock, while another write-off draws across records
+  in the removal order. The posted line carries the record, batch and date
+  the draw took, so its undo, cost layer and waste report name the same
+  stock.
 - Sales: the order list's search now narrows the list by order number, customer
   reference or customer name; on a phone an order shows which customer it is
   for above its status; the Prices screen pages through the whole catalogue,

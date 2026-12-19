@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -670,7 +671,31 @@ def _lot_expiry_key(lot: StockLotDTO) -> tuple[date, datetime, str]:
     )
 
 
-async def _expired_lot_with_quantity_async(
+_WAREHOUSE_META = 'warehouse'
+_SCANNED_PRODUCT_META = 'scanned_product'
+
+
+def _is_product_scan_line(line: DocumentLine) -> bool:
+    """Whether a product barcode put this line on the sheet, not a chosen record.
+
+    The scanner names the first record it finds only so the line can be
+    confirmed; the person chose no batch, so the write-off draws for them.
+    """
+    own = (line.meta_data or {}).get(_WAREHOUSE_META)
+    return isinstance(own, dict) and bool(own.get(_SCANNED_PRODUCT_META))
+
+
+@dataclass(frozen=True)
+class _WriteOffTake:
+    """One draw a write-off line makes: how much, from which batch."""
+
+    lot_id: UUID | None
+    quantity: Decimal
+    require_active_lot: bool = True
+    batchless: bool = False
+
+
+async def _expired_first_takes_async(
     db: AsyncSession,
     doc: Document,
     template_id: UUID,
@@ -679,8 +704,8 @@ async def _expired_lot_with_quantity_async(
     today: date,
     *,
     among_shelves: Sequence[UUID] | None = None,
-) -> UUID | None:
-    """The earliest expired batch on the shelf that can cover *quantity*."""
+) -> list[_WriteOffTake]:
+    """Expired batches earliest first, then the rest by removal order."""
     quants = await core_api.stock.list_quants_async(
         db,
         doc.organization_id,
@@ -692,31 +717,38 @@ async def _expired_lot_with_quantity_async(
     )
     lot_ids = sorted({q.lot_id for q in quants if q.lot_id is not None})
     if not lot_ids:
-        return None
+        return [_WriteOffTake(None, quantity)]
     lots = await core_api.stock.get_lots_by_ids_async(db, doc.organization_id, lot_ids)
     expired = sorted(
         (lot for lot in lots if _lot_is_expired(lot, today)),
         key=_lot_expiry_key,
     )
+    takes: list[_WriteOffTake] = []
+    remaining = quantity
     for lot in expired:
+        if remaining <= 0:
+            break
         plan = await core_api.stock.plan_draw_async(
             db,
             doc.organization_id,
             template_id,
             location_id,
-            None,
+            remaining,
             any_owner=True,
             lot_id=lot.id,
             require_active_lot=False,
             among_shelves=among_shelves,
         )
-        free = sum((part.consumed for part in plan), Decimal('0'))
-        if free >= quantity:
-            return lot.id
-    return None
+        give = sum((part.consumed for part in plan), Decimal('0'))
+        if give > 0:
+            takes.append(_WriteOffTake(lot.id, give, require_active_lot=False))
+            remaining -= give
+    if remaining > 0:
+        takes.append(_WriteOffTake(None, remaining))
+    return takes
 
 
-async def _write_off_lot_id_async(
+async def _write_off_takes_async(
     db: AsyncSession,
     doc: Document,
     line: DocumentLine,
@@ -724,46 +756,40 @@ async def _write_off_lot_id_async(
     *,
     template_id: UUID | None,
     location_id: UUID | None,
-    quantity: Decimal | None,
+    quantity: Decimal,
     among_shelves: Sequence[UUID] | None = None,
-) -> UUID | None:
-    """The batch a write-off line takes.
+) -> list[_WriteOffTake]:
+    """The draws a write-off line makes, in the order it makes them.
 
-    A batch the line names wins. Otherwise the record the line names says
-    which batch it holds, past its date or not. A product barcode scan names
-    a record nobody chose, for a write-off that says the goods expired: when
-    that record's batch is still good, the early expired batch on the shelf
-    is taken instead, or the record's own batch when none is there.
+    A batch the line names wins. Otherwise the record the line names is the
+    one the operator chose: its batch leaves, past its date or not, and a
+    batchless record draws from batchless stock alone. A line added by a
+    product barcode names a record nobody chose: an expired write-off takes
+    expired batches first, and any other write-off draws in the removal
+    order across the records. The remainder after expired stock is what the
+    removal order gives, so a write-off never takes a good batch while an
+    expired one is left.
     """
     lot_id = await _resolve_lot(db, doc, line, create_if_missing=False)
     if lot_id is not None:
-        return lot_id
+        return [_WriteOffTake(lot_id, quantity, require_active_lot=False)]
     if item is None:
-        return None
-    if doc.reason_code != 'EXPIRED':
-        return item.lot_id
-    today = await core_api.organizations.today_async(db, doc.organization_id)
-    if item.lot_id is not None:
-        chosen = await core_api.stock.get_lot_async(
-            db, doc.organization_id, item.lot_id
+        return [_WriteOffTake(None, quantity)]
+    if _is_product_scan_line(line):
+        if doc.reason_code != 'EXPIRED':
+            return [_WriteOffTake(None, quantity)]
+        if template_id is None:
+            return [_WriteOffTake(None, quantity)]
+        today = await core_api.organizations.today_async(db, doc.organization_id)
+        return await _expired_first_takes_async(
+            db,
+            doc,
+            template_id,
+            location_id,
+            quantity,
+            today,
+            among_shelves=among_shelves,
         )
-        if (
-            chosen is None
-            or chosen.status != LotStatus.ACTIVE
-            or _lot_is_expired(chosen, today)
-        ):
-            return item.lot_id
-    elif item.expiry_date is not None and item.expiry_date < today:
-        return item.lot_id
-    if template_id is None or quantity is None:
-        return item.lot_id
-    expired_lot = await _expired_lot_with_quantity_async(
-        db,
-        doc,
-        template_id,
-        location_id,
-        quantity,
-        today,
-        among_shelves=among_shelves,
-    )
-    return expired_lot or item.lot_id
+    if item.lot_id is not None:
+        return [_WriteOffTake(item.lot_id, quantity, require_active_lot=False)]
+    return [_WriteOffTake(None, quantity, batchless=True)]

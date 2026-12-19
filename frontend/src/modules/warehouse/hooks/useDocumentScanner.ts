@@ -234,6 +234,9 @@ export function useDocumentScanner({
             notes: "",
             unit_price: "",
             tax_rate: "",
+            // A product's barcode names a record nobody chose; a write-off
+            // reads the marker and draws for the person.
+            meta_data: { warehouse: { scanned_product: true } },
           });
           announce(productName);
           return;
