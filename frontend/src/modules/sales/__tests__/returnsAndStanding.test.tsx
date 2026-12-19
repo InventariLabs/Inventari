@@ -496,7 +496,7 @@ describe("a customer's standing orders", () => {
     );
 
     await screen.findByText("14 days");
-    const monthSales = screen.getByText("Sales this month");
+    const monthSales = screen.getByText("Confirmed orders this month");
     await waitFor(() =>
       expect(monthSales.parentElement).toHaveTextContent(/240\.00/),
     );

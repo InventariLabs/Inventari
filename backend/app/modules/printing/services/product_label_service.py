@@ -298,9 +298,32 @@ def _draw(
     left, width = padding + beside, raster.width_px - 2 * padding - beside
     top, bottom = padding, raster.height_px - padding
 
-    top = _draw_name(draw, label.name, left, top, width, raster.height_px) + gap
+    kind = symbology(label.code)
+    modules = barcode_modules(label.code)
+    bars_px = (
+        math.ceil(MIN_BAR_MM * raster.px_per_mm)
+        if kind is not None and modules is not None
+        else 0
+    )
+    text_lines = (len(label.details.split('\n')) if label.details else 0) + (
+        1 if label.name != label.code else 0
+    )
+    gaps = gap * (3 if label.composition else 2)
+    room = raster.height_px - 2 * padding - gaps - bars_px
+    if label.composition:
+        room -= _composition_min_height(draw, label.composition, width, raster)
+    name_size, name_lines, text_size = _fit_type(
+        draw,
+        label.name,
+        width,
+        max(MIN_FONT_PX, round(raster.height_px * NAME_RATIO)),
+        max(MIN_FONT_PX, round(raster.height_px * TEXT_RATIO)),
+        text_lines,
+        room,
+    )
 
-    text_size = max(MIN_FONT_PX, round(raster.height_px * TEXT_RATIO))
+    top = _draw_name(draw, name_lines, name_size, left, top, width) + gap
+
     text_line = round(text_size * LINE_SPACING)
     if label.details:
         # A line each, the last at the bottom: a batch label says the day it
@@ -314,10 +337,7 @@ def _draw(
         _draw_fitted(draw, label.code, left, bottom, width, text_size)
     bottom -= gap
 
-    kind = symbology(label.code)
-    modules = barcode_modules(label.code)
     if label.composition:
-        bars_px = math.ceil(MIN_BAR_MM * raster.px_per_mm) if modules is not None else 0
         top = (
             _draw_composition(
                 draw,
@@ -333,6 +353,15 @@ def _draw(
         _require_height(label.code, height_mm, raster, bottom - top)
         _draw_bars(draw, modules, _QUIET_ZONES[kind], left, top, width, bottom - top)
     return img
+
+
+def _composition_min_height(
+    draw: ImageDraw.ImageDraw, text: str, width: int, raster: Raster
+) -> int:
+    """The fewest pixels the ingredient list needs at the legal smallest size."""
+    floor = _x_height_size(COMPOSITION_MIN_X_HEIGHT_MM * raster.px_per_mm)
+    lines = _wrapped_lines(draw, text, _font(floor), width, split_long_words=True)
+    return len(lines) * round(floor * LINE_SPACING)
 
 
 def _draw_composition(
@@ -408,16 +437,10 @@ def _padding_px(raster: Raster) -> int:
     return max(2, round(PADDING_MM * raster.px_per_mm))
 
 
-def _draw_name(
-    draw: ImageDraw.ImageDraw,
-    name: str,
-    left: int,
-    top: int,
-    width: int,
-    label_height: int,
-) -> int:
-    """The name across the top, as large as two lines allow; returns its bottom."""
-    ceiling = max(MIN_FONT_PX, round(label_height * NAME_RATIO))
+def _fit_name(
+    draw: ImageDraw.ImageDraw, name: str, width: int, ceiling: int
+) -> tuple[int, list[str]]:
+    """The name at the largest size up to *ceiling* that holds it in two lines."""
 
     def fits(size: int) -> bool:
         lines = _wrapped_lines(draw, name, _font(size), width)
@@ -430,9 +453,60 @@ def _draw_name(
         # No size fits it whole: one line at the smallest size, cut short
         # with an ellipsis rather than running off the label.
         size = MIN_FONT_PX
-        lines = [_clipped_to_width(draw, name, _font(size), width)]
-    else:
-        lines = _wrapped_lines(draw, name, _font(size), width)
+        return size, [_clipped_to_width(draw, name, _font(size), width)]
+    return size, _wrapped_lines(draw, name, _font(size), width)
+
+
+def _fit_type(
+    draw: ImageDraw.ImageDraw,
+    name: str,
+    width: int,
+    name_ceiling: int,
+    text_ceiling: int,
+    text_lines: int,
+    budget: int,
+) -> tuple[int, list[str], int]:
+    """The name and text sizes that leave the bars their height.
+
+    At the label's full sizes a long name and the lines under it can take
+    more height than the label leaves above the bars' minimum. Both then
+    shrink by the same share, down to the smallest font, until the name and
+    the text fit; a label with no room even then is refused when the bars
+    are measured.
+    """
+
+    def at(percent: int) -> tuple[int, list[str], int]:
+        ceiling = max(MIN_FONT_PX, round(name_ceiling * percent / 100))
+        size, lines = _fit_name(draw, name, width, ceiling)
+        text_size = max(MIN_FONT_PX, round(text_ceiling * percent / 100))
+        return size, lines, text_size
+
+    def fits(percent: int) -> bool:
+        name_size, lines, text_size = at(percent)
+        height = len(lines) * round(name_size * LINE_SPACING) + (
+            text_lines * round(text_size * LINE_SPACING)
+        )
+        return height <= budget
+
+    low, high, best = 0, 100, 0
+    while low <= high:
+        mid = (low + high) // 2
+        if fits(mid):
+            best, low = mid, mid + 1
+        else:
+            high = mid - 1
+    return at(best)
+
+
+def _draw_name(
+    draw: ImageDraw.ImageDraw,
+    lines: list[str],
+    size: int,
+    left: int,
+    top: int,
+    width: int,
+) -> int:
+    """The name lines centred across the top; returns its bottom."""
     step = round(size * LINE_SPACING)
     for line in lines:
         _draw_centred(draw, line, left, top, width, size)

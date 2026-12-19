@@ -57,6 +57,15 @@ describe("DocumentExtraCostsSection", () => {
     await act(() => i18n.changeLanguage("en"));
   });
 
+  it("pads its title like the document's other cards", () => {
+    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+    const heading = screen.getByRole("heading", { level: 2 });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+
   it("says what the unit cost becomes before anybody posts", () => {
     renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
 
@@ -64,6 +73,19 @@ describe("DocumentExtraCostsSection", () => {
     // while it can still be changed.
     expect(screen.getByText(/10[.,]00/)).toBeInTheDocument();
     expect(screen.getByText(/12[.,]00/)).toBeInTheDocument();
+  });
+
+  it("names the unit the prices on a line are per", () => {
+    view = {
+      ...receipt,
+      lines: [{ ...(receipt.lines as object[])[0], uom_symbol: "kg" }],
+    };
+    renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+    // The price and the cost after both say what they are per, as the lines
+    // of the same document do.
+    expect(screen.getAllByText(/\/ kg/)).toHaveLength(2);
+    view = receipt;
   });
 
   it("sends the cost the way the form was filled in", async () => {

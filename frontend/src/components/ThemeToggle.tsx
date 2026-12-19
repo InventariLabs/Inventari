@@ -58,13 +58,13 @@ export function ThemeToggle() {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex" ref={dropdownRef}>
       <Button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         variant="ghost"
         size="contentSm"
-        className="px-2 py-1 hover:opacity-70 hover:bg-transparent"
+        className="min-h-11 px-2 py-1 hover:opacity-70 hover:bg-transparent md:min-h-0 md:h-8"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={`${t("settings.theme")}: ${stateLabel}`}

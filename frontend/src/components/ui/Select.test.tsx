@@ -77,6 +77,13 @@ describe("Select", () => {
     expect(screen.getByRole("combobox")).toHaveClass("border-red-500");
   });
 
+  it("sets its values and placeholder at the regular weight of the inputs beside it", () => {
+    render(<Select options={options} value="opt2" onChange={vi.fn()} />);
+    const trigger = screen.getByRole("combobox");
+
+    expect(trigger.className.split(/\s+/)).not.toContain("font-semibold");
+  });
+
   it("keeps a neutral border and background when filled (§2.10)", () => {
     render(<Select options={options} value="opt2" onChange={vi.fn()} />);
     const trigger = screen.getByRole("combobox");

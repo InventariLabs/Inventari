@@ -261,6 +261,13 @@ describe("the sales and margin report", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
+
+  it("names its figure net sales rather than sharing the word with the partner tab", async () => {
+    renderWithin(<ReportPage />);
+
+    expect((await screen.findAllByText("Net sales")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Sales")).not.toBeInTheDocument();
+  });
 });
 
 describe("the goods at a partner", () => {
@@ -374,6 +381,39 @@ describe("the goods at a partner", () => {
       "href",
       "/warehouse/move",
     );
+  });
+
+  it("names the partner month figure as gross confirmed orders, not sales", async () => {
+    server.use(
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json(held(null)),
+      ),
+      http.get("/api/v1/sales/partners/:id/sales", () =>
+        HttpResponse.json({
+          month_sales: "30.76",
+          owed_now: "0.00",
+          last_order_id: null,
+          orders: [],
+        }),
+      ),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json({ items: [] }),
+      ),
+    );
+    renderWithin(
+      <PartnerSales
+        data={{ partner: { id: PARTNER_ID } } as SlotDataMap["partner_tab"]}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Confirmed orders this month"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("gross, by order date")).toBeInTheDocument();
+    expect(screen.queryByText("Sales this month")).not.toBeInTheDocument();
   });
 
   it("draws no card for a partner with no place of their own", async () => {

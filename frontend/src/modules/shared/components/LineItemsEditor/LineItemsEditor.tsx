@@ -84,6 +84,8 @@ interface LineItemsEditorProps {
   scan?: LineItemsScanState;
   totals?: LineItemsTotals;
   totalsCurrency?: string | null;
+  /** The money the price fields are written in: a price keeps its places (12.50, not 12.5). */
+  priceCurrency?: string | null;
   quickAddPanel?: ReactNode;
   dateLang?: string;
   formatLineValue?: (line: LineItem) => string;
@@ -151,6 +153,22 @@ function useScanHeaderInView(scan: LineItemsScanState | undefined) {
   return ref;
 }
 
+/**
+ * With no panel above the table header it sits against the card's top
+ * border and shares its rounded corners; below xl the shell keeps its
+ * overflow visible so a first row's code badge can sit above the card.
+ */
+function cardTopHeaderClass(
+  features: LineItemsEditorFeatures,
+  scan: LineItemsScanState | undefined,
+  quickAddPanel: ReactNode,
+): string {
+  const panelAbove =
+    Boolean(features.scan && scan?.open) ||
+    Boolean(features.quickAdd && quickAddPanel);
+  return panelAbove ? "" : "rounded-t-2xl";
+}
+
 /** The torch switch, drawn only for a camera that has a torch. */
 function TorchButton({
   scan,
@@ -183,6 +201,7 @@ export function LineItemsEditor({
   scan,
   totals,
   totalsCurrency,
+  priceCurrency,
   quickAddPanel,
   dateLang = "en",
   formatLineValue,
@@ -228,17 +247,18 @@ export function LineItemsEditor({
   };
 
   const showTotals = features.totals && totals && Number(totals.subtotal) > 0;
+  const headerClass = cardTopHeaderClass(features, scan, quickAddPanel);
 
   return (
     <div className="space-y-3">
       <div
         ref={scanHeaderRef}
-        className="flex scroll-mt-16 items-center justify-between"
+        className="flex scroll-mt-16 flex-wrap items-center justify-between gap-2"
       >
         <p className="block text-xs font-medium uppercase text-on-secondary tracking-wide">
           {labels.lines} *
         </p>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2 [&>button]:whitespace-nowrap">
           {features.consolidate && hasDuplicates && onConsolidate && (
             <Button
               type="button"
@@ -287,7 +307,7 @@ export function LineItemsEditor({
 
       <div
         data-testid={testIds?.shell}
-        className="rounded-2xl border border-border bg-surface-card overflow-visible"
+        className="rounded-2xl border border-border bg-surface-card xl:overflow-hidden"
       >
         {features.scan && scan?.open && (
           <div className="border-b border-border bg-black relative">
@@ -368,28 +388,28 @@ export function LineItemsEditor({
           <div className="xl:divide-y xl:divide-border/80">
             <div
               data-testid={testIds?.desktopHeader}
-              className={`hidden border-b border-border bg-surface-raised/55 xl:grid xl:items-center xl:gap-3 xl:px-4 xl:py-2 ${gridClass}`}
+              className={`hidden border-b border-border bg-surface-raised/55 xl:grid xl:items-center xl:gap-3 xl:px-4 xl:py-2 ${headerClass} ${gridClass}`}
             >
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.item}
               </p>
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.quantity}
               </p>
-              <p className="text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.unitColumn}
               </p>
               {features.valueFields && (
                 <>
-                  <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                  <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                     {labels.unitPrice}
                   </p>
                   {features.taxField && (
-                    <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                    <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                       {labels.taxRate}
                     </p>
                   )}
-                  <p className="text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+                  <p className="text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                     {labels.lineValue}
                   </p>
                 </>
@@ -397,7 +417,7 @@ export function LineItemsEditor({
               {/* The remove column is an icon-only trash button; the full
                   "Remove line" label overflows the 40px cell and reads as a
                   merge of neighbouring headers. Keep it for screen readers. */}
-              <p className="sr-only text-right text-[10px] font-medium uppercase tracking-widest text-on-muted">
+              <p className="sr-only text-right text-[10px] font-medium uppercase tracking-wide text-on-muted whitespace-nowrap truncate">
                 {labels.removeLine}
               </p>
               {features.optionalFields && <div />}
@@ -426,6 +446,7 @@ export function LineItemsEditor({
                 optionalPanelTestId={testIds?.optionalPanel?.(index)}
                 error={lineErrors?.[line.key]}
                 allowOpenRemainder={allowOpenRemainder}
+                currency={priceCurrency}
                 extra={renderLineExtra?.(line)}
               />
             ))}

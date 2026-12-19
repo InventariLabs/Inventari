@@ -647,6 +647,14 @@ async def create_item_async(
             'sku': template.sku,
             'quantity': quantise(item.quantity or Decimal('0'), 3),
             **quantity_unit_of(item),
+            **(
+                {
+                    'purchase_price': item.purchase_price,
+                    'currency': item.currency,
+                }
+                if item.purchase_price is not None
+                else {}
+            ),
             'storage_location_id': str(item.storage_location_id)
             if item.storage_location_id
             else None,

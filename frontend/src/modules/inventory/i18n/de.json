@@ -189,7 +189,8 @@
     "seeForLocation": "Bestände dieses Lagerorts",
     "rows_one": "Bestandszeile",
     "rows_other": "Bestandszeilen",
-    "atPartner": "bei {{partner}}"
+    "atPartner": "bei {{partner}}",
+    "expires": "Ablauf {{date}}"
   },
   "lots": {
     "title": "Chargen",
@@ -273,7 +274,8 @@
       "value": "Wert"
     },
     "unpriced_one": "{{count}} Produkt hat keine Kostenhistorie und bleibt aus der Summe.",
-    "unpriced_other": "{{count}} Produkte haben keine Kostenhistorie und bleiben aus der Summe."
+    "unpriced_other": "{{count}} Produkte haben keine Kostenhistorie und bleiben aus der Summe.",
+    "todayStock": "Heutige Bestände anzeigen"
   },
   "valueMovement": {
     "title": "Wertbewegung",

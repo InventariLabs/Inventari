@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Rozpoznawanie ze zdjęć",
-      "description": "Odczytuje nazwę, markę i datę przydatności produktu ze zdjęcia etykiety. Wyłączony — dodawanie produktu traci zakładkę ze zdjęciem, a tabele wartości odżywczych trzeba wpisać ręcznie."
+      "description": "Odczytuje nazwę, markę i datę przydatności produktu ze zdjęcia etykiety."
     },
     "stats": {
       "name": "Statystyki",

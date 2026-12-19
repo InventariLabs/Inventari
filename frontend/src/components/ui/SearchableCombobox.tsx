@@ -134,6 +134,14 @@ export interface SearchableComboboxProps {
   focusOnMount?: boolean;
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
+  /**
+   * Keep the chosen name on one line from `sm:` up, with an ellipsis and the
+   * whole name in the title. For a field in a row of fields of one height: a
+   * name of two lines would make it taller than its neighbours. Below `sm:`
+   * the fields stand in one column, with no neighbour to match, and a phone
+   * has no hover, so the name still wraps there.
+   */
+  singleLineWide?: boolean;
 }
 
 /**
@@ -401,6 +409,9 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           (alwaysOfferCreate ||
             searchQuery.trim() ||
             visibleOptions.length === 0) && (
+            // The list scrolls inside a 4px gutter while the search box above
+            // keeps 12px; the door takes the search box's edges and leaves the
+            // sheet's bottom edge a gap of its own.
             <button
               type="button"
               onClick={() => {
@@ -408,7 +419,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
                 setOpen(false);
                 setSearchQuery("");
               }}
-              className="w-full flex items-center gap-2 p-2.5 mt-1 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
+              className="flex min-h-11 md:min-h-10 items-center gap-2 p-2.5 mx-2 mt-1 mb-2 rounded-lg border border-dashed border-border text-on-secondary hover:border-primary-400 hover:text-primary-600 hover:bg-primary-500/5 transition-all text-left"
             >
               <Plus size={16} className="shrink-0" />
               <span className="text-sm font-medium">
@@ -468,6 +479,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   disabled,
   focusOnMount,
   "aria-label": ariaLabel,
+  singleLineWide,
 }) => {
   // Below `sm:` the panel is a bottom sheet, not a popover (UI_GUIDELINES
   // §4.3) — see the comment on the mobile branch for why.
@@ -635,9 +647,18 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
             </div>
           )}
           <span className="flex-1 min-w-0">
-            <span className="row-name block">{selectedOption.name}</span>
+            <span
+              className={cn("row-name block", singleLineWide && "sm:truncate")}
+            >
+              {selectedOption.name}
+            </span>
             {selectedOption.path && (
-              <span className="row-name block text-xs text-on-muted">
+              <span
+                className={cn(
+                  "row-name block text-xs text-on-muted",
+                  singleLineWide && "sm:truncate",
+                )}
+              >
                 {selectedOption.path}
               </span>
             )}

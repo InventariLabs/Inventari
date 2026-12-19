@@ -40,6 +40,18 @@ describe("AssetListHeaderActions", () => {
     );
   });
 
+  it("gives Import and Export the same header height as Add asset", () => {
+    renderActions(true);
+
+    for (const button of [
+      screen.getByRole("button", { name: "Import" }),
+      screen.getByRole("button", { name: "Export" }),
+    ]) {
+      expect(button).toHaveClass("md:h-10");
+      expect(button).not.toHaveClass("md:h-8");
+    }
+  });
+
   it("orders Import before Export before Add, as the product list does", () => {
     renderActions(true);
 

@@ -264,13 +264,20 @@ function WeightField({ item, counted }: { item: Item; counted: boolean }) {
   );
 }
 
-/** The record's purchase price, read per the unit people quote it in. */
+/**
+ * The record's cost, read per the unit people quote it in. A record a
+ * production run made carries the run's cost, not a price anybody paid for
+ * it, and the batch number only sets it apart from a received record.
+ */
 function PurchasePriceField({ item }: { item: Item }) {
   const { t } = useTranslation("items");
   const orgCurrency = useOrganizationCurrency();
   if (item.purchase_price == null) return null;
+  const made = Boolean(item.production_order_number);
   return (
-    <Field label={t("fields.purchase_price")}>
+    <Field
+      label={made ? t("detail.productionCost") : t("fields.purchase_price")}
+    >
       <UnitPriceText
         amount={item.purchase_price}
         currency={item.currency ?? orgCurrency}
@@ -333,6 +340,10 @@ export default function ItemDetailOverview({
         </Field>
         <Field label={t("items:itemShelfLocation")}>
           {storage ? null : item.shelf_location}
+        </Field>
+        <Field label={t("items:detail.batch")}>{item.lot_name}</Field>
+        <Field label={t("items:detail.productionBatch")}>
+          {item.production_order_number}
         </Field>
         <Field label={t("items:fields.serial_number")}>
           {item.serial_number}

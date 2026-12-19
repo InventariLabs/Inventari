@@ -548,8 +548,11 @@ class Item(ItemBase):
     use_by_date: date | None = None
     effective_expiry_date: date | None = None
     #: The name of the batch the record holds, which tells two records of one
-    #: product apart. Read by the items list; null elsewhere.
+    #: product apart. Read by the items list and the record page.
     lot_name: str | None = None
+    #: The production run that made this record, when its birth says a run
+    #: did. Read on the record page so its cost and batch are named right.
+    production_order_number: str | None = None
 
     # SOFT DELETE fields (for archived items)
     is_deleted: bool = False
@@ -715,6 +718,13 @@ class ItemListResponse(PaginatedResponse[Item]):
     has_more: bool = False
 
 
+class UnitQuantity(BaseModel):
+    """A quantity of stock in one unit: 12 packs, 40 pieces."""
+
+    uom_symbol: str
+    quantity: Decimal
+
+
 class ItemAggregates(BaseModel):
     """Totals over the whole filtered set, for the list footer.
 
@@ -743,6 +753,9 @@ class ItemAggregates(BaseModel):
     product_count: int
     total_weight: float
     total_volume: float
+    #: The stock counted in whole units (pieces, packs), per unit: what the
+    #: weight and the volume do not carry.
+    counted_units: list[UnitQuantity] = []
     total_value: float | None
     #: The part of ``total_value`` that belongs to no record on a shelf: what
     #: production runs under way took off the shelves and have not put back.

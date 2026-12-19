@@ -51,7 +51,6 @@ export function AssetListHeaderActions({
       {canWrite && (
         <Button
           variant="outline"
-          size="sm"
           leftIcon={<FileUp size={16} />}
           onClick={onImport}
           className="hidden sm:inline-flex"
@@ -67,7 +66,6 @@ export function AssetListHeaderActions({
       >
         <Button
           variant="outline"
-          size="sm"
           leftIcon={<FileDown size={16} />}
           onClick={onExport}
           disabled={!canExport}

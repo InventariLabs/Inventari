@@ -73,7 +73,7 @@ The stacks serve the frontend with the Vite dev server over the mounted
 tree. Vite watches that tree and, when a file it cannot hot-update changes
 (any `src/**/i18n/*.json`, `src/main.tsx`), tells every open page to reload.
 A checkout, a rebase or the commit hook stashing files while a run is going
-is enough, and a spec whose state lives between two actions (tap *More*, then
+is enough, and a spec whose state lives between two actions (tap _More_, then
 wait for the link) fails at random: 2 of 20 runs with a translation file
 touched every few seconds.
 
@@ -164,6 +164,11 @@ rm tests/e2e/form-rows.baseline.json
 FORM_ROWS_WRITE_BASELINE=1 VITE_API_URL=http://127.0.0.1:5273 \
   npx playwright test
 ```
+
+The same fault, read off the whole application at once, is `make check-layout`
+(`scripts/check-screen-layout.mjs`); `screen-layout-gate.spec.ts` plants a shifted
+field, a wrapped label and a cut control on pages written by hand to prove it
+goes red.
 
 ## Step counts of the core tasks
 

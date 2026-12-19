@@ -442,8 +442,7 @@
   "manageStorages": "Lagerorte verwalten",
   "manageStoragesTitle": "Lagerortliste öffnen",
   "priceNote": {
-    "place": "Um hier einen Einkaufspreis einzutragen, nehmen Sie „Preis“ in die verfolgten Felder dieses Lagerorts auf.",
-    "setting": "Das Feld für den Einkaufspreis erscheint, wenn in den Einstellungen des Moduls Statistiken „Inventarwert anzeigen“ eingeschaltet ist."
+    "place": "Um hier einen Einkaufspreis einzutragen, nehmen Sie „Preis“ in die verfolgten Felder dieses Lagerorts auf."
   },
   "uom": {
     "recentlyUsed": "Zuletzt verwendet"
@@ -570,7 +569,10 @@
     "productTotal": "An allen Lagerorten",
     "minQuantity": "Mindestbestand",
     "backToList": "Zurück zu den Produkten",
-    "removalStrategy": "Ausgabereihenfolge"
+    "removalStrategy": "Ausgabereihenfolge",
+    "batch": "Charge",
+    "productionBatch": "Produktionscharge",
+    "productionCost": "Herstellungskosten"
   },
   "threshold": {
     "title": "Mindestbestand-Alarm",
@@ -607,7 +609,7 @@
     "equipmentNote": "Dieser Datensatz wird zurückgegeben und entsorgt statt verbraucht und gelöscht."
   },
   "noArchivedItemsDescRestoreOnly": "Gelöschte Produkte landen hier und lassen sich zurückholen.",
-  "noArchivedItemsDescViewOnly": "Gelöschte Produkte erscheinen hier. Zum Zurückholen fehlt diesem Konto die Berechtigung.",
+  "noArchivedItemsDescViewOnly": "Gelöschte Produkte erscheinen hier. Dieses Konto kann sie nur ansehen.",
   "archivedSearchPlaceholder": "Archiv durchsuchen…",
   "archivedNoMatches": "Kein archiviertes Produkt passt zu diesem Namen.",
   "archivedNoMatchesDesc": "Prüfen Sie die Schreibweise oder leeren Sie die Suche, um das ganze Archiv zu sehen.",

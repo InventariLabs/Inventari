@@ -71,11 +71,22 @@ function listStateOf(
  */
 function CardSize({ order }: { order: ProductionOrder }) {
   const { t } = useTranslation("maker");
+  const made =
+    order.status === "COMPLETED" && order.actual_qty != null
+      ? order.actual_qty
+      : null;
   const qty = formatQuantityLocalized(
     t,
-    order.planned_qty,
+    made ?? order.planned_qty,
     order.output_uom_symbol,
   );
+  if (made !== null) {
+    return (
+      <>
+        {t("productionList.card.made")}: {qty}
+      </>
+    );
+  }
   return order.planned_is_estimate ? (
     <>{t("fromIngredients.estimateSummary", { qty })}</>
   ) : (
@@ -407,7 +418,7 @@ export default function ProductionListPage() {
                         instead of being cut mid-figure on a phone. */}
                     <Link
                       to={`/maker/production/${order.id}`}
-                      className="min-w-0 max-w-full truncate py-1 hover:text-accent focus-visible:text-accent"
+                      className="min-w-0 max-w-full break-words py-1 hover:text-accent focus-visible:text-accent"
                     >
                       {order.output_template_name ?? (
                         <span className="font-mono text-xs text-on-muted">

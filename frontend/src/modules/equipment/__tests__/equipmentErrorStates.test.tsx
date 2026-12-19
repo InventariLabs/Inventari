@@ -156,10 +156,9 @@ describe("Equipment — a failed list is a failure, not an empty list", () => {
         "The server did not answer the request for the equipment assigned to you.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to list" })).toHaveAttribute(
-      "href",
-      "/equipment/assets",
-    );
+    expect(
+      screen.queryByRole("link", { name: "Back to list" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/no assets assigned to you/i),
     ).not.toBeInTheDocument();

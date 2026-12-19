@@ -294,7 +294,7 @@ export default function ProductFormContent({
           {/* Below the control, not above it: a row of its own above the
               label started this column ~24px lower than the name field
               beside it, and the two never lined up. */}
-          <div className="flex items-center justify-end gap-3 mt-1.5">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 mt-1.5">
             {/* The note above an empty picker carries its own create button. */}
             {onAddStorage && !storageGate && (
               <Button
@@ -303,7 +303,7 @@ export default function ProductFormContent({
                 size="sm"
                 onClick={() => onAddStorage("")}
                 leftIcon={<Plus size={14} />}
-                className="mr-auto px-0 gap-1 text-on-primary"
+                className="mr-auto whitespace-nowrap px-0 gap-1 text-on-primary"
               >
                 {t("addStorage")}
               </Button>

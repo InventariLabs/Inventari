@@ -165,3 +165,41 @@ async def test_no_engine_is_a_loud_failure(monkeypatch: pytest.MonkeyPatch) -> N
 
     with pytest.raises(RuntimeError):
         await commands_demo._on_async_db(work)
+
+
+class _Engine:
+    def __init__(self) -> None:
+        self.disposed = False
+
+    async def dispose(self) -> None:
+        self.disposed = True
+
+
+async def test_the_work_leaves_no_engine_or_factory_bound_on_the_app(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A CLI command disposes its engine and clears the application's handles.
+
+    A test process that runs a command must not keep ``AsyncSessionLocal``
+    bound to an engine whose loop is closed, or a later request uses it.
+    """
+    session = _Session()
+    engine = _Engine()
+
+    def _init() -> None:
+        database.async_engine = engine
+        database.AsyncSessionLocal = lambda: session
+
+    monkeypatch.setattr(database, 'async_engine', None)
+    monkeypatch.setattr(database, 'AsyncSessionLocal', None)
+    monkeypatch.setattr(database, 'init_async_engine', _init)
+
+    async def work(db: _Session) -> str:
+        assert db is session
+        return 'done'
+
+    assert await commands_demo._on_async_db(work) == 'done'
+    assert session.committed
+    assert engine.disposed
+    assert database.async_engine is None
+    assert database.AsyncSessionLocal is None

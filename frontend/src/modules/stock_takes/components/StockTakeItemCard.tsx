@@ -261,7 +261,29 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
           // previous single-row layout pushed "+" and the save button past
           // the right edge of the card with no horizontal scroll. 44 px
           // (h-11) touch targets for the main counting controls.
-          <div className="flex items-center gap-2 w-full xs:w-auto">
+          <div className="flex flex-wrap items-center gap-2 w-full xs:flex-nowrap xs:w-auto">
+            {discrepancy && !awaitingRecount && (
+              // The first answer to a difference nobody expected is to count
+              // it again, not to approve it. The row keeps its number and
+              // will not post until somebody has looked a second time. It
+              // stands before the stepper from xs up, so on a right-aligned
+              // row the stepper and the save button end at the same edge on
+              // every row. Below xs the row fills the card and is left
+              // aligned: a button before the stepper pushed "−" 52px to the
+              // right, so there the recount takes its own line under the
+              // controls and the stepper keeps the same place on every row.
+              <div className="order-last flex w-full basis-full justify-end xs:contents">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => onRequestRecount(itemId)}
+                  aria-label={t("item.countAgain", { name: productName })}
+                >
+                  <RotateCcw size={18} />
+                </Button>
+              </div>
+            )}
             <Button
               size="icon"
               variant="outline"
@@ -321,20 +343,6 @@ const StockTakeItemCard = memo(function StockTakeItemCard({
             >
               <Plus size={18} />
             </Button>
-            {discrepancy && !awaitingRecount && (
-              // The first answer to a difference nobody expected is to count
-              // it again, not to approve it. The row keeps its number and
-              // will not post until somebody has looked a second time.
-              <Button
-                size="icon"
-                variant="outline"
-                className="shrink-0"
-                onClick={() => onRequestRecount(itemId)}
-                aria-label={t("item.countAgain", { name: productName })}
-              >
-                <RotateCcw size={18} />
-              </Button>
-            )}
             <Button
               size="icon"
               className={cn(

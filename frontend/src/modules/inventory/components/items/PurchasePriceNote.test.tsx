@@ -12,7 +12,6 @@ vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
   useShowInventoryValue: () => shows.value,
 }));
 
-const SETTING = /comes with “Show inventory value”/;
 const PLACE = /add “Price” to this location's tracked fields/;
 
 beforeEach(() => {
@@ -28,21 +27,14 @@ beforeEach(() => {
 afterEach(() => signOut());
 
 describe("PurchasePriceNote", () => {
-  it("names the setting for a place that lists no tracked fields", async () => {
+  it("points at the place's fields even when it lists none yet", async () => {
     render(<PurchasePriceNote locationId="plain" />);
 
-    expect(await screen.findByText(SETTING)).toBeInTheDocument();
+    expect(await screen.findByText(PLACE)).toBeInTheDocument();
+    expect(screen.queryByText(/Show inventory value/)).not.toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Module settings" }),
-    ).toHaveAttribute("href", "/settings/modules/stats");
-  });
-
-  it("offers the settings only to who can open them", async () => {
-    signInWith(["items:write"]);
-    render(<PurchasePriceNote locationId="plain" />);
-
-    expect(await screen.findByText(SETTING)).toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "Configure location" }),
+    ).toHaveAttribute("href", "/inventory/locations/plain?configure=true");
   });
 
   it("points at the place's own fields where it lists some", async () => {
@@ -63,7 +55,6 @@ describe("PurchasePriceNote", () => {
     await settle();
 
     expect(screen.queryByText(PLACE)).not.toBeInTheDocument();
-    expect(screen.queryByText(SETTING)).not.toBeInTheDocument();
   });
 });
 
@@ -78,6 +69,6 @@ describe("the product form", () => {
       />,
     );
 
-    expect(await screen.findByText(SETTING)).toBeInTheDocument();
+    expect(await screen.findByText(PLACE)).toBeInTheDocument();
   });
 });

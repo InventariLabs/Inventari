@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { RequiredStar } from "./fieldLabel";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string;
+  label?: React.ReactNode;
   error?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;

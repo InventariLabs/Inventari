@@ -332,6 +332,19 @@ describe("DocumentPackingStep", () => {
     });
   });
 
+  it("pads its title like the document's other cards", async () => {
+    packingServer();
+    renderStep();
+
+    const heading = await screen.findByRole("heading", {
+      level: 2,
+      name: "Packing",
+    });
+    const card = heading.closest("div.rounded-xl");
+    expect(card?.className).toContain("p-4");
+    expect(card?.className).toContain("sm:p-6");
+  });
+
   it("scrolls into view when the picking summary sent the reader to pack", async () => {
     packingServer();
     const scrolled = vi.spyOn(HTMLElement.prototype, "scrollIntoView");

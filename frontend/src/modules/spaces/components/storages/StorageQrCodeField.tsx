@@ -46,6 +46,7 @@ export function StorageQrCodeField({
           value={shortCode}
           placeholder={t("locations:edit.qrCodePlaceholder")}
           onChange={(e) => onShortCodeChange(e.target.value.toUpperCase())}
+          wrapperClassName="min-w-0 flex-1"
           className="font-mono"
         />
         {!shortCode ? (
@@ -57,6 +58,7 @@ export function StorageQrCodeField({
             })}
             onClick={onGenerateCode}
             disabled={isGeneratingCode}
+            className="shrink-0 whitespace-nowrap"
           >
             {isGeneratingCode ? (
               <Loader2 size={14} className="animate-spin" />
@@ -75,6 +77,7 @@ export function StorageQrCodeField({
               defaultValue: "Download QR code",
             })}
             onClick={onQrDownload}
+            className="shrink-0 whitespace-nowrap"
           >
             <Download size={14} />
             {t("locations:edit.downloadQrLabel")}

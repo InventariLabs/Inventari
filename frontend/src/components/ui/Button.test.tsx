@@ -42,6 +42,18 @@ describe("Button", () => {
     expect(container.querySelector(".animate-spin")).toBeInTheDocument();
   });
 
+  it("leaves icon spacing to the button's own gap instead of an icon margin", () => {
+    const { container } = render(
+      <Button>
+        <svg className="mr-2" aria-hidden="true" />
+        Save
+      </Button>,
+    );
+    expect(container.querySelector("button")?.className).toContain(
+      "[&>svg]:mr-0",
+    );
+  });
+
   it("renders with leftIcon and rightIcon", () => {
     const LeftIcon = () => <span data-testid="left-icon" />;
     const RightIcon = () => <span data-testid="right-icon" />;

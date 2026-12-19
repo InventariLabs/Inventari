@@ -325,6 +325,25 @@ describe("RecipeForm — field order", () => {
     expect(wrapper).toHaveClass("shrink-0");
     expect(wrapper).not.toHaveClass("w-full");
   });
+
+  it("gives the scale button the fields' height and keeps its row apart on a phone", () => {
+    renderForm({
+      initial: { name: "Soup", servings: 4 },
+      onSubmit: vi.fn(),
+      onCancel: vi.fn(),
+    });
+    const servings = screen.getByLabelText("Servings");
+    fireEvent.change(servings, { target: { value: "8" } });
+
+    const button = screen.getByRole("button", { name: /scale ingredients/i });
+    expect(button).toHaveClass("h-11");
+    expect(button).not.toHaveClass("h-auto");
+    const row = button.parentElement?.parentElement;
+    expect(row).toHaveClass("grid-cols-1", "sm:grid-cols-2");
+    expect(servings.parentElement?.parentElement?.className).toContain(
+      "flex-1",
+    );
+  });
 });
 
 describe("RecipeForm — new ingredient picking", () => {

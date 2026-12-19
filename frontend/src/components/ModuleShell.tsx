@@ -201,16 +201,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
             })}
           </ScrollRow>
         </nav>
-      ) : (
-        // A module with a single screen renders no tabs — a tab that selects
-        // the only page is noise. Its page must still start at the same height
-        // as every other module's, so the band's space is reserved rather than
-        // filled with a made-up tab.
-        <div
-          aria-hidden="true"
-          className="hidden md:block h-11 -mt-3 lg:-mt-4 2xl:-mt-6 3xl:-mt-8 mb-4 md:mb-6"
-        />
-      )}
+      ) : null}
+
+      {headerData.beforeHeader}
 
       <PageHeader
         title={

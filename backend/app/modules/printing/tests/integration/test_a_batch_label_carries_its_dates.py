@@ -84,6 +84,37 @@ def test_the_label_carries_the_batch_code_in_bars(
     assert read_bars(resp.content) == barcode_modules('20261102-1')
 
 
+@pytest.mark.parametrize(
+    ('width_mm', 'height_mm'), [(50, 24), (62, 29), (50, 35), (50, 18)]
+)
+def test_a_batch_label_prints_an_ordinary_name_at_the_offered_sizes(
+    client: TestClient,
+    db_session: Session,
+    headers: dict[str, str],
+    batch: StockLot,
+    width_mm: int,
+    height_mm: int,
+) -> None:
+    product = db_session.get(ProductTemplate, batch.product_template_id)
+    assert product is not None
+    product.name = 'Babeczki waniliowe kiermaszowe'
+    batch.name = '20261217-1'
+    db_session.commit()
+
+    resp = client.post(
+        f'{_BASE}/lot-labels/png',
+        headers=headers,
+        json={
+            'lot_ids': [str(batch.id)],
+            'width_mm': width_mm,
+            'height_mm': height_mm,
+        },
+    )
+
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    assert read_bars(resp.content) == barcode_modules('20261217-1')
+
+
 def test_a_queued_batch_label_says_when_it_was_made_and_until_when_it_keeps(
     client: TestClient,
     db_session: Session,

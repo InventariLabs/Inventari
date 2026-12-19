@@ -618,7 +618,7 @@ class TestEveryPackageWriteReachesTheJournal:
             ('HARD_DELETE', code1, user.id),
         ]
         filled = snapshots[-2]
-        assert filled['name'] == 'Bolt M8'
+        assert filled['product_name'] == 'Bolt M8'
         assert (filled['quantity'], filled['old_quantity']) == ('2', '0')
         assert snapshots[-3]['weight_value'] == '0.8'
 

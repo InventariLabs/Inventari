@@ -45,6 +45,7 @@ const order = {
   id: ORDER_ID,
   version: 3,
   invoice_records: [],
+  money: { paid: "0.00" } as Partial<Order["money"]> as Order["money"],
 } as Partial<Order> as Order;
 const line = {
   id: LINE_ID,
@@ -149,6 +150,38 @@ describe("an offer's valid-until date", () => {
       expect(sent).toEqual({ version: 3, valid_until: newDate }),
     );
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe("cancelling an order", () => {
+  const paid = {
+    ...order,
+    currency: "USD",
+    money: { ...order.money, paid: "20.00" },
+  } as Order;
+
+  it("marks the irreversible button apart from the one that only leaves", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<EndSheet order={order} action="cancel" onClose={onClose} />);
+
+    const submit = screen.getByRole("button", { name: "Cancel the order" });
+    expect(submit).toHaveClass("bg-red-600");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Keep the order" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says what was already paid on the order", () => {
+    render(<EndSheet order={paid} action="cancel" onClose={vi.fn()} />);
+    expect(screen.getByText(/has been paid on this order/)).toHaveTextContent(
+      /20[.,]00/,
+    );
+  });
+
+  it("says nothing of payments when nothing was paid", () => {
+    render(<EndSheet order={order} action="cancel" onClose={vi.fn()} />);
+    expect(screen.queryByText(/has been paid on this order/)).toBeNull();
   });
 });
 

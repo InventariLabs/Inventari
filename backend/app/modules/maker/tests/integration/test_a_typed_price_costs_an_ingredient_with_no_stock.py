@@ -255,6 +255,21 @@ def test_the_recipe_editor_types_a_price_and_the_line_reads_it_back(
     # quantity, not a zero nobody can plan from.
     assert Decimal(detail.json()['estimated_unit_cost']) == Decimal('0.4125')
 
+    retyped = client.put(
+        f'/api/v1/maker/recipes/ingredient-prices/{ingredient.id}',
+        headers=mk_auth_headers,
+        json={'unit_price': '9.75'},
+    )
+    assert retyped.status_code == 200, retyped.text
+    latest = db_session.scalars(
+        select(AuditLog)
+        .where(AuditLog.target_id == ingredient.id)
+        .order_by(AuditLog.created_at.desc())
+    ).first()
+    assert latest is not None and latest.snapshot is not None
+    assert latest.snapshot['typed_unit_price_before'] == '8.250000'
+    assert Decimal(latest.snapshot['typed_unit_price_after']) == Decimal('9.75')
+
     cleared = client.put(
         f'/api/v1/maker/recipes/ingredient-prices/{ingredient.id}',
         headers=mk_auth_headers,

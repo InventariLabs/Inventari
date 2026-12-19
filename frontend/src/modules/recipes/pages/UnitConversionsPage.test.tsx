@@ -235,4 +235,20 @@ describe("UnitConversionsPage — the edit row stays level and in view", () => {
       expect(header).toHaveClass("sm:table-cell");
     }
   });
+
+  it("folds each row's System or Custom badge under its name on a phone", () => {
+    conversionsMock.rows = [SYSTEM_ROW, CUSTOM_ROW];
+    render(<UnitConversionsPage />);
+
+    for (const [name, badge] of [
+      ["Dried fruit", "System"],
+      ["My house mix", "Custom"],
+    ] as const) {
+      const row = screen.getByText(name).closest("tr")!;
+      const cells = within(row).getAllByRole("cell");
+      const folded = within(cells[0]).getByText(badge);
+      expect(folded.parentElement).toHaveClass("sm:hidden");
+      expect(within(cells[3]).getByText(badge)).toBeInTheDocument();
+    }
+  });
 });

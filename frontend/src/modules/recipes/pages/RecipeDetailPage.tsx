@@ -314,7 +314,7 @@ export default function RecipeDetailPage() {
             />
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-4">
             {/* Instructions */}
             {recipe.instructions && (
               <Card className="p-0 shadow-sm">

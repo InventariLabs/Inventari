@@ -40,6 +40,7 @@ describe("DocumentApprovalCard", () => {
     );
     expect(container.firstElementChild).not.toHaveAttribute("hidden");
     expect(screen.getByText("Pending approval")).toBeInTheDocument();
+    expect(container.firstElementChild?.className).toContain("sm:p-6");
   });
 
   it("comes back when the slot fills in after the first render", async () => {

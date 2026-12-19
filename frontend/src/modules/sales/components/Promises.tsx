@@ -12,6 +12,7 @@ import {
   SheetBody,
   SheetHeader,
   formatDateInZone,
+  formatQuantityLocalized,
   useFormGuard,
   useHasPermission,
 } from "@/module-sdk";
@@ -23,7 +24,6 @@ import {
   useRemovePromise,
   useSupply,
 } from "../hooks/useSales";
-import { formatQty } from "../lib/money";
 
 const FROM_KEYS = {
   run: "promise.from.run",
@@ -39,10 +39,18 @@ const kindOf = (sourceType: string) =>
   sourceType === "run" ? "run" : "purchase";
 
 /** What a line waits for and from where, and what has changed about it. */
-export function PromiseText({ promise }: { promise: LinePromise }) {
+export function PromiseText({
+  promise,
+  unit,
+}: {
+  promise: LinePromise;
+  /** The unit symbol of the line the promise is for, when the screen knows it. */
+  unit?: string | null;
+}) {
   const { t } = useTranslation("sales");
   const number = promise.source_number ?? "";
-  const missing = formatQty(promise.missing);
+  const qty = (value: string | null) => formatQuantityLocalized(t, value, unit);
+  const missing = qty(promise.missing);
   if (promise.status === "lost") {
     return (
       <span className="block text-sm text-on-warning">
@@ -56,7 +64,7 @@ export function PromiseText({ promise }: { promise: LinePromise }) {
     <>
       <span className="block text-sm text-on-secondary">
         {t(FROM_KEYS[kindOf(promise.source_type)], {
-          quantity: formatQty(promise.quantity),
+          quantity: qty(promise.quantity),
           number,
           date: promise.expected_date
             ? formatDateInZone(promise.expected_date, undefined)
@@ -90,7 +98,8 @@ function unpromisedOf(line: OrderLine): number {
     Number(line.quantity) -
     Number(line.quantity_shipped) -
     Number(line.quantity_returned) -
-    Number(line.quantity_reserved);
+    Number(line.quantity_reserved) -
+    Number(line.quantity_sent_back ?? 0);
   return Math.max(Math.round((unreserved - awaited) * 1000) / 1000, 0);
 }
 
@@ -127,7 +136,7 @@ export function LinePromises({
             className="flex flex-wrap items-center justify-between gap-2"
           >
             <span className="min-w-0">
-              <PromiseText promise={promise} />
+              <PromiseText promise={promise} unit={line.unit} />
             </span>
             {canWrite ? (
               <Button
@@ -158,7 +167,9 @@ export function LinePromises({
       {short > 0 && canWrite ? (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" onClick={() => onFind(short)}>
-            {t("promise.find", { quantity: short })}
+            {t("promise.find", {
+              quantity: formatQuantityLocalized(t, short, line.unit),
+            })}
           </Button>
           {order.can_order_from_supplier && mayBuy ? (
             <Button
@@ -174,7 +185,9 @@ export function LinePromises({
                 })
               }
             >
-              {t("promise.order", { quantity: short })}
+              {t("promise.order", {
+                quantity: formatQuantityLocalized(t, short, line.unit),
+              })}
             </Button>
           ) : null}
         </div>
@@ -296,7 +309,7 @@ function PromiseForm({
                   {t(OPTION_KEYS[kindOf(item.source_type)], {
                     number: item.number ?? "",
                     date: formatDateInZone(item.day, undefined),
-                    free: formatQty(item.free),
+                    free: formatQuantityLocalized(t, item.free, line.unit),
                   })}
                 </option>
               ))}

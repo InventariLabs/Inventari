@@ -9,6 +9,7 @@ than a warning in a log.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from typing import Any
 
@@ -38,9 +39,11 @@ def test_the_run_reports_that_the_default_locations_are_not_seeded(
     async def _enable(modules: Any, organization_id: Any, *, db: Any, user: Any = None):
         enabled.append((list(modules), user))
 
+    def _on_own_engine(work: Any) -> None:
+        asyncio.run(work(_Session()))
+
     monkeypatch.setattr(module_lifecycle_service, 'enable_modules_async', _enable)
-    monkeypatch.setattr(database, 'init_async_engine', lambda: None)
-    monkeypatch.setattr(database, 'AsyncSessionLocal', lambda: _Session())
+    monkeypatch.setattr(seed_demo_data, '_run_on_own_engine', _on_own_engine)
 
     seed_demo_data._ensure_module_catalogues(uuid.uuid4())
 
@@ -48,3 +51,37 @@ def test_the_run_reports_that_the_default_locations_are_not_seeded(
     assert [m.metadata.name for m in enabled[0][0]] == ['equipment']
     assert enabled[0][1] is None
     assert 'default storage locations: not seeded' in out
+
+
+def test_the_run_leaves_the_application_database_handles_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The seed runs on its own engine, never rebinding the app's handles.
+
+    A leftover session factory on the app is what let the stats stream start
+    streaming in a later test; the seed must not create one.
+    """
+    enabled: list[Any] = []
+
+    async def _enable(modules: Any, organization_id: Any, *, db: Any, user: Any = None):
+        enabled.append(list(modules))
+
+    def _must_not_rebind() -> None:
+        raise AssertionError('the seed must not initialise the application engine')
+
+    def _on_own_engine(work: Any) -> None:
+        asyncio.run(work(_Session()))
+
+    engine_sentinel = object()
+    factory_sentinel = object()
+    monkeypatch.setattr(module_lifecycle_service, 'enable_modules_async', _enable)
+    monkeypatch.setattr(seed_demo_data, '_run_on_own_engine', _on_own_engine)
+    monkeypatch.setattr(database, 'init_async_engine', _must_not_rebind)
+    monkeypatch.setattr(database, 'async_engine', engine_sentinel)
+    monkeypatch.setattr(database, 'AsyncSessionLocal', factory_sentinel)
+
+    seed_demo_data._ensure_module_catalogues(uuid.uuid4())
+
+    assert [m.metadata.name for m in enabled[0]] == ['equipment']
+    assert database.async_engine is engine_sentinel
+    assert database.AsyncSessionLocal is factory_sentinel

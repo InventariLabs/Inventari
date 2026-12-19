@@ -822,9 +822,9 @@ one** desktop nav item. A tab that selects the module's only page is noise, so a
 single-screen module (partners, shopping lists) renders no bar — and that is the
 rule, not an oversight to fix.
 
-The shell **reserves the band's height** either way, so a single-screen module's
-content starts at the same height as every other module's. Do not add a
-placeholder tab to fill it.
+A single-screen module draws no bar and no blank spacer in its place; its page
+title starts under the app bar. Do not add a placeholder tab or an empty band to
+stand in for it.
 
 ### 2.14a A module's settings live in the module, last in its nav
 
@@ -1140,6 +1140,16 @@ Fields side by side take `field-row` (`lint:ui`, `field-row-baseline`), never
 `items-end`: it lines them up by their bottoms, and by their tops while one of
 them has a hint or an error under it. `Input` and `NativeSelect` mark their own
 hint; a hint written by hand carries `data-field-note`.
+
+`make check-layout` (part of `make check-frontend`) opens every screen and main
+form at 1440 and 390 px, in Polish, German and French, and fails on controls of
+one row that differ in top or height by more than 2 px, a button or badge label
+on a second line, and a control or table cell cut at the edge of its container.
+What was open when it was switched on is frozen in
+`scripts/screen-layout-baseline.json`, which only shrinks (`npm run check:layout
+-- --write-baseline` drops what is paid). A layout that is meant to differ goes
+to `scripts/screen-layout-exceptions.json` with its reason; a control with no box
+of its own, a tile and two cards side by side are never compared as one row.
 
 ### 5.3 Error display
 

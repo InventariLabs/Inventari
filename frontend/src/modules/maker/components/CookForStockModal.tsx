@@ -27,6 +27,7 @@ import { extractApiError } from "@/lib/errors";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { queryKeys } from "@/hooks/queries/keys";
+import { makerProductsApi, type ProductOption } from "../api/products";
 import { findUom, isCountedUom, useUoms } from "@/modules/shared/hooks/useUoms";
 import {
   createMakerRecipeFromCulinary,
@@ -49,6 +50,19 @@ interface SelectedProduct {
   name: string;
   uom_id: string | null;
   uom_symbol: string | null;
+}
+
+interface StagedProduct {
+  name: string;
+  uomId: string;
+}
+
+function bridgeLookupEnabled(
+  open: boolean,
+  product: SelectedProduct | null,
+  staged: StagedProduct | null,
+): boolean {
+  return open && !!product && !staged;
 }
 
 /**
@@ -190,6 +204,11 @@ export function CookForStockModal({
   });
 
   const [product, setProduct] = useState<SelectedProduct | null>(null);
+  // A product typed into the search is staged here until the sheet submits:
+  // abandoning the sheet must not leave a product nobody asked for.
+  const [stagedProduct, setStagedProduct] = useState<StagedProduct | null>(
+    null,
+  );
   const [scale, setScale] = useState("1");
   // What one batch makes, in the product's unit. `null` is "not typed yet":
   // the number then comes from the servings when they fit the product, and is
@@ -239,7 +258,7 @@ export function CookForStockModal({
       recipe.id,
     ),
     queryFn: () => findBridgedRecipe(product!.product_template_id, recipe.id),
-    enabled: open && !!product,
+    enabled: bridgeLookupEnabled(open, product, stagedProduct),
   });
   const storedYield = bridged ? Number(bridged.batch_yield_qty) : null;
   const yieldText =
@@ -261,9 +280,26 @@ export function CookForStockModal({
     if (!product || !storageId || plannedQty === null) return;
     setSubmitting(true);
     try {
+      let outputTemplateId = product.product_template_id;
+      if (stagedProduct) {
+        const created = await makerProductsApi.create(
+          stagedProduct.name,
+          stagedProduct.uomId,
+        );
+        outputTemplateId = created.product_template_id;
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.productTemplates.count,
+        });
+        setProduct({
+          ...product,
+          product_template_id: created.product_template_id,
+          uom_id: created.uom_id ?? product.uom_id,
+        });
+        setStagedProduct(null);
+      }
       const payload: MakerRecipeFromCulinary = {
         source_recipe_id: recipe.id,
-        output_template_id: product.product_template_id,
+        output_template_id: outputTemplateId,
         name: recipe.name,
         // One batch = one culinary cook; the order's planned_qty scales it.
         batch_yield_qty: String(yieldNum),
@@ -277,7 +313,7 @@ export function CookForStockModal({
         queryKey: queryKeys.maker.recipesAll,
       });
       const order = await createProductionOrderFromBridge({
-        output_template_id: product.product_template_id,
+        output_template_id: outputTemplateId,
         recipe_id: makerRecipe.id,
         planned_qty: plannedQty,
         output_location_id: storageId,
@@ -324,8 +360,30 @@ export function CookForStockModal({
           }),
         );
     }
+    if (stagedProduct) {
+      setProduct(null);
+      setStagedProduct(null);
+      setBatchYield(null);
+      setScale("1");
+    }
+    setShortage(null);
     onClose();
   };
+
+  const stageProduct = async (
+    name: string,
+    uomId: string,
+  ): Promise<ProductOption> => ({
+    product_template_id: `pending:${uomId}`,
+    name,
+    sku: null,
+    barcode: null,
+    brand: null,
+    uom_id: uomId,
+    uom_symbol: null,
+    image_url: null,
+    is_stub: false,
+  });
 
   return (
     <>
@@ -359,7 +417,10 @@ export function CookForStockModal({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setProduct(null)}
+                  onClick={() => {
+                    setProduct(null);
+                    setStagedProduct(null);
+                  }}
                   aria-label={t("cookForStock.changeProduct")}
                 >
                   {t("cookForStock.changeProduct")}
@@ -369,6 +430,12 @@ export function CookForStockModal({
               <ProductSearchInput
                 onSelect={(p) => {
                   setBatchYield(null);
+                  const staged = p.product_template_id.startsWith("pending:");
+                  setStagedProduct(
+                    staged && p.uom_id
+                      ? { name: p.name, uomId: p.uom_id }
+                      : null,
+                  );
                   setProduct({
                     product_template_id: p.product_template_id,
                     name: p.name,
@@ -376,6 +443,10 @@ export function CookForStockModal({
                     uom_symbol: p.uom_symbol ?? null,
                   });
                 }}
+                // A recipe makes portions: a product created here is counted
+                // in pieces, not weighed in kilograms.
+                defaultUomSymbol="pcs"
+                createProduct={stageProduct}
                 label={t("cookForStock.productLabel")}
                 placeholder={t("cookForStock.productPlaceholder")}
                 testId="cook-for-stock-product-search"

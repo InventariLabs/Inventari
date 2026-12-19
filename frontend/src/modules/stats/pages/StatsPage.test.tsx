@@ -268,6 +268,21 @@ describe("StatsPage", () => {
       expect(track.className).toContain("overflow-x-auto");
       expect(track).not.toContainElement(settings);
       expect(track.parentElement).toContainElement(settings);
+      expect(settings).toHaveClass("sm:py-2", "sm:border-b-2");
+    });
+
+    it("hides the tab icons on a phone so every tab name fits", async () => {
+      render(<StatsPage />, { wrapper: Wrapper });
+
+      const overview = await screen.findByRole("link", { name: /overview/i });
+      const reconciliation = screen.getByRole("link", {
+        name: /reconciliation/i,
+      });
+      expect(overview.querySelector("svg")).toHaveClass("hidden", "sm:block");
+      expect(reconciliation.querySelector("svg")).toHaveClass(
+        "hidden",
+        "sm:block",
+      );
     });
   });
 

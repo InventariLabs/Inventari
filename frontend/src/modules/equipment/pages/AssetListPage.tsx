@@ -384,33 +384,28 @@ export default function AssetListPage() {
         </div>
       )}
 
-      {listTab === "active" && (
+      {listTab === "active" && showFilters && (
         <div className="flex items-center gap-2 flex-wrap">
-          {showFilters && (
-            <LocationFilter
-              value={locationFilter}
-              onChange={(value) => {
-                handleLocationFilter(value);
-                resetPagination();
-              }}
-            />
-          )}
-          {showFilters && (
-            <CategoryFilter
-              value={categoryFilter}
-              onChange={(value) => {
-                setCategoryFilter(value);
-                resetPagination();
-              }}
-              options={allCategories}
-              error={categoriesError}
-              onRetry={refetchCategories}
-            />
-          )}
-          {showFilters && (locationFilter || categoryFilter) && (
+          <LocationFilter
+            value={locationFilter}
+            onChange={(value) => {
+              handleLocationFilter(value);
+              resetPagination();
+            }}
+          />
+          <CategoryFilter
+            value={categoryFilter}
+            onChange={(value) => {
+              setCategoryFilter(value);
+              resetPagination();
+            }}
+            options={allCategories}
+            error={categoriesError}
+            onRetry={refetchCategories}
+          />
+          {(locationFilter || categoryFilter) && (
             <Button
               variant="ghost"
-              size="sm"
               className="text-xs text-on-muted"
               onClick={() => {
                 clearLocationAndCategory();

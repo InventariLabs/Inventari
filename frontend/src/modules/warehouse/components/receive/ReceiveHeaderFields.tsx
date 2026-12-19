@@ -79,7 +79,7 @@ const PartnerCreateLayer = lazy(
   () => import("@/modules/warehouse/components/PartnerCreateLayer"),
 );
 
-/** Who the goods come from, with the way to add one that is not there yet. */
+/** Who the goods come from, with the way to ask for one that is not there yet. */
 function PartnerField({
   source,
   partnerId,
@@ -88,6 +88,7 @@ function PartnerField({
   partnersLoading,
   onPartnerChange,
   partnerError,
+  onCreateNew,
 }: Pick<
   Props,
   | "source"
@@ -97,54 +98,41 @@ function PartnerField({
   | "partnersLoading"
   | "onPartnerChange"
   | "partnerError"
->) {
+> & { onCreateNew: (name: string) => void }) {
   const { t } = useTranslation("warehouse");
-  const [newPartnerName, setNewPartnerName] = useState<string | null>(null);
   return (
-    <>
-      <SearchableCombobox
-        id="receive-partner"
-        label={t("receive.from")}
-        options={partnerOptions}
-        value={partnerId}
-        onChange={onPartnerChange}
-        onSearchChange={onPartnerSearch}
-        loading={partnersLoading}
-        placeholder={t(
-          source === "return"
-            ? "receive.customerPlaceholder"
-            : "receive.fromPlaceholder",
-        )}
-        searchPlaceholder={t(
-          source === "return"
-            ? "receive.searchCustomers"
-            : "receive.searchPartner",
-        )}
-        emptyMessage={t(
-          source === "return" ? "form.noCustomersFound" : "receive.noSuppliers",
-        )}
-        createLabel={t(
-          source === "return"
-            ? "form.createNewCustomer"
-            : "form.createNewSupplier",
-        )}
-        onCreateNew={setNewPartnerName}
-        title={t("receive.from")}
-        error={partnerError}
-        required
-      />
-      {newPartnerName !== null && (
-        <Suspense fallback={null}>
-          <PartnerCreateLayer
-            initialName={newPartnerName}
-            roleTypes={partnerTypesFor(source)}
-            onAccepted={onPartnerChange}
-            onClose={() => setNewPartnerName(null)}
-            returnFocusId="receive-partner"
-          />
-        </Suspense>
+    <SearchableCombobox
+      id="receive-partner"
+      label={t("receive.from")}
+      options={partnerOptions}
+      value={partnerId}
+      onChange={onPartnerChange}
+      onSearchChange={onPartnerSearch}
+      loading={partnersLoading}
+      placeholder={t(
+        source === "return"
+          ? "receive.customerPlaceholder"
+          : "receive.fromPlaceholder",
       )}
-    </>
+      searchPlaceholder={t(
+        source === "return"
+          ? "receive.searchCustomers"
+          : "receive.searchPartner",
+      )}
+      emptyMessage={t(
+        source === "return" ? "form.noCustomersFound" : "receive.noSuppliers",
+      )}
+      createLabel={t(
+        source === "return"
+          ? "form.createNewCustomer"
+          : "form.createNewSupplier",
+      )}
+      onCreateNew={onCreateNew}
+      singleLineWide
+      title={t("receive.from")}
+      error={partnerError}
+      required
+    />
   );
 }
 
@@ -180,6 +168,9 @@ export function ReceiveHeaderFields({
   onOrderChange,
 }: Props) {
   const { t } = useTranslation("warehouse");
+  // The form for a partner who does not exist yet stands under the whole row
+  // of fields, not inside it: between two of them it cut the row short.
+  const [newPartnerName, setNewPartnerName] = useState<string | null>(null);
   // A phone does not list the order's lines under the fields: the receiving
   // session walks them, so the note does not point "below".
   const isPhone = useMediaQuery("(max-width: 639px)");
@@ -269,6 +260,7 @@ export function ReceiveHeaderFields({
             partnersLoading={partnersLoading}
             onPartnerChange={onPartnerChange}
             partnerError={partnerError}
+            onCreateNew={setNewPartnerName}
           />
         )}
         <LocationCombobox
@@ -307,6 +299,18 @@ export function ReceiveHeaderFields({
           />
         )}
       </div>
+
+      {newPartnerName !== null && (
+        <Suspense fallback={null}>
+          <PartnerCreateLayer
+            initialName={newPartnerName}
+            roleTypes={partnerTypesFor(source)}
+            onAccepted={onPartnerChange}
+            onClose={() => setNewPartnerName(null)}
+            returnFocusId="receive-partner"
+          />
+        </Suspense>
+      )}
 
       {partnersError != null && (
         <InlineQueryError error={partnersError} onRetry={onRetryPartners} />

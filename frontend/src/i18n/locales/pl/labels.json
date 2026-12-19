@@ -73,7 +73,7 @@
     "presets": "Predefiniowane",
     "globalSettings": "Ustawienia globalne",
     "labelDescription": "Opis etykiety (na PNG)",
-    "customSize": "Własny rozmiar (mm)",
+    "customSize": "Własny rozmiar",
     "width": "Szerokość",
     "height": "Wysokość",
     "tip": "Podgląd jest tym plikiem — rysuje go ten sam generator, którego używa pobieranie, więc drukuje się to, co widać.",

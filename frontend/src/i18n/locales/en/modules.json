@@ -17,7 +17,7 @@
     },
     "vision": {
       "name": "Photo Recognition",
-      "description": "Reads a product's name, brand and expiry date off a photo of its label. Switched off, adding a product loses its photo tab and nutrition tables have to be typed in."
+      "description": "Reads a product's name, brand and expiry date off a photo of its label."
     },
     "stats": {
       "name": "Statistics",

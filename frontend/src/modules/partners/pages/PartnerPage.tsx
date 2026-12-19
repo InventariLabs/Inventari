@@ -111,7 +111,7 @@ export default function PartnerPage() {
     <div className="space-y-6">
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={DATA_TAB} value={tab} onValueChange={openTab}>
-        <TabsList wrap className="w-full sm:w-auto">
+        <TabsList className="w-full sm:w-auto">
           <TabsTrigger value={DATA_TAB} icon={<Building2 size={16} />}>
             {t("page.tabs.data")}
           </TabsTrigger>
@@ -184,7 +184,7 @@ function PartnerDataTab({
 }) {
   const { t } = useTranslation("partners");
   return (
-    <Card className="p-5 space-y-5 max-w-3xl">
+    <Card className="p-5 space-y-5">
       <PartnerDetailRows partner={partner} />
       <PartnerStats partner={partner} />
       <PartnerGoodsSection partnerId={partner.id} partnerName={partner.name} />

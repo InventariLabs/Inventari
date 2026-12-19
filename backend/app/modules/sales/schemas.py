@@ -281,6 +281,8 @@ class LineOut(BaseModel):
     is_stock: bool
     quantity: Qty
     uom_id: UUID | None
+    #: The symbol of the unit the line is counted in; ``None`` for a service or fee.
+    unit: str | None = None
     list_price: Price | None
     price_source: str | None
     price_source_name: str | None
@@ -295,6 +297,9 @@ class LineOut(BaseModel):
     quantity_shipped: Qty
     quantity_returned: Qty
     quantity_reserved: Qty
+    #: What a goods issue sent back from approval names for the line; it can still
+    #: hold or ship these goods, so the line does not wait for stock for them.
+    quantity_sent_back: Qty = Decimal('0')
     note: str | None
     #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
     reserve_state: str | None = None
@@ -819,6 +824,9 @@ class StartTodo(BaseModel):
     document_number: str | None = None
     #: What the order waits for, and what changed about it.
     promises: list[PromiseOut] = Field(default_factory=list)
+    #: Goods are still missing for the order: the Waiting tile counts it and the
+    #: Waiting filter lists it, even when part of it is reserved and ready.
+    waiting: bool = False
     #: For ``confirm``, an order a customer sent: how many lines it has, when it
     #: came, the day asked for and the goods there is less of than asked.
     line_count: int | None = None

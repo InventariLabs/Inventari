@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
-import { formatDecimalQty } from "@/utils/formatters";
+import { formatDate, formatDecimalQty } from "@/utils/formatters";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { StockQuantRow } from "@/lib/api/stockQuants";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
@@ -101,7 +101,17 @@ export function StockQuantsTable({
                       )}
                     </span>
                   ) : (
-                    "—"
+                    !row.expiry_date && "—"
+                  )}
+                  {/* Two records of one product on one shelf that name no
+                      batch differ by their date, and that is all the reader
+                      has to tell the lines apart. */}
+                  {row.expiry_date && (
+                    <span className="block text-xs text-on-muted">
+                      {t("inventory:stock.expires", {
+                        date: formatDate(row.expiry_date),
+                      })}
+                    </span>
                   )}
                 </td>
                 <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">

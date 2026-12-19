@@ -227,7 +227,7 @@ function auditLogCsv(rows: AuditLogEntry[]): string {
     "removed_collections",
   ];
   const pickName = (r: AuditLogEntry): string =>
-    snapshotIdentity(r.snapshot) ?? "";
+    snapshotIdentity(r.snapshot, r.target_type) ?? "";
   const body = rows.map((r) => [
     r.id,
     r.created_at,
@@ -369,7 +369,7 @@ export default function AuditLogPage() {
   const resolveId = useMemo(() => {
     const namesByKind = new Map<string, Map<string, string>>();
     for (const row of rows) {
-      const label = snapshotIdentity(row.snapshot);
+      const label = snapshotIdentity(row.snapshot, row.target_type);
       if (!label) continue;
       const ofKind = namesByKind.get(row.target_type) ?? new Map();
       ofKind.set(row.target_id, label);
@@ -396,7 +396,7 @@ export default function AuditLogPage() {
   }, [members, rows, organization, permissionLabel]);
 
   const changesOf = (row: AuditLogEntry): AuditChange[] =>
-    auditChanges(row.snapshot, row.action, resolveId, t);
+    auditChanges(row.snapshot, row.action, resolveId, t, row.target_type);
 
   // The names a module gives its own settings, for the rows that changed one.
   const moduleTitles = useModuleSettingTitles(rows.map(moduleOf));

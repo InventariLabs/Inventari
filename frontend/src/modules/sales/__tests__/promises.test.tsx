@@ -403,3 +403,180 @@ describe("an order waiting for a source", () => {
     expect(screen.getByText("Urgent")).toBeInTheDocument();
   });
 });
+
+const sentBackDocument = {
+  document_id: "66666666-6666-4666-8666-666666666666",
+  number: "WZ/2026/0001",
+  status: "DRAFT",
+  held_by: null,
+  state: "sent_back",
+};
+
+describe("a line whose goods issue was sent back", () => {
+  it("keeps its promise but shows no waiting badge or source button", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              quantity_sent_back: "30.000",
+              promises: [{ ...promise, quantity: "10.000" }],
+            },
+          ],
+          documents: [sentBackDocument],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByText(
+        "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(`10 from run PR/7, ${formatDate("2026-11-22")}`),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for goods")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Find a source for / }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps waiting and source buttons on lines the draft does not name", async () => {
+    withModules("sales", "warehouse", "purchase_orders");
+    signInWith(["sales:read", "sales:write", "purchase_orders:write"]);
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          can_order_from_supplier: true,
+          lines: [
+            {
+              ...line,
+              quantity: "100.000",
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              quantity_sent_back: "100.000",
+              promises: [],
+            },
+            {
+              ...line,
+              id: "55555555-5555-4555-8555-555555555556",
+              line_number: 2,
+              quantity: "40.000",
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              quantity_sent_back: "0.000",
+              promises: [],
+            },
+          ],
+          documents: [sentBackDocument],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByText(
+        "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Waiting for goods")).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: "Find a source for 40" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Order from a supplier: Raspberry syrup",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Order 40 from a supplier")).toBeInTheDocument();
+  });
+
+  it("keeps the source search for the rest of a partly held line", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity: "500.000",
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              quantity_sent_back: "70.000",
+              promises: [],
+            },
+          ],
+          documents: [sentBackDocument],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Find a source for 430" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the reservation badge of lines held on another issue or shipped", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          lines: [
+            {
+              ...line,
+              quantity_reserved: "30.000",
+              reserve_state: "full",
+              quantity_sent_back: "0.000",
+              promises: [],
+            },
+            {
+              ...line,
+              id: "55555555-5555-4555-8555-555555555556",
+              line_number: 2,
+              quantity: "20.000",
+              quantity_shipped: "20.000",
+              quantity_reserved: "0.000",
+              reserve_state: "full",
+              quantity_sent_back: "0.000",
+              promises: [],
+            },
+          ],
+          documents: [sentBackDocument],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByText(
+        "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Reserved")).toHaveLength(2);
+    expect(screen.queryByText("Waiting for goods")).not.toBeInTheDocument();
+  });
+});
