@@ -47,6 +47,7 @@ from app.modules.warehouse.models import (
     WmsPickLine,
     WmsPickSession,
 )
+from app.modules.warehouse.warehouse_api import warehouse_api
 from app.services.items.low_stock import low_stock_template_ids
 from tests.integration._demo_world import _forget_the_app_pool_connections
 
@@ -140,6 +141,20 @@ def _received_but_not_booked(org: _Org) -> int:
     )
 
 
+def _default_dispatch_place(org: _Org) -> str | None:
+    """The shelf a sales order that names none would leave from."""
+
+    async def read() -> str | None:
+        database.init_async_engine()
+        async with database.AsyncSessionLocal() as adb:
+            place = await warehouse_api.default_dispatch_location_async(adb, org.org.id)
+            if place is None:
+                return None
+            return (await adb.get_one(StorageLocation, place)).name
+
+    return asyncio.run(read())
+
+
 def _start_refusal(org: _Org) -> str:
     """What starting the short planned run answers, writing nothing."""
     run = org.db.scalars(
@@ -198,11 +213,20 @@ def test_the_one_row_organization_has_exactly_one_of_each(provisioned):
     assert org.count(DocumentTemplate, DocumentTemplate.module == 'equipment') == 1
     assert _issued_to(org, org.admin.email) == 1
     assert org.count(EquipmentAssignment) == 1
+    # Due back on a day, so the one asset is still there to be booked later.
+    assert (
+        org.count(EquipmentAssignment, EquipmentAssignment.expected_return_at.is_(None))
+        == 0
+    )
     assert _closed_months(org) == 1
     assert _received_but_not_booked(org) == 1
     assert _short_products(org) == 1
     assert _start_refusal(org) == 'InsufficientStockError'
     assert 'example_widgets' in org.org.enabled_modules
+    # A second shelf or equipment store would leave an order with no default
+    # place to leave from, and the location screens with two rows.
+    assert _default_dispatch_place(org) == 'Main Warehouse'
+    assert org.places('equipment', archived=False) == 1
     # One live record beside the one asset, on a shelf and not a virtual place.
     live = org.db.execute(
         select(Item.name, StorageLocation.usage)

@@ -15,7 +15,7 @@ is imported only when the screens are seeded.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import cast
@@ -190,6 +190,27 @@ class _Seed:
             await self.db.flush()
         return location
 
+    async def equipment_room(self) -> StorageLocation:
+        """The profile's equipment place, or one of the fixture's own."""
+        room = await self.first(
+            StorageLocation,
+            StorageLocation.context_tag == 'equipment',
+            StorageLocation.usage == LocationUsage.INTERNAL,
+            StorageLocation.settings['archived'].as_boolean().isnot(True),
+        )
+        return room or await self.location('QA Equipment Room', 'equipment')
+
+    async def shelf_of(self, product: ProductTemplate) -> UUID:
+        """Where *product* already stands.
+
+        Another untagged shelf would leave an order with several places to be
+        dispatched from, and so with no default.
+        """
+        record = await self.one(
+            Item, Item.template_id == product.id, Item.is_deleted.is_(False)
+        )
+        return record.storage_location_id
+
     async def category(self, tag: str | None) -> Category:
         category = await self.first(
             Category,
@@ -363,15 +384,12 @@ async def _purchasing(seed: _Seed, product: ProductTemplate) -> None:
         seed.note('purchase_order')
 
     if await seed.count(ReorderRule) == 0:
-        record = await seed.one(
-            Item, Item.template_id == product.id, Item.is_deleted.is_(False)
-        )
         threshold = Decimal(str(product.min_quantity))
         await reorder_service.create_async(
             seed.db,
             organization_id=seed.org_id,
             product_template_id=product.id,
-            storage_location_id=record.storage_location_id,
+            storage_location_id=await seed.shelf_of(product),
             min_quantity=threshold,
             max_quantity=threshold * 2,
             preferred_partner_id=supplier.id,
@@ -393,13 +411,9 @@ async def _equipment(seed: _Seed) -> None:
             seed.db, seed.org_id, 'QA Asset', user_id=seed.user.id
         )
         template = await seed.db.get_one(ProductTemplate, model.id)
+        room = await seed.equipment_room()
         for _ in range(seed.wanted):
-            await seed.record(
-                template,
-                await seed.location('QA Equipment Room', 'equipment'),
-                1,
-                'equipment',
-            )
+            await seed.record(template, room, 1, 'equipment')
             seed.note('asset')
         assets = await equipment_api.list_bookable_assets_async(seed.db, seed.org_id)
 
@@ -429,6 +443,9 @@ async def _equipment(seed: _Seed) -> None:
                 item_id=asset.id,
                 assigned_to_name=holder.full_name,
                 assigned_to_email=holder.email,
+                # With no date the asset is taken for good, and nothing can
+                # book it.
+                expected_return_at=datetime.now(UTC) + timedelta(days=14),
             ),
             seed.user.id,
         )
@@ -512,7 +529,7 @@ async def _workshop(seed: _Seed, product: ProductTemplate) -> None:
                 output_template_id=recipe.output_template_id,
                 recipe_id=recipe.id,
                 planned_qty=Decimal('1'),
-                output_location_id=(await seed.location('QA Workshop Shelf')).id,
+                output_location_id=await seed.shelf_of(product),
                 # Today, so the calendar's own month shows it.
                 production_date=date.today(),
                 confirm_shortage=True,
