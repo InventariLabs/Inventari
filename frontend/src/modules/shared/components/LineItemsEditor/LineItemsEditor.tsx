@@ -100,7 +100,12 @@ interface LineItemsEditorProps {
   onAddLine: () => void;
   onRemoveLine: (key: string) => void;
   onUpdateLine: (key: string, updates: Partial<LineItem>) => void;
-  onSelectProduct: (key: string, product: LineItemProduct) => void;
+  /** `chosen`: the person picked this row, not just entered what they typed. */
+  onSelectProduct: (
+    key: string,
+    product: LineItemProduct,
+    chosen: boolean,
+  ) => void;
   onConsolidate?: () => void;
   /** Drawn under each row; return null for a row with nothing to add. */
   renderLineExtra?: (line: LineItem) => ReactNode;
@@ -439,8 +444,8 @@ export function LineItemsEditor({
                 onToggleOptional={() => toggleOptional(line)}
                 onUpdate={(updates) => onUpdateLine(line.key, updates)}
                 onRemove={() => onRemoveLine(line.key)}
-                onSelectProduct={(product) =>
-                  onSelectProduct(line.key, product)
+                onSelectProduct={(product, chosen) =>
+                  onSelectProduct(line.key, product, chosen)
                 }
                 rowTestId={testIds?.rowLayout?.(index)}
                 optionalPanelTestId={testIds?.optionalPanel?.(index)}

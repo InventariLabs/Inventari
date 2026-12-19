@@ -287,7 +287,7 @@ describe("LineItemRow — product search", () => {
     const input = screen.getByRole("combobox");
     await user.click(input);
     await user.click(screen.getByText("Existing Widget"));
-    expect(props.onSelectProduct).toHaveBeenCalledWith(results[0]);
+    expect(props.onSelectProduct).toHaveBeenCalledWith(results[0], true);
     expect(props.search.onClear).toHaveBeenCalled();
   });
 
@@ -299,7 +299,17 @@ describe("LineItemRow — product search", () => {
     const input = screen.getByRole("combobox");
     await user.click(input);
     await user.keyboard("{ArrowDown}{Enter}");
-    expect(props.onSelectProduct).toHaveBeenCalledWith(results[1]);
+    expect(props.onSelectProduct).toHaveBeenCalledWith(results[1], true);
+  });
+
+  it("counts the first match as picked once the arrows went back to it", async () => {
+    const props = makeProps();
+    props.search.results = results;
+    const user = userEvent.setup();
+    render(<LineItemRow {...props} line={makeLine({ name: "Wid" })} />);
+    await user.click(screen.getByRole("combobox"));
+    await user.keyboard("{ArrowDown}{ArrowUp}{Enter}");
+    expect(props.onSelectProduct).toHaveBeenCalledWith(results[0], true);
   });
 
   it("takes the first match on Enter when the arrows were not used", async () => {
@@ -309,7 +319,8 @@ describe("LineItemRow — product search", () => {
     render(<LineItemRow {...props} line={makeLine({ name: "Wid" })} />);
     await user.click(screen.getByRole("combobox"));
     await user.keyboard("{Enter}");
-    expect(props.onSelectProduct).toHaveBeenCalledWith(results[0]);
+    // The list put that row first; the person entered what they typed.
+    expect(props.onSelectProduct).toHaveBeenCalledWith(results[0], false);
   });
 
   it("clears the search on Escape", async () => {

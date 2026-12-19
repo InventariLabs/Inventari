@@ -170,6 +170,25 @@ function computeLineValue(
   return formatMoney(quantity * parsed, currency, locale);
 }
 
+/**
+ * The batch a line takes from the stock row it was filled from. A dispatch
+ * takes a batch only when the person picked its row: a code entered on the
+ * list's first row names the product, and the draw follows the removal order.
+ * A transfer moves the record the row names, so its line always says it.
+ */
+function batchOfRow(
+  product: LineItemProduct,
+  named: boolean,
+): Pick<ReceiptDraftLine, "batch_number" | "serial_number" | "expiry_date"> {
+  if (!named)
+    return { batch_number: "", serial_number: undefined, expiry_date: "" };
+  return {
+    batch_number: product.batch_number ?? "",
+    serial_number: product.serial_number ?? undefined,
+    expiry_date: product.expiry_date ?? "",
+  };
+}
+
 export function DocumentLinesEditor({
   lines,
   quickAddOpen,
@@ -341,7 +360,11 @@ export function DocumentLinesEditor({
     onRemoveLine(index);
   };
 
-  const handleSelectProduct = async (key: string, product: LineItemProduct) => {
+  const handleSelectProduct = async (
+    key: string,
+    product: LineItemProduct,
+    chosen: boolean,
+  ) => {
     const index = indexByKey.get(key);
     if (index === undefined) return;
     const existing = lines[index];
@@ -356,9 +379,7 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
-      batch_number: product.batch_number ?? "",
-      serial_number: product.serial_number ?? undefined,
-      expiry_date: product.expiry_date ?? "",
+      ...batchOfRow(product, chosen || !mergeStockRows),
     });
 
     // auto-suggest unit price from the partner pricelist or the

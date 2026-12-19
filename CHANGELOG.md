@@ -17,7 +17,8 @@ says what the release does rather than what changed since them.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch
-  the same way, while a product barcode leaves the batch to the removal order.
+  the same way, while on an issue a product barcode, or a code typed in the
+  Item box and entered, leaves the batch to the removal order.
   The issue screen's hint says the picked batch leaves first, else the oldest.
 - Products and batches: correcting a product's best-before date now changes its
   batch's date too, so the goods can be issued and every screen and stock rule
