@@ -60,6 +60,10 @@ says what the release does rather than what changed since them.
   lines under it shrink together until the barcode keeps its readable height
   and, when the ingredient list and allergens are ticked, leave that block its
   legal minimum size, instead of refusing the label.
+- Purchase orders: a part-received order can be closed when the rest will
+  not arrive — the receipts already posted stay, the remainder leaves what is
+  on its way and the deliveries to do, and the audit log records who closed it
+  and how much did not arrive.
 - Purchase orders: in the desktop list the order number starts at the same
   left edge as the Number column heading instead of 16px further in.
 - Production, products and locations: the recipe scale button keeps the fields'

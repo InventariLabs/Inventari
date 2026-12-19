@@ -48,6 +48,7 @@ export default function PartnerPurchaseOrdersTab({
               onEdit={nothing}
               onConfirm={nothing}
               onCancel={nothing}
+              onClose={nothing}
             />
             <div className="flex justify-end">
               <Link to={all} className={buttonVariants({ variant: "outline" })}>

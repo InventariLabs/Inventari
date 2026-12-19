@@ -52,6 +52,7 @@ const handlers = {
   onEdit: vi.fn(),
   onConfirm: vi.fn(),
   onCancel: vi.fn(),
+  onClose: vi.fn(),
 };
 
 describe("PurchaseOrderTable", () => {

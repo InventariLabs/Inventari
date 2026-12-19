@@ -115,3 +115,38 @@ def test_a_cancelled_order_is_announced_and_expects_nothing(
     assert cancelled.status_code == 200, cancelled.text
     assert [name for name, _ in heard] == ['purchase_order.cancelled']
     assert _open(async_engine_fixture, po_org, po_template.id) == []
+
+
+def test_a_closed_short_order_is_announced_and_expects_nothing(
+    client: TestClient,
+    po_auth_headers: dict[str, str],
+    po_org: Organization,
+    po_partner: Any,
+    po_template: Any,
+    po_location: Any,
+    async_engine_fixture: AsyncEngine,
+    heard: list[tuple[str, Any]],
+) -> None:
+    day = date.today() + timedelta(days=4)
+    order_id, line_id = confirmed_purchase(
+        client, po_auth_headers, po_partner, po_template, '10', day.isoformat()
+    )
+    receive(
+        client,
+        po_auth_headers,
+        po_partner,
+        po_template,
+        po_location,
+        line_id,
+        '10',
+        '4',
+    )
+    heard.clear()
+
+    closed = client.post(
+        f'/api/v1/purchase-orders/{order_id}/close', headers=po_auth_headers
+    )
+
+    assert closed.status_code == 200, closed.text
+    assert [name for name, _ in heard] == ['purchase_order.cancelled']
+    assert _open(async_engine_fixture, po_org, po_template.id) == []

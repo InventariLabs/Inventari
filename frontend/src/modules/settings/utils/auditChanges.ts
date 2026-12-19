@@ -894,15 +894,21 @@ function returnedUnitsText(
     .join("; ");
 }
 
-/** The `lines` of an order entry worded for the reader, or null when the
- * value is not that shape (a recipe counts its lines; an old entry holds text). */
+/** The `lines` of an order entry, or what did not arrive when it closed,
+ * worded for the reader — or null when the value is not that shape (a recipe
+ * counts its lines; an old entry holds text). */
 function purchaseOrderLinesText(
   leaf: string,
   value: unknown,
   resolveId: IdResolver | undefined,
   t: TranslateFn | undefined,
 ): string | null {
-  if (!t || leaf !== "lines" || !Array.isArray(value) || value.length === 0) {
+  if (
+    !t ||
+    (leaf !== "lines" && leaf !== "not_delivered") ||
+    !Array.isArray(value) ||
+    value.length === 0
+  ) {
     return null;
   }
   if (!value.every(isPlainObject)) return null;

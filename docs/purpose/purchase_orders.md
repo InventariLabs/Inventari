@@ -4,12 +4,13 @@
 "Order what we need from a supplier, and know at a glance what is still on its way."
 
 ## Whose job
-Whoever buys raises, confirms and receives against an order; cancelling one is a manager's by
-default; a viewer reads.
+Whoever buys raises, confirms and receives against an order; cancelling or closing one is a
+manager's by default; a viewer reads.
 
 ## Inside the boundary
-An order placed with a supplier: its lines, what was agreed, when it is expected, and how much of
-each line is still outstanding as deliveries arrive against it. What each supplier offers a product
+An order placed with a supplier: its lines, what was agreed, when it is expected, how much of each
+line is still outstanding as deliveries arrive against it, and closing a part-received order with
+what arrived when the rest will not come. What each supplier offers a product
 for — a price, a minimum quantity, the dates it holds — so the cheapest current offer can be
 compared and proposed. When a location runs low: per-location reorder rules (minimum, maximum,
 safety stock, preferred supplier), the alerts they raise, and turning those alerts into draft

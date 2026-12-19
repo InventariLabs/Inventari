@@ -706,6 +706,8 @@ class ErrorMessages(TypedDict):
     po_cancel_completed: str
     po_cancel_received_quantities: str
     po_cancel_open_receipts: str
+    po_close_invalid_status: str
+    po_close_open_receipts: str
     po_receipt_requires_confirmed: str
     po_line_not_found: str
     po_receive_quantity_exceeds: str

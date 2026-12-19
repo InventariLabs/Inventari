@@ -5,6 +5,7 @@ import { Table, Th } from "@/module-sdk";
 import { formatDate, formatMoney, toAmount } from "@/utils/formatters";
 import type { PurchaseOrderRow } from "@/modules/purchase_orders/types/purchase-orders";
 import { STATUS_COLORS } from "@/modules/purchase_orders/lib/statusColors";
+import { hasReceivedGoods } from "@/modules/purchase_orders/lib/received";
 import {
   OverdueBadge,
   ReceiptProgress,
@@ -21,6 +22,7 @@ interface Props {
   onEdit: (po: PurchaseOrderRow) => void;
   onConfirm: (po: PurchaseOrderRow) => void;
   onCancel: (po: PurchaseOrderRow) => void;
+  onClose: (po: PurchaseOrderRow) => void;
 }
 
 /**
@@ -36,6 +38,7 @@ export function PurchaseOrderTable({
   onEdit,
   onConfirm,
   onCancel,
+  onClose,
 }: Props) {
   const { t, i18n } = useTranslation("purchase_orders");
   const lang = i18n.language?.substring(0, 2) ?? "en";
@@ -117,11 +120,13 @@ export function PurchaseOrderTable({
                     <RowActions
                       number={po.number}
                       status={po.status}
+                      hasReceived={hasReceivedGoods(po)}
                       canWrite={canWrite}
                       canManage={canManage}
                       onEdit={() => onEdit(po)}
                       onConfirm={() => onConfirm(po)}
                       onCancel={() => onCancel(po)}
+                      onClose={() => onClose(po)}
                     />
                   </td>
                 )}

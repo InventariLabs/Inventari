@@ -19,6 +19,7 @@ import PurchaseOrderFormModal from "@/modules/purchase_orders/components/Purchas
 import { PurchaseOrderList } from "@/modules/purchase_orders/components/PurchaseOrderList";
 import {
   useCancelPurchaseOrder,
+  useClosePurchaseOrder,
   useConfirmPurchaseOrder,
   usePurchaseOrder,
   usePurchaseOrders,
@@ -38,6 +39,7 @@ const STATUS_FILTERS: Array<"ALL" | POStatus> = [
   "DRAFT",
   "PENDING_APPROVAL",
   "CONFIRMED",
+  "CLOSED",
   "COMPLETED",
   "CANCELLED",
 ];
@@ -102,9 +104,9 @@ export default function PurchaseOrdersPage() {
     [t],
   );
   const actionPO = useOrderOnce(actionId, actionFailed);
-  const [actionType, setActionType] = useState<"confirm" | "cancel" | null>(
-    null,
-  );
+  const [actionType, setActionType] = useState<
+    "confirm" | "cancel" | "close" | null
+  >(null);
   const { list, statusFilter, partnerId } = useOrderListAddress();
 
   useEffect(() => {
@@ -133,9 +135,13 @@ export default function PurchaseOrdersPage() {
   const total = data?.total ?? 0;
   const confirmMutation = useConfirmPurchaseOrder();
   const cancelMutation = useCancelPurchaseOrder();
+  const closeMutation = useClosePurchaseOrder();
   const showConfirmRefusal = usePOConfirmRefusalToast();
 
-  const handleAction = (po: PurchaseOrderRow, type: "confirm" | "cancel") => {
+  const handleAction = (
+    po: PurchaseOrderRow,
+    type: "confirm" | "cancel" | "close",
+  ) => {
     setActionId(po.id);
     setActionType(type);
   };
@@ -150,6 +156,9 @@ export default function PurchaseOrdersPage() {
             ? t("sentForApproval")
             : t("confirmSuccess"),
         );
+      } else if (actionType === "close") {
+        await closeMutation.mutateAsync(actionPO.id);
+        toast.success(t("closeSuccess"));
       } else {
         await cancelMutation.mutateAsync(actionPO.id);
         toast.success(t("cancelSuccess"));
@@ -213,6 +222,7 @@ export default function PurchaseOrdersPage() {
           onEdit={(po) => setEditingId(po.id)}
           onConfirm={(po) => handleAction(po, "confirm")}
           onCancel={(po) => handleAction(po, "cancel")}
+          onClose={(po) => handleAction(po, "close")}
         />
       )}
 
@@ -257,6 +267,20 @@ export default function PurchaseOrdersPage() {
         message={t("cancelOrderDescription")}
         variant="danger"
         confirmLabel={t("cancelOrderAction")}
+        cancelLabel={t("keepOrderAction")}
+        onConfirm={confirmAction}
+        onCancel={() => {
+          setActionId(null);
+          setActionType(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={actionType === "close" && actionPO !== null}
+        title={t("closeOrder", { number: actionPO?.number })}
+        message={t("closeOrderDescription")}
+        variant="danger"
+        confirmLabel={t("closeOrderAction")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={confirmAction}
         onCancel={() => {

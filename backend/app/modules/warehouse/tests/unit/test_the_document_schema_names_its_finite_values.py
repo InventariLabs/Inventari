@@ -35,6 +35,7 @@ def test_a_purchase_order_response_lists_its_statuses() -> None:
         'DRAFT',
         'PENDING_APPROVAL',
         'CONFIRMED',
+        'CLOSED',
         'CANCELLED',
         'COMPLETED',
     }

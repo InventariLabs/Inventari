@@ -2,7 +2,12 @@ import type { components } from "@/types/api-generated";
 // Purchase Order types.
 
 export type POStatus =
-  "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
+  | "DRAFT"
+  | "PENDING_APPROVAL"
+  | "CONFIRMED"
+  | "CLOSED"
+  | "CANCELLED"
+  | "COMPLETED";
 
 export interface PurchaseOrderListParams {
   search?: string;

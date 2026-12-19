@@ -45,6 +45,11 @@ const confirmedPO: PurchaseOrder = {
   status: "CONFIRMED",
 };
 
+const partReceivedPO: PurchaseOrder = {
+  ...confirmedPO,
+  lines: [{ ...confirmedPO.lines[0], quantity_received: "3" }],
+};
+
 const pendingApprovalPO: PurchaseOrder = {
   ...draftPO,
   status: "PENDING_APPROVAL",
@@ -57,6 +62,7 @@ const callbacks = {
   onEdit: vi.fn(),
   onConfirm: vi.fn(),
   onCancel: vi.fn(),
+  onClose: vi.fn(),
 };
 
 describe("PurchaseOrderListItem", () => {
@@ -200,6 +206,24 @@ describe("PurchaseOrderListItem", () => {
     );
     await user.click(screen.getByRole("button", { name: /more actions/i }));
     expect(screen.getByRole("button", { name: /cancel/i })).toBeInTheDocument();
+  });
+
+  it("offers closing, not cancelling, a part-received confirmed order", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <PurchaseOrderListItem
+        purchaseOrder={purchaseOrderRow(partReceivedPO)}
+        {...callbacks}
+        onClose={onClose}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: /more actions/i }));
+    expect(
+      screen.queryByRole("button", { name: /cancel/i }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /close order/i }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("calls onView when PO name is clicked", async () => {
@@ -353,6 +377,7 @@ describe("PurchaseOrderListItem — receipt progress", () => {
     onEdit: vi.fn(),
     onConfirm: vi.fn(),
     onCancel: vi.fn(),
+    onClose: vi.fn(),
   };
 
   it("shows how much of a confirmed order has arrived", () => {

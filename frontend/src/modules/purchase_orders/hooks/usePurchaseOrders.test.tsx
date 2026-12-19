@@ -9,6 +9,7 @@ import {
   useCreatePurchaseOrder,
   useConfirmPurchaseOrder,
   useCancelPurchaseOrder,
+  useClosePurchaseOrder,
   usePOSettings,
   useUpdatePOSettings,
   useRequestPOApproval,
@@ -284,6 +285,24 @@ describe("useCancelPurchaseOrder", () => {
         queryKey: queryKeys.notifications.all,
       }),
     );
+  });
+});
+
+describe("useClosePurchaseOrder", () => {
+  beforeEach(() => {
+    server.use(
+      http.post("/api/v1/purchase-orders/po-1/close", () =>
+        HttpResponse.json({ ...mockPO, status: "CLOSED" }),
+      ),
+    );
+  });
+
+  it("closes a part-received purchase order successfully", async () => {
+    const { result } = renderHook(() => useClosePurchaseOrder(), {
+      wrapper: createWrapper(),
+    });
+    act(() => result.current.mutate("po-1"));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
   });
 });
 
