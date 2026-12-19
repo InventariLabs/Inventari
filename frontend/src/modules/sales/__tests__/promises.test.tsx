@@ -536,6 +536,55 @@ describe("a line whose goods issue was sent back", () => {
     ).toBeInTheDocument();
   });
 
+  it("offers a supplier order and a source only for what the draft leaves uncovered", async () => {
+    withModules("sales", "warehouse", "purchase_orders");
+    signInWith(["sales:read", "sales:write", "purchase_orders:write"]);
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          can_order_from_supplier: true,
+          lines: [
+            {
+              ...line,
+              quantity: "500.000",
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              quantity_sent_back: "100.000",
+              promises: [],
+            },
+          ],
+          documents: [sentBackDocument],
+        }),
+      ),
+    );
+    supplyIs({
+      available: "0.000",
+      sources: [{ ...run, free: "1000.000" }],
+      can_plan_run: false,
+    });
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Find a source for 400" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Order from a supplier: Raspberry syrup",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Order 400 from a supplier")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Find a source for 400" }),
+    );
+    expect(await screen.findByLabelText("Quantity")).toHaveValue("400");
+  });
+
   it("keeps the reservation badge of lines held on another issue or shipped", async () => {
     server.use(
       http.get("/api/v1/sales/orders/:id", () =>
