@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ReadOnlyNotice, useCanWrite, useModulePageHeader } from "@/module-sdk";
 
 import { BufferRulesSection } from "../components/BufferRulesSection";
+import { ChoicesFailed } from "../components/ChoicesFailed";
 import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useBufferRules,
@@ -20,7 +21,6 @@ export default function RentalsSettingsPage() {
   const models = useModels();
   const categories = useRentalCategories();
   const setRule = useSetBufferRule();
-  const optionsFailed = models.isError || categories.isError;
 
   useEffect(() => {
     setHeader({ beforeHeader: <RentalsTabs />, title: t("title") });
@@ -29,16 +29,9 @@ export default function RentalsSettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      {optionsFailed ? (
-        <p
-          role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
-        >
-          {t("errors.loadChoices")}
-        </p>
-      ) : null}
+      <ChoicesFailed choices={[models, categories]} />
       <BufferRulesSection
-        rules={rules.data}
+        rules={rules}
         models={models.data ?? []}
         categories={categories.data ?? []}
         canWrite={canWrite}

@@ -88,7 +88,9 @@ async def _build_context_async(
     # way that worker's language writes them (AGENTS.md §4 is about domains,
     # not readers; see app/core/datetimes.py for the decision). The reference
     # number above stays canonical: it is an identifier, not a date to read.
-    manufacturer = str(meta.get('manufacturer', ''))
+    # The brand stands in, as on the asset's card: an import records the maker
+    # there and nowhere else.
+    manufacturer = str(meta.get('manufacturer') or (item and item.brand) or '')
     model = str(meta.get('model', ''))
     # "— Latitude 5540" reads like a mangled value, not like a manufacturer
     # nobody wrote down: the pair is joined first and the missing marker only

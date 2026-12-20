@@ -21,6 +21,7 @@ import {
   SheetTitle,
 } from "@/components/ui/Sheet";
 import { Button } from "@/components/ui/Button";
+import { InlineQueryError } from "@/module-sdk";
 import {
   useUpdateNutrition,
   useSaveNutritionToItem,
@@ -44,7 +45,13 @@ const NutritionScanner: React.FC<Props> = ({
   // a registry that ANSWERED rules the sentences — answered and bound, the
   // promise; answered and unbound, the how-to and a capture control that
   // does not lead into the backend's refusal; unanswered, neither.
-  const { data: purposes, isSuccess: registryAnswered } = useAiPurposes();
+  const {
+    data: purposes,
+    isSuccess: registryAnswered,
+    isError: registryFailed,
+    error: registryError,
+    refetch: readRegistry,
+  } = useAiPurposes();
   const visionConfigured = registryAnswered && isVisionConfigured(purposes);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [extractedData, setExtractedData] = useState<Record<
@@ -164,6 +171,13 @@ const NutritionScanner: React.FC<Props> = ({
               <h4 className="font-semibold text-on mb-2">
                 {t("scanner.howItWorksTitle")}
               </h4>
+              {registryFailed && (
+                <InlineQueryError
+                  error={registryError}
+                  onRetry={() => void readRegistry()}
+                  className="justify-center"
+                />
+              )}
               {registryAnswered && (
                 <p className="text-sm text-on-secondary leading-relaxed italic">
                   {visionConfigured

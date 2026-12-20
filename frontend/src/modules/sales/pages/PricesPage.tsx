@@ -174,6 +174,7 @@ export default function PricesPage() {
               options={picker.options}
               onSearchChange={picker.setSearch}
               loading={picker.loading}
+              failure={picker.failure}
               value={partnerId}
               onChange={(next) => {
                 setOffset(0);
@@ -206,6 +207,7 @@ export default function PricesPage() {
           <PriceLists canManage={canManage} />
         </Disclosure>
       ) : null}
+      {canManage ? <SettingsCard /> : null}
       {scopeId || scope === "base" ? (
         <QueryResult query={prices}>
           {(data) =>
@@ -256,7 +258,6 @@ export default function PricesPage() {
           description={t("prices.chooseHint")}
         />
       )}
-      {canManage ? <SettingsCard /> : null}
       {printLines ? (
         <div className="hidden print:block" data-testid="prices-print">
           <PriceTable

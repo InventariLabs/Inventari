@@ -34,6 +34,7 @@ import {
 } from "@/modules/maker/components/UsedIngredientsFields";
 import { rowsFromLines } from "@/modules/maker/lib/usedIngredients";
 import { closingLoss } from "@/modules/maker/lib/closingLoss";
+import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import { sentenceQuantity } from "@/modules/maker/lib/quantityText";
 import { weight } from "@/modules/maker/lib/weight";
 import type { ProductionOrder, RunBatch } from "@/modules/maker/types/maker";
@@ -380,19 +381,24 @@ function lossSentence(
   loss: NonNullable<ReturnType<typeof closingLoss>>,
   expected: string | null | undefined,
 ): string {
-  const percent = (value: number | string) =>
-    formatQuantityValue(formatDecimalQty(String(value), 1));
+  const { gain, percent } = lossFigure(loss.percent);
   const values = {
     in: weight(t, loss.inG),
     out: weight(t, loss.outG),
-    percent: percent(loss.percent),
+    percent,
   };
-  return expected == null
-    ? t("progress.lossSentence", values)
-    : t("progress.lossSentenceExpected", {
-        in: values.in,
-        out: values.out,
-        percent: values.percent,
-        expected: percent(expected),
-      });
+  if (expected == null) {
+    return gain
+      ? t("progress.gainSentence", values)
+      : t("progress.lossSentence", values);
+  }
+  const withExpected = {
+    in: values.in,
+    out: values.out,
+    percent,
+    expected: lossFigure(expected).percent,
+  };
+  return gain
+    ? t("progress.gainSentenceExpected", withExpected)
+    : t("progress.lossSentenceExpected", withExpected);
 }

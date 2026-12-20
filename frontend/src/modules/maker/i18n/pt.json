@@ -800,7 +800,9 @@
     "recordsFold": "Alterações de stock, fotos e notas",
     "usedFold": "Entrou outra quantidade que a prevista? Corrija os ingredientes",
     "lossSentence": "Entraram {{in}}, saíram {{out}}: quebra de processamento de {{percent}}%.",
-    "lossSentenceExpected": "Entraram {{in}}, saíram {{out}}: quebra de processamento de {{percent}}% (esperada {{expected}}%)."
+    "lossSentenceExpected": "Entraram {{in}}, saíram {{out}}: quebra de processamento de {{percent}}% (esperada {{expected}}%).",
+    "gainSentence": "Entraram {{in}}, saíram {{out}}: ganho de peso de {{percent}}%.",
+    "gainSentenceExpected": "Entraram {{in}}, saíram {{out}}: ganho de peso de {{percent}}% (era esperada uma perda de {{expected}}%)."
   },
   "attachments": {
     "title": "Fotos e arquivos",
@@ -930,8 +932,8 @@
       "make": "Fabricar",
       "planned": "Planejado: {{qty}}",
       "noDate": "sem data",
-      "emptyTitle": "Nenhum lote planejado neste período",
-      "emptyDescription": "Planeje um lote com um dia e o que ele precisa aparece aqui.",
+      "emptyTitle": "Nenhum lote aguardando início neste período",
+      "emptyDescription": "Um lote iniciado já retirou os seus ingredientes. Planeje um lote com um dia e o que ele precisa aparece aqui.",
       "unmeasured": "Não contados, pois suas unidades não podem ser comparadas com o estoque: {{names}}."
     },
     "order": {
@@ -1046,9 +1048,11 @@
   },
   "processingLoss": {
     "label": "Quebra de processamento",
+    "gainLabel": "Ganho de peso",
     "weights": "Entraram {{in}}, saíram {{out}}",
     "expected": "Esperada: {{percent}}%",
-    "aboveExpected": "Mais do que os {{percent}}% esperados"
+    "aboveExpected": "Mais do que os {{percent}}% esperados",
+    "expectedLoss": "Era esperada uma perda de {{percent}}%"
   },
   "closing": {
     "batch": "Lote",
@@ -1061,6 +1065,7 @@
   "expectedLoss": {
     "stated": "Quebra de processamento: {{percent}}% esperada",
     "implied": "Quebra de processamento pelo rendimento: {{percent}}%",
+    "impliedGain": "Ganho de peso pelo rendimento: {{percent}}%",
     "none": "Indicar a quebra de processamento esperada",
     "edit": "Alterar a quebra de processamento esperada",
     "hint": "O que um lote de {{weight}} perde ao curar, fumar ou cozinhar. Define quanto dá um lote. Deixe vazio para o definir à mão; «Usar a média» abaixo tira-a dos lotes anteriores.",

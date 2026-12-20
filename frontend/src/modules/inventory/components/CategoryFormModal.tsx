@@ -17,6 +17,7 @@ import { useActiveProfile } from "@/hooks/useActiveProfile";
 import { categoryGroupLabel } from "@/modules/inventory/utils/categoryGroups";
 import { RemovalStrategyChoice } from "./RemovalStrategyChoice";
 import type { CategoryDTO, FieldDefinition } from "@/types";
+import { useCategoryNameTaken } from "@/modules/shared/hooks/useCategoryNameTaken";
 import {
   useCreateCategory,
   useUpdateCategory,
@@ -154,8 +155,10 @@ function CategoryForm({
     createCategoryMutation.isPending || updateCategoryMutation.isPending;
 
   const fieldBuilder = useFieldBuilderCommit(formData.field_definitions);
+  const nameTaken = useCategoryNameTaken(formData.name, editingCategory);
 
   const handleSave = () => {
+    if (nameTaken) return;
     // A field typed into the builder and not confirmed with "Add field" is
     // part of what the reader is saving: it joins the list, or the save
     // waits for them to finish it.
@@ -222,6 +225,7 @@ function CategoryForm({
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           placeholder={namePlaceholder}
+          error={nameTaken ? t("modal.nameTaken") : undefined}
         />
 
         {/* Group: a combobox over the labels the organisation already
@@ -369,7 +373,10 @@ function CategoryForm({
         <Button variant="outline" onClick={discard.requestClose}>
           {t("actions.cancel", { ns: "common" })}
         </Button>
-        <Button onClick={handleSave} disabled={!formData.name || isPending}>
+        <Button
+          onClick={handleSave}
+          disabled={!formData.name || nameTaken || isPending}
+        >
           {isPending ? (
             <Loader2 size={20} className="animate-spin" />
           ) : editingCategory ? (

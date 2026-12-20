@@ -177,3 +177,23 @@ describe("the photo picker is reachable by a driver", () => {
     expect(click).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("an AI connection lookup that failed", () => {
+  it("says so under the heading and offers another try", async () => {
+    const refetch = vi.fn();
+    vi.mocked(useAiPurposes).mockReturnValue({
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+      error: new Error("boom"),
+      refetch,
+    } as Partial<ReturnType<typeof useAiPurposes>> as ReturnType<
+      typeof useAiPurposes
+    >);
+    renderTab();
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+  });
+});

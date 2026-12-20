@@ -55,6 +55,7 @@
     "renumberOffer": "Your locations keep their codes and stickers. For codes that read like A-02-01, choose Renumber by template under Warehouse → Codes and labels; old stickers keep scanning."
   },
   "activeProfile": {
+    "loadFailed": "Could not load your workspace mode",
     "change": "Change"
   }
 }

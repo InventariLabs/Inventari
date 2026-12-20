@@ -9,6 +9,7 @@ import { CategoryFormModal } from "./CategoryFormModal";
 
 const createMutate = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: () => ({ mutate: createMutate, isPending: false }),
   useUpdateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useCategories: () => ({ data: [] }),

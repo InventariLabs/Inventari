@@ -143,7 +143,7 @@
     "viewDetails": "Ver todos os detalhes",
     "firstExpiry": "Primeira validade: {{date}}",
     "outOfStock": "Sem estoque",
-    "allUsed": "Todas as unidades foram retiradas",
+    "allUsed": "Está no seu catálogo, mas não há estoque",
     "addToWarehouse": "Adicionar ao local",
     "addToShoppingList": "Adicionar à lista de compras",
     "usePartially": "Usar parcialmente",

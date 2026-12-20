@@ -265,6 +265,10 @@ export default function ScanPage() {
 
       if (data.action === "set_storage_context" && data.location) {
         // The location sheet renders from `scannedLabelData`.
+      } else if (data.message_key === "scan:result.notInStock") {
+        // A product the catalogue has and no shelf holds opens as that
+        // product, out of stock. A blank form would read as a new one.
+        setShowStockActions(true);
       } else if (data.action === "show_quick_add") {
         // A blank label has one use: creating the record it will name. There
         // is nothing to show a reader who may not create one, so the refusal

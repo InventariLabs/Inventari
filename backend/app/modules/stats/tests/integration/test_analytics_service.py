@@ -121,6 +121,32 @@ class TestStatsAnalyticsService:
         assert result.dead_stock[0].name == 'Dead Stock'
         assert result.dead_stock_value == 50.0
 
+    async def test_every_slow_mover_counted_is_listed(
+        self,
+        real_async_db_session: AsyncSession,
+        async_test_household: Organization,
+        async_test_storage_location: StorageLocation,
+    ) -> None:
+        """The list under the count holds the records the count counts."""
+        for number in range(12):
+            real_async_db_session.add(
+                Item(
+                    organization_id=async_test_household.id,
+                    storage_location_id=async_test_storage_location.id,
+                    name=f'Jar {number}',
+                    quantity=Decimal('1'),
+                    added_date=date.today() - timedelta(days=45),
+                )
+            )
+        await real_async_db_session.flush()
+
+        result = await core_api.queries.get_rotation_analysis_async(
+            real_async_db_session, async_test_household.id
+        )
+
+        assert result.slow_movers_count == 12
+        assert len(result.slow_movers) == 12
+
     async def test_rotation_analysis_by_category(
         self,
         real_async_db_session: AsyncSession,

@@ -35,6 +35,24 @@ function isOffered({
 }
 
 /**
+ * A list that failed says nothing about whether a partner exists, and the
+ * picker would read as "no partners". `error` is set only when the read
+ * failed; `failure` is the same pair in the shape `SearchableCombobox` takes.
+ */
+function listFailure(query: {
+  isError: boolean;
+  error: unknown;
+  refetch: () => unknown;
+}) {
+  const retry = () => void query.refetch();
+  return {
+    error: query.isError ? query.error : null,
+    retry,
+    failure: query.isError ? { error: query.error, onRetry: retry } : null,
+  };
+}
+
+/**
  * The partner field of a document or an order: active partners of the given
  * role set, looked up on the server by name, tax ID or code as the reader
  * types. The list is one page, never the register, so an organization with a
@@ -103,10 +121,7 @@ export function usePartnerPicker(
     // Typed text the server has not been asked about yet is also "on its
     // way": the rows on screen answer the previous query.
     loading: listQuery.isLoading || typed !== debounced,
-    // A list that failed says nothing about whether the partner exists, and
-    // the picker would read as "no partners". Set only when the read failed.
-    error: listQuery.isError ? listQuery.error : null,
-    retry: () => void listQuery.refetch(),
+    ...listFailure(listQuery),
     selectedOffered,
   };
 }

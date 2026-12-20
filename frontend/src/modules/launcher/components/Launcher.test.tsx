@@ -642,3 +642,38 @@ describe("Launcher greeting", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Launcher when the workspace mode cannot be read", () => {
+  it("says so with a retry and groups nothing until the mode is read", async () => {
+    moduleRegistry.getVisibleModules = vi.fn(() => [
+      mod("inventory", "core", "inventory:launcher.title"),
+      mod("webhooks", "core", "webhooks:title"),
+      mod("api_keys", "business", "api_keys:title"),
+      mod("stats", "business", "stats:title"),
+    ]);
+    let down = true;
+    server.use(
+      http.get("*/api/v1/profiles", () =>
+        down
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json(onePage([profile])),
+      ),
+    );
+    const { container } = renderLauncher();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load your workspace mode",
+    );
+    // One flat grid per layout: no tile is filed under a heading the
+    // workspace mode might not give it.
+    expect(tileGrids(container)).toHaveLength(2);
+
+    down = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
+    expect(tileGrids(container).length).toBeGreaterThan(2);
+  });
+});

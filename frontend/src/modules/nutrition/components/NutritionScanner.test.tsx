@@ -192,3 +192,29 @@ describe("NutritionScanner failure reporting", () => {
     );
   });
 });
+
+describe("an AI connection lookup that failed", () => {
+  it("says so under the heading and offers another try", () => {
+    const refetch = vi.fn();
+    vi.mocked(useAiPurposes).mockReturnValue({
+      data: undefined,
+      isSuccess: false,
+      isError: true,
+      error: new Error("boom"),
+      refetch,
+    } as Partial<ReturnType<typeof useAiPurposes>> as ReturnType<
+      typeof useAiPurposes
+    >);
+    render(
+      <NutritionScanner
+        itemId="item-1"
+        onSuccess={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refetch).toHaveBeenCalled();
+  });
+});

@@ -502,7 +502,7 @@ function MobileRoots({
                   {root.name}
                 </span>
                 <span className="block text-xs text-on-muted">
-                  {t("counts.inSublocations", {
+                  {t("counts.sublocationCount", {
                     count: root.children_count,
                   })}
                 </span>

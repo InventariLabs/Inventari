@@ -715,7 +715,7 @@
     "approvalThreshold": "Umbral de aprobación (valor neto)",
     "approvalThresholdHint": "Los documentos por encima de este valor requerirán aprobación. Deje en blanco para desactivar la aprobación basada en valor.",
     "approvalRequiredForTypes": "Siempre requiere aprobación para:",
-    "loadFailed": "No se pudieron cargar los ajustes de formato",
+    "loadFailed": "No se pudieron cargar los ajustes del almacén",
     "numberPaddingDigits_one": "1 dígito",
     "numberPaddingDigits_other": "{{count}} dígitos",
     "approvalRejectionNote": "Un documento rechazado vuelve a Borrador para corregirlo y enviarlo de nuevo.",
@@ -1566,7 +1566,9 @@
     "complete": "Completar y registrar el stock",
     "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado.",
     "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
-    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela."
+    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
+    "shortageTitle": "¿Completar con faltantes?",
+    "shortageMessage": "No se ha contado todo. Al completar se registra lo contado y el resto queda como faltante. {{lines}}"
   },
   "newDocument": "Nuevo documento",
   "permissions": {
@@ -1726,6 +1728,7 @@
     "qtyRequired": "Indique cuánto va en el paquete",
     "scanned": "{{product}} embalado en {{code}}",
     "errors": {
+      "loadFailed": "No se pudo cargar el embalaje",
       "writeFailed": "El cambio de embalaje no se guardó",
       "slipFailed": "No se pudo descargar el albarán",
       "labelFailed": "No se pudo descargar la etiqueta"

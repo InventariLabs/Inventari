@@ -791,7 +791,7 @@
     "approvalThreshold": "Próg akceptacji (wartość netto)",
     "approvalThresholdHint": "Dokumenty powyżej tej kwoty będą wymagać akceptacji. Zostaw puste aby wyłączyć.",
     "approvalRequiredForTypes": "Zawsze wymagaj akceptacji dla:",
-    "loadFailed": "Nie udało się wczytać ustawień formatu dokumentu",
+    "loadFailed": "Nie udało się wczytać ustawień magazynu",
     "numberPaddingDigits_one": "1 cyfra",
     "numberPaddingDigits_few": "{{count}} cyfry",
     "numberPaddingDigits_many": "{{count}} cyfr",
@@ -1690,7 +1690,9 @@
     "complete": "Zakończ i zaksięguj stan",
     "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano.",
     "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
-    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację."
+    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację.",
+    "shortageTitle": "Zakończyć z brakami?",
+    "shortageMessage": "Nie wszystko zostało policzone. Zakończenie zaksięguje to, co policzono, a resztę zapisze jako brak. {{lines}}"
   },
   "newDocument": "Nowy dokument",
   "permissions": {
@@ -1854,6 +1856,7 @@
     "qtyRequired": "Podaj, ile trafia do paczki",
     "scanned": "{{product}} zapakowano do {{code}}",
     "errors": {
+      "loadFailed": "Nie udało się wczytać pakowania",
       "writeFailed": "Nie zapisano zmiany w pakowaniu",
       "slipFailed": "Nie udało się pobrać listu pakowego",
       "labelFailed": "Nie udało się pobrać etykiety"

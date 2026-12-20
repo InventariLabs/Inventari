@@ -715,7 +715,7 @@
     "approvalThreshold": "Genehmigungsschwelle (Nettowert)",
     "approvalThresholdHint": "Dokumente über diesem Wert benötigen eine Genehmigung. Leer lassen, um wertbasierte Genehmigung zu deaktivieren.",
     "approvalRequiredForTypes": "Immer Genehmigung erforderlich für:",
-    "loadFailed": "Einstellungen des Dokumentformats konnten nicht geladen werden",
+    "loadFailed": "Die Lagereinstellungen konnten nicht geladen werden",
     "numberPaddingDigits_one": "1 Stelle",
     "numberPaddingDigits_other": "{{count}} Stellen",
     "approvalRejectionNote": "Ein abgelehntes Dokument kehrt zu Entwurf zurück und kann korrigiert und erneut eingereicht werden.",
@@ -1566,7 +1566,9 @@
     "complete": "Abschließen und Bestand buchen",
     "leftOpen": "Pausiert — alles bisher Gescannte bleibt erhalten. Jeder kann fortsetzen oder das Dokument mit dem Gescannten abschließen.",
     "receivingOpen": "Der Wareneingang zu diesem Dokument läuft, erfasste Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie ihn fort.",
-    "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort."
+    "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort.",
+    "shortageTitle": "Mit Fehlmenge abschließen?",
+    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}"
   },
   "newDocument": "Neues Dokument",
   "permissions": {
@@ -1726,6 +1728,7 @@
     "qtyRequired": "Geben Sie an, wie viel ins Paket kommt",
     "scanned": "{{product}} in {{code}} verpackt",
     "errors": {
+      "loadFailed": "Das Verpacken konnte nicht geladen werden",
       "writeFailed": "Die Änderung am Verpacken wurde nicht gespeichert",
       "slipFailed": "Der Packzettel konnte nicht heruntergeladen werden",
       "labelFailed": "Das Etikett konnte nicht heruntergeladen werden"

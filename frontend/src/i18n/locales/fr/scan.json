@@ -10,7 +10,7 @@
     "useAsContext": "Utiliser comme contexte de scan",
     "open": "Ouvrir l'emplacement",
     "stockTake": "Lancer un inventaire",
-    "move": "Déplacer",
+    "move": "Déplacer cet emplacement",
     "printLabel": "Imprimer l’étiquette"
   },
   "errorScanning": "Impossible de rechercher ce code",

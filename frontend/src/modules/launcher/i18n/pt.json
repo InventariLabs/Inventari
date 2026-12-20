@@ -55,6 +55,7 @@
     "renumberOffer": "Seus locais mantêm os códigos e as etiquetas. Para códigos no formato A-02-01, escolha Renumerar pelo modelo em Armazém → Códigos e etiquetas; as etiquetas antigas continuam sendo escaneadas."
   },
   "activeProfile": {
+    "loadFailed": "Não foi possível carregar o modo de trabalho",
     "change": "Alterar"
   }
 }

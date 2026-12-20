@@ -4,14 +4,22 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   ConfirmDialog,
+  FormSheetFooter,
   Input,
   QueryResult,
   SearchableCombobox,
+  Sheet,
+  SheetBody,
+  SheetHeader,
+  decimalForInput,
   formatQuantityLocale,
+  formatQuantityLocalized,
+  unitLabel,
   useFormGuard,
+  useOrganizationCurrency,
 } from "@/module-sdk";
 
-import type { PriceList } from "../api/sales";
+import type { PriceList, SalesProductHit } from "../api/sales";
 import {
   useAddPriceRow,
   useCreatePriceList,
@@ -19,21 +27,13 @@ import {
   usePriceLists,
   useProductSearch,
   useRemovePriceRow,
+  useUpdatePriceList,
 } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 
 /** The price lists: named sets of prices and quantity breaks, or a percent over the base. */
 export function PriceLists({ canManage }: { canManage: boolean }) {
-  const { t } = useTranslation("sales");
   const lists = usePriceLists();
-  const create = useCreatePriceList();
-  const [name, setName] = useState("");
-  const [percent, setPercent] = useState("");
-  useFormGuard(
-    name.trim() !== "" || percent.trim() !== "",
-    t("prices.guardName"),
-  );
-
   return (
     <div className="flex flex-col gap-3">
       <QueryResult query={lists}>
@@ -43,49 +43,165 @@ export function PriceLists({ canManage }: { canManage: boolean }) {
           ))
         }
       </QueryResult>
-      {canManage ? (
-        <form
-          className="flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            create.mutate(
-              {
-                name: name.trim(),
-                rule_percent: percent.trim()
-                  ? percent.trim().replace(",", ".")
-                  : undefined,
-              },
-              {
-                onSuccess: () => {
-                  setName("");
-                  setPercent("");
-                },
-              },
-            );
-          }}
-        >
-          <Input
-            label={t("prices.lists.name")}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Input
-            label={t("prices.lists.rule")}
-            inputMode="decimal"
-            value={percent}
-            onChange={(event) => setPercent(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!name.trim()}
-            isLoading={create.isPending}
-          >
-            {t("prices.lists.add")}
-          </Button>
-        </form>
-      ) : null}
+      {canManage ? <NewListForm /> : null}
     </div>
+  );
+}
+
+const typed = (value: string) => value.trim().replace(",", ".");
+
+/** -100 gives the goods away; anything lower would price them below zero. */
+const belowFree = (percent: string) => Number(typed(percent)) < -100;
+
+/** A list's own two fields: its name and its percent over the base price. */
+function ListFields({
+  name,
+  percent,
+  onName,
+  onPercent,
+}: {
+  name: string;
+  percent: string;
+  onName: (value: string) => void;
+  onPercent: (value: string) => void;
+}) {
+  const { t } = useTranslation("sales");
+  return (
+    <>
+      <Input
+        label={t("prices.lists.name")}
+        value={name}
+        onChange={(event) => onName(event.target.value)}
+      />
+      <Input
+        label={t("prices.lists.rule")}
+        inputMode="decimal"
+        value={percent}
+        error={belowFree(percent) ? t("prices.lists.ruleTooLow") : undefined}
+        onChange={(event) => onPercent(event.target.value)}
+      />
+    </>
+  );
+}
+
+function NewListForm() {
+  const { t } = useTranslation("sales");
+  const create = useCreatePriceList();
+  const [name, setName] = useState("");
+  const [percent, setPercent] = useState("");
+  useFormGuard(
+    name.trim() !== "" || percent.trim() !== "",
+    t("prices.guardName"),
+  );
+  return (
+    <form
+      className="flex max-w-4xl flex-col gap-2 border-t border-border pt-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        create.mutate(
+          {
+            name: name.trim(),
+            rule_percent: percent.trim() ? typed(percent) : undefined,
+          },
+          {
+            onSuccess: () => {
+              setName("");
+              setPercent("");
+            },
+          },
+        );
+      }}
+    >
+      <h2 className="m-0 text-sm font-semibold">
+        {t("prices.lists.newTitle")}
+      </h2>
+      <div className="field-row grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <ListFields
+          name={name}
+          percent={percent}
+          onName={setName}
+          onPercent={setPercent}
+        />
+        <Button
+          type="submit"
+          variant="primary"
+          // Level with the fields, not the label, once a refusal sits under one.
+          className={belowFree(percent) ? "md:mt-[1.375rem]" : undefined}
+          disabled={!name.trim() || belowFree(percent)}
+          isLoading={create.isPending}
+        >
+          {t("prices.lists.add")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function EditListSheet({
+  list,
+  onClose,
+}: {
+  list: PriceList;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation("sales");
+  const update = useUpdatePriceList();
+  const [first] = useState(() => ({
+    name: list.name,
+    percent: list.rule_percent ? decimalForInput(list.rule_percent) : "",
+    version: list.version,
+  }));
+  const [name, setName] = useState(first.name);
+  const [percent, setPercent] = useState(first.percent);
+  useFormGuard(
+    name !== first.name || percent !== first.percent,
+    t("prices.guardName"),
+  );
+  const valid = name.trim() !== "" && !belowFree(percent);
+  const submit = () => {
+    if (!valid) return;
+    update.mutate(
+      {
+        id: list.id,
+        data: {
+          name: name.trim(),
+          rule_percent: percent.trim() ? typed(percent) : null,
+          version: first.version,
+        },
+      },
+      { onSuccess: onClose },
+    );
+  };
+  const title = t("prices.lists.editTitle");
+  return (
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={title}>
+      <SheetHeader title={title} onClose={onClose} />
+      <form
+        className="flex min-h-0 flex-1 flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <SheetBody className="flex flex-col gap-4 p-5">
+          <ListFields
+            name={name}
+            percent={percent}
+            onName={setName}
+            onPercent={setPercent}
+          />
+        </SheetBody>
+        <FormSheetFooter
+          isPending={update.isPending}
+          lineCount={0}
+          cancelText={t("common.cancel")}
+          submitText={t("common.save")}
+          submitDisabled={!valid}
+          onCancel={onClose}
+          onSubmit={submit}
+        />
+      </form>
+    </Sheet>
   );
 }
 
@@ -100,32 +216,47 @@ function ListBlock({
   const money = useMoney();
   const remove = useDeletePriceList();
   const removeRow = useRemovePriceRow();
+  const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [removingRow, setRemovingRow] = useState<
     PriceList["rows"][number] | null
   >(null);
+  const assigned = list.customer_names.length > 0;
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">
-          {list.name}
-          {list.rule_percent
-            ? ` · ${t("prices.lists.ruleShown", {
-                percent: formatQuantityLocale(list.rule_percent),
-              })}`
-            : ""}
-        </span>
-        <span className="text-sm text-on-muted">
-          {t("prices.lists.customers", { customers: list.customer_ids.length })}
-        </span>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 break-words">
+          <span className="block text-sm font-semibold">
+            {list.name}
+            {list.rule_percent
+              ? ` · ${t("prices.lists.ruleShown", {
+                  percent: formatQuantityLocale(list.rule_percent),
+                })}`
+              : ""}
+          </span>
+          <span className="block text-sm text-on-muted">
+            {t("prices.lists.customers", {
+              customers: list.customer_ids.length,
+            })}
+          </span>
+        </div>
         {canManage ? (
-          <Button
-            variant="ghostDanger"
-            aria-label={t("prices.lists.removeNamed", { name: list.name })}
-            onClick={() => setConfirming(true)}
-          >
-            {t("common.remove")}
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="outline"
+              aria-label={t("prices.lists.editNamed", { name: list.name })}
+              onClick={() => setEditing(true)}
+            >
+              {t("common.edit")}
+            </Button>
+            <Button
+              variant="ghostDanger"
+              aria-label={t("prices.lists.removeNamed", { name: list.name })}
+              onClick={() => setConfirming(true)}
+            >
+              {t("common.remove")}
+            </Button>
+          </div>
         ) : null}
       </div>
       {list.rows.length > 0 ? (
@@ -133,16 +264,21 @@ function ListBlock({
           {list.rows.map((row) => (
             <li
               key={row.id}
-              className="flex items-center justify-between gap-2 py-1"
+              className="flex max-w-4xl items-center justify-between gap-2 py-1"
             >
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-0 flex-1 break-words">
                 {row.product_name} ·{" "}
                 {t("prices.lists.from", {
-                  quantity: formatQuantityLocale(row.min_quantity),
+                  quantity: formatQuantityLocalized(
+                    t,
+                    row.min_quantity,
+                    row.unit,
+                  ),
                 })}
               </span>
               <span className="tabular-nums">
                 {money(row.price, list.currency)}
+                {row.unit ? ` / ${unitLabel(t, row.unit)}` : ""}
               </span>
               {canManage ? (
                 <Button
@@ -159,18 +295,35 @@ function ListBlock({
           ))}
         </ul>
       ) : null}
-      {canManage ? <RowForm listId={list.id} /> : null}
+      {canManage ? <RowForm listId={list.id} currency={list.currency} /> : null}
+      {editing ? (
+        <EditListSheet list={list} onClose={() => setEditing(false)} />
+      ) : null}
       <ConfirmDialog
+        variant="danger"
         open={confirming}
         title={t("prices.lists.removeTitle", { name: list.name })}
-        message={t("prices.lists.removeHint")}
+        message={t(
+          assigned
+            ? "prices.lists.removeHintCustomers"
+            : "prices.lists.removeHint",
+        )}
         confirmLabel={t("common.remove")}
         onConfirm={() =>
           remove.mutate(list.id, { onSuccess: () => setConfirming(false) })
         }
         onCancel={() => setConfirming(false)}
-      />
+      >
+        {assigned ? (
+          <ul className="m-0 max-h-40 overflow-y-auto break-words pl-5 text-sm">
+            {list.customer_names.map((customer, index) => (
+              <li key={index}>{customer}</li>
+            ))}
+          </ul>
+        ) : null}
+      </ConfirmDialog>
       <ConfirmDialog
+        variant="danger"
         open={removingRow !== null}
         title={t("prices.lists.removeRowTitle", {
           name: removingRow?.product_name ?? "",
@@ -188,8 +341,16 @@ function ListBlock({
   );
 }
 
-function RowForm({ listId }: { listId: string }) {
+function RowForm({
+  listId,
+  currency,
+}: {
+  listId: string;
+  /** The list's own currency; the organization's where it names none. */
+  currency: string | null;
+}) {
   const { t } = useTranslation("sales");
+  const organizationCurrency = useOrganizationCurrency();
   const add = useAddPriceRow();
   const [query, setQuery] = useState("");
   const [productId, setProductId] = useState("");
@@ -200,11 +361,8 @@ function RowForm({ listId }: { listId: string }) {
     t("prices.guardName"),
   );
   const hits = useProductSearch(query);
-  const known = useRef(
-    new Map<string, { id: string; name: string; sku: string | null }>(),
-  );
-  for (const hit of hits.data?.items ?? [])
-    known.current.set(hit.id, { id: hit.id, name: hit.name, sku: hit.sku });
+  const known = useRef(new Map<string, SalesProductHit>());
+  for (const hit of hits.data?.items ?? []) known.current.set(hit.id, hit);
   const options = (hits.data?.items ?? []).map((hit) => ({
     id: hit.id,
     name: hit.name,
@@ -214,9 +372,14 @@ function RowForm({ listId }: { listId: string }) {
   const chosen = picked
     ? [{ id: picked.id, name: picked.name, path: picked.sku ?? "" }]
     : [];
+  // The unit the quantity counts, and what one price is for.
+  const unit = unitLabel(t, picked?.unit);
+  const priceFor = [currency ?? organizationCurrency, unit]
+    .filter(Boolean)
+    .join(" / ");
   return (
     <form
-      className="field-row flex flex-wrap gap-2"
+      className="field-row grid max-w-4xl grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_8rem_11rem_auto]"
       onSubmit={(event) => {
         event.preventDefault();
         add.mutate(
@@ -238,40 +401,45 @@ function RowForm({ listId }: { listId: string }) {
         );
       }}
     >
-      <SearchableCombobox
-        id={`sales-list-${listId}-product`}
-        label={t("lines.product")}
-        options={options.length > 0 || query ? options : chosen}
-        value={productId}
-        onChange={setProductId}
-        onSearchChange={setQuery}
-        loading={hits.isFetching}
-        placeholder={t("lines.chooseProduct")}
-        searchPlaceholder={t("lines.searchProduct")}
-        emptyMessage={
-          !query.trim()
-            ? t("lines.typeToSearch")
-            : hits.isError
-              ? t("lines.searchFailed")
-              : t("lines.noProduct")
-        }
-        title={t("lines.product")}
-      />
+      <div className="col-span-full min-w-0 md:col-span-1">
+        <SearchableCombobox
+          id={`sales-list-${listId}-product`}
+          label={t("lines.product")}
+          options={options.length > 0 || query ? options : chosen}
+          value={productId}
+          onChange={setProductId}
+          onSearchChange={setQuery}
+          loading={hits.isFetching}
+          placeholder={t("lines.chooseProduct")}
+          searchPlaceholder={t("lines.searchProduct")}
+          emptyMessage={
+            !query.trim()
+              ? t("lines.typeToSearch")
+              : hits.isError
+                ? t("lines.searchFailed")
+                : t("lines.noProduct")
+          }
+          title={t("lines.product")}
+        />
+      </div>
       <Input
         label={t("prices.lists.minQuantity")}
         inputMode="decimal"
+        suffix={unit || undefined}
         value={quantity}
         onChange={(event) => setQuantity(event.target.value)}
       />
       <Input
         label={t("prices.net")}
         inputMode="decimal"
+        suffix={priceFor || undefined}
         value={price}
         onChange={(event) => setPrice(event.target.value)}
       />
       <Button
         type="submit"
         variant="outline"
+        className="col-span-full md:col-span-1"
         disabled={!productId || !price.trim()}
         isLoading={add.isPending}
       >

@@ -2,6 +2,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { Camera, Edit, ImageOff, Plus, RefreshCw, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Button } from "@/components/ui/Button";
 import {
   isVisionConfigured,
@@ -27,7 +28,13 @@ export function VisionTab({
   // Settings and a camera that does not lead into the backend's refusal;
   // unanswered, neither sentence, because a promise would be a guess and
   // a refusal a lie.
-  const { data: purposes, isSuccess: registryAnswered } = useAiPurposes();
+  const {
+    data: purposes,
+    isSuccess: registryAnswered,
+    isError: registryFailed,
+    error: registryError,
+    refetch: readRegistry,
+  } = useAiPurposes();
   const visionConfigured = registryAnswered && isVisionConfigured(purposes);
   const { t } = useTranslation(["labels", "scan", "common"]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -93,6 +100,13 @@ export function VisionTab({
             <h4 className="font-semibold text-on">
               {t("labels:quickAdd.visionTitle")}
             </h4>
+            {registryFailed && (
+              <InlineQueryError
+                error={registryError}
+                onRetry={() => void readRegistry()}
+                className="justify-center mt-2"
+              />
+            )}
             {registryAnswered && (
               <p className="text-sm text-on-secondary mt-2">
                 {visionConfigured

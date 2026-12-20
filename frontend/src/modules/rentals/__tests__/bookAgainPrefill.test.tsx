@@ -278,3 +278,47 @@ describe("book again", () => {
     ]);
   });
 });
+
+describe("a booking form whose lists did not load", () => {
+  const down = () => new HttpResponse(null, { status: 500 });
+
+  it("reads them again, and does not ask for a borrower nobody could pick", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({ ...booking, borrower_partner_id: null }),
+      ),
+      http.get("/api/v1/partners", () =>
+        failing
+          ? down()
+          : HttpResponse.json(
+              onePage([{ id: PARTNER_ID, name: "Szkoła Podstawowa nr 3" }]),
+            ),
+      ),
+    );
+    const user = renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        t("errors.loadChoices"),
+      ),
+    );
+    await user.click(screen.getByRole("combobox", { name: t("form.partner") }));
+    expect(screen.queryByText(t("form.noPartnersFound"))).toBeNull();
+    // A list that did not load says nothing about who is missing from it.
+    expect(
+      screen.queryByRole("button", { name: t("form.createNewPartner") }),
+    ).toBeNull();
+    await user.keyboard("{Escape}");
+
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        t("form.needBorrower"),
+      ),
+    );
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});

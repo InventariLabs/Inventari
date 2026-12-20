@@ -78709,6 +78709,10 @@
             ],
             "title": "Partner Phone"
           },
+          "mails_customer": {
+            "type": "boolean",
+            "title": "Mails Customer"
+          },
           "promised_date": {
             "anyOf": [
               {
@@ -78978,6 +78982,7 @@
           "origin",
           "partner_id",
           "partner_name",
+          "mails_customer",
           "promised_date",
           "customer_reference",
           "delivery_address",
@@ -88000,7 +88005,8 @@
           "rule_percent": {
             "anyOf": [
               {
-                "type": "number"
+                "type": "number",
+                "minimum": -100.0
               },
               {
                 "type": "string"
@@ -88093,6 +88099,13 @@
             },
             "type": "array",
             "title": "Customer Ids"
+          },
+          "customer_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Customer Names"
           }
         },
         "type": "object",
@@ -88103,7 +88116,8 @@
           "currency",
           "version",
           "rows",
-          "customer_ids"
+          "customer_ids",
+          "customer_names"
         ],
         "title": "PriceListOut"
       },
@@ -88163,6 +88177,17 @@
             "type": "string",
             "title": "Product Name"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "min_quantity": {
             "type": "string",
             "title": "Min Quantity"
@@ -88177,6 +88202,7 @@
           "id",
           "product_template_id",
           "product_name",
+          "unit",
           "min_quantity",
           "price"
         ],
@@ -101482,6 +101508,17 @@
             ],
             "title": "Uom Id"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "price": {
             "anyOf": [
               {
@@ -101523,6 +101560,7 @@
           "sku",
           "barcode",
           "uom_id",
+          "unit",
           "price",
           "price_source",
           "tax_rate"

@@ -10,7 +10,7 @@
     "useAsContext": "Użyj jako kontekstu skanowania",
     "open": "Otwórz miejsce",
     "stockTake": "Rozpocznij inwentaryzację",
-    "move": "Przenieś",
+    "move": "Przenieś to miejsce",
     "printLabel": "Drukuj etykietę"
   },
   "errorScanning": "Nie udało się wyszukać kodu",

@@ -10,7 +10,7 @@
     "useAsContext": "Usar como contexto de leitura",
     "open": "Abrir local",
     "stockTake": "Iniciar uma contagem de estoque",
-    "move": "Mover",
+    "move": "Mover este local",
     "printLabel": "Imprimir etiqueta"
   },
   "errorScanning": "Não foi possível consultar o código",

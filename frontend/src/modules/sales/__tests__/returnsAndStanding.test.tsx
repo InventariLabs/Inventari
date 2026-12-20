@@ -10,6 +10,7 @@ import { addDays, format } from "date-fns";
 import { server } from "@/test/mocks/server";
 import { signInWith, signOut } from "@/test/auth";
 import { withModules } from "@/test/moduleList";
+import { onePage } from "@/test/mocks/page";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import {
   PageHeaderContext,
@@ -557,5 +558,48 @@ describe("a customer's standing orders", () => {
     await user.click(sheet.getByRole("button", { name: "Add a service" }));
     const price = sheet.getByLabelText("Net price");
     expect(price.parentElement).toHaveTextContent("EUR");
+  });
+});
+
+describe("a customer's terms that could not be read", () => {
+  it("are not called absent, and open no blank form over them", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        failing
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/partners/:id/held", () =>
+        HttpResponse.json({ places: [] }),
+      ),
+      http.get("/api/v1/sales/partners/:id/standing-orders", () =>
+        HttpResponse.json(onePage([])),
+      ),
+      http.get("/api/v1/sales/partners/:id/sales", () =>
+        HttpResponse.json({
+          month_sales: "0",
+          owed_now: "0",
+          last_order_id: null,
+          orders: [],
+        }),
+      ),
+    );
+    const user = renderPage(
+      <PartnerSales
+        data={{ partner: { id: PARTNER_ID } } as SlotDataMap["partner_tab"]}
+      />,
+    );
+
+    const edit = await screen.findByRole("button", { name: "Edit" });
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText("No standing terms yet.")).toBeNull();
+    expect(edit).toBeDisabled();
+
+    failing = false;
+    await user.click(retry);
+
+    expect(await screen.findByText("No standing terms yet.")).toBeVisible();
+    expect(edit).toBeEnabled();
   });
 });

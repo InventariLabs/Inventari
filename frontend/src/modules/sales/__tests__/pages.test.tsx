@@ -1606,6 +1606,29 @@ describe("the prices screen", () => {
     expect(note).not.toHaveTextContent("You can view this, not change it");
   });
 
+  it("puts the dispatch setting above the products, where it is seen", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const product = await screen.findByText("Raspberry syrup");
+    const setting = screen.getByRole("heading", {
+      name: "Where orders ship from",
+    });
+    expect(
+      setting.compareDocumentPosition(product) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(
       http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
@@ -2113,5 +2136,48 @@ describe("the order list and import", () => {
     expect(screen.queryByText("zly-plik.xlsx")).not.toBeInTheDocument();
     expect(input.value).toBe("");
     expect(toast.error).not.toHaveBeenCalled();
+  });
+});
+
+describe("a sales screen whose read failed", () => {
+  const down = () => new HttpResponse(null, { status: 500 });
+
+  it("does not tell a seller there is no such customer", async () => {
+    server.use(http.get("/api/v1/partners", down));
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No such customer")).toBeNull();
+  });
+
+  it("offers no Save over a dispatch location it could not read", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let failing = true;
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({ items: [], total: 0, offset: 0, limit: 50 }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        failing ? down() : HttpResponse.json({ dispatch_location_id: null }),
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText("Dispatch from")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    failing = false;
+    await user.click(retry);
+
+    expect(await screen.findByRole("button", { name: "Save" })).toBeEnabled();
   });
 });

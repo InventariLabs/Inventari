@@ -738,3 +738,29 @@ describe("SearchableCombobox panel placement", () => {
     expect(row.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });
+
+describe("SearchableCombobox whose list did not load", () => {
+  it("says so beside what it holds, retries, and offers no create door", () => {
+    const onRetry = vi.fn();
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        label="Customer"
+        value="1"
+        emptyMessage="No such customer"
+        createLabel="Add a customer"
+        onCreateNew={vi.fn()}
+        alwaysOfferCreate
+        failure={{ error: new Error("boom"), onRetry }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Customer" }));
+
+    // The rows already held stay; the failure stands above them.
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Banana" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a customer" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+});

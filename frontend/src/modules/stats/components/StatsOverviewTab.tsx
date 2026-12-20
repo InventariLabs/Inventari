@@ -66,12 +66,6 @@ export default function StatsOverviewTab({
   tracksExpiry,
   showInventoryValue,
 }: Props) {
-  const maxStorageCount = Math.max(
-    ...(storageStats?.map((s) => s.items_count) || [1]),
-  );
-  const maxCategoryCount = Math.max(
-    ...(categoryStats?.map((c) => c.items_count) || [1]),
-  );
   // From the overview, which sums it over the items. Summing the per-category
   // subtotals put "$0.00" on a warehouse of ninety priced products the moment
   // none of them had a category — the state right after an import, and exactly
@@ -130,9 +124,7 @@ export default function StatsOverviewTab({
           <StatsDistributionGrid
             t={t}
             storageStats={storageStats}
-            maxStorageCount={maxStorageCount}
             categoryStats={categoryStats}
-            maxCategoryCount={maxCategoryCount}
             showInventoryValue={showInventoryValue}
           />
 
@@ -142,6 +134,7 @@ export default function StatsOverviewTab({
             <StatsCostAnalysis
               t={t}
               costAnalysis={costAnalysis}
+              valueUnknown={totalInventoryValue === null}
               showInventoryValue={showInventoryValue}
             />
           )}

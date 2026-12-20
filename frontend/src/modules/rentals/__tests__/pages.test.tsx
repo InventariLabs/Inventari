@@ -1597,7 +1597,7 @@ describe("rentals screens", () => {
     renderPage(<RentalsSettingsPage />);
     expect(await screen.findByText("Buffer time")).toBeInTheDocument();
     expect(
-      screen.getByText(
+      await screen.findByText(
         /No buffer rules; bookings may follow one another immediately/,
       ),
     ).toBeInTheDocument();

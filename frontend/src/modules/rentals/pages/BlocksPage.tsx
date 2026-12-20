@@ -24,6 +24,7 @@ import {
 } from "@/module-sdk";
 
 import type { AssetOption } from "../api/rentals";
+import { ChoicesFailed } from "../components/ChoicesFailed";
 import { DateTimeField } from "../components/DateTimeField";
 import { RentalsTabs } from "../components/RentalsTabs";
 import {
@@ -72,7 +73,6 @@ export default function BlocksPage() {
   const assets = useRentalAssets("");
   const blocks = useBlocks({ limit: 100 });
   const deleteBlock = useDeleteBlock();
-  const optionsFailed = assets.isError;
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<{
     id: string;
@@ -100,14 +100,7 @@ export default function BlocksPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      {optionsFailed ? (
-        <p
-          role="alert"
-          className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
-        >
-          {t("errors.loadChoices")}
-        </p>
-      ) : null}
+      <ChoicesFailed choices={[assets]} />
       <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
         <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}

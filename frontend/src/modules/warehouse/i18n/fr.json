@@ -715,7 +715,7 @@
     "approvalThreshold": "Seuil d'approbation (valeur nette)",
     "approvalThresholdHint": "Les documents dépassant cette valeur nécessiteront une approbation. Laissez vide pour désactiver l'approbation basée sur la valeur.",
     "approvalRequiredForTypes": "Toujours exiger l'approbation pour :",
-    "loadFailed": "Échec du chargement des paramètres de format",
+    "loadFailed": "Impossible de charger les paramètres de l'entrepôt",
     "numberPaddingDigits_one": "1 chiffre",
     "numberPaddingDigits_other": "{{count}} chiffres",
     "approvalRejectionNote": "Un document rejeté revient au brouillon pour être corrigé et soumis à nouveau.",
@@ -1566,7 +1566,9 @@
     "complete": "Terminer et comptabiliser le stock",
     "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné.",
     "receivingOpen": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
-    "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la."
+    "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
+    "shortageTitle": "Terminer avec un manquant ?",
+    "shortageMessage": "Tout n’a pas été compté. En terminant, ce qui a été compté est comptabilisé et le reste devient un manquant. {{lines}}"
   },
   "newDocument": "Nouveau document",
   "permissions": {
@@ -1726,6 +1728,7 @@
     "qtyRequired": "Indiquez la quantité qui va dans le colis",
     "scanned": "{{product}} emballé dans {{code}}",
     "errors": {
+      "loadFailed": "Impossible de charger l'emballage",
       "writeFailed": "La modification de l'emballage n'a pas été enregistrée",
       "slipFailed": "Le bordereau n'a pas pu être téléchargé",
       "labelFailed": "L'étiquette n'a pas pu être téléchargée"

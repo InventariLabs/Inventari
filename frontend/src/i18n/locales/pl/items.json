@@ -117,10 +117,10 @@
     "title": "Część produktów jest ukryta",
     "description": "Produkty należące do modułu nie trafiają na tę listę, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
     "openSettings": "Otwórz ustawienia",
-    "inlineCount_one": "{{count}} produkt jest ukryty — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby go zobaczyć.",
-    "inlineCount_few": "{{count}} produkty są ukryte — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
-    "inlineCount_many": "{{count}} produktów jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
-    "inlineCount_other": "{{count}} produktów jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć."
+    "inlineCount_one": "{{count}} rekord jest ukryty, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_few": "{{count}} rekordy są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_many": "{{count}} rekordów jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_other": "{{count}} rekordu jest ukryte, bo „Dane modułów na ogólnych listach” są wyłączone."
   },
   "actions": {
     "edit": "Edytuj",
@@ -646,8 +646,8 @@
     "consumedSuccess": "Zdjęto {{removed}}",
     "finishedWithReason": "Produkt zdjęty ze stanu — powód: {{reason}}.",
     "consumedSuccessWithReason": "Zapisano ({{reason}}): zdjęto {{removed}} — zostało {{remaining}}",
-    "movePrompt": "Wybierz nowe miejsce dla produktu {{name}}:",
-    "moveSuccess": "Przeniesiono pomyślnie",
+    "movePrompt": "Wybierz nowe miejsce dla produktu {{name}}. Przeniesiona zostanie całość: {{quantity}}",
+    "moveSuccess": "Przeniesiono {{name}}: {{quantity}}",
     "moveFailed": "Nie udało się przenieść produktu. Spróbuj ponownie.",
     "addOneFailed": "Nie udało się dodać jednostki",
     "consumedSuccessRemaining": "Zdjęto {{removed}} — zostało {{remaining}}",

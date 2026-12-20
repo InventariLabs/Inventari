@@ -26,6 +26,12 @@ vi.mock("sonner", () => ({
   Toaster: () => null,
 }));
 
+// A company far from any test machine's clock.
+vi.mock("@/hooks/useOrganizationTimezone", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useOrganizationTimezone: () => "Pacific/Kiritimati",
+}));
+
 const rights = vi.hoisted(() => ({ manage: true }));
 vi.mock("@/hooks/useHasPermission", () => ({
   useHasPermission: () => rights.manage,
@@ -138,6 +144,19 @@ describe("the customer's order link tab", () => {
     expect(number).toHaveClass("whitespace-nowrap");
     expect(number.closest("dd")).toHaveClass("break-words");
     expect(number.closest("dd")).not.toHaveClass("break-all");
+  });
+
+  it("stamps a use on the reader's clock, as Sales stamps the order", async () => {
+    const used = "2026-11-24T23:30:00Z";
+    tab({ ...none, link: { ...link, last_used_at: used } });
+
+    const reader = new Intl.DateTimeFormat("en", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(used));
+    expect(await screen.findByText(reader)).toBeInTheDocument();
   });
 
   it("offers only a new link once one is switched off", async () => {

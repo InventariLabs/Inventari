@@ -82,6 +82,7 @@ const waiting = {
   partner_name: "Cafe Rose",
   partner_email: "cafe@example.com",
   partner_phone: "+48 600 100 200",
+  mails_customer: true,
   promised_date: "2026-12-07",
   customer_reference: null,
   delivery_address: "3 Linden Street",
@@ -516,6 +517,7 @@ describe("a customer's waiting order", () => {
     serve({
       ...waiting,
       partner_email: null,
+      mails_customer: false,
       partner_phone: "+48 600 100 200",
     });
     const user = renderOrder();
@@ -535,7 +537,12 @@ describe("a customer's waiting order", () => {
   });
 
   it("suggests phone or text message even without a number on file", async () => {
-    serve({ ...waiting, partner_email: null, partner_phone: null });
+    serve({
+      ...waiting,
+      partner_email: null,
+      mails_customer: false,
+      partner_phone: null,
+    });
     renderOrder();
     const hint = await screen.findByRole("note");
     expect(hint).toHaveTextContent(
@@ -550,6 +557,7 @@ describe("a customer's waiting order", () => {
       status: "CONFIRMED",
       shipping_state: "confirmed",
       partner_email: null,
+      mails_customer: false,
       partner_phone: "+48 600 100 200",
     });
     renderOrder();
@@ -568,11 +576,26 @@ describe("a customer's waiting order", () => {
       ended_reason: "It came twice.",
       ended_at: "2026-12-04T10:40:00Z",
       partner_email: null,
+      mails_customer: false,
       partner_phone: "+48 600 100 200",
     });
     renderOrder();
     expect(await screen.findByRole("note")).toHaveTextContent(
       "+48 600 100 200",
+    );
+  });
+
+  it("claims no mail where none can be sent to a customer with an address", async () => {
+    serve({ ...waiting, mails_customer: false });
+    const user = renderOrder();
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "No e-mail about this order can reach this customer. Let them know by phone or text message: +48 600 100 200.",
+    );
+    expect(screen.queryByText(/e-mails the customer/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Refuse" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/on their page/)).not.toHaveTextContent(
+      "e-mail",
     );
   });
 

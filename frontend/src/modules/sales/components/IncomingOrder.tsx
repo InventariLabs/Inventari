@@ -112,9 +112,9 @@ export function IncomingOrder({ order }: { order: Order }) {
           {t("incoming.nextTitle")}
         </h2>
         <p className="m-0 text-sm text-on-secondary">
-          {order.origin === "link" && !order.partner_email
-            ? t("incoming.nextNoEmail")
-            : t("incoming.next")}
+          {order.mails_customer
+            ? t("incoming.next")
+            : t("incoming.nextNoEmail")}
         </p>
         <Progress received={order.created_at} />
       </Card>
