@@ -39,6 +39,7 @@ import {
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
+import { FULFILLMENTS, type Fulfillment } from "../lib/fulfillments";
 import { termsDaysOf } from "../lib/terms";
 
 function readyToSave(input: {
@@ -85,10 +86,12 @@ function draftIsDirty(fields: {
   currency: string;
   rate: string;
   urgent: boolean;
+  fulfillment: string;
   lines: LineDraft[];
 }): boolean {
   if (fields.partnerId !== fields.initialPartnerId) return true;
   if (fields.urgent) return true;
+  if (fields.fulfillment !== "pickup") return true;
   const typed = [
     fields.promised,
     fields.reference,
@@ -154,6 +157,7 @@ function orderBody(
     currency: string;
     rate: string;
     urgent: boolean;
+    fulfillment: Fulfillment;
     fromMessage: boolean;
   },
 ): OrderCreate {
@@ -163,6 +167,7 @@ function orderBody(
     partner_id: typed.partnerId,
     as_offer: asOffer,
     urgent: typed.urgent,
+    fulfillment: typed.fulfillment,
     from_message: typed.fromMessage || undefined,
     lines,
     promised_date: typed.promised || undefined,
@@ -196,6 +201,7 @@ export default function NewOrderPage() {
   const [currency, setCurrency] = useState("");
   const [rate, setRate] = useState("");
   const [urgent, setUrgent] = useState(false);
+  const [fulfillment, setFulfillment] = useState<Fulfillment>("pickup");
   const [lines, setLines] = useState<LineDraft[]>(() => [emptyLine()]);
   const initialPartner = useRef(params.get("partner_id") ?? "");
   const { handleRefusal, refusalSheet } = useOrderRefusal(partnerId);
@@ -247,6 +253,7 @@ export default function NewOrderPage() {
     currency,
     rate,
     urgent,
+    fulfillment,
     lines,
   });
   useFormGuard(dirty && !create.isSuccess, t("guardName"));
@@ -264,6 +271,7 @@ export default function NewOrderPage() {
       currency,
       rate: shownRate,
       urgent,
+      fulfillment,
       fromMessage: lines.some((line) => line.written !== undefined),
     });
     const send = () => {
@@ -388,6 +396,21 @@ export default function NewOrderPage() {
               value={validUntil}
               onChange={setValidUntil}
             />
+            <NativeSelect
+              label={t("new.fulfillment")}
+              value={fulfillment}
+              onChange={(event) =>
+                setFulfillment(event.target.value as Fulfillment)
+              }
+            >
+              {FULFILLMENTS.map((value) => (
+                <option key={value} value={value}>
+                  {value === "pickup"
+                    ? t("new.fulfillments.pickup")
+                    : t("new.fulfillments.delivery")}
+                </option>
+              ))}
+            </NativeSelect>
           </div>
           <UrgentField checked={urgent} onChange={setUrgent} />
           <Textarea

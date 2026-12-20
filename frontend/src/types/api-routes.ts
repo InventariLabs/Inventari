@@ -414,6 +414,7 @@ export const API_ROUTES = [
   "/api/v1/sales/orders/{order_id}/cancel",
   "/api/v1/sales/orders/{order_id}/close",
   "/api/v1/sales/orders/{order_id}/confirm",
+  "/api/v1/sales/orders/{order_id}/handover",
   "/api/v1/sales/orders/{order_id}/lines",
   "/api/v1/sales/orders/{order_id}/lines/{line_id}",
   "/api/v1/sales/orders/{order_id}/lines/{line_id}/promises",

@@ -44,12 +44,12 @@ from ._orders import (
 )
 from ._pricing import apply_money, discounted_unit_price
 from ._promises import release_promises, trim_promises
-from ._reserve import line_meta, recompute, release_all, reserve
+from ._reserve import line_meta, read_documents, recompute, release_all, reserve
 from ._state import shipping_state
 from ._status_labels import order_status_label
 from .events import SalesEvent
 from .models import SalesOrder, SalesOrderDocument, SalesOrderLine, SalesPayment
-from .schemas import LineUpdate, OrderLineInput, PaymentCreate
+from .schemas import PAYMENT_METHODS, LineUpdate, OrderLineInput, PaymentCreate
 
 ZERO = Decimal('0')
 
@@ -164,6 +164,51 @@ async def reserve_now(
     if outcome.lines == 0:
         raise ServiceRejectionError('sales_nothing_to_reserve')
     trim_promises(order)
+    await db.flush()
+    return order
+
+
+async def handover_order(
+    db: AsyncSession, org_id: UUID, order_id: UUID, user_id: UUID, version: int | None
+) -> SalesOrder:
+    """Hand over what is on the shelf for the order, completing its WZs as held.
+
+    Goods not yet held are reserved first, so an order whose cakes arrived on
+    the shelf is handed over in one press; whatever is still missing stays
+    owed. A WZ back in draft or waiting for approval refuses first, the way
+    reserving does. Returns the order read back with what shipped.
+    """
+
+    order = await load_order(db, org_id, order_id, for_update=True)
+    refuse_unless(order, 'CONFIRMED')
+    check_version(order, version)
+    today = await core_api.organizations.today_async(db, org_id)
+    if shipping_state(order, today) == 'shipped':
+        raise ServiceRejectionError('sales_state_forbids', status='shipped')
+    outcome = await reserve(db, org_id, order, user_id)
+    if outcome.waiting_for_draft:
+        raise ServiceRejectionError('sales_issue_sent_back')
+    if outcome.waiting_for_approval:
+        raise ServiceRejectionError('sales_issue_waiting_approval')
+    open_docs = [
+        doc
+        for doc in await read_documents(db, org_id, order)
+        if doc.status == 'CONFIRMED' and not doc.brings_back
+    ]
+    if not open_docs:
+        raise ServiceRejectionError('sales_nothing_to_hand_over')
+    for doc in open_docs:
+        try:
+            await warehouse_api.complete_document_async(
+                db, org_id, doc.document_id, MODULE, user_id
+            )
+        except DocumentChangeRefusedError as exc:
+            raise ServiceRejectionError(
+                'sales_line_in_warehouse', why=exc.reason
+            ) from exc
+    await recompute(db, org_id, order)
+    trim_promises(order)
+    touch(order)
     await db.flush()
     return order
 
@@ -542,6 +587,8 @@ async def add_payment(
     check_version(order, data.version)
     if data.amount == ZERO:
         raise ServiceRejectionError('sales_payment_amount_zero')
+    if data.method is not None and data.method not in PAYMENT_METHODS:
+        raise ServiceRejectionError('sales_payment_method_unknown')
     paid_on = data.paid_on or await core_api.organizations.today_async(db, org_id)
     payment = SalesPayment(
         organization_id=org_id,

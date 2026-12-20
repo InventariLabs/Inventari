@@ -31457,6 +31457,67 @@
         }
       }
     },
+    "/api/v1/sales/orders/{order_id}/handover": {
+      "post": {
+        "tags": [
+          "Sales"
+        ],
+        "summary": "Handover",
+        "operationId": "handover_api_v1_sales_orders__order_id__handover_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sales/orders/{order_id}/lines": {
       "post": {
         "tags": [
@@ -66778,6 +66839,23 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "HandoverRequest": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "title": "HandoverRequest"
+      },
       "HeldLine": {
         "properties": {
           "product_template_id": {
@@ -73815,6 +73893,17 @@
             ],
             "title": "Reserve State"
           },
+          "fulfillment_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment State"
+          },
           "goods_available": {
             "anyOf": [
               {
@@ -77810,6 +77899,15 @@
             ],
             "title": "Promised Date"
           },
+          "fulfillment": {
+            "type": "string",
+            "enum": [
+              "delivery",
+              "pickup"
+            ],
+            "title": "Fulfillment",
+            "default": "delivery"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -78840,6 +78938,11 @@
             ],
             "title": "Promised Date"
           },
+          "fulfillment": {
+            "type": "string",
+            "title": "Fulfillment",
+            "default": "delivery"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -79190,6 +79293,11 @@
             ],
             "title": "Promised Date"
           },
+          "fulfillment": {
+            "type": "string",
+            "title": "Fulfillment",
+            "default": "delivery"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -79228,6 +79336,13 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderRowLine"
+            },
+            "type": "array",
+            "title": "Lines"
           }
         },
         "type": "object",
@@ -79250,6 +79365,41 @@
           "created_at"
         ],
         "title": "OrderRow"
+      },
+      "OrderRowLine": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "is_stock": {
+            "type": "boolean",
+            "title": "Is Stock",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "quantity"
+        ],
+        "title": "OrderRowLine",
+        "description": "A line of an order as the list row names it."
       },
       "OrderUpdate": {
         "properties": {
@@ -79278,6 +79428,15 @@
             "type": "boolean",
             "title": "Urgent",
             "default": false
+          },
+          "fulfillment": {
+            "type": "string",
+            "enum": [
+              "delivery",
+              "pickup"
+            ],
+            "title": "Fulfillment",
+            "default": "delivery"
           },
           "promised_date": {
             "anyOf": [
@@ -104147,6 +104306,11 @@
               }
             ],
             "title": "Partner Name"
+          },
+          "fulfillment": {
+            "type": "string",
+            "title": "Fulfillment",
+            "default": "delivery"
           },
           "kind": {
             "type": "string",

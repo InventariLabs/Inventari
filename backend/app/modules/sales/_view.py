@@ -23,7 +23,13 @@ from ._reserve import (
     read_documents,
     short_dated,
 )
-from ._state import is_late, order_money, reserve_state, shipping_state
+from ._state import (
+    fulfillment_state,
+    is_late,
+    order_money,
+    reserve_state,
+    shipping_state,
+)
 from .models import SalesOrder, SalesOrderLine
 from .schemas import (
     DocumentOut,
@@ -31,6 +37,7 @@ from .schemas import (
     MoneyOut,
     OrderOut,
     OrderRow,
+    OrderRowLine,
     PaymentOut,
     PromiseOut,
 )
@@ -60,8 +67,14 @@ async def _user_name(
     return (user.full_name or user.email) if user else None
 
 
-def order_row(order: SalesOrder, today: date, partner_name: str | None) -> OrderRow:
+def order_row(
+    order: SalesOrder,
+    today: date,
+    partner_name: str | None,
+    units: dict[UUID, str] | None = None,
+) -> OrderRow:
     money = order_money(order)
+    symbols = units or {}
     return OrderRow(
         id=order.id,
         number=order.number,
@@ -73,12 +86,24 @@ def order_row(order: SalesOrder, today: date, partner_name: str | None) -> Order
         partner_id=order.partner_id,
         partner_name=partner_name,
         promised_date=order.promised_date,
+        fulfillment=order.fulfillment,
         customer_reference=order.customer_reference,
         currency=order.currency,
         total_gross=money.total_gross,
         owed_now=money.owed_now,
         late=is_late(order, today),
         created_at=order.created_at,
+        lines=[
+            OrderRowLine(
+                name=line.name,
+                quantity=line.quantity,
+                unit=symbols.get(line.uom_id)
+                if line.is_stock and line.uom_id
+                else None,
+                is_stock=line.is_stock,
+            )
+            for line in order.lines
+        ],
     )
 
 
@@ -135,6 +160,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         out.reserve_state = (
             reserve_state(line, held) if order.status == 'CONFIRMED' else None
         )
+        available_here = ZERO
         if order.status == 'CONFIRMED':
             out.locked_reason = locked_reason(line, documents, held)
             if line.is_stock and held + line.quantity_delivered < line.quantity:
@@ -143,12 +169,19 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
                     or None
                 )
                 if not sent_back:
-                    out.goods_available = (
+                    available_here = (
                         await available_for(
                             db, org_id, order, line, place, reserved=held
                         )
-                        or None
+                        or ZERO
                     )
+                    out.goods_available = available_here or None
+            out.fulfillment_state = fulfillment_state(
+                line,
+                reserved=held,
+                available=available_here,
+                sent_back=out.quantity_sent_back,
+            )
         lines.append(out)
     money = order_money(order)
     return OrderOut(
@@ -166,6 +199,7 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
             db, org_id, partner.email if partner else None
         ),
         promised_date=order.promised_date,
+        fulfillment=order.fulfillment,
         customer_reference=order.customer_reference,
         delivery_address=order.delivery_address,
         payment_terms_days=order.payment_terms_days,

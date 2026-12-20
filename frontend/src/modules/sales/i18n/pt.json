@@ -41,7 +41,11 @@
     "partly_shipped": "Parcialmente enviado",
     "shipped": "Enviado",
     "closed_remainder": "Fechado, resto por enviar",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "ready": "Pronto para enviar",
+    "readyPickup": "Pronto para levantar",
+    "picked_up": "Retirado",
+    "partly_picked_up": "Parcialmente retirado"
   },
   "payment": {
     "unpaid": "Por pagar",
@@ -55,14 +59,21 @@
     "paidOn": "Pago em",
     "method": "Forma",
     "note": "Nota",
-    "save": "Guardar o pagamento"
+    "save": "Guardar o pagamento",
+    "methodNone": "Escolha um método",
+    "methods": {
+      "cash": "Dinheiro",
+      "blik": "BLIK",
+      "card": "Cartão",
+      "transfer": "Transferência"
+    }
   },
   "start": {
     "guide": "Como funciona",
     "import": "Importar pedidos",
     "newOrder": "Novo pedido",
     "late": "Atrasados",
-    "ready": "Prontos a enviar",
+    "ready": "Pronto para entregar",
     "waiting": "À espera de mercadoria",
     "goodsArrived": "Mercadoria chegada: {{arrived}}",
     "owedNow": "A pagar agora",
@@ -106,7 +117,8 @@
     "confirm": "{{who}}: um pedido a confirmar",
     "changed": "{{who}}: mudou o que a encomenda espera",
     "invoice_failed": "{{who}}: não foi emitida uma fatura",
-    "partlyShort": "Ainda falta parte da mercadoria; só pode sair o que está reservado."
+    "partlyShort": "Ainda falta parte da mercadoria; só pode sair o que está reservado.",
+    "readyPickup": "{{who}}: pronto para levantar"
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -139,7 +151,8 @@
       "message": "De uma mensagem",
       "link": "Do link do cliente",
       "standing": "Pedido recorrente"
-    }
+    },
+    "promised": "Prazo: {{date}}"
   },
   "new": {
     "title": "Novo pedido",
@@ -169,7 +182,12 @@
     "fromMessage": "Rascunho a partir de uma mensagem. Verifique cada linha: nada está guardado ainda.",
     "sender": "A mensagem é de «{{name}}» — confirme o cliente.",
     "fixLines": "Em cada linha assinalada escolha um produto e uma quantidade, ou remova-a.",
-    "currencyOwn": "Moeda da organização"
+    "currencyOwn": "Moeda da organização",
+    "fulfillment": "Forma de entrega",
+    "fulfillments": {
+      "delivery": "Entrega",
+      "pickup": "Levantamento em mãos"
+    }
   },
   "lines": {
     "product": "Produto",
@@ -183,11 +201,6 @@
     "discount": "Desconto %",
     "addProduct": "Adicionar um produto",
     "addService": "Adicionar um serviço",
-    "reserve": {
-      "full": "Reservado",
-      "partial": "Parcialmente reservado",
-      "none": "À espera de mercadoria"
-    },
     "source": {
       "customer": "preço do cliente",
       "list_row": "lista de preços: {{name}}",
@@ -204,7 +217,20 @@
     "unmatched": "Sem produto correspondente",
     "noQuantity": "Sem quantidade",
     "removeTitle": "Remover {{name}} do pedido?",
-    "removeHint": "A linha sai do pedido e o que está reservado para ela é libertado."
+    "removeHint": "A linha sai do pedido e o que está reservado para ela é libertado.",
+    "state": {
+      "waiting": "À espera de mercadoria",
+      "available": "Na prateleira",
+      "partly_available": "Parcialmente na prateleira",
+      "sent_back": "Devolvido pela aprovação",
+      "ready": "Pronto para entregar",
+      "readyPickup": "Pronto para levantar",
+      "partly_ready": "Parcialmente pronto",
+      "handed_over": "Entregue",
+      "handedOverPickup": "Retirado",
+      "partly_handed_over": "Parcialmente entregue",
+      "partlyHandedOverPickup": "Parcialmente retirado"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} já enviados: a quantidade não pode ser menor.",
@@ -271,7 +297,10 @@
     "linkNoMailPhone": "Nenhum e-mail sobre este pedido consegue chegar a este cliente. Avise-o por telefone ou SMS: {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} líquido",
     "loadFailed": "Não foi possível carregar a encomenda",
-    "loadFailedHint": "O servidor não respondeu ao pedido para esta encomenda."
+    "loadFailedHint": "O servidor não respondeu ao pedido para esta encomenda.",
+    "handover": "Entregar a encomenda",
+    "handoverPickup": "Entregar para levantamento",
+    "progressPickup": "retirado {{shipped}}, reservado {{reserved}}"
   },
   "documents": {
     "reserved": "Reservado",
