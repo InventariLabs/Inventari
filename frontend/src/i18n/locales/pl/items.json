@@ -646,7 +646,7 @@
     "consumedSuccess": "Zdjęto {{removed}}",
     "finishedWithReason": "Produkt zdjęty ze stanu — powód: {{reason}}.",
     "consumedSuccessWithReason": "Zapisano ({{reason}}): zdjęto {{removed}} — zostało {{remaining}}",
-    "movePrompt": "Wybierz nowe miejsce dla produktu {{name}}. Przeniesiona zostanie całość: {{quantity}}.",
+    "movePrompt": "Wybierz nowe miejsce dla produktu {{name}}. Przeniesiona zostanie całość: {{quantity}}",
     "moveSuccess": "Przeniesiono {{name}}: {{quantity}}",
     "moveFailed": "Nie udało się przenieść produktu. Spróbuj ponownie.",
     "addOneFailed": "Nie udało się dodać jednostki",

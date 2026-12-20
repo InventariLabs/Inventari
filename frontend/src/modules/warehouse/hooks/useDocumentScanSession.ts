@@ -38,9 +38,9 @@ export interface DocumentScanSession {
 /** The lines of a session still under their expected quantity. */
 function shortOf<
   L extends {
-    product_name: string | null;
+    product_name?: string | null;
     expected_quantity: number;
-    uom_symbol: string | null;
+    uom_symbol?: string | null;
   },
 >(lines: L[], counted: (line: L) => number) {
   return lines
@@ -48,7 +48,7 @@ function shortOf<
     .map((line) => ({
       name: line.product_name ?? "—",
       missing: line.expected_quantity - counted(line),
-      unit: line.uom_symbol,
+      unit: line.uom_symbol ?? null,
     }));
 }
 

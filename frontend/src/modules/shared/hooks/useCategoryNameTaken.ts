@@ -16,10 +16,13 @@ export function useCategoryNameTaken(
   editing: CategoryDTO | null = null,
 ): boolean {
   const { t } = useTranslation(["categories", "common"]);
-  const { data: categories = [] } = useAllCategories();
+  const { data: categories, isError } = useAllCategories();
   const key = (value: string) => value.trim().toLocaleLowerCase();
   const wanted = key(name);
   if (!wanted || (editing && wanted === key(editing.name))) return false;
+  // Unread is not empty: with nothing to compare against, the server's own
+  // check is the one left.
+  if (isError || !categories) return false;
   return categories.some(
     (c) =>
       c.id !== editing?.id && key(categoryLabel(t, c.code, c.name)) === wanted,

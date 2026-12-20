@@ -595,7 +595,7 @@
     "consumedSuccess": "Retiré : {{removed}}",
     "finishedWithReason": "Produit retiré du stock — motif : {{reason}}.",
     "consumedSuccessWithReason": "Noté ({{reason}}) : {{removed}} retiré — il en reste {{remaining}}",
-    "movePrompt": "Choisissez un nouvel emplacement pour {{name}}. La totalité est déplacée : {{quantity}}.",
+    "movePrompt": "Choisissez un nouvel emplacement pour {{name}}. La totalité est déplacée : {{quantity}}",
     "moveSuccess": "{{name}} déplacé : {{quantity}}",
     "moveFailed": "Impossible de déplacer le produit. Réessayez.",
     "addOneFailed": "Échec de l'ajout",

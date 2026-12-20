@@ -504,8 +504,13 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
         status: "unassigned",
         message_key: "scan:result.notInStock",
         message_params: { product: "Rice" },
-        stock_summary: { template: { name: "Rice" }, items: [] },
-      } as never);
+        stock_summary: {
+          total_quantity: 0,
+          unit: "",
+          template: { name: "Rice" },
+          items: [],
+        },
+      });
       const user = userEvent.setup();
       renderPage();
 

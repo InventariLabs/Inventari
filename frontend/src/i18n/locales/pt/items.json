@@ -595,7 +595,7 @@
     "consumedSuccess": "Retirado: {{removed}}",
     "finishedWithReason": "Produto retirado do estoque — motivo: {{reason}}.",
     "consumedSuccessWithReason": "Registrado ({{reason}}): retirado {{removed}} — restam {{remaining}}",
-    "movePrompt": "Escolha um novo local para {{name}}. Tudo será movido: {{quantity}}.",
+    "movePrompt": "Escolha um novo local para {{name}}. Tudo será movido: {{quantity}}",
     "moveSuccess": "{{name}} movido: {{quantity}}",
     "moveFailed": "Não foi possível mover o produto. Tente novamente.",
     "addOneFailed": "Não foi possível adicionar a unidade",

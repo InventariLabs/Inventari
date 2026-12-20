@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEquipmentForm } from "../hooks/useEquipmentForm";
 import { itemsApi } from "@/lib/api/items";
 import { categoriesApi } from "@/lib/api/categories";
+import { buildCategory } from "@/test/factories/category";
 import { buildItem } from "@/test/factories/item";
 
 vi.mock("@/lib/api/items", () => ({
@@ -23,9 +24,9 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 const field = (key: string) => ({ key, type: "text", label: key });
 
 const categories = [
-  { id: "laptop", name: "Laptop", field_definitions: [field("ram_gb")] },
+  buildCategory({ id: "laptop", field_definitions: [field("ram_gb")] }),
   // Declares neither the serial nor the inventory number.
-  { id: "tool", name: "Tool", field_definitions: [field("voltage")] },
+  buildCategory({ id: "tool", field_definitions: [field("voltage")] }),
 ];
 
 function wrapper({ children }: { children: React.ReactNode }) {
@@ -57,7 +58,7 @@ async function save(view: Awaited<ReturnType<typeof openAsset>>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(categoriesApi.getAll).mockResolvedValue(categories as never);
+  vi.mocked(categoriesApi.getAll).mockResolvedValue(categories);
   vi.mocked(itemsApi.update).mockResolvedValue(buildItem({ id: "item-1" }));
   vi.mocked(itemsApi.getById).mockResolvedValue(
     buildItem({
