@@ -1286,6 +1286,8 @@
     "attention": {
       "partial": "Precisa de atenção",
       "all": "no total",
+      "lowProducts_one": "{{count}} produto com estoque baixo",
+      "lowProducts_other": "{{count}} produtos com estoque baixo",
       "quiet": "Tudo sob controle",
       "unavailable": "Não foi possível carregar o que precisa de atenção, então isto não é um sinal de que está tudo bem.",
       "summaryInAll": "No total: {{summary}}",
