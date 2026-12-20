@@ -150,6 +150,18 @@ describe("ApprovalsDashboard", () => {
     ).toBeInTheDocument();
   });
 
+  it("holds the search to the length the server accepts", async () => {
+    server.use(
+      http.get("/api/v1/approvals/requests", () =>
+        HttpResponse.json(envelope([])),
+      ),
+    );
+    render(<ApprovalsDashboard />, { wrapper: createWrapper() });
+    expect(
+      await screen.findByPlaceholderText("Search by name, number or type…"),
+    ).toHaveAttribute("maxlength", "100");
+  });
+
   it("says a search matched nothing instead of calling the queue empty", async () => {
     // "No requests are waiting for approval" under a search for a name the
     // search missed read as an empty queue while a request waited.

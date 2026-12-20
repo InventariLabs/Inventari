@@ -92,6 +92,15 @@ describe("QuickAddLocationModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("holds the name to the length the server accepts", () => {
+    renderModal();
+
+    expect(screen.getByLabelText(/Location name/)).toHaveAttribute(
+      "maxlength",
+      "100",
+    );
+  });
+
   it("keeps Add off without a name, and Cancel closes without a request", async () => {
     const { onClose, user } = renderModal();
 

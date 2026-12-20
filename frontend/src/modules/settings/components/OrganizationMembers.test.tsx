@@ -66,6 +66,15 @@ describe("OrganizationMembers", () => {
     ).toBeInTheDocument();
   });
 
+  it("holds the member search to the length the server accepts", async () => {
+    signInWith(["admin:access"]);
+    renderSettings();
+
+    expect(
+      await screen.findByRole("textbox", { name: /search/i }),
+    ).toHaveAttribute("maxlength", "100");
+  });
+
   it("says the roles could not be loaded instead of offering no custom roles", async () => {
     server.use(
       http.get("*/roles", () => new HttpResponse(null, { status: 500 })),

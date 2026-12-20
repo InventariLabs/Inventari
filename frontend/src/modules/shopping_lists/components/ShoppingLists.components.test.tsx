@@ -202,6 +202,11 @@ describe("ShoppingListCard", () => {
     expect(input).toHaveValue("New Name");
   });
 
+  it("holds an edited name to the length the server accepts", () => {
+    renderCard({ editingName: "list-1", newName: "New Name" });
+    expect(screen.getByRole("textbox")).toHaveAttribute("maxlength", "255");
+  });
+
   it("does not stretch a link over the card while the name is being edited", () => {
     renderCard({ editingName: "list-1", newName: "New Name" });
 
@@ -222,6 +227,11 @@ describe("CreateShoppingListModal", () => {
   it("renders the name input field", () => {
     render(<CreateShoppingListModal onClose={noop} onSuccess={noop} />);
     expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("holds a new name to the length the server accepts", () => {
+    render(<CreateShoppingListModal onClose={noop} onSuccess={noop} />);
+    expect(screen.getByRole("textbox")).toHaveAttribute("maxlength", "255");
   });
 
   it("calls onClose when X button is clicked", () => {

@@ -149,6 +149,17 @@ describe("WorkflowSettingsPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("holds the workflow's name to the length the server accepts", async () => {
+    render(<WorkflowSettingsPage />, { wrapper: createWrapper() });
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Create Workflow" }),
+    );
+    expect(screen.getByLabelText(/Workflow Name/)).toHaveAttribute(
+      "maxlength",
+      "200",
+    );
+  });
+
   it("calls the filtered list a permission boundary, not an empty org", async () => {
     // GET /workflows answers a role holding neither approvals:read nor
     // :configure with a filtered 200 — always empty, whatever the

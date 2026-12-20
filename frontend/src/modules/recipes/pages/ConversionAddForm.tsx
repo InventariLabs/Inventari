@@ -2,9 +2,10 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { UnitConversionCreate } from "@/modules/recipes/types/nutrition-defaults";
 import { unitLabel } from "@/lib/i18nHelpers";
-import type { Uom } from "@/types";
+import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 
 const CATEGORY_ORDER = ["dry", "liquid", "fat", "other"] as const;
 /** A conversion answers in these, so none of them is a measure to convert. */
@@ -18,8 +19,6 @@ interface ConversionAddFormProps {
   onAdd: () => void;
   onCancel: () => void;
   t: (key: string) => string;
-  /** The unit catalogue: what a recipe line can be written in. */
-  units: Uom[];
 }
 
 export function categoryLabel(t: (k: string) => string, cat: string) {
@@ -34,8 +33,15 @@ export function ConversionAddForm({
   onAdd,
   onCancel,
   t,
-  units,
 }: ConversionAddFormProps) {
+  // The unit catalogue: what a recipe line can be written in.
+  const {
+    data: units = [],
+    isLoading: unitsLoading,
+    isError: unitsFailed,
+    error: unitsError,
+    refetch: refetchUnits,
+  } = useFlatUoms();
   // The system's units and the organization's own may share a symbol.
   const symbols = [...new Set(units.map((unit) => unit.symbol))].filter(
     (symbol) => !METRIC_SYMBOLS.includes(symbol),
@@ -53,11 +59,16 @@ export function ConversionAddForm({
         <NativeSelect
           label={t("recipes:unit_conversions.field_unit")}
           value={form.source_unit || ""}
+          disabled={unitsLoading}
           onChange={(e) =>
             onFormChange((f) => ({ ...f, source_unit: e.target.value }))
           }
         >
-          <option value="">{t("recipes:unit_conversions.choose_unit")}</option>
+          <option value="">
+            {unitsLoading
+              ? t("common:messages.loading")
+              : t("recipes:unit_conversions.choose_unit")}
+          </option>
           {symbols.map((symbol) => (
             <option key={symbol} value={symbol}>
               {unitLabel(t, symbol)}
@@ -99,6 +110,13 @@ export function ConversionAddForm({
           ))}
         </NativeSelect>
       </div>
+      {/* An empty list of units reads as a catalogue without any. */}
+      {unitsFailed && (
+        <InlineQueryError
+          error={unitsError}
+          onRetry={() => void refetchUnits()}
+        />
+      )}
       <div className="flex gap-2">
         <Button size="sm" onClick={onAdd}>
           {t("recipes:unit_conversions.add")}

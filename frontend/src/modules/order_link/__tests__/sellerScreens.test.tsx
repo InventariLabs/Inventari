@@ -246,6 +246,20 @@ describe("the order links screen", () => {
     expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
   });
 
+  it("holds the list's search to the length the server accepts", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+    );
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+    expect(
+      await screen.findByRole("searchbox", { name: "Search customer" }),
+    ).toHaveAttribute("maxlength", "100");
+  });
+
   it("aligns the actions heading over the row's action button", async () => {
     server.use(
       http.get("*/order-link/links", () =>

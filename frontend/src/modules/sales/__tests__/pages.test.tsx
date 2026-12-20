@@ -2083,6 +2083,22 @@ describe("the phone's sales navigation and tools", () => {
   });
 });
 
+describe("the list searches", () => {
+  it.each([
+    ["price list", <PricesPage />, "Search products"],
+    ["order list", <OrdersPage />, /Search by number, customer/],
+  ])(
+    "holds the %s search to the length the server accepts",
+    async (_name, page, label) => {
+      renderPage(page);
+      expect(await screen.findByLabelText(label)).toHaveAttribute(
+        "maxlength",
+        "100",
+      );
+    },
+  );
+});
+
 describe("the order list and import", () => {
   it("opens the order list on the status named in the address", async () => {
     let askedStatus: string | null = "not asked";

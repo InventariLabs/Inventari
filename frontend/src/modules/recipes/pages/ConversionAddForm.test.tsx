@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import i18n from "@/i18n/config";
 import type { UnitConversionCreate } from "@/modules/recipes/types/nutrition-defaults";
-import type { Uom } from "@/types";
 import { ConversionAddForm, categoryLabel } from "./ConversionAddForm";
 
 const t = i18n.getFixedT("en", "recipes");
@@ -12,7 +11,16 @@ const t = i18n.getFixedT("en", "recipes");
 const UNITS = ["g", "ml", "cup", "cup", "pinch"].map((symbol, index) => ({
   id: String(index),
   symbol,
-})) as Uom[];
+}));
+
+const catalogue = vi.hoisted(() => ({ current: {} as object }));
+vi.mock("@/modules/shared/hooks/useUoms", () => ({
+  useFlatUoms: () => catalogue.current,
+}));
+
+beforeEach(() => {
+  catalogue.current = { data: UNITS, isLoading: false, isError: false };
+});
 
 /** Holds the form state the page would, and exposes it for assertions. */
 function Harness({
@@ -33,7 +41,6 @@ function Harness({
       onAdd={onAdd}
       onCancel={onCancel}
       t={t}
-      units={UNITS}
     />
   );
 }
@@ -105,6 +112,28 @@ describe("ConversionAddForm", () => {
         .options,
     ).map((o) => o.value);
     expect(options).toEqual(["", "cup", "pinch"]);
+  });
+
+  it("says the units are loading instead of offering none", () => {
+    catalogue.current = { isLoading: true, isError: false };
+    setup();
+    const source = screen.getByLabelText("Source unit (e.g. cup)");
+    expect(source).toBeDisabled();
+    expect(source).toHaveDisplayValue("Loading…");
+  });
+
+  it("says the units did not load and asks for them again", () => {
+    const refetch = vi.fn();
+    catalogue.current = {
+      isLoading: false,
+      isError: true,
+      error: new Error("boom"),
+      refetch,
+    };
+    setup();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
+    expect(refetch).toHaveBeenCalled();
   });
 
   it("asks for no technical key: the name is the key", () => {
