@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
@@ -27,14 +29,16 @@ def test_a_block_ending_before_it_starts_says_so(
     lang: str,
     sentence: str,
 ) -> None:
+    ends_at = datetime.now(UTC) + timedelta(days=30)
+
     response = client.post(
         '/api/v1/rentals/blocks',
         headers={**rental_auth, 'Accept-Language': lang},
         json={
             'item_id': str(projectors[0].id),
             'reason': 'Lamp',
-            'starts_at': '2030-05-02T10:00:00Z',
-            'ends_at': '2030-05-01T10:00:00Z',
+            'starts_at': (ends_at + timedelta(days=1)).isoformat(),
+            'ends_at': ends_at.isoformat(),
         },
     )
 
