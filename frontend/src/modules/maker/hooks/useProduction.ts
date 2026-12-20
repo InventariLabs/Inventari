@@ -125,6 +125,16 @@ export function useDuplicateProductionOrder() {
   });
 }
 
+/**
+ * A step is refused when the run has moved on since the page read it, so a
+ * refusal reads the run again: the page then shows what the sentence says.
+ */
+function rereadRefused(queryClient: ReturnType<typeof useQueryClient>) {
+  return (_error: unknown, { orderId }: { orderId: string }) => {
+    invalidation.maker(queryClient, orderId);
+  };
+}
+
 export function useCompleteProduction() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -135,6 +145,7 @@ export function useCompleteProduction() {
       orderId: string;
       data?: ProductionOrderComplete;
     }) => productionApi.complete(orderId, data),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);
       // Completing a run writes stock, so the stock screens are invalidated
@@ -169,6 +180,7 @@ export function useStartProduction() {
       orderId: string;
       data?: ProductionOrderStart;
     }) => productionApi.start(orderId, data),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) =>
       refreshAfterStockWrite(queryClient, order),
   });
@@ -185,6 +197,7 @@ export function useAddPortion() {
       orderId: string;
       data: ProductionPortionCreate;
     }) => productionApi.addPortion(orderId, data),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) =>
       refreshAfterStockWrite(queryClient, order),
   });
@@ -201,6 +214,7 @@ export function useFinishProduction() {
       orderId: string;
       data?: ProductionOrderFinish;
     }) => productionApi.finish(orderId, data),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) =>
       refreshAfterStockWrite(queryClient, order),
   });
@@ -219,6 +233,7 @@ export function useTickStep() {
       index: number;
       doneOn: string | null;
     }) => productionApi.tickStep(orderId, index, doneOn),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
       invalidation.maker(queryClient, order.id);
     },
@@ -230,6 +245,7 @@ export function useCancelProduction() {
   return useMutation({
     mutationFn: ({ orderId, reason }: { orderId: string; reason?: string }) =>
       productionApi.cancel(orderId, reason ? { reason } : undefined),
+    onError: rereadRefused(queryClient),
     onSuccess: (order: ProductionOrder) => {
       // A run that was in progress gives its ingredients back to their
       // records — it holds what they cost; a cancelled draft moved no stock.

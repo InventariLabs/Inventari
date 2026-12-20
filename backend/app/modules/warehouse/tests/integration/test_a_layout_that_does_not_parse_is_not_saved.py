@@ -75,6 +75,33 @@ def _create(client: TestClient, headers: dict[str, str], body: str):  # type: ig
     )
 
 
+@pytest.mark.parametrize(
+    ('body', 'sentence'),
+    [
+        (BROKEN, 'wiersz 2: błąd składni.'),
+        ('{% if document.number %}', 'blok „if” nie jest zamknięty.'),
+        ('{% nosuchtag %}', 'nie ma znacznika „nosuchtag”'),
+        ('{{ 1 | nosuchfilter }}', 'nie ma filtra ani testu „nosuchfilter”'),
+        (
+            "{% include 'standard/nope.html' %}",
+            'plik „standard/nope.html” nie istnieje',
+        ),
+        ('{{ 1 / 0 }}', 'dzielenie przez zero'),
+        ("{{ 'a' + 1 }}", 'niewłaściwego rodzaju'),
+        ('{{ range(10**8) | list }}', 'nie da się wykonać'),
+    ],
+)
+def test_the_refusal_says_what_is_wrong_in_the_readers_language(
+    client: TestClient, doc_auth_headers: dict[str, str], body: str, sentence: str
+) -> None:
+    response = _create(client, {**doc_auth_headers, 'Accept-Language': 'pl'}, body)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
+    message = response.json()['detail']['message']
+    assert message.startswith('Szablon nie został zapisany: wiersz ')
+    assert sentence in message
+
+
 def test_a_failure_below_the_first_missing_value_is_refused(
     client: TestClient, doc_auth_headers: dict[str, str]
 ) -> None:
@@ -84,7 +111,7 @@ def test_a_failure_below_the_first_missing_value_is_refused(
     response = _create(client, doc_auth_headers, body)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
-    assert 'division by zero' in response.text
+    assert 'divides by zero' in response.text
 
 
 def test_the_built_in_layout_saves_as_it_is(

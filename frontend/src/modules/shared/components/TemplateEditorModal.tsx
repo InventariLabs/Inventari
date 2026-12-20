@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Eye, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -9,6 +10,7 @@ import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Sheet } from "@/components/ui/Sheet";
 import { DiscardDraftDialog, useDiscardGuard } from "@/module-sdk";
+import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import {
   useCreateTemplate,
   useUpdateTemplate,
@@ -118,6 +120,14 @@ function HtmlBodyField({
   onTogglePreview,
 }: HtmlBodyFieldProps) {
   const { t } = useTranslation("common");
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  // Save sits in the footer and the sentence under a tall field: bring the
+  // field's end, where the reason is written, into view.
+  useEffect(() => {
+    if (!bodyError) return;
+    bodyRef.current?.focus({ preventScroll: true });
+    bodyRef.current?.parentElement?.scrollIntoView?.({ block: "end" });
+  }, [bodyError]);
 
   return (
     <>
@@ -144,6 +154,7 @@ function HtmlBodyField({
         </div>
       ) : (
         <Textarea
+          ref={bodyRef}
           aria-label={t("templates.html_body", "HTML Body")}
           value={bodyHtml}
           onChange={(e) => onBodyChange(e.target.value)}
@@ -234,6 +245,18 @@ export function TemplateEditorModal({
     }
     setBodyError(undefined);
 
+    // A layout that does not parse is a finding about the body, said under
+    // it with the preview out of the way; anything else is a toast.
+    const onError = (error: unknown) => {
+      const message = extractApiError(error, t("common:errors.actionFailed"));
+      if (extractApiErrorCode(error) === "TEMPLATE_NOT_SAVED_SYNTAX") {
+        setShowPreview(false);
+        setBodyError(message);
+      } else {
+        toast.error(message);
+      }
+    };
+
     if (isEdit && template) {
       const data: DocumentTemplateUpdate = {
         name,
@@ -243,7 +266,7 @@ export function TemplateEditorModal({
       };
       updateMutation.mutate(
         { templateId: template.id, data },
-        { onSuccess: onClose },
+        { onSuccess: onClose, onError },
       );
     } else {
       const data: DocumentTemplateCreate = {
@@ -253,7 +276,7 @@ export function TemplateEditorModal({
         body_html: bodyHtml,
         is_default: isDefault,
       };
-      createMutation.mutate(data, { onSuccess: onClose });
+      createMutation.mutate(data, { onSuccess: onClose, onError });
     }
   };
 

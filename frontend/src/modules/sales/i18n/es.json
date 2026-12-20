@@ -723,6 +723,7 @@
     "cancelled": "Cancelado por {{name}}"
   },
   "refuse": {
+    "failed": "El rechazo no se ha guardado y no se ha avisado al cliente.",
     "title": "Rechazar el pedido {{number}}",
     "viaLink": "por el enlace",
     "sameAs": "igual que {{number}} del {{when}}",

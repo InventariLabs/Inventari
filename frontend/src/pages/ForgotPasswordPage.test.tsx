@@ -115,4 +115,19 @@ describe("ForgotPasswordPage", () => {
     expect(screen.getByTestId("signed-in-notice")).toBeInTheDocument();
     act(() => useAuthStore.setState({ user: null, isAuthenticated: false }));
   });
+
+  it("says a malformed address under the field and sends nothing", async () => {
+    fireEvent.change(screen.getByLabelText(/Email/i), {
+      target: { value: "jan.zolkiewski" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Send reset link/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This does not look like an e-mail address",
+    );
+    expect(authApi.requestPasswordReset).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/Email/i).closest("form")).toHaveAttribute(
+      "novalidate",
+    );
+  });
 });

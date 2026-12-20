@@ -128,10 +128,10 @@ test.describe("Registration & Org Joining — flow", () => {
       })
       .click();
 
-    const validationMessage = await emailInput.evaluate(
-      (el: HTMLInputElement) => el.validationMessage,
+    // Said under the field, in the app's language rather than the browser's.
+    await expect(emailInput).toHaveAccessibleDescription(
+      /This does not look like an e-mail address|To nie wygląda na adres e-mail/,
     );
-    expect(validationMessage).toBeTruthy();
   });
 
   test("successful registration shows success message or redirects", async ({

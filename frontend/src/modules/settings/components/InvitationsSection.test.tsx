@@ -460,6 +460,52 @@ describe("InvitationsSection", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the question and says the invitation still works when revoking fails", async () => {
+    server.use(
+      http.get("*/organizations/my/invitations", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "i1",
+              code: "LIVE5678",
+              role: "user",
+              role_id: null,
+              is_used: false,
+              expires_at: dayFromNow,
+              created_at: hourAgo,
+              invited_email: "anna@example.com",
+              used_by_user_id: null,
+              used_at: null,
+            },
+          ]),
+        ),
+      ),
+      http.delete("*/organizations/my/invitations/:id", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+
+    renderSection();
+
+    const table = await screen.findByTestId("invitations-table");
+    await userEvent.click(
+      within(table).getByRole("button", {
+        name: "Actions for the invitation to anna@example.com",
+      }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Revoke" }),
+    );
+    const question = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(question).getByRole("button", { name: "Revoke" }),
+    );
+
+    expect(await within(question).findByRole("alert")).toHaveTextContent(
+      "The invitation was not revoked and is still valid.",
+    );
+  });
+
   it("asks before withdrawing an invitation", async () => {
     let deleted: string | null = null;
     server.use(

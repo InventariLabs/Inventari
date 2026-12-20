@@ -14,6 +14,17 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Refused and failed saves say why, in your language and beside what they are
+  about. A purchase order or invitation that could not be changed keeps its
+  question open and says it was not; a refused customer order says the customer
+  was not told; the sign-in request and password pages mark a bad address or an
+  over-long name under the field instead of in the browser's bubble; quick add
+  marks the refused field; a webhook address is refused under the address; a
+  print layout with a mistake says what is wrong with it, not the parser's
+  English; a rental block that ends before it starts no longer says the
+  opposite; and a production run that changed meanwhile is read again, with its
+  state named in words.
+
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

@@ -717,6 +717,7 @@
     "cancelled": "Storniert von {{name}}"
   },
   "refuse": {
+    "failed": "Die Ablehnung wurde nicht gespeichert, und der Kunde wurde nicht benachrichtigt.",
     "title": "Auftrag {{number}} ablehnen",
     "viaLink": "über den Link",
     "sameAs": "genau wie {{number}} vom {{when}}",

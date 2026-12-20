@@ -275,13 +275,11 @@ export default function InvitationsSection() {
         })}
         confirmLabel={t("settings.organization.revokeInvitation")}
         variant="danger"
-        onConfirm={() => {
-          if (toRevoke) {
-            revokeInvite.mutate(toRevoke.id, {
-              onSuccess: () =>
-                toast.success(t("settings.organization.invitationRevoked")),
-            });
-          }
+        errorFallback={t("settings.organization.revokeInvitationFailed")}
+        onConfirm={async () => {
+          if (!toRevoke) return;
+          await revokeInvite.mutateAsync(toRevoke.id);
+          toast.success(t("settings.organization.invitationRevoked"));
           setToRevoke(null);
         }}
         onCancel={() => setToRevoke(null)}

@@ -502,6 +502,29 @@ describe("a customer's waiting order", () => {
     });
   });
 
+  it("keeps the sheet and says nothing reached the customer when refusing fails", async () => {
+    serve();
+    server.use(
+      http.post("/api/v1/sales/orders/:id/refuse", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const user = renderOrder();
+    await user.click(await screen.findByRole("button", { name: "Refuse" }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "It came twice" }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: "Refuse and tell the customer",
+      }),
+    );
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The refusal was not saved, and the customer was not told.",
+    );
+  });
+
   it("says who refused it, and why, once refused", async () => {
     serve({
       ...waiting,

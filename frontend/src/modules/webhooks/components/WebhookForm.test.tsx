@@ -425,6 +425,42 @@ describe("WebhookForm — warnings and failures", () => {
     expect(url.scrollIntoView).toHaveBeenCalled();
   });
 
+  it("puts an address the request's shape refuses under the address field", async () => {
+    const onSave = vi.fn().mockRejectedValue(
+      new AxiosError(
+        "Request failed",
+        "ERR_BAD_REQUEST",
+        undefined,
+        undefined,
+        {
+          status: 422,
+          statusText: "Unprocessable Content",
+          headers: {},
+          config: { headers: new AxiosHeaders() },
+          data: {
+            detail: [
+              {
+                loc: ["body", "url"],
+                msg: "Only http/https addresses are allowed",
+                type: "url_scheme",
+              },
+            ],
+          },
+        },
+      ),
+    );
+    renderForm(SAVED_ENDPOINT, onSave);
+    const url = await screen.findByLabelText(/target url/i);
+    fireEvent.change(url, { target: { value: "ftp://example.test/in" } });
+    fireEvent.click(screen.getByRole("button", { name: /save/i }));
+
+    await waitFor(() => expect(url).toHaveFocus());
+    expect(url).toHaveAttribute("aria-invalid", "true");
+    expect(url).toHaveAccessibleDescription(
+      "Only http/https addresses are allowed",
+    );
+  });
+
   it("brings a refused address into view in the edit sheet too", async () => {
     const onSave = vi.fn().mockRejectedValue(
       new AxiosError(

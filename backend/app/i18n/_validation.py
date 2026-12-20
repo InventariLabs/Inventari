@@ -11,6 +11,7 @@ their messages take. A type the catalog does not carry keeps pydantic's
 wording: an untranslated but precise sentence beats a silently dropped one.
 """
 
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -48,6 +49,11 @@ _VALIDATION_TEMPLATES: dict[str, tuple[str, tuple[str, ...]]] = {
     'date_from_datetime_parsing': ('validation_date', ()),
     'datetime_parsing': ('validation_date', ()),
     'datetime_from_date_parsing': ('validation_date', ()),
+    'url_type': ('validation_url', ()),
+    'url_parsing': ('validation_url', ()),
+    'url_syntax_violation': ('validation_url', ()),
+    'url_too_long': ('validation_string_too_long', ('max_length',)),
+    'url_scheme': ('validation_url_scheme', ('expected_schemes',)),
 }
 
 #: pydantic wraps a validator's own ValueError as "Value error, <message>".
@@ -72,7 +78,7 @@ _EMAIL_REASONS: tuple[tuple[str, str], ...] = (
 #: the one ctx parameter and the catalogue carries the plural forms the language
 #: needs.
 _COUNTED_ERROR_TYPES = frozenset(
-    {'string_too_long', 'string_too_short', 'decimal_max_places'}
+    {'string_too_long', 'string_too_short', 'url_too_long', 'decimal_max_places'}
 )
 
 #: Templates whose one parameter is a numeric bound pydantic hands over as a
@@ -122,6 +128,10 @@ def translate_validation_error(
     key, param_names = template
     ctx = error.get('ctx') or {}
     kwargs = {name: ctx[name] for name in param_names if name in ctx}
+    if kind == 'url_scheme':
+        # pydantic writes the list in English ("'http' or 'https'").
+        schemes = re.findall(r"'([^']+)'", str(kwargs.pop('expected_schemes', '')))
+        return get_error_message(key, lang, schemes='/'.join(schemes))
     for name in param_names:
         bound = kwargs.get(name)
         if name in _BOUND_PARAM_NAMES and isinstance(bound, (int, float, Decimal)):

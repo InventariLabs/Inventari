@@ -66,6 +66,9 @@ export const CATCHERS = {
   // the dialog / the tag sheet stays open and shows the refusal inside.
   ApproveConfirmDialog: ["onConfirm"],
   TagRenameDialog: ["onConfirm"],
+  // Both hand the promise to a ConfirmDialog.
+  POConfirmDialog: ["onConfirm"],
+  POActionDialogs: ["onConfirm", "onReject"],
   RecipeBulkBar: ["onTag"],
   ItemsPageDialogs: ["onDelete", "onBulkDelete", "onConsume"],
   ImportWizardSheet: ["run"],

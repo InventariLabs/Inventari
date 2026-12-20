@@ -8,6 +8,7 @@ import {
   SheetBody,
   SheetHeader,
   Textarea,
+  extractApiError,
   formatDateInZone,
   formatQuantityLocalized,
   formatDateTime,
@@ -41,6 +42,7 @@ export function RefuseSheet({
   const end = useEndOrder();
   const [picked, setPicked] = useState<Reason | null>(null);
   const [reason, setReason] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
   useFormGuard(reason.trim() !== "", t("guardName"));
   const { asked, same_as: sameAs } = order;
   const title = t("refuse.title", { number: order.number });
@@ -60,6 +62,7 @@ export function RefuseSheet({
   };
   const save = () => {
     if (!reason.trim()) return;
+    setFailure(null);
     end.mutate(
       {
         id: order.id,
@@ -67,7 +70,15 @@ export function RefuseSheet({
         version: order.version,
         reason: reason.trim(),
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: onClose,
+        onError: (error) =>
+          setFailure(
+            [t("refuse.failed"), extractApiError(error, "")]
+              .filter(Boolean)
+              .join(" "),
+          ),
+      },
     );
   };
 
@@ -155,6 +166,15 @@ export function RefuseSheet({
           </div>
           <p className="m-0 text-sm text-on-secondary">{t("refuse.effect")}</p>
         </SheetBody>
+        {/* Outside the scrolling body, so it is seen next to the button. */}
+        {failure ? (
+          <p
+            role="alert"
+            className="mx-5 mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
+          >
+            {failure}
+          </p>
+        ) : null}
         <FormSheetFooter
           isPending={end.isPending}
           lineCount={0}

@@ -11,7 +11,8 @@ interface POConfirmDialogProps {
   /** The order being confirmed; none while the list's row is still loading. */
   po: PurchaseOrder | null;
   open: boolean;
-  onConfirm: () => void;
+  /** A returned promise that rejects keeps the question open with the reason. */
+  onConfirm: () => unknown;
   onCancel: () => void;
 }
 
@@ -46,7 +47,16 @@ export function POConfirmDialog({
         refused ? t("common:actions.close") : t("common:form.cancel")
       }
       hideConfirm={refused && !canConfigure}
-      onConfirm={refused ? () => navigate(NEW_PO_WORKFLOW_PATH) : onConfirm}
+      errorFallback={t("confirmFailed")}
+      onConfirm={
+        // In braces: the route change answers with a promise of its own, and
+        // the dialog must close on this click, not wait for it.
+        refused
+          ? () => {
+              void navigate(NEW_PO_WORKFLOW_PATH);
+            }
+          : onConfirm
+      }
       onCancel={onCancel}
     />
   );

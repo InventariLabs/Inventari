@@ -63,6 +63,7 @@
   },
   "errors": {
     "cannotDelete": "Cannot delete: first remove or move the products.",
+    "deleteFailed": "The location was not deleted.",
     "cannotArchive": "Cannot archive this location",
     "cannotRestore": "Could not restore this location",
     "createFailed": "Could not create the location. Try again."

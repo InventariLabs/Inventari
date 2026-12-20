@@ -717,7 +717,7 @@ apart.
 | `PRODUCTION_OVERPRODUCTION_DISABLED` | Overproduction is disabled in settings — this batch cannot produce more than planned. |
 | `PRODUCTION_PLANNED_FROM_INGREDIENTS` | The quantity of this batch is estimated from its ingredients. Plan a new batch to change what goes in. |
 | `PRODUCTION_PORTION_ABOVE_PLAN` | A ready part cannot take the batch above its plan ({planned}) — what comes out beyond it is put on the shelf when the batch finishes. |
-| `PRODUCTION_RECIPE_NOT_FOUND` | Recipe {recipe_id} not found in this organization |
+| `PRODUCTION_RECIPE_NOT_FOUND` | This recipe was not found in this organization — it may have been deleted |
 | `PRODUCTION_RECIPE_PRODUCT_MISMATCH` | This recipe does not belong to this product |
 | `PRODUCTION_RECORD_NOT_COMPLETED` | A batch record exists only for a finished batch. |
 | `PRODUCTION_REVERSE_NOT_COMPLETED` | This batch is {status}, so there is nothing to take back — only a finished batch can be undone. |
@@ -781,7 +781,7 @@ apart.
 | `RENTAL_ASSET_LINE_QUANTITY` | An asset line asks for one unit |
 | `RENTAL_ASSET_NOT_BOOKABLE` | This unit cannot be booked |
 | `RENTAL_AVAILABILITY_NEEDS_TARGET` | Ask for availability of an asset or a model |
-| `RENTAL_BLOCK_WINDOW_ORDER` | The block ends after it starts |
+| `RENTAL_BLOCK_WINDOW_ORDER` | The block ends before it starts |
 | `RENTAL_BOOKING_NEEDS_ONE_BORROWER` | A booking names one borrower: a partner, a member, or somebody outside the system |
 | `RENTAL_BORROWER_NEEDS_NAME` | A borrower outside the system has a name |
 | `RENTAL_BUFFER_NEEDS_MODEL` | A buffer rule names a model |
@@ -807,9 +807,9 @@ apart.
 | `RENTAL_RETURN_NOT_PICKED_UP` | Only a handed-out booking can be returned |
 | `RENTAL_RETURN_UNKNOWN_UNIT` | Choose the units that are coming back. |
 | `RENTAL_SERVICE_NEEDS_REASON_AND_DATE` | A unit going to service says what happened and until when |
-| `RENTAL_SERVICE_UNTIL_IN_PAST` | The service ends after it starts |
+| `RENTAL_SERVICE_UNTIL_IN_PAST` | The service must end in the future |
 | `RENTAL_UNIT_ON_TWO_LINES` | The same unit is on two lines of the booking |
-| `RENTAL_WINDOW_ORDER` | The return comes after the pickup |
+| `RENTAL_WINDOW_ORDER` | The return must be after the pickup |
 | `REORDER_MAX_BELOW_MIN` | The maximum ({max_quantity}) cannot be below the minimum ({min_quantity}) |
 | `REORDER_MIN_QUANTITY_NEGATIVE` | The minimum quantity cannot be negative, got {min_quantity} |
 | `REORDER_RULE_NOT_FOUND` | Reorder rule not found |
@@ -965,14 +965,13 @@ apart.
 | `STORAGE_VANISHED_DURING_BATCH` | Storage location {location} vanished during the batch. |
 | `TEMPLATE_IMPORT_INVALID_FIELD` | The field "{field}" is missing or is not valid. |
 | `TEMPLATE_IMPORT_NOT_JSON` | The file could not be read as a template export — it is not valid JSON. |
-| `TEMPLATE_IMPORT_NOT_RENDERABLE` | The template could not be rendered: {detail} |
-| `TEMPLATE_IMPORT_UNCLOSED` | The template could not be rendered: line {line}: the “{block}” block is not closed. Add its “end{block}” tag. |
+| `TEMPLATE_IMPORT_NOT_RENDERABLE` | The template could not be rendered: line {line}: {problem} |
 | `TEMPLATE_IMPORT_UNKNOWN_PLACEHOLDERS` | The template references fields that do not exist: {placeholders}. |
 | `TEMPLATE_IMPORT_WRONG_KIND` | This file is not an exported document template. |
 | `TEMPLATE_IMPORT_WRONG_VERSION` | The file was exported in format version {version}; this installation reads version {supported}. |
 | `TEMPLATE_IN_USE_BY_ITEMS` | Cannot delete template: it is used by {count} item(s) |
 | `TEMPLATE_NOT_BUILTIN_COPY` | This template was not copied from a built-in layout |
-| `TEMPLATE_NOT_SAVED_SYNTAX` | The template was not saved: line {line}: {detail} |
+| `TEMPLATE_NOT_SAVED_SYNTAX` | The template was not saved: line {line}: {problem} |
 | `TEMPLATE_OTHER_ORGANIZATION` | Template belongs to a different organization |
 | `TOKEN_INVALID` | Invalid authentication token |
 | `TRANSFER_CANNOT_SPLIT_SERIALIZED_RECORD` | A transfer cannot split the serialized record {serial_number}; transfer the whole record. |

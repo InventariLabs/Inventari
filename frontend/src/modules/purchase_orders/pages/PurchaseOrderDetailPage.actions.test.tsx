@@ -265,7 +265,7 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     );
   });
 
-  it("toasts the failure, not a success, when confirming is refused", async () => {
+  it("keeps the dialog open and says the order was not confirmed", async () => {
     m.confirm.mutateAsync.mockRejectedValue(new Error("nope"));
     arrange(po());
     renderPage();
@@ -273,7 +273,28 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
       within(header()).getByRole("button", { name: "Confirm" }),
     );
     await confirmIn(/confirm order/i, "Confirm");
-    await waitFor(() => expect(toast.error).toHaveBeenCalled());
+    const dialog = screen.getByRole("alertdialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The order was not confirmed.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("keeps the dialog open and says the order was not cancelled", async () => {
+    m.cancel.mutateAsync.mockRejectedValue(new Error("nope"));
+    arrange(po());
+    renderPage();
+    await userEvent.click(
+      within(header()).getByRole("button", { name: "More actions" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel order" }),
+    );
+    await confirmIn(/cancel order PO\/2026\/007/i, "Cancel order");
+    const dialog = screen.getByRole("alertdialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The order was not cancelled.",
+    );
     expect(toast.success).not.toHaveBeenCalled();
   });
 

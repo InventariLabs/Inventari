@@ -63,6 +63,7 @@
   },
   "errors": {
     "cannotDelete": "Suppression impossible : retirez ou déplacez d'abord les produits.",
+    "deleteFailed": "L'emplacement n'a pas été supprimé.",
     "cannotArchive": "Impossible d'archiver cet emplacement",
     "cannotRestore": "Impossible de restaurer l'emplacement",
     "createFailed": "Impossible de créer l'emplacement. Réessayez."
