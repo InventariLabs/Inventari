@@ -1033,9 +1033,9 @@ With the **Rentals** module (**Settings → Modules**; it needs Equipment
 Tracking) an asset is booked for a period, handed out and taken back. The
 module opens on **Today** — the loans that are late, what is to be handed out
 and taken back today, and what is in service — beside **Calendar**,
-**Bookings**, **Kits** and **Service blocks**; **How it works** explains the
-steps on the screen. The built-in Manager, Member and Administrator roles book
-and hand out; a Viewer reads.
+**Bookings**, **Kits**, **Service blocks** and **Settings**; **How it works**
+explains the steps on the screen. The built-in Manager, Member and
+Administrator roles book and hand out; a Viewer reads.
 
 ![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
@@ -1093,8 +1093,8 @@ and hand out; a Viewer reads.
 ![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
 
 - **Service blocks** keeps a unit out of bookings for a time you set, and
-  **Buffer time** keeps hours free before and after every booking of a model or
-  a category.
+  **Settings** holds **Buffer time**, which keeps hours free before and after
+  every booking of a model or a category.
 
 ---
 

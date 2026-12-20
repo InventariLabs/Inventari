@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { CalendarX2, ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -32,8 +32,11 @@ import {
   startOfWeek,
   wallTimeToIso,
 } from "../lib/datetime";
+import { unitLabel } from "../lib/unit";
 
 const DAYS = 14;
+/** The fixed width of a row's name column, kept in view while days scroll. */
+const LABEL_WIDTH = 210;
 /** The narrowest a labelled bar is drawn, in days: room for its first letters. */
 const MIN_BAR_DAYS = 0.6;
 const MIN_BAR_MS = MIN_BAR_DAYS * 24 * 60 * 60 * 1000;
@@ -71,11 +74,13 @@ export default function CalendarPage() {
   const canAddEquipment = useCanWrite("equipment");
   const models = useModels();
   const categories = useRentalCategories();
-  const [anchor, setAnchor] = useState(() =>
-    startOfWeek(isoDate(new Date().toISOString(), timezone)),
-  );
+  const todayDate = isoDate(new Date().toISOString(), timezone);
+  const [anchor, setAnchor] = useState(() => startOfWeek(todayDate));
+  const [revealTick, setRevealTick] = useState(0);
   const [model, setModel] = useState("");
   const [category, setCategory] = useState("");
+  const scrollHostRef = useRef<HTMLDivElement>(null);
+  const todayCellRef = useRef<HTMLDivElement>(null);
 
   const days = useMemo(() => daysBetween(anchor, DAYS), [anchor]);
   const rangeStart = wallTimeToIso(anchor, "00:00", timezone);
@@ -87,6 +92,27 @@ export default function CalendarPage() {
     category || undefined,
   );
   const optionsFailed = models.isError || categories.isError;
+
+  // On a narrow screen the two-week grid scrolls sideways; open it with
+  // today's column beside the sticky name column so today is in view.
+  useEffect(() => {
+    const track = scrollHostRef.current?.firstElementChild;
+    if (!(track instanceof HTMLElement)) return;
+    if (track.scrollWidth <= track.clientWidth + 1) return;
+    const cell = todayCellRef.current;
+    if (!cell) {
+      track.scrollLeft = 0;
+      return;
+    }
+    const trackRect = track.getBoundingClientRect();
+    const cellRect = cell.getBoundingClientRect();
+    const next =
+      track.scrollLeft + cellRect.left - (trackRect.left + LABEL_WIDTH);
+    track.scrollLeft = Math.max(
+      0,
+      Math.min(next, track.scrollWidth - track.clientWidth),
+    );
+  }, [anchor, revealTick, calendar.data, todayDate, timezone]);
 
   useEffect(() => {
     setHeader({
@@ -156,11 +182,10 @@ export default function CalendarPage() {
             type="button"
             variant="outline"
             className="ml-1"
-            onClick={() =>
-              setAnchor(
-                startOfWeek(isoDate(new Date().toISOString(), timezone)),
-              )
-            }
+            onClick={() => {
+              setAnchor(startOfWeek(todayDate));
+              setRevealTick((tick) => tick + 1);
+            }}
           >
             {t("calendar.today")}
           </Button>
@@ -251,53 +276,58 @@ export default function CalendarPage() {
             />
           ) : (
             <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
-              <ScrollRow>
-                <div className="min-w-[980px]">
-                  <div className="flex border-b border-border">
-                    <div className="w-[210px] flex-none px-4 py-2.5 text-xs text-on-muted">
-                      {t("calendar.equipment")}
+              <div ref={scrollHostRef}>
+                <ScrollRow>
+                  <div className="min-w-[980px]">
+                    <div className="flex border-b border-border">
+                      <div className="sticky left-0 z-10 w-[210px] flex-none bg-surface-card pl-6 pr-4 py-2.5 text-xs text-on-muted shadow-[1px_0_0_0_rgb(var(--border-default))]">
+                        {t("calendar.equipment")}
+                      </div>
+                      <div
+                        className="grid flex-1"
+                        style={{
+                          gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))`,
+                        }}
+                      >
+                        {days.map((day) => {
+                          const isToday = todayDate === day;
+                          return (
+                            <div
+                              key={day}
+                              ref={isToday ? todayCellRef : undefined}
+                              aria-current={isToday ? "date" : undefined}
+                              className={`border-l border-border py-2 text-center text-xs ${
+                                isToday
+                                  ? "bg-primary-50 font-medium text-on"
+                                  : "text-on-muted"
+                              }`}
+                            >
+                              {dayFormat.format(new Date(`${day}T12:00:00Z`))}
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <div
-                      className="grid flex-1"
-                      style={{
-                        gridTemplateColumns: `repeat(${DAYS}, minmax(0, 1fr))`,
-                      }}
-                    >
-                      {days.map((day) => {
-                        const isToday =
-                          isoDate(new Date().toISOString(), timezone) === day;
-                        return (
-                          <div
-                            key={day}
-                            className={`border-l border-border py-2 text-center text-xs ${
-                              isToday
-                                ? "bg-primary-50 font-medium text-on"
-                                : "text-on-muted"
-                            }`}
-                          >
-                            {dayFormat.format(new Date(`${day}T12:00:00Z`))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
 
-                  {data.groups.map((group) => (
-                    <Group
-                      key={group.model ?? "none"}
-                      group={group}
-                      days={days}
-                      startMs={startMs}
-                      span={span}
-                      nowPercent={nowPercent}
-                      timezone={timezone}
-                    />
-                  ))}
-                </div>
-              </ScrollRow>
-              <p className="px-4 py-3 text-xs text-on-muted">
-                {t("calendar.anyUnitNote")}
-              </p>
+                    {data.groups.map((group) => (
+                      <Group
+                        key={group.model ?? "none"}
+                        group={group}
+                        days={days}
+                        startMs={startMs}
+                        span={span}
+                        nowPercent={nowPercent}
+                        timezone={timezone}
+                      />
+                    ))}
+                  </div>
+                </ScrollRow>
+              </div>
+              {data.groups.some((group) => group.any_unit.length > 0) ? (
+                <p className="px-4 py-3 text-xs text-on-muted">
+                  {t("calendar.anyUnitNote")}
+                </p>
+              ) : null}
             </div>
           )
         }
@@ -325,14 +355,16 @@ function Group({
   const label = group.model ?? t("calendar.noModel");
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border bg-surface-raised px-4 py-2">
-        <span className="text-sm font-semibold">{label}</span>
-        <span className="text-xs text-on-muted">
-          {t("calendar.units", { count: group.total_units })}
-          {group.service_units
-            ? ` · ${t("calendar.inService", { count: group.service_units })}`
-            : ""}
-        </span>
+      <div className="border-b border-border bg-surface-raised">
+        <div className="sticky left-0 z-10 flex w-fit items-center gap-2 bg-surface-raised pl-6 pr-4 py-2">
+          <span className="text-sm font-semibold">{label}</span>
+          <span className="text-xs text-on-muted">
+            {t("calendar.units", { count: group.total_units })}
+            {group.service_units
+              ? ` · ${t("calendar.inService", { count: group.service_units })}`
+              : ""}
+          </span>
+        </div>
       </div>
       {group.any_unit.length ? (
         <Row
@@ -364,7 +396,7 @@ function Group({
       {group.units.map((unit) => (
         <Row
           key={unit.item_id}
-          name={`${unit.name}${unit.serial_number ? ` · ${unit.serial_number}` : ""}`}
+          name={unitLabel(unit)}
           bars={unit.bars ?? []}
           days={days}
           startMs={startMs}
@@ -425,7 +457,7 @@ function Row({
   return (
     <div className="flex border-b border-border">
       <div
-        className={`flex w-[210px] flex-none items-center px-4 py-2 text-sm ${
+        className={`sticky left-0 z-10 flex w-[210px] flex-none items-center bg-surface-card pl-6 pr-4 py-2 text-sm shadow-[1px_0_0_0_rgb(var(--border-default))] ${
           italic ? "italic text-on-muted" : "text-on"
         }`}
         style={{ minHeight: height }}

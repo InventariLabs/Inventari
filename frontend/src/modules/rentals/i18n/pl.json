@@ -10,7 +10,8 @@
     "calendar": "Kalendarz",
     "bookings": "Rezerwacje",
     "blocks": "Blokady serwisowe",
-    "kits": "Zestawy"
+    "kits": "Zestawy",
+    "settings": "Ustawienia"
   },
   "status": {
     "reserved": "Zarezerwowane",
@@ -74,7 +75,7 @@
     "itemFilter": "Rezerwacje tego zasobu",
     "clearFilter": "Pokaż wszystkie rezerwacje",
     "nothingYet": "Nie ma jeszcze rezerwacji.",
-    "nothingYetHint": "Najpierw dodaj sprzęt, potem naciśnij „Nowa rezerwacja”."
+    "nothingYetHint": "Naciśnij „Nowa rezerwacja”, aby zarezerwować sprzęt."
   },
   "calendar": {
     "previous": "Poprzednie dwa tygodnie",
@@ -278,7 +279,6 @@
     "notOnThisBooking": "{{name}} nie należy do tej rezerwacji.",
     "busyUnit": "{{name}} nie jest wolny do końca tej rezerwacji: {{reason}}.",
     "assetTaken": "{{name}} jest zajęty: {{reason}}. Wybierz inną sztukę.",
-    "anyUnit": "dowolna sztuka",
     "kitScanHint": "Zeskanowanie kodu zestawu zabiera wszystkie jego elementy naraz.",
     "kitScanned": "Zestaw {{name}} jest gotowy do wydania.",
     "kitUnitsMissing": "Za mało wolnych sztuk, aby wydać zestaw {{name}}.",

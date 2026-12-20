@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Rentals: unit pickers, hand-out lines and calendar rows name a unit by its
+  serial number or asset tag, so identical units can be told apart; the
+  calendar opens with today's column beside the row names on a phone and rolls
+  back to it with Today, the any-unit note appears only when that row is drawn,
+  buffer settings moved from service blocks to the module's Settings view and
+  no longer start with a preset gap, and an empty bookings list no longer
+  tells an organisation with equipment to add it first.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

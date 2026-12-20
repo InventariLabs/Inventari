@@ -10,7 +10,8 @@
     "calendar": "Calendário",
     "bookings": "Reservas",
     "blocks": "Bloqueios de serviço",
-    "kits": "Conjuntos"
+    "kits": "Conjuntos",
+    "settings": "Definições"
   },
   "status": {
     "reserved": "Reservado",
@@ -68,7 +69,7 @@
     "itemFilter": "Reservas deste equipamento",
     "clearFilter": "Mostrar todas as reservas",
     "nothingYet": "Ainda não há reservas.",
-    "nothingYetHint": "Adicione primeiro o equipamento e prima «Nova reserva»."
+    "nothingYetHint": "Prima «Nova reserva» para reservar equipamento."
   },
   "calendar": {
     "previous": "Duas semanas anteriores",
@@ -254,7 +255,6 @@
     "notOnThisBooking": "{{name}} não faz parte desta reserva.",
     "busyUnit": "{{name}} não está livre até ao fim desta reserva: {{reason}}.",
     "assetTaken": "{{name}} está ocupado: {{reason}}. Escolha outra unidade.",
-    "anyUnit": "qualquer unidade",
     "kitScanHint": "Ler o código de um conjunto leva todas as suas unidades de uma vez.",
     "kitScanned": "O conjunto {{name}} está pronto para entrega.",
     "kitUnitsMissing": "Não há unidades livres suficientes para entregar o conjunto {{name}}.",

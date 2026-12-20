@@ -26,6 +26,7 @@ import type {
   ModelOption,
 } from "../api/rentals";
 import { holdText } from "../lib/hold";
+import { unitLabel } from "../lib/unit";
 import { DateTimeField } from "./DateTimeField";
 
 export type Who = "partner" | "member" | "external";
@@ -551,8 +552,7 @@ function LinePicker({
         <option value="">{t("form.chooseAsset")}</option>
         {assets.map((asset) => (
           <option key={asset.id} value={asset.id}>
-            {asset.name}
-            {asset.serial_number ? ` · ${asset.serial_number}` : ""}
+            {unitLabel(asset)}
           </option>
         ))}
       </NativeSelect>

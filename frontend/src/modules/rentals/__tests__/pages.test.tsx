@@ -24,6 +24,7 @@ import NewBookingPage from "../pages/NewBookingPage";
 import PickupPage from "../pages/PickupPage";
 import BookingDetailPage from "../pages/BookingDetailPage";
 import BlocksPage from "../pages/BlocksPage";
+import RentalsSettingsPage from "../pages/RentalsSettingsPage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -313,7 +314,9 @@ async function chooseModel(user: ReturnType<typeof userEvent.setup>) {
 /** The open block sheet, with the fixture unit picked on it. */
 async function chooseBlockUnit(user: ReturnType<typeof userEvent.setup>) {
   const sheet = await screen.findByRole("dialog", { name: "New block" });
-  await within(sheet).findByRole("option", { name: "Projektor 4K #1" });
+  await within(sheet).findByRole("option", {
+    name: "Projektor 4K #1 · PRJ-1",
+  });
   await user.selectOptions(within(sheet).getByLabelText("Asset"), ITEM_ID);
   return sheet;
 }
@@ -523,6 +526,79 @@ describe("rentals screens", () => {
       screen.getAllByText(/Szkoła Podstawowa nr 3/).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText(/3 units/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/The "any unit" row is a booking for a model/),
+    ).toBeInTheDocument();
+  });
+
+  it("the calendar hides the any-unit note when no row is drawn", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [{ ...group, any_unit: [] }],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    await screen.findAllByText("Projektor 4K");
+    expect(
+      screen.queryByText(/The "any unit" row is a booking for a model/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("the calendar tells units without a serial apart by their asset tag", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              units: [
+                {
+                  ...group.units[0],
+                  name: "ThinkPad T14s Gen 4",
+                  serial_number: null,
+                  asset_tag: "IT-2",
+                },
+              ],
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    expect(
+      await screen.findByText("ThinkPad T14s Gen 4 · IT-2"),
+    ).toBeInTheDocument();
+  });
+
+  it("a block picker tells a unit apart by its asset tag without a serial", async () => {
+    server.use(
+      http.get("/api/v1/rentals/assets", () =>
+        HttpResponse.json([
+          {
+            ...asset,
+            name: "Dell Latitude 5540",
+            serial_number: null,
+            asset_tag: "IT-2",
+          },
+        ]),
+      ),
+    );
+    const user = renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+      headerActions: true,
+    });
+    await user.click(await screen.findByRole("button", { name: "New block" }));
+    const sheet = await screen.findByRole("dialog", { name: "New block" });
+    expect(
+      await within(sheet).findByRole("option", {
+        name: "Dell Latitude 5540 · IT-2",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("the calendar's any-unit bar counts a single unit in the singular", async () => {
@@ -1132,7 +1208,7 @@ describe("rentals screens", () => {
       "/rentals/bookings/:id/pickup",
     );
     await user.selectOptions(
-      await screen.findByLabelText(/Choose Projektor 4K · any unit/),
+      await screen.findByLabelText("Choose Projektor 4K"),
       ITEM_ID,
     );
     await user.click(
@@ -1169,7 +1245,13 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}/pickup`,
       "/rentals/bookings/:id/pickup",
     );
-    await screen.findByText(/Projektor 4K · any unit/);
+    await screen.findByText("Projektor 4K");
+    expect(
+      screen.queryByText("Projektor 4K · any unit"),
+    ).not.toBeInTheDocument();
+    // The line names its model once, and the status under it says "any unit"
+    // once; the same label does not appear twice on one row.
+    expect(screen.getAllByText("any unit")).toHaveLength(1);
     // The header counts what is covered; a plural key read without `count`
     // rendered the raw i18n key here.
     expect(await screen.findByText("To hand out · 0 of 1")).toBeInTheDocument();
@@ -1178,7 +1260,7 @@ describe("rentals screens", () => {
     });
     expect(confirm).toBeDisabled();
     await user.selectOptions(
-      screen.getByLabelText(/Choose Projektor 4K · any unit/),
+      screen.getByLabelText("Choose Projektor 4K"),
       ITEM_ID,
     );
     await user.click(
@@ -1212,7 +1294,7 @@ describe("rentals screens", () => {
       "/rentals/bookings/:id/pickup",
     );
     const scan = await screen.findByLabelText("Scan");
-    const unit = await screen.findByLabelText(/Choose Projektor 4K · any unit/);
+    const unit = await screen.findByLabelText("Choose Projektor 4K");
     const confirm = screen.getByRole("button", {
       name: /Confirm the hand-out \(1 line missing\)/,
     });
@@ -1260,9 +1342,7 @@ describe("rentals screens", () => {
       `/rentals/bookings/${BOOKING_ID}/pickup`,
       "/rentals/bookings/:id/pickup",
     );
-    const select = await screen.findByLabelText(
-      /Choose Projektor 4K · any unit/,
-    );
+    const select = await screen.findByLabelText("Choose Projektor 4K");
     await waitFor(() => expect(askedFrom).not.toBe(""));
     // The unit leaves now, so the calendar is read from now, not from the start.
     expect(new Date(askedFrom).getTime()).toBeLessThanOrEqual(Date.now());
@@ -1465,7 +1545,7 @@ describe("rentals screens", () => {
     );
   });
 
-  it("a specific unit waits for a scan only until it is on the hand-out", async () => {
+  it("a specific unit names its serial before its picker is opened", async () => {
     server.use(
       http.get("/api/v1/rentals/bookings/:id", () =>
         HttpResponse.json({
@@ -1487,10 +1567,15 @@ describe("rentals screens", () => {
       "/rentals/bookings/:id/pickup",
     );
     expect(
+      await screen.findByText("Projektor 4K #1 · PRJ-1", {
+        selector: "span",
+      }),
+    ).toBeInTheDocument();
+    expect(
       await screen.findByText("specific unit · waiting for a scan"),
     ).toBeInTheDocument();
     await user.selectOptions(
-      await screen.findByLabelText(/Choose Projektor 4K #1/),
+      await screen.findByLabelText(/Choose Projektor 4K #1 · PRJ-1/),
       ITEM_ID,
     );
     expect(await screen.findByText("To hand out · 1 of 1")).toBeInTheDocument();
@@ -1499,15 +1584,25 @@ describe("rentals screens", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("service blocks and buffer rules render together", async () => {
+  it("service blocks keep no buffer settings; buffer time lives under settings", async () => {
     renderPage(<BlocksPage />);
     await screen.findByRole("heading", { name: "Service blocks" });
-    expect(screen.getByText("Buffer time")).toBeInTheDocument();
+    expect(screen.queryByText("Buffer time")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Save the rule" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("the settings page shows buffer rules with empty hour fields and no preset gap", async () => {
+    renderPage(<RentalsSettingsPage />);
+    expect(await screen.findByText("Buffer time")).toBeInTheDocument();
     expect(
       screen.getByText(
         /No buffer rules; bookings may follow one another immediately/,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("Hours before")).toHaveValue(0);
+    expect(screen.getByLabelText("Hours after")).toHaveValue(0);
   });
 
   it.each([
@@ -1701,6 +1796,12 @@ describe("rentals screens with nothing in them yet", () => {
     const user = renderPage(<BookingsPage />, "/rentals/bookings");
 
     expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Press “New booking” to reserve equipment."),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Add your equipment first/),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("No bookings match.")).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Search"), "tent");
@@ -1786,7 +1887,9 @@ describe("what the forms choose for the reader", () => {
     });
     await user.click(await screen.findByRole("button", { name: "New block" }));
     const sheet = await screen.findByRole("dialog", { name: "New block" });
-    await within(sheet).findByRole("option", { name: "Projektor 4K #1" });
+    await within(sheet).findByRole("option", {
+      name: "Projektor 4K #1 · PRJ-1",
+    });
     expect(within(sheet).getByLabelText("Asset")).toHaveValue("");
     await user.type(within(sheet).getByLabelText(/Reason/), "lamp");
     const create = within(sheet).getByRole("button", {
@@ -1811,37 +1914,47 @@ describe("what the forms choose for the reader", () => {
   });
 
   it("the buffer form picks no model and is empty again after saving", async () => {
-    let posted: { model?: string } | null = null;
+    const posted: { model?: string; hours_after?: number }[] = [];
     server.use(
       http.put("/api/v1/rentals/buffer-rules", async ({ request }) => {
-        posted = (await request.json()) as typeof posted;
+        posted.push((await request.json()) as (typeof posted)[number]);
         return HttpResponse.json({});
       }),
     );
-    const user = renderPage(<BlocksPage />);
+    const user = renderPage(<RentalsSettingsPage />);
     await screen.findByRole("option", { name: "Projektor 4K" });
     const which = screen.getByLabelText("Which");
     const save = screen.getByRole("button", { name: "Save the rule" });
+    const before = screen.getByLabelText("Hours before");
+    const after = screen.getByLabelText("Hours after");
     expect(which).toHaveValue("");
     expect(save).toBeDisabled();
+    expect(before).toHaveValue(0);
+    expect(after).toHaveValue(0);
 
     await user.selectOptions(which, "Projektor 4K");
+    await user.clear(after);
+    await user.type(after, "3");
     await user.click(save);
-    await waitFor(() => expect(posted?.model).toBe("Projektor 4K"));
+    await waitFor(() => expect(posted[0]?.model).toBe("Projektor 4K"));
+    expect(posted[0]?.hours_after).toBe(3);
     await waitFor(() => expect(which).toHaveValue(""));
+    expect(screen.getByLabelText("Hours after")).toHaveValue(0);
   });
 });
 
-describe("deleting on the blocks page", () => {
+describe("deleting on the blocks and settings pages", () => {
   it.each([
     {
       what: "block",
-      trigger: "Delete the block on Wiertarka udarowa #2",
+      page: "blocks",
+      trigger: "Delete the block on Wiertarka udarowa #2 · WIER-2",
       confirm: "Delete block",
       url: "/api/v1/rentals/blocks/:id",
     },
     {
       what: "buffer rule",
+      page: "settings",
       trigger: "Delete the rule for Projektor 4K",
       confirm: "Delete rule",
       url: "/api/v1/rentals/buffer-rules/:id",
@@ -1870,7 +1983,9 @@ describe("deleting on the blocks page", () => {
         return new HttpResponse(null, { status: 204 });
       }),
     );
-    const user = renderPage(<BlocksPage />);
+    const user = renderPage(
+      row.page === "settings" ? <RentalsSettingsPage /> : <BlocksPage />,
+    );
     await user.click(await screen.findByRole("button", { name: row.trigger }));
     const dialog = await screen.findByRole("alertdialog");
     expect(deletes).toBe(0);
@@ -1963,5 +2078,97 @@ describe("a booking's page and the calendar", () => {
     const bar = await screen.findByText("Zofia");
     // Over half a day of the fourteen on screen, not seventeen minutes.
     expect(Number.parseFloat(bar.style.width)).toBeGreaterThan(4);
+  });
+});
+
+describe("the calendar on a phone", () => {
+  const proto = HTMLElement.prototype;
+  const saved = new Map<string, PropertyDescriptor | undefined>();
+
+  /**
+   * jsdom lays nothing out, so the grid is given a 980px table inside a
+   * 358px track with today's column at x=540 (Monday start, Sunday today).
+   */
+  function stubNarrowLayout() {
+    const scrolled = new WeakMap<Element, number>();
+    for (const [name, descriptor] of [
+      [
+        "scrollLeft",
+        {
+          configurable: true,
+          get(this: HTMLElement) {
+            return scrolled.get(this) ?? 0;
+          },
+          set(this: HTMLElement, value: number) {
+            scrolled.set(this, value);
+          },
+        },
+      ],
+      ["clientWidth", { configurable: true, get: () => 358 }],
+      ["scrollWidth", { configurable: true, get: () => 980 }],
+    ] as const) {
+      saved.set(name, Object.getOwnPropertyDescriptor(proto, name));
+      Object.defineProperty(proto, name, descriptor);
+    }
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.getAttribute("aria-current") === "date") {
+          return new DOMRect(540, 0, 55, 32);
+        }
+        if (this.className.includes("overflow-x-auto")) {
+          return new DOMRect(0, 0, 358, 400);
+        }
+        return new DOMRect(0, 0, 0, 0);
+      },
+    );
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    for (const [name, descriptor] of saved) {
+      if (descriptor) Object.defineProperty(proto, name, descriptor);
+      else Reflect.deleteProperty(proto, name);
+    }
+    saved.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("opens today beside the row names, and Today scrolls back to it", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    stubNarrowLayout();
+
+    const user = renderPage(<CalendarPage />);
+    await screen.findAllByText("Projektor 4K");
+    const today = document.querySelector(
+      '[aria-current="date"]',
+    ) as HTMLElement | null;
+    expect(today).not.toBeNull();
+    const track = today!.closest(".overflow-x-auto") as HTMLElement;
+    // 210px names stay fixed; today's column (540px into the grid) starts
+    // right after them, so scrollLeft is 540 - 210.
+    await waitFor(() => expect(track.scrollLeft).toBe(330));
+
+    track.scrollLeft = 0;
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    await waitFor(() => expect(track.scrollLeft).toBe(330));
+  });
+
+  it("leaves a desktop grid where every day fits unscrolled", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    stubNarrowLayout();
+    Object.defineProperty(proto, "clientWidth", {
+      configurable: true,
+      get: () => 1400,
+    });
+
+    renderPage(<CalendarPage />);
+    await screen.findAllByText("Projektor 4K");
+    const today = document.querySelector(
+      '[aria-current="date"]',
+    ) as HTMLElement;
+    const track = today.closest(".overflow-x-auto") as HTMLElement;
+    expect(track.scrollLeft).toBe(0);
   });
 });
