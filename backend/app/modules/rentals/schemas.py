@@ -206,6 +206,8 @@ class LineSchema(BaseModel):
 class BookingReturnUnit(BaseModel):
     """One unit a return brought back, with the condition it came in."""
 
+    #: Absent where the journal row of the return names the unit only.
+    item_id: UUID | None = None
     item_name: str
     condition: Condition | None = None
     note: str | None = None

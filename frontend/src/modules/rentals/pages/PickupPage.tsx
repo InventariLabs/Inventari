@@ -529,7 +529,11 @@ function PickupSlots({
         const asset = value ? assetsById.get(value) : undefined;
         const expected = slot.itemId ? assetsById.get(slot.itemId) : undefined;
         const shown = asset ?? expected;
-        const name = shown ? units.label(shown.id, shown) : slot.label;
+        const name = shown
+          ? units.label(shown.id, shown)
+          : slot.itemId
+            ? units.label(slot.itemId, { name: slot.label })
+            : slot.label;
         return (
           <div
             key={slot.key}

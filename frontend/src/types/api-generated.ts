@@ -15501,6 +15501,8 @@ export interface components {
          * @description One unit a return brought back, with the condition it came in.
          */
         BookingReturnUnit: {
+            /** Item Id */
+            item_id?: string | null;
             /** Item Name */
             item_name: string;
             /** Condition */

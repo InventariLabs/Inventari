@@ -71,6 +71,7 @@ def test_the_history_carries_a_partial_return_and_an_extension(
     assert partial['user_name'] == 'Rentals'
     assert partial['units'] == [
         {
+            'item_id': units[0]['item_id'],
             'item_name': units[0]['item_name'],
             'condition': 'DAMAGED',
             'note': 'Zgięty stelaż',
@@ -137,6 +138,7 @@ def test_the_journal_names_the_booking_and_what_moved(
     returned = by_action['RETURN']
     assert returned['snapshot']['units'] == [
         {
+            'item_id': units[0]['item_id'],
             'name': units[0]['item_name'],
             'condition': 'DAMAGED',
             'note': None,

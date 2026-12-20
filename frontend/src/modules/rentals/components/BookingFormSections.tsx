@@ -676,7 +676,12 @@ function LineConflict({
                     <Link
                       to={`/equipment/${conflict.item_id}?tab=maintenance`}
                       aria-label={t("form.openRepairNamed", {
-                        name: conflict.item_name ?? conflict.label,
+                        name: conflict.item_name
+                          ? units.label(conflict.item_id, {
+                              name: conflict.item_name,
+                              serial_number: conflict.item_serial_number,
+                            })
+                          : conflict.label,
                       })}
                       className="font-medium underline underline-offset-2"
                     >

@@ -871,7 +871,7 @@ function BookingFacts({ booking }: { booking: Booking }) {
       </Card>
       <Card className="flex flex-col gap-2 px-4 py-3.5">
         <h2 className="m-0 text-base font-semibold">{t("detail.history")}</h2>
-        {historyRows(booking, t, timezone).map((entry) => (
+        {historyRows(booking, t, timezone, names).map((entry) => (
           <HistoryRow
             key={entry.key}
             label={entry.label}
@@ -926,6 +926,7 @@ function historyRows(
   booking: Booking,
   t: TFunction<"rentals">,
   timezone: string | undefined,
+  names: ReturnType<typeof useUnitNames>,
 ): HistoryEntry[] {
   const entries: HistoryEntry[] = [
     {
@@ -952,7 +953,9 @@ function historyRows(
         <span className="flex flex-col gap-0.5">
           {(event.units ?? []).map((unit, unitIndex) => (
             <span key={`${unit.item_name}-${unitIndex}`}>
-              {unit.item_name}
+              {unit.item_id
+                ? names.label(unit.item_id, { name: unit.item_name })
+                : unit.item_name}
               {unit.condition ? ` · ${t(CONDITION_KEYS[unit.condition])}` : ""}
               {unit.note ? ` · ${unit.note}` : ""}
             </span>

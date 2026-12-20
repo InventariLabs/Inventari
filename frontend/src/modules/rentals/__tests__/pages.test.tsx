@@ -714,6 +714,61 @@ describe("rentals screens", () => {
     ).toBeInTheDocument();
   });
 
+  it("identical units stay apart when the fleet cannot be read", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/assets", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              any_unit: [],
+              units: twins.map((unit) => ({
+                item_id: unit.id,
+                name: unit.name,
+                serial_number: null,
+                asset_tag: null,
+                status: "AVAILABLE",
+                bars: [],
+              })),
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [
+            {
+              ...booking.lines[0],
+              item_id: twins[1].id,
+              item_name: twins[1].name,
+              model: null,
+              quantity: 1,
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    for (const name of twinNames) {
+      expect(await screen.findByText(name)).toBeInTheDocument();
+    }
+    cleanup();
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    expect(
+      await screen.findByText(twinNames[1], { selector: "span" }),
+    ).toBeInTheDocument();
+  });
+
   it("a scanned label code picks the unit that carries it", async () => {
     server.use(
       http.get("/api/v1/rentals/assets", () =>
@@ -1280,7 +1335,7 @@ describe("rentals screens", () => {
     );
     expect(
       within(row as HTMLElement).getByRole("link", {
-        name: "Open the repair of Projektor 4K #1",
+        name: "Open the repair of Projektor 4K #1 · PRJ-1",
       }),
     ).toHaveAttribute("href", `/equipment/${ITEM_ID}?tab=maintenance`);
   });
@@ -1542,6 +1597,7 @@ describe("rentals screens", () => {
               user_name: "Marta Kowalska",
               units: [
                 {
+                  item_id: unit.item_id,
                   item_name: unit.item_name,
                   condition: "DAMAGED",
                   note: "Zgięty stelaż",
@@ -1568,8 +1624,8 @@ describe("rentals screens", () => {
 
     expect(await screen.findByText("Partly returned")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        `${unit.item_name} · Damaged — into repair, no date · Zgięty stelaż`,
+      await screen.findByText(
+        `${unit.item_name} · PRJ-1 · Damaged — into repair, no date · Zgięty stelaż`,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/^Extended to /)).toBeInTheDocument();

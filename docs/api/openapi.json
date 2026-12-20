@@ -55568,6 +55568,18 @@
       },
       "BookingReturnUnit": {
         "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "item_name": {
             "type": "string",
             "title": "Item Name"
