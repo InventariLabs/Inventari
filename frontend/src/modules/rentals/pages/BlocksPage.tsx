@@ -100,7 +100,7 @@ export default function BlocksPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      <ChoicesFailed choices={[assets]} />
+      {assets.isError ? <ChoicesFailed choices={[assets]} /> : null}
       <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
         <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}

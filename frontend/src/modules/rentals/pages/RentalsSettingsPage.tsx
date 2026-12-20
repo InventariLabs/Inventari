@@ -21,6 +21,7 @@ export default function RentalsSettingsPage() {
   const models = useModels();
   const categories = useRentalCategories();
   const setRule = useSetBufferRule();
+  const choicesFailed = models.isError || categories.isError;
 
   useEffect(() => {
     setHeader({ beforeHeader: <RentalsTabs />, title: t("title") });
@@ -29,7 +30,7 @@ export default function RentalsSettingsPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      <ChoicesFailed choices={[models, categories]} />
+      {choicesFailed ? <ChoicesFailed choices={[models, categories]} /> : null}
       <BufferRulesSection
         rules={rules}
         models={models.data ?? []}
