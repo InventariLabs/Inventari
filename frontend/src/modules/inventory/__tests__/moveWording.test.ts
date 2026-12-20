@@ -3,12 +3,14 @@ import type { StockMoveRow } from "@/lib/api/stockMoves";
 import type { TranslateFn } from "@/types/i18n";
 import { moveQuantityText, moveSourceKind } from "../moveWording";
 
-const t = ((key: string, options?: { defaultValue?: string }) =>
+const t: TranslateFn = (key, options) =>
   key === "inventory:moves.cookingPutBack"
     ? "Cooking – put back"
     : key === "inventory:moves.source.recipe_picking"
       ? "Cooking"
-      : (options?.defaultValue ?? key)) as unknown as TranslateFn;
+      : typeof options?.defaultValue === "string"
+        ? options.defaultValue
+        : key;
 
 const move = (overrides: Partial<StockMoveRow>): StockMoveRow =>
   ({
