@@ -383,6 +383,115 @@ class TestTheOriginalAfterAWriteOff:
         assert 'W kwarantannie' not in flat, flat
         assert 'Wyjątek' not in flat, flat
 
+    @pytest.mark.parametrize(
+        ('held_quantity', 'expected_held', 'expected_status', 'cleared'),
+        [
+            (1, '0.000', 'DONE', True),
+            (3, '2.000', 'EXCEPTION', False),
+        ],
+    )
+    def test_a_partial_write_off_of_a_batch_lot_leaves_only_what_is_still_held(
+        self,
+        held_quantity: int,
+        expected_held: str,
+        expected_status: str,
+        cleared: bool,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        db_session: Session,
+    ) -> None:
+        _enable_value_tracking(client, doc_auth_headers)
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 3,
+                        'unit_price': '2.00',
+                        'batch_number': 'P-0042',
+                    }
+                ],
+            },
+        )
+        receipt_id = created['id']
+        line_id = created['lines'][0]['id']
+        confirm_document(client, doc_auth_headers, receipt_id)
+        completed = client.patch(
+            f'{API}/documents/{receipt_id}/complete',
+            headers=doc_auth_headers,
+            json={
+                'lines': [
+                    {
+                        'line_id': line_id,
+                        'done_quantity': 3,
+                        'held_quantity': held_quantity,
+                        'discrepancy_code': 'QUALITY_HOLD',
+                        'discrepancy_reason': 'Jar cracked',
+                    }
+                ]
+            },
+        )
+        assert completed.status_code == status.HTTP_200_OK, completed.text
+
+        db_session.expire_all()
+        held = db_session.scalars(
+            select(Item).where(
+                Item.organization_id == doc_org.id,
+                Item.template_id == doc_template.id,
+                Item.storage_location_id == doc_target_location.id,
+                Item.lot_id.is_not(None),
+            )
+        ).one()
+        scrap_posted = client.post(
+            f'{API}/documents/post',
+            headers=doc_auth_headers,
+            json={
+                'type': 'SCRAP',
+                'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_target_location.id),
+                'lines': [{'item_id': str(held.id), 'expected_quantity': 1}],
+            },
+        )
+        assert scrap_posted.status_code == status.HTTP_201_CREATED, scrap_posted.text
+        scrap_number = scrap_posted.json()['number']
+
+        current = client.get(
+            f'{API}/documents/{receipt_id}', headers=doc_auth_headers
+        ).json()
+        line = current['lines'][0]
+        assert line['held_quantity'] == expected_held, line
+        assert line['line_status'] == expected_status, line
+        if cleared:
+            assert line['discrepancy_code'] is None, line
+            assert line['discrepancy_reason'] is None, line
+        else:
+            assert line['discrepancy_code'] == 'QUALITY_HOLD', line
+        assert [ref['number'] for ref in current['write_offs']] == [scrap_number]
+
+        pdf = client.get(
+            f'{API}/documents/{receipt_id}/pdf',
+            headers=doc_auth_headers,
+            params={'lang': 'pl'},
+        )
+        assert pdf.status_code == status.HTTP_200_OK, pdf.text
+        flat = ' '.join(_pdf_text(pdf.content).split())
+        assert scrap_number in flat, flat
+        if cleared:
+            assert 'W kwarantannie' not in flat, flat
+            assert 'Wyjątek' not in flat, flat
+        else:
+            assert 'W kwarantannie: 2' in flat, flat
+            assert 'Wyjątek' in flat, flat
+
 
 @pytest.mark.integration
 class TestTheOriginalAfterAnUndo:

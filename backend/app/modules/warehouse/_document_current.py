@@ -136,6 +136,56 @@ async def _write_offs_async(
     return list(write_offs.values())
 
 
+async def _write_off_disposals_async(
+    db: AsyncSession, org_id: UUID, write_offs: list[Document]
+) -> dict[tuple[UUID, str], Decimal]:
+    """How much of each product's batch the completed write-offs took.
+
+    A batch line is held by its lot's status rather than by a reservation
+    row, so a write-off leaves no reservation change to read. The write-off
+    line names the batch it took (or the record the batch stands on), and
+    its quantity is what the receipt line no longer holds.
+    """
+    if not write_offs:
+        return {}
+    write_off_lines = (
+        (
+            await db.execute(
+                select(DocumentLine).where(
+                    DocumentLine.document_id.in_([w.id for w in write_offs])
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    lot_names: dict[UUID, str | None] = {}
+    disposed: dict[tuple[UUID, str], Decimal] = defaultdict(Decimal)
+    for write_off_line in write_off_lines:
+        template_id = write_off_line.product_template_id
+        item = write_off_line.item
+        if template_id is None and item is not None:
+            template_id = item.template_id
+        if template_id is None:
+            continue
+        lot_name = write_off_line.batch_number or write_off_line.serial_number
+        if lot_name is None and item is not None and item.lot_id is not None:
+            if item.lot_id not in lot_names:
+                lot = await core_api.stock.get_lot_async(db, org_id, item.lot_id)
+                lot_names[item.lot_id] = lot.name if lot else None
+            lot_name = lot_names[item.lot_id]
+        if not lot_name:
+            continue
+        disposed[(template_id, lot_name)] += await core_api.uoms.to_stock_uom_async(
+            db,
+            org_id,
+            template_id,
+            write_off_line.done_quantity,
+            write_off_line.uom_id,
+        )
+    return disposed
+
+
 async def _held_now_async(
     db: AsyncSession, org_id: UUID, doc: Document, lines: list[DocumentLine]
 ) -> dict[UUID, Decimal]:
@@ -160,12 +210,14 @@ async def _line_held_async(
     org_id: UUID,
     line: DocumentLine,
     held_now: dict[UUID, Decimal],
+    disposed: dict[tuple[UUID, str], Decimal],
 ) -> Decimal:
     """The line's current held quantity in the line's own unit."""
     if line.batch_number or line.serial_number:
         # A named batch is held by its lot status, not by a reservation row:
         # it stays held only while the lot is still quarantined and has goods
-        # on hand, and a write-off leaving it empty releases the hold.
+        # on hand. A write-off of the batch takes its quantity off the hold,
+        # and a write-off leaving the lot empty releases the rest.
         lot_name = line.serial_number or line.batch_number
         if not lot_name or line.product_template_id is None:
             return _quantity(Decimal('0'))
@@ -177,7 +229,19 @@ async def _line_held_async(
         detail = await core_api.stock.get_lot_detail_async(db, org_id, lot.id)
         if detail is None or detail.on_hand <= 0:
             return _quantity(Decimal('0'))
-        return _quantity(line.held_quantity)
+        held_stock = await core_api.uoms.to_stock_uom_async(
+            db, org_id, line.product_template_id, line.held_quantity, line.uom_id
+        )
+        if held_stock <= 0:
+            return _quantity(Decimal('0'))
+        remaining_stock = held_stock - disposed.get(
+            (line.product_template_id, lot_name), Decimal('0')
+        )
+        remaining_stock = max(Decimal('0'), remaining_stock)
+        remaining_stock = min(remaining_stock, detail.on_hand)
+        # Back into the line's own unit, keeping the ratio the conversion
+        # gave, so a receipt stated in the supplier's unit reads the same.
+        return _quantity(remaining_stock * line.held_quantity / held_stock)
     stock_held = held_now.get(line.id, Decimal('0'))
     if line.uom_id is None:
         return _quantity(stock_held)
@@ -206,6 +270,7 @@ async def _line_current_async(
     line: DocumentLine,
     deltas: dict[UUID, Decimal],
     held_now: dict[UUID, Decimal],
+    disposed: dict[tuple[UUID, str], Decimal],
 ) -> tuple[
     dict[str, object],
     tuple[Decimal | None, Decimal | None, Decimal | None],
@@ -216,7 +281,7 @@ async def _line_current_async(
     effective_held = line.held_quantity
     moved = False
     if dt.is_receipt(doc.type) and line.held_quantity > 0:
-        effective_held = await _line_held_async(db, org_id, line, held_now)
+        effective_held = await _line_held_async(db, org_id, line, held_now, disposed)
         moved = effective_held != line.held_quantity
 
     code = line.discrepancy_code
@@ -288,6 +353,7 @@ async def attach_current_figures_async(
     line_ids = [line.id for line in lines]
     deltas, corrections = await _restatement_deltas_async(db, org_id, doc.id, line_ids)
     write_offs = await _write_offs_async(db, org_id, doc.id)
+    disposed = await _write_off_disposals_async(db, org_id, write_offs)
     held_now = await _held_now_async(db, org_id, doc, lines)
 
     line_overrides: dict[UUID, dict[str, object]] = {}
@@ -295,7 +361,7 @@ async def attach_current_figures_async(
     changed = bool(deltas or write_offs)
     for line in lines:
         overrides, values, moved = await _line_current_async(
-            db, org_id, doc, line, deltas, held_now
+            db, org_id, doc, line, deltas, held_now, disposed
         )
         line_overrides[line.id] = overrides
         effective_values.append(values)
