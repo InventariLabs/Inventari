@@ -280,6 +280,24 @@ describe("PurchaseOrderDetailPage — header actions reach their mutation", () =
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  it("keeps the dialog open and says the order was not cancelled", async () => {
+    m.cancel.mutateAsync.mockRejectedValue(new Error("nope"));
+    arrange(po());
+    renderPage();
+    await userEvent.click(
+      within(header()).getByRole("button", { name: "More actions" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Cancel order" }),
+    );
+    await confirmIn(/cancel order PO\/2026\/007/i, "Cancel order");
+    const dialog = screen.getByRole("alertdialog");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "The order was not cancelled.",
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   it("cancels the order from the overflow menu", async () => {
     m.cancel.mutateAsync.mockResolvedValue(po({ status: "CANCELLED" }));
     arrange(po());
