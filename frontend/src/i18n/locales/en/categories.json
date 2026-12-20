@@ -15,8 +15,8 @@
     "description_one": "{{count}} category belongs to a module and stays out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "description_other": "{{count}} categories belong to a module and stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
-    "inlineCount_one": "{{count}} category is hidden — turn on Module data in Settings to see it.",
-    "inlineCount_other": "{{count}} categories are hidden — turn on Module data in Settings to see them."
+    "inlineCount_one": "{{count}} category is hidden while “Module data in general lists” is off.",
+    "inlineCount_other": "{{count}} categories are hidden while “Module data in general lists” is off."
   },
   "modal": {
     "titleAdd": "Add New Category",

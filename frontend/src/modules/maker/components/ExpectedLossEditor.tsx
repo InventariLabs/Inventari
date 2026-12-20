@@ -12,6 +12,7 @@ import {
 } from "@/modules/maker/hooks/useOpenDraftsOfRecipe";
 import { useUpdateMakerRecipe } from "@/modules/maker/hooks/useRecipes";
 import { weight } from "@/modules/maker/lib/weight";
+import { lossFigure } from "@/modules/maker/lib/lossFigure";
 import {
   decimalForInput,
   formatDecimalQty,
@@ -79,7 +80,10 @@ export function ExpectedLossEditor({ recipe }: { recipe: MakerRecipe }) {
     if (stated != null) {
       text = t("expectedLoss.stated", { percent: percent(stated) });
     } else if (shown != null) {
-      text = t("expectedLoss.implied", { percent: percent(shown) });
+      const figure = lossFigure(shown);
+      text = figure.gain
+        ? t("expectedLoss.impliedGain", { percent: figure.percent })
+        : t("expectedLoss.implied", { percent: figure.percent });
     }
     return (
       <Button

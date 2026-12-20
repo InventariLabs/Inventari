@@ -9,6 +9,7 @@
   "expired": "Expiré",
   "storageDistribution": "Répartition des produits par emplacement",
   "categoryDistribution": "Répartition des produits par catégorie",
+  "categoryValueHint": "Valeur de ce qui est en stock aujourd’hui, aux prix des enregistrements.",
   "expiryForecast": "Prévision d'expiration",
   "noData": "Aucune donnée",
   "noExpiryData": "Aucune donnée sur les dates d'expiration",
@@ -28,7 +29,7 @@
     "excludedOtherCurrency_one": "Un produit est libellé dans une autre devise et n'entre pas dans ce total.",
     "excludedOtherCurrency_other": "{{count}} produits sont libellés dans une autre devise et n'entrent pas dans ce total.",
     "notValuedYet": "Aucune valorisation enregistrée pour cette période",
-    "categoriesPricedFromRecords": "Les catégories sont valorisées d'après le prix d'achat de chaque enregistrement.",
+    "categoriesPricedFromRecords": "Ce qui a été acheté ces 30 derniers jours, aux prix des enregistrements — et non la valeur en stock.",
     "categoriesPricedFromLedger": "Les catégories sont valorisées d'après le livre des coûts.",
     "categoryUnpriced_one": "Une position n'a pas de prix sur son enregistrement et n'entre pas dans la somme.",
     "categoryUnpriced_other": "{{count}} positions n'ont pas de prix sur leur enregistrement et n'entrent pas dans la somme."
@@ -64,6 +65,7 @@
       "avgRotation": "Âge moyen du stock",
       "medianRotation": "Âge médian du stock",
       "slowMovers": "Rotation lente",
+      "shownOf": "{{shown}} sur {{total}} affichés",
       "deadStock": "Stock mort",
       "deadStockValue": "Valeur du stock mort",
       "byCategory": "Âge du stock par catégorie",
@@ -101,6 +103,7 @@
     },
     "forecast": {
       "predicted": "Dépenses prévues",
+      "basis": "Au rythme des trois semaines précédant le dernier achat.",
       "historical": "Moyenne historique",
       "trend": "Tendance",
       "wasteReduction": "Potentiel de réduction du gaspillage",

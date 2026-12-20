@@ -37,7 +37,8 @@ shows the row, since its record count counts records.
    (`FORGOTTEN_ITEM`), recurring products overdue for a purchase (`MISSING_STAPLE`) and stock
    expiring within 7 days (`EXPIRING_SOON`, critical at 2 days or fewer). Expired stock and
    stock below its reorder threshold raise no alert; the overview counts them.
-9. **Expense Forecasting**: Predicts future spending based on 90-day history.
+9. **Expense Forecasting**: Predicts future spending from 90 days of receipts, at the rate of
+   the three weeks up to the latest one; the historical average covers the whole window.
 10. **Purchase Patterns**: Identifies recurring products, seasonal products and bulk buying opportunities over the last 180 days.
 11. **Reconciliation**: Compares the shelf (the records summed) against the movement ledger and against the cost layers (see `docs/subsystems/STOCK.md`).
 

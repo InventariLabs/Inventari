@@ -112,8 +112,8 @@
     "title": "Einige Produkte sind ausgeblendet",
     "description": "Produkte, die zu einem Modul gehören, erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Produkt ist ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um es zu sehen.",
-    "inlineCount_other": "{{count}} Produkte sind ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen."
+    "inlineCount_one": "{{count}} Datensatz ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Datensätze sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
   },
   "actions": {
     "edit": "Bearbeiten",

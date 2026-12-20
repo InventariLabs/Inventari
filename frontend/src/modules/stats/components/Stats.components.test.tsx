@@ -638,9 +638,7 @@ describe("StatsDistributionGrid", () => {
   const props = {
     t,
     storageStats,
-    maxStorageCount: 30,
     categoryStats,
-    maxCategoryCount: 15,
   };
 
   it("renders storage names", () => {
@@ -689,13 +687,7 @@ describe("StatsDistributionGrid", () => {
   });
 
   it("shows empty state when storageStats is empty", () => {
-    render(
-      <StatsDistributionGrid
-        {...props}
-        storageStats={[]}
-        maxStorageCount={0}
-      />,
-    );
+    render(<StatsDistributionGrid {...props} storageStats={[]} />);
     // Distribution section renders without storage rows
     expect(screen.queryByText("Fridge")).not.toBeInTheDocument();
   });
@@ -759,14 +751,69 @@ describe("StatsDistributionGrid", () => {
       <StatsDistributionGrid
         {...props}
         storageStats={[{ ...storageStats[0], items_count: 2 }]}
-        maxStorageCount={2}
         categoryStats={[{ ...categoryStats[0], items_count: 1 }]}
-        maxCategoryCount={1}
       />,
     );
     expect(container.textContent).toContain("2 records");
     expect(container.textContent).toContain("1 record");
     expect(container.textContent).not.toMatch(/pcs/i);
+  });
+
+  const barWidths = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>("[style]")]
+      .map((el) => el.style.width)
+      .filter((width) => width.endsWith("%"));
+
+  it("draws no bar for places that hold nothing", () => {
+    // 0 / 0 is a width the browser drops, and the bar then fills its track.
+    const { container } = render(
+      <StatsDistributionGrid
+        {...props}
+        categoryStats={[]}
+        storageStats={storageStats.map((s) => ({ ...s, items_count: 0 }))}
+      />,
+    );
+
+    expect(barWidths(container)).toEqual(["0%", "0%"]);
+  });
+
+  it("scales category bars by the value printed beside them", () => {
+    const rows = [
+      { ...categoryStats[0], total_value: 200, items_count: 1 },
+      { ...categoryStats[1], total_value: 50, items_count: 8 },
+    ];
+    const { container, rerender } = render(
+      <StatsDistributionGrid
+        {...props}
+        storageStats={[]}
+        categoryStats={rows}
+      />,
+    );
+    expect(barWidths(container)).toEqual(["100%", "25%"]);
+
+    rerender(
+      <StatsDistributionGrid
+        {...props}
+        storageStats={[]}
+        categoryStats={rows}
+        showInventoryValue={false}
+      />,
+    );
+    expect(barWidths(container)).toEqual(["100%", "12.5%"]);
+  });
+
+  it("prints no value, not zero, for a category nobody priced", () => {
+    const { container } = render(
+      <StatsDistributionGrid
+        {...props}
+        categoryStats={[
+          { ...categoryStats[0], total_value: 0, unpriced_count: 3 },
+        ]}
+      />,
+    );
+
+    expect(container.textContent).toContain("—");
+    expect(container.textContent).not.toMatch(/0\.00/);
   });
 
   it("names the uncategorised bucket in the reader's language", async () => {
@@ -847,6 +894,41 @@ describe("StatsOverviewTab", () => {
     );
     expect(screen.getByText("Unknown")).toBeInTheDocument();
     expect(container.textContent ?? "").not.toMatch(/\$0\.00/);
+  });
+
+  it("prints no zero spending beside a value nobody can tell", () => {
+    const { container } = render(
+      wrap(
+        <StatsOverviewTab
+          {...tabProps}
+          overview={{
+            ...tabProps.overview,
+            total_value: 0,
+            value_known: false,
+          }}
+          categoryStats={[]}
+          costAnalysis={{
+            ...costAnalysis,
+            total_spent: 0,
+            total_wasted: null,
+            monthly_trend: [{ month: "2026-12", spent: 0, wasted: 0 }],
+            top_expensive_categories: [
+              {
+                category_name: "Dairy",
+                total_spent: 0,
+                total_wasted: 0,
+                items_count: 1,
+                unpriced_count: 1,
+                value_source: "purchase_price",
+              },
+            ],
+          }}
+          showInventoryValue
+        />,
+      ),
+    );
+
+    expect(container.textContent ?? "").not.toMatch(/0\.00/);
   });
 });
 
@@ -952,6 +1034,13 @@ describe("ExpenseForecastChart", () => {
   it("renders predicted_spending value", () => {
     render(<ExpenseForecastChart data={expenseForecast} t={t} />);
     expect(screen.getByText(/180/)).toBeInTheDocument();
+  });
+
+  it("says what the prediction is made of, one tile across on a phone", () => {
+    render(<ExpenseForecastChart data={expenseForecast} t={t} />);
+
+    const basis = screen.getByText(enStats.analytics.forecast.basis);
+    expect(basis.closest(".grid")).toHaveClass("grid-cols-1");
   });
 
   it("renders historical_avg value", () => {
@@ -1281,6 +1370,36 @@ describe("RotationAnalysisCard", () => {
   it("renders slow_movers_count", () => {
     render(<RotationAnalysisCard data={rotationAnalysis} t={t} />);
     expect(screen.getByText("3")).toBeInTheDocument();
+  });
+
+  it("says how many of the counted records the list shows, and offers the rest", () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({
+      item_id: `item-${i}`,
+      name: `Jar ${i}`,
+      brand: null,
+      days_in_storage: 40,
+      category: "Dairy",
+      value: 1,
+      quantity: 1,
+      location: "Shelf",
+    }));
+    render(
+      <RotationAnalysisCard
+        data={{
+          ...rotationAnalysis,
+          slow_movers: rows,
+          slow_movers_count: 12,
+        }}
+        t={t}
+      />,
+    );
+    expect(screen.getByText("10 of 12 shown")).toBeInTheDocument();
+    expect(screen.queryByText("Jar 11")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+
+    expect(screen.getByText("Jar 11")).toBeInTheDocument();
+    expect(screen.queryByText(/of 12 shown/)).not.toBeInTheDocument();
   });
 
   it("renders dead_stock_count", () => {

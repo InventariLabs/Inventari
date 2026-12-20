@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Certains emplacements sont masqués",
     "description": "Les emplacements qui appartiennent à un module n'apparaissent pas dans ces listes tant que « Données des modules dans les listes générales » est désactivé. Activez l'option dans les paramètres pour tout voir dans une seule liste.",
-    "inlineCount_one": "{{count}} emplacement est masqué — activez « Données des modules dans les listes générales » dans les paramètres pour le voir.",
-    "inlineCount_other": "{{count}} emplacements sont masqués — activez « Données des modules dans les listes générales » dans les paramètres pour les voir.",
-    "inlineCountNamed_one": "{{count}} emplacement est masqué : {{places}} — activez « Données des modules dans les listes générales » dans les paramètres pour le voir.",
-    "inlineCountNamed_other": "{{count}} emplacements sont masqués : {{places}} — activez « Données des modules dans les listes générales » dans les paramètres pour les voir.",
+    "inlineCount_one": "{{count}} emplacement est masqué, car « Données des modules dans les listes générales » est désactivé.",
+    "inlineCount_other": "{{count}} emplacements sont masqués, car « Données des modules dans les listes générales » est désactivé.",
+    "inlineCountNamed_one": "{{count}} emplacement est masqué, car « Données des modules dans les listes générales » est désactivé: {{places}}.",
+    "inlineCountNamed_other": "{{count}} emplacements sont masqués, car « Données des modules dans les listes générales » est désactivé: {{places}}.",
     "fieldHint": "Vos emplacements appartiennent à un module et n'apparaissent pas dans les listes générales. Créez-en un nouveau ici, ou activez « Données des modules dans les listes générales » dans les paramètres pour en choisir un existant.",
     "openSettings": "Ouvrir les paramètres"
   },
@@ -274,8 +274,8 @@
     "unit_other": "enregistrements"
   },
   "counts": {
-    "inSublocations_one": "{{count}} dans les sous-emplacements",
-    "inSublocations_other": "{{count}} dans les sous-emplacements",
+    "sublocationCount_one": "{{count}} sous-emplacement",
+    "sublocationCount_other": "{{count}} sous-emplacements",
     "recordsInside_one": "{{count}} enregistrement ici et dans les sous-emplacements",
     "recordsInside_other": "{{count}} enregistrements ici et dans les sous-emplacements"
   },

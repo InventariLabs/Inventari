@@ -282,14 +282,12 @@ async def get_expense_forecast_async(
             trend = 'decreasing'
         trend_percentage = _calculate_trend(last_3, first_3)
 
+        # The rate of the last three weeks, so the prediction follows where
+        # the spending is heading and never outruns what was really spent.
+        # The whole-window average scaled by ``trend_percentage`` would: a
+        # quiet start and a few large late purchases multiply it many times.
         period_mult = {'week': 1, 'quarter': 13}.get(period, 4.33)
-        predicted = avg_weekly * period_mult
-
-        # Apply trend multiplier so the prediction reflects direction, not
-        # just the historical mean.
-        if trend_percentage is not None:
-            predicted *= 1 + trend_percentage / 100
-
+        predicted = last_3 * period_mult
         historical_avg = avg_weekly * 4.33
         confidence = _forecast_confidence(series)
 

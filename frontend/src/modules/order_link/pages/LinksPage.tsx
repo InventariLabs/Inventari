@@ -173,7 +173,7 @@ function useRowText() {
     t,
     issued: (row: LinkRow) => formatDateInZone(row.issued_at, zone),
     stamp: (instant: string | null) =>
-      instant ? formatStamp(instant, i18n.language, zone) : t("tab.never"),
+      instant ? formatStamp(instant, i18n.language) : t("tab.never"),
   };
 }
 

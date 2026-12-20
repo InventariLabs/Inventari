@@ -49,6 +49,16 @@ describe("the expected processing loss of a recipe", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a gain where the yield outweighs the batch", () => {
+    render(
+      <ExpectedLossEditor recipe={weighed({ implied_loss_pct: "-900.00" })} />,
+    );
+
+    expect(
+      screen.getByText("Weight gain from the yield: 900%"),
+    ).toBeInTheDocument();
+  });
+
   it("shows nothing for a recipe nothing weighs", () => {
     const { container } = render(
       <ExpectedLossEditor recipe={makerRecipe({ batch_weight_g: null })} />,

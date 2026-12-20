@@ -754,7 +754,9 @@
     "recordsFold": "Zmiany na stanie, zdjęcia i notatki",
     "usedFold": "Poszła inna ilość niż w planie? Popraw składniki",
     "lossSentence": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}%.",
-    "lossSentenceExpected": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}% (spodziewany {{expected}}%)."
+    "lossSentenceExpected": "Weszło {{in}}, wyszło {{out}}: ubytek technologiczny {{percent}}% (spodziewany {{expected}}%).",
+    "gainSentence": "Weszło {{in}}, wyszło {{out}}: przyrost wagi {{percent}}%.",
+    "gainSentenceExpected": "Weszło {{in}}, wyszło {{out}}: przyrost wagi {{percent}}% (spodziewany był ubytek {{expected}}%)."
   },
   "batches": {
     "heading": "Partie składników",
@@ -970,8 +972,8 @@
       "make": "Do wyprodukowania",
       "planned": "Zaplanowane: {{qty}}",
       "noDate": "bez daty",
-      "emptyTitle": "Brak partii zaplanowanych w tym okresie",
-      "emptyDescription": "Zaplanuj partię z dniem, a to, czego potrzebuje, pojawi się tutaj.",
+      "emptyTitle": "Brak partii czekających na rozpoczęcie w tym okresie",
+      "emptyDescription": "Rozpoczęta partia ma już pobrane składniki. Zaplanuj partię na wybrany dzień, a tu pojawi się, czego potrzebuje.",
       "unmeasured": "Nie liczone, ich jednostek nie da się porównać ze stanem: {{names}}."
     },
     "order": {
@@ -1102,9 +1104,11 @@
   },
   "processingLoss": {
     "label": "Ubytek technologiczny",
+    "gainLabel": "Przyrost wagi",
     "weights": "Weszło {{in}}, wyszło {{out}}",
     "expected": "Oczekiwany: {{percent}}%",
-    "aboveExpected": "Więcej niż oczekiwane {{percent}}%"
+    "aboveExpected": "Więcej niż oczekiwane {{percent}}%",
+    "expectedLoss": "Spodziewany był ubytek {{percent}}%"
   },
   "closing": {
     "batch": "Partia",
@@ -1117,6 +1121,7 @@
   "expectedLoss": {
     "stated": "Ubytek technologiczny: oczekiwany {{percent}}%",
     "implied": "Ubytek technologiczny z wydajności: {{percent}}%",
+    "impliedGain": "Przyrost wagi z wydajności: {{percent}}%",
     "none": "Podaj oczekiwany ubytek technologiczny",
     "edit": "Zmień oczekiwany ubytek technologiczny",
     "hint": "Ile partia ważąca {{weight}} traci przy peklowaniu, wędzeniu albo gotowaniu. Od tego zależy, ile wychodzi z partii. Zostaw puste, by podać to ręcznie; „Przyjmij średnią” niżej bierze go z poprzednich partii.",

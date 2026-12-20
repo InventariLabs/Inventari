@@ -9,6 +9,7 @@
   "expired": "Abgelaufen",
   "storageDistribution": "Produktverteilung nach Lagerort",
   "categoryDistribution": "Produktverteilung nach Kategorie",
+  "categoryValueHint": "Wert des aktuellen Bestands zu den Preisen der Datensätze.",
   "expiryForecast": "Ablaufprognose",
   "noData": "Keine Daten",
   "noExpiryData": "Keine Daten zu Ablaufdaten",
@@ -27,7 +28,7 @@
     "excludedOtherCurrency_one": "Ein Produkt ist in einer anderen Währung ausgezeichnet und zählt hier nicht mit.",
     "excludedOtherCurrency_other": "{{count}} Produkte sind in einer anderen Währung ausgezeichnet und zählen hier nicht mit.",
     "notValuedYet": "Für diesen Zeitraum ist keine Bewertung erfasst",
-    "categoriesPricedFromRecords": "Kategorien werden mit dem Einkaufspreis des jeweiligen Datensatzes bewertet.",
+    "categoriesPricedFromRecords": "Was in den letzten 30 Tagen gekauft wurde, zu den Preisen der Datensätze – nicht der Bestandswert.",
     "categoriesPricedFromLedger": "Kategorien werden laut Kostenbuch bewertet.",
     "categoryUnpriced_one": "Eine Position hat keinen Preis auf ihrem Datensatz und zählt nicht in die Summe.",
     "categoryUnpriced_other": "{{count}} Positionen haben keinen Preis auf ihren Datensätzen und zählen nicht in die Summe."
@@ -60,6 +61,7 @@
       "avgRotation": "Durchschnittliches Bestandsalter",
       "medianRotation": "Medianer Bestandsalter",
       "slowMovers": "Langsamdreher",
+      "shownOf": "{{shown}} von {{total}} angezeigt",
       "deadStock": "Totes Lager",
       "deadStockValue": "Wert des toten Lagers",
       "byCategory": "Bestandsalter nach Kategorie",
@@ -95,6 +97,7 @@
     },
     "forecast": {
       "predicted": "Voraussichtliche Ausgaben",
+      "basis": "Im Tempo der drei Wochen bis zum letzten Einkauf.",
       "historical": "Historischer Durchschnitt",
       "trend": "Trend",
       "wasteReduction": "Abfallreduzierungspotenzial",
