@@ -17,6 +17,11 @@ interface PaginationProps {
    */
   totalCapped?: boolean;
   /**
+   * Rows the reader's settings keep out of this list, and so out of `total`.
+   * Said beside the total, which would otherwise read as the whole.
+   */
+  hidden?: number;
+  /**
    * A cursor-paged list: the rows on this page and whether a cursor leads
    * past them. Given, the cursor decides "next", and a capped total the pages
    * have walked past gives way to the rows walked — such a list counts on its
@@ -40,6 +45,7 @@ export default function Pagination({
   limit,
   total: counted,
   totalCapped: countCapped = false,
+  hidden = 0,
   keyset,
   onPrev,
   onNext,
@@ -104,6 +110,7 @@ export default function Pagination({
           <span className="font-medium text-on tabular-nums">
             {totalCapped ? t("pagination.moreThan", { count: total }) : total}
           </span>
+          {hidden > 0 && ` ${t("pagination.hidden", { hidden })}`}
         </span>
         {onLimitChange && (
           <NativeSelect

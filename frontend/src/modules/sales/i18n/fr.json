@@ -381,7 +381,8 @@
     "shelfLifeRange": "Un nombre entier de 1 à 100",
     "shelfLifeShown": "Accepte les produits avec au moins {{percent}} % de durée de vie",
     "standingAsOffer": "Créer les commandes récurrentes comme offres",
-    "guardName": "Le formulaire de conditions"
+    "guardName": "Le formulaire de conditions",
+    "paymentTerm": "Paiement : {{days}} après expédition"
   },
   "import": {
     "title": "Importer des commandes",
@@ -499,7 +500,7 @@
   "supply": {
     "failed": "Le stock n'a pas pu être lu.",
     "onShelf": "{{available}} disponibles en stock : {{quantity}} seront réservés.",
-    "short": "{{available}} disponibles, il manque {{missing}}.",
+    "short": "{{available}} disponibles, il manque {{missing}}",
     "choices": "D'où vient le reste de {{name}}",
     "source": {
       "run": "lot {{number}}, {{date}}",
@@ -695,7 +696,7 @@
     "customerSent": "Envoyé par le client",
     "removeTitle": "Retirer {{name}} ?",
     "removeHint": "Le client verra qu'il ne reçoit pas cette ligne.",
-    "priceFrom": "prix dès {{quantity}} pièces",
+    "priceFrom": "prix dès {{quantity}}",
     "none": "Rien de disponible",
     "nothingPlanned": "Rien de disponible et rien de prévu",
     "rest": "Et le reste ?",

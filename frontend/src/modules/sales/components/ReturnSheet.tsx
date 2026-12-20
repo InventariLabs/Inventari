@@ -3,18 +3,19 @@ import { useTranslation } from "react-i18next";
 
 import {
   FormSheetFooter,
+  formatQuantityLocalized,
   Input,
   NativeSelect,
   Sheet,
   SheetBody,
   SheetHeader,
   Textarea,
+  unitLabel,
   useFormGuard,
 } from "@/module-sdk";
 
 import type { Order, OrderLine, ReturnReason } from "../api/sales";
 import { useReturnGoods } from "../hooks/useSales";
-import { formatQty } from "../lib/money";
 
 const REASON_KEYS = {
   DAMAGED: "return.reason.DAMAGED",
@@ -100,9 +101,14 @@ export function ReturnSheet({
               key={line.id}
               label={t("return.quantityOf", { name: line.name })}
               description={t("return.shipped", {
-                shipped: formatQty(line.quantity_shipped),
+                shipped: formatQuantityLocalized(
+                  t,
+                  line.quantity_shipped,
+                  line.unit,
+                ),
               })}
               inputMode="decimal"
+              suffix={unitLabel(t, line.unit) || undefined}
               value={quantities[line.id] ?? ""}
               error={
                 over(line, (quantities[line.id] ?? "").replace(",", "."))

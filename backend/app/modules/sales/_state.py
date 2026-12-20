@@ -62,7 +62,7 @@ def reserve_state(line: SalesOrderLine, reserved: Decimal | None = None) -> str 
     held = quantity_reserved + line.quantity_delivered
     if held >= line.quantity:
         return 'full'
-    return 'partial' if held > ZERO else 'none'
+    return 'partial' if quantity_reserved > ZERO else 'none'
 
 
 def is_open(order: SalesOrder) -> bool:

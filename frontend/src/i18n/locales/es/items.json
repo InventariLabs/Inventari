@@ -637,8 +637,8 @@
     "excludedCurrency_one": "{{count}} posición está valorada en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no entran en el total.",
     "excludedCurrency_other": "{{count}} posiciones están valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}); los importes en otra moneda no entran en el total.",
     "valueUnavailableUnderFilter": "El valor del stock solo se muestra para la lista completa: limpia los filtros para verlo.",
-    "volume": "{{volume}} l",
-    "weight": "{{weight}} kg"
+    "volume": "Volumen: {{volume}} l",
+    "weight": "Peso: {{weight}} kg"
   },
   "unitChoice": {
     "title": "¿Introducir «{{product}}» en otra unidad?",

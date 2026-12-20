@@ -453,7 +453,7 @@
   },
   "pricing": {
     "title": "Sale price calculator",
-    "subtitle": "Gross-margin model — slide the margin to preview the suggested sale price.",
+    "subtitle": "Gross-margin model — set the margin, then calculate to see the suggested sale price.",
     "currentDefault": "Stored default",
     "currentDefaultFor": "Default margin for “{{name}}”:",
     "isDefault": "(system default)",
@@ -647,7 +647,7 @@
   },
   "shortage": {
     "title": "This recipe needs ingredients the records do not hold",
-    "body": "Not in the records: {{names}}.",
+    "body": "Not enough in the records: {{names}}.",
     "unmeasurable": "units cannot be compared with the stock",
     "missing": "missing {{quantity}}",
     "addStock": "Add what you have",
@@ -799,7 +799,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Print",
     "failed": "The batch record could not be read.",
-    "costBasis": "Ingredients are costed at what was paid for the stock they came from, oldest stock first."
+    "costBasis": "Ingredients are costed at what was paid for the stock they came from, oldest stock first.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "attachments": {
     "title": "Photos and files",

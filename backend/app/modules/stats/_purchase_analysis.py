@@ -86,6 +86,7 @@ def analyze_seasonality(
                     rounded((avg_peak - avg_off) / avg_off) if avg_off > 0 else None
                 )
 
+                mixed = data.get('mixed_units', False)
                 seasonal.append(
                     {
                         'name': product_name,
@@ -93,8 +94,9 @@ def analyze_seasonality(
                         'avg_monthly_spend_peak': rounded(avg_peak),
                         'avg_monthly_spend_off_season': rounded(avg_off),
                         'peak_month': peak_month_str,
-                        'peak_quantity': peak_qty,
-                        'average_quantity': avg_quantity,
+                        'peak_quantity': None if mixed else peak_qty,
+                        'average_quantity': None if mixed else avg_quantity,
+                        'unit': data.get('unit'),
                         'seasonality_score': seasonality_score,
                     }
                 )
@@ -158,7 +160,9 @@ def find_bulk_opportunities(
 
 
 def parse_product_purchases(
-    rows: Any, top_up_dates: dict[str, list[Any]] | None = None
+    rows: Any,
+    top_up_dates: dict[str, list[Any]] | None = None,
+    uom_symbols: dict[Any, str] | None = None,
 ) -> dict[str, Any]:
     """Convert aggregated purchase rows into the product_purchases dict shape.
 
@@ -171,7 +175,11 @@ def parse_product_purchases(
         key = row.name
         dates = list(row.purchase_dates or [])
         dates.extend((top_up_dates or {}).get(key, []))
+        units = {(uom_symbols or {}).get(uom_id) for uom_id in row.uom_ids}
         product_purchases[key] = {
+            # A name bought in kilograms and in pieces has a sum in neither.
+            'unit': next(iter(units)) if len(units) == 1 else None,
+            'mixed_units': len(units) > 1,
             'brand': row.brand,
             'purchases': sorted(
                 [dt.date() if hasattr(dt, 'date') else dt for dt in dates]

@@ -62,7 +62,8 @@ class TestShippingAndPaymentAreKeptApart:
         assert order['shipping_state'] == 'partly_shipped'
         assert order['status'] == 'CONFIRMED'
         assert order['lines'][0]['quantity_shipped'] == '4.000'
-        assert order['lines'][0]['reserve_state'] == 'partial'
+        # What left is not held: the six still owed are waiting for goods.
+        assert order['lines'][0]['reserve_state'] == 'none'
         assert order['money']['owed_now'] == '56.58'
 
     def test_partial_shipments_owe_what_their_invoice_records_total(

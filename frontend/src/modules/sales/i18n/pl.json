@@ -387,7 +387,8 @@
     "shelfLifeRange": "Liczba całkowita od 1 do 100",
     "shelfLifeShown": "Przyjmuje towar z co najmniej {{percent}}% terminu",
     "standingAsOffer": "Zamówienia stałe twórz jako oferty",
-    "guardName": "Formularz warunków"
+    "guardName": "Formularz warunków",
+    "paymentTerm": "Płatność: {{days}} od wydania"
   },
   "import": {
     "title": "Import zamówień",
@@ -505,7 +506,7 @@
   "supply": {
     "failed": "Nie udało się odczytać stanu.",
     "onShelf": "Dostępne {{available}} na stanie, rezerwuję {{quantity}} na to zamówienie.",
-    "short": "{{available}} dostępne, brakuje {{missing}}.",
+    "short": "{{available}} dostępne, brakuje {{missing}}",
     "choices": "Skąd wziąć resztę: {{name}}",
     "source": {
       "run": "partia {{number}}, {{date}}",
@@ -707,7 +708,7 @@
     "customerSent": "Klient wysłał",
     "removeTitle": "Usunąć: {{name}}?",
     "removeHint": "Klient zobaczy, że tej pozycji nie dostanie.",
-    "priceFrom": "próg od {{quantity}} szt.",
+    "priceFrom": "próg od {{quantity}}",
     "none": "Brak",
     "nothingPlanned": "Brak i nic nie zaplanowano",
     "rest": "Co z resztą?",

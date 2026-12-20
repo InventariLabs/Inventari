@@ -1008,6 +1008,51 @@ class TestStatsCostAnalysis:
         data = response.json()
         assert round(data['total_spent'], 2) == round(expected_total, 2)
 
+    def test_a_seasonal_quantity_says_what_it_counts(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location: StorageLocation,
+        test_user: User,
+    ) -> None:
+        from app.models.item import Item
+        from app.models.uom import Uom
+
+        kg, pcs = (
+            db_session.scalars(select(Uom).where(Uom.symbol == symbol)).first()
+            for symbol in ('kg', 'pcs')
+        )
+        assert kg is not None and pcs is not None
+        # Four purchases of each in one month: enough to call it a season.
+        for name, units in (('Flour', [kg] * 4), ('Eggs', [kg, kg, pcs, pcs])):
+            for uom in units:
+                db_session.add(
+                    Item(
+                        organization_id=test_user.organization_id,
+                        storage_location_id=test_storage_location.id,
+                        name=name,
+                        quantity=1,
+                        uom_id=uom.id,
+                        purchase_price=10,
+                        currency='USD',
+                    )
+                )
+        db_session.commit()
+
+        response = client.get('/api/v1/stats/purchase-patterns', headers=auth_headers)
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        seasons = {row['name']: row for row in response.json()['seasonal_products']}
+        assert (seasons['Flour']['unit'], seasons['Flour']['peak_quantity']) == (
+            'kg',
+            4.0,
+        )
+        assert (seasons['Eggs']['unit'], seasons['Eggs']['peak_quantity']) == (
+            None,
+            None,
+        )
+
     def test_purchase_patterns_with_many_products(
         self,
         client: TestClient,

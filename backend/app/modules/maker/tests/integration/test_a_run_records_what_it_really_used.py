@@ -494,6 +494,24 @@ class TestFinishingARunInProgress:
             '5'
         )
 
+    def test_the_batch_record_names_the_whole_way_to_the_shelf(
+        self, kitchen: Kitchen, h: ModuleTestHelper, user: User
+    ) -> None:
+        cellar = h.create_storage_location(
+            kitchen.org,
+            h.create_storage_type('Cellar', 'CELLAR'),
+            user,
+            name='Cellar',
+        )
+        kitchen.pantry.parent_id = cellar.id
+        kitchen.db.commit()
+        order_id = self._started(kitchen)
+        kitchen.post(f'{ORDERS}/{order_id}/finish', {})
+
+        record = kitchen.get(f'{ORDERS}/{order_id}/record')
+
+        assert record['output_location_name'] == 'Cellar › Pantry'
+
     def test_the_batch_record_reads_what_the_run_kept(self, kitchen: Kitchen) -> None:
         kitchen.rule('ALLOW')
         order_id = self._started(kitchen)

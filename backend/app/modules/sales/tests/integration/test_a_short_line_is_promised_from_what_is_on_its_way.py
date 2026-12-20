@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
@@ -20,6 +21,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.models.uom import Uom
 from app.modules.maker.models import ProductionOrder
 from app.modules.purchase_orders.models import PartnerPricelist
 
@@ -57,14 +59,19 @@ class TestAShortLineIsPromised:
         shelf: StorageLocation,
         stocked: Item,
         in_days: InDays,
+        db_session: Session,
     ) -> None:
         run = planned_run(client, headers, syrup, shelf, '40', in_days(3))
         planned_run(client, headers, syrup, shelf, '9', None)
         _, line = confirmed_purchase(client, headers, supplier, syrup, '25', in_days(5))
 
+        syrup.uom = db_session.scalars(select(Uom).where(Uom.symbol == 'pcs')).one()
+        db_session.commit()
+
         offered = _supply(client, headers, syrup)
 
         assert offered['available'] == '100.000'
+        assert offered['unit'] == 'pcs'
         assert offered['can_plan_run'] is True
         assert [
             (s['source_type'], s['source_id'], s['day'], s['free'])

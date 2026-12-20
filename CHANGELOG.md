@@ -46,6 +46,18 @@ says what the release does rather than what changed since them.
   be retried; the product sheet has a close button in every state and only
   promises editing when editing is possible; and the tag manager stays
   reachable after tags fail to load.
+- Figures say what they count: units beside quantities and currency beside
+  amounts on sales orders, shipments, returns, price forms and the pricing
+  calculator; units on seasonal peaks, stock reconciliation, batch records and
+  reorder rules; the period of a partner's turnover and the name of a payment
+  term.
+- Lists and reports no longer leave out what a figure depends on: page totals
+  say how many records are hidden, a stock take report shows when it was
+  counted, and a warehouse document whose units mix products names the product
+  behind the one quantity it prints.
+- A sales line with nothing held is no longer marked "Partly reserved" because
+  part of it has shipped.
+- Phones show the sales report's note that amounts are net.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

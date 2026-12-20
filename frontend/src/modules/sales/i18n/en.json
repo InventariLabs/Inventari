@@ -381,7 +381,8 @@
     "shelfLifeRange": "A whole number from 1 to 100",
     "shelfLifeShown": "Takes goods with at least {{percent}}% of shelf life left",
     "standingAsOffer": "Write standing orders as offers",
-    "guardName": "The terms form"
+    "guardName": "The terms form",
+    "paymentTerm": "Payment: {{days}} from shipment"
   },
   "import": {
     "title": "Import orders",
@@ -689,7 +690,7 @@
     "customerSent": "The customer sent",
     "removeTitle": "Remove {{name}}?",
     "removeHint": "The customer will see that they do not get this line.",
-    "priceFrom": "price from {{quantity}} pcs",
+    "priceFrom": "price from {{quantity}}",
     "none": "None available",
     "nothingPlanned": "None available and nothing planned",
     "rest": "What about the rest?",

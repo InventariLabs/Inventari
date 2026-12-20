@@ -639,7 +639,7 @@ describe("RecipeShortageNotice — a unit that does not match, and an order plac
     expect(
       screen.getByText("A unit on this recipe does not match the stock"),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/Not in the records/)).toBeNull();
+    expect(screen.queryByText(/Not enough in the records/)).toBeNull();
     expect(screen.queryByTestId("maker-recipe-add-stock")).toBeNull();
     expect(screen.queryByTestId("maker-recipe-order-shortage")).toBeNull();
   });
@@ -652,7 +652,9 @@ describe("RecipeShortageNotice — a unit that does not match, and an order plac
       },
     });
 
-    expect(screen.getByText("Not in the records: Lye.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not enough in the records: Lye."),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("maker-recipe-add-stock")).toBeInTheDocument();
   });
 

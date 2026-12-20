@@ -65,7 +65,8 @@
       "deadStock": "Dead stock",
       "deadStockValue": "Dead stock value",
       "byCategory": "Stock age by category",
-      "days": "days",
+      "days_one": "day",
+      "days_other": "days",
       "noData": "No stock-age data available",
       "noMovement": "No movement yet"
     },
@@ -179,19 +180,23 @@
     "columns": {
       "pair": "Compared",
       "count": "Disagreements",
-      "total": "Total gap"
+      "total": "Gap, all units added up"
     },
     "pairs": {
       "quantMove": {
         "name": "The shelf vs the movement ledger",
-        "meaning": "Whether everything added and taken out comes to what is in stock."
+        "meaning": "Whether everything added and taken out comes to what is in stock.",
+        "count_one": "{{count}} product-location pair",
+        "count_other": "{{count}} product-location pairs"
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",
-        "meaning": "Whether the cost records cover as much as is in stock. Quantities only: goods whose cost is unknown count as covered."
+        "meaning": "Whether the cost records cover as much as is in stock. Quantities only: goods whose cost is unknown count as covered.",
+        "count_one": "{{count}} product",
+        "count_other": "{{count}} products"
       }
     },
-    "previousLine": "Previous measurement ({{when}}): {{howMany}} · {{howMuch}}",
+    "previousLine": "Previous measurement ({{when}}): {{howMany}} · gap {{howMuch}}",
     "grown": "grew",
     "shrunk": "shrank",
     "standing": "standing",

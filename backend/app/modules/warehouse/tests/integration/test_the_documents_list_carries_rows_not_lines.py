@@ -127,11 +127,12 @@ class TestTheRow:
                 Decimal(group['planned']),
                 Decimal(group['done']),
                 group['product_count'],
+                group['product_name'],
             )
             for group in row['unit_progress']
         ] == [
-            ('pcs', Decimal('55'), Decimal('30'), 3),
-            ('kg', Decimal('12.5'), 0, 1),
+            ('pcs', Decimal('55'), Decimal('30'), 3, None),
+            ('kg', Decimal('12.5'), 0, 1, 'Grease'),
         ]
         assert [line['name'] for line in row['first_lines']] == [
             'Hex bolt M6',

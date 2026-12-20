@@ -322,7 +322,8 @@
     "overCapacity": "Regra salva. Atenção: ela pede {{max}} por reposição — mais do que a prateleira comporta ({{capacity}}).",
     "madeHere": "Fabricado aqui",
     "planRun": "Planejar uma produção",
-    "loadFailed": "Não foi possível carregar as regras de reposição."
+    "loadFailed": "Não foi possível carregar as regras de reposição.",
+    "unitHint": "Os três são contados na unidade de estoque do produto; escolha um produto para vê-la."
   },
   "productPicker": {
     "search": "Buscar produto…",

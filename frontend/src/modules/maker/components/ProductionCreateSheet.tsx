@@ -197,6 +197,7 @@ export function ProductionCreateSheet({
         onClose={() => setShowPricing(false)}
         templateId={form.selected?.product_template_id}
         producedQty={producedQuantity(form)}
+        unit={form.unit}
         product={form.selected}
         recipeId={pricedRun.recipeId}
         fromIngredients={pricedRun.fromIngredients}

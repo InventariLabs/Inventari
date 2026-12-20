@@ -453,7 +453,7 @@
   },
   "pricing": {
     "title": "Calculadora de preço de venda",
-    "subtitle": "Modelo de margem bruta — mova a margem para ver o preço de venda sugerido.",
+    "subtitle": "Modelo de margem bruta — ajuste a margem e calcule para ver o preço de venda sugerido.",
     "currentDefault": "Padrão salvo",
     "currentDefaultFor": "Margem padrão para «{{name}}»:",
     "isDefault": "(padrão do sistema)",
@@ -725,14 +725,15 @@
     "completedBy": "Concluído por",
     "byAt": "{{who}}, {{when}}",
     "print": "Imprimir",
-    "failed": "Não foi possível ler o registro do lote."
+    "failed": "Não foi possível ler o registro do lote.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "shortage": {
     "titleUnit": "Uma unidade desta fórmula não corresponde ao estoque",
     "unitBody": "Aqui não falta nada: a unidade da linha não pode ser comparada com o estoque, então nenhum estoque a cobriria. Corrija a unidade na linha da fórmula: {{names}}.",
     "onOrder": "A quantidade que falta está encomendada, em ordem de compra em rascunho",
     "title": "Faltam ingredientes para esta fórmula nos registros",
-    "body": "Fora dos registros: {{names}}.",
+    "body": "Quantidade insuficiente nos registros: {{names}}.",
     "unmeasurable": "unidades não podem ser comparadas com o estoque",
     "missing": "faltam {{quantity}}",
     "addStock": "Adicionar o que você tem",

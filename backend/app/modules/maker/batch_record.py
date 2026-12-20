@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockMoveDTO
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
+from app.core.module_sdk import join_location_path
 from app.core.public_api import core_api
 
 from . import (
@@ -234,6 +235,15 @@ async def build_batch_record(
     location = await core_api.locations.get_async(
         db, organization_id, order.output_storage_location_id
     )
+    location_path = None
+    if location is not None:
+        _, ancestors = await core_api.locations.subtree_and_ancestors_async(
+            db, organization_id, location.id
+        )
+        # The whole way there, as the batch's own page names it.
+        location_path = join_location_path(
+            [*(node.name for node in reversed(ancestors)), location.name]
+        )
     output = templates.get(order.output_template_id)
     uom_symbol = None
     if output is not None and output.uom_id is not None:
@@ -264,7 +274,7 @@ async def build_batch_record(
         best_before=(
             (output_lot.expiry_date or output_lot.use_by_date) if output_lot else None
         ),
-        output_location_name=location.name if location else None,
+        output_location_name=location_path,
         ingredients=ingredients,
         material_cost=material if lines else None,
         uncosted_ingredients=sum(

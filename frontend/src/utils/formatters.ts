@@ -719,6 +719,20 @@ export function decimalForInput(
   return readsDecimalComma() ? text.replace(".", ",") : text;
 }
 
+/**
+ * A stored price as it opens in a text box: as `decimalForInput`, with at
+ * least the two places money is written with.
+ */
+export function moneyForInput(
+  value: number | string | null | undefined,
+): string {
+  const text = decimalForInput(value);
+  if (!text) return text;
+  const mark = readsDecimalComma() ? "," : ".";
+  const [whole, decimals = ""] = text.split(mark);
+  return `${whole}${mark}${decimals.padEnd(2, "0")}`;
+}
+
 function readsDecimalComma(): boolean {
   return new Intl.NumberFormat(i18next.language ?? "en")
     .format(1.5)

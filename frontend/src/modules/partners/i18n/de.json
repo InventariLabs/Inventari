@@ -18,6 +18,7 @@
     "documents_one": "{{count}} Beleg",
     "documents_other": "{{count}} Belege",
     "total": "Umsatz",
+    "totalDetail": "Umsatz aus Lagerbelegen, gesamter Zeitraum",
     "lastActivity": "Letzte Aktivität",
     "multipleCurrencies": "Mehrere Währungen"
   },

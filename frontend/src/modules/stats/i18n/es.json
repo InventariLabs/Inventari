@@ -69,7 +69,8 @@
       "deadStock": "Stock muerto",
       "deadStockValue": "Valor del stock muerto",
       "byCategory": "Edad del stock por categoría",
-      "days": "días",
+      "days_one": "día",
+      "days_other": "días",
       "noData": "Sin datos de edad del stock disponibles",
       "noMovement": "Sin movimiento todavía"
     },
@@ -185,19 +186,23 @@
     "columns": {
       "pair": "Comparación",
       "count": "Discrepancias",
-      "total": "Diferencia total"
+      "total": "Diferencia, unidades distintas sumadas"
     },
     "pairs": {
       "quantMove": {
         "name": "Estante vs libro de movimientos",
-        "meaning": "Si todo lo que ha entrado y salido suma lo que hay en existencias."
+        "meaning": "Si todo lo que ha entrado y salido suma lo que hay en existencias.",
+        "count_one": "{{count}} par producto–ubicación",
+        "count_other": "{{count}} pares producto–ubicación"
       },
       "layerQuant": {
         "name": "Historial de coste vs estante",
-        "meaning": "Si los registros de coste cubren tanto como hay en existencias. Solo cantidades: la mercancía de coste desconocido cuenta como cubierta."
+        "meaning": "Si los registros de coste cubren tanto como hay en existencias. Solo cantidades: la mercancía de coste desconocido cuenta como cubierta.",
+        "count_one": "{{count}} producto",
+        "count_other": "{{count}} productos"
       }
     },
-    "previousLine": "Medición anterior ({{when}}): {{howMany}} · {{howMuch}}",
+    "previousLine": "Medición anterior ({{when}}): {{howMany}} · diferencia {{howMuch}}",
     "grown": "creció",
     "shrunk": "bajó",
     "standing": "se mantiene",

@@ -150,6 +150,7 @@ const order = {
 
 function supplyIs(body: {
   available: string;
+  unit?: string;
   sources: unknown[];
   can_plan_run: boolean;
 }) {
@@ -229,6 +230,20 @@ afterEach(() => {
 });
 
 describe("a short line being typed", () => {
+  it("says what it is short of in the product's unit", async () => {
+    supplyIs({
+      available: "12.000",
+      unit: "kg",
+      sources: [run],
+      can_plan_run: false,
+    });
+    renderShortLine();
+
+    expect(
+      await screen.findByText("12 kg available, 18 kg short."),
+    ).toBeInTheDocument();
+  });
+
   it("offers part now and the rest from a dated source, only what is there, or a backorder", async () => {
     supplyIs({ available: "12.000", sources: [run], can_plan_run: true });
     const { user, seen } = renderShortLine();

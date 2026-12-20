@@ -694,8 +694,8 @@
     "excludedCurrency_many": "{{count}} pozycji jest wycenionych w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
     "excludedCurrency_other": "{{count}} pozycji jest wycenionej w {{currencies}}, a nie w walucie organizacji ({{currency}}); kwot w innej walucie nie wlicza się do sumy.",
     "valueUnavailableUnderFilter": "Wartość zapasu pokazujemy tylko dla całej listy — wyczyść filtry, aby ją zobaczyć.",
-    "volume": "{{volume}} l",
-    "weight": "{{weight}} kg"
+    "volume": "Objętość: {{volume}} l",
+    "weight": "Waga: {{weight}} kg"
   },
   "unitChoice": {
     "title": "Wpisać „{{product}}” w innej jednostce?",

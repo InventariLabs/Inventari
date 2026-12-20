@@ -453,7 +453,7 @@
   },
   "pricing": {
     "title": "Calculadora de precio de venta",
-    "subtitle": "Modelo de margen bruto — desliza para previsualizar el precio sugerido.",
+    "subtitle": "Modelo de margen bruto — ajusta el margen y calcula para ver el precio de venta sugerido.",
     "currentDefault": "Margen guardado",
     "currentDefaultFor": "Margen predeterminado para «{{name}}»:",
     "isDefault": "(por defecto del sistema)",
@@ -647,7 +647,7 @@
   },
   "shortage": {
     "title": "Faltan ingredientes para esta fórmula",
-    "body": "No están en el inventario: {{names}}.",
+    "body": "No hay suficiente en el inventario: {{names}}.",
     "unmeasurable": "las unidades no se pueden comparar con el inventario",
     "missing": "faltan {{quantity}}",
     "addStock": "Añadir lo que tienes",
@@ -800,7 +800,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Imprimir",
     "failed": "No se pudo leer el registro del lote.",
-    "costBasis": "Los ingredientes se valoran a lo que se pagó por las existencias de donde salieron, las más antiguas primero."
+    "costBasis": "Los ingredientes se valoran a lo que se pagó por las existencias de donde salieron, las más antiguas primero.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "attachments": {
     "title": "Fotos y archivos",

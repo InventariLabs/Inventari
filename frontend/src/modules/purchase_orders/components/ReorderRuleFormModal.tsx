@@ -228,7 +228,9 @@ export function ReorderRuleFormModal({
             description={
               safetyAboveMin
                 ? t("reorderRules.safetyAboveMin", {
-                    safety: form.safetyStock,
+                    safety: unit
+                      ? `${form.safetyStock} ${unit}`
+                      : form.safetyStock,
                   })
                 : t("reorderRules.safetyDescription")
             }
@@ -239,6 +241,10 @@ export function ReorderRuleFormModal({
             onChange={(e) => onChange({ ...form, safetyStock: e.target.value })}
           />
         </div>
+        {/* No product yet, so no unit to put beside the three fields. */}
+        {!form.id && !form.product && (
+          <p className="text-xs text-on-muted">{t("reorderRules.unitHint")}</p>
+        )}
 
         <SearchableCombobox
           label={t("reorderRules.preferredPartner")}

@@ -20,6 +20,7 @@
     "documents_many": "{{count}} documentos",
     "documents_other": "{{count}} documentos",
     "total": "Faturamento",
+    "totalDetail": "Faturamento em documentos de armazém, todo o período",
     "lastActivity": "Última atividade",
     "multipleCurrencies": "Várias moedas"
   },

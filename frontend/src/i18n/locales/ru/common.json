@@ -524,7 +524,8 @@
     "rows_one": "{{count}} строка",
     "rows_few": "{{count}} строки",
     "rows_many": "{{count}} строк",
-    "rows_other": "{{count}} строки"
+    "rows_other": "{{count}} строки",
+    "hidden": "(скрыто: {{hidden}})"
   },
   "nativeValidation": {
     "valueMissing": "Заполните это поле",

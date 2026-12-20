@@ -39,6 +39,8 @@ interface UnitQuantities {
   unit: string | null;
   /** How many distinct products the summed quantity covers. */
   productCount: number;
+  /** The product's name, when the sum covers just one. */
+  productName: string | null;
   planned: number;
   executed: number;
   added: number;
@@ -104,6 +106,7 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
       return {
         unit: group.unit,
         productCount,
+        productName: productCount === 1 ? (group.lines[0].name ?? null) : null,
         planned,
         executed,
         added,
@@ -124,6 +127,19 @@ function printableGroups(groups: UnitQuantities[]): UnitQuantities[] {
   );
 }
 
+/** Some unit adds up several products, so no figure speaks for them all. */
+function mixesProducts(groups: UnitQuantities[]): boolean {
+  return groups.some((group) => group.unit !== null && group.productCount > 1);
+}
+
+/**
+ * Where one unit mixes products, the figures still printed measure only part
+ * of the document: each says which product it is.
+ */
+function whose(group: UnitQuantities, partial: boolean): string {
+  return partial && group.productName ? ` (${group.productName})` : "";
+}
+
 function unitSuffix(t: TranslateFn, unit: string | null): string {
   const label = unitLabel(t, unit);
   return label ? ` ${label}` : "";
@@ -134,20 +150,26 @@ function formatAmounts(
   t: TranslateFn,
   groups: UnitQuantities[],
   pick: (group: UnitQuantities) => number,
+  partial = false,
 ): string {
   return groups
     .map(
-      (group) => `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}`,
+      (group) =>
+        `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
     )
     .join(" · ");
 }
 
 /** One executed/planned pair per unit, e.g. "18/20 pcs. · 26/30 pack". */
-function formatPairs(t: TranslateFn, groups: UnitQuantities[]): string {
+function formatPairs(
+  t: TranslateFn,
+  groups: UnitQuantities[],
+  partial = false,
+): string {
   return groups
     .map(
       (group) =>
-        `${formatQuantity(group.executed)}/${formatQuantity(group.planned)}${unitSuffix(t, group.unit)}`,
+        `${formatQuantity(group.executed)}/${formatQuantity(group.planned)}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
     )
     .join(" · ");
 }
@@ -193,6 +215,7 @@ function buildSummaryText(
     groups,
   } = context;
   const printedGroups = printableGroups(groups);
+  const partial = mixesProducts(groups);
   const lineCount = t("detail.executionSummaryLines", {
     doneLines: doneCount,
     totalLines: document.lines.length,
@@ -207,10 +230,10 @@ function buildSummaryText(
     return t("detail.correctionSummary", {
       added: singleUnit
         ? formatQuantity(addedQty)
-        : formatAmounts(t, printedGroups, (group) => group.added),
+        : formatAmounts(t, printedGroups, (group) => group.added, partial),
       removed: singleUnit
         ? formatQuantity(removedQty)
-        : formatAmounts(t, printedGroups, (group) => group.removed),
+        : formatAmounts(t, printedGroups, (group) => group.removed, partial),
     });
   }
   // A quantity is only a measurement with its unit: a single-unit sentence
@@ -233,7 +256,7 @@ function buildSummaryText(
       : t("detail.executionSummaryDetailedPerUnit", {
           doneLines: doneCount,
           totalLines: document.lines.length,
-          progress: formatPairs(t, printedGroups),
+          progress: formatPairs(t, printedGroups, partial),
         });
   }
   if (singleUnit && !namedUnit) {
@@ -245,7 +268,7 @@ function buildSummaryText(
   return printedGroups.length === 0
     ? lineCount
     : t("detail.executionSummaryPerUnit", {
-        progress: formatPairs(t, printedGroups),
+        progress: formatPairs(t, printedGroups, partial),
       });
 }
 
@@ -299,9 +322,7 @@ export function DocumentExecutionSection({
   // them as the whole: a document that mixes products in a unit keeps no
   // quantity tile, and its line count stands beside it. The summary names
   // each remaining unit itself.
-  const mixedUnit = unitQuantities.some(
-    (group) => group.unit !== null && group.productCount > 1,
-  );
+  const mixedUnit = mixesProducts(unitQuantities);
   const quantityTiles = !mixedUnit;
 
   const tiles: SummaryTile[] = isCorrection

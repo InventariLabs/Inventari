@@ -322,7 +322,8 @@
     "overCapacity": "Regla guardada. Atención: quiere {{max}} por reabastecimiento — más de lo que admite la ubicación ({{capacity}}).",
     "madeHere": "Se fabrica aquí",
     "planRun": "Planificar una orden",
-    "loadFailed": "No se pudieron cargar las reglas de reposición."
+    "loadFailed": "No se pudieron cargar las reglas de reposición.",
+    "unitHint": "Los tres se cuentan en la unidad de stock del producto; elige un producto para verla."
   },
   "productPicker": {
     "search": "Buscar producto…",

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { formatUnitCost } from "@/hooks/useMoney";
 import { formatMoney } from "@/utils/formatters";
 import { formatDate, formatDateTime } from "@/utils/helpers";
@@ -106,10 +106,14 @@ function BatchRecordCosts({ record }: { record: BatchRecord }) {
   const estimateGapId = "batch-record-estimate-gap";
   // The run's cost per unit is money at the currency's places, keeping the
   // places a gram rate below a grosz needs.
-  const unitPrice = (value: string | number | null | undefined) =>
-    value === null || value === undefined
-      ? "—"
-      : formatUnitCost(value, currency, i18n.language);
+  const unitPrice = (value: string | number | null | undefined) => {
+    if (value === null || value === undefined) return "—";
+    const amount = formatUnitCost(value, currency, i18n.language);
+    const unit = record.output_uom_symbol;
+    return unit
+      ? t("detail.card.unitCost", { amount, unit: unitLabel(t, unit) })
+      : amount;
+  };
 
   return (
     <Section title={t("record.costs")}>
@@ -263,13 +267,16 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
                 ) : (
                   (line.batches ?? []).map((batch) => (
                     <li key={batch.lot_id ?? "unbatched"}>
-                      {t("record.batchLine", {
-                        batch: batch.lot_name ?? t("batches.noBatch"),
-                        qty: qty(batch.quantity, line.unit),
-                        date: batch.expiry_date
-                          ? formatDate(batch.expiry_date)
-                          : "—",
-                      })}
+                      {batch.expiry_date
+                        ? t("record.batchLine", {
+                            batch: batch.lot_name ?? t("batches.noBatch"),
+                            qty: qty(batch.quantity, line.unit),
+                            date: formatDate(batch.expiry_date),
+                          })
+                        : t("record.batchLineNoDate", {
+                            batch: batch.lot_name ?? t("batches.noBatch"),
+                            qty: qty(batch.quantity, line.unit),
+                          })}
                     </li>
                   ))
                 )}

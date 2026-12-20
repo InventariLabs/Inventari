@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders, screen, waitFor, within } from "@/test/utils";
+import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { scanWithHardwareScanner as scan } from "@/test/scanner";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
@@ -748,6 +749,24 @@ describe("DocumentPackingStep", () => {
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
+  });
+
+  it("writes a read package's weight with the reader's decimal mark", async () => {
+    const user = userEvent.setup();
+    packingServer();
+    const { unmount } = renderStep();
+    await user.click(
+      await screen.findByRole("button", { name: "Everything in one package" }),
+    );
+    const weight = await screen.findByLabelText("Weight");
+    await user.type(weight, "1.5");
+    await user.tab();
+    unmount();
+
+    await withLanguage("pl", async () => {
+      renderStep(pickedDispatch(), { canWrite: false });
+      expect(await screen.findByText(/1,5 kg/)).toBeInTheDocument();
+    });
   });
 
   it("tells a reader who may not write to do nothing", async () => {

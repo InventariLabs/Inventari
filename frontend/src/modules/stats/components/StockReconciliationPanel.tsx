@@ -12,6 +12,8 @@ interface Pair {
   meaning: string;
   count: number | null | undefined;
   total: string | null | undefined;
+  /** A count with what it counts: the two pairs count different things. */
+  counted: (count: number) => string;
 }
 
 /**
@@ -79,6 +81,8 @@ export default function StockReconciliationPanel({
       meaning: t("stats:reconciliation.pairs.quantMove.meaning"),
       count: data.quant_move_drift_count,
       total: data.quant_move_drift_total,
+      counted: (count) =>
+        t("stats:reconciliation.pairs.quantMove.count", { count }),
     },
     {
       key: "layerQuant",
@@ -86,6 +90,8 @@ export default function StockReconciliationPanel({
       meaning: t("stats:reconciliation.pairs.layerQuant.meaning"),
       count: data.layer_quant_drift_count,
       total: data.layer_quant_drift_total,
+      counted: (count) =>
+        t("stats:reconciliation.pairs.layerQuant.count", { count }),
     },
   ];
 
@@ -96,6 +102,8 @@ export default function StockReconciliationPanel({
   // twelve thousand five hundred on a Polish screen.
   const figure = (value: number | string | null | undefined) =>
     value == null ? "—" : formatQuantityValue(value);
+  const countFigure = (pair: Pair, count: number | null | undefined) =>
+    count == null ? "—" : pair.counted(count);
 
   // The pairs read their predecessor off the stored pass the drift
   // warning compares against — one record, so what the screen calls
@@ -192,9 +200,11 @@ export default function StockReconciliationPanel({
                     <p className="text-xs text-on-secondary mt-0.5">
                       {pair.meaning}
                     </p>
-                    <p className="text-xs text-on-muted mt-1">
-                      {t("stats:reconciliation.expectedGap")}
-                    </p>
+                    {!!pair.count && (
+                      <p className="text-xs text-on-muted mt-1">
+                        {t("stats:reconciliation.expectedGap")}
+                      </p>
+                    )}
                     {(() => {
                       const previous = previousOf(pair);
                       if (!previous) {
@@ -216,7 +226,7 @@ export default function StockReconciliationPanel({
                           <span>
                             {t("stats:reconciliation.previousLine", {
                               when: formatDateTime(previous.measuredAt),
-                              howMany: figure(previous.count),
+                              howMany: countFigure(pair, previous.count),
                               howMuch: figure(previous.totalDisplay),
                             })}
                           </span>
@@ -235,7 +245,7 @@ export default function StockReconciliationPanel({
                             {t("stats:reconciliation.columns.count")}:
                           </dt>
                           <dd className="font-mono tabular-nums text-on">
-                            {figure(pair.count)}
+                            {countFigure(pair, pair.count)}
                           </dd>
                         </div>
                         <div className="flex gap-1.5">
@@ -252,7 +262,7 @@ export default function StockReconciliationPanel({
                   {!isPhone && (
                     <>
                       <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
-                        {figure(pair.count)}
+                        {countFigure(pair, pair.count)}
                       </td>
                       <td className="px-4 py-3 text-right font-mono tabular-nums align-top text-on">
                         {figure(pair.total)}

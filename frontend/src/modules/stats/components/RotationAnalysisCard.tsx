@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel } from "@/lib/i18nHelpers";
-import { formatNumberLocale } from "@/utils/formatters";
+import { formatQuantityLocale } from "@/utils/formatters";
 
 /** How many rows a list of standing stock opens with. */
 const PREVIEW_ROWS = 10;
@@ -77,7 +77,13 @@ export default function RotationAnalysisCard({
   // measurable stands on any shelf. Zero consumption was never a reason to
   // hide a number that was computed and sent.
   const rotationDays = (value: number | null | undefined) =>
-    formatNumberLocale(value, 1);
+    value == null ? "—" : formatQuantityLocale(value, 1);
+  // The plural follows the figure as printed, so "20" never reads as the
+  // fraction it was rounded from.
+  const dayWord = (value: number) =>
+    t("stats:analytics.rotation.days", {
+      count: Math.round(value * 10) / 10,
+    });
 
   return (
     <div className="space-y-8">
@@ -93,7 +99,7 @@ export default function RotationAnalysisCard({
                 {rotationDays(data.average_stock_age_days)}{" "}
                 {data.average_stock_age_days != null && (
                   <span className="text-xs font-normal text-on-secondary">
-                    {t("stats:analytics.rotation.days")}
+                    {dayWord(data.average_stock_age_days)}
                   </span>
                 )}
               </p>
@@ -114,7 +120,7 @@ export default function RotationAnalysisCard({
                 {rotationDays(data.median_stock_age_days)}{" "}
                 {data.median_stock_age_days != null && (
                   <span className="text-xs font-normal text-on-secondary">
-                    {t("stats:analytics.rotation.days")}
+                    {dayWord(data.median_stock_age_days)}
                   </span>
                 )}
               </p>
@@ -204,8 +210,8 @@ export default function RotationAnalysisCard({
                         t("stats:analytics.rotation.noMovement")
                       ) : (
                         <>
-                          {formatNumberLocale(cat.average_days, 1)}{" "}
-                          {t("stats:analytics.rotation.days")}
+                          {rotationDays(cat.average_days)}{" "}
+                          {dayWord(cat.average_days)}
                         </>
                       )}
                     </span>
@@ -253,7 +259,7 @@ export default function RotationAnalysisCard({
                   )}
                 </div>
                 <span className="text-sm font-semibold text-on-warning whitespace-nowrap ml-4">
-                  {item.days_in_storage} {t("stats:analytics.rotation.days")}
+                  {item.days_in_storage} {dayWord(item.days_in_storage)}
                 </span>
               </div>
             ))}
@@ -288,7 +294,7 @@ export default function RotationAnalysisCard({
                   )}
                 </div>
                 <span className="text-sm font-semibold text-on-danger whitespace-nowrap ml-4">
-                  {item.days_in_storage} {t("stats:analytics.rotation.days")}
+                  {item.days_in_storage} {dayWord(item.days_in_storage)}
                 </span>
               </div>
             ))}

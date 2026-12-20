@@ -338,7 +338,8 @@
     "overCapacity": "Reguła zapisana. Uwaga: chce {{max}} przy uzupełnianiu — więcej, niż mieści półka ({{capacity}}).",
     "madeHere": "Produkowane u nas",
     "planRun": "Zaplanuj zlecenie",
-    "loadFailed": "Nie udało się wczytać zasad uzupełniania."
+    "loadFailed": "Nie udało się wczytać zasad uzupełniania.",
+    "unitHint": "Wszystkie trzy liczone są w jednostce magazynowej produktu; wybierz produkt, aby ją zobaczyć."
   },
   "productPicker": {
     "search": "Szukaj produktu…",

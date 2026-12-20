@@ -26,6 +26,8 @@ interface PricingCalculatorProps {
   onClose: () => void;
   templateId: string | undefined;
   producedQty: string;
+  /** The word for the product's unit, which the quantity is counted in. */
+  unit?: string | null;
   /**
    * The product the price is about — when it turns out to have no formula,
    * the notice can open the catalog's create sheet pointed at it.
@@ -106,6 +108,7 @@ export function PricingCalculator({
   onClose,
   templateId,
   producedQty,
+  unit,
   product,
   recipeId,
   fromIngredients,
@@ -246,6 +249,7 @@ export function PricingCalculator({
           step="any"
           min="0"
           label={t("pricing.qtyLabel")}
+          suffix={unit ?? undefined}
           value={qtyInput}
           onChange={(e) => setQtyInput(e.target.value)}
         />
@@ -283,6 +287,7 @@ export function PricingCalculator({
             min="0"
             max="95"
             aria-labelledby="maker-pricing-margin-label"
+            suffix="%"
             value={marginInput}
             onChange={(e) => changeMargin(e.target.value)}
             className="text-right tabular-nums"

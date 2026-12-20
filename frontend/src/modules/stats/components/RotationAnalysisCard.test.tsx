@@ -82,7 +82,15 @@ describe("RotationAnalysisCard", () => {
 
     // Two tiles plus the category row — the row's span carries the number
     // and the "days" suffix in one text run, hence the regex.
-    expect(screen.getAllByText(/0\.0/)).toHaveLength(3);
+    for (const tile of ["avgRotation", "medianRotation"] as const) {
+      expect(
+        screen.getByText(enStats.analytics.rotation[tile])
+          .previousElementSibling,
+      ).toHaveTextContent(/^0 days$/);
+    }
+    expect(screen.getByText("0 days")).toBeInTheDocument();
+    // A whole number of days carries no padding zero.
+    expect(screen.queryByText(/0\.0/)).not.toBeInTheDocument();
     expect(
       screen.queryByText(enStats.analytics.rotation.noMovement),
     ).not.toBeInTheDocument();

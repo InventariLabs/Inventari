@@ -73,6 +73,27 @@ describe("the order lines editor", () => {
     expect(await screen.findByText("No such product")).toBeInTheDocument();
   });
 
+  it("puts the picked product's unit beside its quantity", async () => {
+    withModules("sales");
+    server.use(
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([{ ...HIT, unit: "kg" }])),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "syrup",
+    );
+    await screen.findByText("Raspberry syrup");
+    await user.keyboard("{Enter}");
+
+    expect(await screen.findByText("kg")).toBeInTheDocument();
+  });
+
   it("takes a scanned code with Enter, then the quantity, then a new line", async () => {
     let answer!: () => void;
     const landed = new Promise<void>((resolve) => {

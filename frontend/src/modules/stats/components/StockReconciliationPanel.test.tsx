@@ -112,8 +112,36 @@ describe("StockReconciliationPanel", () => {
   });
 
   it("names the pair whose standing gap is by design", () => {
-    renderPanel();
+    renderPanel({ quant_move_drift_count: 2, layer_quant_drift_count: 1 });
     expect(screen.getAllByText(/stays the same is normal/)).toHaveLength(2);
+  });
+
+  it("says nothing about a standing gap where there is none", () => {
+    renderPanel();
+    expect(screen.queryByText(/stays the same is normal/)).toBeNull();
+  });
+
+  it("says what each pair counts, and that the total mixes units", () => {
+    renderPanel({
+      quant_move_drift_count: 7,
+      layer_quant_drift_count: 1,
+      previous: {
+        measured_at: "2026-09-20T12:00:00+00:00",
+        quant_move_drift_count: 3,
+        quant_move_drift_total: "2.000",
+        layer_quant_drift_count: 0,
+        layer_quant_drift_total: "0.000",
+      },
+    });
+
+    expect(screen.getByText("7 product-location pairs")).toBeInTheDocument();
+    expect(screen.getByText("1 product")).toBeInTheDocument();
+    expect(screen.getByTestId("previous-quantMove")).toHaveTextContent(
+      "3 product-location pairs · gap 2",
+    );
+    expect(
+      screen.getByRole("columnheader", { name: /all units added up/ }),
+    ).toBeInTheDocument();
   });
 
   it("puts the watched pairs beside their previous measurement", () => {
@@ -195,7 +223,10 @@ describe("StockReconciliationPanel", () => {
     const ledger = screen
       .getByText("The shelf vs the movement ledger")
       .closest("tr") as HTMLElement;
-    expect(within(ledger).getAllByText("0")).toHaveLength(2);
+    expect(
+      within(ledger).getByText("0 product-location pairs"),
+    ).toBeInTheDocument();
+    expect(within(ledger).getByText("0")).toBeInTheDocument();
   });
 
   it("keeps nothing of the pairs that ended with the quant table", () => {

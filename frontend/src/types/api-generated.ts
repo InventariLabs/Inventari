@@ -18414,6 +18414,8 @@ export interface components {
              * @default 1
              */
             product_count: number;
+            /** Product Name */
+            product_name?: string | null;
         };
         /** DocumentUpdate */
         DocumentUpdate: {
@@ -31780,6 +31782,8 @@ export interface components {
             peak_quantity?: number | null;
             /** Average Quantity */
             average_quantity?: number | null;
+            /** Unit */
+            unit?: string | null;
             /** Seasonality Score */
             seasonality_score?: number | null;
             /**
@@ -34378,6 +34382,8 @@ export interface components {
         SupplyOut: {
             /** Available */
             available: string;
+            /** Unit */
+            unit: string | null;
             /** Sources */
             sources: components["schemas"]["SupplySourceOut"][];
             /** Can Plan Run */

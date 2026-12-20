@@ -461,7 +461,7 @@
   },
   "pricing": {
     "title": "Kalkulator ceny sprzedaży",
-    "subtitle": "Model marży brutto — przesuń suwak, aby zobaczyć sugerowaną cenę sprzedaży.",
+    "subtitle": "Model marży brutto — ustaw marżę i oblicz cenę, aby zobaczyć sugerowaną cenę sprzedaży.",
     "currentDefault": "Zapisana wartość",
     "currentDefaultFor": "Domyślna marża dla „{{name}}”:",
     "isDefault": "(domyślna systemowa)",
@@ -681,7 +681,7 @@
   },
   "shortage": {
     "title": "Do tej receptury brakuje składników w magazynie",
-    "body": "Nie ma w zapisach: {{names}}.",
+    "body": "Za mało w zapisach: {{names}}.",
     "unmeasurable": "nie da się porównać jednostek z zapasem",
     "missing": "brakuje {{quantity}}",
     "addStock": "Dodaj, co masz",
@@ -845,7 +845,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Drukuj",
     "failed": "Nie udało się odczytać karty partii.",
-    "costBasis": "Składniki wycenia się po tym, ile zapłacono za zapas, z którego je wzięto, od najstarszego."
+    "costBasis": "Składniki wycenia się po tym, ile zapłacono za zapas, z którego je wzięto, od najstarszego.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "attachments": {
     "title": "Zdjęcia i pliki",

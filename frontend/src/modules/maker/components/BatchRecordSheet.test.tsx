@@ -287,8 +287,28 @@ describe("BatchRecordSheet", () => {
     );
 
     const fact = screen.getByText("Per unit").closest("div");
-    expect(fact).toHaveTextContent("PLN 0.007");
+    expect(fact).toHaveTextContent("PLN 0.007 per g");
     expect(fact).not.toHaveTextContent("PLN 0.01");
+  });
+
+  it("says nothing about the expiry of goods that carry none", () => {
+    const [flour] = record.ingredients!;
+    render(
+      <BatchRecordSheet
+        record={{
+          ...record,
+          ingredients: [
+            {
+              ...flour,
+              batches: [{ lot_id: null, lot_name: null, quantity: "1" }],
+            },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText(/— 1 kg$/)).toBeInTheDocument();
+    expect(screen.queryByText(/\(expires —\)/)).toBeNull();
   });
 
   it("is the part of the page that prints", () => {

@@ -322,7 +322,8 @@
     "overCapacity": "Rule saved. Note: it wants {{max}} per replenishment — more than the shelf holds ({{capacity}}).",
     "madeHere": "Made here",
     "planRun": "Plan a run",
-    "loadFailed": "Could not load the reorder rules."
+    "loadFailed": "Could not load the reorder rules.",
+    "unitHint": "All three are counted in the product's stock unit; choose a product to see which."
   },
   "productPicker": {
     "search": "Search product…",

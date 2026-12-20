@@ -215,6 +215,31 @@ describe("ReorderRuleFormModal validation", () => {
     });
   });
 
+  it("says what the thresholds count before a product is chosen", () => {
+    renderModal();
+
+    expect(
+      screen.getByText(/counted in the product's stock unit/),
+    ).toBeInTheDocument();
+  });
+
+  it("names the unit of the safety stock the rule fires at", () => {
+    renderModal({
+      ...emptyForm,
+      product: { ...milk, uom_symbol: "kg" },
+      minQuantity: "50",
+      maxQuantity: "200",
+      safetyStock: "80",
+    });
+
+    expect(
+      screen.getByText(/the rule fires below 80 kg, the safety stock/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/counted in the product's stock unit/),
+    ).toBeNull();
+  });
+
   it("omits the unit when no product is selected", () => {
     renderModal();
 

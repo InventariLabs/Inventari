@@ -4,12 +4,11 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
-import { categoryLabel } from "@/lib/i18nHelpers";
+import { categoryLabel, formatQuantityLocalized } from "@/lib/i18nHelpers";
 import {
   formatMonthName,
   formatNumberLocale,
   formatPercentLocale,
-  formatQuantityValue,
 } from "@/utils/formatters";
 
 interface PurchasePatternsGridProps {
@@ -114,25 +113,34 @@ export default function PurchasePatternsGrid({
                       : formatPercentLocale(product.seasonality_score * 100, 0)}
                   </Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <p className="text-xs text-on-secondary mb-1">
-                      {t("common:analytics.patterns.peakMonth")}
-                    </p>
-                    <p className="font-semibold text-on">
-                      {/* "07" on the wire; any year names the month. */}
-                      {formatMonthName(2000, Number(product.peak_month))}
-                    </p>
+                {/* Without a score there is no season to name a peak of. */}
+                {product.seasonality_score != null && (
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-xs text-on-secondary mb-1">
+                        {t("common:analytics.patterns.peakMonth")}
+                      </p>
+                      <p className="font-semibold text-on">
+                        {/* "07" on the wire; any year names the month. */}
+                        {formatMonthName(2000, Number(product.peak_month))}
+                      </p>
+                    </div>
+                    {product.peak_quantity != null && (
+                      <div>
+                        <p className="text-xs text-on-secondary mb-1">
+                          {t("common:analytics.patterns.peakQty")}
+                        </p>
+                        <p className="font-semibold text-on">
+                          {formatQuantityLocalized(
+                            t,
+                            product.peak_quantity,
+                            product.unit,
+                          )}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <p className="text-xs text-on-secondary mb-1">
-                      {t("common:analytics.patterns.peakQty")}
-                    </p>
-                    <p className="font-semibold text-on">
-                      {formatQuantityValue(product.peak_quantity)}
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             ))}
           </div>

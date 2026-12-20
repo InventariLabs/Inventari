@@ -65,6 +65,33 @@ describe("PricingCalculator", () => {
     ).toBeInTheDocument();
   });
 
+  it("puts the product's unit on the quantity and a percent on the margin", async () => {
+    server.use(
+      http.get("/api/v1/maker/pricing/margin/t-1", () =>
+        HttpResponse.json({
+          template_id: "t-1",
+          target_margin_pct: "30",
+          is_default: true,
+        }),
+      ),
+    );
+
+    renderWithQuery(
+      <PricingCalculator
+        open
+        onClose={vi.fn()}
+        templateId="t-1"
+        producedQty="10"
+        unit="kg"
+      />,
+    );
+
+    // The stored margin has arrived once its line is up.
+    expect(await screen.findByText("(system default)")).toBeInTheDocument();
+    expect(screen.getByText("kg")).toBeInTheDocument();
+    expect(screen.getByText("%")).toBeInTheDocument();
+  });
+
   async function preview(compute: Record<string, unknown>) {
     server.use(
       http.get("/api/v1/maker/pricing/margin/t-1", () =>
