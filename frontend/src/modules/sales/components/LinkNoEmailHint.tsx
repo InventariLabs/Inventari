@@ -13,7 +13,7 @@ export function LinkNoEmailHint({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   if (order.origin !== "link" || order.mails_customer) return null;
   const phone = order.partner_phone?.trim();
-  const key = order.partner_email ? "linkNoMail" : "linkNoEmail";
+  const hasAddress = Boolean(order.partner_email);
   return (
     <Card
       role="note"
@@ -25,9 +25,13 @@ export function LinkNoEmailHint({ order }: { order: Order }) {
         className="mt-0.5 shrink-0 text-on-warning"
       />
       <p className="m-0">
-        {phone
-          ? t(`detail.${key}Phone` as const, { phone })
-          : t(`detail.${key}` as const)}
+        {hasAddress
+          ? phone
+            ? t("detail.linkNoMailPhone", { phone })
+            : t("detail.linkNoMail")
+          : phone
+            ? t("detail.linkNoEmailPhone", { phone })
+            : t("detail.linkNoEmail")}
       </p>
     </Card>
   );

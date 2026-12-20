@@ -300,6 +300,7 @@ function ListBlock({
         <EditListSheet list={list} onClose={() => setEditing(false)} />
       ) : null}
       <ConfirmDialog
+        variant="danger"
         open={confirming}
         title={t("prices.lists.removeTitle", { name: list.name })}
         message={t(
@@ -322,6 +323,7 @@ function ListBlock({
         ) : null}
       </ConfirmDialog>
       <ConfirmDialog
+        variant="danger"
         open={removingRow !== null}
         title={t("prices.lists.removeRowTitle", {
           name: removingRow?.product_name ?? "",
