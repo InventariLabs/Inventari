@@ -1908,6 +1908,87 @@ describe("the prices screen", () => {
     });
   });
 
+  it("names the currency in the price table heading before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+    const header = await screen.findByRole("columnheader", {
+      name: /Net price/,
+    });
+    expect(header).toHaveTextContent("PLN");
+  });
+
+  it("names the currency beside the net price before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      const card = await screen.findByTestId("price-card");
+      const price = within(card).getByLabelText("Price of Raspberry syrup");
+      expect(price).toHaveValue("");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(card).toHaveTextContent("PLN");
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+
   it("shows half a unit with two decimals in the reader's money format", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     server.use(

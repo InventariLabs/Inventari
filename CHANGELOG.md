@@ -18,6 +18,12 @@ says what the release does rather than what changed since them.
   new customer is not saved as a supplier and lost from the order's client
   list. The customer picker in Sales and order links says which partners it
   lists when nobody matches, so a missing partner's type is explained.
+- A new organization starts in the currency its country or its creator's
+  language points to — a Polish one in złoty rather than dollars, whether it
+  was founded at registration, from the command line or through onboarding —
+  and the Prices screen names that currency beside the net price before one is
+  entered. An explicitly chosen currency stays as chosen.
+
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer
