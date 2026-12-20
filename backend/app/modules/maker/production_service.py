@@ -81,7 +81,7 @@ from ._schemas_recipes import (
     IngredientAvailabilityItem,
     ShortagePurchaseOrderResponse,
 )
-from ._status_labels import run_status_label
+from ._status_labels import RunStatusRejectionError
 from ._valuation_batch import fetch_estimates_batch
 from .models import (
     MakerRecipe,
@@ -760,7 +760,7 @@ async def _lock_order(
         # A double-tap on "complete" is an ordinary day, not a programming
         # mistake: the status the order actually carries explains the
         # refusal, and it answers in the reader's language.
-        raise ServiceRejectionError(refusal, status=run_status_label(order.status))
+        raise RunStatusRejectionError(refusal, status=order.status)
     return order
 
 
@@ -2854,8 +2854,8 @@ async def cancel_order(
     # mid-completion waits for it and sees the run past its draft state.
     await db.refresh(order, with_for_update=True)
     if order.status not in ('DRAFT', 'IN_PROGRESS'):
-        raise ServiceRejectionError(
-            'production_cancel_not_draft', status=run_status_label(order.status)
+        raise RunStatusRejectionError(
+            'production_cancel_not_draft', status=order.status
         )
     old_status = order.status
     if old_status == 'IN_PROGRESS':
@@ -2918,8 +2918,8 @@ async def update_order(
         data.planned_qty is not None or 'production_date' in data.model_fields_set
     )
     if order.status != 'DRAFT' and moves_the_plan:
-        raise ServiceRejectionError(
-            'production_update_not_draft', status=run_status_label(order.status)
+        raise RunStatusRejectionError(
+            'production_update_not_draft', status=order.status
         )
     before = _plan_shape(order)
     planned_qty_changed = (

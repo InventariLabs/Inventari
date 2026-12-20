@@ -7,7 +7,8 @@ one entry per language.
 
 from __future__ import annotations
 
-from app.core.module_sdk import get_current_lang
+from app.core.exceptions import ServiceRejectionError
+from app.core.module_sdk import Language, get_error_message
 
 RUN_STATUS_LABELS: dict[str, dict[str, str]] = {
     'en': {
@@ -49,8 +50,16 @@ RUN_STATUS_LABELS: dict[str, dict[str, str]] = {
 }
 
 
-def run_status_label(status: str) -> str:
-    """The batch screens' name for *status* in the current language, or *status* itself."""
-    return RUN_STATUS_LABELS.get(get_current_lang(), RUN_STATUS_LABELS['en']).get(
-        status, status
-    )
+class RunStatusRejectionError(ServiceRejectionError):
+    """A refusal whose sentence names the run's status as the batch screens do.
+
+    ``kwargs['status']`` stays the stored code; only the words are translated,
+    in whichever language the sentence is asked for.
+    """
+
+    def sentence(self, lang: Language) -> str:
+        status = str(self.kwargs['status'])
+        labels = RUN_STATUS_LABELS.get(lang, RUN_STATUS_LABELS['en'])
+        return get_error_message(
+            self.sentence_key or self.key, lang, status=labels.get(status, status)
+        )

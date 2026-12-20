@@ -37,7 +37,7 @@ from app.core.contracts import (
 from app.core.exceptions import EntityNotFoundError, ServiceRejectionError
 from app.core.public_api import core_api
 
-from ._status_labels import run_status_label
+from ._status_labels import RunStatusRejectionError
 from .models import ProductionOrder, ProductionOrderLine, ProductionPortion
 
 _REFERENCE_TYPE = 'maker_production'
@@ -75,9 +75,9 @@ async def reverse_production(
             'production_order', f'Production order {order_id} not found'
         )
     if order.status != 'COMPLETED':
-        raise ServiceRejectionError(
+        raise RunStatusRejectionError(
             'production_reverse_not_completed',
-            status=run_status_label(order.status),
+            status=order.status,
         )
     # The reversal posts today, so today's period is the one that has to be
     # open — the same guard every stock-writing path asks first.

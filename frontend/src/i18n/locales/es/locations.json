@@ -62,7 +62,8 @@
     "addProductHere": "Añadir producto aquí"
   },
   "errors": {
-    "cannotDelete": "No se ha eliminado la ubicación.",
+    "cannotDelete": "No se puede eliminar: primero retira o mueve los productos.",
+    "deleteFailed": "No se ha eliminado la ubicación.",
     "cannotArchive": "No se puede archivar esta ubicación",
     "cannotRestore": "No se pudo restaurar la ubicación",
     "createFailed": "No se pudo crear la ubicación. Inténtalo de nuevo."

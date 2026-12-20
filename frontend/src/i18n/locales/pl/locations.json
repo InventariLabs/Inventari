@@ -68,7 +68,8 @@
     "addProductHere": "Dodaj produkt tutaj"
   },
   "errors": {
-    "cannotDelete": "Nie usunięto miejsca.",
+    "cannotDelete": "Nie można usunąć: najpierw usuń lub przenieś produkty.",
+    "deleteFailed": "Nie usunięto miejsca.",
     "cannotArchive": "Nie można zarchiwizować tego miejsca",
     "cannotRestore": "Nie udało się przywrócić miejsca",
     "createFailed": "Nie udało się utworzyć miejsca. Spróbuj ponownie."
