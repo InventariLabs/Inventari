@@ -21,6 +21,12 @@ says what the release does rather than what changed since them.
   the Item box and entered, leaves the batch to the removal order; a unit's
   whole serial number or label code typed and entered takes that unit.
   The issue screen's hint says the picked batch leaves first, else the oldest.
+- Screens line up: on Codes and labels the Place picker sits level with the
+  search field and the print button; on a phone long button labels in the
+  label, booking, production-batch and reorder-rule forms no longer split onto
+  two lines or run off the screen; order links, the document register, document
+  scanning, the warehouse board and the settings menu line up too. “Add
+  equipment” in a booking and “Add your own card” on the board are shorter.
 - Products and batches: correcting a product's best-before date now changes its
   batch's date too, so the goods can be issued and every screen and stock rule
   reads the same date; an opened package or a record with its own date keeps it,

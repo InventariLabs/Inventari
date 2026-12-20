@@ -2428,7 +2428,7 @@
       "all": "Todos",
       "none": "Sin asignar"
     },
-    "addOwn": "Añade tu propia tarjeta, p. ej. «mover la estantería»",
+    "addOwn": "Añade tu propia tarjeta",
     "empty": "Aquí no hay nada.",
     "truncated": "Se muestran {{shown}} de {{total}} tarjetas.",
     "card": {

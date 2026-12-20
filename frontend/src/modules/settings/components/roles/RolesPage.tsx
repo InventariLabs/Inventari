@@ -193,9 +193,9 @@ export default function RolesPage() {
                 >
                   <colgroup>
                     <col className="w-[28%]" />
-                    <col className="w-[34%]" />
-                    <col className="w-[11%]" />
-                    <col className="w-[11%]" />
+                    <col className="w-[32%]" />
+                    <col className="w-[12%]" />
+                    <col className="w-[12%]" />
                     <col className="w-[16%]" />
                   </colgroup>
                   <thead className="bg-surface-raised border-b border-border">

@@ -152,7 +152,7 @@
     "reduceTo_one": "Reduce to {{count}} unit",
     "reduceTo_other": "Reduce to {{count}} units",
     "moveTo": "Move to {{from}} – {{to}}, when enough are free",
-    "addLine": "Add equipment (a model, a specific unit or a kit)",
+    "addLine": "Add equipment",
     "note": "Note (optional)",
     "notePlaceholder": "e.g. Mr Nowak will collect it",
     "needBorrower": "Choose who is taking it",

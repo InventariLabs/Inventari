@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { cn } from "@/lib/utils";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { LocationCombobox } from "@/module-sdk";
 import { FormSheetFooter } from "@/components/ui/FormSheetFooter";
@@ -190,7 +191,7 @@ export function ReorderRuleFormModal({
             shared grid, so a label that wraps to a second line ("Safety
             stock") lowers the inputs of all three together instead of only
             its own, and descriptions of different length cannot shift them. */}
-        <div className="grid grid-cols-3 items-stretch gap-x-3 gap-y-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 items-stretch gap-x-3 gap-y-1.5">
           <Input
             wrapperClassName={THRESHOLD_FIELD}
             label={t("reorderRules.min")}
@@ -218,7 +219,11 @@ export function ReorderRuleFormModal({
             onChange={(e) => onChange({ ...form, maxQuantity: e.target.value })}
           />
           <Input
-            wrapperClassName={THRESHOLD_FIELD}
+            // A third of a phone is narrower than this label's longest word.
+            wrapperClassName={cn(
+              THRESHOLD_FIELD,
+              "col-span-2 mt-2.5 sm:col-span-1 sm:mt-0",
+            )}
             label={t("reorderRules.safety")}
             description={
               safetyAboveMin

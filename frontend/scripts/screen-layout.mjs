@@ -1,6 +1,6 @@
 /**
  * The rules of the screen layout check: what a browser reads off a screen that
- * is drawn, and how a finding is compared with what is frozen.
+ * is drawn, and which findings an exception lets through.
  *
  * Three faults are read from the element boxes:
  *
@@ -343,28 +343,23 @@ export function measureLayout(attribute) {
   return faults;
 }
 
-/** The key a fault is frozen and excepted by: the same in every language. */
+/** The key a fault is reported and excepted by: the same in every language. */
 export function faultKey(screen, width, { kind, elements }) {
   return `${screen} @${width}: ${kind}: ${elements.join(" | ")}`;
 }
 
 /**
- * Sort what was found against the frozen keys and the register of exceptions.
+ * Sort what was found against the register of exceptions.
  *
  * `found` maps a key to what it measured. An exception is a `match` (a part of
  * the key) with its `reason`: a layout that is meant to differ.
  */
-export function judgeFaults(found, baseline, exceptions) {
+export function judgeFaults(found, exceptions) {
   const given = (entry) => entry.match?.trim() && entry.reason?.trim();
   const valid = exceptions.filter(given);
   const excepted = (key) => valid.some((entry) => key.includes(entry.match));
-  const frozen = new Set(baseline);
   return {
-    fresh: [...found.keys()].filter(
-      (key) => !frozen.has(key) && !excepted(key),
-    ),
-    kept: [...found.keys()].filter((key) => frozen.has(key) && !excepted(key)),
-    paid: baseline.filter((key) => !found.has(key)),
+    faults: [...found.keys()].filter((key) => !excepted(key)),
     idle: valid.filter(
       (entry) => ![...found.keys()].some((key) => key.includes(entry.match)),
     ),

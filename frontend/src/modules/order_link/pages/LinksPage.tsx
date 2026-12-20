@@ -105,11 +105,15 @@ export default function LinksPage() {
           }}
         >
           <TabsList aria-label={t("links.state")}>
-            <TabsTrigger value="active">
+            <TabsTrigger value="active" size="sm">
               {t("links.filters.active")}
             </TabsTrigger>
-            <TabsTrigger value="off">{t("links.filters.off")}</TabsTrigger>
-            <TabsTrigger value="all">{t("links.filters.all")}</TabsTrigger>
+            <TabsTrigger value="off" size="sm">
+              {t("links.filters.off")}
+            </TabsTrigger>
+            <TabsTrigger value="all" size="sm">
+              {t("links.filters.all")}
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>

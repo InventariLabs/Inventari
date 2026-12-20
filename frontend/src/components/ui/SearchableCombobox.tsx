@@ -135,13 +135,18 @@ export interface SearchableComboboxProps {
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
   /**
-   * Keep the chosen name on one line from `sm:` up, with an ellipsis and the
-   * whole name in the title. For a field in a row of fields of one height: a
-   * name of two lines would make it taller than its neighbours. Below `sm:`
-   * the fields stand in one column, with no neighbour to match, and a phone
-   * has no hover, so the name still wraps there.
+   * Keep the chosen record on one line from `sm:` up: the name, then its
+   * path, each with an ellipsis and both whole in the title. For a form field
+   * in a row, where a second line would make it taller than the fields beside
+   * it. On a phone the fields stand in one column, with no neighbour to match
+   * and no hover for the title, so the record wraps there.
    */
   singleLineWide?: boolean;
+  /**
+   * The same one line at every width. For a toolbar control, which shares a
+   * height with the controls stacked above and below it on a phone.
+   */
+  singleLine?: boolean;
 }
 
 /**
@@ -432,6 +437,62 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   );
 };
 
+/** The trigger shortens what does not fit; its title carries the whole. */
+function triggerTitle(option?: ComboboxOption, clipped?: boolean) {
+  if (!clipped || !option?.path) return option?.name;
+  return `${option.name} · ${option.path}`;
+}
+
+/** The chosen record as the trigger shows it: icon, name and path. */
+function SelectedRecord({
+  option,
+  singleLine,
+  singleLineWide,
+}: {
+  option: ComboboxOption;
+  singleLine?: boolean;
+  singleLineWide?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3 flex-1 min-w-0">
+      {option.icon && (
+        <div className="w-5 h-5 text-primary-600 flex items-center justify-center shrink-0">
+          <DynamicIcon name={option.icon} size={16} strokeWidth={2} />
+        </div>
+      )}
+      <span
+        className={cn(
+          "flex-1 min-w-0",
+          singleLineWide && "sm:flex sm:items-baseline sm:gap-2",
+          singleLine && "flex items-baseline gap-2",
+        )}
+      >
+        <span
+          className={cn(
+            "row-name block",
+            singleLineWide && "sm:truncate",
+            singleLine && "truncate",
+          )}
+        >
+          {option.name}
+        </span>
+        {option.path && (
+          <span
+            className={cn(
+              "row-name block text-xs text-on-muted",
+              // No width of its own: it takes what the name leaves.
+              singleLineWide && "sm:flex-1 sm:truncate",
+              singleLine && "flex-1 truncate",
+            )}
+          >
+            {option.path}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
+
 /** The words the field falls back to when its caller passes none. */
 function useComboboxText(given: {
   placeholder?: string;
@@ -480,6 +541,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   focusOnMount,
   "aria-label": ariaLabel,
   singleLineWide,
+  singleLine,
 }) => {
   // Below `sm:` the panel is a bottom sheet, not a popover (UI_GUIDELINES
   // §4.3) — see the comment on the mobile branch for why.
@@ -599,7 +661,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       disabled={disabled}
       // The trigger shortens a name that does not fit; the title carries the
       // whole of it, as the list rows do.
-      title={selectedOption?.name}
+      title={triggerTitle(selectedOption, singleLine || singleLineWide)}
       aria-label={ariaLabel}
       aria-invalid={error ? true : undefined}
       aria-required={required || undefined}
@@ -636,34 +698,11 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       )}
     >
       {selectedOption ? (
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          {selectedOption.icon && (
-            <div className="w-5 h-5 text-primary-600 flex items-center justify-center shrink-0">
-              <DynamicIcon
-                name={selectedOption.icon}
-                size={16}
-                strokeWidth={2}
-              />
-            </div>
-          )}
-          <span className="flex-1 min-w-0">
-            <span
-              className={cn("row-name block", singleLineWide && "sm:truncate")}
-            >
-              {selectedOption.name}
-            </span>
-            {selectedOption.path && (
-              <span
-                className={cn(
-                  "row-name block text-xs text-on-muted",
-                  singleLineWide && "sm:truncate",
-                )}
-              >
-                {selectedOption.path}
-              </span>
-            )}
-          </span>
-        </div>
+        <SelectedRecord
+          option={selectedOption}
+          singleLine={singleLine}
+          singleLineWide={singleLineWide}
+        />
       ) : (
         <span className="min-w-0 truncate">{placeholderText}</span>
       )}

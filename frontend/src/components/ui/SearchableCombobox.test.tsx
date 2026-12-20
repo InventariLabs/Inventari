@@ -81,22 +81,62 @@ describe("SearchableCombobox", () => {
     expect(name.className).not.toContain("truncate");
   });
 
-  it("keeps the chosen name on one line from sm: up when the field sits in a row", () => {
-    // A name of two lines makes this field taller than the fields beside it.
-    // Below sm: the fields stand in one column and the name still wraps.
+  it("keeps the chosen name on one line from sm: up and whole on a phone in a form row", () => {
+    // A phone has no hover title: a clipped tail could not be read at all.
     const longName = "N".repeat(80);
     render(
       <SearchableCombobox
         {...baseProps}
-        options={[{ id: "1", name: longName }]}
+        options={[{ id: "1", name: longName, path: "Main Warehouse" }]}
         value="1"
         singleLineWide
       />,
     );
     const name = screen.getByText(longName);
     expect(name).toHaveClass("row-name", "sm:truncate");
-    expect(name.className).not.toMatch(/(^|\s)truncate/);
+    expect(name).not.toHaveClass("truncate");
+    expect(screen.getByText("Main Warehouse")).not.toHaveClass("truncate");
+    expect(name.parentElement).not.toHaveClass("flex");
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "title",
+      `${longName} · Main Warehouse`,
+    );
+  });
+
+  it("keeps the chosen name on one line at every width when the field shares a height", () => {
+    // A name of two lines makes this field taller than the fields beside it,
+    // and on a phone taller than the stacked controls of the same toolbar.
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName }]}
+        value="1"
+        singleLine
+      />,
+    );
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name", "truncate");
+    expect(name.className).not.toContain("sm:truncate");
     expect(screen.getByRole("combobox")).toHaveAttribute("title", longName);
+  });
+
+  it("puts the chosen record's path beside its name in a row of fields", () => {
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: "Shelf A", path: "Main Warehouse" }]}
+        value="1"
+        singleLine
+      />,
+    );
+    const path = screen.getByText("Main Warehouse");
+    expect(path).toHaveClass("truncate");
+    expect(path.parentElement).toHaveClass("flex");
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "title",
+      "Shelf A · Main Warehouse",
+    );
   });
 
   it("shows an option's whole name in the picker instead of clipping it", () => {

@@ -49,9 +49,7 @@ export function FormSheetFooter({
 }: FormSheetFooterProps) {
   return (
     <SheetFooter>
-      {/* A button whose words do not fit beside the other one takes a row of
-          its own instead of breaking them. */}
-      <SheetActions className="flex-wrap [&>button]:whitespace-nowrap">
+      <SheetActions>
         {lineCount > 0 && (
           <span className="text-xs text-on-secondary mr-auto hidden sm:inline">
             {lineCountText}

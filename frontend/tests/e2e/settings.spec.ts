@@ -104,6 +104,51 @@ test.describe("Settings — organization & user preferences", () => {
     await expect(save).toBeDisabled({ timeout: 10000 });
   });
 
+  test("roles table fits its box at desktop sidebar breakpoints", async ({
+    page,
+    authenticatedPage,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await page.goto("/settings/roles");
+    const table = page.getByTestId("roles-table");
+    await expect(table).toBeVisible({ timeout: 15000 });
+
+    for (const language of ["en", "de"]) {
+      await page.evaluate(async (next) => {
+        const i18n = (
+          window as {
+            inventariI18n?: {
+              changeLanguage(language: string): Promise<unknown>;
+            };
+          }
+        ).inventariI18n;
+        if (!i18n) throw new Error("the application exposes no i18n instance");
+        await i18n.changeLanguage(next);
+      }, language);
+
+      // The table keeps its own scroller, so a clipped cell or action is a
+      // box that reaches past the scroller's edge.
+      await expect(async () => {
+        const clipping = await table.evaluate((el) => {
+          const scroller = el.parentElement!;
+          const box = scroller.getBoundingClientRect();
+          const outside = (r: DOMRect) =>
+            r.left < box.left - 0.5 || r.right > box.right + 0.5;
+          return {
+            overflow: el.scrollWidth - scroller.clientWidth,
+            cells: [...el.querySelectorAll("td, th")].filter((cell) =>
+              outside(cell.getBoundingClientRect()),
+            ).length,
+            actions: [...el.querySelectorAll("button")].filter((button) =>
+              outside(button.getBoundingClientRect()),
+            ).length,
+          };
+        });
+        expect(clipping).toEqual({ overflow: 0, cells: 0, actions: 0 });
+      }).toPass({ timeout: 5000 });
+    }
+  });
+
   test("navigates to API keys settings", async ({
     page,
     authenticatedPage,

@@ -84,7 +84,9 @@ export interface ListControlBarProps {
  */
 export function RowLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 text-xs font-medium text-on-muted">
+    // Centred beside its control, also in a row that lines controls up by
+    // their bottoms.
+    <span className="shrink-0 self-center text-xs font-medium text-on-muted">
       {children}
     </span>
   );
@@ -421,7 +423,9 @@ export function ListControlBar({
   return (
     <div className={cn("space-y-2", className)}>
       {hasRow1 && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        // Bottoms, not centres: a control with a visible label above it is
+        // taller than the rest, and centred it would push its field down.
+        <div className="flex flex-col sm:flex-row sm:field-row gap-2">
           {search && <SearchField search={search} />}
 
           {/* The tabs' own track may be narrower than its content — that is
@@ -437,7 +441,7 @@ export function ListControlBar({
               takes the row's gap off the search field, which then ends short
               of the cards under it. */}
           {hasTabsRow && (
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="flex flex-wrap field-row gap-2 min-w-0">
               <PrimaryTrack
                 filterButton={filterButton}
                 primaryTabs={primaryTabs}
@@ -446,10 +450,15 @@ export function ListControlBar({
               {/* Outside the scroller: behind four tabs on a phone it started
                   past the screen's edge and was clipped by the strip. Here it
                   wraps to a line of its own instead. */}
-              {viewToggle && <ViewToggle toggle={viewToggle} />}
+              {viewToggle && (
+                // Centred on a control's height, wherever the row's bottom is.
+                <div className="flex h-11 md:h-10 items-center">
+                  <ViewToggle toggle={viewToggle} />
+                </div>
+              )}
 
               {primaryAction && (
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <div className="flex min-w-0 flex-wrap field-row gap-2">
                   {primaryAction}
                 </div>
               )}
@@ -461,7 +470,7 @@ export function ListControlBar({
               count={resultCount}
               label={resultCountLabel}
               capped={resultCountCapped}
-              className="sm:ml-auto"
+              className="sm:ml-auto sm:self-center"
             />
           )}
         </div>

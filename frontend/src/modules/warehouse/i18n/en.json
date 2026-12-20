@@ -2428,7 +2428,7 @@
       "all": "Everyone",
       "none": "Unassigned"
     },
-    "addOwn": "Add your own card, e.g. “move the rack”",
+    "addOwn": "Add your own card",
     "empty": "Nothing here.",
     "truncated": "Showing {{shown}} of {{total}} cards.",
     "card": {

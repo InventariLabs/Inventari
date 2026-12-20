@@ -145,13 +145,13 @@ export function ProductionCreateSheet({
         </div>
 
         <div
-          className="px-6 py-4 border-t border-border flex items-center justify-between gap-3"
+          className="px-6 py-4 border-t border-border flex flex-wrap items-center justify-between gap-3"
           data-testid="maker-create-footer"
         >
           <Button variant="ghost" onClick={onClose}>
             {t("create.cancel")}
           </Button>
-          <div className="flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-3">
             {blockedReason && (
               <p
                 id="maker-create-submit-reason"
@@ -174,6 +174,7 @@ export function ProductionCreateSheet({
                 blockedReason ? "maker-create-submit-reason" : undefined
               }
               leftIcon={<Save size={16} />}
+              className="shrink-0 whitespace-nowrap"
               data-testid="maker-create-submit-button"
             >
               {submitLabel}

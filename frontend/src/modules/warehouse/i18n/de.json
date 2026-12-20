@@ -2428,7 +2428,7 @@
       "all": "Alle",
       "none": "Nicht zugewiesen"
     },
-    "addOwn": "Eigene Karte hinzufügen, z. B. „Regal verschieben“",
+    "addOwn": "Eigene Karte hinzufügen",
     "empty": "Hier ist nichts.",
     "truncated": "{{shown}} von {{total}} Karten angezeigt.",
     "card": {
