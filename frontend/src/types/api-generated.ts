@@ -17262,7 +17262,7 @@ export interface components {
             /** Fresh */
             fresh?: boolean;
             /** Preferred Language */
-            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt") | null;
+            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
         };
         /** DisambiguationCandidate */
         DisambiguationCandidate: {
@@ -21551,7 +21551,7 @@ export interface components {
              * Language
              * @enum {string}
              */
-            language: "en" | "pl" | "de" | "fr" | "es" | "pt";
+            language: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
         };
         /** LeftoversRequest */
         LeftoversRequest: {
@@ -30794,7 +30794,7 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
             /** Preferred Language */
-            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt") | null;
+            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
         };
         /** RegistrationLinkInfo */
         RegistrationLinkInfo: {
@@ -30814,7 +30814,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "pl" | "de" | "fr" | "es" | "pt";
+            preferred_language: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
             /**
              * Id
              * Format: uuid
@@ -30844,7 +30844,7 @@ export interface components {
              * Preferred Language
              * @enum {string}
              */
-            preferred_language?: "en" | "pl" | "de" | "fr" | "es" | "pt";
+            preferred_language?: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
         };
         /** RegistrationRequestResponse */
         RegistrationRequestResponse: {
@@ -35057,7 +35057,7 @@ export interface components {
              * @default en
              * @enum {string}
              */
-            preferred_language: "en" | "pl" | "de" | "fr" | "es" | "pt";
+            preferred_language: "en" | "pl" | "de" | "fr" | "es" | "pt" | "ru";
             /**
              * Id
              * Format: uuid
@@ -35111,7 +35111,7 @@ export interface components {
             /** Full Name */
             full_name?: string | null;
             /** Preferred Language */
-            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt") | null;
+            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
             /**
              * Password
              * @description Password must be at least 8 characters with uppercase, lowercase, and digit
@@ -35132,7 +35132,7 @@ export interface components {
             /** Current Password */
             current_password?: string | null;
             /** Preferred Language */
-            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt") | null;
+            preferred_language?: ("en" | "pl" | "de" | "fr" | "es" | "pt" | "ru") | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -39597,7 +39597,7 @@ export interface operations {
     launch_campaign_api_v1_equipment_campaigns__campaign_id__launch_post: {
         parameters: {
             query?: {
-                /** @description BCP-47 root language for the attestation email (en, pl, de, fr, es, pt). Falls back to the request context language. */
+                /** @description BCP-47 root language for the attestation email (en, pl, de, fr, es, pt, ru). Falls back to the request context language. */
                 lang?: string | null;
             };
             header?: never;
@@ -39631,7 +39631,7 @@ export interface operations {
     send_reminders_api_v1_equipment_campaigns__campaign_id__remind_post: {
         parameters: {
             query?: {
-                /** @description BCP-47 root language for the reminder email (en, pl, de, fr, es, pt). Falls back to the request context language. */
+                /** @description BCP-47 root language for the reminder email (en, pl, de, fr, es, pt, ru). Falls back to the request context language. */
                 lang?: string | null;
             };
             header?: never;

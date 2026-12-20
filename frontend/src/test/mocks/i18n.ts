@@ -19,7 +19,7 @@ type GlobModule = { default: Record<string, unknown> };
 
 /** Every interface language the app ships, so a test can ask for any of the
  *  typography that differs between them — French keeps a space before "%". */
-const TEST_LANGUAGES = ["en", "pl", "de", "fr", "es", "pt"] as const;
+const TEST_LANGUAGES = ["en", "pl", "de", "fr", "es", "pt", "ru"] as const;
 type TestLanguage = (typeof TEST_LANGUAGES)[number];
 
 const coreLocales = import.meta.glob<GlobModule>(

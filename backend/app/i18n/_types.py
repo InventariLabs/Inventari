@@ -1,6 +1,6 @@
 from typing import Literal, NotRequired, TypedDict, cast, get_args
 
-Language = Literal['en', 'pl', 'de', 'fr', 'es', 'pt']
+Language = Literal['en', 'pl', 'de', 'fr', 'es', 'pt', 'ru']
 
 #: The set of languages the backend speaks. Derived from the `Language`
 #: literal above — that literal is the single source of truth, and every
@@ -18,9 +18,9 @@ SUPPORTED_LANGUAGES: tuple[Language, ...] = cast(
 #: batches, and answers in English for any key it has not got yet — no change
 #: has to translate it. The frontend declares the same split in
 #: `frontend/src/i18n/languages.ts`; a parity gate holds the two together.
-#: Empty for now: a community language joins this tuple when one is written by
-#: a speaker of it, and the machinery is here so that it needs no new code.
-COMMUNITY_LANGUAGES: tuple[Language, ...] = ()
+#: A language joins this tuple when a speaker of it writes it, and the
+#: machinery is here so that it needs no new code.
+COMMUNITY_LANGUAGES: tuple[Language, ...] = ('ru',)
 
 #: The languages every change must carry in full: what the gates, the parity
 #: tests next to a module's catalogs and the stock error catalog require.

@@ -50,9 +50,9 @@ ERRORS: dict[Language, ErrorMessages] = {
 
 #: The community languages' catalogs: whatever keys they hold so far. A key
 #: that is missing is answered in English by `app.i18n.service` (the way the
-#: frontend falls back per key), so no change has to translate these. Empty
-#: while no language is a community one; a language joins it when it is.
-COMMUNITY_ERRORS: dict[Language, Mapping[str, str]] = {}
+#: frontend falls back per key), so no change has to translate these. Every
+#: community language has an entry, empty until it translates a server message.
+COMMUNITY_ERRORS: dict[Language, Mapping[str, str]] = {'ru': {}}
 
 __all__ = [
     'COMMUNITY_ERRORS',

@@ -1,4 +1,4 @@
-import { enGB, enUS, pl, de, fr, es, ptBR } from "date-fns/locale";
+import { enGB, enUS, pl, de, fr, es, ptBR, ru } from "date-fns/locale";
 import type { Locale } from "date-fns";
 import i18next from "i18next";
 import { formatLocale } from "@/utils/formatters";
@@ -17,6 +17,7 @@ const DATE_FNS_LOCALES: Record<string, Locale> = {
   de,
   fr,
   es,
+  ru,
   // The interface's Portuguese is Brazil's (`LANGUAGES` in i18n/languages.ts).
   pt: ptBR,
 };

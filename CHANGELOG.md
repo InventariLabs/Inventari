@@ -1214,6 +1214,12 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Russian is available as a community translation, written by a speaker of
+  it: about two thirds of the interface, with the rest shown in English until
+  it is translated. The language menu shows its share next to its name.
+  Russian is set in Golos Text, which comes with the application, because Red
+  Hat has no Cyrillic letters; it loads only on a page that shows Cyrillic, so
+  no other language downloads more than before.
 - Label preparation offers two presets for 24 mm tape, which prints 18 mm
   across: 20 x 18 for a QR square or short code alone, and 50 x 18 for a
   label with a description. Switching content moves between the two tape

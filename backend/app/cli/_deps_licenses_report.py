@@ -57,7 +57,10 @@ ASSET_COMPONENTS: tuple[Dependency, ...] = (
         note='Red Hat Text and Red Hat Display '
         '(https://github.com/RedHatOfficial/RedHatFont); the licence ships as '
         'frontend/public/fonts/OFL.txt — Copyright 2024 The Red Hat Project '
-        'Authors',
+        'Authors. Golos Text, Cyrillic only '
+        '(https://github.com/googlefonts/golos-text); the licence ships as '
+        'frontend/public/fonts/OFL-Golos-Text.txt — Copyright 2019 The Golos '
+        'Text Project Authors',
     ),
     Dependency(
         name='frontend/public/icons',

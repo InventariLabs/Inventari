@@ -14,6 +14,7 @@ import esLabels from "../locales/es/labels.json";
 import frLabels from "../locales/fr/labels.json";
 import ptLabels from "../locales/pt/labels.json";
 import plLabels from "../locales/pl/labels.json";
+import ruLabels from "../locales/ru/labels.json";
 import enItems from "../locales/en/items.json";
 import frItems from "../locales/fr/items.json";
 import plCommon from "../locales/pl/common.json";
@@ -192,5 +193,13 @@ describe("catalogue wording", () => {
       ]);
       expect(copy).not.toMatch(/taken|prélev|entnommen|pobran|zdjęt|retirad/i);
     }
+  });
+
+  it("tells a Russian reader the remove action takes the opened pack first", () => {
+    // The stock draw takes an opened pack before a sealed one, whatever expires
+    // first; the old Russian sentence named the first-expiry rule instead.
+    expect(ruLabels.stockActions.consume).toContain("{{amount}}");
+    expect(ruLabels.stockActions.consume).not.toMatch(/сроком годности/i);
+    expect(ruLabels.stockActions.consume).toMatch(/упаковк/i);
   });
 });
