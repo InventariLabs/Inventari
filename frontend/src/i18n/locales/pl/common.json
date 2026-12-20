@@ -445,6 +445,7 @@
         "cost_line": "Pozycja kosztowa",
         "cost_line_added": "Dodana linia kosztu",
         "cost_line_removed": "Usunięta linia kosztu",
+        "cost_removed": "Usunięty koszt",
         "counted_items": "Policzone pozycje",
         "created_at": "Utworzono",
         "currency": "Waluta",

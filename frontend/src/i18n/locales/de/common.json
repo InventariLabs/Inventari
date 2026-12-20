@@ -443,6 +443,7 @@
         "cost_line": "Kostenposition",
         "cost_line_added": "Kostenposition hinzugefügt",
         "cost_line_removed": "Kostenposition entfernt",
+        "cost_removed": "Entfernte Kosten",
         "counted_items": "Gezählte Positionen",
         "created_at": "Erstellt",
         "currency": "Währung",

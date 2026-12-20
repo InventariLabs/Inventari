@@ -25,6 +25,11 @@ says what the release does rather than what changed since them.
   opposite; and a production run that changed meanwhile is read again, with its
   state named in words.
 
+- A delivery cost that reached no product can no longer be dated in a closed
+  month: recording one there, or removing one dated there, is refused and
+  names the month. Adding or removing it is recorded in the audit log as a
+  change to the receipt's cost with the day it belongs to, not as creating or
+  deleting the receipt.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

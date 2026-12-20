@@ -318,5 +318,9 @@ refused — never converted), kind, reason and the day it belongs to. It is
 or chart of accounts behind it; a system with a general ledger books the same
 figure to a price-variance account, this one keeps the figure. It is listed
 and summed per currency at `GET /warehouse/cost-variances`, and per document
-in the extra-costs view. The test that pins the promise adds a variance and
-asserts the stock-on-a-date report is identical before and after.
+in the extra-costs view. The day it belongs to asks the period guard first,
+when it is recorded and when it is removed, so a cost cannot be dated in a
+closed month. Recording or removing one writes a cost change on the receipt
+in the audit log, with that day. The test that pins the promise adds a
+variance and asserts the stock-on-a-date report is identical before and
+after.
