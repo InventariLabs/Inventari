@@ -1,24 +1,20 @@
 import React from "react";
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
-import { http, HttpResponse } from "msw";
-import { server } from "@/test/mocks/server";
-import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
 import { withLanguage } from "@/test/mocks/i18n";
 import type { StorageLocationNode } from "@/types";
 import type { StorageComposition } from "@/modules/inventory/hooks/useDashboardAttention";
 import DashboardStorages from "./DashboardStorages";
 
-function zone(id: string, name: string, count: number): StorageLocationNode {
+function zone(
+  id: string,
+  name: string,
+  count: number,
+  childrenCount = 0,
+): StorageLocationNode {
   return {
     id,
     name,
@@ -29,14 +25,14 @@ function zone(id: string, name: string, count: number): StorageLocationNode {
     context_tag: null,
     items_count: count,
     subtree_items_count: count,
-    children_count: 0,
+    children_count: childrenCount,
     children: [],
   };
 }
 
 const zones = [
-  zone("freezer", "Basement freezer", 52),
-  zone("shelf", "Laundry shelf", 6),
+  zone("freezer", "Basement freezer", 52, 4),
+  zone("shelf", "Laundry shelf", 6, 1),
   zone("kitchen", "Kitchen", 0),
 ];
 
@@ -61,14 +57,19 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 function renderCard(
   composition: StorageComposition[],
   storageZones: StorageLocationNode[] = zones,
+  props: Partial<Parameters<typeof DashboardStorages>[0]> = {},
 ) {
   return render(
-    <DashboardStorages storageZones={storageZones} composition={composition} />,
+    <DashboardStorages
+      storageZones={storageZones}
+      composition={composition}
+      {...props}
+    />,
     { wrapper },
   );
 }
 
-function rowOf(name: string) {
+function tileOf(name: string) {
   return screen.getByText(name).closest("li") as HTMLElement;
 }
 
@@ -79,25 +80,84 @@ describe("DashboardStorages", () => {
     comp("kitchen", 0),
   ];
 
-  it("draws each bar as long as its share of the largest zone", () => {
+  it("draws each place as a card-radius tile whose whole surface opens it", () => {
     renderCard(composition);
-    const fill = (name: string) =>
-      rowOf(name).querySelector("[data-fill]") as HTMLElement | null;
-    expect(parseFloat(fill("Basement freezer")!.style.width)).toBe(100);
-    expect(parseFloat(fill("Laundry shelf")!.style.width)).toBeCloseTo(
-      (6 / 52) * 100,
-      3,
+    const tile = tileOf("Basement freezer");
+    const link = within(tile).getByRole("link");
+    expect(link).toHaveAttribute("href", "/inventory/locations/freezer");
+    expect(link).toContainElement(tile.querySelector(".bg-surface-card"));
+    expect(tile.querySelector(".bg-surface-card")?.className).toContain(
+      "rounded-xl",
     );
+    expect(within(tile).getByText("52")).toBeInTheDocument();
+    expect(within(tile).getByText("4 locations")).toBeInTheDocument();
   });
 
-  it("colours a zone only where it has something to report", () => {
+  it("lays out one column on a phone, two on md and three from lg", () => {
+    const { container } = renderCard(composition);
+    const grid = container.querySelector("ul.grid") as HTMLElement;
+    expect(grid.className).toContain("grid-cols-1");
+    expect(grid.className).toContain("md:grid-cols-2");
+    expect(grid.className).toContain("lg:grid-cols-3");
+  });
+
+  it("keeps the heading and controls outside the tiles' frames", () => {
     renderCard(composition);
-    const segments = (name: string) =>
-      [...rowOf(name).querySelectorAll("[data-segment]")].map((s) =>
-        s.getAttribute("data-segment"),
-      );
-    expect(segments("Basement freezer")).toEqual(["warn", "low", "ok"]);
-    expect(segments("Laundry shelf")).toEqual(["ok"]);
+    const heading = screen.getByRole("heading", { name: "My locations" });
+    expect(heading.closest(".bg-surface-card")).toBeNull();
+    const header = heading.parentElement as HTMLElement;
+    const legend = within(header).getByRole("list", { name: /legend/i });
+    expect(within(legend).getByText(/expiring/i)).toBeInTheDocument();
+    expect(within(legend).getByText(/low stock/i)).toBeInTheDocument();
+    expect(within(legend).queryByText(/in order/i)).toBeNull();
+    expect(
+      within(header).getByRole("link", { name: "View all" }),
+    ).toHaveAttribute("href", "/inventory/locations");
+  });
+
+  it("shows only the non-zero causes as coloured squares with counts", () => {
+    renderCard([
+      comp("freezer", 6, { bad: 1, warn: 2, low: 3 }),
+      comp("shelf", 6),
+    ]);
+    const tile = tileOf("Basement freezer");
+    const segments = [...tile.querySelectorAll("[data-segment]")];
+    expect(segments.map((s) => s.getAttribute("data-segment"))).toEqual([
+      "bad",
+      "warn",
+      "low",
+    ]);
+    expect(segments.map((s) => s.textContent?.trim())).toEqual(["1", "2", "3"]);
+    expect(segments[0].querySelector("span")?.className).toContain(
+      "bg-red-500",
+    );
+    expect(segments[1].querySelector("span")?.className).toContain(
+      "bg-amber-400",
+    );
+    expect(segments[2].querySelector("span")?.className).toContain(
+      "bg-blue-400",
+    );
+
+    const shelf = tileOf("Laundry shelf");
+    expect(shelf.querySelectorAll("[data-segment]")).toHaveLength(0);
+    expect(within(shelf).getByText("In order")).toBeInTheDocument();
+  });
+
+  it("says in words what the markers show in colour", () => {
+    renderCard(composition);
+    const marker = within(tileOf("Basement freezer")).getByRole("img");
+    expect(marker).toHaveAccessibleName(/52 records/);
+    expect(marker).toHaveAccessibleName(/1 expiring/);
+    expect(marker).toHaveAccessibleName(/2 low stock/);
+    expect(marker.getAttribute("aria-label")).not.toMatch(/expired/);
+  });
+
+  it("names the expired records in the tile's label, not only the expiring", () => {
+    renderCard([comp("freezer", 5, { bad: 1, warn: 2 }), comp("shelf", 6)]);
+    const tile = tileOf("Basement freezer");
+    expect(within(tile).getByRole("img")).toHaveAccessibleName(
+      "5 records: 1 expired, 2 expiring",
+    );
   });
 
   it("names two places of one name by their paths", async () => {
@@ -122,47 +182,29 @@ describe("DashboardStorages", () => {
     expect(screen.getByText("Laundry shelf")).toBeInTheDocument();
   });
 
-  it("opens the place a row names", () => {
+  it("opens the place the whole tile names", () => {
     renderCard(composition);
     expect(
-      within(rowOf("Basement freezer")).getByRole("link", {
-        name: "Basement freezer",
-      }),
+      within(tileOf("Basement freezer")).getByRole("link"),
     ).toHaveAttribute("href", "/inventory/locations/freezer");
   });
 
-  it("draws no bar for an empty zone, but still shows its zero", () => {
+  it("draws no markers for an empty zone, but still shows its zero", () => {
     renderCard(composition);
-    const row = rowOf("Kitchen");
-    expect(within(row).queryByRole("img")).toBeNull();
-    expect(within(row).getByText("0")).toBeInTheDocument();
+    const tile = tileOf("Kitchen");
+    expect(tile.querySelectorAll("[data-segment]")).toHaveLength(0);
+    expect(within(tile).getByText("0")).toBeInTheDocument();
+    expect(within(tile).getByText("In order")).toBeInTheDocument();
   });
 
-  it("says in words what the bar shows in colour", () => {
-    renderCard(composition);
-    const bar = within(rowOf("Basement freezer")).getByRole("img");
-    expect(bar).toHaveAccessibleName(/52 records/);
-    expect(bar).toHaveAccessibleName(/1 expiring/);
-    expect(bar).toHaveAccessibleName(/2 low stock/);
-    expect(bar.getAttribute("aria-label")).not.toMatch(/expired/);
+  it("does not call a place in order while its composition has not arrived", () => {
+    renderCard([], [zone("freezer", "Basement freezer", 52)]);
+    const tile = tileOf("Basement freezer");
+    expect(within(tile).queryByText("In order")).toBeNull();
+    expect(tile.querySelectorAll("[data-segment]")).toHaveLength(0);
   });
 
-  it("names the expired record in the place's line, not only the expiring", () => {
-    renderCard([comp("freezer", 5, { bad: 1, warn: 2 }), comp("shelf", 6)]);
-    const row = rowOf("Basement freezer");
-    expect(within(row).getByText("1 expired · 2 expiring")).toBeInTheDocument();
-  });
-
-  it("names in its legend only the colours on the card", () => {
-    renderCard(composition);
-    const legend = screen.getByRole("list", { name: /legend/i });
-    expect(within(legend).getByText(/in order/i)).toBeInTheDocument();
-    expect(within(legend).getByText(/expiring/i)).toBeInTheDocument();
-    expect(within(legend).getByText(/low stock/i)).toBeInTheDocument();
-    expect(within(legend).queryByText(/^expired$/i)).toBeNull();
-  });
-
-  it("links the card to the storages list", () => {
+  it("links the section to the storages list", () => {
     renderCard(composition);
     expect(
       screen
@@ -185,57 +227,38 @@ describe("DashboardStorages", () => {
   });
 
   it("counts the products of a zone with no sublocations", () => {
-    // The old tile branched on children: with none it said "No locations"
-    // and stopped, so a cold room holding six products reported nothing.
-    renderCard([comp("shelf", 6)]);
-    const row = rowOf("Laundry shelf");
-    expect(within(row).getByText("6")).toBeInTheDocument();
-    expect(within(row).getByRole("img")).toHaveAccessibleName("6 records");
-    expect(row).not.toHaveTextContent(/no locations/i);
+    // A tile with no children still shows its records rather than stopping at
+    // "No locations".
+    renderCard([comp("shelf", 6)], [zone("shelf", "Laundry shelf", 6)]);
+    const tile = tileOf("Laundry shelf");
+    expect(within(tile).getByText("6")).toBeInTheDocument();
+    expect(within(tile).getByText("0 locations")).toBeInTheDocument();
+    expect(within(tile).getByRole("img")).toHaveAccessibleName("6 records");
+    expect(tile).not.toHaveTextContent(/no locations/i);
   });
 
   it("inflects every count in a language with more than two plural forms", async () => {
     const hall: StorageLocationNode = {
-      ...zone("hall", "Hala", 5),
+      ...zone("hall", "Hala", 5, 2),
       items_count: 0,
-      children_count: 2,
       children: [zone("a", "A", 2), zone("b", "B", 3)],
     };
     await withLanguage("pl", () => {
       renderCard([comp("hall", 5, { warn: 2 })], [hall]);
-      const row = rowOf("Hala");
-      expect(row).toHaveTextContent("2 miejsca · 2 wygasają");
-      expect(within(row).getByRole("img")).toHaveAccessibleName(
+      const tile = tileOf("Hala");
+      expect(tile).toHaveTextContent("2 miejsca");
+      expect(within(tile).getByText("2")).toBeInTheDocument();
+      expect(within(tile).getByRole("img")).toHaveAccessibleName(
         "5 rekordów: 2 wygasają",
       );
     });
   });
 
-  it("draws a zone's own type icon, and a box for a zone without one", async () => {
-    server.use(
-      http.get("*/location-types", () =>
-        HttpResponse.json(onePage([{ id: "cold", icon: "Refrigerator" }])),
-      ),
-    );
-    renderCard(
-      [comp("freezer", 52), comp("shelf", 6)],
-      [
-        {
-          ...zone("freezer", "Basement freezer", 52),
-          location_type_id: "cold",
-        },
-        zone("shelf", "Laundry shelf", 6),
-      ],
-    );
-
-    await waitFor(() =>
-      expect(
-        rowOf("Basement freezer").querySelector(".lucide-refrigerator"),
-      ).not.toBeNull(),
-    );
-    expect(
-      rowOf("Laundry shelf").querySelector(".lucide-package"),
-    ).not.toBeNull();
+  it("shows a loading skeleton without claiming a place is in order", () => {
+    renderCard([], zones, { loading: true });
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText("In order")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Basement freezer/ })).toBeNull();
   });
 
   it("offers to add the first storage in place when there is none", () => {

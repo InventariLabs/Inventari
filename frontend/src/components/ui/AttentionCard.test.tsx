@@ -327,3 +327,214 @@ describe("AttentionCard — while the answer is on its way", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Could not check");
   });
 });
+
+describe("AttentionCard in its compact strip", () => {
+  function renderStrip(
+    props: Partial<Parameters<typeof AttentionCard>[0]> = {},
+  ) {
+    return render(
+      <MemoryRouter>
+        <AttentionCard
+          variant="strip"
+          heading="Needs attention"
+          chips={[
+            {
+              key: "all",
+              count: 19,
+              href: "/inventory/items?filter=needs-attention",
+            },
+            {
+              key: "expired",
+              count: 2,
+              href: "/inventory/items?filter=expired",
+            },
+            {
+              key: "expiring",
+              count: 9,
+              href: "/inventory/items?filter=expiring",
+            },
+            {
+              key: "low",
+              count: 8,
+              href: "/inventory/items?filter=low-stock",
+            },
+          ]}
+          summary="84 products in 6 places"
+          quiet={quiet}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
+  }
+
+  it("shows the total and one chip per cause, each linking to its filtered list", () => {
+    const { container } = renderStrip();
+    expect(
+      screen.getByRole("heading", { name: "Needs attention" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "19 in total" })).toHaveAttribute(
+      "href",
+      "/inventory/items?filter=needs-attention",
+    );
+    expect(screen.getByRole("link", { name: "2 expired" })).toHaveAttribute(
+      "href",
+      "/inventory/items?filter=expired",
+    );
+    expect(screen.getByRole("link", { name: "9 expiring" })).toHaveAttribute(
+      "href",
+      "/inventory/items?filter=expiring",
+    );
+    expect(screen.getByRole("link", { name: "8 low stock" })).toHaveAttribute(
+      "href",
+      "/inventory/items?filter=low-stock",
+    );
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(container.querySelector('[data-severity="expired"]')).toHaveClass(
+      "bg-red-500",
+    );
+    expect(container.querySelector('[data-severity="expiring"]')).toHaveClass(
+      "bg-amber-500",
+    );
+    expect(container.querySelector('[data-severity="low"]')).toHaveClass(
+      "bg-blue-600",
+    );
+    expect(
+      screen
+        .getByRole("link", { name: "19 in total" })
+        .querySelector("[data-severity]"),
+    ).toBeNull();
+  });
+
+  it("leaves out a cause whose count is missing instead of reading it as zero", () => {
+    renderStrip({
+      chips: [
+        {
+          key: "all",
+          count: 3,
+          href: "/inventory/items?filter=needs-attention",
+        },
+        {
+          key: "expired",
+          count: undefined,
+          href: "/inventory/items?filter=expired",
+        },
+        {
+          key: "expiring",
+          count: null,
+          href: "/inventory/items?filter=expiring",
+        },
+        { key: "low", count: 2, href: "/inventory/items?filter=low-stock" },
+      ],
+    });
+    expect(
+      screen.getByRole("link", { name: "3 in total" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "2 low stock" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /expired/i })).toBeNull();
+    expect(screen.queryByRole("link", { name: /expiring/i })).toBeNull();
+    expect(screen.queryByText(/0 expired/)).toBeNull();
+  });
+
+  it("collapses to a quiet one-liner with the actions at the right end", () => {
+    renderStrip({
+      chips: [
+        {
+          key: "all",
+          count: 0,
+          href: "/inventory/items?filter=needs-attention",
+        },
+        { key: "expired", count: 0, href: "/inventory/items?filter=expired" },
+        { key: "expiring", count: 0, href: "/inventory/items?filter=expiring" },
+        { key: "low", count: 0, href: "/inventory/items?filter=low-stock" },
+      ],
+      actions: <button type="button">Review what to reorder</button>,
+    });
+    expect(
+      screen.getByRole("heading", { name: "All under control" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("84 products in 6 places")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute(
+      "href",
+      "/inventory/items",
+    );
+    expect(screen.queryByRole("link", { name: /in total/ })).toBeNull();
+    expect(screen.queryByText("Needs attention")).toBeNull();
+    const action = screen.getByRole("button", {
+      name: "Review what to reorder",
+    });
+    const row = action.closest(".flex-wrap") as HTMLElement;
+    expect(row.lastElementChild).toContainElement(action);
+  });
+
+  it("drops the action under the chips and the quiet line instead of squeezing them", () => {
+    // A zero-basis group (`flex-1`) always fitted beside the action, so at
+    // 390px the chips stood one per line and the quiet line ran one word per
+    // line, and a `shrink-0` wrapper kept the slot's sentence from wrapping.
+    // jsdom has no layout, so this pins the rule: each group wraps at its own
+    // width, and the action may shrink.
+    const action = <p>Every proposal is already on the list</p>;
+    const { unmount } = renderStrip({ actions: action });
+    const chips = screen.getByRole("link", { name: "2 expired" }).parentElement;
+    expect(chips?.className).toContain("grow");
+    expect(chips?.className).not.toContain("flex-1");
+    const wrapper = screen.getByText(
+      "Every proposal is already on the list",
+    ).parentElement;
+    expect(wrapper?.className).not.toContain("shrink-0");
+    expect(wrapper?.className).toContain("min-w-0");
+    unmount();
+
+    renderStrip({
+      chips: [{ key: "all", count: 0, href: "/inventory/items" }],
+      actions: action,
+    });
+    const quietGroup = screen.getByRole("heading", {
+      name: "All under control",
+    }).parentElement?.parentElement;
+    expect(quietGroup?.className).toContain("basis-48");
+    expect(quietGroup?.className).not.toContain("flex-1");
+    expect(
+      screen.getByText("Every proposal is already on the list").parentElement
+        ?.className,
+    ).not.toContain("shrink-0");
+  });
+
+  it("holds its tongue while loading and keeps a failure visible", () => {
+    const { unmount } = renderStrip({ loading: true });
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByText("Need attention")).toBeNull();
+    expect(screen.queryByRole("link", { name: "2 expired" })).toBeNull();
+    unmount();
+
+    renderStrip({
+      chips: [],
+      unavailable: {
+        message: "What needs attention could not be loaded.",
+        retryLabel: "Try again",
+        onRetry: vi.fn(),
+      },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "What needs attention could not be loaded.",
+    );
+    expect(screen.queryByText("All under control")).toBeNull();
+  });
+
+  it("keeps the chips it has beside a partial failure and shows the partial heading", () => {
+    renderStrip({
+      unavailable: {
+        message: "Part of the numbers could not be loaded.",
+        retryLabel: "Try again",
+        onRetry: () => {},
+        partialLabel: "Needs attention",
+      },
+    });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Needs attention" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "2 expired" })).toBeInTheDocument();
+  });
+});

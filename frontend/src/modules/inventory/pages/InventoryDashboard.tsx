@@ -10,15 +10,12 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
 import { useStoragesTree } from "@/modules/shared/hooks/useStorages";
-import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { useModules } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { useItems } from "@/modules/inventory/hooks/useItems";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import DashboardStorages from "@/modules/inventory/components/DashboardStorages";
 import { DashboardRecentMoves } from "@/modules/inventory/components/dashboard/DashboardRecentMoves";
-import { toAttentionItems } from "@/modules/inventory/components/dashboard/attentionItems";
-import { usePartialPackage } from "@/modules/shared/hooks/usePartialPackage";
 import { useDashboardAttention } from "@/modules/inventory/hooks/useDashboardAttention";
 
 /**
@@ -48,7 +45,6 @@ function computeZones(storageTree: StorageLocationNode[]) {
 export default function InventoryDashboard() {
   const { t } = useTranslation(["common", "items"]);
   const { enabledModules } = useModules();
-  const partialOf = usePartialPackage();
   // The recent moves share their row with the aside only when something
   // fills it; alone they take the whole width.
   const hasAside =
@@ -88,16 +84,6 @@ export default function InventoryDashboard() {
     excludeModuleContexts,
     zones: storageZones,
   });
-  const placeLabel = useStorageLocationLabels(
-    attention.groups.map((group) => group.items[0].location_id),
-  );
-  const attentionItems = toAttentionItems(
-    attention.groups,
-    (id) => placeLabel(id, attention.locations.get(id)?.name) ?? undefined,
-    attention.lowProducts,
-    t,
-    partialOf,
-  );
   const [isReplenishOpen, setIsReplenishOpen] = useState(false);
 
   // A count that did not arrive is left out of the sentence, never read as
@@ -121,8 +107,8 @@ export default function InventoryDashboard() {
         ? t("common:dashboard.inPlaces", { count: holding })
         : null;
   const holdings = [products, places].filter(Boolean).join(" ");
-  // Beside "17 records need attention" a bare "592 records" read as part of
-  // the same number, so it says it is about everything.
+  // The quiet line says what the workspace holds in all, so an all-clear is
+  // not read as an empty workspace.
   const summary = holdings
     ? t("common:dashboard.attention.summaryInAll", { summary: holdings })
     : undefined;
@@ -130,39 +116,31 @@ export default function InventoryDashboard() {
   return (
     <div className="space-y-6">
       <AttentionCard
-        items={attentionItems}
-        attentionLabel={t("common:dashboard.attention.heading", {
-          count: attention.count,
-        })}
+        variant="strip"
+        heading={t("common:dashboard.attention.partial")}
+        chips={[
+          {
+            key: "all",
+            count: attention.counts?.records,
+            href: "/inventory/items?filter=needs-attention",
+          },
+          {
+            key: "expired",
+            count: attention.counts?.expired,
+            href: "/inventory/items?filter=expired",
+          },
+          {
+            key: "expiring",
+            count: attention.counts?.expiring_soon,
+            href: "/inventory/items?filter=expiring",
+          },
+          {
+            key: "low",
+            count: attention.counts?.low_stock,
+            href: "/inventory/items?filter=low-stock",
+          },
+        ]}
         summary={summary}
-        linkLabel={t("common:dashboard.viewAll")}
-        // Every record the heading counts, not every record there is.
-        linkHref="/inventory/items?filter=needs-attention"
-        // The link opens the list, not the rows above it. The card offers
-        // the rows past the fifth itself, and says when even those stop
-        // short of the heading's count (a capped read, or a product the
-        // lists hand over in fewer rows than the records it is counted by).
-        // A count built while a read is still coming, or after one failed,
-        // is not the whole set, so both wait for each read to answer: the
-        // attention lists and the location tree the zones come from.
-        showAllLabel={
-          isTreePending ||
-          isTreeError ||
-          attention.isLoading ||
-          attention.isError
-            ? undefined
-            : t("common:dashboard.attention.showAll", {
-                count: attentionItems.length,
-              })
-        }
-        totalCount={
-          isTreePending ||
-          isTreeError ||
-          attention.isLoading ||
-          attention.isError
-            ? undefined
-            : attention.count
-        }
         quiet={{
           okText: t("common:dashboard.attention.quiet"),
           linkLabel: t("common:dashboard.products"),

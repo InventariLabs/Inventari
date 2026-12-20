@@ -1,24 +1,18 @@
 import { describe, it, expect, vi } from "vitest";
 import { createElement, type ReactNode } from "react";
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Item, StorageLocationNode } from "@/types";
 import {
   buildStorageComposition,
-  groupAttention,
   mergeAttention,
   useDashboardAttention,
 } from "@/modules/inventory/hooks/useDashboardAttention";
 import { useItems } from "@/modules/inventory/hooks/useItems";
-import { itemsApi } from "@/lib/api/items";
 import { useAttentionCounts } from "@/modules/shared/hooks/useAttentionCounts";
 
 vi.mock("@/modules/inventory/hooks/useItems", () => ({
   useItems: vi.fn(),
-}));
-
-vi.mock("@/lib/api/items", () => ({
-  itemsApi: { getLowStockProducts: vi.fn().mockResolvedValue([]) },
 }));
 
 function withClient({ children }: { children: ReactNode }) {
@@ -93,33 +87,6 @@ describe("mergeAttention", () => {
     });
     expect(merged).toHaveLength(1);
     expect(merged[0].kind).toBe("expired");
-  });
-});
-
-describe("groupAttention", () => {
-  it("gives every counted record a row, a short one included", () => {
-    // A threshold belongs to the product, but the heading counts the
-    // product's records and the card names each of them: a product kept as
-    // two cartons is two counted records, and a record that is dated too is
-    // still one record.
-    const groups = groupAttention([
-      { item: item("peas-a", "freezer", "peas"), kind: "low" },
-      { item: item("peas-b", "basement", "peas"), kind: "low" },
-      { item: item("milk", "fridge"), kind: "expired" },
-    ]);
-    expect(groups.map((g) => [g.kind, g.items.map((i) => i.id)])).toEqual([
-      ["low", ["peas-a"]],
-      ["low", ["peas-b"]],
-      ["expired", ["milk"]],
-    ]);
-  });
-
-  it("keeps expiring records apart even when they share a product", () => {
-    const groups = groupAttention([
-      { item: item("yog-a", "fridge", "yog"), kind: "expiring" },
-      { item: item("yog-b", "fridge", "yog"), kind: "expiring" },
-    ]);
-    expect(groups).toHaveLength(2);
   });
 });
 
@@ -292,22 +259,14 @@ describe("useDashboardAttention count", () => {
     expect(useAttentionCounts).toHaveBeenCalledWith(true);
   });
 
-  it("carries the short products, a used-up one included", async () => {
+  it("hands the raw counts to the strip so a missing cause stays missing", () => {
     vi.mocked(useItems).mockImplementation(() => query(listResult(0)));
     vi.mocked(useAttentionCounts).mockReturnValue({
-      data: { expired: 0, expiring_soon: 0, low_stock: 1, records: 1 },
+      data: { expired: 2, expiring_soon: 3, low_stock: 1, records: 6 },
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
     } as unknown as ReturnType<typeof useAttentionCounts>);
-    const spaghetti = {
-      template_id: "t-spaghetti",
-      name: "Spaghetti",
-      on_hand: 0,
-      minimum: 1,
-      item_id: "i-1",
-    };
-    vi.mocked(itemsApi.getLowStockProducts).mockResolvedValueOnce([spaghetti]);
 
     const { result } = renderHook(
       () =>
@@ -318,8 +277,11 @@ describe("useDashboardAttention count", () => {
       { wrapper: withClient },
     );
 
-    await waitFor(() =>
-      expect(result.current.lowProducts).toEqual([spaghetti]),
-    );
+    expect(result.current.counts).toEqual({
+      expired: 2,
+      expiring_soon: 3,
+      low_stock: 1,
+      records: 6,
+    });
   });
 });

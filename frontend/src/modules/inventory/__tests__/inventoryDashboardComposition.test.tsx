@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -89,13 +83,6 @@ const record = (id: string, name: string, location: string, extra = {}) => ({
   expiry_date: "2026-09-21",
   ...extra,
 });
-
-// A carton dated a year out: past the expiring horizon, so only the low
-// threshold puts it on the card. Read from the clock, so the date never
-// turns into the past under the test's feet.
-const farAway = new Date(Date.now() + 365 * 86_400_000)
-  .toISOString()
-  .slice(0, 10);
 
 let shoppingListPosts = 0;
 
@@ -258,28 +245,30 @@ describe("the inventory overview", () => {
     useAuthStore.setState({ isAuthenticated: false });
   });
 
-  it("leads with what needs attention, most urgent first, and where it is", async () => {
+  it("shows one strip of count chips, each linking to the filtered product list", async () => {
     serve({
       expired: [record("milk", "UHT milk", "fridge")],
       low: [record("peas", "Frozen peas", "freezer", { expiry_date: null })],
     });
     render(<InventoryDashboard />, { wrapper });
 
-    expect(
-      await screen.findByRole("heading", { name: "2 records need attention" }),
-    ).toBeInTheDocument();
-    const rows = screen
-      .getAllByRole("listitem")
-      .filter((li) => within(li).queryByRole("link"));
-    expect(rows[0]).toHaveTextContent("UHT milk");
-    // Where it is arrives with the places the records stand in.
-    await waitFor(() => {
-      const [first] = screen
-        .getAllByRole("listitem")
-        .filter((li) => within(li).queryByRole("link"));
-      expect(first).toHaveTextContent("Fridge");
+    const heading = await screen.findByRole("heading", {
+      name: "Needs attention",
     });
-    expect(rows[1]).toHaveTextContent("Frozen peas");
+    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
+    expect(within(card).queryAllByRole("listitem")).toHaveLength(0);
+    expect(
+      within(card).getByRole("link", { name: "2 in total" }),
+    ).toHaveAttribute("href", "/inventory/items?filter=needs-attention");
+    expect(
+      within(card).getByRole("link", { name: "1 expired" }),
+    ).toHaveAttribute("href", "/inventory/items?filter=expired");
+    expect(
+      within(card).getByRole("link", { name: "0 expiring" }),
+    ).toHaveAttribute("href", "/inventory/items?filter=expiring");
+    expect(
+      within(card).getByRole("link", { name: "1 low stock" }),
+    ).toHaveAttribute("href", "/inventory/items?filter=low-stock");
     expect(screen.queryByText("All under control")).toBeNull();
     await settle();
   });
@@ -326,20 +315,22 @@ describe("the inventory overview", () => {
     await settle();
   });
 
-  it("colours the storage bars from the same records", async () => {
+  it("colours the storage tiles from the same records", async () => {
     serve({ expired: [record("milk", "UHT milk", "fridge")] });
     render(<InventoryDashboard />, { wrapper });
 
-    const bar = await screen.findByRole("img", {
+    const markers = await screen.findByRole("img", {
       name: /24 records: 1 expired/,
     });
-    expect(bar).toBeInTheDocument();
+    expect(markers).toBeInTheDocument();
+    expect(markers.querySelector('[data-segment="bad"]')).toBeInTheDocument();
     await settle();
   });
 
   it("counts a record once when it is both expiring and short", async () => {
-    // Five records need attention; milk is both expiring and short. The card
-    // listed milk twice and dropped rice, the fifth counted record.
+    // Five records need attention; milk is both expiring and short. The
+    // strip's total counts the records once, while the low chip counts short
+    // products, which is the unit the endpoint reports for it.
     serve({
       expired: [
         record("yoghurt", "Yoghurt", "fridge"),
@@ -359,126 +350,48 @@ describe("the inventory overview", () => {
     });
     render(<InventoryDashboard />, { wrapper });
 
+    await screen.findByRole("heading", { name: "Needs attention" });
     expect(
-      await screen.findByRole("heading", { name: "5 records need attention" }),
+      screen.getByRole("link", { name: "5 in total" }),
     ).toBeInTheDocument();
-    const rows = screen.getAllByRole("listitem").filter((li) => {
-      const link = within(li).queryByRole("link");
-      return link?.getAttribute("href")?.startsWith("/inventory/items");
-    });
-    const titles = rows.map((li) => within(li).getByRole("link").textContent);
-    expect(titles.filter((title) => title === "Milk")).toHaveLength(1);
-    expect(titles).toContain("Rice");
-    expect(rows).toHaveLength(5);
+    expect(screen.getByRole("link", { name: "2 expired" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "2 expiring" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "2 low stock" }),
+    ).toBeInTheDocument();
     await settle();
   });
 
-  it("offers the records past the fifth instead of hiding them under the count", async () => {
-    // Seven records need attention and the card names five at a time. The two
-    // past the fifth sit under a heading that still counts them; the card
-    // offers them itself, because its link opens the list, not the rows.
+  it("leaves out a cause chip whose count is missing", async () => {
     serve({
-      expired: [
-        record("cream", "Cream", "fridge"),
-        record("yoghurt", "Yoghurt", "fridge"),
-        record("kefir", "Kefir", "fridge"),
-        record("curd", "Curd", "fridge"),
-      ],
-      expiring: [
-        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
-        record("butter", "Butter", "fridge"),
-      ],
-      low: [record("rice", "Rice", "fridge", { expiry_date: null })],
+      expired: [record("milk", "UHT milk", "fridge")],
+      expiring: [record("yoghurt", "Yoghurt", "fridge")],
     });
-    render(<InventoryDashboard />, { wrapper });
-
-    expect(
-      await screen.findByRole("heading", { name: "7 records need attention" }),
-    ).toBeInTheDocument();
-    const rows = () =>
-      screen.getAllByRole("listitem").filter((li) => {
-        const link = within(li).queryByRole("link");
-        return link?.getAttribute("href")?.startsWith("/inventory/items");
-      });
-    expect(rows()).toHaveLength(5);
-
-    const showAll = screen.getByRole("button", { name: "Show all 7" });
-    await userEvent.click(showAll);
-
-    const titles = rows().map((li) => within(li).getByRole("link").textContent);
-    expect(rows()).toHaveLength(7);
-    expect(titles).toContain("Butter");
-    expect(titles).toContain("Rice");
-    expect(
-      screen.queryByRole("button", { name: "Show all 7" }),
-    ).not.toBeInTheDocument();
-    await settle();
-  });
-
-  it("gives every counted record a row, a short product's extra cartons included", async () => {
-    // Milk is short and held as three cartons: one expired, one expiring and
-    // one dated past the horizon. The heading counts three records, and the
-    // card names three rows: the far carton is not left as a number.
-    serve({
-      expired: [
-        record("yoghurt", "Yoghurt", "fridge"),
-        record("cream", "Cream", "fridge"),
-        record("milk-old", "Milk", "fridge", { template_id: "t-milk" }),
-      ],
-      expiring: [
-        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
-        record("butter", "Butter", "fridge"),
-      ],
-      low: [
-        record("milk", "Milk", "fridge", { template_id: "t-milk" }),
-        record("milk-old", "Milk", "fridge", { template_id: "t-milk" }),
-        record("milk-far", "Milk", "fridge", {
-          template_id: "t-milk",
-          expiry_date: farAway,
+    server.use(
+      http.get("/api/v1/items/attention-counts", () =>
+        HttpResponse.json({
+          expired: 1,
+          records: 2,
         }),
-        record("rice", "Rice", "fridge", { expiry_date: null }),
-      ],
+      ),
+    );
+    render(<InventoryDashboard />, { wrapper });
+
+    const heading = await screen.findByRole("heading", {
+      name: "Needs attention",
     });
-    render(<InventoryDashboard />, { wrapper });
-
+    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
     expect(
-      await screen.findByRole("heading", { name: "7 records need attention" }),
-    ).toBeInTheDocument();
-    const rows = () =>
-      screen.getAllByRole("listitem").filter((li) => {
-        const link = within(li).queryByRole("link");
-        return link?.getAttribute("href")?.startsWith("/inventory/items");
-      });
-    expect(rows()).toHaveLength(5);
-
-    await userEvent.click(screen.getByRole("button", { name: "Show all 7" }));
-
-    expect(rows()).toHaveLength(7);
-    const milkRows = rows().filter(
-      (li) => within(li).getByRole("link").textContent === "Milk",
-    );
-    expect(milkRows).toHaveLength(3);
-    await settle();
-  });
-
-  it("says when the card holds fewer rows than the heading counts", async () => {
-    // The heading is counted without a cap; each list and the card stop at a
-    // hundred. The card names the hundred under a heading of a hundred and
-    // twenty, and says the rest is not on it.
-    const expired = Array.from({ length: 120 }, (_, i) =>
-      record(`e-${i}`, `Item ${i}`, "fridge"),
-    );
-    serve({ expired });
-    render(<InventoryDashboard />, { wrapper });
-
-    expect(
-      await screen.findByRole("heading", {
-        name: "120 records need attention",
-      }),
+      within(card).getByRole("link", { name: "2 in total" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("100 of 120 records on this card"),
+      within(card).getByRole("link", { name: "1 expired" }),
     ).toBeInTheDocument();
+    expect(within(card).queryByRole("link", { name: /expiring/i })).toBeNull();
+    expect(within(card).queryByRole("link", { name: /low stock/i })).toBeNull();
+    expect(within(card).queryByText(/0 expiring/)).toBeNull();
     await settle();
   });
 
@@ -508,12 +421,13 @@ describe("the inventory overview", () => {
 
     await screen.findByText("Fridge");
     expect(screen.queryByText("In order")).toBeNull();
-    expect(document.querySelector('[data-segment="ok"]')).toBeNull();
+    expect(document.querySelector('[data-segment="bad"]')).toBeNull();
 
     release();
     expect(
       await screen.findByRole("img", { name: /24 records: 1 expired/ }),
     ).toBeInTheDocument();
+    expect(document.querySelector('[data-segment="bad"]')).not.toBeNull();
     await settle();
   });
 
@@ -539,7 +453,7 @@ describe("the inventory overview", () => {
     await screen.findByText("Fridge");
     await screen.findByRole("alert");
     expect(screen.queryByText("In order")).toBeNull();
-    expect(document.querySelector('[data-segment="ok"]')).toBeNull();
+    expect(document.querySelector('[data-segment="bad"]')).toBeNull();
     await settle();
   });
 
@@ -555,6 +469,22 @@ describe("the inventory overview", () => {
     );
     expect(screen.getByTestId("replenish-open")).toBeInTheDocument();
     expect(shoppingListPosts).toBe(0);
+    await settle();
+  });
+
+  it("keeps the replenish button at the right end on a quiet day too", async () => {
+    serve({ modules: ["core", "items", "locations", "shopping_lists"] });
+    render(<InventoryDashboard />, { wrapper });
+
+    const heading = await screen.findByRole("heading", {
+      name: "All under control",
+    });
+    const card = heading.closest('[class*="bg-surface-card"]') as HTMLElement;
+    const button = within(card).getByRole("button", {
+      name: /replenish all/i,
+    });
+    const row = button.closest(".flex-wrap") as HTMLElement;
+    expect(row.lastElementChild).toContainElement(button);
     await settle();
   });
 
