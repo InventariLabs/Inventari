@@ -53,6 +53,7 @@
     "source": {
       "document": "Dokument",
       "item": "Ręcznie",
+      "correction": "Korekta",
       "adjustment": "Spis",
       "maker_production": "Produkcja",
       "item_history": "Zapis historyczny",

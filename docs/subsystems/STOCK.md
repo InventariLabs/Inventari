@@ -344,8 +344,10 @@ No UPDATE/DELETE paths; `CHECK quantity > 0`. Every row lands directly
 at `state='done'` — there is no draft/confirm workflow above the ledger
 and nothing transitions the column. The declared reference types are
 exactly the ones production writes (`StockMoveReferenceType` in
-`app/core/contracts/_stock_dtos.py`): `document`, `item`, `import` (the
-opening stock of a record brought in from a file), `adjustment`,
+`app/core/contracts/_stock_dtos.py`): `document`, `item`, `correction` (a
+quantity corrected in a record's edit form, which corrects the shelf rather
+than goods arriving from outside), `import` (the opening stock of a record
+brought in from a file), `adjustment`,
 `maker_production`, `recipe_picking`, `item_history` (the one-time backfill),
 `opening_balance` (what a shelf held before the register knew it, posted
 once by the archived `openbal01` migration, and since by every door that adopts a card
@@ -366,6 +368,7 @@ record that answers it rather than at a category:
 |---|---|---|
 | `document` | `/warehouse/documents/{id}` | `warehouse` |
 | `item` | `/inventory/items/{id}` | — |
+| `correction` | `/inventory/items/{id}` | — |
 | `import` | `/inventory/items/{id}` | — |
 | `item_deletion`, `item_restore` | `/inventory/items/{id}` | — |
 | `adjustment` | `/inventory/stock-takes/{id}/report` | — |
@@ -379,10 +382,19 @@ The map lives in `frontend/src/modules/inventory/moveSourceLink.ts` and is
 exhaustive over `StockMoveReferenceType`; a new kind fails
 `moveSourceVocabulary.test.ts` until it is decided one way or the other.
 
-**A correction's reason lives on the stock-take line, and nowhere else is
-authoritative.** It exists in three places today — the `StockTakeItem`
+A quantity correction touches one shelf: its row names that shelf alone in the
+route, and neither the Received nor the Issued direction filter answers with
+it.
+
+**A removal's reason lives on its movement.** A quantity removed by hand
+carries `USED` or `DISPOSED` — the same reason as its valuation layer — in
+`StockMove.reason`, and the ledger's register shows it beside the source. A
+removal explained as "other" carries `OTHER` there, while its layer says `USED`.
+
+**A stock-take correction's reason lives on its stock-take line, and nowhere
+else is authoritative.** It exists in three places today — the `StockTakeItem`
 row, a copy of its reason code in the organization journal's `meta_data`, and the ledger,
-which carries none — and that is the intended shape: the journal's copy is
+which carries no stock-take reason — and that is the intended shape: the journal's copy is
 a snapshot for the audit trail, and the ledger points at the count instead
 of restating it. So the path to a reason is: ledger row → stock-take
 report → the line, which shows the reason code and the free text beside

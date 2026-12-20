@@ -6857,6 +6857,11 @@
             },
             {
               "kind": "KEYWORD_ONLY",
+              "name": "reason",
+              "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
               "name": "state",
               "required": false
             },

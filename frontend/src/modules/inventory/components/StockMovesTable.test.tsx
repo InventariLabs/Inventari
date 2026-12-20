@@ -83,6 +83,85 @@ describe("the SOURCE column names the source, not only its kind", () => {
   });
 });
 
+describe("a correction names the shelf and the removal names its reason", () => {
+  it("reads a quantity correction without an outside end", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({
+            reference_type: "correction",
+            reference_id: "item-1",
+            from_location_id: null,
+            from_location_name: null,
+            to_location_id: "aisle",
+            reason: "USED",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Correction")).toBeInTheDocument();
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.queryByText("outside")).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /^\+/ })).toBeInTheDocument();
+  });
+
+  it("signs a correction downwards with a minus", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({
+            reference_type: "correction",
+            reference_id: "item-1",
+            from_location_id: "aisle",
+            from_location_name: "Aisle 1",
+            to_location_id: null,
+            to_location_name: null,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: /^−/ })).toBeInTheDocument();
+  });
+
+  it("tells a use from a disposal beside the source", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({
+            id: "used",
+            reference_type: "item",
+            reference_id: "item-1",
+            from_location_id: "aisle",
+            from_location_name: "Aisle 1",
+            to_location_id: null,
+            to_location_name: null,
+            reason: "USED",
+          }),
+          move({
+            id: "disposed",
+            product_name: "Yoghurt",
+            reference_type: "item",
+            reference_id: "item-2",
+            from_location_id: "aisle",
+            from_location_name: "Aisle 1",
+            to_location_id: null,
+            to_location_name: null,
+            reason: "DISPOSED",
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Disposed")).toBeInTheDocument();
+  });
+});
+
 describe("the batch column carries the date of the goods that left", () => {
   it("shows the date under the batch", () => {
     registerAnswer.data = {};

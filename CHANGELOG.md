@@ -66,6 +66,11 @@ says what the release does rather than what changed since them.
   the settings of an order link and of production are offered only to whoever
   manages them, and a switched-off module tells a member to ask an
   administrator.
+- Movements: correcting a quantity in a product's edit form is recorded as a
+  correction rather than a receipt from outside, with a plus or a minus for
+  which way the number went, and a removal taken by hand says whether the
+  goods were used up, thrown away or removed for another reason. The export
+  carries the reason too.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

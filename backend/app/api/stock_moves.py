@@ -92,7 +92,8 @@ async def list_stock_moves(
         pattern=f'^({_DIRECTIONS})$',
         description=(
             "Read off the pair of locations: 'in' arrived from outside, "
-            "'out' left, 'internal' moved between two of your own places."
+            "'out' left, 'internal' moved between two of your own places. "
+            'A quantity correction belongs to neither side.'
         ),
     ),
     since: datetime | None = Query(

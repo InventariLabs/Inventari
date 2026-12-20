@@ -32876,6 +32876,8 @@ export interface components {
             owner_id?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Reason */
+            reason?: string | null;
             /** State */
             state: string;
             /** Reference Type */
@@ -56106,7 +56108,7 @@ export interface operations {
                 reference_id?: string | null;
                 /** @description Only movements recorded by this person. */
                 user_id?: string | null;
-                /** @description Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. */
+                /** @description Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. A quantity correction belongs to neither side. */
                 direction?: string | null;
                 /** @description Only movements that happened at or after this instant. */
                 since?: string | null;

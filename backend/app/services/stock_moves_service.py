@@ -67,6 +67,7 @@ async def create_async(
     lot_id: UUID | None = None,
     owner_id: UUID | None = None,
     expiry_date: date | None = None,
+    reason: str | None = None,
     state: str = StockMoveState.DONE,
     reference_type: str | None = None,
     reference_id: UUID | None = None,
@@ -97,6 +98,7 @@ async def create_async(
         lot_id=lot_id,
         owner_id=owner_id,
         expiry_date=expiry_date,
+        reason=reason,
         state=state,
         reference_type=reference_type,
         reference_id=reference_id,
@@ -119,6 +121,7 @@ async def record_async(
     to_location_id: UUID | None = None,
     lot_id: UUID | None = None,
     owner_id: UUID | None = None,
+    reason: str | None = None,
     reference_type: str | None = None,
     reference_id: UUID | None = None,
     created_by: UUID | None = None,
@@ -145,6 +148,7 @@ async def record_async(
         quantity=quantity,
         lot_id=lot_id,
         owner_id=owner_id,
+        reason=reason,
         state=StockMoveState.DONE,
         reference_type=reference_type,
         reference_id=reference_id,
@@ -226,11 +230,25 @@ def _moved_at() -> ColumnElement[Any]:
     return func.coalesce(StockMove.completed_at, StockMove.created_at)
 
 
+def _not_a_correction() -> ColumnElement[bool]:
+    """Keep a correction out of the two outside directions.
+
+    A quantity corrected up or down touches one shelf; its row carries the
+    shelf as the destination or the origin only because a movement needs at
+    least one end. It did not arrive from outside or leave to outside, so the
+    Received and Issued questions do not answer with it.
+    """
+    return or_(
+        StockMove.reference_type.is_(None),
+        StockMove.reference_type != StockMoveReferenceType.CORRECTION.value,
+    )
+
+
 def _direction_condition(direction: str) -> ColumnElement[bool]:
     if direction == DIRECTION_IN:
-        return StockMove.from_location_id.is_(None)
+        return StockMove.from_location_id.is_(None) & _not_a_correction()
     if direction == DIRECTION_OUT:
-        return StockMove.to_location_id.is_(None)
+        return StockMove.to_location_id.is_(None) & _not_a_correction()
     if direction == DIRECTION_INTERNAL:
         return StockMove.from_location_id.isnot(None) & StockMove.to_location_id.isnot(
             None
@@ -262,6 +280,7 @@ def _not_a_module_record(organization_id: UUID) -> ColumnElement[bool]:
     names_a_record = StockMove.reference_type.in_(
         (
             StockMoveReferenceType.ITEM,
+            StockMoveReferenceType.CORRECTION,
             StockMoveReferenceType.IMPORT,
             StockMoveReferenceType.ITEM_DELETION,
             StockMoveReferenceType.ITEM_RESTORE,
@@ -1000,6 +1019,7 @@ _EXPORT_COLUMNS = [
     'To',
     'Batch',
     'Source',
+    'Reason',
     'Reference',
     'Who',
 ]
@@ -1038,6 +1058,7 @@ def rows_to_export_frame(rows: list[StockMoveRowDTO], tz: tzinfo) -> Any:
                 'To': row.to_location_name,
                 'Batch': row.lot_name,
                 'Source': row.reference_type,
+                'Reason': row.reason,
                 'Reference': str(row.reference_id) if row.reference_id else None,
                 'Who': row.user_name,
             }

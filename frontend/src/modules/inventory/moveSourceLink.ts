@@ -35,6 +35,8 @@ export const MOVE_SOURCE_DESTINATIONS: Record<string, Destination> = {
     module: "warehouse",
   }),
   item: (id) => ({ path: `/inventory/items/${id}` }),
+  // A hand correction of a record's quantity: the record answers what moved.
+  correction: (id) => ({ path: `/inventory/items/${id}` }),
   import: (id) => ({ path: `/inventory/items/${id}` }),
   // The record the deletion or the restore was made on; a deleted one says it
   // is in the archive.

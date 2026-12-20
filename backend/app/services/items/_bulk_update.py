@@ -18,6 +18,7 @@ from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
 from app.models.item import Item
 from app.models.item_history import ItemAction
+from app.models.stock_move import StockMoveReferenceType
 from app.models.storage_location import StorageLocation
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemBulkUpdate, _take_unit_confirmation
@@ -376,6 +377,7 @@ async def _update_one_async(
             old_quantity=old_values.get('quantity'),
             user_id=user.id,
             internal=True,
+            move_reference_type=StockMoveReferenceType.CORRECTION,
         )
     # Ownership follows the namespaces the record actually carries, as the
     # single edit resolves it, so a module namespace added through the batch

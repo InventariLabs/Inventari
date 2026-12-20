@@ -584,6 +584,7 @@
       "out": "выдано {{quantity}} — {{from}}",
       "moved": "перемещено {{quantity}} — {{from}} → {{to}}",
       "inByHand": "добавлено {{quantity}} — {{to}}",
+      "corrected": "исправлено {{quantity}} · {{location}}",
       "cookingOut": "использовано для приготовления {{quantity}} — {{from}}",
       "cookingIn": "возвращено после приготовления {{quantity}} — {{to}}",
       "empty": "Движений пока нет.",

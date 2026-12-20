@@ -716,9 +716,12 @@ same day always agree.
 **Inventory → Movements** is the journal of everything that came in
 (**Received**), went out (**Issued**) or moved between your own locations
 (**Moved**). Each line names the product, quantity, from and to, batch, who did
-it, and its source — a document, a hand entry (**By hand**), a stock take, a production
-run — with a link back to it. Filter by direction, location, dates or product,
-and **Export** the result.
+it, and its source — a document, a hand entry (**By hand**), a correction
+(**Correction**), a stock take, a batch — with a link back to it. A quantity
+corrected in a product's edit form is a correction, not a receipt, signed with
+a plus or a minus, and a removal taken by hand says whether the stock was used,
+thrown away or removed for another reason. Filter by direction, location, dates
+or product, and **Export** the result.
 
 ---
 
