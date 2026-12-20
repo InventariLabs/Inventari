@@ -1631,9 +1631,7 @@
   },
   "stockCoverage": {
     "label": "en stock",
-    "summary": "{{available}} de {{total}} en stock",
-    "incomparable_one": "no se puede comparar {{count}} de {{total}} necesaria",
-    "incomparable_other": "no se puede comparar {{count}} de {{total}} necesarias"
+    "summary": "{{available}} de {{total}} en stock"
   },
   "archiveTabs": {
     "active": "Activos",

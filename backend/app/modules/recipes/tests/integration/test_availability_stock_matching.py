@@ -435,7 +435,7 @@ class TestAvailabilityFromTheShelf:
         assert ingredient['match_type'] == 'exact'
         assert ingredient['quantities_comparable'] is True
 
-    def test_incomparable_stock_can_still_be_put_on_the_shopping_list(
+    def test_incomparable_stock_is_not_put_on_the_shopping_list(
         self,
         client: TestClient,
         auth_headers: dict[str, str],
@@ -443,8 +443,8 @@ class TestAvailabilityFromTheShelf:
         test_storage_location: StorageLocation,
         db_session: Session,
     ) -> None:
-        """An exact link with no pack size reads 'available' — but nobody knows
-        whether it covers the recipe, so shopping must not treat it as covered."""
+        """Goods on the shelf whose measure cannot meet the recipe's are not
+        known to be short, so the list does not ask the cook to buy them."""
         template = _stock_a_can(
             db_session, test_user, test_storage_location, weight_value=None
         )
@@ -469,6 +469,39 @@ class TestAvailabilityFromTheShelf:
         ingredient = _availability(client, auth_headers, recipe_id)
         assert ingredient['status'] == 'incomparable'
         assert ingredient['quantities_comparable'] is False
+        assert ingredient['short_quantity'] is None
+
+        added = client.post(
+            f'{RECIPE_URL}/{recipe_id}/add-to-shopping-list',
+            json={'servings': 1},
+            headers=auth_headers,
+        )
+        assert added.status_code == 400, added.text
+
+    def test_a_short_line_states_how_much_is_short(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        """Two cans of 400 g against 1000 g: 200 g short, in the recipe's unit,
+        and the list buys that same 200 g."""
+        template = _stock_a_can(db_session, test_user, test_storage_location, cans=2)
+        recipe_id = _recipe_asking_for_grams(
+            client,
+            auth_headers,
+            db_session,
+            ingredient_name='Ciecierzyca w puszce',
+            grams='1000',
+            template_id=template.id,
+        )
+
+        ingredient = _availability(client, auth_headers, recipe_id)
+        assert ingredient['status'] == 'insufficient'
+        assert ingredient['available_quantity'] == 800.0
+        assert ingredient['short_quantity'] == 200.0
 
         added = client.post(
             f'{RECIPE_URL}/{recipe_id}/add-to-shopping-list',
@@ -477,6 +510,23 @@ class TestAvailabilityFromTheShelf:
         )
         assert added.status_code == 200, added.text
         assert added.json()['added_count'] == 1
+
+    def test_the_list_card_names_the_lines_it_cannot_compare(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_user: User,
+        test_storage_location: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        _stock_a_can(db_session, test_user, test_storage_location, weight_value=None)
+        recipe_id = _recipe_asking_for_grams(
+            client, auth_headers, db_session, ingredient_name='Ciecierzyca z puszki'
+        )
+
+        listed = client.get(RECIPE_URL, headers=auth_headers)
+        entry = next(r for r in listed.json()['items'] if r['id'] == recipe_id)
+        assert entry['incomparable_names'] == ['Ciecierzyca z puszki']
 
 
 class TestListCardAgreesWithEverythingElse:

@@ -1628,9 +1628,7 @@
   },
   "stockCoverage": {
     "label": "auf Lager",
-    "summary": "{{available}} von {{total}} auf Lager",
-    "incomparable_one": "{{count}} von {{total}} benötigten lässt sich nicht vergleichen",
-    "incomparable_other": "{{count}} von {{total}} benötigten lassen sich nicht vergleichen"
+    "summary": "{{available}} von {{total}} auf Lager"
   },
   "archiveTabs": {
     "active": "Aktiv",

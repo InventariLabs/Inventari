@@ -8,9 +8,6 @@ interface StockCoverageProps {
   available: number;
   /** Required lines in total; optional ones count towards neither. */
   total: number;
-  /** Required lines whose measure could not be put on one scale with the
-   *  shelf's — neither "have" nor "missing", so they are named instead. */
-  incomparable?: number;
   /** Pass the tone when the caller already computed it, to avoid two answers. */
   tone?: StockCoverageTone;
   /** Icon size; 12 sits inside a Badge, 14 beside body text. */
@@ -50,7 +47,6 @@ export function toneForCoverage(
 export function StockCoverage({
   available,
   total,
-  incomparable = 0,
   tone,
   iconSize = 12,
 }: StockCoverageProps) {
@@ -64,18 +60,10 @@ export function StockCoverage({
       <span aria-hidden>
         {available}/{total} {t("stockCoverage.label")}
       </span>
-      {incomparable > 0 && (
-        <span aria-hidden className="ml-1">
-          {t("stockCoverage.incomparable", { count: incomparable, total })}
-        </span>
-      )}
       {/* "5 slash 5 in stock" is what a screen reader makes of the ratio, so
           the sentence is spelled out for it rather than left in a title. */}
       <span className="sr-only">
         {t("stockCoverage.summary", { available, total })}
-        {incomparable > 0
-          ? ` ${t("stockCoverage.incomparable", { count: incomparable, total })}`
-          : ""}
       </span>
     </>
   );

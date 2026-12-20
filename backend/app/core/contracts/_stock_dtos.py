@@ -377,6 +377,12 @@ class StockMoveRowDTO(StockMoveDTO):
 
     product_name: str | None = None
     uom_symbol: str | None = None
+    #: The category of that unit, and what one piece measures: with them a
+    #: part of a piece reads as "30 g" beside the list's "170 g", not as
+    #: "0.15 pcs". Both stay empty for a product whose card says nothing.
+    uom_category_name: str | None = None
+    piece_measure_value: Decimal | None = None
+    piece_measure_symbol: str | None = None
     from_location_name: str | None = None
     to_location_name: str | None = None
     #: The path an end had when the goods moved, set only where it is not the

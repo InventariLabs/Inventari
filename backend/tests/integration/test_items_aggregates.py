@@ -400,6 +400,63 @@ class TestPiecesAreNotLostBehindTheWeight:
             for unit in data['counted_units']
         ] == [('pcs', 7.0)]
 
+    def test_an_opened_package_is_in_the_weight_not_in_the_pieces(
+        self, client, auth_headers, test_storage_location, test_user, db_session
+    ):
+        """0.85 of a 200 g pack reads "170 g" on its row, so it is not also
+        0.85 of a piece in the total: 3 + 1 whole pieces and half a piece of
+        a product that has no weight to read it in."""
+        import uuid
+        from decimal import Decimal
+
+        from sqlalchemy import select
+
+        from app.models.product_template import ProductTemplate
+        from app.models.uom import Uom
+        from tests.integration._shelf import anchor_pending_records
+
+        pcs = db_session.scalars(select(Uom).where(Uom.symbol == 'pcs')).one()
+        gram = db_session.scalars(select(Uom).where(Uom.symbol == 'g')).one()
+        templates: dict[str, ProductTemplate] = {}
+        for name, weight in (('Eggs', None), ('Butter', 200), ('Onion', None)):
+            templates[name] = ProductTemplate(
+                id=uuid.uuid4(),
+                organization_id=test_user.organization_id,
+                name=name,
+                uom_id=pcs.id,
+                weight_value=Decimal(weight) if weight else None,
+                weight_uom_id=gram.id if weight else None,
+            )
+            db_session.add(templates[name])
+        db_session.flush()
+        for name, quantity in (
+            ('Eggs', '3'),
+            ('Butter', '1'),
+            ('Butter', '0.85'),
+            ('Onion', '0.5'),
+        ):
+            db_session.add(
+                Item(
+                    id=uuid.uuid4(),
+                    organization_id=test_user.organization_id,
+                    storage_location_id=test_storage_location.id,
+                    name=name,
+                    template_id=templates[name].id,
+                    uom_id=pcs.id,
+                    quantity=Decimal(quantity),
+                )
+            )
+        anchor_pending_records(db_session)
+        db_session.commit()
+
+        data = _aggregates(client, auth_headers)
+
+        assert [
+            (unit['uom_symbol'], float(unit['quantity']))
+            for unit in data['counted_units']
+        ] == [('pcs', 4.5)]
+        assert data['total_weight'] == pytest.approx(0.37)
+
 
 def _reprice(client, auth_headers, item, price):
     response = client.put(

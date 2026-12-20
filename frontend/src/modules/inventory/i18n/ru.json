@@ -60,6 +60,7 @@
       "recipe_picking": "Приготовление",
       "location_relocation": "Перемещено вместе с местом хранения"
     },
+    "cookingPutBack": "Приготовление – возврат",
     "filters": {
       "location": "Место хранения",
       "anyLocation": "Любое место",

@@ -45,7 +45,8 @@
   },
   "card": {
     "servings_one": "{{count}} Portion",
-    "servings_other": "{{count}} Portionen"
+    "servings_other": "{{count}} Portionen",
+    "incomparable": "Nicht vergleichbar: {{names}}"
   },
   "availability": {
     "available": "Verfügbar",
@@ -59,7 +60,7 @@
     "linked_success": "Zutat mit Produkt verknüpft",
     "link_failed": "Verknüpfung fehlgeschlagen",
     "match_exact": "Exakte Übereinstimmung",
-    "match_fuzzy": "Über den Namen zugeordnet",
+    "match_fuzzy": "Über den Namen zugeordnet, nicht mit einem Produkt verknüpft",
     "not_comparable": "Nicht vergleichbar (das Rezept braucht {{required}} bei {{available}} im Bestand).",
     "not_comparable_status": "Nicht vergleichbar",
     "not_comparable_fix": "Gewicht oder Volumen pro Stück eintragen",

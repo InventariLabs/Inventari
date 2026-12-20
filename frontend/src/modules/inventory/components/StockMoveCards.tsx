@@ -15,8 +15,11 @@ import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
 import { useRelocationReading } from "@/modules/inventory/moveRelocation";
 import { readMoveRoute } from "@/modules/inventory/moveRoute";
 import { formatDateTime } from "@/utils/helpers";
-import { formatDateMedium, formatDecimalQty } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatDateMedium } from "@/utils/formatters";
+import {
+  moveQuantityText,
+  moveSourceKind,
+} from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
@@ -94,11 +97,7 @@ export function StockMoveCards({
               </span>
               <span className="tabular-nums text-on whitespace-nowrap">
                 {route.kind === "correction" && route.sign}
-                {formatQuantityLocalized(
-                  t,
-                  formatDecimalQty(move.quantity),
-                  move.uom_symbol,
-                )}
+                {moveQuantityText(t, move)}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-sm text-on-secondary">
@@ -142,11 +141,7 @@ export function StockMoveCards({
                 ? // The same badge the table shows, leading to the same page —
                   // the phone reading asks the same question of a movement.
                   (() => {
-                    const kind =
-                      carried?.kind ??
-                      t(`inventory:moves.source.${move.reference_type}`, {
-                        defaultValue: move.reference_type,
-                      });
+                    const kind = carried?.kind ?? moveSourceKind(t, move);
                     const number =
                       move.reference_type === "document" && move.reference_id
                         ? documentNumbers.data?.[move.reference_id]

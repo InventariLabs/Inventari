@@ -177,6 +177,9 @@ export { usePartnerPicker } from "@/hooks/usePartnerPicker";
 // A quantity with its unit, or a unit symbol on its own, in the reader's
 // language.
 export { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+// What a part-used piece reads as in the measure its product is weighed in:
+// "170 g" for 0.85 of a 200 g pack.
+export { partialPackage } from "@/utils/partialPackage";
 
 // The design system. A module builds with these, never with raw HTML controls
 // or its own copy of a dialog.

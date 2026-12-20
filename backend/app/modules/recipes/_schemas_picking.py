@@ -57,6 +57,11 @@ class IngredientAvailability(BaseModel):
     of inventing a verdict."""
     available_quantity: float | None = None
     available_uom: str | None = None
+    #: What the shelf lacks, in the recipe's own unit: the whole requirement
+    #: for a 'missing' line, the difference for an 'insufficient' one, and
+    #: null otherwise. The amount a "missing" sentence names and the shopping
+    #: list buys are this one number, so they cannot differ.
+    short_quantity: float | None = None
     # Whether the ingredient points at a product template. Not the same as
     # having stock, and not the same as being findable by name: it is the
     # only thing offering to link the ingredient should depend on.

@@ -1724,11 +1724,7 @@
   },
   "stockCoverage": {
     "label": "na stanie",
-    "summary": "{{available}} z {{total}} na stanie",
-    "incomparable_one": "nie da się porównać {{count}} z {{total}} potrzebnego",
-    "incomparable_few": "nie da się porównać {{count}} z {{total}} potrzebnych",
-    "incomparable_many": "nie da się porównać {{count}} z {{total}} potrzebnych",
-    "incomparable_other": "nie da się porównać {{count}} z {{total}} potrzebnych"
+    "summary": "{{available}} z {{total}} na stanie"
   },
   "archiveTabs": {
     "active": "Aktywne",

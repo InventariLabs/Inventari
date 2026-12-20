@@ -12,8 +12,11 @@ import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
 import { formatDateTime } from "@/utils/helpers";
-import { formatDateMedium, formatDecimalQty } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatDateMedium } from "@/utils/formatters";
+import {
+  moveQuantityText,
+  moveSourceKind,
+} from "@/modules/inventory/moveWording";
 import { useModules } from "@/contexts/ModulesContext";
 import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers";
 import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
@@ -107,11 +110,7 @@ export function StockMovesTable({
                       verbatim claims a precision nobody typed and a unit
                       nobody translated. */}
                     {route.kind === "correction" && route.sign}
-                    {formatQuantityLocalized(
-                      t,
-                      formatDecimalQty(move.quantity),
-                      move.uom_symbol,
-                    )}
+                    {moveQuantityText(t, move)}
                   </td>
                   <td className="px-4 py-2.5">
                     {route.kind === "correction" ? (
@@ -163,11 +162,7 @@ export function StockMovesTable({
                         that source, the badge leads to it. */}
                       {move.reference_type ? (
                         (() => {
-                          const kind =
-                            carried?.kind ??
-                            t(`inventory:moves.source.${move.reference_type}`, {
-                              defaultValue: move.reference_type,
-                            });
+                          const kind = carried?.kind ?? moveSourceKind(t, move);
                           const number =
                             move.reference_type === "document" &&
                             move.reference_id

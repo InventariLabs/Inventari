@@ -2312,6 +2312,43 @@ describe("a quantity and a typed price in the journal", () => {
     expect(rest).toEqual([]);
   });
 
+  it("reads a part of a piece in the piece's own measure, as the list does", () => {
+    // 30 g taken from a 200 g pack: the record holds 1 → 0.85 piece, and the
+    // product list shows 170 g, so the journal says grams for the part.
+    const [quantity, ...rest] = auditChanges(
+      {
+        before: { quantity: "1.000" },
+        after: { quantity: "0.850" },
+        quantity_unit: "pcs",
+        piece_measure: "200",
+        piece_measure_unit: "g",
+      },
+      "QUANTITY_CHANGE",
+      undefined,
+      t,
+    );
+
+    expect(quantity.from).toBe("1 pcs");
+    expect(quantity.to).toBe("170 g");
+    // The measure is read with the figure, not as a line of its own.
+    expect(rest).toEqual([]);
+  });
+
+  it("keeps the unit when the entry names no piece measure", () => {
+    const [quantity] = auditChanges(
+      {
+        before: { quantity: "1.000" },
+        after: { quantity: "0.850" },
+        quantity_unit: "pcs",
+      },
+      "QUANTITY_CHANGE",
+      undefined,
+      t,
+    );
+
+    expect(quantity.to).toBe("0.85 pcs");
+  });
+
   it("carries the unit of a run's planned quantity", () => {
     const changes = auditChanges(
       { status: "DRAFT", planned_qty: "2.000", quantity_unit: "kg" },

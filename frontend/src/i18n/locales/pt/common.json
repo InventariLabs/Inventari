@@ -1633,9 +1633,7 @@
   },
   "stockCoverage": {
     "label": "em estoque",
-    "summary": "{{available}} de {{total}} em estoque",
-    "incomparable_one": "não é possível contar {{count}} dos {{total}} necessários",
-    "incomparable_other": "não é possível contar {{count}} dos {{total}} necessários"
+    "summary": "{{available}} de {{total}} em estoque"
   },
   "archiveTabs": {
     "active": "Ativos",
