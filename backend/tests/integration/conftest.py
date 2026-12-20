@@ -20,7 +20,7 @@ def demo_world(
     """``demo_world(key, build)``: a seeded demo organization, put back for this test.
 
     See ``tests/integration/_demo_world.py``: the seed is built once per run
-    and copied in for each test, which then owns its copy.
+    and day, and copied in for each test, which then owns its copy.
     """
     base = tmp_path_factory.getbasetemp()
     # Under xdist every worker has a base of its own inside the run's one.

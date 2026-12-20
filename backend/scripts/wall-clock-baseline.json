@@ -59,6 +59,10 @@
     "reads": 8,
     "reason": "Shared item fixtures date stock from the clock of whichever test requests them: held for a held test, moving for one whose code orders its own stamps."
   },
+  "backend/tests/integration/_demo_world.py": {
+    "reads": 1,
+    "reason": "Names a seeded world after the day on the clock of whichever test asks for it, held or moving, so the test and its seed share one today."
+  },
   "backend/tests/integration/_fake_redis.py": {
     "reads": 2,
     "reason": "A fake Redis expires its keys by the clock of whichever test uses it."
