@@ -42,13 +42,9 @@ import { ReceiptHomeShelves } from "@/modules/warehouse/components/todo/ReceiptH
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import { useDocumentCurrency } from "@/hooks/useDocumentCurrency";
 import {
-  useConfirmDocument,
   useCreateDocument,
   usePostNewDocument,
 } from "@/modules/warehouse/hooks/useDocuments";
-import { useAssignWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
-import { useConfirmRefusalToast } from "@/modules/warehouse/hooks/useConfirmRefusalToast";
-import { useAuthStore } from "@/store/authStore";
 import { useDocumentMetaData } from "@/modules/warehouse/hooks/useDocumentMetaData";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
 import { useReceiptPlan } from "@/modules/warehouse/hooks/useReceiptPlan";
@@ -61,6 +57,7 @@ import { useReceivingModes } from "@/modules/warehouse/hooks/usePutawayRules";
 import { waitingInReceiving } from "@/modules/warehouse/components/receive/waitingInReceiving";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
 import { useSurplusQuestion } from "@/modules/warehouse/components/SurplusQuestion";
+import WmsReceivingPending from "@/modules/warehouse/components/receiving/WmsReceivingPending";
 import { ReceiveFooter } from "@/modules/warehouse/components/receive/ReceiveFooter";
 import { ReceiveHeaderFields } from "@/modules/warehouse/components/receive/ReceiveHeaderFields";
 import { ReceiveLinesCard } from "@/modules/warehouse/components/receive/ReceiveLinesCard";
@@ -744,55 +741,16 @@ type AfterSave = (id: string) => Promise<void>;
 
 /**
  * On a phone the delivery is counted on the receiving session, not on the
- * sheet: the sheet is saved as a receipt, the receipt is confirmed, and its
- * page opens the session — the camera, the count stepper and the suggested
- * location — the way a receipt's own Start receiving does. The page is
- * replaced, not stacked: Back from the session goes where the reader came
- * from, not to a sheet that would make a second receipt.
- *
- * A confirmation the server refuses leaves the receipt a draft, and the
- * reader is taken to it with the reason rather than left on a sheet that
- * would build another. `null` on a wider screen.
+ * sheet: the sheet's goods open the line-by-line card, which creates and
+ * confirms the receipt only when the first count is confirmed. Leaving the
+ * card before that leaves no receipt behind. `null` on a wider screen.
  */
 function usePhoneDoor(
   canWrite: boolean,
-  saveDraft: (then: AfterSave) => Promise<void>,
-  partnerId: string,
+  open: () => Promise<void>,
 ): PhoneDoor | null {
-  const { t } = useTranslation("warehouse");
-  const navigate = useNavigate();
   const isPhone = useMediaQuery(PHONE_QUERY);
   const [starting, setStarting] = useState(false);
-  const confirmReceipt = useConfirmDocument();
-  const toastConfirmRefusal = useConfirmRefusalToast(partnerId);
-  const userId = useAuthStore((state) => state.user?.id);
-  const assign = useAssignWorkItem();
-
-  const openReceiving = useCallback(
-    async (id: string) => {
-      try {
-        await confirmReceipt.mutateAsync(id);
-      } catch (refused) {
-        toastConfirmRefusal(refused, t("receive.errors.startFailed"));
-        navigate(`/warehouse/documents/${id}`, { replace: true });
-        return;
-      }
-      // The receiving starts now, so the delivery becomes the reader's task
-      // now — not on the To do tap that only opened this screen. The receipt
-      // is new and nobody can hold it yet; a failure is reported like any
-      // other refused write.
-      if (userId) {
-        assign.mutate({
-          sourceKind: "document",
-          sourceId: id,
-          assigneeId: userId,
-          onlyIfUnassigned: true,
-        });
-      }
-      navigate(`/warehouse/documents/${id}#receive`, { replace: true });
-    },
-    [assign, confirmReceipt, navigate, t, toastConfirmRefusal, userId],
-  );
 
   if (!isPhone) return null;
   return {
@@ -800,9 +758,117 @@ function usePhoneDoor(
     starting,
     onStart: () => {
       setStarting(true);
-      void saveDraft(openReceiving).finally(() => setStarting(false));
+      void open().finally(() => setStarting(false));
     },
   };
+}
+
+/** The supplier named on the phone's first card before its receipt exists. */
+function phonePartnerName(
+  options: { id: string; name: string }[],
+  partnerId: string,
+): string | null {
+  return options.find((option) => option.id === partnerId)?.name ?? null;
+}
+
+/** The partner field the phone's card carries, only for an outside delivery. */
+function phonePartnerId(
+  partnersEnabled: boolean,
+  source: ReceiveSource,
+  partnerId: string,
+): string | null {
+  return partnersEnabled && source !== "internal" ? partnerId || null : null;
+}
+
+/** The order whose open-receipts warning the phone's own start hides. */
+function orderForReceiptWarning<T>(
+  phoneDoor: PhoneDoor | null,
+  phoneSheet: boolean,
+  order: T | null,
+): T | null {
+  return phoneDoor?.starting || phoneSheet ? null : order;
+}
+
+/** The receipt payload with any shelf the worker named on the phone's card. */
+function withLineTargets(
+  lines: ReceiveDraftLine[],
+  targets: Record<string, string | null>,
+): ReceiveDraftLine[] {
+  return lines.map((line) =>
+    line.key in targets
+      ? { ...line, targetLocationId: targets[line.key] }
+      : line,
+  );
+}
+
+/** The phone's line-by-line card while the receipt does not exist yet. */
+function PhoneReceivingSheet(props: {
+  open: boolean;
+  enabled: boolean;
+  lines: ReceiveDraftLine[];
+  partnerId: string | null;
+  partnerName: string | null;
+  targetLocationId: string;
+  buildPayload: (targets: Record<string, string | null>) => DocumentCreate;
+  onClose: () => void;
+}) {
+  if (!props.open || !props.enabled) return null;
+  return (
+    <WmsReceivingPending
+      lines={props.lines}
+      partnerId={props.partnerId}
+      partnerName={props.partnerName}
+      targetLocationId={props.targetLocationId}
+      buildPayload={props.buildPayload}
+      onClose={props.onClose}
+    />
+  );
+}
+
+/**
+ * The phone's line-by-line card, open over the sheet until its first count
+ * makes the receipt. Nothing is saved before that count.
+ */
+function usePhoneSheetStart(args: {
+  canWrite: boolean;
+  submitting: { current: boolean };
+  budgetProblems: () => Refusal[];
+  showProblems: (refusals: Refusal[]) => void;
+  holdsGoods: boolean;
+  clearRefusals: () => void;
+  runBeforeSubmit: () => Promise<void>;
+  onRefused: (error: unknown) => boolean;
+  onError: (message: string | null, code?: string | null) => void;
+  t: TFunction;
+}) {
+  const [phoneSheet, setPhoneSheet] = useState(false);
+  const start = async () => {
+    if (!args.canWrite || args.submitting.current) return;
+    const refusals = args.budgetProblems();
+    if (refusals.length > 0) {
+      args.showProblems(refusals);
+      return;
+    }
+    if (args.holdsGoods) {
+      args.onError(args.t("receive.errors.heldNeedsPost"));
+      return;
+    }
+    args.clearRefusals();
+    args.submitting.current = true;
+    try {
+      await args.runBeforeSubmit();
+      setPhoneSheet(true);
+    } catch (failure) {
+      if (!args.onRefused(failure)) {
+        args.onError(
+          extractApiError(failure, args.t("receive.errors.saveFailed")),
+        );
+      }
+    } finally {
+      args.submitting.current = false;
+    }
+  };
+  return { phoneSheet, setPhoneSheet, start };
 }
 
 /**
@@ -1398,13 +1464,16 @@ export default function ReceiveGoodsPage() {
   }, []);
 
   const payload = useCallback(
-    (dates: ChosenLotDate[] = []) =>
+    (
+      dates: ChosenLotDate[] = [],
+      targets: Record<string, string | null> = {},
+    ) =>
       toDocumentCreate({
         docType,
         partnerId: partnersEnabled && source !== "internal" ? partnerId : null,
         targetLocationId,
         externalReference,
-        lines: withChosenDates(lines, dates),
+        lines: withLineTargets(withChosenDates(lines, dates), targets),
         includePrices: showPrices,
         metaData: documentMeta.metaData,
       }),
@@ -1453,10 +1522,25 @@ export default function ReceiveGoodsPage() {
     scanRef,
   });
 
-  // While the phone starts, the receipt it is making is open already: the
-  // open-receipts warning is not shown, or it names that very receipt as
-  // one to receive the rest through.
-  const phoneDoor = usePhoneDoor(canWrite, finishLater, partnerId);
+  // The phone's line-by-line card, open over the sheet until its first count
+  // makes the receipt. Nothing is saved before that count.
+  const {
+    phoneSheet,
+    setPhoneSheet,
+    start: startPhoneSheet,
+  } = usePhoneSheetStart({
+    canWrite,
+    submitting,
+    budgetProblems,
+    showProblems,
+    holdsGoods: lines.some(isHeld),
+    clearRefusals,
+    runBeforeSubmit: extensions.runBeforeSubmit,
+    onRefused: answers.onRefused,
+    onError: setPostError,
+    t,
+  });
+  const phoneDoor = usePhoneDoor(canWrite, startPhoneSheet);
 
   useReceiveHeader(result?.document ?? null);
 
@@ -1528,7 +1612,9 @@ export default function ReceiveGoodsPage() {
         />
       </Card>
 
-      <OrderOpenReceipts order={phoneDoor?.starting ? null : chosenOrder} />
+      <OrderOpenReceipts
+        order={orderForReceiptWarning(phoneDoor, phoneSheet, chosenOrder)}
+      />
 
       <ReceiveDraftSlot
         partnerId={partnerId}
@@ -1607,6 +1693,17 @@ export default function ReceiveGoodsPage() {
 
       {surplusDialog}
       {lotDates.dialog}
+
+      <PhoneReceivingSheet
+        open={phoneSheet}
+        enabled={phoneDoor !== null}
+        lines={lines}
+        partnerId={phonePartnerId(partnersEnabled, source, partnerId)}
+        partnerName={phonePartnerName(partnerPicker.options, partnerId)}
+        targetLocationId={targetLocationId}
+        buildPayload={(targets) => payload([], targets)}
+        onClose={() => setPhoneSheet(false)}
+      />
 
       <ImportSheet
         open={importOpen}

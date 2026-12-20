@@ -32,6 +32,7 @@ import { DocumentShipmentCard } from "@/modules/warehouse/components/shipping/Do
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useAuthStore } from "@/store/authStore";
 import {
   formatDate,
   formatDateTime,
@@ -57,6 +58,7 @@ import {
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  mayCancelOwnEmptyReceipt,
   postedNothing,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
@@ -579,7 +581,13 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
     createdByModule: doc.created_by_module,
     stockAlreadyApplied: doc.stock_already_applied,
   });
-  const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
+  const userId = useAuthStore((state) => state.user?.id);
+  const key = managerOnlyNoteKey(
+    doc.type,
+    doc.status,
+    canDeleteDraft,
+    mayCancelOwnEmptyReceipt(doc, userId),
+  );
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
 }

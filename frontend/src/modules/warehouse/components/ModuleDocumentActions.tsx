@@ -16,6 +16,7 @@ import {
 import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { usePackingStepShown } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
+  isEmptyReceipt,
   isPickedBeforePosting,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
@@ -119,6 +120,8 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         docStatus={workingStatus(doc)}
         docType={doc.type}
         createdBy={doc.created_by}
+        confirmedBy={doc.confirmed_by}
+        isEmptyReceipt={isEmptyReceipt(doc)}
         backorderId={doc.backorder_id}
         createdByModule={doc.created_by_module}
         stockAlreadyApplied={doc.stock_already_applied}

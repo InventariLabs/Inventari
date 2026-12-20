@@ -27,6 +27,7 @@ import {
   undoLabelKey,
 } from "@/modules/warehouse/types";
 import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
+import { useAuthStore } from "@/store/authStore";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -358,11 +359,15 @@ export function managerOnlyNoteKey(
   docType: string,
   docStatus: string,
   canDeleteDraft: boolean,
+  canCancelOwnEmptyReceipt = false,
 ): string | null {
   const isCorrection = docType === "CORRECTION";
   if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
-  if (cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus))
+  if (
+    cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus) &&
+    !canCancelOwnEmptyReceipt
+  )
     return cancelNeedsManagerKey(docType, docStatus);
   return null;
 }
@@ -381,6 +386,10 @@ interface DocumentActionButtonsProps {
   docType: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
+  /** The member who confirmed the document: they may discard their own empty receipt. */
+  confirmedBy?: string | null;
+  /** The receipt has nothing counted or held on any line. */
+  isEmptyReceipt?: boolean;
   /** The document this draft continues, when the application raised it. */
   backorderId?: string | null;
   /** The module that created this document through its API, when one owns it. */
@@ -444,6 +453,8 @@ export function DocumentActionButtons({
   docStatus,
   docType,
   createdBy,
+  confirmedBy,
+  isEmptyReceipt = false,
   backorderId,
   createdByModule,
   stockAlreadyApplied,
@@ -512,17 +523,25 @@ export function DocumentActionButtons({
     createdByModule,
     stockAlreadyApplied,
   });
-  // Cancelling a document that has already been confirmed is what releases
-  // the stock it reserved, and the API does it for anyone holding
-  // warehouse:manage. The screen offered it on a draft only, so a document
-  // stuck at execution went on holding a whole shelf with no way out of it
-  // for any role — the warehouse's only move was to dispatch what it could
-  // and file the rest as a shortage of goods that never left.
+  const userId = useAuthStore((state) => state.user?.id);
+  // Cancelling a confirmed document releases what it reserved, so it stays a
+  // manager's act — except an empty receipt, which holds neither stock nor
+  // work: the member who started it may discard it. The API applies the same
+  // rule, so the screen offers what the server accepts.
+  const canCancelOwnEmptyReceipt =
+    !canManage &&
+    canWrite &&
+    userId !== undefined &&
+    isEmptyReceipt &&
+    ["IN", "INTERNAL_IN", "PZ", "PW"].includes(docType) &&
+    (isConfirmed || docStatus === "PENDING_APPROVAL") &&
+    (createdBy === userId || confirmedBy === userId);
   const canCancelInPlace = cancelOffersItself(
     isCorrection,
     isConfirmed,
     docStatus,
   );
+  const mayCancel = canManage || canCancelOwnEmptyReceipt;
 
   return (
     <div className="flex gap-2 flex-wrap">
@@ -586,7 +605,7 @@ export function DocumentActionButtons({
         />
       )}
       {canCancelInPlace &&
-        (canManage ? (
+        (mayCancel ? (
           <Button
             variant="outline"
             size="sm"
