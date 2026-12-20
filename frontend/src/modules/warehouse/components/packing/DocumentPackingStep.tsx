@@ -176,14 +176,25 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
     { enabled: editable && remaining.length > 0 && !tapped },
   );
 
-  const loaded = view !== undefined;
+  // A failed read stands the card up too, so the link to the step still lands.
+  const loaded = view !== undefined || Boolean(error);
   useEffect(() => {
     if (!reveal || !loaded) return;
     cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [reveal, loaded]);
 
   if (error) {
-    return <InlineQueryError error={error} onRetry={() => void refetch()} />;
+    // Still the Pack step, under its name: the page's banner points at it.
+    return (
+      <Card ref={cardRef} className="p-4 sm:p-6 space-y-3">
+        <h2 className="text-lg font-semibold text-on">{t("packing.title")}</h2>
+        <InlineQueryError
+          error={error}
+          message={t("packing.errors.loadFailed")}
+          onRetry={() => void refetch()}
+        />
+      </Card>
+    );
   }
   if (!view) return null;
   // Shipped without packages: there is no record to show.

@@ -55,6 +55,7 @@
     "renumberOffer": "Ihre Lagerorte behalten Codes und Etiketten. Regalcodes (A-02-01) vergeben Sie mit Nach Vorlage neu nummerieren unter Lager → Codes und Etiketten; alte Etiketten scannen weiter."
   },
   "activeProfile": {
+    "loadFailed": "Der Arbeitsmodus konnte nicht geladen werden",
     "change": "Ändern"
   }
 }

@@ -737,4 +737,30 @@ describe("DocumentPackingStep", () => {
       screen.queryByText(/put the picked goods|tap a line/),
     ).not.toBeInTheDocument();
   });
+
+  it("keeps its name when the packing cannot be read, and reads it again", async () => {
+    const user = userEvent.setup();
+    packingServer();
+    server.use(
+      http.get(
+        `${BASE}/packages`,
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    renderStep();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load the packing",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Packing" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Add package" }),
+    ).toBeInTheDocument();
+  });
 });

@@ -25,6 +25,7 @@ import { moduleRegistry, type FrontendModule } from "@/lib/moduleRegistry";
 import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
 import { ModuleTile } from "./ModuleTile";
 import { ActionItemsFeed } from "./ActionItemsFeed";
+import { InlineQueryError } from "@/module-sdk";
 import { ActiveProfilePill } from "./ActiveProfilePill";
 import { useLauncherGreeting } from "../hooks/useLauncherGreeting";
 import { useTileOrder, useSavedTileOrder } from "../hooks/useTileOrder";
@@ -221,7 +222,12 @@ export default function Launcher() {
   const { enabledModules, hiddenModules } = useModules();
   const { user } = useAuthStore();
   const { data: org } = useOrganization();
-  const { data: profiles } = useProfiles();
+  const profilesQuery = useProfiles();
+  const profiles = profilesQuery.data;
+  // The workspace mode renames the shell and regroups the tiles. When it
+  // cannot be read, the page says so instead of showing another grouping.
+  const profileUnread =
+    Boolean(org?.active_profile_id) && !profiles && profilesQuery.isError;
 
   // Focus mode hides every module except the focused one from the grid.
   const allModules = moduleRegistry.getVisibleModules(
@@ -247,6 +253,7 @@ export default function Launcher() {
 
   const sections = SECTION_ORDER.filter((cat) => grouped[cat]?.length);
   const isGrouped =
+    !profileUnread &&
     sections.length >= 2 &&
     allModules.length >= sections.length * MIN_TILES_PER_SECTION;
 
@@ -306,7 +313,15 @@ export default function Launcher() {
           <h1 className="text-xl font-semibold text-on">{greeting.title}</h1>
           <p className="text-sm text-on-muted mt-0.5">{greeting.subtitle}</p>
         </div>
-        <ActiveProfilePill />
+        {profileUnread ? (
+          <InlineQueryError
+            error={profilesQuery.error}
+            message={t("launcher:activeProfile.loadFailed")}
+            onRetry={() => void profilesQuery.refetch()}
+          />
+        ) : (
+          <ActiveProfilePill />
+        )}
       </div>
 
       {/* ── Main content: modules + sidebar ────────────────────── */}

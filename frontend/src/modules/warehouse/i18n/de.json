@@ -715,7 +715,7 @@
     "approvalThreshold": "Genehmigungsschwelle (Nettowert)",
     "approvalThresholdHint": "Dokumente über diesem Wert benötigen eine Genehmigung. Leer lassen, um wertbasierte Genehmigung zu deaktivieren.",
     "approvalRequiredForTypes": "Immer Genehmigung erforderlich für:",
-    "loadFailed": "Einstellungen des Dokumentformats konnten nicht geladen werden",
+    "loadFailed": "Die Lagereinstellungen konnten nicht geladen werden",
     "numberPaddingDigits_one": "1 Stelle",
     "numberPaddingDigits_other": "{{count}} Stellen",
     "approvalRejectionNote": "Ein abgelehntes Dokument kehrt zu Entwurf zurück und kann korrigiert und erneut eingereicht werden.",
@@ -1726,6 +1726,7 @@
     "qtyRequired": "Geben Sie an, wie viel ins Paket kommt",
     "scanned": "{{product}} in {{code}} verpackt",
     "errors": {
+      "loadFailed": "Das Verpacken konnte nicht geladen werden",
       "writeFailed": "Die Änderung am Verpacken wurde nicht gespeichert",
       "slipFailed": "Der Packzettel konnte nicht heruntergeladen werden",
       "labelFailed": "Das Etikett konnte nicht heruntergeladen werden"

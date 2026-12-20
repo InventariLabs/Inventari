@@ -715,7 +715,7 @@
     "approvalThreshold": "Approval threshold (net value)",
     "approvalThresholdHint": "Documents above this value will require approval. Leave blank to disable value-based approval.",
     "approvalRequiredForTypes": "Always require approval for:",
-    "loadFailed": "Failed to load document format settings",
+    "loadFailed": "Could not load the warehouse settings",
     "numberPaddingDigits_one": "1 digit",
     "numberPaddingDigits_other": "{{count}} digits",
     "approvalRejectionNote": "A rejected document returns to Draft so it can be corrected and sent again.",
@@ -1726,6 +1726,7 @@
     "qtyRequired": "Enter how much goes into the package",
     "scanned": "{{product}} packed into {{code}}",
     "errors": {
+      "loadFailed": "Could not load the packing",
       "writeFailed": "The packing change was not saved",
       "slipFailed": "The packing slip could not be downloaded",
       "labelFailed": "The label could not be downloaded"

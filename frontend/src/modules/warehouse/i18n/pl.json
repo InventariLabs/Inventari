@@ -791,7 +791,7 @@
     "approvalThreshold": "Próg akceptacji (wartość netto)",
     "approvalThresholdHint": "Dokumenty powyżej tej kwoty będą wymagać akceptacji. Zostaw puste aby wyłączyć.",
     "approvalRequiredForTypes": "Zawsze wymagaj akceptacji dla:",
-    "loadFailed": "Nie udało się wczytać ustawień formatu dokumentu",
+    "loadFailed": "Nie udało się wczytać ustawień magazynu",
     "numberPaddingDigits_one": "1 cyfra",
     "numberPaddingDigits_few": "{{count}} cyfry",
     "numberPaddingDigits_many": "{{count}} cyfr",
@@ -1854,6 +1854,7 @@
     "qtyRequired": "Podaj, ile trafia do paczki",
     "scanned": "{{product}} zapakowano do {{code}}",
     "errors": {
+      "loadFailed": "Nie udało się wczytać pakowania",
       "writeFailed": "Nie zapisano zmiany w pakowaniu",
       "slipFailed": "Nie udało się pobrać listu pakowego",
       "labelFailed": "Nie udało się pobrać etykiety"

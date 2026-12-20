@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   Button,
   Card,
+  InlineQueryError,
   QueryResult,
   buttonVariants,
   formatQuantityLocale,
@@ -12,6 +13,7 @@ import {
   type SlotDataMap,
 } from "@/module-sdk";
 
+import type { Terms } from "../api/sales";
 import { GoodsAtPartner } from "./GoodsAtPartner";
 import { OrderStateBadge } from "./OrderStateBadge";
 import { StandingOrders } from "./StandingOrders";
@@ -30,7 +32,6 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
   const sales = usePartnerSales(partner.id);
   const terms = useTerms(partner.id);
   const [editing, setEditing] = useState(false);
-  const termsDays = terms.data?.payment_terms_days;
   const currency = terms.data?.currency ?? organizationCurrency;
 
   return (
@@ -105,35 +106,23 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
         <div className="flex items-center justify-between gap-2">
           <h2 className="m-0 text-base font-semibold">{t("partner.terms")}</h2>
           {canWrite ? (
-            <Button variant="outline" onClick={() => setEditing(true)}>
+            <Button
+              variant="outline"
+              // A form over terms that were not read would open blank.
+              disabled={terms.data === undefined}
+              onClick={() => setEditing(true)}
+            >
               {t("common.edit")}
             </Button>
           ) : null}
         </div>
-        <p className="m-0 text-sm text-on-secondary">
-          {termsDays != null
-            ? t("detail.termsDays", { count: termsDays })
-            : t("partner.noTerms")}
-        </p>
-        {terms.data?.delivery_address ? (
-          <p className="m-0 whitespace-pre-line text-sm text-on-secondary">
-            {terms.data.delivery_address}
-          </p>
-        ) : null}
-        {terms.data?.min_shelf_life_percent ? (
-          <p className="m-0 text-sm text-on-secondary">
-            {t("partner.shelfLifeShown", {
-              percent: formatQuantityLocale(
-                terms.data.min_shelf_life_percent,
-                1,
-              ),
-            })}
-          </p>
-        ) : null}
-        {terms.data?.standing_as_offer ? (
-          <p className="m-0 text-sm text-on-secondary">
-            {t("partner.standingAsOffer")}
-          </p>
+        {terms.data !== undefined ? (
+          <TermsSummary terms={terms.data} />
+        ) : terms.isError ? (
+          <InlineQueryError
+            error={terms.error}
+            onRetry={() => void terms.refetch()}
+          />
         ) : null}
       </Card>
       <StandingOrders
@@ -149,6 +138,37 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
         />
       ) : null}
     </div>
+  );
+}
+
+/** The terms as stored; `null` is a customer with none. */
+function TermsSummary({ terms }: { terms: Terms | null }) {
+  const { t } = useTranslation("sales");
+  return (
+    <>
+      <p className="m-0 text-sm text-on-secondary">
+        {terms?.payment_terms_days != null
+          ? t("detail.termsDays", { count: terms.payment_terms_days })
+          : t("partner.noTerms")}
+      </p>
+      {terms?.delivery_address ? (
+        <p className="m-0 whitespace-pre-line text-sm text-on-secondary">
+          {terms.delivery_address}
+        </p>
+      ) : null}
+      {terms?.min_shelf_life_percent ? (
+        <p className="m-0 text-sm text-on-secondary">
+          {t("partner.shelfLifeShown", {
+            percent: formatQuantityLocale(terms.min_shelf_life_percent, 1),
+          })}
+        </p>
+      ) : null}
+      {terms?.standing_as_offer ? (
+        <p className="m-0 text-sm text-on-secondary">
+          {t("partner.standingAsOffer")}
+        </p>
+      ) : null}
+    </>
   );
 }
 
