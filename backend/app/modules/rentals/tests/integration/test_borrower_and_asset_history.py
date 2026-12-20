@@ -7,8 +7,10 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
+from app.models.item import Item
 from app.models.partner import Partner
 from app.modules.rentals.tests.conftest import booking_payload
 
@@ -216,3 +218,15 @@ def test_the_next_booking_leads_the_upcoming_list_however_many_follow(
     assert read('past') == [
         (now + timedelta(days=1)).isoformat().replace('+00:00', 'Z')
     ]
+
+
+def test_a_unit_offered_to_a_booking_carries_its_printed_label(
+    client: TestClient, rental_auth: dict[str, str], db_session: Session, screen: Item
+) -> None:
+    screen.label_code = 'QR-7K2M'
+    db_session.commit()
+
+    units = client.get(f'{RENTALS}/assets', headers=rental_auth)
+
+    assert units.status_code == 200, units.text
+    assert [unit['label_code'] for unit in units.json()] == ['QR-7K2M']

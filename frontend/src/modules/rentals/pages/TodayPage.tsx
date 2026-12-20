@@ -18,6 +18,7 @@ import {
 import { BookingStateBadge } from "../components/BookingStateBadge";
 import { RentalsTabs } from "../components/RentalsTabs";
 import { useToday } from "../hooks/useRentals";
+import { useUnitNames } from "../hooks/useUnitNames";
 import type { TodayItem } from "../api/rentals";
 
 export default function TodayPage() {
@@ -26,6 +27,7 @@ export default function TodayPage() {
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
   const today = useToday();
+  const units = useUnitNames();
 
   useEffect(() => {
     setHeader({
@@ -257,10 +259,10 @@ export default function TodayPage() {
                           className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
                         >
                           <span className="text-sm font-semibold">
-                            {block.item_name}
-                            {block.item_serial_number
-                              ? ` · ${block.item_serial_number}`
-                              : ""}
+                            {units.label(block.item_id, {
+                              name: block.item_name,
+                              serial_number: block.item_serial_number,
+                            })}
                           </span>
                           <span className="text-sm text-on-muted">
                             {t("today.until", {
@@ -277,10 +279,10 @@ export default function TodayPage() {
                           className="flex flex-col gap-0.5 border-b border-border px-4 py-3.5 last:border-b-0"
                         >
                           <span className="text-sm font-semibold">
-                            {repair.item_name}
-                            {repair.item_serial_number
-                              ? ` · ${repair.item_serial_number}`
-                              : ""}
+                            {units.label(repair.item_id, {
+                              name: repair.item_name,
+                              serial_number: repair.item_serial_number,
+                            })}
                           </span>
                           <span className="text-sm text-on-muted">
                             {t("today.repairNoDate")}

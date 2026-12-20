@@ -35,7 +35,7 @@ import {
 } from "../hooks/useRentals";
 import { addDays, isoToWall, wallTimeToIso } from "../lib/datetime";
 import { holdText } from "../lib/hold";
-import { unitLabel } from "../lib/unit";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 const SOURCE_KEYS: Record<string, string> = {
   MANUAL: "blocks.source.manual",
@@ -70,6 +70,7 @@ export default function BlocksPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  const units = useUnitNames();
   const assets = useRentalAssets("");
   const blocks = useBlocks({ limit: 100 });
   const deleteBlock = useDeleteBlock();
@@ -117,7 +118,7 @@ export default function BlocksPage() {
               />
             ) : (
               page.items.map((block) => {
-                const name = unitLabel({
+                const name = units.label(block.item_id, {
                   name: block.item_name,
                   serial_number: block.item_serial_number,
                 });
@@ -210,6 +211,7 @@ function BlockSheet({
   const [endDate, setEndDate] = useState(initial.endDate);
   const [endTime, setEndTime] = useState(initial.endTime);
   const [reason, setReason] = useState("");
+  const units = useUnitNames();
   const create = useCreateBlock();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
@@ -231,7 +233,7 @@ function BlockSheet({
             <option value="">{t("form.chooseAsset")}</option>
             {assets.map((asset) => (
               <option key={asset.id} value={asset.id}>
-                {unitLabel(asset)}
+                {units.label(asset.id, asset)}
               </option>
             ))}
           </NativeSelect>

@@ -33,7 +33,7 @@ import {
   usePickupBooking,
   useRentalAssets,
 } from "../hooks/useRentals";
-import { unitLabel } from "../lib/unit";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 type Slot = {
   key: string;
@@ -46,6 +46,7 @@ type Slot = {
 };
 
 type TakenUnit = {
+  item_id?: string;
   item_name?: string;
   item_serial_number?: string | null;
   reasons?: { kind: string; label?: string | null }[];
@@ -180,6 +181,7 @@ export default function PickupPage() {
   const canWrite = useCanWrite("rentals");
   const booking = useBooking(id);
   const assets = useRentalAssets("");
+  const units = useUnitNames();
   const kits = useKits();
   const pickup = usePickupBooking();
   const { busy, isError: calendarFailed } = useUnitsBusyForHandOut(
@@ -245,7 +247,7 @@ export default function PickupPage() {
   function assignSlot(slot: Slot, itemId: string, viaScan: boolean) {
     setPicked((current) => ({ ...current, [slot.key]: itemId }));
     const asset = assetsById.get(itemId);
-    const name = asset ? unitLabel(asset) : itemId;
+    const name = asset ? units.label(asset.id, asset) : itemId;
     if (viaScan) {
       setMessage({
         ok: true,
@@ -298,7 +300,8 @@ export default function PickupPage() {
           (asset) =>
             asset.barcode === value ||
             asset.serial_number === value ||
-            asset.asset_tag === value,
+            asset.asset_tag === value ||
+            asset.label_code === value,
         ) ?? matches[0];
       if (!exact) {
         setMessage({ ok: false, text: t("pickup.nothingFound") });
@@ -307,7 +310,9 @@ export default function PickupPage() {
       if (Object.values(picked).includes(exact.id)) {
         setMessage({
           ok: false,
-          text: t("pickup.alreadyPicked", { name: unitLabel(exact) }),
+          text: t("pickup.alreadyPicked", {
+            name: units.label(exact.id, exact),
+          }),
         });
         return;
       }
@@ -324,7 +329,9 @@ export default function PickupPage() {
       if (!slot) {
         setMessage({
           ok: false,
-          text: t("pickup.notOnThisBooking", { name: unitLabel(exact) }),
+          text: t("pickup.notOnThisBooking", {
+            name: units.label(exact.id, exact),
+          }),
         });
         return;
       }
@@ -333,7 +340,7 @@ export default function PickupPage() {
         setMessage({
           ok: false,
           text: t("pickup.busyUnit", {
-            name: unitLabel(exact),
+            name: units.label(exact.id, exact),
             reason: busyReason(taken),
           }),
         });
@@ -463,7 +470,7 @@ export default function PickupPage() {
                   setMessage({
                     ok: false,
                     text: t("pickup.assetTaken", {
-                      name: unitLabel({
+                      name: units.label(taken.item_id ?? "", {
                         name: taken.item_name ?? "",
                         serial_number: taken.item_serial_number,
                       }),
@@ -507,6 +514,7 @@ function PickupSlots({
   onAssign: (slot: Slot, itemId: string, viaScan: boolean) => void;
 }) {
   const { t } = useTranslation("rentals");
+  const units = useUnitNames();
   return (
     <Card className="overflow-hidden">
       <h2 className="m-0 border-b border-border px-3.5 py-3 text-sm font-semibold">
@@ -521,7 +529,7 @@ function PickupSlots({
         const asset = value ? assetsById.get(value) : undefined;
         const expected = slot.itemId ? assetsById.get(slot.itemId) : undefined;
         const shown = asset ?? expected;
-        const name = shown ? unitLabel(shown) : slot.label;
+        const name = shown ? units.label(shown.id, shown) : slot.label;
         return (
           <div
             key={slot.key}
@@ -557,7 +565,7 @@ function PickupSlots({
                   <option value="">{t("pickup.chooseUnit")}</option>
                   {optionsFor(slot, value).map((option) => (
                     <option key={option.id} value={option.id}>
-                      {unitLabel(option)}
+                      {units.label(option.id, option)}
                     </option>
                   ))}
                 </NativeSelect>

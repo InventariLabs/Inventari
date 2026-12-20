@@ -1,5 +1,11 @@
 import React from "react";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -598,6 +604,153 @@ describe("rentals screens", () => {
       await within(sheet).findByRole("option", {
         name: "Dell Latitude 5540 · IT-2",
       }),
+    ).toBeInTheDocument();
+  });
+
+  const bare = (id: string) => ({
+    ...asset,
+    id,
+    name: "ThinkPad T14s Gen 4",
+    model: "ThinkPad T14s Gen 4",
+    serial_number: null,
+    asset_tag: null,
+    barcode: null,
+  });
+  const twins = [
+    bare("aaaaaaaa-0000-4000-8000-000000aaaaaa"),
+    bare("bbbbbbbb-0000-4000-8000-000000bbbbbb"),
+  ];
+  const twinNames = [
+    "ThinkPad T14s Gen 4 · #aaaaaa",
+    "ThinkPad T14s Gen 4 · #bbbbbb",
+  ];
+
+  async function openBlockPicker(fleet: unknown[]) {
+    server.use(
+      http.get("/api/v1/rentals/assets", () => HttpResponse.json(fleet)),
+    );
+    const user = renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+      headerActions: true,
+    });
+    await user.click(await screen.findByRole("button", { name: "New block" }));
+    return screen.findByRole("dialog", { name: "New block" });
+  }
+
+  it("a block picker numbers identical units nothing is recorded for", async () => {
+    const sheet = await openBlockPicker(twins);
+    for (const name of twinNames) {
+      expect(
+        await within(sheet).findByRole("option", { name }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("a block picker names a unit by its printed label before numbering it", async () => {
+    const sheet = await openBlockPicker([
+      { ...twins[0], label_code: "QR-7K2M" },
+      twins[1],
+    ]);
+    expect(
+      await within(sheet).findByRole("option", {
+        name: "ThinkPad T14s Gen 4 · QR-7K2M",
+      }),
+    ).toBeInTheDocument();
+    // The only unit left with no mark needs no number.
+    expect(
+      within(sheet).getByRole("option", { name: "ThinkPad T14s Gen 4" }),
+    ).toBeInTheDocument();
+  });
+
+  it("the calendar and the pickup number identical units the same way", async () => {
+    const group = calendar.groups[0];
+    server.use(
+      http.get("/api/v1/rentals/assets", () => HttpResponse.json(twins)),
+      http.get("/api/v1/rentals/calendar", () =>
+        HttpResponse.json({
+          ...calendar,
+          groups: [
+            {
+              ...group,
+              any_unit: [],
+              units: twins.map((unit) => ({
+                item_id: unit.id,
+                name: unit.name,
+                serial_number: null,
+                asset_tag: null,
+                status: "AVAILABLE",
+                bars: [],
+              })),
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [
+            {
+              ...booking.lines[0],
+              item_id: twins[1].id,
+              item_name: twins[1].name,
+              model: null,
+              quantity: 1,
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(<CalendarPage />);
+    for (const name of twinNames) {
+      expect(await screen.findByText(name)).toBeInTheDocument();
+    }
+    cleanup();
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    expect(
+      await screen.findByText(twinNames[1], { selector: "span" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a scanned label code picks the unit that carries it", async () => {
+    server.use(
+      http.get("/api/v1/rentals/assets", () =>
+        HttpResponse.json([twins[0], { ...twins[1], label_code: "QR-7K2M" }]),
+      ),
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json({
+          ...booking,
+          lines: [{ ...booking.lines[0], model: twins[0].model, quantity: 1 }],
+        }),
+      ),
+    );
+    const user = renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+    await user.type(
+      await screen.findByRole("textbox", { name: "Scan" }),
+      "QR-7K2M{Enter}",
+    );
+    expect(await screen.findByRole("status")).toHaveTextContent("QR-7K2M");
+  });
+
+  it("the return checklist says which unit is which", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings/:id", () =>
+        HttpResponse.json(pickedBooking),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+    expect(
+      await screen.findByRole("checkbox", { name: "Projektor 4K #1 · PRJ-1" }),
     ).toBeInTheDocument();
   });
 
@@ -1692,7 +1845,7 @@ describe("rentals screens", () => {
     await chooseModel(user);
     expect(
       await screen.findByText(
-        `Projektor 4K #1: Jan Wiśniewski, from ${formatDateInZone(daysFromNow(-3), "UTC")} until it is returned`,
+        `Projektor 4K #1 · PRJ-1: Jan Wiśniewski, from ${formatDateInZone(daysFromNow(-3), "UTC")} until it is returned`,
       ),
     ).toBeInTheDocument();
   });

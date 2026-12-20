@@ -148,6 +148,7 @@ beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
   withModules("rentals", "equipment");
   server.use(
+    http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/bookings/:id", () =>
       HttpResponse.json(pickedBooking),
     ),

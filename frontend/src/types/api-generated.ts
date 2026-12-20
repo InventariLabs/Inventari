@@ -14226,6 +14226,8 @@ export interface components {
             asset_tag?: string | null;
             /** Barcode */
             barcode?: string | null;
+            /** Label Code */
+            label_code?: string | null;
         };
         /**
          * AssetTimelineEvent

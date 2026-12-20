@@ -51931,6 +51931,17 @@
               }
             ],
             "title": "Barcode"
+          },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
           }
         },
         "type": "object",

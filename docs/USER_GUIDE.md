@@ -1051,12 +1051,18 @@ Administrator roles book and hand out; a Viewer reads.
 
 ![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
 
-- **Hand out** takes a scan (barcode, serial number or asset tag) or a choice
-  for every unit, and is confirmed only when every line is covered. Each unit
-  is then checked out in the equipment register to the borrower, due on the
-  booking's return. A hand-out before the booking starts holds the unit from
-  that moment, and is refused if somebody else has it before then. A booking
-  whose time is over has to be extended before it is handed out.
+- **Hand out** takes a scan (barcode, serial number, asset tag or label code)
+  or a choice for every unit, and is confirmed only when every line is
+  covered. Each unit is then checked out in the equipment register to the
+  borrower, due on the booking's return. A hand-out before the booking starts
+  holds the unit from that moment, and is refused if somebody else has it
+  before then. A booking whose time is over has to be extended before it is
+  handed out.
+
+A unit is named with its serial number, or else its asset tag or label code.
+Units that share a name and have none of the three get **#** and a short code,
+the same on every Rentals screen; record a serial number or an asset tag, or
+stick a label on them, to know which is which on the shelf.
 
 ![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
 

@@ -14,8 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
-- Rentals: unit pickers, hand-out lines and calendar rows name a unit by its
-  serial number or asset tag, so identical units can be told apart; the
+- Rentals: unit pickers, lists and calendar rows name a unit by its serial
+  number, asset tag or label code, or by a short code where identical units
+  have none, so they can be told apart; the
   calendar opens with today's column beside the row names on a phone and rolls
   back to it with Today, the any-unit note appears only when that row is drawn,
   buffer settings moved from service blocks to the module's Settings view and

@@ -32,7 +32,7 @@ import {
   startOfWeek,
   wallTimeToIso,
 } from "../lib/datetime";
-import { unitLabel } from "../lib/unit";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 const DAYS = 14;
 /** The narrowest a labelled bar is drawn, in days: room for its first letters. */
@@ -356,6 +356,7 @@ function Group({
   timezone?: string;
 }) {
   const { t } = useTranslation("rentals");
+  const names = useUnitNames();
   const label = group.model ?? t("calendar.noModel");
   return (
     <>
@@ -400,7 +401,7 @@ function Group({
       {group.units.map((unit) => (
         <Row
           key={unit.item_id}
-          name={unitLabel(unit)}
+          name={names.label(unit.item_id, unit)}
           bars={unit.bars ?? []}
           days={days}
           startMs={startMs}

@@ -45,6 +45,7 @@ import {
 import { BookingStateBadge } from "../components/BookingStateBadge";
 import { DateTimeField } from "../components/DateTimeField";
 import { useBooking, useCancelBooking } from "../hooks/useRentals";
+import { useUnitNames } from "../hooks/useUnitNames";
 import { isoToWall, wallTimeToIso } from "../lib/datetime";
 import { queryKeys } from "../queryKeys";
 
@@ -419,6 +420,7 @@ function ReturnForm({
   canWrite: boolean;
 }) {
   const { t } = useTranslation("rentals");
+  const names = useUnitNames();
   const timezone = useOrganizationTimezone();
   const allUnits = useMemo(
     () => booking.lines.flatMap((line) => line.units ?? []),
@@ -554,7 +556,7 @@ function ReturnForm({
           </span>
           {goneUnits.map((unit) => (
             <span key={unit.id} className="block">
-              {unit.item_name}
+              {names.label(unit.item_id, { ...unit, name: unit.item_name })}
               {unit.condition ? ` · ${t(CONDITION_KEYS[unit.condition])}` : ""}
             </span>
           ))}
@@ -614,8 +616,7 @@ function ReturnForm({
               >
                 {conflict.free_units.map((unit) => (
                   <option key={unit.item_id} value={unit.item_id}>
-                    {unit.name}
-                    {unit.serial_number ? ` · ${unit.serial_number}` : ""}
+                    {names.label(unit.item_id, unit)}
                   </option>
                 ))}
               </NativeSelect>
@@ -721,6 +722,7 @@ function UnitReturnBlock({
   onChange: (patch: Partial<UnitReturn>) => void;
 }) {
   const { t } = useTranslation("rentals");
+  const names = useUnitNames();
   return (
     <div className="flex flex-col gap-2.5 border-b border-border p-4 last:border-b-0">
       <div className="text-sm font-semibold">
@@ -728,7 +730,11 @@ function UnitReturnBlock({
           className="h-5 w-5"
           checked={selected}
           onChange={(event) => onSelected(event.target.checked)}
-          label={<span>{unit.item_name}</span>}
+          label={
+            <span>
+              {names.label(unit.item_id, { ...unit, name: unit.item_name })}
+            </span>
+          }
         />
       </div>
       {selected ? (
@@ -803,6 +809,7 @@ function UnitReturnBlock({
 
 function BookingFacts({ booking }: { booking: Booking }) {
   const { t } = useTranslation("rentals");
+  const names = useUnitNames();
   const timezone = useOrganizationTimezone();
   return (
     <div className="flex flex-col gap-5">
@@ -832,10 +839,20 @@ function BookingFacts({ booking }: { booking: Booking }) {
                 </span>
               ) : null}
               {line.item_id
-                ? line.item_name
+                ? names.label(line.item_id, {
+                    ...line.units?.[0],
+                    name: line.item_name ?? "",
+                  })
                 : `${line.model} (${t("detail.anyUnit")})`}
               {(line.units?.length ?? 0) > 0 && line.item_id === null
-                ? ` → ${(line.units ?? []).map((unit) => unit.item_name).join(", ")}`
+                ? ` → ${(line.units ?? [])
+                    .map((unit) =>
+                      names.label(unit.item_id, {
+                        ...unit,
+                        name: unit.item_name,
+                      }),
+                    )
+                    .join(", ")}`
                 : ""}
             </span>
           ))}

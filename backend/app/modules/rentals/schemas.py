@@ -415,6 +415,7 @@ class AssetOption(BaseModel):
     serial_number: str | None = None
     asset_tag: str | None = None
     barcode: str | None = None
+    label_code: str | None = None
 
 
 class ModelOption(BaseModel):
