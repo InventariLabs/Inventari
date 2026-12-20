@@ -7,6 +7,10 @@ import { useModules } from "@/contexts/ModulesContext";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
+import {
+  shoppingWriteCounts,
+  shoppingWriteMessage,
+} from "@/modules/shared/lib/shoppingWriteToast";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QueryError } from "@/components/ui/QueryResult";
@@ -61,21 +65,23 @@ export default function AddFromRecipesModal({
         recipe_ids: Array.from(selected),
         shopping_list_id: listId,
       });
-      // A line topped up counts as written: the list changed by it.
-      const written = result.added_count + (result.raised_count ?? 0);
-      const listed = result.already_listed_count ?? 0;
-      if (written === 0 && listed > 0) {
+      // Every count is named apart: a changed line is not an added one.
+      const counts = shoppingWriteCounts(result);
+      if (counts.written === 0 && counts.listed > 0) {
         // Nothing added because the list asks for it all already, as the
         // recipe screen says: "Added 0 ingredients" read as "nothing was
         // missing" or as a failure.
         toast.info(t("addFromRecipes.alreadyListed"));
-      } else {
+      } else if (counts.changed === 0 && counts.removed === 0) {
         toast.success(
           t("addFromRecipes.success", {
-            count: written,
-            defaultValue: `Added ${written} ingredients`,
+            count: counts.added,
+            defaultValue: `Added ${counts.added} ingredients`,
           }),
         );
+      } else {
+        const message = shoppingWriteMessage(t, counts);
+        if (message) toast.success(message);
       }
       // The same goods may already stand on another open list.
       const overlap = onOtherListsMessage(t, result.on_other_lists);

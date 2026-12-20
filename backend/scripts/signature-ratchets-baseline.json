@@ -567,7 +567,7 @@
   "backend/app/modules/rentals/router.py": 2,
   "backend/app/modules/shopping_lists/_item_crud.py": 2,
   "backend/app/modules/shopping_lists/module.py": 2,
-  "backend/app/modules/shopping_lists/shopping_lists_api.py": 19,
+  "backend/app/modules/shopping_lists/shopping_lists_api.py": 16,
   "backend/app/modules/stats/router.py": 1,
   "backend/app/modules/stock_takes/_stock_take_crud.py": 1,
   "backend/app/modules/stock_takes/interceptors.py": 1,

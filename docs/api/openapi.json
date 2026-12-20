@@ -49916,9 +49916,19 @@
             "type": "integer",
             "title": "Added Count"
           },
+          "changed_count": {
+            "type": "integer",
+            "title": "Changed Count",
+            "default": 0
+          },
           "raised_count": {
             "type": "integer",
             "title": "Raised Count",
+            "default": 0
+          },
+          "removed_count": {
+            "type": "integer",
+            "title": "Removed Count",
             "default": 0
           },
           "list_name": {

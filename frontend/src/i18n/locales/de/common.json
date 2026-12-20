@@ -1694,6 +1694,15 @@
     "toast": "Steht schon auf einer anderen offenen Liste: {{where}}",
     "onList": "{{names}} auf „{{list}}“"
   },
+  "shoppingWrite": {
+    "added_one": "{{count}} Position hinzugefügt",
+    "added_other": "{{count}} Positionen hinzugefügt",
+    "changed_one": "{{count}} Position geändert",
+    "changed_other": "{{count}} Positionen geändert",
+    "removed_one": "{{count}} Position entfernt",
+    "removed_other": "{{count}} Positionen entfernt",
+    "withList": "{{text}} auf der Liste „{{list}}“"
+  },
   "onHand": {
     "inStock": "Auf Lager: {{quantity}}",
     "over": "Mehr als die {{quantity}} auf Lager"

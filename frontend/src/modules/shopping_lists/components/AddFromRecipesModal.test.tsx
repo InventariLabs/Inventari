@@ -136,10 +136,10 @@ describe("AddFromRecipesModal", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
-  it("counts a raised line as written, not as already listed", async () => {
+  it("counts a changed line as written, not as already listed", async () => {
     vi.mocked(shoppingListsApi.addFromRecipes).mockResolvedValue({
       added_count: 0,
-      raised_count: 1,
+      changed_count: 1,
       already_listed_count: 1,
       on_other_lists: [],
     });
@@ -147,8 +147,43 @@ describe("AddFromRecipesModal", () => {
     await selectAndSubmit();
 
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith("Added 1 ingredient"),
+      expect(toast.success).toHaveBeenCalledWith("Changed 1 product"),
     );
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("says how many rows were added and how many changed, never their sum", async () => {
+    vi.mocked(shoppingListsApi.addFromRecipes).mockResolvedValue({
+      added_count: 2,
+      changed_count: 3,
+      already_listed_count: 0,
+      on_other_lists: [],
+    });
+
+    await selectAndSubmit();
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = vi.mocked(toast.success).mock.calls[0][0] as string;
+    expect(message).toMatch(/Added 2 products/i);
+    expect(message).toMatch(/changed 3 products/i);
+    expect(message).not.toMatch(/Added 5/);
+  });
+
+  it("names lowered and removed rows instead of saying they are already listed", async () => {
+    vi.mocked(shoppingListsApi.addFromRecipes).mockResolvedValue({
+      added_count: 0,
+      changed_count: 3,
+      removed_count: 2,
+      already_listed_count: 0,
+      on_other_lists: [],
+    });
+
+    await selectAndSubmit();
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = vi.mocked(toast.success).mock.calls[0][0] as string;
+    expect(message).toMatch(/Changed 3 products/i);
+    expect(message).toMatch(/removed 2 products/i);
     expect(toast.info).not.toHaveBeenCalled();
   });
 
