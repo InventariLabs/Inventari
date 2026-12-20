@@ -9,8 +9,10 @@ it could not price, and the overview says whom its figure is about — the
 ledger branch takes the storage filter too, so the count and the value on the
 same card cover one population.
 
-The differencing test: a price corrected on the card, with no movement
-behind it, does not move a figure that reads the ledger.
+The differencing test: a price written straight to a record's row, bypassing
+the edit service and with no movement behind it, does not move a figure that
+reads the ledger. A correction made through the edit service moves the
+product's open layer and the figure with it.
 """
 
 from __future__ import annotations
@@ -53,8 +55,9 @@ def _buy(
     return str(response.json()['id'])
 
 
-def _reprice_on_the_card(db: Session, item_id: str, price: str) -> None:
-    """A correction typed on the card: no document, no layer, no movement."""
+def _write_price_to_row(db: Session, item_id: str, price: str) -> None:
+    """A price written straight to the record row, bypassing the edit service:
+    no document, no layer change, no movement."""
     item = db.get(Item, item_id)
     assert item is not None
     item.purchase_price = Decimal(price)
@@ -68,7 +71,7 @@ def _get(client: TestClient, headers: dict[str, str], path: str) -> Any:
 
 
 class TestTheOverviewReadsTheLedger:
-    def test_a_price_corrected_on_the_card_does_not_move_the_stock_value(
+    def test_a_price_written_without_the_edit_service_does_not_move_the_stock_value(
         self, client, auth_headers, test_storage_location, db_session
     ) -> None:
         item_id = _buy(
@@ -83,7 +86,7 @@ class TestTheOverviewReadsTheLedger:
         assert before['value_source'] == 'valuation_layers'
         assert before['total_value'] == 20.0
 
-        _reprice_on_the_card(db_session, item_id, '1000.00')
+        _write_price_to_row(db_session, item_id, '1000.00')
 
         after = _get(client, auth_headers, 'overview')
         assert after['total_value'] == 20.0
@@ -159,7 +162,7 @@ class TestAPerCategoryFigureSaysItIsOffTheRecords:
         assert category['value_source'] == 'purchase_price'
         assert category['total_spent'] == 20.0
 
-        _reprice_on_the_card(db_session, item_id, '1000.00')
+        _write_price_to_row(db_session, item_id, '1000.00')
 
         again = _get(client, auth_headers, 'cost-analysis')
         assert again['total_spent'] == 20.0

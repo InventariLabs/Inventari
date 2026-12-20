@@ -188,9 +188,14 @@ product's stock unit before comparing prices. Incompatible units and foreign
 currency are not bare rates. With the module absent or disabled, no supplier
 fallback applies. Core imports no feature module to do this.
 
-A record's `purchase_price` does not supply a second valuation mechanism:
-prices belong to receipt layers. A manually entered recipe ingredient price
-remains that module's final fallback, outside the shared product policy.
+A record's `purchase_price` is not read as a valuation rate: prices belong to
+receipt layers. Correcting it on a record moves that product's open receipt
+layers by the price difference (`restate_open_layers_for_price_change_async`,
+dated from now through `revalued_at`), keeping any freight or added cost
+already on them, so stock on hand, stock value and every estimate that reads
+the layers follow the correction; what already left stock keeps its cost.
+Clearing the price restates nothing. A manually entered recipe ingredient
+price remains that module's final fallback, outside the shared product policy.
 Three reports are estimates from it, and say so: the stock value per category
 on the dashboard (`get_stats_by_category_async`,
 `app/services/analytics/dashboard.py`), the spend per category in the cost

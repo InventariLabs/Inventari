@@ -571,6 +571,93 @@ class ValuationService:
         return placed, layer.product_template_id
 
     @staticmethod
+    async def restate_open_layers_for_price_change_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        old_price: Decimal | None,
+        new_price: Decimal,
+        *,
+        currency: str | None = None,
+    ) -> Decimal:
+        """Move every open receipt layer of a product by a purchase-price change.
+
+        A record's purchase price is the rate its stock was priced at; a
+        correction afterwards moves the product's open layers by the same
+        difference, so stock value and every estimate read from the layers
+        (recipes, batches, production) follow the correction while freight
+        or other cost already added to a layer stays on it. A layer opened
+        when the record had no price — *old_price* is None — takes
+        *new_price* itself. The units that already left keep what their
+        outgoing layer took, and the change is dated from now, the way a
+        cost added after the receipt is (``add_value_to_layer_async``): a
+        report about an earlier instant reads the layer as it was, and the
+        layer remembers the first cost it replaced. Layers priced in another
+        currency are left alone — there is no rate to convert into.
+
+        Answers the value placed on the open layers: positive when the
+        price was raised, negative when lowered.
+        """
+        template = await _template_for_organization(
+            db, organization_id, product_template_id
+        )
+        if template is None:
+            return Decimal('0')
+        new_rate = quantise(new_price, COST_PLACES)
+        price_delta = (
+            quantise(new_price - old_price, COST_PLACES)
+            if old_price is not None
+            else None
+        )
+        house = await _organization_currency(db, organization_id)
+        target_currency = currency or house
+        layers = list(
+            (
+                await db.scalars(_open_layers(organization_id, [product_template_id]))
+            ).all()
+        )
+        now = datetime.now(UTC)
+        placed_total = Decimal('0')
+        changed = False
+        for layer in layers:
+            if (layer.currency or house) != target_currency:
+                continue
+            old_unit_cost = layer.unit_cost
+            old_basis = layer.cost_basis
+            new_unit_cost = (
+                new_rate
+                if price_delta is None
+                else max(
+                    Decimal('0'),
+                    quantise(old_unit_cost + price_delta, COST_PLACES),
+                )
+            )
+            if new_unit_cost == old_unit_cost and old_basis != CostBasis.UNKNOWN:
+                continue
+            placed = quantise((new_unit_cost - old_unit_cost) * layer.remaining_qty)
+            new_total_value = max(Decimal('0'), layer.total_value + placed)
+            _refuse_a_cost_past_its_column(
+                product=template.name,
+                unit_cost=new_unit_cost,
+                total_value=new_total_value,
+            )
+            if layer.revalued_at is None:
+                layer.revalued_at = now
+                layer.unit_cost_before = old_unit_cost
+                layer.cost_basis_before = old_basis
+            layer.unit_cost = new_unit_cost
+            layer.total_value = new_total_value
+            layer.cost_basis = CostBasis.STATED
+            placed_total += placed
+            changed = True
+        if changed:
+            batch = current_batch(db)
+            if batch is not None:
+                batch.open_layers.pop((organization_id, product_template_id), None)
+            await db.flush()
+        return placed_total
+
+    @staticmethod
     async def _avco_rate_async(
         db: AsyncSession, template: ProductTemplate, organization_id: UUID
     ) -> Decimal | None:

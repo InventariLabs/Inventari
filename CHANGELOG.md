@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; what already left stock keeps the cost it left at.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
+
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer
