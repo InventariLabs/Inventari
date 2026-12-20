@@ -59,6 +59,7 @@ from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
 from app.core.utils import isoformat_or_none
 from app.models.audit_log import AuditLog
+from app.models.uom import PIECE_CATEGORY
 
 if TYPE_CHECKING:
     from app.models.item import Item
@@ -230,8 +231,6 @@ def quantity_unit_of(item: Item) -> dict[str, str]:
     part of a piece reads as the grams the list shows and not as a fraction
     of a piece.
     """
-    from app.services.items._unit_choice import PIECE_CATEGORY
-
     uom = item.__dict__.get('uom')
     if uom is None:
         return {}

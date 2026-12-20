@@ -14,6 +14,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+#: The category a piece is counted in. A pack, a can or a box each seed into
+#: a category of their own, and only a piece is what the card's weight or
+#: volume describes (ADR-015) — a pack holds a number of pieces nobody wrote.
+PIECE_CATEGORY = 'Unit'
+
 
 class UomCategory(Base):
     """
