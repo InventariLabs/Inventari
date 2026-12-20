@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Creating a partner asks for its type instead of starting on Supplier, so a
+  new customer is not saved as a supplier and lost from the order's client
+  list. The customer picker in Sales and order links says which partners it
+  lists when nobody matches, so a missing partner's type is explained.
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer
