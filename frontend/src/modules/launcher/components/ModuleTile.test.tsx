@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { Package } from "lucide-react";
 import type { FrontendModule } from "@/lib/moduleRegistry";
+import { withLanguage } from "@/test/mocks/i18n";
 import { ModuleTile } from "./ModuleTile";
 
 const module = {
@@ -67,6 +68,20 @@ describe("ModuleTile status badge", () => {
     const link = screen.getByRole("link");
     expect(link).not.toHaveAttribute("aria-label");
     expect(link).toHaveAccessibleName(/^Inventory\b.*Track what you have/);
+  });
+});
+
+describe("ModuleTile status badge in Russian", () => {
+  it.each([
+    [1, "1 задача на сегодня"],
+    [2, "2 задачи на сегодня"],
+    [5, "5 задач на сегодня"],
+    [21, "21 задача на сегодня"],
+  ])("inflects the task count %i as %s", async (count, expected) => {
+    await withLanguage("ru", () => {
+      renderTile({ count, labelKey: "warehouse:statusBadge.todo" });
+      expect(screen.getAllByText(expected)).toHaveLength(2);
+    });
   });
 });
 

@@ -164,7 +164,9 @@ Display for `h1` and `h2` titles (`src/index.css`). `font-size-adjust` on `:root
 x-height the scale below was drawn for (form controls too: the browser resets it on them, so
 `index.css` hands it back), so a size reads as large as its number says. Red Hat Display is
 drawn tight, so an `h1` or `h2` takes no `tracking-tight`, `CardTitle` and `DialogTitle` included
-(`typeface.test.ts` fails on one).
+(`typeface.test.ts` fails on one). Red Hat has no Cyrillic, so Golos Text follows it in both stacks
+for Russian: four faces, declared for the Cyrillic range only, so a page in another language never
+fetches them.
 
 | Role                   | Classes                                                           |
 | ---------------------- | ----------------------------------------------------------------- |

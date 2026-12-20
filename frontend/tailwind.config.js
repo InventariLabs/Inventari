@@ -7,7 +7,13 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Red Hat Text", "system-ui", "-apple-system", "sans-serif"],
+        sans: [
+          "Red Hat Text",
+          "Golos Text",
+          "system-ui",
+          "-apple-system",
+          "sans-serif",
+        ],
       },
       // shadow scale driven by the --shadow-* tokens so dark mode
       // can remap elevation (index.css .dark block).

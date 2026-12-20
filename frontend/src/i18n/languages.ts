@@ -25,6 +25,7 @@ export const LANGUAGES = [
   { code: "fr", name: "FR", fullName: "Français", flag: "🇫🇷" },
   { code: "es", name: "ES", fullName: "Español", flag: "🇪🇸" },
   { code: "pt", name: "PT", fullName: "Português (Brasil)", flag: "🇧🇷" },
+  { code: "ru", name: "RU", fullName: "Русский", flag: "🇷🇺", community: true },
 ] as const satisfies readonly {
   code: string;
   name: string;

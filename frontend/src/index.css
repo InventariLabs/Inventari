@@ -9,7 +9,14 @@
    SIL Open Font License 1.1. Serving these files from the bundle is
    redistribution, and OFL 1.1 §2 requires the license to travel with them —
    the copy lives next to the .woff2 files in public/fonts/OFL.txt and ships as
-   /fonts/OFL.txt. */
+   /fonts/OFL.txt.
+
+   Red Hat has no Cyrillic, so Russian would fall to whatever font the device
+   has, letter by letter, beside Red Hat's own digits and Latin words. Golos
+   Text (https://github.com/googlefonts/golos-text, Fontsource 5.3.1, SIL OFL
+   1.1, licence in public/fonts/OFL-Golos-Text.txt) fills that gap at the same
+   four weights. Its faces are declared for the Cyrillic range alone, so a page
+   in any other language never fetches them. */
 /* latin-ext */
 @font-face {
   font-family: "Red Hat Text";
@@ -179,6 +186,43 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
+/* cyrillic */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/golos-text-400-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/golos-text-500-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/golos-text-600-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/golos-text-700-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -217,6 +261,7 @@
 :root {
   font-family:
     "Red Hat Text",
+    "Golos Text",
     system-ui,
     -apple-system,
     sans-serif;
@@ -477,6 +522,7 @@ h2 {
   font-family:
     "Red Hat Display",
     "Red Hat Text",
+    "Golos Text",
     system-ui,
     -apple-system,
     sans-serif;
