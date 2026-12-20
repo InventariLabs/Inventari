@@ -35,7 +35,7 @@ async def _log_cost_change_async(
     doc: Document,
     *,
     user_id: UUID | None,
-    snapshot: dict[str, Any],
+    snapshot: dict[str, object],
 ) -> None:
     """One journal row for the receipt's cost change."""
     await core_api.audit_log.log_action_async(

@@ -295,6 +295,7 @@ class TestDocumentLifecycleReachesTheLog:
         assert deletes, 'removing the extra cost left no entry in the log'
         assert (deletes[0].snapshot or {}).get('cost_kind') == 'freight'
 
+    @pytest.mark.usefixtures('frozen_clock')
     def test_a_cost_variance_reads_as_a_cost_change_with_its_day(
         self,
         client: TestClient,
