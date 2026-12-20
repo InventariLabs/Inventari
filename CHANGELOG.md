@@ -27,6 +27,17 @@ says what the release does rather than what changed since them.
   two lines or run off the screen; order links, the document register, document
   scanning, the warehouse board and the settings menu line up too. “Add
   equipment” in a booking and “Add your own card” on the board are shorter.
+  puts that batch and its expiry on the line, so the goods leave from the
+  batch tapped instead of the removal order's; a scanned stock label names its
+  batch the same way, while on an issue a product barcode, or a product code
+  typed in the Item box and entered, leaves the batch to the removal order,
+  and an expired write-off then takes expired batches first, unless the code's
+  first listed row is a sum of undated stock, which the line then draws from;
+  a unit's whole serial number or label code typed and entered fills the line
+  from that unit. An issue draws by batch, so stock in no batch, such as a
+  record with only a best-before date, still leaves in the removal order,
+  whichever row or code named it. The issue screen's hint says the picked
+  batch leaves first, else the oldest.
 - Products and batches: correcting a product's best-before date now changes its
   batch's date too, so the goods can be issued and every screen and stock rule
   reads the same date; an opened package or a record with its own date keeps it,

@@ -1,7 +1,7 @@
 """A test that changes the shared demo seed leaves the next test its own copy.
 
 The demo tests no longer seed an organization each: it is seeded once per run
-and copied in before every test (``tests/integration/_demo_world.py``). That
+and day, and copied in before every test (``tests/integration/_demo_world.py``). That
 is only sound while a copy is private. This test plays two tests of the same
 worker back to back -- the one that changes everything it can reach, the
 clean-up between them, and the one that only reads -- and holds the second to
@@ -9,6 +9,9 @@ the seed as it was built.
 """
 
 from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import text
@@ -66,6 +69,29 @@ def test_what_one_test_changes_in_the_seed_the_next_does_not_see(
     demo_world('org-60', build)
 
     assert _fingerprint(db_session) == built
+
+
+def test_a_seed_read_on_the_next_day_is_built_for_that_day(
+    db_session: Session, demo_world, frozen_clock
+) -> None:
+    """A seed dates its rows from today, so a run that passes midnight needs a new one."""
+
+    def build(db: Session) -> str:
+        day = datetime.now(UTC).date().isoformat()
+        db.add(Organization(id=uuid.uuid4(), name=day, enabled_modules=['core']))
+        return day
+
+    today = datetime.now(UTC).date()
+    assert demo_world('dated', build) == today.isoformat()
+    db_session.expire_all()
+    hygiene.restore_pristine(db_session.connection())
+    db_session.commit()
+
+    frozen_clock.shift(timedelta(days=1))
+    tomorrow = (today + timedelta(days=1)).isoformat()
+
+    assert demo_world('dated', build) == tomorrow
+    assert [org.name for org in db_session.query(Organization)] == [tomorrow]
 
 
 def test_what_one_test_does_to_the_seeded_files_the_next_does_not_see(

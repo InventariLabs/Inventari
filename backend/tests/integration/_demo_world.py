@@ -1,4 +1,4 @@
-"""A demo organization seeded once per run, put back for every test that reads it.
+"""A demo organization seeded once per run and day, put back for every test that reads it.
 
 Seeding a demo organization takes seconds (the ledger, the documents, the
 recipes) and each test that checks one detail of it would pay that price
@@ -14,6 +14,10 @@ in it; instead the seed is kept beside the tables and copied in:
   leaves through the ordinary clean-up, so a test that changes the world
   changes only its own copy.
 
+A seed writes rows dated from today (a loan due yesterday, a pickup today), so
+a world serves only the UTC day it was asked for on: a test that reads the
+clock after midnight gets a world built that day.
+
 ``restore`` is what a fixture calls; ``tests/integration/conftest.py`` binds
 it to the test's session and the run's shared directory as ``demo_world``.
 """
@@ -25,6 +29,7 @@ import json
 import shutil
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -166,8 +171,8 @@ def restore(
 ) -> Any:
     """Put the world named *key* into the empty database; return what *build* returned.
 
-    *build* runs once per test run, on whichever worker asks first, and must
-    leave everything the world is made of in the database or the file storage.
+    *build* runs once per test run and UTC day, on whichever worker asks first,
+    and must leave everything the world is made of in the database or the file storage.
     What it returns has to survive a trip through JSON (ids as strings).
     """
     leftover = hygiene.dirty_tables(db.connection())
@@ -176,6 +181,7 @@ def restore(
             f'the demo world goes into an empty database, and {leftover} already '
             'hold rows: ask for it before anything else writes.'
         )
+    key = f'{key}-{datetime.now(UTC):%Y%m%d}'
     world = shared / key
     if key not in _loaded:
         shared.mkdir(parents=True, exist_ok=True)

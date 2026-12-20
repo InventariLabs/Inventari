@@ -45,7 +45,10 @@ export function sentMetaData(
   return meta && Object.keys(meta).length > 0 ? meta : undefined;
 }
 
-/** Marks a line a product barcode scan added: its record was not chosen. */
+/**
+ * Marks a line that names a product, by a scanned barcode or a code entered in
+ * the Item box: its record was not chosen.
+ */
 export const SCANNED_PRODUCT_MARKER = "scanned_product";
 /** Marks a line a summed undated shelf row added: it names no chosen batch. */
 export const SUMMED_STOCK_MARKER = "merged_stock_row";
