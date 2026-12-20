@@ -89,6 +89,8 @@ export async function seed(call) {
     partner_id: supplier.id,
     lines: [{ ...line, quantity_ordered: "10", unit_price: "8.00" }],
   }));
+  // The drill by name: the fixture's own asset is out, and offers no check-out.
+  const drills = "/api/v1/equipment/assets?search=Drill";
   const asset = await one(
     "/api/v1/equipment/items/bulk",
     () => ({
@@ -96,10 +98,9 @@ export async function seed(call) {
       location_id: location.id,
       entries: [{ serial_number: "SN-1" }],
     }),
-    "/api/v1/equipment/assets",
+    drills,
   );
-  const assetId =
-    asset.id ?? (await list("/api/v1/equipment/assets"))[0]?.id ?? item.id;
+  const assetId = asset.id ?? (await list(drills))[0]?.id ?? item.id;
   const booking = await one("/api/v1/rentals/bookings", () => ({
     borrower_name: "Alex Borrower",
     starts_at: `${day(AHEAD)}T09:00:00Z`,
@@ -340,7 +341,7 @@ export const DIALOGS = [
   ["/recipes", "New collection"],
   ["/recipes/meal-planner", "New Plan"],
   ["/shopping-lists", "New list"],
-  ["/shopping-lists/:shopping", "Add item"],
+  ["/shopping-lists/:shopping", "Add"],
   ["/approvals/workflows", "Create Workflow"],
   ["/settings/ai", "Add connection"],
   ["/settings/roles", "Create role"],
