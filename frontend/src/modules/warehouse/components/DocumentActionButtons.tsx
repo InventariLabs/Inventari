@@ -27,7 +27,6 @@ import {
   undoLabelKey,
 } from "@/modules/warehouse/types";
 import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
-import { useAuthStore } from "@/store/authStore";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -379,6 +378,58 @@ function cancelNeedsManagerKey(docType: string, docStatus: string) {
     : "warehouse:actions.cancelNeedsManagerNothingHeld";
 }
 
+interface CancelInPlaceProps {
+  canManage: boolean;
+  canWrite: boolean;
+  isOwnEmptyReceipt?: boolean;
+  managerOnlyHint: string;
+  onCancel: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * Cancel on a confirmed or parked document. Cancelling releases what the
+ * document reserved, so it is a manager's act — except an empty receipt, which
+ * holds neither stock nor work: the member who started it may discard it. The
+ * API applies the same rule.
+ */
+function CancelInPlace({
+  canManage,
+  canWrite,
+  isOwnEmptyReceipt,
+  managerOnlyHint,
+  onCancel,
+  t,
+}: CancelInPlaceProps) {
+  if (canManage || (canWrite && isOwnEmptyReceipt)) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<XCircle size={14} />}
+        onClick={onCancel}
+      >
+        {t("warehouse:actions.cancelDocument")}
+      </Button>
+    );
+  }
+  if (!canWrite) return null;
+  // Not a right this role holds, and saying so beats saying nothing: the
+  // person reading this is the one holding the stuck document.
+  return (
+    <span title={managerOnlyHint}>
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<XCircle size={14} />}
+        disabled
+      >
+        {t("warehouse:actions.cancelDocument")}
+      </Button>
+    </span>
+  );
+}
+
 interface DocumentActionButtonsProps {
   isDraft: boolean;
   isConfirmed: boolean;
@@ -386,10 +437,9 @@ interface DocumentActionButtonsProps {
   docType: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
-  /** The member who confirmed the document: they may discard their own empty receipt. */
-  confirmedBy?: string | null;
-  /** The receipt has nothing counted or held on any line. */
-  isEmptyReceipt?: boolean;
+  /** An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they
+   * may cancel it without the right to manage documents. */
+  isOwnEmptyReceipt?: boolean;
   /** The document this draft continues, when the application raised it. */
   backorderId?: string | null;
   /** The module that created this document through its API, when one owns it. */
@@ -453,8 +503,7 @@ export function DocumentActionButtons({
   docStatus,
   docType,
   createdBy,
-  confirmedBy,
-  isEmptyReceipt = false,
+  isOwnEmptyReceipt,
   backorderId,
   createdByModule,
   stockAlreadyApplied,
@@ -523,25 +572,17 @@ export function DocumentActionButtons({
     createdByModule,
     stockAlreadyApplied,
   });
-  const userId = useAuthStore((state) => state.user?.id);
-  // Cancelling a confirmed document releases what it reserved, so it stays a
-  // manager's act — except an empty receipt, which holds neither stock nor
-  // work: the member who started it may discard it. The API applies the same
-  // rule, so the screen offers what the server accepts.
-  const canCancelOwnEmptyReceipt =
-    !canManage &&
-    canWrite &&
-    userId !== undefined &&
-    isEmptyReceipt &&
-    ["IN", "INTERNAL_IN", "PZ", "PW"].includes(docType) &&
-    (isConfirmed || docStatus === "PENDING_APPROVAL") &&
-    (createdBy === userId || confirmedBy === userId);
+  // Cancelling a document that has already been confirmed is what releases
+  // the stock it reserved, and the API does it for anyone holding
+  // warehouse:manage. The screen offered it on a draft only, so a document
+  // stuck at execution went on holding a whole shelf with no way out of it
+  // for any role — the warehouse's only move was to dispatch what it could
+  // and file the rest as a shortage of goods that never left.
   const canCancelInPlace = cancelOffersItself(
     isCorrection,
     isConfirmed,
     docStatus,
   );
-  const mayCancel = canManage || canCancelOwnEmptyReceipt;
 
   return (
     <div className="flex gap-2 flex-wrap">
@@ -604,33 +645,16 @@ export function DocumentActionButtons({
           t={t}
         />
       )}
-      {canCancelInPlace &&
-        (mayCancel ? (
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<XCircle size={14} />}
-            onClick={onCancel}
-          >
-            {t("warehouse:actions.cancelDocument")}
-          </Button>
-        ) : (
-          canWrite && (
-            // Not a right this role holds, and saying so beats saying
-            // nothing: the person reading this is the one holding the
-            // stuck document.
-            <span title={t(cancelNeedsManagerKey(docType, docStatus))}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<XCircle size={14} />}
-                disabled
-              >
-                {t("warehouse:actions.cancelDocument")}
-              </Button>
-            </span>
-          )
-        ))}
+      {canCancelInPlace && (
+        <CancelInPlace
+          canManage={canManage}
+          canWrite={canWrite}
+          isOwnEmptyReceipt={isOwnEmptyReceipt}
+          managerOnlyHint={t(cancelNeedsManagerKey(docType, docStatus))}
+          onCancel={onCancel}
+          t={t}
+        />
+      )}
       {canWrite && offersUndo(docType, docStatus, canUndo, onUndo) && (
         <Button
           variant="outline"

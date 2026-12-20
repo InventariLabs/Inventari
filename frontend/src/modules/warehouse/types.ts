@@ -76,7 +76,7 @@ const RECEIPT_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /** A receipt with nothing counted or held on any line. */
-export function isEmptyReceipt(
+function isEmptyReceipt(
   doc: Pick<WarehouseDocument, "type" | "lines">,
 ): boolean {
   if (!RECEIPT_DOCUMENT_TYPES.has(doc.type)) return false;

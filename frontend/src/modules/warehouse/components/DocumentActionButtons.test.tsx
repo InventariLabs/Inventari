@@ -270,7 +270,7 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
     },
   );
 
-  it("offers cancel on an empty confirmed receipt the member started", async () => {
+  it("offers cancel on the member's own empty receipt", async () => {
     grant("warehouse:read", "warehouse:write");
     const onCancel = vi.fn();
     render(
@@ -280,8 +280,7 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
         isDraft={false}
         isConfirmed={true}
         docStatus="CONFIRMED"
-        createdBy="user-1"
-        isEmptyReceipt={true}
+        isOwnEmptyReceipt={true}
         onCancel={onCancel}
       />,
     );
@@ -289,42 +288,6 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
     expect(button).toBeEnabled();
     await userEvent.click(button);
     expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps another member's empty receipt a manager's to cancel", () => {
-    grant("warehouse:read", "warehouse:write");
-    render(
-      <DocumentActionButtons
-        {...baseProps}
-        docType="IN"
-        isDraft={false}
-        isConfirmed={true}
-        docStatus="CONFIRMED"
-        createdBy="another-user"
-        isEmptyReceipt={true}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Cancel document" }),
-    ).toBeDisabled();
-  });
-
-  it("keeps a receipt with something counted a manager's to cancel", () => {
-    grant("warehouse:read", "warehouse:write");
-    render(
-      <DocumentActionButtons
-        {...baseProps}
-        docType="IN"
-        isDraft={false}
-        isConfirmed={true}
-        docStatus="CONFIRMED"
-        createdBy="user-1"
-        isEmptyReceipt={false}
-      />,
-    );
-    expect(
-      screen.getByRole("button", { name: "Cancel document" }),
-    ).toBeDisabled();
   });
 
   it("says nothing about it to an account that cannot write either", () => {
