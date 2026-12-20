@@ -144,7 +144,7 @@ async def _write_off_disposals_async(
     A batch line is held by its lot's status rather than by a reservation
     row, so a write-off leaves no reservation change to read. The write-off
     line names the batch it took (or the record the batch stands on), and
-    its quantity is what the receipt line no longer holds.
+    its quantity is what the receipt line's hold gives up.
     """
     if not write_offs:
         return {}
