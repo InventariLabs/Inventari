@@ -18,6 +18,7 @@
     "documents_many": "Документов: {{count}}",
     "documents_other": "Документа: {{count}}",
     "total": "Оборот",
+    "totalDetail": "Оборот по складским документам за всё время",
     "lastActivity": "Последняя активность",
     "multipleCurrencies": "Несколько валют"
   },

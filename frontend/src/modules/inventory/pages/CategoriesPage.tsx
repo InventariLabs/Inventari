@@ -503,6 +503,7 @@ export default function CategoriesPage() {
           skip={skip}
           limit={limit}
           total={totalCategories}
+          hidden={hidden.count}
           onPrev={onPrev}
           onNext={onNext}
           onPageChange={(next) => setPage(next - 1)}

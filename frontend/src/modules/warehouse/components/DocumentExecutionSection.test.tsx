@@ -369,7 +369,7 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     );
 
     expect(
-      screen.getByText("Lines 2/3 done · quantity 5/5 kg"),
+      screen.getByText("Lines 2/3 done · quantity 5/5 kg (Flour)"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/pcs\./)).toBeNull();
   });

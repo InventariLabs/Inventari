@@ -20,6 +20,9 @@ import {
   useCanWrite,
   useFormGuard,
   useModulePageHeader,
+  currencySymbol,
+  unitLabel,
+  useOrganizationCurrency,
 } from "@/module-sdk";
 
 import type { AskedOrderLine, Order, OrderLine } from "../api/sales";
@@ -31,7 +34,7 @@ import {
   useRemoveLine,
   useSupply,
 } from "../hooks/useSales";
-import { formatQty, useMoney } from "../lib/money";
+import { useMoney } from "../lib/money";
 import { LinkNoEmailHint } from "./LinkNoEmailHint";
 import { OrderHistory } from "./OrderHistory";
 import { RefuseSheet } from "./RefuseSheet";
@@ -42,8 +45,6 @@ const COLUMNS =
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
-/** A computed quantity as the reader writes it. */
-const shownQty = (value: number) => formatQty(quantityOf(value));
 const typed = (value: string) => value.trim().replace(",", ".");
 
 type Saves = ReturnType<typeof useOrderedSaves>;
@@ -395,7 +396,11 @@ function Line({
           {asked?.price_from_quantity ? (
             <Badge variant="info">
               {t("incoming.priceFrom", {
-                quantity: formatQty(asked.price_from_quantity),
+                quantity: formatQuantityLocalized(
+                  t,
+                  asked.price_from_quantity,
+                  line.unit,
+                ),
               })}
             </Badge>
           ) : null}
@@ -414,10 +419,11 @@ function Line({
               key={line.quantity}
               quantity={decimalForInput(line.quantity)}
               name={line.name}
+              unit={line.unit}
               onSave={saveQuantity}
             />
           ) : (
-            formatQty(line.quantity)
+            formatQuantityLocalized(t, line.quantity, line.unit)
           )}
         </span>
         <span>
@@ -429,6 +435,7 @@ function Line({
             </span>
           ) : line.is_stock && available !== null ? (
             <Availability
+              unit={line.unit}
               available={available}
               quantity={quantity}
               planned={(supply.data?.sources.length ?? 0) > 0}
@@ -452,6 +459,7 @@ function Line({
       </div>
       {asked && available !== null ? (
         <Shortage
+          unit={line.unit}
           canWrite={canWrite}
           name={line.name}
           asked={Number(asked.quantity)}
@@ -481,10 +489,12 @@ function Line({
 function QuantityField({
   quantity,
   name,
+  unit,
   onSave,
 }: {
   quantity: string;
   name: string;
+  unit: string | null | undefined;
   onSave: (quantity: string) => void;
 }) {
   const { t } = useTranslation("sales");
@@ -498,6 +508,7 @@ function QuantityField({
     <Input
       aria-label={t("incoming.confirmingOf", { name })}
       inputMode="decimal"
+      suffix={unitLabel(t, unit) || undefined}
       value={value}
       onChange={(event) => setValue(event.target.value)}
       onBlur={leave}
@@ -512,12 +523,16 @@ function Availability({
   available,
   quantity,
   planned,
+  unit,
 }: {
   available: number;
   quantity: number;
   planned: boolean;
+  unit: string | null | undefined;
 }) {
   const { t } = useTranslation("sales");
+  const shownQty = (value: number) =>
+    formatQuantityLocalized(t, quantityOf(value), unit);
   if (available >= quantity) {
     return (
       <span className="text-on-muted">
@@ -551,7 +566,9 @@ function Shortage({
   available,
   onQuantity,
   onRemove,
+  unit,
 }: {
+  unit: string | null | undefined;
   canWrite: boolean;
   name: string;
   asked: number;
@@ -561,6 +578,8 @@ function Shortage({
   onRemove: () => void;
 }) {
   const { t } = useTranslation("sales");
+  const shownQty = (value: number) =>
+    formatQuantityLocalized(t, quantityOf(value), unit);
   if (available >= asked) return null;
   const choices =
     available > 0
@@ -619,8 +638,9 @@ function DeliverySheet({
   order: Order;
   onClose: () => void;
 }) {
-  const { t } = useTranslation("sales");
+  const { t, i18n } = useTranslation("sales");
   const add = useAddLine();
+  const organizationCurrency = useOrganizationCurrency();
   const [price, setPrice] = useState("");
   const [tax, setTax] = useState("");
   useFormGuard(price !== "" || tax !== "", t("guardName"));
@@ -658,6 +678,10 @@ function DeliverySheet({
           <Input
             label={t("incoming.deliveryPrice")}
             inputMode="decimal"
+            suffix={currencySymbol(
+              order.currency || organizationCurrency,
+              i18n.language,
+            )}
             value={price}
             onChange={(event) => setPrice(event.target.value)}
           />

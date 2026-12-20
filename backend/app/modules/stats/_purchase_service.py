@@ -16,6 +16,7 @@ from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.module_sdk import general_rows, hidden_module_tags_async
+from app.core.public_api import core_api
 from app.models.category import Category
 from app.models.item import Item
 from app.models.organization import Organization
@@ -166,6 +167,7 @@ async def get_purchase_patterns_async(
                 func.array_agg(Item.created_at)
                 .filter(bought_in_window)
                 .label('purchase_dates'),
+                func.array_agg(func.distinct(Item.uom_id)).label('uom_ids'),
             )
             .outerjoin(added, added.c.item_id == Item.id)
             .outerjoin(Category, Item.category_id == Category.id)
@@ -200,7 +202,11 @@ async def get_purchase_patterns_async(
     for name, purchased_at in top_up_rows:
         top_up_dates.setdefault(name, []).append(purchased_at)
 
-    product_purchases = parse_product_purchases(product_rows, top_up_dates)
+    symbols = {
+        uom.id: uom.symbol
+        for uom in await core_api.uoms.list_for_org_async(db, organization_id)
+    }
+    product_purchases = parse_product_purchases(product_rows, top_up_dates, symbols)
 
     top_recurring = []
     candidate_names = [

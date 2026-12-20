@@ -8,6 +8,7 @@ import {
   ConfirmDialog,
   DateInput,
   decimalForInput,
+  moneyForInput,
   FormSheetFooter,
   Input,
   NativeSelect,
@@ -186,7 +187,7 @@ function draftsOf(order: StandingOrder | null): LineDraft[] {
         }
       : null,
     name: line.name ?? "",
-    unitPrice: line.unit_price === null ? "" : decimalForInput(line.unit_price),
+    unitPrice: line.unit_price === null ? "" : moneyForInput(line.unit_price),
     quantity: decimalForInput(line.quantity),
   }));
 }

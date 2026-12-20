@@ -635,8 +635,8 @@
     "excludedCurrency_one": "{{count}} position est valorisée en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas ajoutés au total.",
     "excludedCurrency_other": "{{count}} positions sont valorisées en {{currencies}}, pas dans la devise de l’organisation ({{currency}}) ; les montants dans une autre devise ne sont pas ajoutés au total.",
     "valueUnavailableUnderFilter": "La valeur du stock ne s’affiche que pour la liste entière — effacez les filtres pour la voir.",
-    "volume": "{{volume}} l",
-    "weight": "{{weight}} kg"
+    "volume": "Volume : {{volume}} l",
+    "weight": "Poids : {{weight}} kg"
   },
   "unitChoice": {
     "title": "Saisir « {{product}} » dans une autre unité ?",

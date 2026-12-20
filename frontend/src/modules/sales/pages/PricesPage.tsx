@@ -20,7 +20,7 @@ import {
   TableOrCards,
   Th,
   formatQuantityLocale,
-  decimalForInput,
+  moneyForInput,
   getEveryPage,
   unitLabel,
   useCanWrite,
@@ -512,7 +512,7 @@ function PriceCell({
     setDraft(
       line.price === null || line.price === undefined || line.price === ""
         ? ""
-        : decimalForInput(line.price),
+        : moneyForInput(line.price),
     );
   };
   const save = (text: string) => {

@@ -196,15 +196,15 @@ export function ShoppingListItemCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[10px] font-medium text-on-muted uppercase tracking-tighter">
             {/* `normal-case` because a unit symbol is not a word: the row's
                 uppercase turned "500 g" into "500 G", which is 500 giga-. */}
-            {/* "—" for a line with no unit, not "pcs". An ingredient the
-                recipe records without a measure reaches the list without one
-                — the backend stopped borrowing the product's unit — and
-                printing "pcs" here put back the unit that was removed one
-                screen earlier. */}
+            {/* A line with no unit shows the number alone, never "pcs". An
+                ingredient the recipe records without a measure reaches the
+                list without one — the backend stopped borrowing the
+                product's unit — and printing "pcs" here put back the unit
+                that was removed one screen earlier. */}
             <span className="flex items-center gap-1 normal-case">
               <Package size={10} />
               {formatQuantityValue(item.quantity, item.uom?.rounding)}{" "}
-              {unitLabel(t, item.uom?.symbol) || "—"}
+              {unitLabel(t, item.uom?.symbol)}
             </span>
             {item.estimated_price && (
               <span className="text-primary-600 normal-case">

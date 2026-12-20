@@ -319,7 +319,8 @@
     "count_other": "Regeln",
     "overCapacity": "Regel gespeichert. Hinweis: Sie verlangt {{max}} pro Nachschub — mehr als das Regal fasst ({{capacity}}).",
     "madeHere": "Wird selbst hergestellt",
-    "planRun": "Produktionslauf planen"
+    "planRun": "Produktionslauf planen",
+    "unitHint": "Alle drei werden in der Lagereinheit des Produkts gezählt; wählen Sie ein Produkt, um sie zu sehen."
   },
   "productPicker": {
     "search": "Produkt suchen…",

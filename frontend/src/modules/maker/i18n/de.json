@@ -453,7 +453,7 @@
   },
   "pricing": {
     "title": "Verkaufspreisrechner",
-    "subtitle": "Bruttomarge-Modell — Schieberegler justieren, um den Verkaufspreis zu sehen.",
+    "subtitle": "Bruttomarge-Modell — Marge einstellen und den Preis berechnen, um den vorgeschlagenen Verkaufspreis zu sehen.",
     "currentDefault": "Gespeicherter Standard",
     "currentDefaultFor": "Standardmarge für „{{name}}“:",
     "isDefault": "(Systemstandard)",
@@ -644,7 +644,7 @@
   },
   "shortage": {
     "title": "Für diese Formel fehlen Zutaten im Bestand",
-    "body": "Nicht im Bestand: {{names}}.",
+    "body": "Nicht genug im Bestand: {{names}}.",
     "unmeasurable": "Einheiten lassen sich nicht mit dem Bestand vergleichen",
     "missing": "es fehlen {{quantity}}",
     "addStock": "Vorhandenes eintragen",
@@ -796,7 +796,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Drucken",
     "failed": "Das Chargenprotokoll konnte nicht gelesen werden.",
-    "costBasis": "Zutaten werden mit dem bewertet, was für den Bestand bezahlt wurde, aus dem sie stammen — der älteste Bestand zuerst."
+    "costBasis": "Zutaten werden mit dem bewertet, was für den Bestand bezahlt wurde, aus dem sie stammen — der älteste Bestand zuerst.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "attachments": {
     "title": "Fotos und Dateien",

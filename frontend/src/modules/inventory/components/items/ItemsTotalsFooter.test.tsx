@@ -226,7 +226,7 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
       />,
     );
 
-    expect(screen.getByText("2 l")).toBeInTheDocument();
+    expect(screen.getByText("Volume: 2 l")).toBeInTheDocument();
     expect(screen.queryByText(/kg/)).toBeNull();
   });
 
@@ -237,8 +237,8 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
       />,
     );
 
-    expect(screen.getByText("1.5 kg")).toBeInTheDocument();
-    expect(screen.getByText("2 l")).toBeInTheDocument();
+    expect(screen.getByText("Weight: 1.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("Volume: 2 l")).toBeInTheDocument();
   });
 
   it("keeps the grams and millilitres of a total, without padding zeros", () => {
@@ -248,8 +248,8 @@ describe("ItemsTotalsFooter — litres are not kilograms", () => {
       />,
     );
 
-    expect(screen.getByText("5.17 kg")).toBeInTheDocument();
-    expect(screen.getByText("2.25 l")).toBeInTheDocument();
+    expect(screen.getByText("Weight: 5.17 kg")).toBeInTheDocument();
+    expect(screen.getByText("Volume: 2.25 l")).toBeInTheDocument();
   });
 });
 
@@ -279,7 +279,7 @@ describe("ItemsTotalsFooter — a profile that does not show stock value", () =>
     );
 
     expect(screen.getByText("42 positions")).toBeInTheDocument();
-    expect(screen.getByText("12.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("Weight: 12.5 kg")).toBeInTheDocument();
     expect(
       screen.queryByText(
         /cost layers|cost history|for the whole list only|ledger/i,

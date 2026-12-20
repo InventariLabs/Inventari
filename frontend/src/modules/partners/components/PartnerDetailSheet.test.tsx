@@ -267,6 +267,8 @@ describe("PartnerDetailSheet", () => {
     );
     expect(screen.queryByText(/0\.00/)).not.toBeInTheDocument();
     expect(screen.queryByText("Multiple currencies")).not.toBeInTheDocument();
-    expect(screen.getByText(/Turnover/)).toHaveTextContent("Turnover: —");
+    expect(screen.getByText(/Turnover/)).toHaveTextContent(
+      "Turnover on warehouse documents, all time: —",
+    );
   });
 });

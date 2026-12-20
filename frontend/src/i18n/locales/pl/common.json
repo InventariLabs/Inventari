@@ -1584,7 +1584,8 @@
     "rows_one": "{{count}} wiersz",
     "rows_few": "{{count}} wiersze",
     "rows_many": "{{count}} wierszy",
-    "rows_other": "{{count}} wiersza"
+    "rows_other": "{{count}} wiersza",
+    "hidden": "(ukryte: {{hidden}})"
   },
   "notFound": {
     "title": "Nie znaleziono strony",

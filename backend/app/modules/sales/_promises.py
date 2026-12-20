@@ -174,7 +174,11 @@ async def supply_for(
         can_plan = template_id in await maker_api.list_template_ids_with_bom_async(
             db, org_id
         )
+    names = await core_api.product_templates.names_and_units_async(
+        db, org_id, [template_id]
+    )
     return SupplyOut(
+        unit=names.get(template_id, ('', None))[1],
         available=sum((part.consumed for part in plan), ZERO),
         sources=sorted(sources, key=lambda source: (source.day, source.number or '')),
         can_plan_run=can_plan,

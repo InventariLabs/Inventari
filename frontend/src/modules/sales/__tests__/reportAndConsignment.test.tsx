@@ -203,6 +203,13 @@ describe("the sales and margin report", () => {
     );
   });
 
+  it("says on a phone too that the amounts are net", async () => {
+    renderWithin(<ReportPage />);
+
+    // The page header drops its subtitle below this width.
+    expect(await screen.findByText(/^Net amounts/)).toHaveClass("sm:hidden");
+  });
+
   it("says what has no known cost and never gives it a margin", async () => {
     renderWithin(<ReportPage />);
 

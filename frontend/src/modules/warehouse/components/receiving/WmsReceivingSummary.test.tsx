@@ -157,7 +157,7 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
     ]);
 
     expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
-    expect(screen.getByText("0 of 5 kg received")).toBeInTheDocument();
+    expect(screen.getByText("0 of 5 kg received (Grease)")).toBeInTheDocument();
     expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
   });
 

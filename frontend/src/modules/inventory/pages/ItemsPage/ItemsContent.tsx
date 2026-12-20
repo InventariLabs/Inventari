@@ -313,6 +313,7 @@ export default function ItemsContent({
         total={total}
         // The list stopped counting at `total` — see `Pagination`.
         totalCapped={itemsResponse?.total_capped}
+        hidden={hiddenCount}
         onPrev={onPrevPage}
         onNext={onNextPage}
         onPageChange={onPageChange}

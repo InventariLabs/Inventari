@@ -65,7 +65,8 @@
       "deadStock": "Totes Lager",
       "deadStockValue": "Wert des toten Lagers",
       "byCategory": "Bestandsalter nach Kategorie",
-      "days": "Tage",
+      "days_one": "Tag",
+      "days_other": "Tage",
       "noData": "Keine Bestandsalterdaten verfügbar",
       "noMovement": "Noch keine Bewegung"
     },
@@ -179,19 +180,23 @@
     "columns": {
       "pair": "Verglichen",
       "count": "Abweichungen",
-      "total": "Gesamtdifferenz"
+      "total": "Abweichung, alle Einheiten addiert"
     },
     "pairs": {
       "quantMove": {
         "name": "Regal vs. Bewegungsjournal",
-        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben."
+        "meaning": "Ob alle Zu- und Abgänge zusammen den Bestand ergeben.",
+        "count_one": "{{count}} Paar aus Produkt und Ort",
+        "count_other": "{{count}} Paare aus Produkt und Ort"
       },
       "layerQuant": {
         "name": "Kostenhistorie vs. Regal",
-        "meaning": "Ob die Kostenaufzeichnungen so viel abdecken, wie auf Lager ist. Nur Mengen: Ware mit unbekannten Kosten gilt als abgedeckt."
+        "meaning": "Ob die Kostenaufzeichnungen so viel abdecken, wie auf Lager ist. Nur Mengen: Ware mit unbekannten Kosten gilt als abgedeckt.",
+        "count_one": "{{count}} Produkt",
+        "count_other": "{{count}} Produkte"
       }
     },
-    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · {{howMuch}}",
+    "previousLine": "Vorherige Messung ({{when}}): {{howMany}} · Abweichung {{howMuch}}",
     "grown": "gestiegen",
     "shrunk": "gesunken",
     "standing": "stabil",

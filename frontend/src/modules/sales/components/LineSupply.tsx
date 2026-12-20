@@ -1,11 +1,15 @@
 import { useTranslation } from "react-i18next";
 
-import { Button, DateInput, formatDateInZone } from "@/module-sdk";
+import {
+  Button,
+  DateInput,
+  formatDateInZone,
+  formatQuantityLocalized,
+} from "@/module-sdk";
 
 import type { PromiseChoice, SupplySource } from "../api/sales";
 import { useSupply } from "../hooks/useSales";
 import type { LineDraft } from "../lib/lines";
-import { formatQty } from "../lib/money";
 
 const SOURCE_KEYS = {
   run: "supply.source.run",
@@ -14,8 +18,6 @@ const SOURCE_KEYS = {
 
 /** A quantity of three decimals at most, the way the API takes it. */
 const quantityOf = (value: number) => String(Math.round(value * 1000) / 1000);
-/** A computed quantity as the reader writes it. */
-const shownQty = (value: number) => formatQty(quantityOf(value));
 
 /**
  * What the shelf says about a line being typed. A short line chooses where the
@@ -52,6 +54,9 @@ export function LineSupply({
   if (!supply.data || !(wanted > 0)) return null;
   const { sources, can_plan_run: canPlanRun } = supply.data;
   const available = Number(supply.data.available);
+  const { unit } = supply.data;
+  const shownQty = (value: number) =>
+    formatQuantityLocalized(t, quantityOf(value), unit);
   if (wanted <= available) {
     return (
       <p className="m-0 w-full text-sm text-on-muted">

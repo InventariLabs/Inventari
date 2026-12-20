@@ -1498,7 +1498,8 @@
     "page": "Page",
     "rowsPerPage": "Lignes par page",
     "rows_one": "{{count}} ligne",
-    "rows_other": "{{count}} lignes"
+    "rows_other": "{{count}} lignes",
+    "hidden": "(masqués : {{hidden}})"
   },
   "notFound": {
     "title": "Page introuvable",

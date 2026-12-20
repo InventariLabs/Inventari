@@ -1498,7 +1498,8 @@
     "page": "Página",
     "rowsPerPage": "Filas por página",
     "rows_one": "{{count}} fila",
-    "rows_other": "{{count}} filas"
+    "rows_other": "{{count}} filas",
+    "hidden": "(ocultos: {{hidden}})"
   },
   "notFound": {
     "title": "Página no encontrada",

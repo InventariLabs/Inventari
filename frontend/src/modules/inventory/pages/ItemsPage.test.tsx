@@ -397,6 +397,8 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     expect(
       await screen.findByText(/2 records are hidden/),
     ).not.toHaveTextContent(/turn on/i);
+    // And the pager's total says it is not the whole.
+    expect(screen.getByText(/\(2 hidden\)/)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /open settings/i }),
     ).toBeInTheDocument();
@@ -2080,7 +2082,7 @@ describe("ItemsPage — grouping and whole-set totals", () => {
     // The page holds one row; the footer reports the whole set it stands for.
     await screen.findAllByText(/Test Item/i);
     expect(await screen.findByText("42 positions")).toBeInTheDocument();
-    expect(screen.getByText("12.5 kg")).toBeInTheDocument();
+    expect(screen.getByText("Weight: 12.5 kg")).toBeInTheDocument();
   });
 
   it("the footer names the positions its value could not price", async () => {

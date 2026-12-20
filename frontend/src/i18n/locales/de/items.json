@@ -634,8 +634,8 @@
     "excludedCurrency_one": "{{count}} Position ist in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht in die Summe aufgenommen.",
     "excludedCurrency_other": "{{count}} Positionen sind in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}); Beträge in einer anderen Währung werden nicht in die Summe aufgenommen.",
     "valueUnavailableUnderFilter": "Der Bestandswert wird nur für die ganze Liste angezeigt — Filter zurücksetzen, um ihn zu sehen.",
-    "volume": "{{volume}} l",
-    "weight": "{{weight}} kg"
+    "volume": "Volumen: {{volume}} l",
+    "weight": "Gewicht: {{weight}} kg"
   },
   "unitChoice": {
     "title": "„{{product}}“ in einer anderen Einheit eingeben?",

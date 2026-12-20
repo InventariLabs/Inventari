@@ -453,7 +453,7 @@
   },
   "pricing": {
     "title": "Calculateur de prix de vente",
-    "subtitle": "Modèle de marge brute — faites glisser le curseur pour voir le prix suggéré.",
+    "subtitle": "Modèle de marge brute — réglez la marge, puis calculez pour voir le prix de vente suggéré.",
     "currentDefault": "Marge enregistrée",
     "currentDefaultFor": "Marge par défaut pour « {{name}} » :",
     "isDefault": "(par défaut système)",
@@ -644,7 +644,7 @@
   },
   "shortage": {
     "title": "Il manque des ingrédients pour cette formule",
-    "body": "Absents du stock : {{names}}.",
+    "body": "Stock insuffisant : {{names}}.",
     "unmeasurable": "les unités ne sont pas comparables au stock",
     "missing": "il manque {{quantity}}",
     "addStock": "Ajouter ce que vous avez",
@@ -797,7 +797,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Imprimer",
     "failed": "La fiche de lot n'a pas pu être lue.",
-    "costBasis": "Les ingrédients sont comptés à ce qui a été payé pour le stock d'où ils viennent, le plus ancien d'abord."
+    "costBasis": "Les ingrédients sont comptés à ce qui a été payé pour le stock d'où ils viennent, le plus ancien d'abord.",
+    "batchLineNoDate": "{{batch}} — {{qty}}"
   },
   "attachments": {
     "title": "Photos et fichiers",

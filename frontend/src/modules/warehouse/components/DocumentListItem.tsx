@@ -107,6 +107,8 @@ interface ExecutionUnitProgress {
   planned: number;
   /** How many distinct products the summed quantity covers. */
   productCount: number;
+  /** The product's name, when the sum covers just one. */
+  productName?: string | null;
 }
 
 function buildExecutionProgress(
@@ -120,6 +122,7 @@ function buildExecutionProgress(
     planned: Number(group.planned),
     done: Number(group.done),
     productCount: group.product_count,
+    productName: group.product_name,
   }));
   const planned = groups.reduce((sum, group) => sum + group.planned, 0);
   if (planned <= 0) return null;
@@ -174,7 +177,13 @@ function ExecutionProgress({
     });
     const progress = groups
       .filter((group) => group.productCount <= 1)
-      .map(pairOf)
+      // One unit's figure beside a count of lines reads as the whole
+      // document's unless it says which product it measures.
+      .map((group) =>
+        group.productName
+          ? `${pairOf(group)} (${group.productName})`
+          : pairOf(group),
+      )
       .join(" · ");
     return (
       <div className="mt-1 text-[10px] text-on-muted tabular-nums">

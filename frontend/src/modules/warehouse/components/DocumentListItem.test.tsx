@@ -471,7 +471,7 @@ describe("DocumentListItem — execution progress", () => {
     // Pieces hold two products and lose their sum; kilograms hold one and
     // keep theirs, as the owner asked ("units stay grouped").
     expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
-    expect(screen.getByText("0/5 kg")).toBeInTheDocument();
+    expect(screen.getByText("0/5 kg (Grease)")).toBeInTheDocument();
     expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
   });
 

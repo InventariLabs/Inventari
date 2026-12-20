@@ -37,3 +37,12 @@ def test_a_product_bought_at_zero_is_left_off_the_seasonal_list() -> None:
 
     assert [p['name'] for p in seasonal] == ['Rice Cakes']
     assert seasonal[0]['peak_quantity'] == 6.0
+
+
+def test_purchases_in_different_units_have_a_season_but_no_quantity() -> None:
+    mixed = {**_bought('10'), 'mixed_units': True, 'unit': None}
+
+    (season,) = analyze_seasonality({'Flour': mixed})
+
+    assert season['peak_quantity'] is None
+    assert season['average_quantity'] is None

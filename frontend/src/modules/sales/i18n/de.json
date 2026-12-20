@@ -379,7 +379,8 @@
     "shelfLifeRange": "Eine ganze Zahl von 1 bis 100",
     "shelfLifeShown": "Nimmt Ware mit mindestens {{percent}} % Restlaufzeit",
     "standingAsOffer": "Daueraufträge als Angebote anlegen",
-    "guardName": "Das Konditionenformular"
+    "guardName": "Das Konditionenformular",
+    "paymentTerm": "Zahlung: {{days}} ab Lieferung"
   },
   "import": {
     "title": "Aufträge importieren",
@@ -496,7 +497,7 @@
   "supply": {
     "failed": "Der Bestand konnte nicht gelesen werden.",
     "onShelf": "{{available}} sind verfügbar, {{quantity}} werden reserviert.",
-    "short": "{{available}} verfügbar, es fehlen {{missing}}.",
+    "short": "{{available}} verfügbar, es fehlen {{missing}}",
     "choices": "Woher der Rest von {{name}} kommt",
     "source": {
       "run": "Charge {{number}}, {{date}}",
@@ -686,7 +687,7 @@
     "customerSent": "Der Kunde sandte",
     "removeTitle": "{{name}} entfernen?",
     "removeHint": "Der Kunde sieht, dass er diese Position nicht bekommt.",
-    "priceFrom": "Preis ab {{quantity}} Stk.",
+    "priceFrom": "Preis ab {{quantity}}",
     "none": "Nichts verfügbar",
     "nothingPlanned": "Nichts verfügbar und nichts geplant",
     "rest": "Was ist mit dem Rest?",

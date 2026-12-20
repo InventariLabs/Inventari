@@ -104,6 +104,7 @@ export function documentRow(
       planned: number;
       done: number;
       products: Set<string>;
+      name: string | null;
     }
   >();
   for (const line of doc.lines) {
@@ -113,6 +114,7 @@ export function documentRow(
       planned: 0,
       done: 0,
       products: new Set<string>(),
+      name: line.name ?? null,
     };
     group.planned += Number(line.expected_quantity ?? line.quantity ?? 0);
     group.done += Number(line.done_quantity ?? 0);
@@ -167,6 +169,7 @@ export function documentRow(
       planned: String(group.planned),
       done: String(group.done),
       product_count: group.products.size,
+      product_name: group.products.size === 1 ? group.name : null,
     })),
     first_lines: doc.lines.slice(0, 2).map((line) => ({
       name: line.name,

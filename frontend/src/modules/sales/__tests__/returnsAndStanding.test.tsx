@@ -222,6 +222,21 @@ describe("goods coming back from the customer", () => {
     );
   });
 
+  it("counts the return in the line's unit", async () => {
+    orderIs({
+      ...order,
+      lines: [{ ...line, unit: "kg", quantity_shipped: "30.000" }],
+    });
+    const user = openOrder();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Record a return" }),
+    );
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("kg")).toBeInTheDocument();
+    expect(sheet.getByText(/30 kg/)).toBeInTheDocument();
+  });
+
   it("says what came back, and what on the shelf is too short-dated", async () => {
     orderIs({
       ...order,
@@ -534,7 +549,7 @@ describe("a customer's standing orders", () => {
       />,
     );
 
-    await screen.findByText("14 days");
+    await screen.findByText("Payment: 14 days from shipment");
     const monthSales = screen.getByText("Confirmed orders this month");
     await waitFor(() =>
       expect(monthSales.parentElement).toHaveTextContent(/240\.00/),

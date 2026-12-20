@@ -69,7 +69,8 @@
       "deadStock": "Stock mort",
       "deadStockValue": "Valeur du stock mort",
       "byCategory": "Âge du stock par catégorie",
-      "days": "jours",
+      "days_one": "jour",
+      "days_other": "jours",
       "noData": "Aucune donnée d'âge du stock disponible",
       "noMovement": "Aucun mouvement pour le moment"
     },
@@ -185,19 +186,23 @@
     "columns": {
       "pair": "Comparaison",
       "count": "Divergences",
-      "total": "Écart total"
+      "total": "Écart, toutes unités additionnées"
     },
     "pairs": {
       "quantMove": {
         "name": "Étagère vs journal des mouvements",
-        "meaning": "Si tout ce qui est entré et sorti donne bien ce qui est en stock."
+        "meaning": "Si tout ce qui est entré et sorti donne bien ce qui est en stock.",
+        "count_one": "{{count}} couple produit–emplacement",
+        "count_other": "{{count}} couples produit–emplacement"
       },
       "layerQuant": {
         "name": "Historique des coûts vs étagère",
-        "meaning": "Si les écritures de coût couvrent autant que ce qui est en stock. Quantités seulement : une marchandise au coût inconnu compte comme couverte."
+        "meaning": "Si les écritures de coût couvrent autant que ce qui est en stock. Quantités seulement : une marchandise au coût inconnu compte comme couverte.",
+        "count_one": "{{count}} produit",
+        "count_other": "{{count}} produits"
       }
     },
-    "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · {{howMuch}}",
+    "previousLine": "Mesure précédente ({{when}}) : {{howMany}} · écart {{howMuch}}",
     "grown": "en hausse",
     "shrunk": "en baisse",
     "standing": "stable",

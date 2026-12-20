@@ -69,7 +69,8 @@
       "deadStock": "Estoque parado",
       "deadStockValue": "Valor do estoque parado",
       "byCategory": "Idade do estoque por categoria",
-      "days": "dias",
+      "days_one": "dia",
+      "days_other": "dias",
       "noData": "Nenhum dado de idade do estoque disponível",
       "noMovement": "Ainda sem movimentação"
     },
@@ -185,19 +186,23 @@
     "columns": {
       "pair": "Comparado",
       "count": "Divergências",
-      "total": "Diferença total"
+      "total": "Diferença, unidades diferentes somadas"
     },
     "pairs": {
       "quantMove": {
         "name": "A prateleira x o livro de movimentações",
-        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque."
+        "meaning": "Se tudo o que entrou e saiu soma o que há em estoque.",
+        "count_one": "{{count}} par produto–local",
+        "count_other": "{{count}} pares produto–local"
       },
       "layerQuant": {
         "name": "O histórico de custos x a prateleira",
-        "meaning": "Se os registros de custo cobrem tanto quanto há em estoque. Apenas quantidades: a mercadoria de custo desconhecido conta como coberta."
+        "meaning": "Se os registros de custo cobrem tanto quanto há em estoque. Apenas quantidades: a mercadoria de custo desconhecido conta como coberta.",
+        "count_one": "{{count}} produto",
+        "count_other": "{{count}} produtos"
       }
     },
-    "previousLine": "Medição anterior ({{when}}): {{howMany}} · {{howMuch}}",
+    "previousLine": "Medição anterior ({{when}}): {{howMany}} · diferença {{howMuch}}",
     "grown": "aumentou",
     "shrunk": "diminuiu",
     "standing": "estável",

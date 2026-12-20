@@ -149,7 +149,9 @@ function TermsSummary({ terms }: { terms: Terms | null }) {
     <>
       <p className="m-0 text-sm text-on-secondary">
         {termsDays != null
-          ? t("detail.termsDays", { count: termsDays })
+          ? t("partner.paymentTerm", {
+              days: t("detail.termsDays", { count: termsDays }),
+            })
           : t("partner.noTerms")}
       </p>
       {terms?.delivery_address ? (

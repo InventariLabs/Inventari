@@ -18,6 +18,7 @@
     "documents_one": "{{count}} document",
     "documents_other": "{{count}} documents",
     "total": "Chiffre d'affaires",
+    "totalDetail": "Chiffre d'affaires des documents de stock, depuis le début",
     "lastActivity": "Dernière activité",
     "multipleCurrencies": "Plusieurs devises"
   },

@@ -319,7 +319,8 @@
     "count_other": "règles",
     "overCapacity": "Règle enregistrée. Attention : elle demande {{max}} par réapprovisionnement — plus que l’étagère ne contient ({{capacity}}).",
     "madeHere": "Fabriqué ici",
-    "planRun": "Planifier un ordre"
+    "planRun": "Planifier un ordre",
+    "unitHint": "Les trois sont comptés dans l'unité de stock du produit ; choisissez un produit pour la voir."
   },
   "productPicker": {
     "search": "Rechercher un produit…",

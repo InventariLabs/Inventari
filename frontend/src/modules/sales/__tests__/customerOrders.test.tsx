@@ -58,6 +58,7 @@ const line = (product: (typeof PRODUCTS)[number], quantity: string) => ({
   is_stock: true,
   quantity,
   uom_id: null,
+  unit: "pcs",
   unit_price: "10.00",
   discount_percent: "0",
   tax_rate: "5",
@@ -248,18 +249,20 @@ describe("a customer's waiting order", () => {
       "24",
     );
     expect(screen.getByText("24 pcs.")).toBeInTheDocument();
-    expect(screen.getByText("price from 12 pcs")).toBeInTheDocument();
+    expect(screen.getByText("price from 12 pcs.")).toBeInTheDocument();
     expect(screen.getByText("The customer sent")).toBeInTheDocument();
     expect(screen.getByText(/645\.81/)).toBeInTheDocument();
     expect(
-      await screen.findByText("12 available, 12 short."),
+      await screen.findByText("12 pcs. available, 12 pcs. short."),
     ).toBeInTheDocument();
     expect(
       screen.getByText("None available and nothing planned"),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Only 12" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "12 as a backorder" }),
+      screen.getByRole("button", { name: "Only 12 pcs." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "12 pcs. as a backorder" }),
     ).toHaveAttribute("aria-pressed", "true");
     expect(
       screen.getByRole("button", { name: "Backorder, delivered separately" }),
@@ -318,7 +321,7 @@ describe("a customer's waiting order", () => {
       expect(screen.getByText("próg od 12,5 szt.")).toBeInTheDocument();
       expect(
         await screen.findByText(
-          "Dostępne 12 na stanie, rezerwuję 2,5 na to zamówienie.",
+          "Dostępne 12 szt. na stanie, rezerwuję 2,5 szt. na to zamówienie.",
         ),
       ).toBeInTheDocument();
       expect(screen.getByLabelText("Potwierdzasz: Strawberry jam")).toHaveValue(
@@ -404,7 +407,9 @@ describe("a customer's waiting order", () => {
       }),
     );
     const user = renderOrder();
-    await user.click(await screen.findByRole("button", { name: "Only 12" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Only 12 pcs." }),
+    );
     await user.click(
       screen.getByRole("button", { name: "Confirm and reserve" }),
     );

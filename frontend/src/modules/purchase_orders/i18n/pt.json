@@ -319,7 +319,8 @@
     "count_other": "regras",
     "overCapacity": "Regra salva. Atenção: ela pede {{max}} por reposição — mais do que a prateleira comporta ({{capacity}}).",
     "madeHere": "Fabricado aqui",
-    "planRun": "Planejar uma produção"
+    "planRun": "Planejar uma produção",
+    "unitHint": "Os três são contados na unidade de estoque do produto; escolha um produto para vê-la."
   },
   "productPicker": {
     "search": "Buscar produto…",

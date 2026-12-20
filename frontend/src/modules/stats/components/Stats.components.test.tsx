@@ -552,8 +552,10 @@ describe("StatsHealthCard", () => {
         />,
       ),
     );
-    // Fresh stock on the shelf is 0.0 days old — the truth, however small.
-    expect(screen.getAllByText("0.0").length).toBeGreaterThan(0);
+    // Fresh stock on the shelf is 0 days old — the truth, however small.
+    expect(
+      screen.getByText("Average stock age").previousElementSibling,
+    ).toHaveTextContent(/^0 days$/);
 
     rerender(
       wrap(
@@ -1432,7 +1434,7 @@ describe("RotationAnalysisCard", () => {
       />,
     );
 
-    expect(screen.getByText(/0\.0/)).toBeInTheDocument();
+    expect(screen.getByText("0 days")).toBeInTheDocument();
     expect(screen.queryByText("No movement yet")).not.toBeInTheDocument();
   });
 
@@ -1669,5 +1671,38 @@ describe("PurchasePatternsGrid", () => {
     expect(text).toMatch(/2\.50/);
     expect(text).toMatch(/30\.00/);
     expect(text).toMatch(/15\.00/);
+  });
+});
+
+describe("PurchasePatternsGrid — what a seasonal peak counts", () => {
+  const seasonal = purchasePatterns.seasonal_products[0];
+  const withSeason = (over: Partial<typeof seasonal>) => (
+    <PurchasePatternsGrid
+      data={{
+        ...purchasePatterns,
+        seasonal_products: [{ ...seasonal, peak_month: "07", ...over }],
+        top_recurring_products: [],
+        bulk_opportunities: [],
+      }}
+      t={tFor("stats")}
+    />
+  );
+
+  it("puts the product's unit on the peak quantity", () => {
+    render(withSeason({ unit: "kg" }));
+    expect(screen.getByText("5 kg")).toBeInTheDocument();
+  });
+
+  it("prints no quantity for purchases made in different units", () => {
+    render(withSeason({ peak_quantity: null, unit: null }));
+    expect(screen.getByText("Jul", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Peak quantity")).toBeNull();
+  });
+
+  it("names no peak where there is too little to call a season", () => {
+    render(withSeason({ seasonality_score: null, unit: "kg" }));
+    expect(screen.getByText(seasonal.name)).toBeInTheDocument();
+    expect(screen.queryByText("Peak month")).toBeNull();
+    expect(screen.queryByText("5 kg")).toBeNull();
   });
 });

@@ -225,7 +225,9 @@ describe("ShoppingListItemCard — the unit the line actually has", () => {
     // service had deliberately stopped borrowing from the product.
     renderCard({ ...baseItem, quantity: "2", uom_id: null, uom: null });
 
-    expect(screen.getByText(/^2\s+—$/)).toBeInTheDocument();
+    // The number alone: no unit, and no dash standing in for one.
+    expect(screen.getByText(/^2$/)).toBeInTheDocument();
+    expect(screen.queryByText(/—/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\bpcs\b/)).not.toBeInTheDocument();
   });
 

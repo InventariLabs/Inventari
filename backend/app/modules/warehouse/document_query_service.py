@@ -148,6 +148,7 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
     #: quantity is one product's own measure or an addition across several.
     #: Two lines of one product (one per batch) share the identity.
     products: dict[str | None, set[object]] = {}
+    names: dict[str | None, str | None] = {}
     for line in lines:
         # The screen's own grouping: a blank symbol is no unit.
         unit = (line.uom.symbol or '').strip() or None if line.uom else None
@@ -157,11 +158,13 @@ def document_list_row(document: Document) -> DocumentListRowSchema:
         )
         group.planned += line.expected_quantity
         group.done += line.done_quantity or Decimal(0)
+        names.setdefault(unit, line.name)
         products.setdefault(unit, set()).add(
             line.product_template_id or line.item_id or line.name or line.id
         )
     for unit, group in progress.items():
         group.product_count = len(products[unit])
+        group.product_name = names[unit] if group.product_count == 1 else None
     return DocumentListRowSchema.model_validate(
         {
             **{

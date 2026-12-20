@@ -19,6 +19,8 @@ export interface LineDraft {
          * resolves again when the order is saved.
          */
         priceCurrency?: string;
+        /** The stock unit the picker named; absent on a draft. */
+        unit?: string | null;
       })
     | null;
   /** A service line's own name and net price. */

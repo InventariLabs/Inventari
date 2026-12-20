@@ -79,7 +79,10 @@
       "deadStock": "Martwy zapas",
       "deadStockValue": "Wartość martwego zapasu",
       "byCategory": "Wiek zapasu wg kategorii",
-      "days": "dni",
+      "days_one": "dzień",
+      "days_few": "dni",
+      "days_many": "dni",
+      "days_other": "dnia",
       "noData": "Brak danych o wieku zapasu",
       "noMovement": "Jeszcze bez ruchu"
     },
@@ -205,19 +208,27 @@
     "columns": {
       "pair": "Porównanie",
       "count": "Rozbieżności",
-      "total": "Suma różnic"
+      "total": "Suma różnic, różne jednostki razem"
     },
     "pairs": {
       "quantMove": {
         "name": "Półka a rejestr ruchów",
-        "meaning": "Czy wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie."
+        "meaning": "Czy wszystko, co doszło i ubyło, daje razem tyle, ile jest na stanie.",
+        "count_one": "{{count}} para produkt–miejsce",
+        "count_few": "{{count}} pary produkt–miejsce",
+        "count_many": "{{count}} par produkt–miejsce",
+        "count_other": "{{count}} pary produkt–miejsce"
       },
       "layerQuant": {
         "name": "Historia kosztu a półka",
-        "meaning": "Czy zapisy kosztów obejmują tyle, ile jest na stanie. Liczą się tylko ilości: towar o nieznanym koszcie też jest nimi objęty."
+        "meaning": "Czy zapisy kosztów obejmują tyle, ile jest na stanie. Liczą się tylko ilości: towar o nieznanym koszcie też jest nimi objęty.",
+        "count_one": "{{count}} produkt",
+        "count_few": "{{count}} produkty",
+        "count_many": "{{count}} produktów",
+        "count_other": "{{count}} produktu"
       }
     },
-    "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · {{howMuch}}",
+    "previousLine": "Poprzedni pomiar ({{when}}): {{howMany}} · suma różnic {{howMuch}}",
     "grown": "urosło",
     "shrunk": "zmalało",
     "standing": "stoi",

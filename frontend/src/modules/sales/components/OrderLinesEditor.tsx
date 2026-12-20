@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 
-import { Badge, Button, Input, SearchableCombobox } from "@/module-sdk";
+import {
+  Badge,
+  Button,
+  Input,
+  SearchableCombobox,
+  unitLabel,
+} from "@/module-sdk";
 
 import { useProductSearch } from "../hooks/useSales";
 import {
@@ -180,6 +186,7 @@ export function OrderLinesEditor({
                   id={quantityFieldId(line.key)}
                   label={t("lines.quantity")}
                   inputMode="decimal"
+                  suffix={unitLabel(t, line.product?.unit) || undefined}
                   value={line.quantity}
                   onChange={(event) =>
                     update(line.key, { quantity: event.target.value })
@@ -288,6 +295,7 @@ function ProductField({
       name: hit.name,
       price: hit.price,
       price_source: hit.price_source,
+      unit: hit.unit,
       priceCurrency: currency ?? "",
     });
 

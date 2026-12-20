@@ -83,6 +83,7 @@ export default function WmsReceivingSummary({
   ).length;
   const totals = groups.map((group) => ({
     unit: group.unit,
+    productName: group.lines[0].product_name,
     productCount: new Set(
       group.lines.map((ln) => ln.product_name ?? ln.document_line_id),
     ).size,
@@ -98,6 +99,8 @@ export default function WmsReceivingSummary({
       0,
     ),
   }));
+
+  const mixed = totals.some((total) => total.productCount > 1);
 
   return (
     <Sheet
@@ -122,7 +125,7 @@ export default function WmsReceivingSummary({
         </div>
 
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
-          {totals.some((total) => total.productCount > 1) && (
+          {mixed && (
             <p>
               {t("detail.executionSummaryLines", {
                 doneLines,
@@ -141,6 +144,9 @@ export default function WmsReceivingSummary({
                     ? unitLabel(t, total.unit)
                     : t("common:unitsLabel", { defaultValue: "units" }),
                 })}
+                {/* Beside units that mix products, a lone total has to say
+                    whose it is. */}
+                {mixed && total.productName && ` (${total.productName})`}
               </p>
             ))}
         </div>

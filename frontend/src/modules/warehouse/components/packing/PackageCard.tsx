@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { downloadBlob } from "@/utils/helpers";
 import { packingApi, type PackageOut } from "@/modules/warehouse/api/packing";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { QUANTITY_STEP } from "@/hooks/useUomPrecision";
 
 interface Props {
@@ -163,7 +164,7 @@ export function PackageCard({
       ) : (
         pkg.weight_kg && (
           <p className="text-xs text-on-secondary">
-            {t("packing.weight")}: {weightText(pkg.weight_kg)} kg
+            {t("packing.weight")}: {formatQuantityLocale(pkg.weight_kg)} kg
           </p>
         )
       )}

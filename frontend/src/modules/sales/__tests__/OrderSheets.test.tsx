@@ -5,7 +5,7 @@ import { addDays } from "date-fns";
 
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
-import { render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor, within } from "@/test/utils";
 import { formatDate } from "@/utils/formatters";
 
 import type { Order, OrderLine } from "../api/sales";
@@ -78,7 +78,7 @@ describe("the line sheet", () => {
 
     // 11.50 is the price the discount applies to; 10.70 is what the order charges.
     const price = screen.getByLabelText("Net price before discount");
-    expect(price).toHaveValue("11.5");
+    expect(price).toHaveValue("11.50");
 
     await user.clear(price);
     await user.type(price, "11");
@@ -237,5 +237,29 @@ describe("the order sheets' body", () => {
       expect(body).not.toHaveClass("p-4");
       view.unmount();
     }
+  });
+});
+
+describe("the figures typed on the sheets", () => {
+  const priced = { ...order, currency: "EUR" };
+
+  it("name the currency of a payment", () => {
+    render(<PaymentSheet order={priced} onClose={vi.fn()} />);
+
+    expect(within(screen.getByRole("dialog")).getByText("€")).toBeVisible();
+  });
+
+  it("name a line's unit and the currency of its price", () => {
+    render(
+      <LineSheet
+        order={priced}
+        line={{ ...line, unit: "kg" }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const sheet = within(screen.getByRole("dialog"));
+    expect(sheet.getByText("kg")).toBeVisible();
+    expect(sheet.getByText("€")).toBeVisible();
   });
 });

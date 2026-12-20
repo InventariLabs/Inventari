@@ -1496,7 +1496,8 @@
     "page": "Seite",
     "rowsPerPage": "Zeilen pro Seite",
     "rows_one": "{{count}} Zeile",
-    "rows_other": "{{count}} Zeilen"
+    "rows_other": "{{count}} Zeilen",
+    "hidden": "({{hidden}} ausgeblendet)"
   },
   "notFound": {
     "title": "Seite nicht gefunden",

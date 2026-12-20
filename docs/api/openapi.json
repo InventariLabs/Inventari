@@ -64471,6 +64471,17 @@
             "type": "integer",
             "title": "Product Count",
             "default": 1
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
           }
         },
         "type": "object",
@@ -101999,6 +102010,17 @@
             ],
             "title": "Average Quantity"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "seasonality_score": {
             "anyOf": [
               {
@@ -108809,6 +108831,17 @@
             "type": "string",
             "title": "Available"
           },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SupplySourceOut"
@@ -108824,6 +108857,7 @@
         "type": "object",
         "required": [
           "available",
+          "unit",
           "sources",
           "can_plan_run"
         ],

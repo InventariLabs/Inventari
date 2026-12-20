@@ -1500,7 +1500,8 @@
     "rows_one": "{{count}} linha",
     "rows_other": "{{count}} linhas",
     "moreThan_one": "mais de {{count}}",
-    "moreThan_other": "mais de {{count}}"
+    "moreThan_other": "mais de {{count}}",
+    "hidden": "(ocultos: {{hidden}})"
   },
   "notFound": {
     "title": "Página não encontrada",

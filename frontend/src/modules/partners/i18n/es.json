@@ -18,6 +18,7 @@
     "documents_one": "{{count}} documento",
     "documents_other": "{{count}} documentos",
     "total": "Volumen de negocio",
+    "totalDetail": "Volumen de negocio en documentos de almacén, todo el período",
     "lastActivity": "Última actividad",
     "multipleCurrencies": "Varias monedas"
   },

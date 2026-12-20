@@ -2,8 +2,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
+  currencySymbol,
   DateInput,
   decimalForInput,
+  moneyForInput,
+  formatQuantityLocalized,
+  unitLabel,
+  useOrganizationCurrency,
   FormSheetFooter,
   formatDateInZone,
   Input,
@@ -61,6 +66,13 @@ const END_KEYS = {
   },
 } as const;
 
+/** The sign beside a money field: the order's currency, or the organization's. */
+function useCurrencySymbol(order: Order): string {
+  const { i18n } = useTranslation("sales");
+  const organizationCurrency = useOrganizationCurrency();
+  return currencySymbol(order.currency || organizationCurrency, i18n.language);
+}
+
 /** A payment, or a refund as a negative amount. */
 export function PaymentSheet({
   order,
@@ -70,6 +82,7 @@ export function PaymentSheet({
   onClose: Done;
 }) {
   const { t } = useTranslation("sales");
+  const currency = useCurrencySymbol(order);
   const add = useAddPayment();
   const [amount, setAmount] = useState("");
   const [paidOn, setPaidOn] = useState("");
@@ -113,6 +126,7 @@ export function PaymentSheet({
             label={t("payment.amount")}
             description={t("payment.amountHint")}
             inputMode="decimal"
+            suffix={currency}
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
           />
@@ -295,6 +309,8 @@ export function LineSheet({
   onClose: Done;
 }) {
   const { t } = useTranslation("sales");
+  const currency = useCurrencySymbol(order);
+  const unit = unitLabel(t, line.unit) || undefined;
   const update = useUpdateLine();
   // Goods that went out and came back still went out at this price.
   const shipped =
@@ -302,7 +318,7 @@ export function LineSheet({
   const initialQuantity = decimalForInput(line.quantity);
   const initialDiscount = decimalForInput(line.discount_percent);
   const storedPrice =
-    line.list_price === null ? "" : decimalForInput(line.list_price);
+    line.list_price === null ? "" : moneyForInput(line.list_price);
   const [quantity, setQuantity] = useState(initialQuantity);
   const [discount, setDiscount] = useState(initialDiscount);
   const [price, setPrice] = useState(storedPrice);
@@ -349,13 +365,18 @@ export function LineSheet({
           {shipped ? (
             <p className="m-0 text-sm text-on-secondary">
               {t("lineSheet.shippedHint", {
-                shipped: Number(line.quantity_shipped),
+                shipped: formatQuantityLocalized(
+                  t,
+                  line.quantity_shipped,
+                  line.unit,
+                ),
               })}
             </p>
           ) : null}
           <Input
             label={t("lines.quantity")}
             inputMode="decimal"
+            suffix={unit}
             value={quantity}
             onChange={(event) => setQuantity(event.target.value)}
           />
@@ -363,6 +384,7 @@ export function LineSheet({
             label={t("lineSheet.priceBeforeDiscount")}
             description={t("lineSheet.priceHint")}
             inputMode="decimal"
+            suffix={currency}
             disabled={shipped}
             value={price}
             onChange={(event) => setPrice(event.target.value)}

@@ -20,6 +20,7 @@
     "documents_many": "{{count}} dokumentów",
     "documents_other": "{{count}} dokumentów",
     "total": "Obrót",
+    "totalDetail": "Obrót z dokumentów magazynowych, cały okres",
     "lastActivity": "Ostatnia aktywność",
     "multipleCurrencies": "Wiele walut"
   },

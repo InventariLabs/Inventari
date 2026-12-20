@@ -635,8 +635,8 @@
     "excludedCurrency_one": "{{count}} posição está valorizada em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
     "excludedCurrency_other": "{{count}} posições estão valorizadas em {{currencies}}, não na moeda da organização ({{currency}}); os valores noutra moeda não entram no total.",
     "valueUnavailableUnderFilter": "O valor do estoque só é mostrado para a lista completa — limpe os filtros para vê-lo.",
-    "volume": "{{volume}} l",
-    "weight": "{{weight}} kg"
+    "volume": "Volume: {{volume}} l",
+    "weight": "Peso: {{weight}} kg"
   },
   "unitChoice": {
     "title": "Informar “{{product}}” em outra unidade?",

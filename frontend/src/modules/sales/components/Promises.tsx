@@ -13,6 +13,7 @@ import {
   SheetHeader,
   formatDateInZone,
   formatQuantityLocalized,
+  unitLabel,
   useFormGuard,
   useHasPermission,
 } from "@/module-sdk";
@@ -320,6 +321,7 @@ function PromiseForm({
             <Input
               label={t("lines.quantity")}
               inputMode="decimal"
+              suffix={unitLabel(t, line.unit) || undefined}
               value={typed || String(most)}
               onChange={(event) => setTyped(event.target.value)}
             />

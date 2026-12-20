@@ -177,3 +177,26 @@ describe("Pagination", () => {
     });
   });
 });
+
+describe("Pagination — rows the list keeps back", () => {
+  const bar = (hidden?: number) => (
+    <Pagination
+      skip={0}
+      limit={24}
+      total={33}
+      hidden={hidden}
+      onPrev={() => {}}
+      onNext={() => {}}
+    />
+  );
+
+  it("says beside the total how many it leaves out", () => {
+    render(bar(8));
+    expect(screen.getByText(/\(8 hidden\)/)).toBeInTheDocument();
+  });
+
+  it("says nothing when it leaves none out", () => {
+    render(bar(0));
+    expect(screen.queryByText(/hidden/)).toBeNull();
+  });
+});

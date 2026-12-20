@@ -313,6 +313,9 @@ class SeasonalProduct(BaseModel):
     peak_month: str | None = None
     peak_quantity: float | None = None
     average_quantity: float | None = None
+    #: What the two quantities count; they are absent when the purchases
+    #: under this name were made in different units.
+    unit: str | None = None
     seasonality_score: float | None = None
     peak_months: list[str] = []
     avg_monthly_spend_peak: float = 0.0

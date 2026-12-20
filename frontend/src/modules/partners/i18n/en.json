@@ -20,6 +20,7 @@
     "documents_many": "{{count}} documents",
     "documents_other": "{{count}} documents",
     "total": "Turnover",
+    "totalDetail": "Turnover on warehouse documents, all time",
     "lastActivity": "Last activity",
     "multipleCurrencies": "Multiple currencies"
   },

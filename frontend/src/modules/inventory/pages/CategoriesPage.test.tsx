@@ -524,6 +524,27 @@ describe("CategoriesPage — module data kept out of the list", () => {
     ).toBeInTheDocument();
   });
 
+  it("says beside the pager's total how many it leaves out", async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({
+      ...mockCategories[0],
+      id: `many-${index}`,
+      name: `Shelf ${index}`,
+      code: null,
+    }));
+    server.use(
+      http.get("/api/v1/categories", ({ request }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get("exclude_module_contexts") === "true")
+          return HttpResponse.json(onePage(many));
+        return HttpResponse.json(onePage([...many, ...equipmentCategories]));
+      }),
+    );
+
+    renderPage(queryClient);
+
+    expect(await screen.findByText(/\(8 hidden\)/)).toBeInTheDocument();
+  });
+
   it("keeps the counter above the grid while rows are showing", async () => {
     // The counter belonged to the empty state alone: the first visible card
     // silenced it, and hidden categories behind visible ones said nothing.

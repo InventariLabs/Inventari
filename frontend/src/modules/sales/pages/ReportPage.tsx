@@ -85,6 +85,10 @@ export default function ReportPage() {
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
+      {/* The page header drops its subtitle on a phone. */}
+      <p className="m-0 text-sm text-on-muted sm:hidden">
+        {t("report.subtitle")}
+      </p>
       {withMargin ? (
         <QueryResult query={report}>
           {(data) => <Report data={data} />}

@@ -233,6 +233,25 @@ export default function StockTakeReportPage() {
   return (
     <div className="space-y-6">
       <StaleRecordNotice error={error} onRetry={refetch} />
+      {/* When the count was made. The place stands in the page header, which
+          drops it on a phone. */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-on-secondary">
+        {report.location_name && (
+          <span className="sm:hidden">
+            {t("report.storage")}: {report.location_name}
+          </span>
+        )}
+        {report.started_at && (
+          <span>
+            {t("report.startedAt")}: {formatDateTime(report.started_at)}
+          </span>
+        )}
+        {report.completed_at && (
+          <span>
+            {t("report.completedAt")}: {formatDateTime(report.completed_at)}
+          </span>
+        )}
+      </div>
       {/* Summary */}
       <StatStrip
         items={[

@@ -6,7 +6,7 @@ import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import StockTakeReportPage from "./StockTakeReportPage";
-import { formatDate } from "@/utils/formatters";
+import { formatDate, formatDateTime } from "@/utils/formatters";
 import { withLanguage } from "@/test/mocks/i18n";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
@@ -174,6 +174,20 @@ describe("StockTakeReportPage", () => {
         </Routes>
       </MemoryRouter>,
     );
+
+  it("says when the count was made, and where on a phone", async () => {
+    renderPage();
+
+    const started = await screen.findByText(/^Started at:/);
+    expect(started).toHaveTextContent(formatDateTime(mockReport.started_at));
+    expect(screen.getByText(/^Completed at:/)).toHaveTextContent(
+      formatDateTime(mockReport.completed_at),
+    );
+    // The page header carries the place everywhere but on a phone.
+    expect(screen.getByText(/^Count location: Kitchen/)).toHaveClass(
+      "sm:hidden",
+    );
+  });
 
   it("links the stock adjustment the differences posted as", async () => {
     server.use(

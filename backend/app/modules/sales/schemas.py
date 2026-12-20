@@ -87,6 +87,8 @@ class SupplyOut(BaseModel):
 
     #: Free on the shelf of the dispatch place.
     available: Qty
+    #: The product's stock unit: what ``available`` and every ``free`` count.
+    unit: str | None
     sources: list[SupplySourceOut]
     #: Production is on, the product has a recipe and the reader may plan runs.
     can_plan_run: bool

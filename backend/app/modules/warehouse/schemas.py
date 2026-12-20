@@ -620,6 +620,9 @@ class DocumentUnitProgressSchema(BaseModel):
     done: Decimal
     #: Distinct products among the lines measured in this unit.
     product_count: int = 1
+    #: The product, when there is just one: a figure printed beside units
+    #: that mix several has to say whose it is.
+    product_name: str | None = None
 
 
 class DocumentModuleLineSchema(BaseModel):

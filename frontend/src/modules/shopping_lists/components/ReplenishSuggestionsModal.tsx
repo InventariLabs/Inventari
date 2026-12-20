@@ -393,11 +393,11 @@ export default function ReplenishSuggestionsModal({
                         <span className="text-xs font-medium text-on leading-none">
                           {currentQty}
                         </span>
-                        {/* "—" rather than "pcs" for a product with no unit:
+                        {/* Nothing, never "pcs", for a product with no unit:
                             the suggestion would otherwise order pieces of
                             something measured in grams. */}
                         <span className="text-[10px] font-medium text-on-muted">
-                          {unitLabel(t, item.uom_symbol) || "—"}
+                          {unitLabel(t, item.uom_symbol)}
                         </span>
                       </div>
                       <Button
