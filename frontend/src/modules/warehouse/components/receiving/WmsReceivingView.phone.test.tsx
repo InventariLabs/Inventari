@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { addWeeks, format } from "date-fns";
+import { addDays, addWeeks, format } from "date-fns";
 import { http, HttpResponse } from "msw";
 import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
@@ -1993,8 +1993,10 @@ describe("a supplier's GS1 code on a phone", () => {
 describe("the lot and expiry fields on a phone card", () => {
   beforeEach(() => sessionStorage.clear());
 
+  const suggestedExpiry = () => format(addDays(new Date(), 730), "yyyy-MM-dd");
+
   function serveStarted(
-    proposed: string | null = "2028-12-19",
+    proposed: string | null = suggestedExpiry(),
     overrides: Partial<WmsReceiveLine> = {},
   ) {
     const bodies: Record<string, unknown>[] = [];
@@ -2028,7 +2030,8 @@ describe("the lot and expiry fields on a phone card", () => {
   }
 
   it("shows the lot and expiry fields with the date the product card proposes", async () => {
-    serveStarted();
+    const proposed = suggestedExpiry();
+    serveStarted(proposed);
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
 
@@ -2038,14 +2041,15 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(within(card).getByLabelText("Lot")).toHaveValue("");
     expect(
       within(card).getByRole("combobox", { name: "Expiry date" }),
-    ).toHaveTextContent(formatDate("2028-12-19"));
+    ).toHaveTextContent(formatDate(proposed));
     expect(
       within(card).getByText(/suggested from the product's shelf life/i),
     ).toBeInTheDocument();
   });
 
   it("sends the proposed date when the count is confirmed untouched", async () => {
-    const bodies = serveStarted();
+    const proposed = suggestedExpiry();
+    const bodies = serveStarted(proposed);
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
     await screen.findByRole("region", { name: "Thermal paste 4 g" });
@@ -2054,7 +2058,7 @@ describe("the lot and expiry fields on a phone card", () => {
     );
 
     await waitFor(() => expect(bodies).toHaveLength(1));
-    expect(bodies[0]).toMatchObject({ expiry_date: "2028-12-19" });
+    expect(bodies[0]).toMatchObject({ expiry_date: proposed });
     expect(bodies[0]).not.toHaveProperty("batch_number");
   });
 
@@ -2081,7 +2085,8 @@ describe("the lot and expiry fields on a phone card", () => {
   });
 
   it("keeps the proposed date when a scanned code names only the lot", async () => {
-    serveStarted();
+    const proposed = suggestedExpiry();
+    serveStarted(proposed);
     server.use(
       http.post(`${BASE}/session-1/scan`, () =>
         HttpResponse.json({
@@ -2109,16 +2114,17 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(await within(card).findByLabelText("Lot")).toHaveValue("LOT-7");
     expect(
       within(card).getByRole("combobox", { name: "Expiry date" }),
-    ).toHaveTextContent(formatDate("2028-12-19"));
+    ).toHaveTextContent(formatDate(proposed));
   });
 
   it("starts from the single lot the line already holds", async () => {
+    const heldExpiry = format(addDays(new Date(), 30), "yyyy-MM-dd");
     serveStarted(null, {
       received_quantity: 4,
       parts: [
         {
           batch_number: "L-1",
-          expiry_date: "2027-01-31",
+          expiry_date: heldExpiry,
           quantity: "4",
         },
       ],
@@ -2132,6 +2138,6 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(within(card).getByLabelText("Lot")).toHaveValue("L-1");
     expect(
       within(card).getByRole("combobox", { name: "Expiry date" }),
-    ).toHaveTextContent(formatDate("2027-01-31"));
+    ).toHaveTextContent(formatDate(heldExpiry));
   });
 });
