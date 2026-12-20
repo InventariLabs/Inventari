@@ -395,9 +395,39 @@ describe("DocumentListItem — execution progress", () => {
       />,
     );
 
-    expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
+    expect(screen.getByText("Lines handled 1/2")).toBeInTheDocument();
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
     expect(screen.queryByText("6/10")).not.toBeInTheDocument();
+  });
+
+  it("counts a line closed with a discrepancy as handled and names the exception", () => {
+    render(
+      <DocumentListItem
+        doc={makeDoc({
+          status: "CONFIRMED",
+          lines: [
+            documentLine({
+              id: "bolts",
+              name: "Bolts",
+              expected_quantity: "4",
+              done_quantity: "4",
+              discrepancy_code: "SHORTAGE",
+            }),
+            documentLine({
+              id: "washers",
+              name: "Washers",
+              expected_quantity: "6",
+              done_quantity: "6",
+            }),
+          ],
+        })}
+        {...baseProps}
+      />,
+    );
+
+    expect(
+      screen.getByText("Lines handled 2/2 · Exception: 1"),
+    ).toBeInTheDocument();
   });
 
   it("keeps one product's sum when its two lines share a unit", () => {
@@ -470,7 +500,7 @@ describe("DocumentListItem — execution progress", () => {
 
     // Pieces hold two products and lose their sum; kilograms hold one and
     // keep theirs, as the owner asked ("units stay grouped").
-    expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
+    expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
     expect(screen.getByText("0/5 kg (Grease)")).toBeInTheDocument();
     expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
   });

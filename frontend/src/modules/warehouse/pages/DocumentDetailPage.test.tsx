@@ -922,7 +922,7 @@ describe("DocumentDetailPage", () => {
     // the headline names both counts, because the tiles beside it
     // count lines and the progress counts the summed quantity.
     expect(
-      screen.getByText("Lines 1/2 done · quantity 5/7"),
+      screen.getByText("Lines handled 2/2 · Exception: 1 · quantity 5/7"),
     ).toBeInTheDocument();
   });
 
@@ -1460,10 +1460,10 @@ describe("DocumentDetailPage", () => {
     // renders both variants, so the sentence shows up twice.
     expect(screen.getAllByText("Done 5 / planned 8")).toHaveLength(2);
     expect(
-      screen.getByText("Lines 0/1 done · quantity 5/8"),
+      screen.getByText("Lines handled 1/1 · Exception: 1 · quantity 5/8"),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("Shortage: Supplier short shipped 3 pcs"),
+      screen.getAllByText("Shortage: 3 · Supplier short shipped 3 pcs"),
     ).toHaveLength(2);
   });
 
@@ -1619,7 +1619,7 @@ describe("DocumentDetailPage", () => {
 
       // The execution section's headline, then the line's own table cell.
       expect(
-        screen.getByText("Pozycje 0/1 · Ilość 1,5/2,5"),
+        screen.getByText("Pozycje obsłużone 0/1 · Ilość 1,5/2,5"),
       ).toBeInTheDocument();
       // The table row and the phone card both carry the line's quantity —
       // what came in, with the plan in the sentence beside it.

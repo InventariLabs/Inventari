@@ -55,6 +55,11 @@ says what the release does rather than what changed since them.
   say how many records are hidden, a stock take report shows when it was
   counted, and a warehouse document whose units mix products names the product
   behind the one quantity it prints.
+- A warehouse document summary now says how many lines were handled and names
+  the exceptions beside the count, in the receipt summary, the receiving
+  summary and the documents list, instead of counting only full, clean lines
+  as done. The Polish shortage code reads “Niedobór”, and a short line shows
+  the missing quantity beside what arrived.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.

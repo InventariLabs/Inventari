@@ -8,7 +8,7 @@ import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
-import { isRaisedTypedCount } from "../../lineStatus";
+import { handledLinesSummary, isRaisedTypedCount } from "../../lineStatus";
 import { SkippedLineAnswers } from "../SkippedLineAnswers";
 import type { SkipOutcome } from "../SkippedLineAnswers";
 
@@ -74,13 +74,21 @@ export default function WmsReceivingSummary({
   // are still that product's own quantity. The line list below keeps each
   // line's own quantity.
   const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
-  // The same rule the documents list and the detail screen read as DONE: a
-  // line fully received with no discrepancy. A line closed short is not
-  // finished, though its session has nothing left to scan.
-  const doneLines = lines.filter(
+  // A line is handled once it was received in full or closed short; a
+  // pending or skipped line still waits for work. The clean full lines are
+  // done, and the handled lines with a discrepancy are the exceptions.
+  const handledLines = lines.filter(
+    (ln) =>
+      ln.status === "short" ||
+      (ln.status === "received" &&
+        (ln.received_quantity >= ln.expected_quantity ||
+          Boolean(ln.discrepancy_code))),
+  );
+  const doneLines = handledLines.filter(
     (ln) =>
       !ln.discrepancy_code && ln.received_quantity >= ln.expected_quantity,
   ).length;
+  const exceptionCount = handledLines.length - doneLines;
   const totals = groups.map((group) => ({
     unit: group.unit,
     productName: group.lines[0].product_name,
@@ -127,10 +135,12 @@ export default function WmsReceivingSummary({
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
           {mixed && (
             <p>
-              {t("detail.executionSummaryLines", {
-                doneLines,
-                totalLines: lines.length,
-              })}
+              {handledLinesSummary(
+                t,
+                handledLines.length,
+                lines.length,
+                exceptionCount,
+              )}
             </p>
           )}
           {totals

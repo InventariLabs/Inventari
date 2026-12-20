@@ -10,6 +10,7 @@ import {
   isRaisedTypedCount,
   linePrintsPlannedValue,
   shortfallOnLot,
+  shortageQuantitySummary,
 } from "@/modules/warehouse/lineStatus";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
@@ -142,6 +143,14 @@ function LineCard({
         done: formatQuantity(doneQuantity),
         expected: formatQuantity(expectedQuantity),
       });
+  const shortageSummary = shortageQuantitySummary(
+    t,
+    line,
+    doneQuantity,
+    expectedQuantity,
+    document.status,
+    formatQuantity,
+  );
 
   return (
     <li className="px-4 py-3 space-y-1.5">
@@ -228,6 +237,7 @@ function LineCard({
         currency={currency}
         showValue={showValue}
         valueIsPlanned={valueIsPlanned}
+        shortageSummary={shortageSummary}
       />
       <DocumentLineExtra document={document} line={line} />
     </li>
@@ -245,9 +255,11 @@ function LineCardDetails({
   currency,
   showValue,
   valueIsPlanned,
+  shortageSummary,
 }: Pick<LineCardProps, "line" | "currency"> & {
   showValue: boolean;
   valueIsPlanned: boolean;
+  shortageSummary: string | null;
 }) {
   const { t, i18n } = useTranslation("warehouse");
   const discrepancyLabel = line.discrepancy_code
@@ -297,16 +309,17 @@ function LineCardDetails({
         </p>
       )}
 
-      {(discrepancyLabel || line.discrepancy_reason) && (
+      {(shortageSummary || discrepancyLabel || line.discrepancy_reason) && (
         <p className="text-xs text-amber-700 whitespace-pre-wrap">
-          {line.discrepancy_reason
-            ? t("detail.discrepancySummaryWithNote", {
-                code: discrepancyLabel,
-                reason: line.discrepancy_reason,
-              })
-            : t("detail.discrepancySummaryCodeOnly", {
-                code: discrepancyLabel,
-              })}
+          {shortageSummary ??
+            (line.discrepancy_reason
+              ? t("detail.discrepancySummaryWithNote", {
+                  code: discrepancyLabel,
+                  reason: line.discrepancy_reason,
+                })
+              : t("detail.discrepancySummaryCodeOnly", {
+                  code: discrepancyLabel,
+                }))}
         </p>
       )}
       {Number(line.held_quantity ?? 0) > 0 && (

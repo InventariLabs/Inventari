@@ -91,12 +91,12 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
 
   it("counts finished positions when several products share a unit", () => {
     // 8/10 plus 10/10 pieces is not "18 of 30 pieces" of one product, and a
-    // sum over two products names no progress. The finished positions do:
-    // only the fully received line with no discrepancy is done, so the
-    // short count and the skipped line are not finished.
+    // sum over two products names no progress. The handled positions do:
+    // the short count and the skipped line are not handled, so only the
+    // clean, fully received line counts.
     renderSummary();
 
-    expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
+    expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
     expect(
       screen.queryByText("18 of 30 pcs. received"),
     ).not.toBeInTheDocument();
@@ -156,14 +156,14 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
       },
     ]);
 
-    expect(screen.getByText("Lines 1/3 done")).toBeInTheDocument();
+    expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
     expect(screen.getByText("0 of 5 kg received (Grease)")).toBeInTheDocument();
     expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
   });
 
-  it("does not count a line closed short as finished", () => {
-    // The session has nothing left to scan, but two of six pieces is not the
-    // line done: the list and the detail count only a full, clean receive.
+  it("counts a line closed short as handled and names its exception", () => {
+    // The session has nothing left to scan: a line closed short is handled,
+    // and its discrepancy is named beside the count instead of leaving it out.
     renderSummary([
       {
         ...lines[0],
@@ -183,7 +183,46 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
       },
     ]);
 
-    expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
+    expect(
+      screen.getByText("Lines handled 2/2 · Exception: 1"),
+    ).toBeInTheDocument();
+  });
+
+  it("counts a line closed short and a damaged line as handled, naming the exceptions", () => {
+    renderSummary([
+      {
+        ...lines[0],
+        id: "short",
+        product_name: "Milk 3.2%",
+        expected_quantity: 12,
+        received_quantity: 9,
+        status: "short",
+        discrepancy_code: "SHORTAGE",
+      },
+      {
+        ...lines[0],
+        id: "held",
+        product_name: "Ground Coffee",
+        expected_quantity: 20,
+        received_quantity: 20,
+        status: "received",
+        discrepancy_code: "DAMAGE",
+        held_quantity: 2,
+      },
+      {
+        ...lines[0],
+        id: "clean",
+        product_name: "Strawberries",
+        expected_quantity: 5.5,
+        received_quantity: 5.5,
+        status: "received",
+        uom_symbol: "kg",
+      },
+    ]);
+
+    expect(
+      screen.getByText("Lines handled 3/3 · Exceptions: 2"),
+    ).toBeInTheDocument();
   });
 
   it("prints a raised typed count as what arrived, never as X of Y expected", () => {

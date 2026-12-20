@@ -17842,6 +17842,8 @@ export interface components {
             moved_line_count: number;
             /** Done Line Count */
             done_line_count: number;
+            /** Handled Line Count */
+            handled_line_count: number;
             /** Unit Progress */
             unit_progress: components["schemas"]["DocumentUnitProgressSchema"][];
             /** First Lines */

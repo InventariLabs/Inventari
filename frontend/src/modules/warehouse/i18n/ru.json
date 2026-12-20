@@ -701,8 +701,10 @@
     "summaryRemaining_few": "Требуют внимания ещё {{count}} строки. Исключения: {{exceptions}}.",
     "summaryRemaining_many": "Требуют внимания ещё {{count}} строк. Исключения: {{exceptions}}.",
     "summaryRemaining_other": "Требуют внимания ещё {{count}} строки. Исключения: {{exceptions}}.",
-    "executionSummaryDetailed": "Строк выполнено {{doneLines}}/{{totalLines}} · количество {{doneUnits}}/{{plannedUnits}}",
-    "executionSummaryDetailedPerUnit": "Строк выполнено {{doneLines}}/{{totalLines}} · количество {{progress}}",
+    "executionSummaryDetailed": "{{lineSummary}} · количество {{doneUnits}}/{{plannedUnits}}",
+    "executionSummaryDetailedPerUnit": "{{lineSummary}} · количество {{progress}}",
+    "shortageQuantity": "Нехватка: {{quantity}}{{unit}}",
+    "shortageQuantityWithNote": "Нехватка: {{quantity}}{{unit}} · {{reason}}",
     "backToList": "Назад к списку",
     "plannedReceiving": "→ {{location}} · зона приёмки, разместить позже"
   },

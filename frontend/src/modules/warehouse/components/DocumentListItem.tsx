@@ -28,6 +28,7 @@ import { useCanManage } from "@/hooks/useCanWrite";
 import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+import { handledLinesSummary } from "@/modules/warehouse/lineStatus";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import { useListsDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
@@ -153,10 +154,12 @@ function ExecutionProgress({
   groups,
   lineCount,
   doneLineCount,
+  handledLineCount,
 }: {
   groups: ExecutionUnitProgress[];
   lineCount: number;
   doneLineCount: number;
+  handledLineCount: number;
 }) {
   const { t } = useTranslation("warehouse");
   const withUnit = (figure: string, group: ExecutionUnitProgress) => {
@@ -171,10 +174,12 @@ function ExecutionProgress({
 
   const mixed = groups.some((group) => group.productCount > 1);
   if (mixed) {
-    const label = t("detail.executionSummaryLines", {
-      doneLines: doneLineCount,
-      totalLines: lineCount,
-    });
+    const label = handledLinesSummary(
+      t,
+      handledLineCount,
+      lineCount,
+      handledLineCount - doneLineCount,
+    );
     const progress = groups
       .filter((group) => group.productCount <= 1)
       // One unit's figure beside a count of lines reads as the whole
@@ -588,6 +593,7 @@ const DocumentListItem = memo(function DocumentListItem({
               groups={execution}
               lineCount={linesCount}
               doneLineCount={doc.done_line_count}
+              handledLineCount={doc.handled_line_count}
             />
           )}
         </div>

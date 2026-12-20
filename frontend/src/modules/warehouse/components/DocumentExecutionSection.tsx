@@ -15,6 +15,8 @@ import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
 import {
   getDocumentLineStatus,
+  handledLinesSummary,
+  isHandledLineStatus,
   isRaisedTypedCount,
 } from "@/modules/warehouse/lineStatus";
 import { correctionStockSign } from "@/modules/warehouse/types";
@@ -178,7 +180,8 @@ interface SummaryContext {
   isCorrection: boolean;
   isExecutionPhase: boolean;
   singleUnit: boolean;
-  doneCount: number;
+  handledCount: number;
+  exceptionCount: number;
   executedQuantity: number;
   plannedQuantity: number;
   addedQty: number;
@@ -207,7 +210,8 @@ function buildSummaryText(
     isCorrection,
     isExecutionPhase,
     singleUnit,
-    doneCount,
+    handledCount,
+    exceptionCount,
     executedQuantity,
     plannedQuantity,
     addedQty,
@@ -216,10 +220,12 @@ function buildSummaryText(
   } = context;
   const printedGroups = printableGroups(groups);
   const partial = mixesProducts(groups);
-  const lineCount = t("detail.executionSummaryLines", {
-    doneLines: doneCount,
-    totalLines: document.lines.length,
-  });
+  const lineCount = handledLinesSummary(
+    t,
+    handledCount,
+    document.lines.length,
+    exceptionCount,
+  );
   if (isCorrection) {
     // A correction has no done lines: its deltas are aimed at the document it
     // corrects, and a minus is not less progress than a plus. The line list
@@ -245,8 +251,7 @@ function buildSummaryText(
   if (isExecutionPhase) {
     if (singleUnit && !namedUnit) {
       return t("detail.executionSummaryDetailed", {
-        doneLines: doneCount,
-        totalLines: document.lines.length,
+        lineSummary: lineCount,
         doneUnits: formatQuantity(executedQuantity),
         plannedUnits: formatQuantity(plannedQuantity),
       });
@@ -254,8 +259,7 @@ function buildSummaryText(
     return printedGroups.length === 0
       ? lineCount
       : t("detail.executionSummaryDetailedPerUnit", {
-          doneLines: doneCount,
-          totalLines: document.lines.length,
+          lineSummary: lineCount,
           progress: formatPairs(t, printedGroups, partial),
         });
   }
@@ -304,6 +308,7 @@ export function DocumentExecutionSection({
   const partialCount = lineStatuses.filter((s) => s === "PARTIAL").length;
   const exceptionCount = lineStatuses.filter((s) => s === "EXCEPTION").length;
   const doneCount = lineStatuses.filter((s) => s === "DONE").length;
+  const handledCount = lineStatuses.filter(isHandledLineStatus).length;
   const remainingCount = pendingCount + partialCount + exceptionCount;
   const needsAttention = remainingCount > 0;
 
@@ -414,7 +419,8 @@ export function DocumentExecutionSection({
     isCorrection,
     isExecutionPhase,
     singleUnit,
-    doneCount,
+    handledCount,
+    exceptionCount,
     executedQuantity,
     plannedQuantity,
     addedQty,
