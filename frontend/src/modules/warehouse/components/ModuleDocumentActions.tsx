@@ -13,6 +13,8 @@ import {
   toDocumentView,
   useDocumentContributions,
 } from "@/modules/warehouse/hooks/useDocumentContributions";
+import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
+import { usePackingStepShown } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
   isPickedBeforePosting,
   type WarehouseDocument,
@@ -86,6 +88,20 @@ type HeaderActionsProps = Omit<
 > & { doc: WarehouseDocument };
 
 /**
+ * Whether the picking scan of a dispatch has ended and its Pack step stands on
+ * the page: packing and completing happen there, so the row offers neither way
+ * of picking beside it.
+ */
+function usePickedAndAtPacking(doc: WarehouseDocument): boolean {
+  const packing = usePackingStepShown(doc);
+  const { data: session } = useDocumentScanSession(doc.id, {
+    enabled: packing,
+    confirmedAt: doc.confirmed_at ?? null,
+  });
+  return packing && session?.status === "finished";
+}
+
+/**
  * A document page's action row: the warehouse's own actions, read off the
  * document's state, then what enabled modules add after them. The state is
  * the one the document is worked in (`workingStatus`): one parked for a
@@ -94,6 +110,7 @@ type HeaderActionsProps = Omit<
 export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
   const isConfirmed = workingStatus(doc) === "CONFIRMED";
   const canStartPicking = isConfirmed && isPickedBeforePosting(doc.type);
+  const picked = usePickedAndAtPacking(doc);
   return (
     <div className="flex gap-2 flex-wrap">
       <DocumentActionButtons
@@ -107,6 +124,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         stockAlreadyApplied={doc.stock_already_applied}
         isReversed={!!doc.reversed_by_id}
         canStartPicking={canStartPicking}
+        pickingDone={picked}
         canStartReceiving={
           isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type)
         }

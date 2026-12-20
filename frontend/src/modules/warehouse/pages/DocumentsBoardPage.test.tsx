@@ -452,6 +452,26 @@ describe("DocumentsBoardPage", () => {
     expect(screen.getByText("2 cards")).toBeInTheDocument();
   });
 
+  it("counts the late cards of the person the board is filtered to", async () => {
+    const user = userEvent.setup();
+    serve([
+      card({ key: "a", source_id: "a", overdue: true }),
+      card({
+        key: "b",
+        source_id: "b",
+        assignee_id: "u1",
+        assignee_name: "Ola",
+      }),
+    ]);
+    render(<DocumentsBoardPage />);
+    expect(screen.getByText("1 card")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Ola/ }));
+
+    expect(screen.queryByText("1 card")).not.toBeInTheDocument();
+    expect(screen.getByText("None")).toBeInTheDocument();
+  });
+
   it("does not call the late cards none when they could not be counted", () => {
     late.fails = true;
     serve([card({ key: "a", source_id: "a", overdue: true })]);

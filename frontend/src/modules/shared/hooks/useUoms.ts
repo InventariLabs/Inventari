@@ -44,6 +44,14 @@ export function findUom(
   return null;
 }
 
+/** The same, off the flat list `useFlatUoms` answers with. */
+export function findFlatUom(
+  uoms: Uom[] | undefined,
+  uomId: string | null | undefined,
+): Uom | null {
+  return uoms?.find((uom) => uom.id === uomId) ?? null;
+}
+
 /**
  * Returns the category name for a given uom_id based on loaded UomCategories.
  * Useful for deciding field visibility (Weight/Volume vs discrete).

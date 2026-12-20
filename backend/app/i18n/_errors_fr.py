@@ -476,7 +476,7 @@ ERRORS_FR: ErrorMessages = {
         'stock {stock_unit}'
     ),
     'webhook_not_found': 'Webhook introuvable',
-    'putaway_rule_not_found': 'Règle de rangement introuvable',
+    'putaway_rule_not_found': 'Règle de stockage introuvable',
     'document_line_not_found': 'Ligne de document introuvable',
     'putaway_unknown_context_tag': 'Groupe de catégories « {value} » inconnu — choisissez-en un défini par une catégorie existante',
     'putaway_unknown_storage_type': "Type de stockage « {value} » inconnu — choisissez l'un des types de stockage de l'organisation",

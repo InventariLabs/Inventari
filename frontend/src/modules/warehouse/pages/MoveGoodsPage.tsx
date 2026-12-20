@@ -17,6 +17,7 @@ import { extractApiError } from "@/lib/errors";
 import { itemSku, productCode, type Item } from "@/types";
 import { ActionFooter } from "@/modules/warehouse/components/actions/ActionFooter";
 import { LocationField } from "@/modules/warehouse/components/LocationField";
+import { onHandOfRecord } from "@/modules/shared/components/OnHandNote";
 import { ActionLines } from "@/modules/warehouse/components/actions/ActionLines";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
@@ -35,6 +36,7 @@ function wholeRecordLine(item: Item): ReceiptDraftLine {
     image_url: item.image_url ?? undefined,
     quantity: Number(item.quantity),
     uom_id: item.uom_id ?? null,
+    onHand: onHandOfRecord(item),
     batch_number: "",
     expiry_date: "",
     notes: "",

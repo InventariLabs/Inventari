@@ -40982,7 +40982,7 @@
           "Warehouse"
         ],
         "summary": "Create Package",
-        "description": "Open an empty package under the next number.",
+        "description": "Open a package under the next number, empty or holding ``line``.\n\nA refused ``line`` leaves no package behind.",
         "operationId": "create_package_api_v1_warehouse_documents__doc_id__packages_post",
         "security": [
           {
@@ -41068,6 +41068,86 @@
         ],
         "responses": {
           "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/warehouse/documents/{doc_id}/packages/scan": {
+      "post": {
+        "tags": [
+          "Warehouse"
+        ],
+        "summary": "Scan Into Newest Package",
+        "description": "Put one more of the scanned product into the newest package.\n\nA dispatch with no package gets one. A refused scan opens none.\n``Idempotency-Key`` names the scan, as for a named package.",
+        "operationId": "scan_into_newest_package_api_v1_warehouse_documents__doc_id__packages_scan_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          },
+          {
+            "ApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageScan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
@@ -80368,6 +80448,16 @@
       },
       "PackageCreate": {
         "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PackageFirstLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "weight_kg": {
             "anyOf": [
               {
@@ -80386,6 +80476,33 @@
         },
         "type": "object",
         "title": "PackageCreate"
+      },
+      "PackageFirstLine": {
+        "properties": {
+          "document_line_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Line Id"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_line_id",
+          "quantity"
+        ],
+        "title": "PackageFirstLine"
       },
       "PackageLabelPrint": {
         "properties": {

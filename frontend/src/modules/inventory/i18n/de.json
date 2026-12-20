@@ -89,7 +89,9 @@
       "locationTitle": "Hier ist nichts durchgelaufen",
       "locationDescription": "Bewegungen entstehen, wenn Ware hier eingeht, ausgegeben oder umgelagert wird.",
       "documentTitle": "Dieses Dokument hat nichts bewegt",
-      "documentDescription": "Seine Positionen wurden nicht auf den Bestand gebucht, also trägt keine Bewegung seinen Namen.",
+      "documentDescription": "Unter diesem Dokument wurde nichts ein- oder ausgebucht, daher trägt keine Bewegung seine Nummer.",
+      "documentPendingTitle": "Der Bestand hat sich noch nicht geändert",
+      "documentPendingDescription": "Von diesem Dokument ist noch nichts im Bestand gebucht. Gebucht wird beim Abschließen des Dokuments.",
       "documentRecordOnlyDescription": "Der Bestand wurde bereits in dem Schritt geändert, den dieses Dokument festhält. Das Dokument hält ihn nur fest, also trägt keine Bewegung seinen Namen.",
       "productTitleEverywhere": "Dieses Produkt wurde nicht bewegt",
       "productDescriptionEverywhere": "Eingänge, Ausgänge und Umlagerungen dieses Produkts erscheinen hier, wo auch immer sie stattgefunden haben."

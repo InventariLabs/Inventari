@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { OnHand } from "@/modules/shared/components/OnHandNote";
 
 /**
  * Product picked from the search dropdown. Structurally identical to
@@ -62,6 +63,8 @@ export interface LineItem {
   serial_number?: string;
   expiry_date?: string;
   notes?: string;
+  /** What stock holds of the picked row; absent for a typed or catalogue pick. */
+  onHand?: OnHand | null;
 }
 
 /**

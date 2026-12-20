@@ -226,6 +226,7 @@ describe("MoveGoodsPage", () => {
       screen.getByRole("button", { name: "Everything in Shelf A" }),
     );
     expect(await screen.findByText("2 lines")).toBeInTheDocument();
+    expect(await screen.findByText(/^In stock: 12/)).toBeInTheDocument();
     await user.selectOptions(
       screen.getByRole("combobox", { name: "To location" }),
       "wh",
@@ -257,6 +258,21 @@ describe("MoveGoodsPage", () => {
       await screen.findByRole("heading", { name: "Moved 2 lines" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo move" })).toBeVisible();
+  });
+
+  it("starts a picked record at all it holds, as on a phone", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(
+      await screen.findByRole("combobox", { name: /Item/ }),
+      "rice",
+    );
+    await user.click(
+      await screen.findByRole("option", { name: /Jasmine Rice/ }),
+    );
+
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(12);
   });
 
   it("offers everything only for a location nothing else sits in", async () => {

@@ -5,8 +5,12 @@ import { renderWithProviders } from "@/test/utils";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
 import type { DocumentView } from "@/lib/moduleRegistry";
+import { documentLine, warehouseDocument } from "@/test/factories/documents";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-import { ModuleDocumentActions } from "./ModuleDocumentActions";
+import {
+  DocumentHeaderActions,
+  ModuleDocumentActions,
+} from "./ModuleDocumentActions";
 
 const toastError = vi.hoisted(() => vi.fn());
 const toastSuccess = vi.hoisted(() => vi.fn());
@@ -15,7 +19,17 @@ vi.mock("sonner", () => ({
 }));
 
 let canWrite = true;
-vi.mock("@/hooks/useCanWrite", () => ({ useCanWrite: () => canWrite }));
+vi.mock("@/hooks/useCanWrite", () => ({
+  useCanWrite: () => canWrite,
+  useCanManage: () => canWrite,
+}));
+
+const scanSession = vi.hoisted(() => ({
+  data: null as { status: string } | null,
+}));
+vi.mock("@/modules/warehouse/hooks/useDocumentScanSession", () => ({
+  useDocumentScanSession: () => ({ data: scanSession.data, isPending: false }),
+}));
 
 const enabled = vi.hoisted(() => ({ modules: [] as string[] }));
 vi.mock("@/contexts/ModulesContext", async (importOriginal) => ({
@@ -146,5 +160,59 @@ describe("ModuleDocumentActions", () => {
     enabled.modules = [];
     renderWithProviders(<ModuleDocumentActions doc={receipt("CONFIRMED")} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});
+
+describe("DocumentHeaderActions on a dispatch with goods picked", () => {
+  const dispatch = warehouseDocument({
+    id: "d2",
+    number: "OUT/2026/008",
+    type: "OUT",
+    status: "CONFIRMED",
+    lines: [documentLine({ id: "l1", quantity: "2", done_quantity: "2" })],
+  });
+
+  const renderRow = () => {
+    canWrite = true;
+    enabled.modules = [];
+    const noop = vi.fn();
+    renderWithProviders(
+      <DocumentHeaderActions
+        doc={dispatch}
+        isApplyCorrectionPending={false}
+        isCompletePending={false}
+        isPdfDownloading={false}
+        onApplyCorrection={noop}
+        onEdit={noop}
+        onConfirm={noop}
+        onPostNow={noop}
+        onCancel={noop}
+        onDelete={noop}
+        onExecute={noop}
+        onReturn={noop}
+        onDownloadPdf={noop}
+        onStartPicking={noop}
+        t={(key) => key}
+      />,
+    );
+  };
+  const button = (name: string) => screen.queryByRole("button", { name });
+
+  it("offers no picking once the picking scan has finished", () => {
+    scanSession.data = { status: "finished" };
+
+    renderRow();
+
+    expect(button("warehouse:picking.start_picking")).not.toBeInTheDocument();
+    expect(button("warehouse:actions.executePick")).not.toBeInTheDocument();
+  });
+
+  it("keeps both while no scan has run over it", () => {
+    scanSession.data = null;
+
+    renderRow();
+
+    expect(button("warehouse:picking.start_picking")).toBeInTheDocument();
+    expect(button("warehouse:actions.executePick")).toBeInTheDocument();
   });
 });

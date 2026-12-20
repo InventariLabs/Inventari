@@ -1774,6 +1774,10 @@
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
   },
+  "onHand": {
+    "inStock": "Na stanie: {{quantity}}",
+    "over": "Więcej, niż jest na stanie ({{quantity}})"
+  },
   "markdown": {
     "bold": "Pogrubienie",
     "italic": "Kursywa",

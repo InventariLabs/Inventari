@@ -324,7 +324,7 @@ describe("ScanCameraView — a refused code", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("NOPE-1");
     expect(screen.getByRole("alert")).toHaveTextContent("Nothing matches");
     fireEvent.click(
-      screen.getByRole("button", { name: "Search for this code" }),
+      screen.getByRole("button", { name: "Search products for this code" }),
     );
     expect(onSearch).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));

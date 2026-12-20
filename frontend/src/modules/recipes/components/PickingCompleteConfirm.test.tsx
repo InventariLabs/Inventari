@@ -63,6 +63,16 @@ beforeEach(() => {
   vi.mocked(usePickingSession).mockReturnValue(mockSession as never);
 });
 
+describe("PickingView — a recipe with no ingredients", () => {
+  it("says so, with no scan field and no counter", () => {
+    render(<PickingView recipeId="r1" recipeName="Test" onClose={vi.fn()} />);
+
+    expect(screen.getByText(/has no ingredients/)).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/0\/0/)).not.toBeInTheDocument();
+  });
+});
+
 describe("PickingView — complete session confirmation", () => {
   it("complete button is enabled with 0 picked and asks for explicit confirm", async () => {
     const user = userEvent.setup();

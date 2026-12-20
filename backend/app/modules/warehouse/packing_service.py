@@ -388,12 +388,15 @@ async def scan_into_package_async(
     db: AsyncSession,
     org_id: UUID,
     doc_id: UUID,
-    package_id: UUID,
+    package_id: UUID | None,
     code: str,
     quantity: Decimal,
     user_id: UUID | None,
 ) -> DocumentPackage:
     """Put *quantity* more of the scanned product into the package.
+
+    With no *package_id* it goes into the newest package, and one is opened
+    only once the scan has passed every check.
 
     The line is found as the picking session finds it (``_line_matches_scan``),
     so a code the picker scanned off the shelf is one the packer can scan into
@@ -403,7 +406,9 @@ async def scan_into_package_async(
     """
     doc = await _locked_document_async(db, org_id, doc_id)
     _assert_packable(doc)
-    package = await _package_async(db, doc, package_id)
+    package = (
+        await _package_async(db, doc, package_id) if package_id is not None else None
+    )
     template = await core_api.product_templates.lookup_by_barcode_async(
         db, org_id, code
     )
@@ -415,7 +420,8 @@ async def scan_into_package_async(
     )
     if not matching:
         raise ServiceRejectionError('packing_scan_not_in_document', name=template.name)
-    packed = packed_by_line(await list_packages_async(db, org_id, doc.id))
+    packages = await list_packages_async(db, org_id, doc.id)
+    packed = packed_by_line(packages)
     line = next((ln for ln in matching if _picked(ln) - packed[ln.id] > 0), matching[0])
     left = _picked(line) - packed[line.id]
     if quantity > left:
@@ -427,6 +433,13 @@ async def scan_into_package_async(
             name=line.name or '',
             remaining=_quantity_text(max(left, _ZERO)),
         )
+    if package is None:
+        package = (
+            packages[-1]
+            if packages
+            else await create_package_async(db, org_id, doc_id, user_id)
+        )
+        await db.refresh(package, attribute_names=['lines'])
     held = sum(
         (ln.quantity for ln in package.lines if ln.document_line_id == line.id),
         start=_ZERO,

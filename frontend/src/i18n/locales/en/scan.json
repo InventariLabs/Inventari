@@ -37,7 +37,7 @@
   "errorCameraBusy": "Another application is using the camera. Close it and try again.",
   "errorCameraUnavailable": "This browser will not hand the page a camera. Try another browser, or another device.",
   "errorCameraManualHint": "You can also type the code by hand below.",
-  "searchForCode": "Search for this code",
+  "searchForCode": "Search products for this code",
   "chooseProduct": "Choose the product",
   "retry": "Try again",
   "manualInputLabel": "Or type code manually",

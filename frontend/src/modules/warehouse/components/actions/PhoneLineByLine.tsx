@@ -17,6 +17,7 @@ import {
   type LineFieldErrors,
   type ReceiptDraftLine,
 } from "@/modules/warehouse/components/documentFormShared";
+import { onHandOf, OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
 import { formatDate } from "@/utils/formatters";
@@ -67,6 +68,7 @@ function candidateFrom(
       image_url: result.image_url ?? undefined,
       quantity: wholeRecord && available ? available : 1,
       uom_id: result.uom_id ?? null,
+      onHand: onHandOf(result),
       batch_number: result.batch_number ?? "",
       serial_number: result.serial_number ?? undefined,
       expiry_date: result.expiry_date ?? "",
@@ -139,6 +141,15 @@ function CandidateCard({
           </p>
         )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
+        {/* A scanned product has no search row above to say what it holds. */}
+        {line.onHand &&
+          (!candidate.found || quantity > line.onHand.quantity) && (
+            <OnHandNote
+              onHand={line.onHand}
+              quantity={quantity}
+              uomId={line.uom_id}
+            />
+          )}
       </div>
       {/* The "lg" buttons are 48px; the box takes the same height at every
           width, from the same top edge. */}
@@ -228,7 +239,7 @@ export function PhoneLineByLine({
       setCandidate((current) => withPieceRead(current, line));
     },
     onOpenQuickAdd: () => toast.warning(t("action.phone.notInStock")),
-    stock: { locationId: stockLocationId },
+    stock: { locationId: stockLocationId, merge },
     announceAdded: false,
     onLocationScanned,
   });
@@ -407,6 +418,11 @@ export function PhoneLineByLine({
                         ),
                       })}
                     </p>
+                    <OnHandNote
+                      onHand={line.onHand}
+                      quantity={Number(line.quantity)}
+                      uomId={line.uom_id}
+                    />
                     {(error?.name || error?.quantity) && (
                       <p className="text-xs text-on-danger">
                         {error.name ?? error.quantity}

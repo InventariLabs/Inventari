@@ -125,14 +125,26 @@ describe("DocumentMovesSlot", () => {
   });
 
   describe("with no movement under the document's name", () => {
-    it("says the lines were not executed against stock on an ordinary document", () => {
+    it("says nothing was booked under an ordinary completed document", () => {
       enabledModules = ["warehouse"];
       noMoves = true;
 
       renderSlot("COMPLETED");
       noMoves = false;
 
-      expect(screen.getByText(/have not been executed/i)).toBeInTheDocument();
+      expect(screen.getByText(/booked in or out/i)).toBeInTheDocument();
+    });
+
+    it("says the stock still waits while the document is confirmed", () => {
+      enabledModules = ["warehouse"];
+      noMoves = true;
+
+      renderSlot("CONFIRMED");
+      noMoves = false;
+
+      // The lines beside it may already read as done, from picking.
+      expect(screen.getByText("Stock has not changed yet")).toBeInTheDocument();
+      expect(screen.getByText(/completing the document/i)).toBeInTheDocument();
     });
 
     it("says another step took the goods on a document that only records it", () => {
@@ -142,9 +154,9 @@ describe("DocumentMovesSlot", () => {
       renderSlot("COMPLETED", true);
       noMoves = false;
 
-      // Beside an execution summary reading "done", "not executed" is untrue:
+      // Beside an execution summary reading "done", "nothing booked" is untrue:
       // the goods left with the step this document records.
-      expect(screen.queryByText(/have not been executed/i)).toBeNull();
+      expect(screen.queryByText(/booked in or out/i)).toBeNull();
       expect(screen.getByText(/only records it/i)).toBeInTheDocument();
       // Any writer of the flag lands here — an issue, or a correction that
       // added stock — so the copy names no module.

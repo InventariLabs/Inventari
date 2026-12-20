@@ -678,6 +678,7 @@
     "otherCurrency": "Les montants en {{currencies}} restent dans la devise inscrite sur le document. Ils ne sont pas convertis en {{currency}}, la devise de l'organisation."
   },
   "profile": {
+    "quarantineMissing": "Aucun emplacement de quarantaine n’est choisi : une réception avec des marchandises endommagées ou bloquées sans lot ne peut pas être clôturée pour l’instant.",
     "guardName": "Les paramètres du profil d'entrepôt",
     "presetsLabel": "Appliquer le préréglage",
     "presetsHint": "Commencez avec une configuration standard. Vous pouvez la personnaliser après application.",
@@ -1116,9 +1117,9 @@
     "edit_title": "Modifier la règle de stockage",
     "delete_title": "Supprimer la règle de stockage",
     "confirm_delete": "Êtes-vous sûr de vouloir supprimer cette règle de stockage ?",
-    "created": "Règle de rangement créée",
-    "updated": "Règle de rangement mise à jour",
-    "deleted": "Règle de rangement supprimée",
+    "created": "Règle de stockage créée",
+    "updated": "Règle de stockage mise à jour",
+    "deleted": "Règle de stockage supprimée",
     "empty_title": "Aucune règle de stockage",
     "empty_description": "Rien n'est encore acheminé automatiquement. Ajoutez une règle et les réceptions rejoindront d'elles-mêmes le bon emplacement — par produit, catégorie ou type d'emplacement.",
     "empty_description_readonly": "Rien n'est encore acheminé automatiquement.",
@@ -1186,7 +1187,7 @@
       "target_required": "L'emplacement cible est requis",
       "match_key_required": "Au moins une condition est requise",
       "priority_invalid": "La priorité doit être un nombre non négatif",
-      "save_failed": "Échec de l'enregistrement de la règle de rangement"
+      "save_failed": "Échec de l'enregistrement de la règle de stockage"
     },
     "capacity": {
       "holdsAt": "{{location}} contient jusqu’à {{max}} de ce produit",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Emplacement",
       "codes": {
+        "nothingToNumber": "Il n’y a pas encore d’emplacement à l’intérieur : il n’y a rien à numéroter.",
         "title": "Codes d'emplacement",
         "tree": "Les emplacements de cet entrepôt reçoivent leur code niveau par niveau : {{examples}}. L'entrepôt lui-même garde son propre code.",
         "random": "Codes au hasard après {{prefix}}, comme {{prefix}}-7KQ2.",
@@ -1848,7 +1850,7 @@
         "change": "L'emplacement habituel de {{product}} est {{usual}}. Faire de {{location}} son emplacement habituel ?"
       },
       "yes": "Oui, en faire l'emplacement habituel",
-      "done": "{{location}} est maintenant l'emplacement habituel de {{product}} ; la règle est dans les règles de rangement.",
+      "done": "{{location}} est maintenant l'emplacement habituel de {{product}} ; la règle est dans les règles de stockage.",
       "no": "Non",
       "dontAsk": "Ne plus demander pour {{product}}",
       "refused": {
@@ -1869,7 +1871,7 @@
       "elsewhere": "Je le range ailleurs",
       "step": "Rangement {{current}} sur {{total}}",
       "reason": {
-        "rule": "Une règle de rangement l'envoie ici",
+        "rule": "Une règle de stockage l'envoie ici",
         "stock": "Le produit se trouve déjà ici",
         "zone": "L'emplacement du dernier mouvement ici"
       }
@@ -2092,7 +2094,7 @@
   },
   "configuration": {
     "links": {
-      "putawayRules": "Règles de rangement",
+      "putawayRules": "Règles de stockage",
       "walkOrder": "Codes et étiquettes",
       "templates": "Modèles d'impression",
       "occupancy": "Occupation"

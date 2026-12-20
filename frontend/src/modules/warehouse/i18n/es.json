@@ -678,6 +678,7 @@
     "otherCurrency": "Los importes en {{currencies}} se quedan en la moneda anotada en el documento. No se convierten a {{currency}}, la moneda de la organización."
   },
   "profile": {
+    "quarantineMissing": "No se ha elegido una ubicación de cuarentena: una recepción con mercancía dañada o retenida sin lote no se puede completar ahora.",
     "guardName": "La configuración del perfil de almacén",
     "presetsLabel": "Aplicar preajuste",
     "presetsHint": "Comience con una configuración estándar. Puede personalizarla después de aplicar.",
@@ -1116,9 +1117,9 @@
     "edit_title": "Editar regla de almacenamiento",
     "delete_title": "Eliminar regla de almacenamiento",
     "confirm_delete": "¿Está seguro de que desea eliminar esta regla de almacenamiento?",
-    "created": "Regla de ubicación creada",
-    "updated": "Regla de ubicación actualizada",
-    "deleted": "Regla de ubicación eliminada",
+    "created": "Regla de almacenamiento creada",
+    "updated": "Regla de almacenamiento actualizada",
+    "deleted": "Regla de almacenamiento eliminada",
     "empty_title": "Aún no hay reglas de almacenamiento",
     "empty_description": "Todavía no se enruta nada automáticamente. Añade una regla y las recepciones irán solas a la ubicación correcta, por producto, categoría o tipo de ubicación.",
     "empty_description_readonly": "Todavía no se enruta nada automáticamente.",
@@ -1186,7 +1187,7 @@
       "target_required": "La ubicación destino es obligatoria",
       "match_key_required": "Se requiere al menos una condición",
       "priority_invalid": "La prioridad debe ser un número no negativo",
-      "save_failed": "Error al guardar la regla de ubicación"
+      "save_failed": "Error al guardar la regla de almacenamiento"
     },
     "capacity": {
       "holdsAt": "{{location}} admite hasta {{max}} de este producto",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Ubicación",
       "codes": {
+        "nothingToNumber": "Todavía no hay ubicaciones dentro, así que no hay nada que numerar.",
         "title": "Códigos de ubicación",
         "tree": "Las ubicaciones de este almacén reciben su código nivel por nivel: {{examples}}. El almacén en sí conserva su propio código.",
         "random": "Códigos al azar tras {{prefix}}, como {{prefix}}-7KQ2.",
@@ -1869,7 +1871,7 @@
       "elsewhere": "Lo pongo en otro sitio",
       "step": "Ubicación {{current}} de {{total}}",
       "reason": {
-        "rule": "Una regla de ubicación lo envía aquí",
+        "rule": "Una regla de almacenamiento lo envía aquí",
         "stock": "El producto ya está aquí",
         "zone": "La ubicación del último movimiento aquí"
       }
@@ -2092,7 +2094,7 @@
   },
   "configuration": {
     "links": {
-      "putawayRules": "Reglas de ubicación",
+      "putawayRules": "Reglas de almacenamiento",
       "walkOrder": "Códigos y etiquetas",
       "templates": "Plantillas de impresión",
       "occupancy": "Ocupación"

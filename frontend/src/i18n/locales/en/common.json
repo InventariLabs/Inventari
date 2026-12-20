@@ -1676,6 +1676,10 @@
     "toast": "Already on another open list: {{where}}",
     "onList": "{{names}} on “{{list}}”"
   },
+  "onHand": {
+    "inStock": "In stock: {{quantity}}",
+    "over": "More than the {{quantity}} in stock"
+  },
   "markdown": {
     "bold": "Bold",
     "italic": "Italic",

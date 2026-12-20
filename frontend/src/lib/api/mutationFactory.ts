@@ -50,11 +50,12 @@ type AppMutationOptions<TData, TVars> = Omit<
  *
  * ## A conflict refreshes the view it refused
  *
- * A 409 says the state the reader acted on is no longer the state — the
- * request was refused because the screen was behind the server, not because
- * it was malformed. Leaving the screen as it is leaves two versions of the
- * same fact in front of the reader and a button the server will refuse
- * again. So a 409 marks every cached answer stale, which refetches what is
+ * A 409 says the state the reader acted on is no longer the state, and a 404
+ * that the record acted on is gone — either way the request was refused
+ * because the screen was behind the server, not because it was malformed.
+ * Leaving the screen as it is leaves two versions of the same fact in front
+ * of the reader and a button the server will refuse again. So both mark every
+ * cached answer stale, which refetches what is
  * on screen and what the reader opens next, and the failure still gets its
  * message.
  *
@@ -102,7 +103,8 @@ export function useAppMutation<TData = unknown, TVars = void>(
     // the hook or on the call — while the refresh happens either way: it is
     // not part of anyone's error handling.
     onError: (error, vars, onMutateResult, mutationContext) => {
-      if (apiErrorStatus(error) === 409) {
+      const status = apiErrorStatus(error);
+      if (status === 404 || status === 409) {
         queryClient.invalidateQueries();
       }
       mutationOptions.onError?.(error, vars, onMutateResult, mutationContext);

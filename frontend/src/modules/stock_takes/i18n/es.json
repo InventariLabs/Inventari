@@ -277,6 +277,7 @@
     "closeUnsaved_other": "{{count}} líneas de esta ubicación tienen cambios sin guardar. Guárdelas antes de cerrar la ubicación."
   },
   "count": {
+    "introReadOnly": "Consulte cuándo se contó cada ubicación por última vez y abra un recuento en curso. Su cuenta no puede iniciar un recuento.",
     "action": "Contar una ubicación",
     "title": "Contar una ubicación",
     "intro": "Escanea la etiqueta de la ubicación o elígela de la lista. Cuentas lo que hay; las diferencias se guardan como un único ajuste de existencias para la oficina.",

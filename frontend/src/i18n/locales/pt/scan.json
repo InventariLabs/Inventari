@@ -37,7 +37,7 @@
   "errorCameraBusy": "Outro aplicativo está usando a câmera. Feche-o e tente novamente.",
   "errorCameraUnavailable": "Este navegador não libera uma câmera para a página. Tente outro navegador ou outro dispositivo.",
   "errorCameraManualHint": "Você também pode digitar o código manualmente abaixo.",
-  "searchForCode": "Buscar este código",
+  "searchForCode": "Buscar este código nos produtos",
   "chooseProduct": "Escolher o produto",
   "retry": "Tentar novamente",
   "manualInputLabel": "Ou digite o código manualmente",

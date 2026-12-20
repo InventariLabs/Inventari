@@ -170,6 +170,8 @@
     "guardName": "O formulário de receita"
   },
   "picking": {
+    "only_skipped": "A lista abaixo não é retirada do stock por predefinição; abra-a para retirar algum item.",
+    "no_ingredients": "Esta receita não tem ingredientes, por isso não há nada para retirar do stock.",
     "title": "Separar ingredientes: {{recipe}}",
     "start": "Retirar do estoque",
     "start_hint": "Baixar os ingredientes do seu estoque",
@@ -230,7 +232,6 @@
     "servings_selector": "Porções a preparar",
     "clean_servings_hint": "Experimente {{counts}} porções para quantidades inteiras.",
     "clean_servings_hint_names": "Refere-se a: {{names}}.",
-    "complete_confirm": "Marcar todos os restantes como ignorados e concluir?",
     "session_complete": "Ingredientes separados!",
     "session_complete_partial_one": "Separação concluída: {{picked}} de {{count}} ingrediente",
     "session_complete_partial_other": "Separação concluída: {{picked}} de {{count}} ingredientes",

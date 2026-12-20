@@ -89,7 +89,9 @@
       "locationTitle": "Nothing has moved through here",
       "locationDescription": "Movements are recorded when goods are received into, issued from or moved through this location.",
       "documentTitle": "This document moved nothing",
-      "documentDescription": "Its lines have not been executed against stock, so no movement carries its name.",
+      "documentDescription": "No goods were booked in or out under this document, so no movement carries its number.",
+      "documentPendingTitle": "Stock has not changed yet",
+      "documentPendingDescription": "Nothing on this document has been booked on stock yet. Completing the document books it.",
       "documentRecordOnlyDescription": "The stock was already changed by the step this document records. The document only records it, so no movement carries its name.",
       "productTitleEverywhere": "This product has not moved",
       "productDescriptionEverywhere": "Receipts, issues and transfers of this product will show up here, wherever they happened."

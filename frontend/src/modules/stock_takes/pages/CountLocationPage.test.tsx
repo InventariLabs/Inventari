@@ -173,6 +173,26 @@ describe("CountLocationPage", () => {
     expect(created).toBeNull();
   });
 
+  it("offers no scan to a reader who cannot start a count", async () => {
+    useAuthStore.setState((state) => ({
+      user: state.user && {
+        ...state.user,
+        permissions: ["stock_takes:read"],
+      },
+    }));
+    renderPage();
+
+    await screen.findByRole("list");
+
+    expect(
+      screen.queryByRole("textbox", { name: /Scan/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /camera/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/cannot start a count/)).toBeInTheDocument();
+  });
+
   it("asks for a place before it can start", async () => {
     renderPage();
 

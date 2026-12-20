@@ -422,6 +422,30 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     expect(within(rowB).getByText("No limit · 3 products")).toBeInTheDocument();
   });
 
+  it("offers no renumbering to a warehouse with nothing inside it", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, children: [] }],
+      codes: { ...shelfCodes, is_tree: true },
+    });
+    render(<DocumentsLocationsPage />);
+
+    expect(await screen.findByText(/nothing to number/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Renumber by template" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not repeat the name of a place that has no code", async () => {
+    serveOverview({
+      tree: [{ ...warehouse, short_code: null, children: [] }],
+    });
+    render(<DocumentsLocationsPage />);
+
+    const table = await screen.findByRole("table");
+
+    expect(within(table).getAllByText(warehouse.name)).toHaveLength(1);
+  });
+
   it("reads a page of the warehouse at a time, never the whole tree", async () => {
     const shelves = Array.from({ length: 130 }, (_, n) => ({
       ...shelfA,

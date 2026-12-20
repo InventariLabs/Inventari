@@ -189,25 +189,29 @@ export default function CountLocationPage() {
   return (
     <div className="space-y-6">
       <ReadOnlyNotice module="stock_takes" />
-      <Card className="space-y-3 p-4">
-        <p className="text-sm text-on-secondary">{t("count.intro")}</p>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (code.trim()) void resolve(code.trim());
-          }}
-        >
-          <Input
-            label={t("count.scanLabel")}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            leftIcon={<ScanLine size={16} />}
-            disabled={isResolving}
-            autoComplete="off"
-          />
-        </form>
-        <StockTakeScanCamera onCode={(scanned) => void resolve(scanned)} />
-      </Card>
+      {canWrite ? (
+        <Card className="space-y-3 p-4">
+          <p className="text-sm text-on-secondary">{t("count.intro")}</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (code.trim()) void resolve(code.trim());
+            }}
+          >
+            <Input
+              label={t("count.scanLabel")}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              leftIcon={<ScanLine size={16} />}
+              disabled={isResolving}
+              autoComplete="off"
+            />
+          </form>
+          <StockTakeScanCamera onCode={(scanned) => void resolve(scanned)} />
+        </Card>
+      ) : (
+        <p className="text-sm text-on-secondary">{t("count.introReadOnly")}</p>
+      )}
 
       <div className="space-y-3">
         <Input
