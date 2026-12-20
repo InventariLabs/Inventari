@@ -295,7 +295,7 @@ export default function ReorderRulesPage() {
               <RowLabel>{t("reorderRules.location")}</RowLabel>
               <div className="w-52">
                 <LocationCombobox
-                  singleLineWide
+                  singleLine
                   creatable={false}
                   value={locationFilter}
                   onChange={setLocationFilter}

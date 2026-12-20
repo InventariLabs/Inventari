@@ -81,6 +81,28 @@ describe("SearchableCombobox", () => {
     expect(name.className).not.toContain("truncate");
   });
 
+  it("keeps the chosen name on one line from sm: up and whole on a phone in a form row", () => {
+    // A phone has no hover title: a clipped tail could not be read at all.
+    const longName = "N".repeat(80);
+    render(
+      <SearchableCombobox
+        {...baseProps}
+        options={[{ id: "1", name: longName, path: "Main Warehouse" }]}
+        value="1"
+        singleLineWide
+      />,
+    );
+    const name = screen.getByText(longName);
+    expect(name).toHaveClass("row-name", "sm:truncate");
+    expect(name).not.toHaveClass("truncate");
+    expect(screen.getByText("Main Warehouse")).not.toHaveClass("truncate");
+    expect(name.parentElement).not.toHaveClass("flex");
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "title",
+      `${longName} · Main Warehouse`,
+    );
+  });
+
   it("keeps the chosen name on one line at every width when the field shares a height", () => {
     // A name of two lines makes this field taller than the fields beside it,
     // and on a phone taller than the stacked controls of the same toolbar.
@@ -90,7 +112,7 @@ describe("SearchableCombobox", () => {
         {...baseProps}
         options={[{ id: "1", name: longName }]}
         value="1"
-        singleLineWide
+        singleLine
       />,
     );
     const name = screen.getByText(longName);
@@ -105,7 +127,7 @@ describe("SearchableCombobox", () => {
         {...baseProps}
         options={[{ id: "1", name: "Shelf A", path: "Main Warehouse" }]}
         value="1"
-        singleLineWide
+        singleLine
       />,
     );
     const path = screen.getByText("Main Warehouse");
