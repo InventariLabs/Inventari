@@ -53,5 +53,6 @@ describe("StockMoveCards", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.getByText("Aisle 1")).toBeInTheDocument();
     expect(screen.queryByText("outside")).not.toBeInTheDocument();
+    expect(screen.getByText(/^\+/)).toBeInTheDocument();
   });
 });

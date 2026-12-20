@@ -106,6 +106,7 @@ export function StockMovesTable({
                       symbol on the row is the canonical one — printing either
                       verbatim claims a precision nobody typed and a unit
                       nobody translated. */}
+                    {route.kind === "correction" && route.sign}
                     {formatQuantityLocalized(
                       t,
                       formatDecimalQty(move.quantity),

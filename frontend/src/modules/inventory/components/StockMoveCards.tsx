@@ -93,6 +93,7 @@ export function StockMoveCards({
                   : formatDateTime(move.completed_at ?? move.created_at ?? "")}
               </span>
               <span className="tabular-nums text-on whitespace-nowrap">
+                {route.kind === "correction" && route.sign}
                 {formatQuantityLocalized(
                   t,
                   formatDecimalQty(move.quantity),

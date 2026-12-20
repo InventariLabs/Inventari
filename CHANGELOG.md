@@ -15,9 +15,9 @@ says what the release does rather than what changed since them.
 ### Fixed
 
 - Movements: correcting a quantity in a product's edit form is recorded as a
-  correction rather than a receipt from outside, and a removal taken by hand
-  says whether the goods were used up or thrown away. The export carries the
-  reason too.
+  correction rather than a receipt from outside, with a plus or a minus for
+  which way the number went, and a removal taken by hand says whether the
+  goods were used up or thrown away. The export carries the reason too.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

@@ -4,15 +4,13 @@ Revision ID: movereason01
 Revises: household01
 Create Date: 2026-12-20
 
-A quantity removed by hand — used up or thrown away — wrote a movement that
-named the record it left and nothing else. The movement register could not
-tell a use from a disposal, which the valuation layer already knows and the
-audit log already records. The movement now carries the same reason: USED
-or DISPOSED, and NULL on every row that is not a removal.
+A quantity removed by hand is used up or thrown away, and the movement
+register has to tell the two apart. The movement carries the reason the
+valuation layer and the audit log hold: USED or DISPOSED, and NULL on every
+row that is not a removal.
 
-No backfill: the valuation layers and the item history rows of past removals
-still say why they left, and a movement written before this column existed
-carries no reason of its own.
+No backfill: rows already in the ledger keep NULL, and their valuation layers
+and item history rows say why that stock left.
 """
 
 from collections.abc import Sequence

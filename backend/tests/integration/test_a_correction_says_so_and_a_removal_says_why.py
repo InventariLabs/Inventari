@@ -1,14 +1,13 @@
 """A hand correction is a correction, and a removal says why it left.
 
 Changing a quantity in a record's edit form posts a movement in the ledger.
-That movement used to name the record like any other hand write and carry a
-destination with no origin, so the register read it as goods arriving from
-outside. A quantity typed into the form corrects the shelf instead, and the
-register has a source word for that.
+It corrects the shelf, so it carries the ``correction`` source word: a row
+with a destination, no origin and the ``item`` word reads in the register as
+goods arriving from outside.
 
-Removing stock by hand used to leave the same row for a use and a disposal:
-both named the record and nothing said why it left. The move now carries the
-reason the removal was booked under — used or disposed — beside its source.
+A use and a disposal both take stock off by hand and both name the record. The
+movement carries the reason the removal was booked under, used or disposed,
+beside its source, so the register tells the two apart.
 """
 
 from __future__ import annotations

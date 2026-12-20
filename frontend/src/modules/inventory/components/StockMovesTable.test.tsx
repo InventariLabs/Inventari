@@ -94,6 +94,7 @@ describe("a correction names the shelf and the removal names its reason", () => 
             reference_id: "item-1",
             from_location_id: null,
             from_location_name: null,
+            to_location_id: "aisle",
             reason: "USED",
           }),
         ]}
@@ -103,6 +104,27 @@ describe("a correction names the shelf and the removal names its reason", () => 
     expect(screen.getByText("Correction")).toBeInTheDocument();
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("outside")).not.toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: /^\+/ })).toBeInTheDocument();
+  });
+
+  it("signs a correction downwards with a minus", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({
+            reference_type: "correction",
+            reference_id: "item-1",
+            from_location_id: "aisle",
+            from_location_name: "Aisle 1",
+            to_location_id: null,
+            to_location_name: null,
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole("cell", { name: /^−/ })).toBeInTheDocument();
   });
 
   it("tells a use from a disposal beside the source", () => {

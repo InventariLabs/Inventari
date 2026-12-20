@@ -4,7 +4,8 @@
  * A correction touches one shelf: its row carries that shelf as the origin or
  * the destination only because a movement needs at least one end. Reading it
  * as a move with the other end outside would call a corrected number a
- * receipt or an issue, so it names the shelf alone.
+ * receipt or an issue, so it names the shelf alone, and a sign on the
+ * quantity says whether the number went up or down.
  */
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import type { RelocationReading } from "./moveRelocation";
@@ -20,7 +21,7 @@ export interface MoveRouteEnd {
 }
 
 export type MoveRouteReading =
-  | { kind: "correction"; place: string | null }
+  | { kind: "correction"; place: string | null; sign: "+" | "−" | "" }
   | { kind: "move"; from: MoveRouteEnd; to: MoveRouteEnd };
 
 export function readMoveRoute(
@@ -39,7 +40,9 @@ export function readMoveRoute(
     move.to_location_path ??
     placeName(move.to_location_id, move.to_location_name);
   if (move.reference_type === "correction") {
-    return { kind: "correction", place: fromName ?? toName };
+    // A deleted shelf leaves neither end, and so no direction to claim.
+    const sign = move.from_location_id ? "−" : move.to_location_id ? "+" : "";
+    return { kind: "correction", place: fromName ?? toName, sign };
   }
   return {
     kind: "move",

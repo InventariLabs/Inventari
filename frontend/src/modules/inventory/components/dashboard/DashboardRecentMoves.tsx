@@ -92,7 +92,10 @@ function moveJournalEntry(
       text: (
         <>
           <strong>{move.product_name ?? "—"}</strong>{" "}
-          {t("common:dashboard.journal.corrected", { quantity, place })}
+          {t("common:dashboard.journal.corrected", {
+            quantity: `${route.sign}${quantity}`,
+            location: place,
+          })}
         </>
       ),
       timeLabel: formatRecentMoment(at),

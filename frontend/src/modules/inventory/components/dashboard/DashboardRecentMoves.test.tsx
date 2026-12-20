@@ -431,7 +431,7 @@ describe("DashboardRecentMoves", () => {
     render(<DashboardRecentMoves />, { wrapper });
     await screen.findByText("Eggs");
     const row = screen.getAllByRole("listitem")[0];
-    expect(row).toHaveTextContent(/corrected 1 kg/i);
+    expect(row).toHaveTextContent(/corrected \+1 kg/i);
     expect(row).not.toHaveTextContent(/received|outside/i);
   });
 
