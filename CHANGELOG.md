@@ -20,6 +20,12 @@ says what the release does rather than what changed since them.
   customers who lose it. The dispatch setting on Prices sits above the products.
 - Sales orders from a customer's link no longer promise an e-mail when none can
   be sent, for want of an address or of a mail server.
+- A screen that could not load something now says so and offers another try,
+  instead of showing blank or default values. Unread sales dispatch settings,
+  a customer's terms or rental buffer rules can no longer be saved over; the
+  customer picker in sales, order links and bookings no longer reads "no such
+  customer" when its list failed; and the launcher, the booking form, packing,
+  warehouse settings and the camera readers say that the load failed.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

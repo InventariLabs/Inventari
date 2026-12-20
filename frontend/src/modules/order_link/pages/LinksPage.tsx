@@ -292,6 +292,7 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
             onChange={setPartnerId}
             onSearchChange={picker.setSearch}
             loading={picker.loading}
+            failure={picker.failure}
             placeholder={t("links.pickCustomer")}
             searchPlaceholder={t("links.search")}
             emptyMessage={t("links.noCustomer")}

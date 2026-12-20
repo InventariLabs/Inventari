@@ -174,6 +174,7 @@ export default function PricesPage() {
               options={picker.options}
               onSearchChange={picker.setSearch}
               loading={picker.loading}
+              failure={picker.failure}
               value={partnerId}
               onChange={(next) => {
                 setOffset(0);

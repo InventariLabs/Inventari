@@ -12,6 +12,7 @@ import {
   buttonVariants,
   formatDateInZone,
   useOrganizationTimezone,
+  type usePartnerPicker,
 } from "@/module-sdk";
 import {
   PartnerInlineCreate,
@@ -27,6 +28,8 @@ import type {
 } from "../api/rentals";
 import { holdText } from "../lib/hold";
 import { DateTimeField } from "./DateTimeField";
+
+type PartnerListFailure = ReturnType<typeof usePartnerPicker>["failure"];
 
 export type Who = "partner" | "member" | "external";
 
@@ -63,6 +66,7 @@ export function BorrowerSection({
   onEmail,
   partners,
   partnersLoading,
+  partnersFailure,
   onPartnerSearch,
   canCreatePartner,
   createPartnerLabel,
@@ -81,6 +85,7 @@ export function BorrowerSection({
   onEmail: (value: string) => void;
   partners: BorrowerOption[];
   partnersLoading?: boolean;
+  partnersFailure?: PartnerListFailure;
   onPartnerSearch?: (query: string) => void;
   canCreatePartner: boolean;
   createPartnerLabel: string;
@@ -112,6 +117,7 @@ export function BorrowerSection({
           onPartnerId={onPartnerId}
           partners={partners}
           partnersLoading={partnersLoading}
+          partnersFailure={partnersFailure}
           onPartnerSearch={onPartnerSearch}
           canCreatePartner={canCreatePartner}
           createPartnerLabel={createPartnerLabel}
@@ -156,6 +162,7 @@ function BookingPartnerField({
   onPartnerId,
   partners,
   partnersLoading,
+  partnersFailure,
   onPartnerSearch,
   canCreatePartner,
   createPartnerLabel,
@@ -165,6 +172,7 @@ function BookingPartnerField({
   onPartnerId: (value: string) => void;
   partners: BorrowerOption[];
   partnersLoading?: boolean;
+  partnersFailure?: PartnerListFailure;
   onPartnerSearch?: (query: string) => void;
   canCreatePartner: boolean;
   createPartnerLabel: string;
@@ -188,6 +196,7 @@ function BookingPartnerField({
         options={partners}
         onSearchChange={onPartnerSearch}
         loading={partnersLoading}
+        failure={partnersFailure}
         value={partnerId}
         onChange={onPartnerId}
         placeholder={t("form.choosePartner")}

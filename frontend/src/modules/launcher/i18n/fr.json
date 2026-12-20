@@ -55,6 +55,7 @@
     "renumberOffer": "Vos emplacements gardent codes et étiquettes. Pour des codes d'étagère (A-02-01), choisissez Renuméroter selon le modèle dans Entrepôt → Codes et étiquettes ; les anciennes étiquettes se scannent encore."
   },
   "activeProfile": {
+    "loadFailed": "Impossible de charger le mode de travail",
     "change": "Changer"
   }
 }

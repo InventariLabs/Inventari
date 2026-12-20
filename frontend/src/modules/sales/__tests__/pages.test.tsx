@@ -2138,3 +2138,46 @@ describe("the order list and import", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+describe("a sales screen whose read failed", () => {
+  const down = () => new HttpResponse(null, { status: 500 });
+
+  it("does not tell a seller there is no such customer", async () => {
+    server.use(http.get("/api/v1/partners", down));
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No such customer")).toBeNull();
+  });
+
+  it("offers no Save over a dispatch location it could not read", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    let failing = true;
+    server.use(
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({ items: [], total: 0, offset: 0, limit: 50 }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        failing ? down() : HttpResponse.json({ dispatch_location_id: null }),
+      ),
+    );
+    const user = renderPage(<PricesPage />, "/sales/prices");
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(screen.queryByText("Dispatch from")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    failing = false;
+    await user.click(retry);
+
+    expect(await screen.findByRole("button", { name: "Save" })).toBeEnabled();
+  });
+});

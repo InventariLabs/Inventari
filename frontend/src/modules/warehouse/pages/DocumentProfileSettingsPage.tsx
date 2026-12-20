@@ -84,9 +84,7 @@ function ProfileLoadFailed({
       />
       <QueryError
         error={error}
-        message={t("profile.loadFailed", {
-          defaultValue: "Failed to load profile settings. Please try again.",
-        })}
+        message={t("profile.loadFailed")}
         onRetry={onRetry}
       />
     </div>
