@@ -388,7 +388,8 @@ it.
 
 **A removal's reason lives on its movement.** A quantity removed by hand
 carries `USED` or `DISPOSED` — the same reason as its valuation layer — in
-`StockMove.reason`, and the ledger's register shows it beside the source.
+`StockMove.reason`, and the ledger's register shows it beside the source. A
+removal explained as "other" carries `OTHER` there, while its layer says `USED`.
 
 **A stock-take correction's reason lives on its stock-take line, and nowhere
 else is authoritative.** It exists in three places today — the `StockTakeItem`

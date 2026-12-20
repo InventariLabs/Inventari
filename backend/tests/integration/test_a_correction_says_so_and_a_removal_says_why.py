@@ -7,7 +7,8 @@ goods arriving from outside.
 
 A use and a disposal both take stock off by hand and both name the record. The
 movement carries the reason the removal was booked under, used or disposed,
-beside its source, so the register tells the two apart.
+beside its source, so the register tells the two apart. A removal explained
+as "other" says so, although its cost is booked as used.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
 from app.models.stock_move import StockMove
+from app.models.stock_valuation_layer import StockValuationLayer
 
 pytestmark = pytest.mark.integration
 
@@ -243,3 +245,44 @@ class TestARemovalSaysWhyItLeft:
         )
         assert move is not None
         assert move.reason == 'DISPOSED'
+
+    def test_a_removal_for_another_reason_is_not_listed_as_used(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_storage_location,
+    ) -> None:
+        """The register says "other"; the cost still counts as used."""
+        created = _create(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Borrowed milk',
+            quantity='5',
+        )
+        item_id = UUID(created['id'])
+        removed = client.patch(
+            f'/api/v1/items/{item_id}/consume',
+            headers=auth_headers,
+            json={'quantity': 2, 'reason': 'OTHER', 'notes': 'Given to a neighbour'},
+        )
+        assert removed.status_code == status.HTTP_200_OK, removed.text
+
+        db_session.expire_all()
+        move = db_session.scalar(
+            select(StockMove).where(
+                StockMove.reference_id == item_id,
+                StockMove.from_location_id.is_not(None),
+            )
+        )
+        assert move is not None
+        assert move.reason == 'OTHER'
+        layer = db_session.scalar(
+            select(StockValuationLayer).where(
+                StockValuationLayer.product_template_id == UUID(created['template_id']),
+                StockValuationLayer.reason.is_not(None),
+            )
+        )
+        assert layer is not None
+        assert layer.reason == 'USED'

@@ -94,7 +94,14 @@ async def _reduce_quantity(
     # The hand travels with it — a movement without its author reads as "—"
     # in the journal while every other door signs its rows.
     old_q = await _apply_async(
-        db, item, item.quantity - quantity, outflow_reason=action.value, user_id=user.id
+        db,
+        item,
+        item.quantity - quantity,
+        outflow_reason=action.value,
+        # "Other" is costed under the action, but the register must not
+        # claim the goods were used.
+        stated_reason='OTHER' if reason == 'OTHER' else None,
+        user_id=user.id,
     )
 
     if item.quantity <= 0:

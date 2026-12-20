@@ -348,8 +348,8 @@ class StockMoveDTO(BaseModel):
     owner_id: UUID | None = None
     #: The date of the goods that left, as the draw ranked them.
     expiry_date: date | None = None
-    #: Why the stock left, on a removal: ``USED`` or ``DISPOSED``, the
-    #: valuation layer's own reason. NULL on arrivals and unexplained changes.
+    #: Why the stock left, on a removal: ``USED``, ``DISPOSED`` or ``OTHER``.
+    #: NULL on arrivals and unexplained changes.
     reason: str | None = None
     state: str
     reference_type: str | None = None

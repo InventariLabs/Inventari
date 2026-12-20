@@ -719,9 +719,9 @@ same day always agree.
 it, and its source — a document, a hand entry (**By hand**), a correction
 (**Correction**), a stock take, a batch — with a link back to it. A quantity
 corrected in a product's edit form is a correction, not a receipt, signed with
-a plus or a minus, and a removal taken by hand says whether the stock was used
-or thrown away. Filter by direction, location, dates or product, and **Export**
-the result.
+a plus or a minus, and a removal taken by hand says whether the stock was used,
+thrown away or removed for another reason. Filter by direction, location, dates
+or product, and **Export** the result.
 
 ---
 
