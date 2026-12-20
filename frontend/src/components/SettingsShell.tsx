@@ -100,23 +100,6 @@ function SettingsSidebarItem({ item }: { item: SidebarItem }) {
 }
 
 /**
- * A permission as the roles screen names it: a module's own key from the
- * module's catalogue (`<module>:permissions.<action>`), a core key from the
- * shared one, and the key itself when neither has words for it.
- */
-function permissionName(
-  tDyn: ReturnType<typeof makeTDynamic>,
-  key: string,
-): string {
-  const [owner, ...action] = key.split(":");
-  return tDyn(`${owner}:permissions.${action.join("_")}`, {
-    defaultValue: tDyn(`permissions:system.${key.replace(/:/g, "_")}`, {
-      defaultValue: key,
-    }),
-  });
-}
-
-/**
  * SettingsShell — sidebar layout for /settings/*.
  * Provides left sidebar navigation with static sections (General, Modules, Developer)
  * plus dynamic sections contributed by modules via `settingsSections`.
@@ -153,6 +136,10 @@ export default function SettingsShell() {
   // when it stays shut: "for administrators" is false to a custom role that
   // holds `admin:access` and still lacks it.
   const deniedKey = settingsRoutePermission(location.pathname, moduleSections);
+  // A module's own key is named by the label its section supplies.
+  const deniedLabel = moduleSections.find(
+    (s) => s.permission === deniedKey,
+  )?.permissionLabel;
   const denial =
     deniedKey === null || deniedKey === "admin:access"
       ? {
@@ -162,7 +149,11 @@ export default function SettingsShell() {
       : {
           title: t("settings.access.deniedKey"),
           hint: t("settings.access.deniedKeyHint", {
-            permission: permissionName(tDyn, deniedKey),
+            permission: deniedLabel
+              ? tDyn(deniedLabel)
+              : tDyn(`permissions:system.${deniedKey.replace(/:/g, "_")}`, {
+                  defaultValue: deniedKey,
+                }),
           }),
         };
   // The module store lives outside /settings and guards itself.

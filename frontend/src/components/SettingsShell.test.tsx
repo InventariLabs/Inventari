@@ -440,7 +440,7 @@ describe("SettingsShell refusal of a module's own permission", () => {
     const body = document.body;
     expect(screen.queryByText("module settings body")).not.toBeInTheDocument();
     expect(body).not.toHaveTextContent("maker:manage");
-    expect(body).toHaveTextContent(/Manage/);
+    expect(body).toHaveTextContent("Manage recipes and settings");
     modulesState.enabledModules = ["core", "items"];
   });
 });

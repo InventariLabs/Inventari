@@ -1916,8 +1916,8 @@ An account is offered nothing it cannot do: no empty actions column, and no
 empty-state text telling it to add something. A screen that is only a form has
 nothing to view, so it passes `instead={{ to, label }}`: the notice then says
 the account cannot do this and links to the screen it can read. A settings
-section that asks for a key of your module is refused by name when your
-translations have `permissions.<action>`.
+section that asks for a key of your module sets `permissionLabel` to that
+key's translation (`<module>:permissions.<action>`), so the refusal names it.
 A gate the API enforces and the screen ignores is worse than no gate: the
 reader fills the form to the end and meets the refusal at the submit.
 

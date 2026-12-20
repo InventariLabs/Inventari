@@ -180,6 +180,7 @@ moduleRegistry.register({
       icon: Hammer,
       component: MakerSettingsPage,
       permission: "maker:manage",
+      permissionLabel: "maker:permissions.manage",
     },
   ],
 });

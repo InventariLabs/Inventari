@@ -309,6 +309,11 @@ export interface SettingsSection {
    * a custom role holding that key (see `components/settingsAccess.ts`).
    */
   permission?: string;
+  /**
+   * i18n key naming `permission` in the refusal, for a key of the module's own
+   * (e.g. 'maker:permissions.manage'). A core key needs none.
+   */
+  permissionLabel?: string;
 }
 
 export interface BulkAction {
