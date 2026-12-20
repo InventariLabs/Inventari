@@ -2087,7 +2087,7 @@ describe("the calendar on a phone", () => {
 
   /**
    * jsdom lays nothing out, so the grid is given a 980px table inside a
-   * 358px track with today's column at x=540 (Monday start, Sunday today).
+   * 358px track with today's column at x=540 in the grid.
    */
   function stubNarrowLayout() {
     const scrolled = new WeakMap<Element, number>();
@@ -2135,7 +2135,7 @@ describe("the calendar on a phone", () => {
 
   it("opens today beside the row names, and Today scrolls back to it", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    vi.setSystemTime(new Date(daysFromNow(0, 12)));
     stubNarrowLayout();
 
     const user = renderPage(<CalendarPage />);
@@ -2156,7 +2156,7 @@ describe("the calendar on a phone", () => {
 
   it("leaves a desktop grid where every day fits unscrolled", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
+    vi.setSystemTime(new Date(daysFromNow(0, 12)));
     stubNarrowLayout();
     Object.defineProperty(proto, "clientWidth", {
       configurable: true,
