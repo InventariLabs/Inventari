@@ -133,6 +133,7 @@ export default function DocumentsBoardPage() {
   };
   const { data: late, isError: lateFailed } = useDocumentsTodo({
     view: "overdue",
+    assignee,
     limit: 1,
     refetchInterval: REFRESH_MS,
   });

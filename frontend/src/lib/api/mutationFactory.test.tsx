@@ -253,6 +253,27 @@ describe("useAppMutation conflicts (409)", () => {
     await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
   });
 
+  it("refetches what names a record the server no longer has", async () => {
+    const { Wrapper } = conflictHarness();
+    const queryFn = vi.fn().mockResolvedValue([{ id: "r1" }]);
+    renderHook(() => useQuery({ queryKey: ["rules"], queryFn }), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(1));
+
+    const { result } = renderHook(
+      () =>
+        useAppMutation<unknown, string>(
+          () => Promise.reject(apiError("Rule not found", 404)),
+          noInvalidation,
+        ),
+      { wrapper: Wrapper },
+    );
+    result.current.mutate("r1");
+
+    await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2));
+  });
+
   it("leaves other refusals alone — only a stale view is refetched", async () => {
     const { Wrapper } = conflictHarness();
     const queryFn = vi.fn().mockResolvedValue({ id: "a3" });

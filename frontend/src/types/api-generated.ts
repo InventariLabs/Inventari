@@ -10883,7 +10883,9 @@ export interface paths {
         put?: never;
         /**
          * Create Package
-         * @description Open an empty package under the next number.
+         * @description Open a package under the next number, empty or holding ``line``.
+         *
+         *     A refused ``line`` leaves no package behind.
          */
         post: operations["create_package_api_v1_warehouse_documents__doc_id__packages_post"];
         delete?: never;
@@ -10906,6 +10908,29 @@ export interface paths {
          * @description One package with everything picked and not packed yet.
          */
         post: operations["pack_all_api_v1_warehouse_documents__doc_id__packages_pack_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/warehouse/documents/{doc_id}/packages/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Into Newest Package
+         * @description Put one more of the scanned product into the newest package.
+         *
+         *     A dispatch with no package gets one. A refused scan opens none.
+         *     ``Idempotency-Key`` names the scan, as for a named package.
+         */
+        post: operations["scan_into_newest_package_api_v1_warehouse_documents__doc_id__packages_scan_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23994,8 +24019,19 @@ export interface components {
         };
         /** PackageCreate */
         PackageCreate: {
+            line?: components["schemas"]["PackageFirstLine"] | null;
             /** Weight Kg */
             weight_kg?: number | string | null;
+        };
+        /** PackageFirstLine */
+        PackageFirstLine: {
+            /**
+             * Document Line Id
+             * Format: uuid
+             */
+            document_line_id: string;
+            /** Quantity */
+            quantity: number | string;
         };
         /** PackageLabelPrint */
         PackageLabelPrint: {
@@ -58238,6 +58274,43 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackingView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_into_newest_package_api_v1_warehouse_documents__doc_id__packages_scan_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "idempotency-key"?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageScan"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

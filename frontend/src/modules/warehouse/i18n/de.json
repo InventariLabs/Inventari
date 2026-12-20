@@ -678,6 +678,7 @@
     "otherCurrency": "Beträge in {{currencies}} bleiben in der Währung des Belegs. Sie werden nicht in {{currency}}, die Währung der Organisation, umgerechnet."
   },
   "profile": {
+    "quarantineMissing": "Kein Quarantäneplatz gewählt: Ein Wareneingang mit beschädigter oder gesperrter Ware ohne Charge kann derzeit nicht abgeschlossen werden.",
     "guardName": "Die Warenwirtschaft-Profil-Einstellungen",
     "presetsLabel": "Voreinstellung anwenden",
     "presetsHint": "Beginnen Sie mit einer Standardkonfiguration. Sie können diese nach dem Anwenden anpassen.",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Lagerort",
       "codes": {
+        "nothingToNumber": "Hier liegen noch keine Lagerplätze darunter, es gibt also nichts zu nummerieren.",
         "title": "Lagerortcodes",
         "tree": "Die Orte in diesem Lager erhalten ihre Codes Ebene für Ebene: {{examples}}. Das Lager selbst behält seinen eigenen Code.",
         "random": "Zufällige Codes nach {{prefix}}, etwa {{prefix}}-7KQ2.",

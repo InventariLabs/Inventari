@@ -277,6 +277,7 @@
     "closeUnsaved_other": "{{count}} lignes de cet emplacement ont des modifications non enregistrées. Enregistrez-les avant de clôturer l'emplacement."
   },
   "count": {
+    "introReadOnly": "Voyez quand chaque emplacement a été compté pour la dernière fois et ouvrez un comptage en cours. Votre compte ne peut pas en démarrer un.",
     "action": "Compter un emplacement",
     "title": "Compter un emplacement",
     "intro": "Scannez l’étiquette de l’emplacement ou choisissez-le dans la liste. Vous comptez ce qui s’y trouve ; les écarts sont enregistrés comme un seul ajustement de stock pour le bureau.",

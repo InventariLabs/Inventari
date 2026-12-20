@@ -754,6 +754,7 @@
     "otherCurrency": "Kwoty w {{currencies}} zostają w walucie zapisanej na dokumencie. Nie są przeliczane na {{currency}}, walutę organizacji."
   },
   "profile": {
+    "quarantineMissing": "Nie wybrano miejsca kwarantanny, więc przyjęcia z towarem uszkodzonym lub wstrzymanym bez partii nie da się teraz zakończyć.",
     "guardName": "Ustawienia profilu dokumentów",
     "presetsLabel": "Zastosuj szablon",
     "presetsHint": "Wybierz gotową konfigurację. Możesz ją dostosować po zastosowaniu.",
@@ -1403,6 +1404,7 @@
       },
       "storage": "Miejsce",
       "codes": {
+        "nothingToNumber": "W środku nie ma jeszcze żadnych miejsc, więc nie ma czego numerować.",
         "title": "Kody miejsc",
         "tree": "Miejsca w tym magazynie dostają kody poziom po poziomie: {{examples}}. Sam magazyn zachowuje własny kod.",
         "random": "Losowe kody po {{prefix}}, np. {{prefix}}-7KQ2.",
@@ -2000,7 +2002,7 @@
       "elsewhere": "Kładę gdzie indziej",
       "step": "Odkładanie {{current}} z {{total}}",
       "reason": {
-        "rule": "Reguła odłożenia wskazuje to miejsce",
+        "rule": "Reguła rozmieszczania wskazuje to miejsce",
         "stock": "Produkt już tu leży",
         "zone": "Miejsce ostatniego ruchu tutaj"
       }

@@ -14,6 +14,25 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Packing: a scan or a tap the server refuses no longer leaves an empty package
+  behind. The API gains `POST …/packages/scan`, which scans into the newest
+  package and opens one only when the goods go in, and `POST …/packages` takes
+  an optional first `line`.
+- A picked dispatch waiting to be packed no longer offers “Scan picking” and
+  “Pick items” above the Packing step, and a confirmed document with no stock
+  movement yet says the stock has not changed.
+- Issue and move: a picked line shows how much is in stock and says when it asks
+  for more, and on a desktop a move starts at all the picked record holds, as on
+  a phone.
+- Deleting or changing something already deleted elsewhere refreshes the list,
+  so the dead row goes.
+- Stock-take counting no longer offers the scan field to an account that cannot
+  start a count; a recipe with no ingredients says so when picking; the unknown
+  code on the warehouse scan screen offers to search the products; the board's
+  overdue figure follows the person filter; the configuration says when no
+  quarantine location is chosen; and a warehouse with no locations inside it
+  offers no renumbering, while a place without a code no longer shows its name
+  twice.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

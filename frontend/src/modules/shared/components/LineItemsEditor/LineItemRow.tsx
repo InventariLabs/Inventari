@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import { formatDate } from "@/utils/formatters";
+import { OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { LineItemSearchDropdown } from "./LineItemSearchDropdown";
 import { LineItemOptionalPanel } from "./LineItemOptionalPanel";
 import {
@@ -233,6 +234,7 @@ const CLEARED_PRODUCT = {
   barcode: null,
   brand: null,
   image_url: null,
+  onHand: null,
 };
 
 /** The batch and best-before date a picked stock row carries, under the name. */
@@ -381,6 +383,11 @@ export const LineItemRow = memo(function LineItemRow({
                       </span>
                     )}
                     <LotAndExpiry line={line} labels={labels} />
+                    <OnHandNote
+                      onHand={line.onHand}
+                      quantity={line.quantity}
+                      uomId={line.uom_id}
+                    />
                   </div>
                   <Button
                     type="button"

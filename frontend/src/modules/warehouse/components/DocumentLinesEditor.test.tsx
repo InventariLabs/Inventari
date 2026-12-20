@@ -562,6 +562,28 @@ describe("DocumentLinesEditor — what it keeps from a price suggestion", () => 
       );
     });
 
+    it("gives an entered code all the shelf's rows as its stock figure", async () => {
+      const onUpdateLine = await enterOnTheList("{Enter}", true);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          onHand: expect.objectContaining({ quantity: 41 }),
+        }),
+      );
+    });
+
+    it("gives a picked row its own figure", async () => {
+      const onUpdateLine = await enterOnTheList("{ArrowDown}{Enter}", true);
+
+      expect(onUpdateLine).toHaveBeenCalledWith(
+        0,
+        expect.objectContaining({
+          onHand: expect.objectContaining({ quantity: 23 }),
+        }),
+      );
+    });
+
     it("takes the batch the arrows went to", async () => {
       const onUpdateLine = await enterOnTheList("{ArrowDown}{Enter}", true);
 

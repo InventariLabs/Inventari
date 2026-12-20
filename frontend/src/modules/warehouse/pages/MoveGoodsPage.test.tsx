@@ -259,6 +259,21 @@ describe("MoveGoodsPage", () => {
     expect(screen.getByRole("button", { name: "Undo move" })).toBeVisible();
   });
 
+  it("starts a picked record at all it holds, as on a phone", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(
+      await screen.findByRole("combobox", { name: /Item/ }),
+      "rice",
+    );
+    await user.click(
+      await screen.findByRole("option", { name: /Jasmine Rice/ }),
+    );
+
+    expect(screen.getByLabelText(/^Quantity/)).toHaveValue(12);
+  });
+
   it("offers everything only for a location nothing else sits in", async () => {
     // The button reads the records standing on the source itself; offered
     // for a warehouse whose shelves hold the stock it answered "Nothing more

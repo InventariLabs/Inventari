@@ -678,6 +678,7 @@
     "otherCurrency": "Amounts in {{currencies}} stay in the currency written on the document. They are not converted to {{currency}}, the organization's currency."
   },
   "profile": {
+    "quarantineMissing": "No quarantine location is chosen, so a receipt with damaged or held goods that carry no batch cannot be completed now.",
     "guardName": "The document profile settings",
     "presetsLabel": "Apply preset",
     "presetsHint": "Start from a standard configuration. You can customize it after applying.",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Location",
       "codes": {
+        "nothingToNumber": "There are no locations inside this one yet, so there is nothing to number.",
         "title": "Location codes",
         "tree": "Locations below the top level are numbered one level after another: {{examples}}. The top-level location keeps its own code.",
         "random": "Random codes after {{prefix}}, such as {{prefix}}-7KQ2.",

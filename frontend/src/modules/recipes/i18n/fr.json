@@ -170,6 +170,8 @@
     "guardName": "Le formulaire de recette"
   },
   "picking": {
+    "only_skipped": "La liste ci-dessous n’est pas sortie du stock par défaut ; ouvrez-la pour en prélever.",
+    "no_ingredients": "Cette recette n’a pas d’ingrédients : il n’y a rien à sortir du stock.",
     "title": "Récupérer les ingrédients : {{recipe}}",
     "start": "Prendre dans le stock",
     "start_hint": "Déduire les ingrédients de votre stock",
@@ -230,7 +232,6 @@
     "servings_selector": "Portions à cuisiner",
     "clean_servings_hint": "Essayez {{counts}} portions pour des quantités entières.",
     "clean_servings_hint_names": "Concerne : {{names}}.",
-    "complete_confirm": "Marquer tout le reste comme ignoré et terminer ?",
     "session_complete": "Ingrédients rassemblés !",
     "session_complete_partial_one": "Prélèvement terminé : {{picked}} sur {{count}} ingrédient",
     "session_complete_partial_other": "Prélèvement terminé : {{picked}} sur {{count}} ingrédients",

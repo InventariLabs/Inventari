@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@/test/utils";
+import { render, screen, fireEvent, waitFor, within } from "@/test/utils";
 import DocumentScanPage from "@/modules/warehouse/pages/DocumentScanPage";
 import * as scanCamera from "@/hooks/useScanCamera";
 import { labelsApi } from "@/lib/api/labels";
@@ -297,6 +297,13 @@ describe("DocumentScanPage", () => {
       expect(screen.getAllByText(/not recognized/i).length).toBeGreaterThan(0),
     );
     expect(toastCalls).toHaveLength(0);
+    // Announced to a screen reader, and the way on names where it searches.
+    const card = screen.getByRole("alert");
+    expect(
+      within(card).getByRole("button", {
+        name: "Search products for this code",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("names a carton's code and leads to the product list", async () => {

@@ -37,7 +37,7 @@
   "errorCameraBusy": "Kamerę zajmuje inna aplikacja. Zamknij ją i spróbuj ponownie.",
   "errorCameraUnavailable": "Ta przeglądarka nie udostępnia kamery tej stronie. Spróbuj w innej przeglądarce albo na innym urządzeniu.",
   "errorCameraManualHint": "Kod możesz też wpisać ręcznie poniżej.",
-  "searchForCode": "Szukaj tego kodu",
+  "searchForCode": "Szukaj kodu w produktach",
   "chooseProduct": "Wybierz produkt",
   "retry": "Spróbuj ponownie",
   "manualInputLabel": "Lub wpisz kod ręcznie",

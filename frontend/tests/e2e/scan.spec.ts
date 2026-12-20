@@ -61,7 +61,7 @@ test.describe("Scan — barcode & QR code flow", () => {
       failure.getByRole("button", { name: "Add product" }),
     ).toBeVisible();
     await expect(
-      failure.getByRole("button", { name: "Search for this code" }),
+      failure.getByRole("button", { name: "Search products for this code" }),
     ).toBeVisible();
 
     await failure.getByRole("button", { name: "Add product" }).click();

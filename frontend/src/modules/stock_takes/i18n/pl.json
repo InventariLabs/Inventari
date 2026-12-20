@@ -311,6 +311,7 @@
     "closeUnsaved_other": "{{count}} pozycji w tym miejscu ma niezapisane zmiany. Zapisz je przed zamknięciem miejsca."
   },
   "count": {
+    "introReadOnly": "Zobacz, kiedy każde miejsce było ostatnio liczone, i otwórz trwające liczenie. Twoje konto nie może rozpocząć liczenia.",
     "action": "Policz miejsce",
     "title": "Policz miejsce",
     "intro": "Zeskanuj etykietę miejsca albo wybierz je z listy. Liczysz to, co tam leży; różnice zapiszą się jako jedno wyrównanie stanu dla biura.",

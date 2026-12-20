@@ -532,6 +532,7 @@ export const API_ROUTES = [
   "/api/v1/warehouse/documents/{doc_id}/meta-data/{module}",
   "/api/v1/warehouse/documents/{doc_id}/packages",
   "/api/v1/warehouse/documents/{doc_id}/packages/pack-all",
+  "/api/v1/warehouse/documents/{doc_id}/packages/scan",
   "/api/v1/warehouse/documents/{doc_id}/packages/{package_id}",
   "/api/v1/warehouse/documents/{doc_id}/packages/{package_id}/label",
   "/api/v1/warehouse/documents/{doc_id}/packages/{package_id}/label/print",

@@ -73,10 +73,14 @@ export const packingApi = {
     code: string,
   ): Promise<PackingView> => {
     // One scan, one key: resent after a lost answer, it packs once.
+    if (packageId === null) {
+      return writeOnce.post<PackingView>(
+        `/warehouse/documents/${documentId}/packages/scan`,
+        { code },
+      );
+    }
     return writeOnce.post<PackingView>(
-      packageId
-        ? `/warehouse/documents/${documentId}/packages/${packageId}/scan`
-        : `/warehouse/documents/${documentId}/packages/scan`,
+      `/warehouse/documents/${documentId}/packages/${packageId}/scan`,
       { code },
     );
   },

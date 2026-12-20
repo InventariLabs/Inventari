@@ -170,6 +170,8 @@
     "guardName": "Das Rezeptformular"
   },
   "picking": {
+    "only_skipped": "Die Liste unten wird standardmäßig nicht aus dem Bestand entnommen; klappen Sie sie auf, um etwas davon zu entnehmen.",
+    "no_ingredients": "Dieses Rezept hat keine Zutaten, daher gibt es nichts aus dem Bestand zu entnehmen.",
     "title": "Zutaten holen: {{recipe}}",
     "start": "Aus dem Bestand nehmen",
     "start_hint": "Zutaten vom Lagerbestand abbuchen",
@@ -230,7 +232,6 @@
     "servings_selector": "Zu kochende Portionen",
     "clean_servings_hint": "Versuchen Sie {{counts}} Portionen für ganze Mengen.",
     "clean_servings_hint_names": "Betrifft: {{names}}.",
-    "complete_confirm": "Alle verbleibenden als übersprungen markieren und abschließen?",
     "session_complete": "Zutaten gesammelt!",
     "session_complete_partial_one": "Entnahme abgeschlossen: {{picked}} von {{count}} Zutat entnommen",
     "session_complete_partial_other": "Entnahme abgeschlossen: {{picked}} von {{count}} Zutaten entnommen",

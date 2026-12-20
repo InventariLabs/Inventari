@@ -277,6 +277,7 @@
     "closeUnsaved_other": "{{count}} lines at this location have changes that are not saved. Save them before closing the location."
   },
   "count": {
+    "introReadOnly": "See when each location was last counted and open a count under way. Your account cannot start a count.",
     "action": "Count a location",
     "title": "Count a location",
     "intro": "Scan the location label or choose it from the list. You count what is there; the differences are saved as one stock adjustment for the office.",

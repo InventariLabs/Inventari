@@ -25,6 +25,7 @@ import type { useConfirm } from "@/hooks/useConfirm";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { invalidation } from "@/lib/api/invalidation";
 import { extractApiError } from "@/lib/errors";
+import { useLocationsById } from "@/module-sdk";
 import { storagesApi, type StorageCodes } from "@/lib/api/storages";
 import { BarcodeLabelSheet } from "@/modules/shared/components/BarcodeLabelSheet";
 import type { TranslateFn } from "@/types/i18n";
@@ -86,6 +87,8 @@ export function LocationCodesCard({
     queryKey: queryKeys.storages.codes(locationId),
     queryFn: () => storagesApi.codes(locationId),
   });
+  const { byId } = useLocationsById([locationId]);
+  const nothingInside = byId.get(locationId)?.direct_children_count === 0;
 
   const renumber = useAppMutation(
     (id: string) => storagesApi.number(id, true),
@@ -158,7 +161,7 @@ export function LocationCodesCard({
             >
               {t("putaway.locations.codes.editTemplate")}
             </Button>
-            {data.is_tree && (
+            {data.is_tree && !nothingInside && (
               <Button
                 variant="outline"
                 size="sm"
@@ -170,6 +173,11 @@ export function LocationCodesCard({
               </Button>
             )}
           </div>
+        )}
+        {data.is_tree && nothingInside && (
+          <p className="text-sm text-on-secondary">
+            {t("putaway.locations.codes.nothingToNumber")}
+          </p>
         )}
         {data.reprint.length > 0 && (
           <ReprintList

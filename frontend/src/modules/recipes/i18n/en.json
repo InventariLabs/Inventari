@@ -170,6 +170,8 @@
     "guardName": "The recipe form"
   },
   "picking": {
+    "only_skipped": "The list below is not taken from stock by default; open it to take any of it.",
+    "no_ingredients": "This recipe has no ingredients, so there is nothing to take from stock.",
     "title": "Get ingredients: {{recipe}}",
     "start": "Take from stock",
     "start_hint": "Deduct ingredients from your stock",
@@ -230,7 +232,6 @@
     "servings_selector": "Servings to cook",
     "clean_servings_hint": "Try {{counts}} servings for whole quantities.",
     "clean_servings_hint_names": "Applies to: {{names}}.",
-    "complete_confirm": "Mark all remaining as skipped and complete?",
     "session_complete": "Ingredients collected!",
     "session_complete_partial_one": "Picking finished: {{picked}} of {{count}} ingredient taken",
     "session_complete_partial_other": "Picking finished: {{picked}} of {{count}} ingredients taken",

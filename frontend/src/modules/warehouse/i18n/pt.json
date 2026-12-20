@@ -678,6 +678,7 @@
     "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."
   },
   "profile": {
+    "quarantineMissing": "Não foi escolhido um local de quarentena: uma receção com mercadoria danificada ou retida sem lote não pode ser concluída agora.",
     "guardName": "As configurações do perfil de documento",
     "presetsLabel": "Aplicar predefinição",
     "presetsHint": "Comece a partir de uma configuração padrão. Você pode personalizá-la depois de aplicar.",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Local",
       "codes": {
+        "nothingToNumber": "Ainda não há locais no interior, por isso não há nada para numerar.",
         "title": "Códigos dos locais",
         "tree": "Os locais deste armazém recebem o código nível a nível: {{examples}}. O próprio armazém mantém o seu código.",
         "random": "Códigos aleatórios após {{prefix}}, como {{prefix}}-7KQ2.",

@@ -277,6 +277,7 @@
     "closeUnsaved_other": "{{count}} Zeilen an diesem Lagerort haben nicht gespeicherte Änderungen. Speichern Sie sie, bevor Sie den Lagerort abschließen."
   },
   "count": {
+    "introReadOnly": "Sehen Sie, wann jeder Lagerplatz zuletzt gezählt wurde, und öffnen Sie eine laufende Zählung. Ihr Konto kann keine Zählung starten.",
     "action": "Lagerplatz zählen",
     "title": "Lagerplatz zählen",
     "intro": "Scannen Sie das Etikett des Lagerplatzes oder wählen Sie ihn aus der Liste. Sie zählen, was dort liegt; die Differenzen werden als eine Bestandskorrektur für das Büro gespeichert.",

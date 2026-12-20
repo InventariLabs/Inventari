@@ -40,6 +40,11 @@ export function QuarantineLocationSection({
         emptyMessage={t("form.noLocationsFound")}
         title={t("profile.quarantineLocation")}
       />
+      {!quarantineLocationId && (
+        <p role="status" className="text-sm font-medium text-on-warning">
+          {t("profile.quarantineMissing")}
+        </p>
+      )}
     </section>
   );
 }

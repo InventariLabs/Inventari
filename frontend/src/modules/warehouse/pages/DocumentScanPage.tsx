@@ -282,7 +282,7 @@ export default function DocumentScanPage() {
 
       {/* Error state */}
       {missedCode && (
-        <Card className="p-4 border-red-200 bg-red-50">
+        <Card role="alert" className="p-4 border-red-200 bg-red-50">
           <div className="flex items-start gap-3">
             <AlertCircle size={20} className="text-red-500 shrink-0 mt-0.5" />
             <div>

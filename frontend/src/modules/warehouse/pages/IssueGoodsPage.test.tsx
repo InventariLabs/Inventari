@@ -654,6 +654,21 @@ describe("IssueGoodsPage", () => {
     expect(postMutate.mock.calls[2][0].key).not.toBe(first);
   });
 
+  it("shows what a picked line has in stock and says when it asks for more", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await pickRice(user);
+
+    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
+    const quantity = screen.getByLabelText(/^Quantity/);
+    await user.clear(quantity);
+    await user.type(quantity, "500");
+    expect(
+      screen.getByText("More than the 12 pcs. in stock"),
+    ).toBeInTheDocument();
+  });
+
   it("on a phone takes the goods one by one, counted with big buttons", async () => {
     const user = userEvent.setup();
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
@@ -677,6 +692,7 @@ describe("IssueGoodsPage", () => {
 
     expect(screen.getByText("1 product on the list")).toBeInTheDocument();
     expect(screen.getByText("Quantity: 3")).toBeInTheDocument();
+    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Issue for use" }));
 
     expect(posted()).toMatchObject({

@@ -235,6 +235,7 @@ interface ConfirmedActionsProps {
   executionHint: string | undefined;
   canStartReceiving: boolean;
   canStartPicking: boolean;
+  pickingDone?: boolean;
   onStartReceiving?: () => void;
   onStartPicking?: () => void;
   onExecute: () => void;
@@ -252,11 +253,13 @@ function ConfirmedActions({
   executionHint,
   canStartReceiving,
   canStartPicking,
+  pickingDone,
   onStartReceiving,
   onStartPicking,
   onExecute,
   t,
 }: ConfirmedActionsProps) {
+  if (pickingDone) return null;
   const scanLeads =
     (canStartPicking && !!onStartPicking) ||
     (canStartReceiving && !!onStartReceiving);
@@ -392,6 +395,9 @@ interface DocumentActionButtonsProps {
   isPdfDownloading: boolean;
   canStartPicking: boolean;
   canStartReceiving: boolean;
+  /** Picking has ended and the Pack step carries the document on: the row
+   * offers no way of picking it. */
+  pickingDone?: boolean;
   isDuplicatePending?: boolean;
   /** The draft may be planned instead of posted now: see `mayBePlanned`. */
   isPlanned?: boolean;
@@ -447,6 +453,7 @@ export function DocumentActionButtons({
   isPdfDownloading,
   canStartPicking,
   canStartReceiving,
+  pickingDone,
   isDuplicatePending = false,
   isPlanned = false,
   approvalRequired = false,
@@ -566,6 +573,7 @@ export function DocumentActionButtons({
       )}
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
         <ConfirmedActions
+          pickingDone={pickingDone}
           docType={docType}
           blocked={blocked}
           executionHint={executionHint}

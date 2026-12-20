@@ -477,7 +477,7 @@ ERRORS_ES: ErrorMessages = {
         'almacén {stock_unit}'
     ),
     'webhook_not_found': 'Webhook no encontrado',
-    'putaway_rule_not_found': 'Regla de ubicación no encontrada',
+    'putaway_rule_not_found': 'Regla de almacenamiento no encontrada',
     'document_line_not_found': 'Línea de documento no encontrada',
     'putaway_unknown_context_tag': 'Grupo de categorías «{value}» desconocido — elige uno definido por una categoría existente',
     'putaway_unknown_storage_type': 'Tipo de almacén «{value}» desconocido — elige uno de los tipos de la organización',
