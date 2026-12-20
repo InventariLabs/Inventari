@@ -161,6 +161,32 @@ describe("ProductionOrderStats", () => {
       expect(screen.queryByText("Below the plan")).not.toBeInTheDocument();
     });
 
+    it("says a gain where the batch came out heavier than what went in", () => {
+      const heavier = weighed(true);
+      render(
+        <ProductionOrderStats
+          order={{
+            ...heavier,
+            processing_loss: {
+              weight_in_g: "5.00",
+              weight_out_g: "100.00",
+              lost_g: "-95.00",
+              percent: "-1900.0",
+              expected_percent: "25.00",
+              expected: true,
+            },
+          }}
+        />,
+      );
+
+      expect(screen.getByText("Weight gain")).toBeInTheDocument();
+      expect(screen.getByText("1,900%")).toBeInTheDocument();
+      expect(
+        screen.getByText("A loss of 25% was expected"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Processing loss")).not.toBeInTheDocument();
+    });
+
     it("turns amber only past the expected range", () => {
       render(<ProductionOrderStats order={weighed(false)} />);
 

@@ -112,8 +112,8 @@
     "title": "Some products are hidden",
     "description": "Products that belong to a module stay out of this list while \"Module data in general lists\" is off. Turn it on in Settings to see everything in one list.",
     "openSettings": "Open settings",
-    "inlineCount_one": "{{count}} product is hidden — turn on Module data in Settings to see it.",
-    "inlineCount_other": "{{count}} products are hidden — turn on Module data in Settings to see them."
+    "inlineCount_one": "{{count}} record is hidden while “Module data in general lists” is off.",
+    "inlineCount_other": "{{count}} records are hidden while “Module data in general lists” is off."
   },
   "actions": {
     "edit": "Edit",

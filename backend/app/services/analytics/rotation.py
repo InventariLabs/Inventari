@@ -150,7 +150,7 @@ async def get_rotation_analysis_async(
     # Dead stock (>90 days)
     dead_stock_rows = (
         await db.execute(
-            _stock_detail_stmt(organization_id, today, 90, None, _MAX_ROWS, scope=scope)
+            _stock_detail_stmt(organization_id, today, 90, None, scope=scope)
         )
     ).all()
 
@@ -209,7 +209,6 @@ def _stock_detail_stmt(
     today: date,
     min_days: int,
     max_days: int | None,
-    limit: int = 10,
     *,
     scope: ColumnElement[bool],
 ) -> Select[Any]:
@@ -227,7 +226,7 @@ def _stock_detail_stmt(
             Item.added_date < today - timedelta(days=min_days),
         )
         .order_by((today - Item.added_date).desc(), Item.id)
-        .limit(limit)
+        .limit(_MAX_ROWS)
     )
     if max_days is not None:
         stmt = stmt.where(Item.added_date >= today - timedelta(days=max_days))

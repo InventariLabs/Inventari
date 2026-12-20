@@ -1129,6 +1129,14 @@ describe("StoragesPage — one screen", () => {
     expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
   });
 
+  it("names what a root location counts on a phone: its sublocations", async () => {
+    renderPage("/inventory/locations");
+
+    expect(
+      (await screen.findAllByText(/^\d+ sublocations?$/)).length,
+    ).toBeGreaterThan(0);
+  });
+
   it("says the list leaves locations out on the list, not on one location's page on a phone", async () => {
     serveLocations([
       ...summaries,

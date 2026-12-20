@@ -93,6 +93,27 @@ async def test_the_weekly_rate_is_what_the_deliveries_cost(
     assert result.historical_avg / 4.33 == pytest.approx(20.0, abs=0.01)
 
 
+async def test_a_few_large_late_purchases_do_not_multiply_the_month(
+    real_async_db_session: AsyncSession, async_test_storage_location
+) -> None:
+    """The prediction is the rate of the last three weeks, never above it."""
+    db = real_async_db_session
+    org_id = async_test_storage_location.organization_id
+    template = purchase_template(org_id, 'Late')
+    db.add(template)
+    await db.flush()
+    for week in range(_WEEKS):
+        on = date.today() - timedelta(days=7 * week)
+        value = '300.00' if week < 3 else '10.00'
+        db.add(receipt_layer(org_id, template.id, value=value, on=on))
+    await db.flush()
+
+    result = await get_expense_forecast_async(db, org_id, 'month')
+
+    assert result.trend == 'increasing'
+    assert result.predicted_spending == pytest.approx(300 * 4.33, abs=0.01)
+
+
 async def test_a_price_corrected_on_the_card_does_not_move_it(
     real_async_db_session: AsyncSession, async_test_storage_location
 ) -> None:

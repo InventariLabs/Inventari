@@ -1,11 +1,46 @@
+import { useState } from "react";
 import { TrendingDown, AlertCircle, Package } from "lucide-react";
 import type { RotationAnalysis } from "@/modules/stats/types/analytics";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/hooks/useMoney";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { formatNumberLocale } from "@/utils/formatters";
+
+/** How many rows a list of standing stock opens with. */
+const PREVIEW_ROWS = 10;
+
+/**
+ * Under a list that shows fewer records than its tile counts: how many of
+ * how many, and the way to the rest.
+ */
+function ListRemainder({
+  t,
+  shown,
+  total,
+  onShowAll,
+}: {
+  t: RotationAnalysisCardProps["t"];
+  shown: number;
+  total: number;
+  onShowAll?: () => void;
+}) {
+  if (shown >= total) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-on-secondary">
+        {t("stats:analytics.rotation.shownOf", { shown, total })}
+      </p>
+      {onShowAll && (
+        <Button variant="outline" size="sm" onClick={onShowAll}>
+          {t("common:actions.showAll")}
+        </Button>
+      )}
+    </div>
+  );
+}
 
 interface RotationAnalysisCardProps {
   data: RotationAnalysis;
@@ -24,6 +59,16 @@ export default function RotationAnalysisCard({
   showInventoryValue = true,
 }: RotationAnalysisCardProps) {
   const money = useMoney();
+  const [allSlow, setAllSlow] = useState(false);
+  const [allDead, setAllDead] = useState(false);
+  const slowRows = data.slow_movers?.slice(
+    0,
+    allSlow ? undefined : PREVIEW_ROWS,
+  );
+  const deadRows = data.dead_stock?.slice(
+    0,
+    allDead ? undefined : PREVIEW_ROWS,
+  );
 
   // The age of standing stock does not depend on anything having been
   // consumed — an intake-only organization, i.e. everyone's first days,
@@ -194,7 +239,7 @@ export default function RotationAnalysisCard({
             {t("stats:analytics.rotation.slowMovers")}
           </h3>
           <div className="space-y-3">
-            {data.slow_movers.slice(0, 10).map((item, idx) => (
+            {slowRows.map((item, idx) => (
               <div
                 key={idx}
                 className="p-3 bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20 rounded-lg flex items-center justify-between"
@@ -213,6 +258,12 @@ export default function RotationAnalysisCard({
               </div>
             ))}
           </div>
+          <ListRemainder
+            t={t}
+            shown={slowRows.length}
+            total={data.slow_movers_count}
+            onShowAll={allSlow ? undefined : () => setAllSlow(true)}
+          />
         </Card>
       )}
 
@@ -223,7 +274,7 @@ export default function RotationAnalysisCard({
             {t("stats:analytics.rotation.deadStock")}
           </h3>
           <div className="space-y-3">
-            {data.dead_stock.slice(0, 10).map((item, idx) => (
+            {deadRows.map((item, idx) => (
               <div
                 key={idx}
                 className="p-3 bg-surface-card/50 rounded-lg flex items-center justify-between"
@@ -242,6 +293,12 @@ export default function RotationAnalysisCard({
               </div>
             ))}
           </div>
+          <ListRemainder
+            t={t}
+            shown={deadRows.length}
+            total={data.dead_stock_count}
+            onShowAll={allDead ? undefined : () => setAllDead(true)}
+          />
         </Card>
       )}
     </div>

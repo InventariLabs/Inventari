@@ -718,7 +718,9 @@
     "recordsFold": "Bestandsänderungen, Fotos und Notizen",
     "usedFold": "Andere Menge als geplant verwendet? Zutaten korrigieren",
     "lossSentence": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} %.",
-    "lossSentenceExpected": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} % (erwartet {{expected}} %)."
+    "lossSentenceExpected": "{{in}} eingesetzt, {{out}} herausgekommen: Verarbeitungsverlust {{percent}} % (erwartet {{expected}} %).",
+    "gainSentence": "{{in}} rein, {{out}} raus: Gewichtszunahme {{percent}}%.",
+    "gainSentenceExpected": "{{in}} rein, {{out}} raus: Gewichtszunahme {{percent}}% (erwartet war ein Verlust von {{expected}}%)."
   },
   "batches": {
     "heading": "Chargen der Zutaten",
@@ -924,8 +926,8 @@
       "make": "Herstellen",
       "planned": "Geplant: {{qty}}",
       "noDate": "ohne Datum",
-      "emptyTitle": "In diesem Zeitraum sind keine Chargen geplant",
-      "emptyDescription": "Planen Sie eine Charge mit Tag, dann erscheint hier, was sie braucht.",
+      "emptyTitle": "In diesem Zeitraum wartet keine Charge auf den Start",
+      "emptyDescription": "Eine gestartete Charge hat ihre Zutaten schon entnommen. Planen Sie eine Charge mit einem Tag, und hier erscheint, was sie braucht.",
       "unmeasured": "Nicht gezählt, ihre Einheiten lassen sich nicht mit dem Bestand vergleichen: {{names}}."
     },
     "order": {
@@ -1046,9 +1048,11 @@
   },
   "processingLoss": {
     "label": "Verarbeitungsverlust",
+    "gainLabel": "Gewichtszunahme",
     "weights": "{{in}} eingesetzt, {{out}} herausgekommen",
     "expected": "Erwartet: {{percent}} %",
-    "aboveExpected": "Mehr als die erwarteten {{percent}} %"
+    "aboveExpected": "Mehr als die erwarteten {{percent}} %",
+    "expectedLoss": "Erwartet war ein Verlust von {{percent}}%"
   },
   "closing": {
     "batch": "Charge",
@@ -1061,6 +1065,7 @@
   "expectedLoss": {
     "stated": "Verarbeitungsverlust: {{percent}} % erwartet",
     "implied": "Verarbeitungsverlust laut Ausbeute: {{percent}} %",
+    "impliedGain": "Gewichtszunahme laut Ausbeute: {{percent}}%",
     "none": "Erwarteten Verarbeitungsverlust angeben",
     "edit": "Erwarteten Verarbeitungsverlust ändern",
     "hint": "Was eine Charge von {{weight}} beim Pökeln, Räuchern oder Garen verliert. Danach richtet sich, wie viel eine Charge ergibt. Leer lassen, um das von Hand anzugeben; „Durchschnitt übernehmen“ unten nimmt ihn aus früheren Chargen.",

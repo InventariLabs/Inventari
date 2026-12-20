@@ -719,7 +719,9 @@
     "recordsFold": "Cambios de existencias, fotos y notas",
     "usedFold": "¿Entró otra cantidad que la prevista? Corrige los ingredientes",
     "lossSentence": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} %.",
-    "lossSentenceExpected": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} % (esperada {{expected}} %)."
+    "lossSentenceExpected": "Entraron {{in}}, salieron {{out}}: merma de proceso del {{percent}} % (esperada {{expected}} %).",
+    "gainSentence": "Entraron {{in}}, salieron {{out}}: aumento de peso del {{percent}}%.",
+    "gainSentenceExpected": "Entraron {{in}}, salieron {{out}}: aumento de peso del {{percent}}% (se esperaba una pérdida del {{expected}}%)."
   },
   "batches": {
     "heading": "Lotes de los ingredientes",
@@ -925,8 +927,8 @@
       "make": "Fabricar",
       "planned": "Planificado: {{qty}}",
       "noDate": "sin fecha",
-      "emptyTitle": "No hay lotes planificados en este periodo",
-      "emptyDescription": "Planifique un lote con un día y lo que necesita aparecerá aquí.",
+      "emptyTitle": "Ningún lote pendiente de empezar en este periodo",
+      "emptyDescription": "Un lote empezado ya ha tomado sus ingredientes. Planifica un lote con un día y aquí aparecerá lo que necesita.",
       "unmeasured": "No contados, sus unidades no se pueden comparar con el stock: {{names}}."
     },
     "order": {
@@ -1052,9 +1054,11 @@
   },
   "processingLoss": {
     "label": "Merma de proceso",
+    "gainLabel": "Aumento de peso",
     "weights": "Entraron {{in}}, salieron {{out}}",
     "expected": "Esperada: {{percent}} %",
-    "aboveExpected": "Más que el {{percent}} % esperado"
+    "aboveExpected": "Más que el {{percent}} % esperado",
+    "expectedLoss": "Se esperaba una pérdida del {{percent}}%"
   },
   "closing": {
     "batch": "Lote",
@@ -1067,6 +1071,7 @@
   "expectedLoss": {
     "stated": "Merma de proceso: {{percent}} % esperada",
     "implied": "Merma de proceso según el rendimiento: {{percent}} %",
+    "impliedGain": "Aumento de peso según el rendimiento: {{percent}}%",
     "none": "Indicar la merma de proceso esperada",
     "edit": "Cambiar la merma de proceso esperada",
     "hint": "Lo que un lote de {{weight}} pierde al curar, ahumar o cocinar. Fija cuánto da un lote. Déjelo vacío para fijarlo a mano; «Usar la media» abajo la toma de lotes anteriores.",

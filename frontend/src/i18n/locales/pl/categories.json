@@ -17,10 +17,10 @@
     "description_many": "{{count}} kategorii należy do modułu i nie trafia na tę listę, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
     "description_other": "{{count}} kategorii należy do modułu i nie trafia na tę listę, dopóki opcja „Dane modułów na ogólnych listach” jest wyłączona. Włącz ją w Ustawieniach, aby zobaczyć wszystko na jednej liście.",
     "openSettings": "Otwórz ustawienia",
-    "inlineCount_one": "{{count}} kategoria jest ukryta — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby ją zobaczyć.",
-    "inlineCount_few": "{{count}} kategorie są ukryte — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
-    "inlineCount_many": "{{count}} kategorii jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć.",
-    "inlineCount_other": "{{count}} kategorii jest ukrytych — włącz „Dane modułów na ogólnych listach” w Ustawieniach, aby je zobaczyć."
+    "inlineCount_one": "{{count}} kategoria jest ukryta, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_few": "{{count}} kategorie są ukryte, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_many": "{{count}} kategorii jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone.",
+    "inlineCount_other": "{{count}} kategorii jest ukrytych, bo „Dane modułów na ogólnych listach” są wyłączone."
   },
   "modal": {
     "titleAdd": "Dodaj nową kategorię",

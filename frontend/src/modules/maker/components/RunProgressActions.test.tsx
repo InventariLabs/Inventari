@@ -764,6 +764,20 @@ describe("FinishRunAction", () => {
     expect(sentence).not.toHaveTextContent("expected");
   });
 
+  it("says a gain where more came out than went in, never a negative loss", () => {
+    render(<FinishRunAction order={smoked} />);
+    fireEvent.click(screen.getByTestId("maker-detail-finish-button"));
+    fireEvent.change(screen.getByTestId("maker-finish-actual-qty-input"), {
+      target: { value: "4" },
+    });
+
+    const sentence = screen.getByTestId("maker-finish-loss");
+    expect(sentence).toHaveTextContent(
+      "1.99 kg went in, 4 kg came out: a weight gain of 101.5% (a loss of 25% was expected).",
+    );
+    expect(sentence).not.toHaveTextContent("-");
+  });
+
   it("asks the expiry date right after the quantity and folds the corrections", () => {
     render(<FinishRunAction order={smoked} />);
     fireEvent.click(screen.getByTestId("maker-detail-finish-button"));

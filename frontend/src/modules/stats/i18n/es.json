@@ -9,6 +9,7 @@
   "expired": "Caducado",
   "storageDistribution": "Distribución de productos por ubicación",
   "categoryDistribution": "Distribución de productos por categoría",
+  "categoryValueHint": "Valor de lo que hay ahora en existencias, a los precios de los registros.",
   "expiryForecast": "Previsión de caducidad",
   "noData": "Sin datos",
   "noExpiryData": "Sin datos sobre fechas de caducidad",
@@ -28,7 +29,7 @@
     "excludedOtherCurrency_one": "Un producto tiene el precio en otra moneda y no se cuenta aquí.",
     "excludedOtherCurrency_other": "{{count}} productos tienen el precio en otra moneda y no se cuentan aquí.",
     "notValuedYet": "No hay valoración registrada para este periodo",
-    "categoriesPricedFromRecords": "Las categorías se valoran con el precio de compra de cada registro.",
+    "categoriesPricedFromRecords": "Lo comprado en los últimos 30 días, a los precios de los registros, no el valor en existencias.",
     "categoriesPricedFromLedger": "Las categorías se valoran según el libro de costes.",
     "categoryUnpriced_one": "Una posición no tiene precio en su registro y no entra en la suma.",
     "categoryUnpriced_other": "{{count}} posiciones no tienen precio en su registro y no entran en la suma."
@@ -64,6 +65,7 @@
       "avgRotation": "Edad promedio del stock",
       "medianRotation": "Edad mediana del stock",
       "slowMovers": "Rotación lenta",
+      "shownOf": "Se muestran {{shown}} de {{total}}",
       "deadStock": "Stock muerto",
       "deadStockValue": "Valor del stock muerto",
       "byCategory": "Edad del stock por categoría",
@@ -101,6 +103,7 @@
     },
     "forecast": {
       "predicted": "Gasto previsto",
+      "basis": "Al ritmo de las tres semanas hasta la última compra.",
       "historical": "Promedio histórico",
       "trend": "Tendencia",
       "wasteReduction": "Potencial de reducción de desperdicio",

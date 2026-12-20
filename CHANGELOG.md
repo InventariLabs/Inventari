@@ -41,6 +41,26 @@ says what the release does rather than what changed since them.
 - Moving: the move window says how much of a record moves and the confirmation
   says how much did; on a scanned location the button reads “Move this
   location” and the next window names the place.
+- Statistics: a spending forecast is the rate of the three weeks up to the
+  latest purchase, and says so. It no longer multiplies the three-month average
+  by how much the last weeks exceed the first ones, which a few large recent
+  purchases could turn into several times anything ever spent. The forecast
+  figures fit a phone.
+- Statistics: categories and spending nobody priced read "—" instead of 0.00;
+  empty locations draw no bar; category bars follow the value shown beside
+  them, and each card says which value it prints; the slow and dead stock lists
+  say how many they show and offer the rest.
+- Production: a batch that came out heavier than what went in is reported as a
+  weight gain, not as a negative processing loss. The plan's needs list says
+  that it counts batches not started yet.
+- Lists: the notice about hidden products counts records, and states why they
+  are hidden instead of asking a non-administrator to change the setting. A
+  location card on a phone calls its sub-locations by name.
+- Purchase orders: received quantities of lines saved without a unit are summed
+  in each product's own unit, not added across kilograms and litres.
+- Customer order links: the times a link was opened and used, and its orders
+  and history, show on the reader's clock, as Sales does.
+
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

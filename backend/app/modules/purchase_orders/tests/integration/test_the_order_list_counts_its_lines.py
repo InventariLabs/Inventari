@@ -98,6 +98,35 @@ class TestTheOrderList:
             for g in row['unit_progress']
         ] == [('pcs', Decimal('30'), Decimal('15')), ('kg', Decimal('10'), 0)]
 
+    def test_lines_without_a_unit_count_in_their_products_unit(
+        self,
+        client: TestClient,
+        po_auth_headers: dict[str, str],
+        db_session: Session,
+        order: PurchaseOrder,
+        po_template_with_uom: Any,
+    ) -> None:
+        """Kilograms and lines of no unit at all never share one sum."""
+        for number, template in ((4, po_template_with_uom), (5, None)):
+            db_session.add(
+                PurchaseOrderLine(
+                    purchase_order=order,
+                    product_template_id=template.id if template else None,
+                    name='Loose',
+                    quantity_ordered=Decimal('2'),
+                    quantity_received=Decimal('1'),
+                    line_number=number,
+                )
+            )
+        db_session.commit()
+
+        row = _only_row(client, po_auth_headers)
+
+        assert [
+            (g['unit'], Decimal(g['ordered']), Decimal(g['received']))
+            for g in row['unit_progress']
+        ] == [('pcs', 30, 15), ('kg', 12, 1), (None, 2, 1)]
+
     def test_the_receive_screen_asks_for_the_lines(
         self, client: TestClient, po_auth_headers: dict[str, str]
     ) -> None:

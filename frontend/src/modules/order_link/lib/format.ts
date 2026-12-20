@@ -31,18 +31,16 @@ export function formatDay(day: string, locale: string): string {
   }).format(new Date(`${day}T00:00:00Z`));
 }
 
-/** An instant as day and time, in `timeZone` or else the reader's own. */
-export function formatStamp(
-  instant: string,
-  locale: string,
-  timeZone?: string,
-): string {
+/**
+ * An instant as day and time on the reader's own clock, the one the sales
+ * screens print the same order on.
+ */
+export function formatStamp(instant: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone,
   }).format(new Date(instant));
 }
 

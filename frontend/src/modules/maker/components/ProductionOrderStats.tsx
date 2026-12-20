@@ -18,6 +18,7 @@ import { CostFigure, CostGapNote } from "@/modules/maker/components/CostFigure";
 import { runBatchNames } from "@/modules/maker/lib/runBatches";
 import { plannedYieldQty } from "@/modules/maker/lib/plannedYield";
 import { weight } from "@/modules/maker/lib/weight";
+import { lossFigure } from "@/modules/maker/lib/lossFigure";
 
 interface ProductionOrderStatsProps {
   order: ProductionOrder;
@@ -281,15 +282,20 @@ function ProcessingLossTile({ order }: { order: ProductionOrder }) {
     loss.expected_percent == null
       ? null
       : formatQuantityValue(formatDecimalQty(loss.expected_percent, 1));
+  const figure = lossFigure(loss.percent);
   let expectedNote: string | null = null;
-  if (expected !== null) {
+  if (expected !== null && figure.gain) {
+    expectedNote = t("processingLoss.expectedLoss", { percent: expected });
+  } else if (expected !== null) {
     expectedNote = loss.expected
       ? t("processingLoss.expected", { percent: expected })
       : t("processingLoss.aboveExpected", { percent: expected });
   }
   return (
     <StatTile
-      label={t("processingLoss.label")}
+      label={
+        figure.gain ? t("processingLoss.gainLabel") : t("processingLoss.label")
+      }
       icon={<Scale size={18} />}
       valueClass={loss.expected ? "text-on" : "text-amber-600"}
       note={
@@ -304,9 +310,7 @@ function ProcessingLossTile({ order }: { order: ProductionOrder }) {
         </>
       }
     >
-      {t("fromIngredients.percent", {
-        value: formatQuantityValue(formatDecimalQty(loss.percent, 1)),
-      })}
+      {t("fromIngredients.percent", { value: figure.percent })}
     </StatTile>
   );
 }

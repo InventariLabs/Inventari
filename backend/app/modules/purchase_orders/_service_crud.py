@@ -277,9 +277,10 @@ async def order_line_tallies_async(
 ) -> dict[UUID, OrderLineTally]:
     """Each order's lines counted, and summed per unit and in money.
 
-    One grouped statement for a page: no line and no product is loaded. The
-    unit groups keep the order the lines first name them in, and a blank
-    symbol is no unit — the screen's own grouping.
+    One grouped statement for a page: no line is loaded, and a product only
+    for a line that names no unit. The unit groups keep the order the lines
+    first name them in, and a blank symbol is no unit — the screen's own
+    grouping.
     """
     if not po_ids:
         return {}
@@ -297,6 +298,7 @@ async def order_line_tallies_async(
         select(
             line.purchase_order_id,
             line.uom_id,
+            line.product_template_id,
             func.count(),
             func.sum(line.quantity_ordered),
             func.sum(func.coalesce(line.quantity_received, 0)),
@@ -308,12 +310,24 @@ async def order_line_tallies_async(
         .where(
             PurchaseOrder.organization_id == org_id, line.purchase_order_id.in_(po_ids)
         )
-        .group_by(line.purchase_order_id, line.uom_id)
+        .group_by(line.purchase_order_id, line.uom_id, line.product_template_id)
         .order_by(line.purchase_order_id, func.min(line.line_number))
+    )
+    rows = rows.all()
+    # A line that names no unit counts in its product's: summed together,
+    # such lines added kilograms to litres.
+    products = await core_api.product_templates.get_many_async(
+        db,
+        org_id,
+        list({row.product_template_id for row in rows if row.uom_id is None} - {None}),
     )
     tallies: dict[UUID, OrderLineTally] = {}
     groups: dict[tuple[UUID, str | None], PurchaseOrderUnitProgressSchema] = {}
-    for po_id, uom_id, count, ordered, received, net_sum, tax_sum, unpriced in rows:
+    for row in rows:
+        po_id, uom_id, template_id, count = row[:4]
+        ordered, received, net_sum, tax_sum, unpriced = row[4:]
+        if uom_id is None and (product := products.get(template_id)):
+            uom_id = product.uom_id
         tally = tallies.setdefault(po_id, OrderLineTally())
         tally.count += count
         tally.unpriced += unpriced

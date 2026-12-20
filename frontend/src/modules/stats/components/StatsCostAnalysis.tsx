@@ -32,12 +32,18 @@ type Props = {
    * to a profile without the signal: it goes whole.
    */
   showInventoryValue?: boolean;
+  /**
+   * Nobody priced anything, so the health card calls the value unknown: a
+   * sum of no prices is not printed as zero here either.
+   */
+  valueUnknown?: boolean;
 };
 
 export function StatsCostAnalysis({
   t,
   costAnalysis,
   showInventoryValue = true,
+  valueUnknown = false,
 }: Props) {
   const money = useMoney();
   if (!showInventoryValue) return null;
@@ -47,6 +53,8 @@ export function StatsCostAnalysis({
   // average then. Printing 0.00 there would tell the reader they wasted
   // nothing, which is the one thing we know is not true.
   const unknown = "—";
+  const spent = (amount: number | null | undefined, unpriced = false) =>
+    !amount && (valueUnknown || unpriced) ? unknown : money(amount ?? 0);
   // The spent total and the category rows are two different sums: the total
   // is read off the valuation ledger, the rows off the purchase price on
   // each record. When a category of priced records sits under a ledger
@@ -77,7 +85,7 @@ export function StatsCostAnalysis({
             </div>
             <div>
               <p className="text-xl font-semibold text-on leading-none mb-1">
-                {money(costAnalysis.total_spent ?? 0)}
+                {spent(costAnalysis.total_spent)}
               </p>
               <p className="text-[10px] font-medium text-on-muted uppercase tracking-wide leading-tight">
                 {t("stats:costAnalysis.spent")}
@@ -183,7 +191,7 @@ export function StatsCostAnalysis({
                         {categoryLabel(t, cat.category_code, cat.category_name)}
                       </span>
                       <span className="text-sm text-on-secondary">
-                        {money(cat.total_spent ?? 0)}
+                        {spent(cat.total_spent, (cat.unpriced_count ?? 0) > 0)}
                       </span>
                     </div>
                     <div className="w-full bg-surface-inset rounded-full h-3">
@@ -272,7 +280,7 @@ export function StatsCostAnalysis({
                     {monthLabel(month.month)}
                   </p>
                   <p className="text-lg font-semibold text-accent-600">
-                    {money(month.spent ?? 0)}
+                    {spent(month.spent)}
                   </p>
                   {month.wasted > 0 && (
                     <p className="text-xs text-red-600">

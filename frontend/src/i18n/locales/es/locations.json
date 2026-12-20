@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Algunas ubicaciones están ocultas",
     "description": "Los almacenes que pertenecen a un módulo no aparecen en estas listas mientras \"Datos de módulos en las listas generales\" esté desactivado. Actívalo en Ajustes para ver todo en una sola lista.",
-    "inlineCount_one": "{{count}} ubicación está oculta: activa «Datos de módulos en las listas generales» en Ajustes para verla.",
-    "inlineCount_other": "{{count}} ubicaciones están ocultas: activa «Datos de módulos en las listas generales» en Ajustes para verlas.",
-    "inlineCountNamed_one": "{{count}} ubicación está oculta: {{places}}; activa «Datos de módulos en las listas generales» en Ajustes para verla.",
-    "inlineCountNamed_other": "{{count}} ubicaciones están ocultas: {{places}}; activa «Datos de módulos en las listas generales» en Ajustes para verlas.",
+    "inlineCount_one": "{{count}} ubicación está oculta, porque «Datos de módulos en las listas generales» está desactivado.",
+    "inlineCount_other": "{{count}} ubicaciones están ocultas, porque «Datos de módulos en las listas generales» está desactivado.",
+    "inlineCountNamed_one": "{{count}} ubicación está oculta, porque «Datos de módulos en las listas generales» está desactivado: {{places}}.",
+    "inlineCountNamed_other": "{{count}} ubicaciones están ocultas, porque «Datos de módulos en las listas generales» está desactivado: {{places}}.",
     "fieldHint": "Tus almacenes pertenecen a un módulo y no aparecen en las listas generales. Crea uno nuevo aquí o activa \"Datos de módulos en las listas generales\" en Ajustes para elegir uno existente.",
     "openSettings": "Abrir ajustes"
   },
@@ -280,8 +280,8 @@
     "unit_other": "registros"
   },
   "counts": {
-    "inSublocations_one": "{{count}} en sububicaciones",
-    "inSublocations_other": "{{count}} en sububicaciones",
+    "sublocationCount_one": "{{count}} sububicación",
+    "sublocationCount_other": "{{count}} sububicaciones",
     "recordsInside_one": "{{count}} registro aquí y en sububicaciones",
     "recordsInside_other": "{{count}} registros aquí y en sububicaciones"
   },
