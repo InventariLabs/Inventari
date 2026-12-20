@@ -392,7 +392,11 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
     );
 
     expect(await screen.findByText("Visible Item")).toBeInTheDocument();
-    expect(await screen.findByText(/2 records are hidden/)).toBeInTheDocument();
+    // What is hidden and why; turning the switch on is the button's part, so a
+    // reader who may not turn it on is never told to.
+    expect(
+      await screen.findByText(/2 records are hidden/),
+    ).not.toHaveTextContent(/turn on/i);
     expect(
       screen.getByRole("button", { name: /open settings/i }),
     ).toBeInTheDocument();
