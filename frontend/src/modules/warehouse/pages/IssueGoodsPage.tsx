@@ -265,14 +265,20 @@ export default function IssueGoodsPage() {
   useEffect(() => {
     setHeader({
       title: t("issue.title"),
-      subtitle: t("issue.subtitle"),
+      subtitle: canWrite ? t("issue.subtitle") : undefined,
       backTo,
     });
-  }, [setHeader, t, backTo]);
+  }, [setHeader, t, backTo, canWrite]);
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="warehouse" />
+      <ReadOnlyNotice
+        module="warehouse"
+        instead={{
+          to: "/warehouse/history",
+          label: t("navigation.history"),
+        }}
+      />
       {posted ? (
         <PostedActionResult
           document={posted.document}

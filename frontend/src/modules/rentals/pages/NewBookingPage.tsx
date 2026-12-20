@@ -57,7 +57,6 @@ function todayPlus(days: number): string {
 function footerMessage(
   t: (key: string, options?: Record<string, unknown>) => string,
   state: {
-    canWrite: boolean;
     noEquipment: boolean;
     borrowerReady: boolean;
     borrowerListFailed: boolean;
@@ -69,7 +68,6 @@ function footerMessage(
     checking: boolean;
   },
 ): string {
-  if (!state.canWrite) return t("errors.noWrite");
   // Nothing can be booked whatever the reader fills in, so say that before
   // asking for the next field: a disabled Book with no reason reads as broken.
   if (state.noEquipment) return t("form.needEquipment");
@@ -355,14 +353,12 @@ export default function NewBookingPage() {
   const checks = check.data?.lines ?? [];
   const failingLine = checks.find((line) => !line.ok);
   const canSave =
-    canWrite &&
     borrowerReady &&
     windowReady &&
     payloadLines.length > 0 &&
     !check.isPending &&
     Boolean(check.data?.ok);
   const footerHint = footerMessage(t, {
-    canWrite,
     noEquipment,
     borrowerReady,
     borrowerListFailed,
@@ -407,6 +403,17 @@ export default function NewBookingPage() {
     );
   }
 
+  // The sheet is nothing but the form: an account that cannot book is told
+  // so before it fills anything in.
+  if (!canWrite) {
+    return (
+      <ReadOnlyNotice
+        module="rentals"
+        instead={{ to: "/rentals/bookings", label: t("tabs.bookings") }}
+      />
+    );
+  }
+
   return (
     <Sheet
       open
@@ -420,7 +427,6 @@ export default function NewBookingPage() {
       />
       <SheetBody className="p-5">
         <div className="flex flex-col gap-6">
-          <ReadOnlyNotice module="rentals" />
           {optionsFailed ? (
             <ChoicesFailed
               choices={[models, assets, kits, members, partnerList]}

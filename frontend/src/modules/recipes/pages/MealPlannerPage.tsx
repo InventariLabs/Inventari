@@ -235,7 +235,11 @@ export default function MealPlannerPage() {
         <EmptyState
           icon={Calendar}
           title={t("meal_planner.no_plans")}
-          description={t("meal_planner.no_plans_description")}
+          description={
+            canWrite
+              ? t("meal_planner.no_plans_description")
+              : t("meal_planner.no_plans_descriptionReadOnly")
+          }
           primaryAction={
             canWrite ? (
               <Button onClick={openCreateModal} variant="outline" size="sm">

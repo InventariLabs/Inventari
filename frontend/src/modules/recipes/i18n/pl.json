@@ -725,6 +725,7 @@
     "servings": "{{count}} porcji",
     "no_plans": "Brak planów posiłków",
     "no_plans_description": "Zaplanuj zakres dni i wypełnij go przepisami — plan może zasilić listę zakupów.",
+    "no_plans_descriptionReadOnly": "Plany posiłków pojawią się tutaj, gdy ktoś je utworzy.",
     "plan_not_found": "Plan nie znaleziony",
     "pick_recipe": "Wybierz przepis",
     "tab_suggested": "Sugerowane",

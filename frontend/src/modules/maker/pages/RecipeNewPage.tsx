@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { QueryFailure } from "@/components/ui/QueryResult";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { extractApiError, extractApiErrorCode } from "@/lib/errors";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { formatQuantityLocale, typedDecimal } from "@/utils/formatters";
@@ -470,7 +471,17 @@ export default function RecipeNewPage() {
 
   // Writing a recipe is maker:manage work; anyone else would fill the page
   // in for a save that is refused.
-  if (!canManage) return <Navigate to="/maker" replace />;
+  // Writing a recipe needs the manage right, and the page is only that form:
+  // whoever lacks it is told so and offered the recipes to read.
+  if (!canManage) {
+    return (
+      <ReadOnlyNotice
+        module="maker"
+        right="manage"
+        instead={{ to: "/maker", label: t("navigation.catalog") }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-3xl">

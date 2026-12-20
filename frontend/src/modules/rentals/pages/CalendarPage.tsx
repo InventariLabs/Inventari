@@ -8,6 +8,7 @@ import {
   EmptyState,
   NativeSelect,
   QueryResult,
+  ReadOnlyNotice,
   ScrollRow,
   buttonVariants,
   categoryLabel,
@@ -120,6 +121,7 @@ export default function CalendarPage() {
 
   return (
     <div className="flex flex-col gap-5">
+      <ReadOnlyNotice module="rentals" />
       {optionsFailed ? (
         <p
           role="alert"
@@ -230,7 +232,11 @@ export default function CalendarPage() {
             <EmptyState
               icon={CalendarX2}
               title={t("calendar.nothingYet")}
-              description={t("calendar.nothingYetHint")}
+              description={
+                canAddEquipment
+                  ? t("calendar.nothingYetHint")
+                  : t("calendar.nothingYetHintReadOnly")
+              }
               primaryAction={
                 canAddEquipment ? (
                   <Link

@@ -321,6 +321,7 @@
     "restore": "Restaurar",
     "emptyTitle": "No hay nada archivado",
     "emptyDescription": "Las ubicaciones archivadas aparecen aquí y se pueden restaurar.",
+    "emptyDescriptionReadOnly": "Las ubicaciones archivadas aparecen aquí.",
     "detailNotice": "Esta ubicación está archivada. Restáurala para volver a guardar productos aquí.",
     "restoreNamed": "Restaurar {{name}}"
   },

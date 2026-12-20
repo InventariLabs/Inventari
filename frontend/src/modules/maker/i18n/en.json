@@ -397,6 +397,7 @@
     "ingredientAdded": "Ingredient added",
     "ingredientRemoved": "Ingredient removed",
     "emptyLines": "No ingredients yet — add the first one below.",
+    "emptyLinesReadOnly": "No ingredients yet.",
     "unitMismatch": "This ingredient's unit cannot be read as its stock unit — set one before the next batch.",
     "introduction": "A recipe is the list of what goes into one batch of this product. The costs on the Cost tab are added up from it, and stock is issued against it when a batch is closed.",
     "removeConfirm": {
@@ -439,6 +440,7 @@
     "title": "Recipes inside recipes",
     "hint": "Drag a row onto another to nest it.",
     "empty": "No ingredients yet. Add them in the ingredients section above; they appear here as soon as there is something to nest.",
+    "emptyReadOnly": "No ingredients yet.",
     "loading": "Loading tree…",
     "error": "Failed to load tree",
     "moved": "Ingredient moved",
@@ -507,6 +509,7 @@
     "empty": {
       "title": "No recipes yet",
       "subtitle": "Create your first recipe to start tracking production costs.",
+      "subtitleReadOnly": "Recipes appear here once somebody creates them.",
       "cta": "New recipe"
     },
     "sort": {

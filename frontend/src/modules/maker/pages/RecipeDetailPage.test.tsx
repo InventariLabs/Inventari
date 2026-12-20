@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { signInWith, signOut } from "@/test/auth";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -27,8 +28,10 @@ const availabilityArgs = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 let currentRecipe: MakerRecipe | undefined;
 let currentCanManage = true;
 
+let currentCanWrite = true;
+
 vi.mock("@/hooks/useCanWrite", () => ({
-  useCanWrite: () => true,
+  useCanWrite: () => currentCanWrite,
   useCanManage: () => currentCanManage,
 }));
 
@@ -358,5 +361,25 @@ describe("RecipeDetailPage — a trade add-on's panel", () => {
     renderPage();
 
     expect(screen.queryByTestId("curing-panel")).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeDetailPage — an account that cannot write", () => {
+  afterEach(() => {
+    currentCanWrite = true;
+    currentCanManage = true;
+    signOut();
+  });
+
+  it("is told the recipe is view only", () => {
+    currentRecipe = { ...baseRecipe };
+    currentCanWrite = false;
+    currentCanManage = false;
+    signInWith(["maker:read"]);
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
   });
 });

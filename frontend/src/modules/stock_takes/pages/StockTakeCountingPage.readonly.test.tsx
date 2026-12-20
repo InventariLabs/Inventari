@@ -80,4 +80,43 @@ describe("StockTakeCountingPage for an account that may not count", () => {
     const report = await screen.findByRole("link", { name: /Report/ });
     expect(report).toHaveAttribute("href", "/inventory/stock-takes/1/report");
   });
+
+  it("offers no way to cancel or finish a count still in progress", async () => {
+    server.use(
+      http.get("/api/v1/stock-takes/1", () =>
+        HttpResponse.json({ ...completed, status: "in_progress" }),
+      ),
+    );
+    const setHeader = vi.fn();
+    render(
+      <MemoryRouter initialEntries={["/stock-takes/1"]}>
+        <Routes>
+          <Route
+            path="/stock-takes/:id"
+            element={
+              <QueryClientProvider
+                client={
+                  new QueryClient({
+                    defaultOptions: { queries: { retry: false } },
+                  })
+                }
+              >
+                <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+                  <StockTakeCountingPage />
+                </PageHeaderContext.Provider>
+              </QueryClientProvider>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("You can view this, not change it");
+    expect(setHeader).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: "Dry goods count",
+        actions: undefined,
+      }),
+    );
+  });
 });

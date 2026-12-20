@@ -360,3 +360,16 @@ describe("StockLotPage — a failed request", () => {
     }
   });
 });
+
+describe("StockLotPage — an account that cannot write", () => {
+  afterEach(() => signOut());
+
+  it("is told the screen is view only", () => {
+    signInWith(["items:read"]);
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
+  });
+});

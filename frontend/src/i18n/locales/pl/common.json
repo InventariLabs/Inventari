@@ -4,6 +4,8 @@
     "readOnlyHint": "Twoje konto ma podgląd tego modułu. Jeśli potrzebujesz wprowadzać zmiany, poproś administratora organizacji.",
     "noRead": "Nie możesz tego otworzyć",
     "noReadHint": "Twoja rola nie obejmuje uprawnienia do odczytu tego modułu. Poproś administratora organizacji o jego dodanie.",
+    "cannotDo": "Twoje konto nie może tego zrobić",
+    "cannotDoHint": "Jeśli potrzebujesz tego uprawnienia, poproś o nie administratora organizacji.",
     "manageOnly": "Możesz z tego korzystać, ale nie zmieniać jego działania",
     "manageOnlyHint": "Twoje konto może korzystać z modułu, ale nie zmieniać jego działania. Poproś osobę w organizacji, która może nim zarządzać.",
     "hiddenRecordsAdminOnly": "Tylko administrator może to włączyć — poproś go o to.",
@@ -1370,8 +1372,7 @@
       "showAll_many": "Pokaż wszystkie ({{count}})",
       "showAll_other": "Pokaż wszystkie ({{count}})"
     },
-    "replenishAlreadyListed": "Już na liście zakupów:",
-    "replenishNeedsPermission": "Brak uprawnień do dodawania produktów do listy zakupów."
+    "replenishAlreadyListed": "Już na liście zakupów:"
   },
   "search": "Szukaj",
   "noResults": "Brak wyników",
@@ -1593,6 +1594,7 @@
     "moduleNotEnabled": "Moduł nie jest włączony",
     "moduleNotEnabledDesc": "Moduł {{module}} nie jest włączony dla Twojej organizacji.",
     "goToSettings": "Przejdź do ustawień, aby go włączyć.",
+    "askAdmin": "Poproś administratora organizacji o jego włączenie.",
     "openAppStore": "Otwórz Moduły",
     "dashboard": "Pulpit"
   },

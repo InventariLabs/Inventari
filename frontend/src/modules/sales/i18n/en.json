@@ -585,7 +585,7 @@
     "empty": "Nothing was shipped in this period",
     "emptyHint": "Sales appear here once a WZ of an order is completed.",
     "noAccess": "You don't have access to margin",
-    "noAccessHint": "This report needs the permission to see cost and margin."
+    "noAccessHint": "This report needs the permission to see cost and margin. Ask an administrator of your organization for it."
   },
   "held": {
     "title": "Goods at the partner",
@@ -657,6 +657,7 @@
     "viaLink": "From the customer, through the link",
     "nextTitle": "Next step",
     "next": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ and e-mails the customer; what you change, they see beside what they asked for.",
+    "nextReadOnly": "The customer is waiting for a confirmation and nothing is reserved yet.",
     "progress": {
       "title": "Progress",
       "received": "From the customer",

@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { Pagination } from "@/module-sdk";
 import { QueryResult } from "@/components/ui/QueryResult";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useMakerRecipeCatalog } from "@/modules/maker/hooks/useRecipes";
 import { MakerResultWidget } from "@/modules/maker/components/MakerResultWidget";
 import { RecipeCard } from "@/modules/maker/components/RecipeCard";
@@ -116,6 +117,8 @@ export default function RecipeCatalogPage() {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <ReadOnlyNotice module="maker" />
+
       {controlsVisible && (
         <ListControlBar
           search={{
@@ -158,7 +161,9 @@ export default function RecipeCatalogPage() {
               description={
                 search
                   ? t("catalog.noMatches.subtitle", { query: search })
-                  : t("catalog.empty.subtitle")
+                  : canManage
+                    ? t("catalog.empty.subtitle")
+                    : t("catalog.empty.subtitleReadOnly")
               }
               primaryAction={search ? undefined : newRecipeButton}
             />

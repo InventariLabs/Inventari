@@ -64,11 +64,13 @@
     "all": "Toutes",
     "empty": "Aucune réservation ne correspond.",
     "emptyHint": "Modifiez la recherche ou le statut, ou créez une nouvelle réservation.",
+    "emptyHintReadOnly": "Modifiez la recherche ou le statut.",
     "partnerFilter": "Réservations de ce partenaire",
     "itemFilter": "Réservations de cet équipement",
     "clearFilter": "Afficher toutes les réservations",
     "nothingYet": "Aucune réservation pour l’instant.",
-    "nothingYetHint": "Ajoutez d’abord votre matériel, puis appuyez sur « Nouvelle réservation »."
+    "nothingYetHint": "Ajoutez d’abord votre matériel, puis appuyez sur « Nouvelle réservation ».",
+    "nothingYetHintReadOnly": "Les réservations apparaissent ici dès que quelqu'un les crée."
   },
   "calendar": {
     "previous": "Deux semaines précédentes",
@@ -101,7 +103,8 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} bien",
     "anyUnitLabel_other": "{{name}} · {{quantity}} biens",
     "nothingYet": "Aucun matériel pour l’instant.",
-    "nothingYetHint": "Ajoutez votre premier équipement et il apparaîtra ici."
+    "nothingYetHint": "Ajoutez votre premier équipement et il apparaîtra ici.",
+    "nothingYetHintReadOnly": "Le matériel apparaît ici dès que quelqu'un l'ajoute."
   },
   "form": {
     "newTitle": "Nouvelle réservation",
@@ -227,6 +230,7 @@
     "partlyReturned": "Rendus jusqu'ici",
     "returnedOf": "{{returned}} sur {{total}} unités",
     "windowPassed": "La période de cette réservation est passée, le matériel ne peut plus être remis. Prolongez-la ou annulez-la.",
+    "windowPassedReadOnly": "La période de cette réservation est passée, le matériel ne peut plus être remis.",
     "keepBooking": "Garder la réservation"
   },
   "pickup": {

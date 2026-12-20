@@ -118,4 +118,16 @@ describe("NotFoundPage", () => {
 
     expect(screen.getByText("Page Not Found")).toBeInTheDocument();
   });
+
+  it("tells a reader who cannot enable the module to ask an administrator", () => {
+    renderAt("/shopping-lists");
+
+    expect(
+      screen.getByText(
+        "Ask an administrator of your organization to enable it.",
+        { exact: false },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/go to settings/i)).not.toBeInTheDocument();
+  });
 });

@@ -112,9 +112,11 @@ export function IncomingOrder({ order }: { order: Order }) {
           {t("incoming.nextTitle")}
         </h2>
         <p className="m-0 text-sm text-on-secondary">
-          {order.mails_customer
-            ? t("incoming.next")
-            : t("incoming.nextNoEmail")}
+          {!canWrite
+            ? t("incoming.nextReadOnly")
+            : order.mails_customer
+              ? t("incoming.next")
+              : t("incoming.nextNoEmail")}
         </p>
         <Progress received={order.created_at} />
       </Card>

@@ -238,6 +238,7 @@
     "deleteConfirm": "Supprimer cette entrée de prix ?",
     "emptyTitle": "Aucun prix",
     "emptyDescription": "Ajoutez des prix fournisseur pour comparer les offres.",
+    "emptyDescriptionReadOnly": "Les prix de ce fournisseur apparaissent ici dès que quelqu'un les ajoute.",
     "comparisonTitle": "Comparaison des prix entre fournisseurs",
     "comparisonSubtitle": "Recherchez un produit pour voir le prix pratiqué par chaque fournisseur.",
     "comparisonEmpty": "Aucun fournisseur n'a encore de prix pour ce produit.",

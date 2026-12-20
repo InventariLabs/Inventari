@@ -64,11 +64,13 @@
     "all": "Alle",
     "empty": "Keine Buchung passt.",
     "emptyHint": "Ändern Sie die Suche oder den Status oder legen Sie eine neue Buchung an.",
+    "emptyHintReadOnly": "Ändern Sie die Suche oder den Status.",
     "partnerFilter": "Buchungen dieses Partners",
     "itemFilter": "Buchungen dieses Gegenstands",
     "clearFilter": "Alle Buchungen anzeigen",
     "nothingYet": "Noch keine Buchungen.",
-    "nothingYetHint": "Legen Sie zuerst Ihre Geräte an und drücken Sie dann „Neue Buchung“."
+    "nothingYetHint": "Legen Sie zuerst Ihre Geräte an und drücken Sie dann „Neue Buchung“.",
+    "nothingYetHintReadOnly": "Buchungen erscheinen hier, sobald jemand sie anlegt."
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -101,7 +103,8 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} Gerät",
     "anyUnitLabel_other": "{{name}} · {{quantity}} Geräte",
     "nothingYet": "Noch keine Geräte.",
-    "nothingYetHint": "Fügen Sie das erste Gerät hinzu, dann erscheint es hier."
+    "nothingYetHint": "Fügen Sie das erste Gerät hinzu, dann erscheint es hier.",
+    "nothingYetHintReadOnly": "Geräte erscheinen hier, sobald jemand sie hinzufügt."
   },
   "form": {
     "newTitle": "Neue Buchung",
@@ -227,6 +230,7 @@
     "partlyReturned": "Bisher zurückgegeben",
     "returnedOf": "{{returned}} von {{total}} Stück",
     "windowPassed": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden. Verlängern oder stornieren Sie sie.",
+    "windowPassedReadOnly": "Der Zeitraum dieser Reservierung ist abgelaufen, sie kann nicht mehr ausgegeben werden.",
     "keepBooking": "Buchung behalten"
   },
   "pickup": {

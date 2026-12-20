@@ -4,6 +4,8 @@
     "readOnlyHint": "Su cuenta puede leer este módulo. Consulte con la administración de su organización si necesita hacer cambios.",
     "noRead": "No puede abrir esto",
     "noReadHint": "Su rol no incluye el permiso para leer este módulo. Pida a la administración de su organización que lo añada.",
+    "cannotDo": "Su cuenta no puede hacer esto",
+    "cannotDoHint": "Consulte con la administración de su organización si necesita este permiso.",
     "manageOnly": "Puede usarlo, pero no reconfigurarlo",
     "manageOnlyHint": "Su cuenta puede usar este módulo, pero no cambiar su comportamiento. Pídaselo a alguien de su organización que pueda gestionarlo.",
     "hiddenRecordsAdminOnly": "Solo un administrador puede activarlo; pídaselo a uno.",
@@ -1294,8 +1296,7 @@
       "showAll_one": "Mostrar los {{count}}",
       "showAll_other": "Mostrar los {{count}}"
     },
-    "replenishAlreadyListed": "Ya está en tu lista de la compra:",
-    "replenishNeedsPermission": "No tienes permiso para añadir productos a una lista de la compra."
+    "replenishAlreadyListed": "Ya está en tu lista de la compra:"
   },
   "search": "Buscar",
   "noResults": "Sin resultados",
@@ -1507,6 +1508,7 @@
     "moduleNotEnabled": "Módulo no habilitado",
     "moduleNotEnabledDesc": "El módulo {{module}} no está habilitado para tu organización.",
     "goToSettings": "Ve a la configuración para habilitarlo.",
+    "askAdmin": "Pida a la administración de su organización que lo habilite.",
     "openAppStore": "Abrir Módulos",
     "dashboard": "Panel"
   },

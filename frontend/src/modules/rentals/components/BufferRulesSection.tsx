@@ -84,100 +84,106 @@ export function BufferRulesSection({
                       after: rule.hours_after,
                     })}
                   </span>
-                  <Button
-                    type="button"
-                    variant="ghostDanger"
-                    size="icon"
-                    aria-label={t("buffers.deleteNamed", { name: ruleName })}
-                    disabled={!canWrite}
-                    onClick={() => setToDelete({ id: rule.id, name: ruleName })}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  {canWrite ? (
+                    <Button
+                      type="button"
+                      variant="ghostDanger"
+                      size="icon"
+                      aria-label={t("buffers.deleteNamed", { name: ruleName })}
+                      onClick={() =>
+                        setToDelete({ id: rule.id, name: ruleName })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  ) : null}
                 </div>
               );
             })
           )
         }
       </QueryResult>
-      <div className="flex flex-wrap items-end gap-2 border-t border-border px-4 py-3">
-        <div className="w-36">
-          <NativeSelect
-            label={t("buffers.target")}
-            value={target}
-            onChange={(event) => {
-              setTarget(event.target.value as "model" | "category");
-              setValue("");
-            }}
-          >
-            <option value="model">{t("buffers.model")}</option>
-            <option value="category">{t("buffers.category")}</option>
-          </NativeSelect>
-        </div>
-        <div className="min-w-0 flex-1 basis-40">
-          <NativeSelect
-            label={t("buffers.which")}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-          >
-            <option value="">
+      {/* The form only writes: the rules above are what there is to read. */}
+      {canWrite ? (
+        <div className="flex flex-wrap items-end gap-2 border-t border-border px-4 py-3">
+          <div className="w-36">
+            <NativeSelect
+              label={t("buffers.target")}
+              value={target}
+              onChange={(event) => {
+                setTarget(event.target.value as "model" | "category");
+                setValue("");
+              }}
+            >
+              <option value="model">{t("buffers.model")}</option>
+              <option value="category">{t("buffers.category")}</option>
+            </NativeSelect>
+          </div>
+          <div className="min-w-0 flex-1 basis-40">
+            <NativeSelect
+              label={t("buffers.which")}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+            >
+              <option value="">
+                {target === "model"
+                  ? t("form.chooseModel")
+                  : t("buffers.chooseCategory")}
+              </option>
               {target === "model"
-                ? t("form.chooseModel")
-                : t("buffers.chooseCategory")}
-            </option>
-            {target === "model"
-              ? models.map((entry) => (
-                  <option key={entry.model} value={entry.model}>
-                    {entry.model}
-                  </option>
-                ))
-              : categories.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {categoryLabel(t, entry.code, entry.name)}
-                  </option>
-                ))}
-          </NativeSelect>
+                ? models.map((entry) => (
+                    <option key={entry.model} value={entry.model}>
+                      {entry.model}
+                    </option>
+                  ))
+                : categories.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {categoryLabel(t, entry.code, entry.name)}
+                    </option>
+                  ))}
+            </NativeSelect>
+          </div>
+          <div className="w-24">
+            <Input
+              type="number"
+              min={0}
+              max={336}
+              label={t("buffers.before")}
+              value={before}
+              onChange={(event) => setBefore(Number(event.target.value))}
+            />
+          </div>
+          <div className="w-24">
+            <Input
+              type="number"
+              min={0}
+              max={336}
+              label={t("buffers.after")}
+              value={after}
+              onChange={(event) => setAfter(Number(event.target.value))}
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            // Saving over a rule that is not on screen would replace it unseen.
+            disabled={!value || rules.data === undefined}
+            onClick={() =>
+              onSave(
+                {
+                  model: target === "model" ? value : undefined,
+                  category_id: target === "category" ? value : undefined,
+                  hours_before: before,
+                  hours_after: after,
+                },
+                emptyForm,
+              )
+            }
+          >
+            {t("buffers.save")}
+          </Button>
         </div>
-        <div className="w-24">
-          <Input
-            type="number"
-            min={0}
-            max={336}
-            label={t("buffers.before")}
-            value={before}
-            onChange={(event) => setBefore(Number(event.target.value))}
-          />
-        </div>
-        <div className="w-24">
-          <Input
-            type="number"
-            min={0}
-            max={336}
-            label={t("buffers.after")}
-            value={after}
-            onChange={(event) => setAfter(Number(event.target.value))}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          // Saving over a rule that is not on screen would replace it unseen.
-          disabled={!canWrite || !value || rules.data === undefined}
-          onClick={() =>
-            onSave(
-              {
-                model: target === "model" ? value : undefined,
-                category_id: target === "category" ? value : undefined,
-                hours_before: before,
-                hours_after: after,
-              },
-              emptyForm,
-            )
-          }
-        >
-          {t("buffers.save")}
-        </Button>
-      </div>
+      ) : null}
       <ConfirmDialog
         open={toDelete !== null}
         title={t("buffers.delete")}

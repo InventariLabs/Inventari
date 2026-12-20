@@ -657,6 +657,7 @@
     "servings": "{{count}} servings",
     "no_plans": "No meal plans yet",
     "no_plans_description": "Plan a range of days, fill the slots with recipes — the plan can feed a shopping list.",
+    "no_plans_descriptionReadOnly": "Meal plans appear here once somebody makes them.",
     "plan_not_found": "Plan not found",
     "pick_recipe": "Pick a recipe",
     "tab_suggested": "Suggested",

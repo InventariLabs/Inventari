@@ -84,6 +84,7 @@ moduleRegistry.register({
         labelKey: "maker:navigation.settings",
         titleKey: "maker:settings.title",
         subtitleKey: "maker:settings.subtitle",
+        permission: "maker:manage",
         order: 90,
       },
     ],
@@ -178,7 +179,7 @@ moduleRegistry.register({
       path: "modules/maker",
       icon: Hammer,
       component: MakerSettingsPage,
-      permission: "maker:read",
+      permission: "maker:manage",
     },
   ],
 });

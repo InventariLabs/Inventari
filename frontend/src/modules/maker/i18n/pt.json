@@ -397,6 +397,7 @@
     "ingredientAdded": "Ingrediente adicionado",
     "ingredientRemoved": "Ingrediente removido",
     "emptyLines": "Nenhum ingrediente ainda — adicione o primeiro abaixo.",
+    "emptyLinesReadOnly": "Nenhum ingrediente ainda.",
     "introduction": "Uma fórmula é a relação do que entra em um lote deste produto. Os custos da aba Custo são somados a partir dela, e o estoque é baixado com base nela quando um lote é fechado.",
     "removeConfirm": {
       "title": "Remover ingrediente?",
@@ -439,6 +440,7 @@
     "title": "Fórmulas dentro de fórmulas",
     "hint": "Arraste uma linha sobre outra para aninhá-la.",
     "empty": "Nenhum ingrediente ainda. Adicione-os na seção de ingredientes acima; eles aparecem aqui assim que houver algo para aninhar.",
+    "emptyReadOnly": "Nenhum ingrediente ainda.",
     "loading": "Carregando árvore…",
     "error": "Não foi possível carregar a árvore",
     "moved": "Linha movida",
@@ -507,6 +509,7 @@
     "empty": {
       "title": "Nenhuma fórmula ainda",
       "subtitle": "Crie sua primeira fórmula para acompanhar os custos de produção.",
+      "subtitleReadOnly": "As fórmulas aparecem aqui quando alguém as criar.",
       "cta": "Nova fórmula"
     },
     "sort": {

@@ -306,10 +306,23 @@ export default function NewOrderPage() {
     });
   }, [wantsLastTime, partnerId]);
 
+  // The page is nothing but the form: an account that cannot save an order is
+  // told so before it types one.
+  if (!canWrite) {
+    return (
+      <div className="flex flex-col gap-5">
+        <SalesTabs />
+        <ReadOnlyNotice
+          module="sales"
+          instead={{ to: "/sales/orders", label: t("tabs.orders") }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <SalesTabs />
-      <ReadOnlyNotice module="sales" />
       {lines.some((line) => line.written !== undefined) ? (
         <p role="status" className="m-0 text-sm text-on-secondary">
           {t("new.fromMessage")}
@@ -434,14 +447,14 @@ export default function NewOrderPage() {
         ) : null}
         <Button
           variant="outline"
-          disabled={!canWrite || !ready || create.isPending}
+          disabled={!ready || create.isPending}
           onClick={() => submit(true)}
         >
           {t("new.saveOffer")}
         </Button>
         <Button
           variant="primary"
-          disabled={!canWrite || !ready || create.isPending}
+          disabled={!ready || create.isPending}
           onClick={() => submit(false)}
         >
           {t("new.saveAndConfirm")}

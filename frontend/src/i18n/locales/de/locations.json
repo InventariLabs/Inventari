@@ -309,6 +309,7 @@
     "restore": "Wiederherstellen",
     "emptyTitle": "Nichts archiviert",
     "emptyDescription": "Archivierte Lagerorte erscheinen hier und lassen sich wiederherstellen.",
+    "emptyDescriptionReadOnly": "Archivierte Lagerorte erscheinen hier.",
     "detailNotice": "Dieser Lagerort ist archiviert. Stellen Sie ihn wieder her, um hier erneut Produkte zu lagern.",
     "restoreNamed": "{{name}} wiederherstellen"
   },

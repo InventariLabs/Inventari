@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { ActionMenu } from "@/components/ui/ActionMenu";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
@@ -144,6 +145,7 @@ export default function StockLotPage() {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="items" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Card className="p-6 space-y-5">
         {/* The product is the page's subtitle only, and that subtitle is

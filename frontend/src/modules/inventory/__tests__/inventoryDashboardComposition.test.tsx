@@ -9,6 +9,7 @@ import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { useAuthStore } from "@/store/authStore";
+import { signInWith } from "@/test/auth";
 import InventoryDashboard from "../pages/InventoryDashboard";
 import { onePage } from "@/test/mocks/page";
 import { settle, turns } from "@/test/time";
@@ -26,8 +27,10 @@ vi.mock("@/hooks/useModulePageHeader", () => ({
     },
   }),
 }));
+const rights = vi.hoisted(() => ({ write: true }));
 vi.mock("@/hooks/useCanWrite", () => ({
-  useCanWrite: () => true,
+  useCanWrite: () => rights.write,
+  useCanManage: () => rights.write,
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -527,5 +530,20 @@ describe("the inventory overview", () => {
       screen.getByRole("button", { name: "Add product" }),
     ).toBeInTheDocument();
     await settle();
+  });
+
+  it("says the overview is view only to an account that cannot write", async () => {
+    rights.write = false;
+    signInWith(["items:read"]);
+    try {
+      serve({});
+      render(<InventoryDashboard />, { wrapper });
+
+      expect(await screen.findByRole("note")).toHaveTextContent(
+        "You can view this, not change it",
+      );
+    } finally {
+      rights.write = true;
+    }
   });
 });

@@ -26,10 +26,11 @@ type Props = { data: SlotDataMap["dashboard_replenish_action"] };
  * one the door would open a modal whose every answer is refused. The
  * engine's own answer decides the rest — not a condition on its way in.
  *
- * With the door shut the card says the reason that applies to this reader:
- * the account may not write a list, or the active list already holds every
- * proposal. A product withheld for stock in use elsewhere raises no
- * proposal at all, so the card never blames that rule for a different state.
+ * An account that may not write a list is offered nothing and asked nothing:
+ * the screen already says it is view only. With the door shut because the
+ * active list already holds every proposal, the card says so. A product
+ * withheld for stock in use elsewhere raises no proposal at all, so the card
+ * never blames that rule for a different state.
  */
 export default function ReplenishActionSlot({ data }: Props) {
   const { t } = useTranslation("common");
@@ -39,25 +40,17 @@ export default function ReplenishActionSlot({ data }: Props) {
     data: preview,
     error,
     refetch,
-  } = useShoppingSuggestionsPreview(true, REPLENISH_SUGGESTION_SOURCES);
+  } = useShoppingSuggestionsPreview(canWrite, REPLENISH_SUGGESTION_SOURCES);
 
   // A preview that failed is not "nothing to replenish": the door would
   // vanish and the card read as if stock needed no ordering.
+  if (!canWrite) return null;
   if (error) {
     return <InlineQueryError error={error} onRetry={() => void refetch()} />;
   }
   if (!preview) return null;
-  // Each shut door says its own reason. The purchasing rule about stock in
-  // use elsewhere belongs to products that rule withheld, and the engine no
-  // longer answers that question here: an empty preview over a list that
-  // already holds the proposals is not a policy refusal.
-  if (!canWrite) {
-    return (
-      <p className="text-xs text-on-secondary">
-        {t("common:dashboard.replenishNeedsPermission")}
-      </p>
-    );
-  }
+  // An empty preview over a list that already holds the proposals is not a
+  // policy refusal.
   if (preview.suggestions.length === 0) {
     if (preview.already_listed_count === 0) return null;
     const list = activeList.data;

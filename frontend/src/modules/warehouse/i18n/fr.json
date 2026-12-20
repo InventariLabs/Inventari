@@ -1273,6 +1273,8 @@
         "singleCrowded_other": "{{count}} produits sont déjà ici. Ils restent ; seul le rangement du neuf se limite à un.",
         "limits": "Limites par produit",
         "limitsHint": "Une limite s’applique à un produit, dans sa propre unité. Un produit sans limite est illimité.",
+        "noLimits": "Aucune limite définie.",
+        "noWalkOrder": "Sans numéro",
         "product": "1. Produit",
         "productPlaceholder": "Rechercher un produit",
         "quantity": "2. Contient jusqu’à",

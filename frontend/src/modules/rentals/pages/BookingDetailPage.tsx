@@ -90,10 +90,9 @@ export default function BookingDetailPage() {
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
           <BookingHeader booking={data} canWrite={canWrite} />
-          {data.status === "PICKED_UP" ? (
+          {data.status === "PICKED_UP" && canWrite ? (
             <ReturnForm
               booking={data}
-              canWrite={canWrite}
               onDone={() => {
                 void qc.invalidateQueries({ queryKey: queryKeys.rentals.all });
               }}
@@ -139,32 +138,30 @@ function BookingHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <PrintButtons booking={booking} />
-        {booking.can_extend ? (
+        {booking.can_extend && canWrite ? (
           <Button
             type="button"
             variant="outline"
-            disabled={!canWrite}
             onClick={() => setExtendOpen(true)}
           >
             {t("detail.extend")}
           </Button>
         ) : null}
-        {booking.status === "RETURNED" || booking.status === "CANCELLED" ? (
+        {canWrite &&
+        (booking.status === "RETURNED" || booking.status === "CANCELLED") ? (
           <Button
             type="button"
             variant="outline"
-            disabled={!canWrite}
             onClick={() => navigate(`/rentals/bookings/new?from=${booking.id}`)}
           >
             <RotateCcw className="mr-1.5 h-4 w-4" />
             {t("detail.bookAgain")}
           </Button>
         ) : null}
-        {booking.can_cancel ? (
+        {booking.can_cancel && canWrite ? (
           <Button
             type="button"
             variant="outline"
-            disabled={!canWrite}
             onClick={() => setConfirmCancel(true)}
           >
             {t("detail.cancel")}
@@ -183,7 +180,9 @@ function BookingHeader({
           ends; without a word the missing button reads as a fault. */}
       {booking.status === "RESERVED" && !booking.can_pickup ? (
         <p className="m-0 basis-full rounded-lg bg-amber-50 p-3 text-sm text-on-warning">
-          {t("detail.windowPassed")}
+          {canWrite
+            ? t("detail.windowPassed")
+            : t("detail.windowPassedReadOnly")}
         </p>
       ) : null}
       {extendOpen ? (
@@ -412,11 +411,9 @@ function conflictsOf(error: unknown): ServiceConflict[] {
 function ReturnForm({
   booking,
   onDone,
-  canWrite,
 }: {
   booking: Booking;
   onDone: () => void;
-  canWrite: boolean;
 }) {
   const { t } = useTranslation("rentals");
   const timezone = useOrganizationTimezone();
@@ -670,7 +667,7 @@ function ReturnForm({
         <Button
           type="button"
           variant="primary"
-          disabled={!ready || !canWrite}
+          disabled={!ready}
           isLoading={submit.isPending}
           onClick={() => submit.mutate(buildPayload())}
         >

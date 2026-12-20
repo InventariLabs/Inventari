@@ -159,32 +159,34 @@ export default function KitsPage() {
                         {kit.code}
                       </span>
                     </div>
-                    <div className="flex shrink-0 gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("kits.editNamed", {
-                          name: kit.name,
-                        })}
-                        disabled={!canWrite}
-                        onClick={() => setEditor({ mode: "edit", id: kit.id })}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghostDanger"
-                        size="icon"
-                        aria-label={t("kits.deleteNamed", {
-                          name: kit.name,
-                        })}
-                        disabled={!canWrite}
-                        onClick={() => setToDelete(kit)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {canWrite ? (
+                      <div className="flex shrink-0 gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={t("kits.editNamed", {
+                            name: kit.name,
+                          })}
+                          onClick={() =>
+                            setEditor({ mode: "edit", id: kit.id })
+                          }
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghostDanger"
+                          size="icon"
+                          aria-label={t("kits.deleteNamed", {
+                            name: kit.name,
+                          })}
+                          onClick={() => setToDelete(kit)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                   {kit.summary ? (
                     <p className="m-0 text-sm text-on-secondary">

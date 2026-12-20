@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListControlBar } from "@/components/ui/ListControlBar";
 import { QueryResult } from "@/components/ui/QueryResult";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useArchiveTabs } from "@/hooks/useArchiveTabs";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -112,6 +113,7 @@ export default function ArchivedStoragesPage() {
 
   return (
     <div className="space-y-4">
+      <ReadOnlyNotice module="locations" />
       <ListControlBar primaryTabs={archiveTabs} />
       <QueryResult query={query}>
         {(storages) =>
@@ -119,7 +121,11 @@ export default function ArchivedStoragesPage() {
             <EmptyState
               icon={Archive}
               title={t("locations:archived.emptyTitle")}
-              description={t("locations:archived.emptyDescription")}
+              description={
+                canRestore
+                  ? t("locations:archived.emptyDescription")
+                  : t("locations:archived.emptyDescriptionReadOnly")
+              }
             />
           ) : isPhone ? (
             <ul data-testid="archived-storage-cards" className="space-y-3">

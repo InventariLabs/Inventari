@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { TypedSlot, StaleRecordNotice } from "@/module-sdk";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { extractApiError, isNotFoundError } from "@/lib/errors";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useProductionOrders } from "@/modules/maker/hooks/useProduction";
@@ -250,6 +251,8 @@ export default function RecipeDetailPage() {
           used={used}
         />
       )}
+
+      <ReadOnlyNotice module="maker" />
 
       <RecipeYieldsCard recipeId={recipe.id} canManage={canManage} />
 

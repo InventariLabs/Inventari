@@ -90,6 +90,7 @@ function ScannedLocationSheet({
 }) {
   const { t } = useTranslation("scan");
   const { setStorageContext } = useScanStore();
+  const canWrite = useCanWrite("items");
   const location = data?.location;
   if (!location) return null;
   const archived = location.archived === true;
@@ -98,15 +99,21 @@ function ScannedLocationSheet({
     <LocationContentsSheet
       location={location}
       onClose={onClose}
-      onUseAsContext={() => {
-        setStorageContext({
-          id: location.id,
-          name: location.name,
-          icon: location.icon || "📦",
-          type_code: location.type_code,
-        });
-        toast.success(t("storageContextSet", { name: location.name }));
-      }}
+      // The context is where scans record to: nothing to offer an account
+      // that records nothing.
+      onUseAsContext={
+        canWrite
+          ? () => {
+              setStorageContext({
+                id: location.id,
+                name: location.name,
+                icon: location.icon || "📦",
+                type_code: location.type_code,
+              });
+              toast.success(t("storageContextSet", { name: location.name }));
+            }
+          : undefined
+      }
     />
   );
 }

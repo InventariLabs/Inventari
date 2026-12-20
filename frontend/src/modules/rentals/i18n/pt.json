@@ -64,11 +64,13 @@
     "all": "Todas",
     "empty": "Nenhuma reserva corresponde.",
     "emptyHint": "Altere a pesquisa ou o estado, ou crie uma nova reserva.",
+    "emptyHintReadOnly": "Altere a pesquisa ou o estado.",
     "partnerFilter": "Reservas deste parceiro",
     "itemFilter": "Reservas deste equipamento",
     "clearFilter": "Mostrar todas as reservas",
     "nothingYet": "Ainda não há reservas.",
-    "nothingYetHint": "Adicione primeiro o equipamento e prima «Nova reserva»."
+    "nothingYetHint": "Adicione primeiro o equipamento e prima «Nova reserva».",
+    "nothingYetHintReadOnly": "As reservas aparecem aqui quando alguém as criar."
   },
   "calendar": {
     "previous": "Duas semanas anteriores",
@@ -101,7 +103,8 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} unidade",
     "anyUnitLabel_other": "{{name}} · {{quantity}} unidades",
     "nothingYet": "Ainda não há equipamento.",
-    "nothingYetHint": "Adicione o primeiro equipamento e ele aparece aqui."
+    "nothingYetHint": "Adicione o primeiro equipamento e ele aparece aqui.",
+    "nothingYetHintReadOnly": "O equipamento aparece aqui quando alguém o adicionar."
   },
   "form": {
     "newTitle": "Nova reserva",
@@ -227,6 +230,7 @@
     "partlyReturned": "Devolvido até agora",
     "returnedOf": "{{returned}} de {{total}} unidades",
     "windowPassed": "O período desta reserva já passou, por isso não pode ser entregue. Prolongue-a ou cancele-a.",
+    "windowPassedReadOnly": "O período desta reserva já passou, por isso não pode ser entregue.",
     "keepBooking": "Manter a reserva"
   },
   "pickup": {

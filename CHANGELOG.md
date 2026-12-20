@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An account that may only view is no longer offered what it cannot do. Screens
+  with records say they are view only and drop their actions, action columns
+  and "add one" hints; screens that are only a form (a new product, order,
+  booking or recipe, receiving, issuing and moving goods) say the account
+  cannot do this and link to what it can see. The order link pages refuse once,
+  the settings of an order link and of production are offered only to whoever
+  manages them, and a switched-off module tells a member to ask an
+  administrator.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

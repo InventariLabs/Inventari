@@ -397,6 +397,7 @@
     "ingredientAdded": "Ingrédient ajouté",
     "ingredientRemoved": "Ingrédient retiré",
     "emptyLines": "Aucun ingrédient — ajoutez le premier ci-dessous.",
+    "emptyLinesReadOnly": "Aucun ingrédient.",
     "unitMismatch": "L'unité de cette ligne ne peut pas être lue comme l'unité de stock de l'ingrédient — choisissez-en une avant le prochain lot.",
     "introduction": "Une formule est la liste de ce qui entre dans un lot de ce produit. Les coûts de l'onglet « Coût » en sont issus, et le stock en est sorti à la clôture d'un lot.",
     "removeConfirm": {
@@ -439,6 +440,7 @@
     "title": "Formules dans les formules",
     "hint": "Glissez une ligne sur une autre pour l'imbriquer.",
     "empty": "Aucun composant pour l'instant. Ajoutez-les dans la section ci-dessus ; ils apparaissent ici dès qu'il y a quelque chose à imbriquer.",
+    "emptyReadOnly": "Aucun composant pour l'instant.",
     "loading": "Chargement de l'arbre…",
     "error": "Impossible de charger l'arbre",
     "moved": "Ligne déplacée",
@@ -507,6 +509,7 @@
     "empty": {
       "title": "Aucune formule pour l'instant",
       "subtitle": "Créez votre première formule pour commencer à suivre les coûts de production.",
+      "subtitleReadOnly": "Les formules apparaissent ici dès que quelqu'un les crée.",
       "cta": "Nouvelle formule"
     },
     "sort": {

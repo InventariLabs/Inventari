@@ -405,6 +405,7 @@
     "ingredientAdded": "Składnik dodany",
     "ingredientRemoved": "Składnik usunięty",
     "emptyLines": "Brak składników — dodaj pierwszy poniżej.",
+    "emptyLinesReadOnly": "Brak składników.",
     "unitMismatch": "Jednostki tego składnika nie da się odczytać jako jednostki jego stanu — ustaw ją przed następną partią.",
     "introduction": "Receptura to lista tego, co wchodzi w jedną partię tego produktu. Z niej liczą się koszty na zakładce „Koszt” i z niej schodzi stan przy zakończeniu partii.",
     "removeConfirm": {
@@ -447,6 +448,7 @@
     "title": "Receptury w recepturze",
     "hint": "Przeciągnij wiersz na inny, aby go zagnieździć.",
     "empty": "Brak składników. Dodaj je w sekcji składników powyżej — pojawią się tutaj, gdy będzie co zagnieżdżać.",
+    "emptyReadOnly": "Brak składników.",
     "loading": "Wczytywanie drzewa…",
     "error": "Nie udało się wczytać drzewa",
     "moved": "Składnik przeniesiony",
@@ -519,6 +521,7 @@
     "empty": {
       "title": "Brak receptur",
       "subtitle": "Utwórz pierwszą recepturę, aby zacząć śledzić koszty produkcji.",
+      "subtitleReadOnly": "Receptury pojawią się tutaj, gdy ktoś je utworzy.",
       "cta": "Nowa receptura"
     },
     "sort": {

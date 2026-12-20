@@ -70,11 +70,13 @@
     "all": "Wszystkie",
     "empty": "Żadna rezerwacja nie pasuje.",
     "emptyHint": "Zmień wyszukiwanie lub status albo utwórz nową rezerwację.",
+    "emptyHintReadOnly": "Zmień wyszukiwanie lub status.",
     "partnerFilter": "Rezerwacje tego partnera",
     "itemFilter": "Rezerwacje tego zasobu",
     "clearFilter": "Pokaż wszystkie rezerwacje",
     "nothingYet": "Nie ma jeszcze rezerwacji.",
-    "nothingYetHint": "Najpierw dodaj sprzęt, potem naciśnij „Nowa rezerwacja”."
+    "nothingYetHint": "Najpierw dodaj sprzęt, potem naciśnij „Nowa rezerwacja”.",
+    "nothingYetHintReadOnly": "Rezerwacje pojawią się tutaj, gdy ktoś je utworzy."
   },
   "calendar": {
     "previous": "Poprzednie dwa tygodnie",
@@ -113,7 +115,8 @@
     "anyUnitLabel_many": "{{name}} · {{quantity}} szt.",
     "anyUnitLabel_other": "{{name}} · {{quantity}} szt.",
     "nothingYet": "Nie ma jeszcze sprzętu.",
-    "nothingYetHint": "Dodaj pierwszy sprzęt, a pojawi się tutaj."
+    "nothingYetHint": "Dodaj pierwszy sprzęt, a pojawi się tutaj.",
+    "nothingYetHintReadOnly": "Sprzęt pojawi się tutaj, gdy ktoś go doda."
   },
   "form": {
     "newTitle": "Nowa rezerwacja",
@@ -247,6 +250,7 @@
     "partlyReturned": "Dotychczas zwrócone",
     "returnedOf": "{{returned}} z {{total}} sztuk",
     "windowPassed": "Termin tej rezerwacji minął, więc nie można jej wydać. Przedłuż ją albo anuluj.",
+    "windowPassedReadOnly": "Termin tej rezerwacji minął, więc nie można jej wydać.",
     "keepBooking": "Zostaw rezerwację"
   },
   "pickup": {

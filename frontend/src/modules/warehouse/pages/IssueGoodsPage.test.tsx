@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
 import { serveLocations } from "@/test/serveLocations";
 import { rememberLastUsedLocations } from "@/modules/warehouse/lib/lastUsedLocations";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
@@ -22,9 +23,10 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: vi.fn() }));
+const rights = vi.hoisted(() => ({ write: true }));
 vi.mock("@/hooks/useCanWrite", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useCanWrite")>()),
-  useCanWrite: () => true,
+  useCanWrite: () => rights.write,
 }));
 vi.mock("@/hooks/useDocumentCurrency", () => ({
   useDocumentCurrency: () => "USD",
@@ -988,5 +990,26 @@ describe("fields another module adds to the issue screen", () => {
     finishSaving();
     await screen.findByRole("heading", { name: "Issued 1 line" });
     expect(postMutate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("IssueGoodsPage — an account that cannot post", () => {
+  afterEach(() => {
+    rights.write = true;
+    signOut();
+  });
+
+  it("is told the account cannot do this, and where it can look", () => {
+    rights.write = false;
+    signInWith(["warehouse:read"]);
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Your account cannot do this",
+    );
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/warehouse/history",
+    );
   });
 });

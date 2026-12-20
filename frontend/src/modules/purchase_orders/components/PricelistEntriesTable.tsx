@@ -59,7 +59,11 @@ export function PricelistEntriesTable({
       <EmptyState
         icon={Coins}
         title={t("pricelist.emptyTitle")}
-        description={t("pricelist.emptyDescription")}
+        description={
+          readOnly
+            ? t("pricelist.emptyDescriptionReadOnly")
+            : t("pricelist.emptyDescription")
+        }
         primaryAction={
           readOnly ? undefined : (
             <Button

@@ -139,6 +139,7 @@ export function ApprovalWorkflowSettings({
                 key={type}
                 className={`
                   inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border cursor-pointer
+                  has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60
                   text-xs font-medium transition-all duration-200
                   ${
                     isSelected

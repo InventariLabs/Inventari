@@ -238,6 +238,7 @@
     "deleteConfirm": "Diesen Preiseintrag entfernen?",
     "emptyTitle": "Noch keine Preise",
     "emptyDescription": "Fügen Sie Lieferantenpreise hinzu, um Angebote zu vergleichen.",
+    "emptyDescriptionReadOnly": "Die Preise dieses Lieferanten erscheinen hier, sobald jemand sie erfasst.",
     "comparisonTitle": "Preisvergleich zwischen Lieferanten",
     "comparisonSubtitle": "Suchen Sie ein Produkt, um zu sehen, was die einzelnen Lieferanten dafür verlangen.",
     "comparisonEmpty": "Noch kein Lieferant hat einen Preis für dieses Produkt.",

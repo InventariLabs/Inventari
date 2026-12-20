@@ -9,6 +9,7 @@ import {
   isNotFoundError,
   LoadingSpinner,
   QueryError,
+  ReadOnlyNotice,
   RecordNotFound,
   SlotContent,
   Tabs,
@@ -109,6 +110,7 @@ export default function PartnerPage() {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="partners" />
       <StaleRecordNotice error={error} onRetry={() => void refetch()} />
       <Tabs defaultValue={DATA_TAB} value={tab} onValueChange={openTab}>
         <TabsList className="w-full sm:w-auto">

@@ -11,8 +11,9 @@ import { useEffect } from "react";
 // it builds its module entries from the manifests' settingsSections.
 import "@/modules/approvals/module";
 import "@/modules/stats/module";
-// A module whose settings section names a key of its own.
+// Modules whose settings sections name a key of their own.
 import "@/modules/api_keys/module";
+import "@/modules/maker/module";
 
 const authState: {
   user: { role: string; is_superuser: boolean; permissions: string[] } | null;
@@ -428,5 +429,18 @@ describe("SettingsShell — the sidebar asks before throwing unsaved work away",
     await user.click(screen.getByRole("link", { name: /poczta|email/i }));
 
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("SettingsShell refusal of a module's own permission", () => {
+  it("names the permission in words the module supplies, not as its key", () => {
+    modulesState.enabledModules = ["core", "items", "maker"];
+    renderAt("/settings/modules/maker", "viewer");
+
+    const body = document.body;
+    expect(screen.queryByText("module settings body")).not.toBeInTheDocument();
+    expect(body).not.toHaveTextContent("maker:manage");
+    expect(body).toHaveTextContent(/Manage/);
+    modulesState.enabledModules = ["core", "items"];
   });
 });

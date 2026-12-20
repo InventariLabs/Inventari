@@ -25,6 +25,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { storagesApi } from "@/lib/api/storages";
 import { invalidation } from "@/lib/api/invalidation";
 import { extractApiError } from "@/lib/errors";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import type { TranslateFn } from "@/types/i18n";
 import {
@@ -760,7 +761,9 @@ function ShelfSettingsForm({
             </span>
           )}
           <Button variant="outline" onClick={onRequestClose}>
-            {t("common:actions.cancel")}
+            {canWrite || canWriteStorages
+              ? t("common:actions.cancel")
+              : t("common:actions.close")}
           </Button>
           {(canWrite || canWriteStorages) && (
             <Button onClick={() => void save()} disabled={isSaving}>
@@ -770,6 +773,18 @@ function ShelfSettingsForm({
         </SheetActions>
       </SheetFooter>
     </>
+  );
+}
+
+/** A setting an account can read and not change: words, not a greyed field. */
+function ReadValue({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
+        {label}
+      </p>
+      <p className="mt-1 text-sm text-on">{value}</p>
+    </div>
   );
 }
 
@@ -811,20 +826,26 @@ function MixingSection({
   return (
     <>
       <section className="space-y-2">
-        <Input
-          ref={sequenceRef}
-          id="shelf-settings-sequence"
-          label={t("locations:edit.sequenceLabel")}
-          type="number"
-          inputMode="numeric"
-          min={0}
-          step={1}
-          value={sequence}
-          onChange={(e) => onSequenceChange(e.target.value)}
-          description={t("locations:edit.sequenceHint")}
-          error={sequenceError}
-          disabled={!canWriteStorages}
-        />
+        {canWriteStorages ? (
+          <Input
+            ref={sequenceRef}
+            id="shelf-settings-sequence"
+            label={t("locations:edit.sequenceLabel")}
+            type="number"
+            inputMode="numeric"
+            min={0}
+            step={1}
+            value={sequence}
+            onChange={(e) => onSequenceChange(e.target.value)}
+            description={t("locations:edit.sequenceHint")}
+            error={sequenceError}
+          />
+        ) : (
+          <ReadValue
+            label={t("locations:edit.sequenceLabel")}
+            value={sequence || t("putaway.locations.panel.noWalkOrder")}
+          />
+        )}
       </section>
 
       <section className="space-y-2">
@@ -847,16 +868,14 @@ function MixingSection({
             )}
           </>
         ) : (
-          <div>
-            <p className="text-xs font-medium uppercase text-on-muted tracking-wide">
-              {t("putaway.locations.panel.mixing")}
-            </p>
-            <p className="mt-1 text-sm text-on">
-              {singleProduct
+          <ReadValue
+            label={t("putaway.locations.panel.mixing")}
+            value={
+              singleProduct
                 ? t("putaway.locations.mixing.single")
-                : t("putaway.locations.mixing.mixed")}
-            </p>
-          </div>
+                : t("putaway.locations.mixing.mixed")
+            }
+          />
         )}
       </section>
     </>
@@ -901,6 +920,12 @@ function LimitsEditor({
           </p>
         </div>
 
+        {!canWrite && limits.length === 0 && (
+          <p className="text-sm text-on">
+            {t("putaway.locations.panel.noLimits")}
+          </p>
+        )}
+
         {limits.length > 0 && (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {limits.map((limit) => (
@@ -913,31 +938,38 @@ function LimitsEditor({
                     {limit.productName}
                   </p>
                 </div>
-                <Input
-                  type="number"
-                  min="0"
-                  step="any"
-                  aria-label={t("putaway.locations.panel.limitFor", {
-                    product: limit.productName,
-                  })}
-                  value={limit.maxQuantity}
-                  onChange={(e) => onUpdateLimit(limit.key, e.target.value)}
-                  suffix={limit.unitSymbol ?? undefined}
-                  error={errors[`quantity-${limit.key}`]}
-                  disabled={!canWrite}
-                  wrapperClassName="w-36"
-                />
-                {canWrite && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("putaway.locations.panel.removeAria", {
-                      product: limit.productName,
-                    })}
-                    onClick={() => onRemoveLimit(limit.key)}
-                  >
-                    <Trash2 size={16} className="text-red-600" />
-                  </Button>
+                {canWrite ? (
+                  <>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="any"
+                      aria-label={t("putaway.locations.panel.limitFor", {
+                        product: limit.productName,
+                      })}
+                      value={limit.maxQuantity}
+                      onChange={(e) => onUpdateLimit(limit.key, e.target.value)}
+                      suffix={limit.unitSymbol ?? undefined}
+                      error={errors[`quantity-${limit.key}`]}
+                      wrapperClassName="w-36"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t("putaway.locations.panel.removeAria", {
+                        product: limit.productName,
+                      })}
+                      onClick={() => onRemoveLimit(limit.key)}
+                    >
+                      <Trash2 size={16} className="text-red-600" />
+                    </Button>
+                  </>
+                ) : (
+                  <span className="text-sm tabular-nums text-on">
+                    {[formatQuantityLocale(limit.maxQuantity), limit.unitSymbol]
+                      .filter(Boolean)
+                      .join(" ")}
+                  </span>
                 )}
               </li>
             ))}

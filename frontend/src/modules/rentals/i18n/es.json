@@ -64,11 +64,13 @@
     "all": "Todas",
     "empty": "Ninguna reserva coincide.",
     "emptyHint": "Cambia la búsqueda o el estado, o crea una nueva reserva.",
+    "emptyHintReadOnly": "Cambia la búsqueda o el estado.",
     "partnerFilter": "Reservas de este socio",
     "itemFilter": "Reservas de este activo",
     "clearFilter": "Mostrar todas las reservas",
     "nothingYet": "Todavía no hay reservas.",
-    "nothingYetHint": "Añade primero tus equipos y pulsa «Nueva reserva»."
+    "nothingYetHint": "Añade primero tus equipos y pulsa «Nueva reserva».",
+    "nothingYetHintReadOnly": "Las reservas aparecen aquí cuando alguien las crea."
   },
   "calendar": {
     "previous": "Dos semanas anteriores",
@@ -101,7 +103,8 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} unidad",
     "anyUnitLabel_other": "{{name}} · {{quantity}} unidades",
     "nothingYet": "Todavía no hay equipos.",
-    "nothingYetHint": "Añade tu primer equipo y aparecerá aquí."
+    "nothingYetHint": "Añade tu primer equipo y aparecerá aquí.",
+    "nothingYetHintReadOnly": "Los equipos aparecen aquí cuando alguien los añade."
   },
   "form": {
     "newTitle": "Nueva reserva",
@@ -227,6 +230,7 @@
     "partlyReturned": "Devuelto hasta ahora",
     "returnedOf": "{{returned}} de {{total}} unidades",
     "windowPassed": "El plazo de esta reserva ya pasó, así que no se puede entregar. Amplíala o cancélala.",
+    "windowPassedReadOnly": "El plazo de esta reserva ya pasó, así que no se puede entregar.",
     "keepBooking": "Mantener la reserva"
   },
   "pickup": {

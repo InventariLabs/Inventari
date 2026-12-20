@@ -186,3 +186,17 @@ describe("ApprovalWorkflowSettings", () => {
     });
   });
 });
+
+describe("ApprovalWorkflowSettings inside a disabled form", () => {
+  it("fades the type switches it cannot take", () => {
+    render(
+      <fieldset disabled>
+        <ApprovalWorkflowSettings {...baseProps} />
+      </fieldset>,
+    );
+
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box.closest("label")).toHaveClass("has-[:disabled]:opacity-60");
+    }
+  });
+});

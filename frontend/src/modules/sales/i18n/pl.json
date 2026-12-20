@@ -595,7 +595,7 @@
     "empty": "W tym okresie nic nie wyszło",
     "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu WZ z zamówienia.",
     "noAccess": "Nie masz dostępu do marży",
-    "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży."
+    "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży. Poproś o nie administratora organizacji."
   },
   "held": {
     "title": "Towar u partnera",
@@ -675,6 +675,7 @@
     "viaLink": "Od klienta, przez link",
     "nextTitle": "Następny krok",
     "next": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar przez WZ i wyśle klientowi mail; co zmienisz, klient zobaczy obok tego, o co prosił.",
+    "nextReadOnly": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane.",
     "progress": {
       "title": "Postęp",
       "received": "Od klienta",

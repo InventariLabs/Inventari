@@ -1273,6 +1273,8 @@
         "singleCrowded_other": "Hier stehen schon {{count}} Produkte. Sie bleiben; nur die Einlagerung neuer Ware bleibt bei einem.",
         "limits": "Limits je Produkt",
         "limitsHint": "Ein Limit gilt je Produkt in dessen eigener Einheit. Ein Produkt ohne Limit ist unbegrenzt.",
+        "noLimits": "Keine Limits festgelegt.",
+        "noWalkOrder": "Keine Nummer",
         "product": "1. Produkt",
         "productPlaceholder": "Produkt suchen",
         "quantity": "2. Fasst bis zu",

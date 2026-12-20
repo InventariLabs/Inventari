@@ -70,17 +70,19 @@ export default function SettingsPage() {
       <div className="space-y-6">
         <OrderLinkTabs />
         <ReadOnlyNotice module="order_link" right="manage" />
-        <fieldset disabled={!canManage} className="contents">
-          <QueryResult query={settings}>
-            {(saved) => <Form saved={saved} />}
-          </QueryResult>
-        </fieldset>
+        {/* Reading the settings takes the same key as saving them: without it
+            the notice above is the whole page. */}
         {canManage ? (
-          <SettingsSaveBar
-            guardLabel={t("settings.title")}
-            failureMessage={t("settings.saveFailed")}
-            successMessage={t("settings.saved")}
-          />
+          <>
+            <QueryResult query={settings}>
+              {(saved) => <Form saved={saved} />}
+            </QueryResult>
+            <SettingsSaveBar
+              guardLabel={t("settings.title")}
+              failureMessage={t("settings.saveFailed")}
+              successMessage={t("settings.saved")}
+            />
+          </>
         ) : null}
       </div>
     </PageSaveProvider>

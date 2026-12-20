@@ -110,7 +110,11 @@ export default function BookingsPage() {
               <EmptyState
                 icon={CalendarPlus}
                 title={t("bookings.nothingYet")}
-                description={t("bookings.nothingYetHint")}
+                description={
+                  canWrite
+                    ? t("bookings.nothingYetHint")
+                    : t("bookings.nothingYetHintReadOnly")
+                }
                 primaryAction={
                   canWrite ? (
                     <Link
@@ -126,7 +130,11 @@ export default function BookingsPage() {
               <EmptyState
                 icon={SearchX}
                 title={t("bookings.empty")}
-                description={t("bookings.emptyHint")}
+                description={
+                  canWrite
+                    ? t("bookings.emptyHint")
+                    : t("bookings.emptyHintReadOnly")
+                }
               />
             ) : (
               <div className="overflow-hidden rounded-xl border border-border bg-surface-card">

@@ -277,4 +277,13 @@ describe("PartnerPage", () => {
       screen.getByRole("button", { name: "Back to partners" }),
     ).toBeInTheDocument();
   });
+
+  it("tells an account that cannot write that the partner is view only", async () => {
+    auth.user.permissions = ["partners:read"];
+    renderPage();
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
+  });
 });

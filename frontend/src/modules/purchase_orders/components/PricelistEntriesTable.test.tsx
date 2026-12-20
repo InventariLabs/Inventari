@@ -169,3 +169,25 @@ describe("the pricelist on a phone", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 });
+
+describe("an empty pricelist for an account that cannot write", () => {
+  it("does not ask the reader to add prices", () => {
+    render(
+      <PricelistEntriesTable
+        entries={[]}
+        isLoading={false}
+        readOnly
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onCreate={vi.fn()}
+        catalogEmpty={false}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "This supplier's prices appear here once somebody adds them.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

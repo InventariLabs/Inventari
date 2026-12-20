@@ -1383,6 +1383,8 @@
         "singleCrowded_other": "Stoi tu już {{count}} produktu. Zostają; jednego produktu pilnuje tylko odkładanie nowych towarów.",
         "limits": "Limity na produkt",
         "limitsHint": "Limit dotyczy jednego produktu i jest liczony w jego jednostce. Produkt bez limitu jest nieograniczony.",
+        "noLimits": "Nie ustawiono żadnych limitów.",
+        "noWalkOrder": "Bez numeru",
         "product": "1. Produkt",
         "productPlaceholder": "Szukaj produktu",
         "quantity": "2. Mieści do",

@@ -1311,7 +1311,12 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: /Shelf A/ }));
-    expect(await screen.findByLabelText("Walk order")).toBeDisabled();
+    // Words, not a greyed field.
+    const panel = await screen.findByRole("dialog");
+    expect(within(panel).getByText("Walk order")).toBeInTheDocument();
+    expect(
+      within(panel).queryByLabelText("Walk order"),
+    ).not.toBeInTheDocument();
     // The rest of the panel is still this account's to save.
     expect(
       screen.getByRole("button", { name: "Save changes" }),
