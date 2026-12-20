@@ -732,6 +732,7 @@
     "cancelled": "Anulował(a) {{name}}"
   },
   "refuse": {
+    "failed": "Odmowa nie została zapisana i klient nie dostał o niej wiadomości.",
     "title": "Odmów zamówienia {{number}}",
     "viaLink": "przez link",
     "sameAs": "tak samo jak {{number}} z {{when}}",

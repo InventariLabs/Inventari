@@ -137,6 +137,26 @@ describe("SettingsProfileSection", () => {
       expect(save).toBeDisabled();
     });
 
+    it("says under the field that the name was not saved, until it is changed", async () => {
+      servePatch(500, { detail: "boom" });
+      const user = userEvent.setup();
+      renderProfile();
+
+      const field = screen.getByLabelText(/Full name/);
+      await user.type(field, " K");
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(
+        await screen.findByText("Your name was not saved."),
+      ).toBeInTheDocument();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+
+      await user.type(field, "o");
+      expect(
+        screen.queryByText("Your name was not saved."),
+      ).not.toBeInTheDocument();
+    });
+
     it("names the address the person signs in with, which this screen does not change", () => {
       renderProfile();
 

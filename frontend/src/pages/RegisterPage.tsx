@@ -15,7 +15,13 @@ import { AuthLayout } from "./AuthLayout";
 import { SignedInNotice } from "./SignedInNotice";
 import { PasswordRules } from "./PasswordRules";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
-import { extractApiError, apiErrorStatus, refusesTheLink } from "@/lib/errors";
+import { emailFieldError } from "@/lib/email";
+import {
+  apiErrorStatus,
+  extractApiError,
+  extractFieldValidationError,
+  refusesTheLink,
+} from "@/lib/errors";
 import { authApi } from "@/lib/api/auth";
 import { organizationsApi } from "@/lib/api/organizations";
 
@@ -198,6 +204,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
@@ -265,6 +273,11 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // A link carries the address, so there is no field to check then.
+    const problem = token ? null : emailFieldError(email);
+    setEmailError(problem && t(problem));
+    if (problem) return;
+    setNameError(null);
     setIsLoading(true);
 
     // The same four rules the backend applies, said before the request
@@ -322,6 +335,14 @@ export default function RegisterPage() {
         setIsSubmitted(true);
       }
     } catch (error) {
+      // A refusal about one field is said under that field.
+      const refusedName = extractFieldValidationError(error, "full_name");
+      const refusedEmail = extractFieldValidationError(error, "email");
+      if (refusedName || refusedEmail) {
+        setNameError(refusedName);
+        setEmailError(refusedEmail);
+        return;
+      }
       // The API's sentence names the actual refusal — an invitation that
       // does not cover this address, a server that could not cope. Throwing
       // it away told someone whose data was perfectly fine to "check your
@@ -446,7 +467,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           {!token && (
             <Input
               id="email"
@@ -455,7 +476,11 @@ export default function RegisterPage() {
               autoComplete="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              error={emailError ?? undefined}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setEmailError(null);
+              }}
               placeholder="jan@example.com"
               leftIcon={<Mail size={16} />}
               className="h-12 font-semibold"
@@ -467,7 +492,11 @@ export default function RegisterPage() {
             label={t("register.nameLabel")}
             type="text"
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            error={nameError ?? undefined}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              setNameError(null);
+            }}
             placeholder={t("register.namePlaceholder")}
             leftIcon={<User size={16} />}
             className="h-12 font-semibold"

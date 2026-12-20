@@ -525,7 +525,7 @@ async def resolve_recipe(
     )
     recipe = result.scalar_one_or_none()
     if recipe is None:
-        raise ServiceRejectionError('production_recipe_not_found', recipe_id=recipe_id)
+        raise ServiceRejectionError('production_recipe_not_found')
     return recipe
 
 

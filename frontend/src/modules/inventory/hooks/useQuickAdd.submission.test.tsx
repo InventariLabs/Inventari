@@ -236,6 +236,9 @@ describe("useQuickAdd — around the save", () => {
     expect(vi.mocked(toast.error).mock.calls[0]?.[0]).toBe(
       "Weight / volume per piece: Must be less than or equal to 99999999",
     );
+    expect(result.current.errors).toEqual({
+      weight: "Must be less than or equal to 99999999",
+    });
   });
 
   it("preselects the category a label's purpose names", async () => {

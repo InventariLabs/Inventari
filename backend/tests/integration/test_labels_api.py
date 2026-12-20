@@ -1073,3 +1073,26 @@ class TestTheScanAnswersForWhatItCreates:
             )
         )
         assert entries.first() is not None
+
+    async def test_a_quantity_past_the_column_is_refused_by_field(
+        self, real_async_client, lbl_user, lbl_storage_location
+    ):
+        headers = {**auth_headers_for(lbl_user), 'Accept-Language': 'pl'}
+        codes = await real_async_client.post(
+            '/api/v1/labels/pool/generate', headers=headers, json={'count': 1}
+        )
+
+        response = await real_async_client.post(
+            f'/api/v1/labels/scan/{codes.json()[0]["short_code"]}/assign',
+            headers=headers,
+            json={
+                'name': 'Too many',
+                'location_id': str(lbl_storage_location.id),
+                'quantity': 1e12,
+            },
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        error = response.json()['detail'][0]
+        assert error['loc'][-1] == 'quantity'
+        assert error['msg'] == 'Musi być mniejsze lub równe 999999999,999'

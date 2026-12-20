@@ -62,7 +62,7 @@
     "addProductHere": "Adicionar produto aqui"
   },
   "errors": {
-    "cannotDelete": "Não é possível excluir: primeiro remova ou mova os produtos.",
+    "cannotDelete": "O local não foi excluído.",
     "cannotArchive": "Não é possível arquivar este local",
     "cannotRestore": "Não foi possível restaurar este local",
     "createFailed": "Não foi possível criar o local. Tente novamente."

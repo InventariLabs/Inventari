@@ -4,8 +4,6 @@
 # belongs. Goal: empty. Refresh only with --write-baseline.
 app/modules/equipment/attachment_service.py::ServiceRejectionError(file_type=file_type)
 app/modules/equipment/status_machine.py::ServiceRejectionError(status=new_status)
-app/modules/maker/production_reversal.py::ServiceRejectionError(status=order.status)
-app/modules/maker/production_service.py::ServiceRejectionError(status=order.status)
 app/modules/purchase_orders/_service_email.py::ServiceRejectionError(status=po.status)
 app/modules/stock_takes/_stock_take_crud.py::ServiceRejectionError(current=stock_take.status.value)
 app/modules/stock_takes/_stock_take_crud.py::ServiceRejectionError(new=status_update.status.value)

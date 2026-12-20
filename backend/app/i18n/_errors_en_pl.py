@@ -427,9 +427,16 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_import_wrong_version': 'The file was exported in format version {version}; this installation reads version {supported}.',
         'template_import_invalid_field': 'The field "{field}" is missing or is not valid.',
         'template_import_unknown_placeholders': 'The template references fields that do not exist: {placeholders}.',
-        'template_import_not_renderable': 'The template could not be rendered: {detail}',
-        'template_import_unclosed': 'The template could not be rendered: line {line}: the “{block}” block is not closed. Add its “end{block}” tag.',
-        'template_not_saved_syntax': 'The template was not saved: line {line}: {detail}',
+        'template_import_not_renderable': 'The template could not be rendered: line {line}: {problem}',
+        'template_not_saved_syntax': 'The template was not saved: line {line}: {problem}',
+        'template_problem_unclosed': 'the “{block}” block is not closed. Add its “end{block}” tag',
+        'template_problem_unknown_tag': 'there is no tag “{tag}”',
+        'template_problem_unknown_filter': 'there is no filter or test “{name}”',
+        'template_problem_missing_file': 'the file “{name}” it includes does not exist',
+        'template_problem_syntax': 'the syntax is wrong. Check what is written between the curly brackets',
+        'template_problem_division': 'it divides by zero',
+        'template_problem_value': 'a value is of the wrong kind for what is done with it, such as adding text to a number',
+        'template_problem_other': 'this line cannot be run',
         'model_not_found': 'Equipment model not found',
         'widget_not_found': 'Widget not found',
         'bom_line_not_found': 'Recipe line not found',
@@ -449,7 +456,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'production_output_quarantine': 'A quarantine location cannot take what a batch makes: goods held back are not kept there. Choose the location they will be kept in.',
         'production_no_recipe': ('No recipe for this product — create a recipe first'),
         'production_recipe_not_found': (
-            'Recipe {recipe_id} not found in this organization'
+            'This recipe was not found in this organization — it may have been deleted'
         ),
         'production_recipe_product_mismatch': (
             'This recipe does not belong to this product'
@@ -628,10 +635,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'rental_model_line_needs_model': 'A model line names a model',
         'rental_booking_needs_one_borrower': 'A booking names one borrower: a partner, a member, or somebody outside the system',
         'rental_borrower_needs_name': 'A borrower outside the system has a name',
-        'rental_window_order': 'The return comes after the pickup',
-        'rental_block_window_order': 'The block ends after it starts',
+        'rental_window_order': 'The return must be after the pickup',
+        'rental_block_window_order': 'The block ends before it starts',
         'rental_service_needs_reason_and_date': 'A unit going to service says what happened and until when',
-        'rental_service_until_in_past': 'The service ends after it starts',
+        'rental_service_until_in_past': 'The service must end in the future',
         'rental_buffer_needs_one_target': 'A buffer rule names a model or a category, not both',
         'rental_buffer_needs_model': 'A buffer rule names a model',
         'rental_booking_not_found': 'Booking not found',
@@ -1178,6 +1185,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'validation_boolean': 'Must be true or false',
         'validation_identifier': 'Must be a valid identifier',
         'validation_date': 'Must be a valid date',
+        'validation_url': 'Enter a full web address, such as https://example.com',
+        'validation_url_scheme': 'Only {schemes} addresses are allowed',
         'document_return_requires_completed': 'A return can only be made against a completed document',
         'document_return_type_not_eligible': 'Returns can only be made against receipts, issues and transfers',
         'document_return_posts_nothing': 'This document only records goods another step already took — it moved no stock, so it cannot be returned.',
@@ -1770,9 +1779,16 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'template_import_wrong_version': 'Plik został wyeksportowany w wersji formatu {version}; ta instalacja obsługuje wersję {supported}.',
         'template_import_invalid_field': 'Pole „{field}” jest nieobecne lub nieprawidłowe.',
         'template_import_unknown_placeholders': 'Szablon odwołuje się do pól, które nie istnieją: {placeholders}.',
-        'template_import_not_renderable': 'Szablonu nie udało się wyrenderować: {detail}',
-        'template_import_unclosed': 'Szablonu nie udało się wyrenderować: wiersz {line}: blok „{block}” nie jest zamknięty. Dodaj znacznik „end{block}”.',
-        'template_not_saved_syntax': 'Szablon nie został zapisany: wiersz {line}: {detail}',
+        'template_import_not_renderable': 'Szablonu nie udało się wyrenderować: wiersz {line}: {problem}',
+        'template_not_saved_syntax': 'Szablon nie został zapisany: wiersz {line}: {problem}',
+        'template_problem_unclosed': 'blok „{block}” nie jest zamknięty. Dodaj znacznik „end{block}”',
+        'template_problem_unknown_tag': 'nie ma znacznika „{tag}”',
+        'template_problem_unknown_filter': 'nie ma filtra ani testu „{name}”',
+        'template_problem_missing_file': 'dołączany plik „{name}” nie istnieje',
+        'template_problem_syntax': 'błąd składni. Sprawdź, co stoi między nawiasami klamrowymi',
+        'template_problem_division': 'dzielenie przez zero',
+        'template_problem_value': 'wartość jest niewłaściwego rodzaju do tego działania, na przykład dodawanie tekstu do liczby',
+        'template_problem_other': 'tego wiersza nie da się wykonać',
         'model_not_found': 'Model sprzętu nie został znaleziony',
         'widget_not_found': 'Widżet nie został znaleziony',
         'bom_line_not_found': 'Nie znaleziono składnika receptury',
@@ -1794,7 +1810,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'Brak receptury dla tego produktu — najpierw utwórz recepturę'
         ),
         'production_recipe_not_found': (
-            'Receptura {recipe_id} nie istnieje w tej organizacji'
+            'Nie znaleziono tej receptury w tej organizacji — mogła zostać usunięta'
         ),
         'production_recipe_product_mismatch': ('Receptura nie należy do tego produktu'),
         'production_complete_not_draft': (
@@ -1970,10 +1986,10 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'rental_model_line_needs_model': 'Pozycja modelu musi wskazać model',
         'rental_booking_needs_one_borrower': 'Rezerwacja wskazuje jednego wypożyczającego: partnera, pracownika albo osobę spoza systemu',
         'rental_borrower_needs_name': 'Osoba spoza systemu ma imię',
-        'rental_window_order': 'Zwrot jest po odbiorze',
-        'rental_block_window_order': 'Blokada kończy się po swoim początku',
+        'rental_window_order': 'Zwrot musi być po odbiorze',
+        'rental_block_window_order': 'Blokada kończy się przed rozpoczęciem',
         'rental_service_needs_reason_and_date': 'Sprzęt oddany do serwisu mówi, co się stało i do kiedy jest niedostępny',
-        'rental_service_until_in_past': 'Serwis kończy się po swoim rozpoczęciu',
+        'rental_service_until_in_past': 'Serwis musi kończyć się w przyszłości',
         'rental_buffer_needs_one_target': 'Bufor wskazuje model albo kategorię, nie oba',
         'rental_buffer_needs_model': 'Bufor musi wskazać model',
         'rental_booking_not_found': 'Rezerwacja nie została znaleziona',
@@ -2513,6 +2529,8 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'validation_boolean': 'Musi być prawdą albo fałszem',
         'validation_identifier': 'Musi być poprawnym identyfikatorem',
         'validation_date': 'Musi być poprawną datą',
+        'validation_url': 'Podaj pełny adres strony, na przykład https://example.com',
+        'validation_url_scheme': 'Dozwolone są tylko adresy {schemes}',
         'storage_delete_blocked_by_child_name': (
             'Nie można usunąć miejsca „{location}”: jego podrzędne miejsce „{name}” po przeniesieniu piętro wyżej stałoby obok miejsca o tej samej nazwie. Najpierw zmień nazwę jednego z nich.'
         ),

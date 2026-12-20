@@ -718,6 +718,7 @@
     "cancelled": "Annulée par {{name}}"
   },
   "refuse": {
+    "failed": "Le refus n'a pas été enregistré et le client n'a pas été informé.",
     "title": "Refuser la commande {{number}}",
     "viaLink": "via le lien",
     "sameAs": "identique à {{number}} du {{when}}",

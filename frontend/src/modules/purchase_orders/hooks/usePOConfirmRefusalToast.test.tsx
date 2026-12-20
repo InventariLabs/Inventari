@@ -36,14 +36,15 @@ describe("usePOConfirmRefusalToast", () => {
     canConfigure = false;
   });
 
-  it("keeps the server's sentence for someone who cannot configure workflows", () => {
+  it("leaves the sentence to the dialog for someone who cannot configure workflows", () => {
     const { result } = renderHook(() => usePOConfirmRefusalToast());
 
-    result.current(
+    const taken = result.current(
       refusal("PO_APPROVAL_WORKFLOW_MISSING", "Ask your administrator."),
     );
 
-    expect(toastError).toHaveBeenCalledWith("Ask your administrator.");
+    expect(taken).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("gives the administrator the way to the Create workflow form", () => {
@@ -69,8 +70,11 @@ describe("usePOConfirmRefusalToast", () => {
     canConfigure = true;
     const { result } = renderHook(() => usePOConfirmRefusalToast());
 
-    result.current(refusal("PO_CONFIRM_INVALID_STATUS", "Not a draft."));
+    const taken = result.current(
+      refusal("PO_CONFIRM_INVALID_STATUS", "Not a draft."),
+    );
 
-    expect(toastError).toHaveBeenCalledWith("Not a draft.");
+    expect(taken).toBe(false);
+    expect(toastError).not.toHaveBeenCalled();
   });
 });

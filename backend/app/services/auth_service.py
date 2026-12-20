@@ -56,6 +56,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
             es='Mi organización',
             pt='Minha organização',
         )
+    # The column holds 255 characters, as many as the person's name alone may.
     return pick_by_lang(
         language,
         en=f"{name}'s Organization",
@@ -64,7 +65,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
         fr=f'Organisation de {name}',
         es=f'Organización de {name}',
         pt=f'Organização de {name}',
-    )
+    )[:255]
 
 
 def _is_locked_out(user: User) -> bool:

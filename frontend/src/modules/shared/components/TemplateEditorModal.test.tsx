@@ -253,6 +253,45 @@ describe("TemplateEditorModal", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it("says under the body what is wrong with a layout that does not parse", async () => {
+    const user = userEvent.setup();
+    const reason = "The template was not saved: line 1: the syntax is wrong";
+    errorAlways("/api/v1/warehouse/templates", 400, {
+      method: "post",
+      code: "TEMPLATE_NOT_SAVED_SYNTAX",
+      message: reason,
+    });
+    server.use(
+      http.post("*/templates/preview", () =>
+        HttpResponse.json({ html: "<p>Hi</p>" }),
+      ),
+    );
+
+    render(
+      <TemplateEditorModal
+        module="warehouse"
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={onClose}
+        previewSupported
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    await user.type(
+      screen.getByPlaceholderText("e.g. Company Handover Protocol"),
+      "Handover",
+    );
+    await user.type(screen.getByPlaceholderText("<html>..."), "<p>Hi</p>");
+    await user.click(screen.getByRole("button", { name: "Show preview" }));
+    await user.click(screen.getByRole("button", { name: "Create template" }));
+
+    const body = await screen.findByRole("textbox", { name: "HTML Body" });
+    await waitFor(() => expect(body).toHaveAccessibleDescription(reason));
+    expect(body).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("offers the preview toggle only where the module can serve it", async () => {
     // Equipment has no preview endpoint, so the toggle is not offered there:
     // the frame would ask an address the backend does not expose, so the panel

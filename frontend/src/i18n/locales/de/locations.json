@@ -62,7 +62,7 @@
     "addProductHere": "Produkt hier hinzufügen"
   },
   "errors": {
-    "cannotDelete": "Löschen nicht möglich: Zuerst die Produkte entfernen oder verschieben.",
+    "cannotDelete": "Der Lagerort wurde nicht gelöscht.",
     "cannotArchive": "Dieser Lagerort kann nicht archiviert werden",
     "cannotRestore": "Lagerort konnte nicht wiederhergestellt werden",
     "createFailed": "Lagerort konnte nicht angelegt werden. Bitte erneut versuchen."
