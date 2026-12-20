@@ -8,7 +8,6 @@ lines; a payment takes one of the offered methods.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -24,6 +23,7 @@ from app.models.storage_location import StorageLocation
 
 from ..conftest import stock_of
 from ._scene import API, order_of, read, stock_line
+from ._sources import InDays
 
 pytestmark = pytest.mark.integration
 
@@ -131,8 +131,9 @@ class TestAnOrderHandedOverInPersonReadsTrue:
         syrup: ProductTemplate,
         stocked: Item,
         trading: dict[str, Any],
+        in_days: InDays,
     ) -> None:
-        promised = (date.today() + timedelta(days=5)).isoformat()
+        promised = in_days(5)
         order = order_of(
             client,
             headers,
