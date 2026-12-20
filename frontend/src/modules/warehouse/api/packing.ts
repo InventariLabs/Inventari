@@ -20,10 +20,14 @@ export const packingApi = {
     return response.data;
   },
 
-  create: async (documentId: string): Promise<PackingView> => {
+  /** A new package: empty, or holding `line` from the start. */
+  create: async (
+    documentId: string,
+    line?: { document_line_id: string; quantity: string },
+  ): Promise<PackingView> => {
     const response = await api.post<PackingView>(
       `/warehouse/documents/${documentId}/packages`,
-      {},
+      line ? { line } : {},
     );
     return response.data;
   },
@@ -62,14 +66,17 @@ export const packingApi = {
     return response.data;
   },
 
+  /** With no package named, the newest one, opened if there is none. */
   scan: async (
     documentId: string,
-    packageId: string,
+    packageId: string | null,
     code: string,
   ): Promise<PackingView> => {
     // One scan, one key: resent after a lost answer, it packs once.
     return writeOnce.post<PackingView>(
-      `/warehouse/documents/${documentId}/packages/${packageId}/scan`,
+      packageId
+        ? `/warehouse/documents/${documentId}/packages/${packageId}/scan`
+        : `/warehouse/documents/${documentId}/packages/scan`,
       { code },
     );
   },

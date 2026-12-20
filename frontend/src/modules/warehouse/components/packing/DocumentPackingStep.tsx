@@ -139,25 +139,10 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
   const selected =
     packages.find((p) => p.id === chosenId) ?? packages.at(-1) ?? null;
 
-  /** Into the selected package — or a new one, when there is none yet. */
-  const intoPackage = (
-    fill: (packageId: string) => Promise<PackingView>,
-  ): Promise<PackingView> => {
-    if (selected) return fill(selected.id);
-    return packingApi.create(document.id).then((opened) => {
-      const pkg = opened.packages.at(-1);
-      setChosenId(pkg?.id ?? null);
-      return pkg ? fill(pkg.id) : opened;
-    });
-  };
-
   useScannerInput(
     (code) => {
       write.mutate(
-        () =>
-          intoPackage((packageId) =>
-            packingApi.scan(document.id, packageId, code),
-          ),
+        () => packingApi.scan(document.id, selected?.id ?? null, code),
         {
           onSuccess: (after) => {
             const pkg = selected ?? after.packages.at(-1);
@@ -192,23 +177,24 @@ function PackingStepBody({ document, onComplete, isCompletePending }: Props) {
   const packTapped = (quantity: number) => {
     if (!tapped) return;
     const line = tapped;
+    const held = Number(
+      selected?.lines.find(
+        (ln) => ln.document_line_id === line.document_line_id,
+      )?.quantity ?? 0,
+    );
     write.mutate(
       () =>
-        intoPackage((packageId) => {
-          const held = Number(
-            packages
-              .find((p) => p.id === packageId)
-              ?.lines.find(
-                (ln) => ln.document_line_id === line.document_line_id,
-              )?.quantity ?? 0,
-          );
-          return packingApi.setLine(
-            document.id,
-            packageId,
-            line.document_line_id,
-            String(held + quantity),
-          );
-        }),
+        selected
+          ? packingApi.setLine(
+              document.id,
+              selected.id,
+              line.document_line_id,
+              String(held + quantity),
+            )
+          : packingApi.create(document.id, {
+              document_line_id: line.document_line_id,
+              quantity: String(quantity),
+            }),
       { onSuccess: () => setTapped(null) },
     );
   };
