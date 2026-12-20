@@ -174,7 +174,7 @@ export function isRaisedTypedCount(
  * a shortage: only a line the receiver marked SHORTAGE, or a completed
  * document, declares one.
  */
-export function declaredShortfall(
+function declaredShortfall(
   line: Pick<DocumentLine, "discrepancy_code">,
   doneQuantity: number,
   expectedQuantity: number,
