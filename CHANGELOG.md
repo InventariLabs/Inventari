@@ -104,6 +104,9 @@ says what the release does rather than what changed since them.
   customers who lose it. The dispatch setting on Prices sits above the products.
 - Sales orders from a customer's link no longer promise an e-mail when none can
   be sent, for want of an address or of a mail server.
+- “Same as last time” on the customer's order page copies the note the customer
+  sent with that order along with its items, and the confirmation shows it
+  beside the order.
 - A screen that could not load something now says so and offers another try,
   instead of showing blank or default values. Unread sales dispatch settings,
   a customer's terms or rental buffer rules can no longer be saved over; the

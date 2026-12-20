@@ -81207,6 +81207,17 @@
             "type": "string",
             "title": "Number"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/PageLastLine"
@@ -81218,6 +81229,7 @@
         "type": "object",
         "required": [
           "number",
+          "note",
           "lines"
         ],
         "title": "PageLastOrder"

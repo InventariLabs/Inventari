@@ -442,7 +442,13 @@ class TestSendingAndReadingBack:
         trading: dict[str, Any],
     ) -> None:
         engine = async_engine_fixture
-        confirmed = submit(engine, sales_org, customer, (syrup, '4'))
+        confirmed = submit(
+            engine,
+            sales_org,
+            customer,
+            (syrup, '4'),
+            note='Before nine, please',
+        )
         client.post(f'{API}/orders/{confirmed.id}/confirm', headers=headers, json={})
         submit(engine, sales_org, customer, (syrup, '9'))
 
@@ -451,9 +457,9 @@ class TestSendingAndReadingBack:
                 session, sales_org.id, customer.id
             )
 
-        assert [(line.name, line.quantity) for line in call(engine, _go)] == [
-            ('Raspberry syrup', 4)
-        ]
+        assert [
+            (line.name, line.quantity, line.note) for line in call(engine, _go)
+        ] == [('Raspberry syrup', 4, 'Before nine, please')]
 
         async def _nobody(session: AsyncSession) -> list[Any]:
             return await sales_api.last_confirmed_lines_async(

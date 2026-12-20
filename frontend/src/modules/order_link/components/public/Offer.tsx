@@ -48,7 +48,7 @@ export function Offer({
   typed: Record<string, string>;
   priced: PageBasket["lines"] | undefined;
   onType: (productId: string, text: string) => void;
-  onAsLastTime: (quantities: Record<string, string>) => void;
+  onAsLastTime: (quantities: Record<string, string>, note: string) => void;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const { t } = useTranslation("order_link");
@@ -118,6 +118,7 @@ export function Offer({
                         decimalForInput(line.quantity),
                       ]),
                     ),
+                    last.note ?? "",
                   )
                 }
               >
