@@ -18,6 +18,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
 from app.modules.approvals.models import ApprovalWorkflow
+from app.modules.warehouse.document_numbering_service import temporary_number
 from app.modules.warehouse.models import Document, DocumentStatus
 from app.modules.warehouse.tests.integration._documents import (
     ask_to_confirm,
@@ -1975,11 +1976,12 @@ class TestDocumentApprovalWorkflow:
         # PENDING_APPROVAL behind a PENDING request.
         self._confirm_doc(client, doc_auth_headers, doc_id)
 
-        # The bypass: the document stands as a draft again while its
-        # request is still active, which no door of the application does.
+        # The bypass: the document stands as an unnumbered draft again while
+        # its request is still active, which no door of the application does.
         row = db_session.get(Document, uuid.UUID(doc_id))
         assert row is not None
         row.status = DocumentStatus.DRAFT.value
+        row.number = temporary_number()
         db_session.commit()
 
         delete_resp = client.delete(

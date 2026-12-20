@@ -34,12 +34,14 @@ def _make_doc(
     lines: list[MagicMock] | None = None,
     partner_id: UUID | None = None,
     corrects_document_id: UUID | None = None,
+    number: str = 'DRAFT-3CB4B1BD5F1C',
 ) -> MagicMock:
     doc = MagicMock()
     doc.id = uuid4()
     doc.organization_id = uuid4()
     doc.type = doc_type
     doc.status = status
+    doc.number = number
     doc.partner_id = partner_id
     doc.source_location_id = (
         uuid4() if doc_type in {'OUT', 'INT', 'WZ', 'INTERNAL_OUT', 'MM'} else None
@@ -499,6 +501,18 @@ class TestDeleteDocument:
             return_value=doc,
         ):
             with pytest.raises(ValueError, match='Only DRAFT'):
+                await delete_document(db, doc.organization_id, doc.id, may_manage=True)
+
+    @pytest.mark.asyncio
+    async def test_raises_when_draft_already_carries_a_number(self) -> None:
+        db = MagicMock()
+        doc = _make_doc(status=DocumentStatus.DRAFT.value, number='IN/2026/0007')
+        with patch(
+            'app.modules.warehouse._document_workflow_crud._get_doc_for_update',
+            new_callable=AsyncMock,
+            return_value=doc,
+        ):
+            with pytest.raises(ValueError, match='already has a number'):
                 await delete_document(db, doc.organization_id, doc.id, may_manage=True)
 
 

@@ -148,3 +148,38 @@ class TestCancellingADocumentLeavesATrail:
         assert doc is not None
         assert doc.cancelled_by is not None
         assert doc.cancelled_at is not None
+
+    def test_the_reason_given_for_cancelling_is_kept_in_the_log(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_item: Any,
+        doc_org: Organization,
+        db_session: Session,
+    ) -> None:
+        doc_id = _receive(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            target_location_id=doc_target_location.id,
+            item_payload={'item_id': str(doc_item.id), 'expected_quantity': 5},
+        )
+
+        cancelled = client.patch(
+            f'/api/v1/warehouse/documents/{doc_id}/cancel',
+            headers=doc_auth_headers,
+            json={'reason': '  Ordered by mistake  '},
+        )
+        assert cancelled.status_code == status.HTTP_200_OK, cancelled.text
+        assert cancelled.json()['status'] == DocumentStatus.CANCELLED.value
+
+        db_session.expire_all()
+        entries = [
+            entry
+            for entry in _entries(db_session, doc_org.id)
+            if entry.reason == 'document_cancelled' and str(entry.target_id) == doc_id
+        ]
+        assert entries, 'cancelling with a reason left no entry in the log'
+        assert entries[0].meta_data == {'reason_text': 'Ordered by mistake'}

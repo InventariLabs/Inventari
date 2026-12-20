@@ -138,6 +138,16 @@ describe("useDocumentActions — the confirm dialog's steps", () => {
     expect(utils.result.current.confirmAction).toBeNull();
   });
 
+  it("sends the reason given for a cancel", () => {
+    const { m, utils } = setup();
+    act(() => utils.result.current.setConfirmAction("cancel"));
+    act(() => utils.result.current.handleAction("Duplicate entry"));
+    expect(m.cancel).toHaveBeenCalledWith(
+      { id: "doc-1", reason: "Duplicate entry" },
+      expect.any(Object),
+    );
+  });
+
   it("takes the reader back to the list once the document is deleted", () => {
     const { m, utils } = setup();
     runConfirmed(utils, "delete");

@@ -1034,6 +1034,7 @@ describe("DocumentDetailPage", () => {
   });
 
   it("shows draft actions and hides completion action for draft documents", async () => {
+    showDocument(buildDocument({ number: "DRAFT-3CB4B1BD5F1C" }));
     await renderWithRoute();
 
     expect(screen.getByRole("button", { name: /Edit/i })).toBeInTheDocument();
@@ -1047,6 +1048,17 @@ describe("DocumentDetailPage", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Print pick list" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers cancel instead of delete on a draft that already has a number", async () => {
+    await renderWithRoute();
+
+    expect(
+      screen.getByRole("button", { name: "Cancel document" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Delete/i }),
     ).not.toBeInTheDocument();
   });
 

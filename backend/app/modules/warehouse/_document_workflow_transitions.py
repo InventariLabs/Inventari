@@ -743,11 +743,13 @@ async def cancel_document(
     user_id: UUID,
     *,
     module: str | None = None,
+    reason: str | None = None,
 ) -> Document:
     """Cancel a document, giving back what it holds.
 
     ``module`` names the module cancelling it through ``warehouse_api``; the
-    journal entry carries it beside the user.
+    journal entry carries it beside the user. ``reason`` is what the person
+    gave for cancelling, kept in the journal beside the event.
     """
     # Under the row's lock, like confirm and completion: cancelling
     # decides on the status it read after the wait, so a cancel cannot
@@ -786,6 +788,7 @@ async def cancel_document(
     # ``cancelled_by``/``cancelled_at`` on the row, nobody could later say
     # who took the document out of the books and when. The entry carries
     # both (its own ``user_id`` and ``created_at``), like the others.
+    reason_text = (reason or '').strip() or None
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,
@@ -803,6 +806,7 @@ async def cancel_document(
             **({'module': module} if module else {}),
         },
         reason='document_cancelled',
+        meta_data=({'reason_text': reason_text} if reason_text else None),
     )
 
     # Outbox row rides the cancel transaction (see complete_document).

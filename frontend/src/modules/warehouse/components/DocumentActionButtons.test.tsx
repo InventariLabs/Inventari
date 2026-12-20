@@ -46,6 +46,7 @@ const baseProps = {
   isConfirmed: false,
   docStatus: "DRAFT",
   docType: "IN",
+  number: "DRAFT-3CB4B1BD5F1C",
   isApplyCorrectionPending: false,
   isCompletePending: false,
   isPdfDownloading: false,
@@ -73,6 +74,24 @@ describe("DocumentActionButtons permission gating", () => {
     render(<DocumentActionButtons {...baseProps} />);
     expect(screen.getByText("Cancel document")).toBeInTheDocument();
     expect(screen.getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("does not offer delete on a numbered draft, only cancel", () => {
+    render(<DocumentActionButtons {...baseProps} number="IN/2026/0007" />);
+    expect(screen.getByText("Cancel document")).toBeInTheDocument();
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+  });
+
+  it("does not offer delete on a numbered draft correction, only cancel", () => {
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        number="KOR/2026/0002"
+      />,
+    );
+    expect(screen.getByText("Cancel document")).toBeInTheDocument();
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
   it("shows them to an admin, whose bypass still holds", () => {

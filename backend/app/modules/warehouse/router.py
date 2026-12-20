@@ -70,6 +70,7 @@ from .pre_post_checks import DocumentHeldError, works_as_confirmed_async
 from .schemas import (
     ApprovalDecisionSnapshot,
     ApprovalSnapshot,
+    DocumentCancel,
     DocumentComplete,
     DocumentCreate,
     DocumentLineTargetUpdate,
@@ -751,6 +752,7 @@ async def complete_document(
 @map_service_errors
 async def cancel_document(
     doc_id: UUID,
+    data: DocumentCancel | None = None,
     _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
@@ -758,7 +760,13 @@ async def cancel_document(
 ) -> DocumentSchema:
     try:
         return DocumentSchema.model_validate(
-            await services.cancel_document(db, org_id, doc_id, current_user.id)
+            await services.cancel_document(
+                db,
+                org_id,
+                doc_id,
+                current_user.id,
+                reason=data.reason if data else None,
+            )
         )
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc

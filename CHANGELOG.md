@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A document that already carries a number stays on record when it goes back
+  to draft: it can no longer be deleted, so the register keeps no unexplained
+  gap. Cancel it instead — the dialog takes an optional reason, recorded in
+  the audit log — while an unnumbered draft is discarded as before.
+
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer

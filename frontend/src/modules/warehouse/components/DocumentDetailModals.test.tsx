@@ -79,6 +79,28 @@ describe("DocumentDetailModals confirm dialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks why for a cancel and keeps the reason it typed", async () => {
+    const onConfirmAction = vi.fn();
+    render(
+      <DocumentDetailModals
+        doc={doc}
+        confirmAction="cancel"
+        {...closed}
+        onConfirmAction={onConfirmAction}
+      />,
+    );
+
+    await userEvent.type(
+      screen.getByLabelText("Reason (optional)"),
+      "  Ordered by mistake  ",
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Cancel document" }),
+    );
+
+    expect(onConfirmAction).toHaveBeenCalledWith("Ordered by mistake");
+  });
+
   it("names the one-step action as sending for approval when that is all it does", () => {
     render(
       <DocumentDetailModals

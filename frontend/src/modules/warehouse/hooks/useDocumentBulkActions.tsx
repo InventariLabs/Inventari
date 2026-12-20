@@ -90,6 +90,7 @@ export function useDocumentBulkActions(
   const barProps = {
     selectedCount: bulk.selectedIds.size,
     draftCount: bulk.selectedDrafts.length,
+    deletableDraftCount: bulk.selectedDeletableDrafts.length,
     pickableIds: bulk.selectedDocs.filter(isPickable).map((d) => d.id),
     printableCount: bulk.selectedPrintable.length,
     isDeleting: bulk.isBulkDeleting,

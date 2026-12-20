@@ -349,3 +349,21 @@ describe("inventoryPeriodsApi — closing and reopening a month", () => {
     ]);
   });
 });
+
+describe("documentsApi — cancelling a document", () => {
+  it("sends the reason only when one is given", async () => {
+    const seen = record({ id: "doc-1" });
+
+    await documentsApi.cancel("doc-1");
+    await documentsApi.cancel("doc-1", "Duplicate entry");
+
+    expect(seen.map((s) => [s.method, s.path, s.body])).toEqual([
+      ["PATCH", "/warehouse/documents/doc-1/cancel", null],
+      [
+        "PATCH",
+        "/warehouse/documents/doc-1/cancel",
+        { reason: "Duplicate entry" },
+      ],
+    ]);
+  });
+});

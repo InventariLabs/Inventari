@@ -10,6 +10,7 @@ import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import { PartnerFilterBanner } from "@/modules/partners/moduleApi";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Textarea } from "@/components/ui/Textarea";
 import { Pagination } from "@/module-sdk";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -74,6 +75,7 @@ export default function DocumentsPage() {
     type: "confirm" | "cancel" | "delete";
     doc: WarehouseDocumentRow;
   } | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
 
   const list = useDocumentsList();
   const { data: documentProfile } = useDocumentProfile();
@@ -136,12 +138,6 @@ export default function DocumentsPage() {
     if (!confirmAction) return;
     const { type, doc } = confirmAction;
 
-    const mutationMap = {
-      confirm: confirmDocument,
-      cancel: cancelDocument,
-      delete: deleteDocument,
-    };
-
     const toastMap = {
       confirm: {
         success: t("toast.confirmed"),
@@ -153,17 +149,29 @@ export default function DocumentsPage() {
       },
       delete: { success: t("toast.deleted"), error: t("errors.deleteFailed") },
     };
-
-    mutationMap[type].mutate(doc.id, {
+    const callbacks = {
       onSuccess: () => {
         toast.success(toastMap[type].success);
         setConfirmAction(null);
+        setCancelReason("");
       },
-      onError: (err) => {
+      onError: (err: unknown) => {
         toast.error(extractApiError(err, toastMap[type].error));
         setConfirmAction(null);
+        setCancelReason("");
       },
-    });
+    };
+
+    if (type === "confirm") {
+      confirmDocument.mutate(doc.id, callbacks);
+      return;
+    }
+    if (type === "delete") {
+      deleteDocument.mutate(doc.id, callbacks);
+      return;
+    }
+    const reason = cancelReason.trim();
+    cancelDocument.mutate(reason ? { id: doc.id, reason } : doc.id, callbacks);
   };
 
   const bulk = useDocumentBulkActions(documents, {
@@ -377,8 +385,22 @@ export default function DocumentsPage() {
           }
           {...confirmButtonLabels(confirmAction.type, t)}
           onConfirm={handleAction}
-          onCancel={() => setConfirmAction(null)}
-        />
+          onCancel={() => {
+            setConfirmAction(null);
+            setCancelReason("");
+          }}
+        >
+          {confirmAction.type === "cancel" && (
+            <Textarea
+              label={t("confirmDialog.cancelReason")}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              placeholder={t("confirmDialog.cancelReasonPlaceholder")}
+              maxLength={500}
+              rows={2}
+            />
+          )}
+        </ConfirmDialog>
       )}
 
       <ConfirmDialog
@@ -398,7 +420,9 @@ export default function DocumentsPage() {
       <ConfirmDialog
         open={bulk.bulkDeleteOpen}
         title={t("bulk.deleteTitle")}
-        message={t("bulk.deleteConfirm", { count: bulk.selectedDrafts.length })}
+        message={t("bulk.deleteConfirm", {
+          count: bulk.selectedDeletableDrafts.length,
+        })}
         variant="danger"
         confirmLabel={t("actions.delete")}
         onConfirm={bulk.handleBulkDelete}

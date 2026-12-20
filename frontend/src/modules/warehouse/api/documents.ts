@@ -432,9 +432,10 @@ export const documentsApi = {
     return response.data;
   },
 
-  cancel: async (id: string): Promise<WarehouseDocument> => {
+  cancel: async (id: string, reason?: string): Promise<WarehouseDocument> => {
     const response = await api.patch<WarehouseDocument>(
       `/warehouse/documents/${id}/cancel`,
+      reason ? { reason } : undefined,
     );
     return response.data;
   },

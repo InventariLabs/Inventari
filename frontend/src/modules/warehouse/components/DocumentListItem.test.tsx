@@ -127,10 +127,24 @@ describe("DocumentListItem permission gating", () => {
   });
 
   it("offers cancel and delete to an account that may manage documents", () => {
-    render(<DocumentListItem doc={makeDoc()} {...baseProps} />);
+    render(
+      <DocumentListItem
+        doc={makeDoc({ number: "DRAFT-3CB4B1BD5F1C" })}
+        {...baseProps}
+      />,
+    );
     openMenu();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  });
+
+  it("replaces delete with cancel on a draft that already carries a number", () => {
+    render(<DocumentListItem doc={makeDoc()} {...baseProps} />);
+    openMenu();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Delete" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps edit and confirm for an account that may write but not manage", () => {

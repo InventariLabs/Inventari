@@ -235,7 +235,7 @@ interface UseDocumentActionsProps {
   };
   cancelMutation: {
     mutate: (
-      id: string,
+      input: string | { id: string; reason?: string },
       opts?: {
         onSuccess?: () => void;
         onError?: (err: unknown) => void;
@@ -403,78 +403,89 @@ export function useDocumentActions({
     [expiryQuestion, handlePostNowRefused],
   );
 
-  const handleAction = useCallback(() => {
-    if (!confirmAction || !docId) return;
-    // Undo answers with the reversal document, not the original: it speaks
-    // its own sentence and offers a link to the correction it wrote.
-    if (confirmAction === "undo") {
-      setConfirmAction(null);
-      runUndo(docId);
-      return;
-    }
-    if (confirmAction === "postNow") {
-      postNowMutation.mutate(
-        { id: docId },
-        { onSuccess: reportPostNow, onError: handlePostNowError },
-      );
-      return;
-    }
-    const mutationMap = {
-      confirm: confirmMutation,
-      cancel: cancelMutation,
-      delete: deleteMutation,
-    };
-    const toastMap = {
-      confirm: {
-        success: t("toast.confirmed"),
-        error: t("errors.confirmFailed"),
-      },
-      cancel: {
-        success: t("toast.cancelled"),
-        error: t("errors.cancelFailed"),
-      },
-      delete: {
-        success: t("toast.deleted"),
-        error: t("errors.deleteFailed"),
-      },
-    };
-    mutationMap[confirmAction].mutate(docId, {
-      onSuccess: (data) => {
-        // A confirm over the approval threshold parks the document in
-        // PENDING_APPROVAL instead of CONFIRMED — surface that distinctly
-        // rather than the misleading "ready for execution" toast.
-        if (
-          confirmAction === "confirm" &&
-          data?.status === "PENDING_APPROVAL"
-        ) {
-          toast.success(t("toast.pendingApproval"));
-        } else {
-          toast.success(toastMap[confirmAction].success);
-        }
+  const handleAction = useCallback(
+    (reason?: string) => {
+      if (!confirmAction || !docId) return;
+      // Undo answers with the reversal document, not the original: it speaks
+      // its own sentence and offers a link to the correction it wrote.
+      if (confirmAction === "undo") {
         setConfirmAction(null);
-        if (confirmAction === "delete") {
-          navigate("/warehouse");
-        }
-      },
-      onError: (err) => {
-        toastConfirmRefusal(err, toastMap[confirmAction].error);
-        setConfirmAction(null);
-      },
-    });
-  }, [
-    confirmAction,
-    docId,
-    confirmMutation,
-    postNowMutation,
-    cancelMutation,
-    deleteMutation,
-    reportPostNow,
-    handlePostNowError,
-    runUndo,
-    toastConfirmRefusal,
-    navigate,
-    t,
-  ]);
+        runUndo(docId);
+        return;
+      }
+      if (confirmAction === "postNow") {
+        postNowMutation.mutate(
+          { id: docId },
+          { onSuccess: reportPostNow, onError: handlePostNowError },
+        );
+        return;
+      }
+      if (confirmAction === "cancel") {
+        cancelMutation.mutate(reason ? { id: docId, reason } : docId, {
+          onSuccess: () => {
+            toast.success(t("toast.cancelled"));
+            setConfirmAction(null);
+          },
+          onError: (err) => {
+            toastConfirmRefusal(err, t("errors.cancelFailed"));
+            setConfirmAction(null);
+          },
+        });
+        return;
+      }
+      const mutationMap = {
+        confirm: confirmMutation,
+        delete: deleteMutation,
+      };
+      const toastMap = {
+        confirm: {
+          success: t("toast.confirmed"),
+          error: t("errors.confirmFailed"),
+        },
+        delete: {
+          success: t("toast.deleted"),
+          error: t("errors.deleteFailed"),
+        },
+      };
+      mutationMap[confirmAction].mutate(docId, {
+        onSuccess: (data) => {
+          // A confirm over the approval threshold parks the document in
+          // PENDING_APPROVAL instead of CONFIRMED — surface that distinctly
+          // rather than the misleading "ready for execution" toast.
+          if (
+            confirmAction === "confirm" &&
+            data?.status === "PENDING_APPROVAL"
+          ) {
+            toast.success(t("toast.pendingApproval"));
+          } else {
+            toast.success(toastMap[confirmAction].success);
+          }
+          setConfirmAction(null);
+          if (confirmAction === "delete") {
+            navigate("/warehouse");
+          }
+        },
+        onError: (err) => {
+          toastConfirmRefusal(err, toastMap[confirmAction].error);
+          setConfirmAction(null);
+        },
+      });
+    },
+    [
+      confirmAction,
+      docId,
+      confirmMutation,
+      postNowMutation,
+      cancelMutation,
+      deleteMutation,
+      reportPostNow,
+      handlePostNowError,
+      runUndo,
+      toastConfirmRefusal,
+      navigate,
+      t,
+    ],
+  );
 
   const confirmMutate = confirmMutation.mutate;
   const completeMutate = completeMutation.mutate;

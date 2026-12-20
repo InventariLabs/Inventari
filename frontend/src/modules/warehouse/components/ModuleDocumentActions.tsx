@@ -118,6 +118,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         isConfirmed={isConfirmed}
         docStatus={workingStatus(doc)}
         docType={doc.type}
+        number={doc.number}
         createdBy={doc.created_by}
         backorderId={doc.backorder_id}
         createdByModule={doc.created_by_module}

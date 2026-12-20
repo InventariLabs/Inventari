@@ -35,10 +35,12 @@ const t = (key: string, options?: Record<string, unknown>) => {
 function renderBar(
   overrides: Partial<React.ComponentProps<typeof BulkActionBar>> = {},
 ) {
+  const draftCount = overrides.draftCount ?? 2;
   return render(
     <BulkActionBar
       selectedCount={3}
-      draftCount={2}
+      draftCount={draftCount}
+      deletableDraftCount={overrides.deletableDraftCount ?? draftCount}
       printableCount={1}
       pickableIds={[]}
       isDeleting={false}
@@ -125,6 +127,16 @@ describe("BulkActionBar", () => {
     const bar = screen.getByText("3 selected").closest(".sticky");
     expect(bar?.className).not.toContain("top-0");
     expect(bar?.className).toMatch(/top-\[calc\(3\.5rem\+/);
+  });
+
+  it("counts only the deletable drafts on the delete button", () => {
+    renderBar({ draftCount: 3, deletableDraftCount: 1 });
+    expect(
+      screen.getByRole("button", { name: "Confirm 3 drafts" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Delete 1 draft" }),
+    ).toBeInTheDocument();
   });
 
   it("shows only the actions the selection can take", () => {
