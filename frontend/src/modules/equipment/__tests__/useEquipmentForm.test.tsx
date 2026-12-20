@@ -330,6 +330,27 @@ describe("useEquipmentForm — a chosen model fills what the model defines", () 
     expect(result.current.form.dynamic.manufacturer).toBe("Dell Inc.");
   });
 
+  it("keeps the serial and inventory number typed before the model", () => {
+    const { Wrapper } = makeWrapper();
+    const { result } = renderHook(() => useEquipmentForm(undefined, {}), {
+      wrapper: Wrapper,
+    });
+
+    act(() => {
+      result.current.setDynamic("serial_number", "SN-9");
+      result.current.setDynamic("asset_tag", "INV-9");
+    });
+    act(() => {
+      result.current.handleModelSelect([MODEL], "model-1");
+    });
+
+    expect(result.current.form.dynamic).toMatchObject({
+      serial_number: "SN-9",
+      asset_tag: "INV-9",
+      model: "Latitude 5540",
+    });
+  });
+
   it("clears the model's category fields when the user then picks a category", () => {
     const { Wrapper } = makeWrapper();
     const { result } = renderHook(() => useEquipmentForm(undefined, {}), {
