@@ -23662,8 +23662,6 @@ export interface components {
         Organization: {
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Timezone */
             timezone: string;
             /**
@@ -23680,6 +23678,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by?: string | null;
+            /** Currency */
+            currency: string;
             /** Settings */
             settings?: {
                 [key: string]: unknown;
@@ -23728,10 +23728,12 @@ export interface components {
         OrganizationCreate: {
             /** Name */
             name: string;
-            /** Currency */
-            currency?: string;
             /** Timezone */
             timezone?: string;
+            /** Currency */
+            currency?: string | null;
+            /** Country */
+            country?: string | null;
             /** Settings */
             settings?: {
                 [key: string]: unknown;

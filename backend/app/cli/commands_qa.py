@@ -42,6 +42,7 @@ from rich.console import Console
 from app import database
 from app.cli import guard_disposable_install
 from app.core.contracts import UserContextDTO
+from app.core.currencies import default_currency_for
 from app.core.module_registry import module_registry
 from app.core.public_api import core_api
 from app.models.ai_connection import AiConnection
@@ -110,7 +111,11 @@ async def _ensure_org(db: Any, variant: str, password: str) -> tuple[Any, Any]:
         db.add(user)
         await db.flush()
 
-    org = Organization(name=f'QA {variant.title()}', created_by=user.id)
+    org = Organization(
+        name=f'QA {variant.title()}',
+        currency=default_currency_for(language=user.preferred_language),
+        created_by=user.id,
+    )
     db.add(org)
     await db.flush()
     user.organization_id = org.id
