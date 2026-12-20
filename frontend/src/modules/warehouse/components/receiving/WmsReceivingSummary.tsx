@@ -8,7 +8,11 @@ import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
-import { handledLinesSummary, isRaisedTypedCount } from "../../lineStatus";
+import {
+  figureOwner,
+  handledLinesSummary,
+  isRaisedTypedCount,
+} from "../../lineStatus";
 import { SkippedLineAnswers } from "../SkippedLineAnswers";
 import type { SkipOutcome } from "../SkippedLineAnswers";
 
@@ -69,9 +73,9 @@ export default function WmsReceivingSummary({
   // from the list would be a hole in exactly the record a stockkeeper
   // files a claim from. A quantity is only that line's own measure: when
   // several products share one unit, their sum says "80 of 76 pieces" about
-  // no product, so that unit names the finished positions instead. A unit
-  // whose lines all belong to one product keeps its sum — two batches of it
-  // are still that product's own quantity. The line list below keeps each
+  // no product, so it carries the number of products it adds up. A unit
+  // whose lines all belong to one product names it — two batches of it are
+  // still that product's own quantity. The line list below keeps each
   // line's own quantity.
   const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
   // A line is handled once it was received in full or closed short; a
@@ -143,9 +147,13 @@ export default function WmsReceivingSummary({
               )}
             </p>
           )}
-          {totals
-            .filter((total) => total.productCount <= 1)
-            .map((total) => (
+          {totals.map((total) => {
+            // Beside units that mix products, a total has to say whose it
+            // is: the product, or how many products it adds up.
+            const owner = mixed
+              ? figureOwner(t, total.productCount, total.productName)
+              : null;
+            return (
               <p key={total.unit ?? ""}>
                 {t("receiving.summary.total", {
                   received: formatQuantityValue(total.received),
@@ -154,11 +162,10 @@ export default function WmsReceivingSummary({
                     ? unitLabel(t, total.unit)
                     : t("common:unitsLabel", { defaultValue: "units" }),
                 })}
-                {/* Beside units that mix products, a lone total has to say
-                    whose it is. */}
-                {mixed && total.productName && ` (${total.productName})`}
+                {owner && ` (${owner})`}
               </p>
-            ))}
+            );
+          })}
         </div>
 
         <div className="mt-4 space-y-1">

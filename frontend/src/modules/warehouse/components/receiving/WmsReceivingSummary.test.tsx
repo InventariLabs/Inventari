@@ -89,17 +89,17 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
     expect(screen.getByText("0/10 pcs.")).toBeInTheDocument();
   });
 
-  it("counts finished positions when several products share a unit", () => {
-    // 8/10 plus 10/10 pieces is not "18 of 30 pieces" of one product, and a
-    // sum over two products names no progress. The handled positions do:
-    // the short count and the skipped line are not handled, so only the
-    // clean, fully received line counts.
+  it("totals a unit several products share, saying how many products it adds up", () => {
+    // 8/10, 0/10 and 10/10 pieces is a total of three products, so it says so
+    // rather than passing as one product's own; the handled positions stand
+    // beside it: the short count and the skipped line are not handled, so
+    // only the clean, fully received line counts.
     renderSummary();
 
     expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
     expect(
-      screen.queryByText("18 of 30 pcs. received"),
-    ).not.toBeInTheDocument();
+      screen.getByText("18 of 30 pcs. received (3 products)"),
+    ).toBeInTheDocument();
   });
 
   it("keeps one product's sum when its two lines share a unit", () => {
@@ -129,8 +129,8 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
   });
 
   it("keeps a one-product unit's quantity beside a mixed unit's positions", () => {
-    // Pieces hold two products and lose their sum; kilograms hold one and
-    // keep theirs, as the owner asked ("units stay grouped").
+    // Pieces hold two products and say so beside their sum; kilograms hold
+    // one and name it, as the owner asked ("units stay grouped").
     renderSummary([
       {
         ...lines[0],
@@ -158,7 +158,9 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
 
     expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
     expect(screen.getByText("0 of 5 kg received (Grease)")).toBeInTheDocument();
-    expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("6 of 10 pcs. received (2 products)"),
+    ).toBeInTheDocument();
   });
 
   it("counts a line closed short as handled and names its exception", () => {
@@ -222,6 +224,14 @@ describe("WmsReceivingSummary — the list accounts for every expected unit", ()
 
     expect(
       screen.getByText("Lines handled 3/3 · Exceptions: 2"),
+    ).toBeInTheDocument();
+    // Pieces of two products are totalled with their product count, beside
+    // the kilograms of the third.
+    expect(
+      screen.getByText("29 of 32 pcs. received (2 products)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("5.5 of 5.5 kg received (Strawberries)"),
     ).toBeInTheDocument();
   });
 

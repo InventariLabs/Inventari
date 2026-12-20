@@ -498,11 +498,12 @@ describe("DocumentListItem — execution progress", () => {
       />,
     );
 
-    // Pieces hold two products and lose their sum; kilograms hold one and
-    // keep theirs, as the owner asked ("units stay grouped").
+    // Pieces hold two products and say how many beside their sum; kilograms
+    // hold one and name it, as the owner asked ("units stay grouped").
     expect(screen.getByText("Lines handled 1/3")).toBeInTheDocument();
-    expect(screen.getByText("0/5 kg (Grease)")).toBeInTheDocument();
-    expect(screen.queryByText("6/10 pcs.")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("6/10 pcs. (2 products) · 0/5 kg (Grease)"),
+    ).toBeInTheDocument();
   });
 
   it("names the unit of a document counted in one", () => {

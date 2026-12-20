@@ -100,6 +100,22 @@ export function handledLinesSummary(
     : summary;
 }
 
+/**
+ * Whose a unit's figure is, beside units that mix products: the product's
+ * name while the figure covers one, or how many products it adds up. Null
+ * when there is nothing to say.
+ */
+export function figureOwner(
+  t: TranslateFn,
+  productCount: number,
+  productName: string | null | undefined,
+): string | null {
+  if (productCount > 1) {
+    return t("warehouse:detail.productsCount", { count: productCount });
+  }
+  return productName || null;
+}
+
 export function getDocumentLineStatusVariant(status: DocumentLineStatus) {
   switch (status) {
     case "DONE":

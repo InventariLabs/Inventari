@@ -705,6 +705,10 @@
     "executionSummaryDetailedPerUnit": "{{lineSummary}} · количество {{progress}}",
     "shortageQuantity": "Нехватка: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Нехватка: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} продукт",
+    "productsCount_few": "{{count}} продукта",
+    "productsCount_many": "{{count}} продуктов",
+    "productsCount_other": "{{count}} продукта",
     "backToList": "Назад к списку",
     "plannedReceiving": "→ {{location}} · зона приёмки, разместить позже"
   },

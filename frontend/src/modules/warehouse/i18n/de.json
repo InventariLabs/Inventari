@@ -663,6 +663,8 @@
     "executionSummaryLines": "Positionen bearbeitet {{handledLines}}/{{totalLines}}",
     "shortageQuantity": "Fehlmenge: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Fehlmenge: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} Produkt",
+    "productsCount_other": "{{count}} Produkte",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
     "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."

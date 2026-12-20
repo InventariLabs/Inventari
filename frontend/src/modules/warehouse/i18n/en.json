@@ -663,6 +663,8 @@
     "executionSummaryLines": "Lines handled {{handledLines}}/{{totalLines}}",
     "shortageQuantity": "Shortage: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Shortage: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} product",
+    "productsCount_other": "{{count}} products",
     "backToList": "Back to list",
     "plannedReceiving": "→ {{location}} · receiving area, put away later",
     "approvalCheckFailed": "Could not check whether this document needs approval."

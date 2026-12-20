@@ -663,6 +663,8 @@
     "executionSummaryLines": "Linhas tratadas {{handledLines}}/{{totalLines}}",
     "shortageQuantity": "Falta: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Falta: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} produto",
+    "productsCount_other": "{{count}} produtos",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
     "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação."

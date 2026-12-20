@@ -60,6 +60,9 @@ says what the release does rather than what changed since them.
   summary and the documents list, instead of counting only full, clean lines
   as done. The Polish shortage code reads “Niedobór”, and a short line shows
   the missing quantity beside what arrived.
+- A receipt, the receiving summary and the documents list now total a unit that
+  several products share, with the number of products beside the figure
+  (“32/32 pcs. (2 products)”), instead of leaving the unit out.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.

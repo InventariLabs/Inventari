@@ -739,6 +739,10 @@
     "executionSummaryLines": "Pozycje obsłużone {{handledLines}}/{{totalLines}}",
     "shortageQuantity": "Niedobór: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Niedobór: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} produkt",
+    "productsCount_few": "{{count}} produkty",
+    "productsCount_many": "{{count}} produktów",
+    "productsCount_other": "{{count}} produktu",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
     "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."

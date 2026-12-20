@@ -663,6 +663,8 @@
     "executionSummaryLines": "Líneas atendidas {{handledLines}}/{{totalLines}}",
     "shortageQuantity": "Faltante: {{quantity}}{{unit}}",
     "shortageQuantityWithNote": "Faltante: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} producto",
+    "productsCount_other": "{{count}} productos",
     "backToList": "Volver a la lista",
     "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
     "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
