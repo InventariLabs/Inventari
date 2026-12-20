@@ -9,6 +9,7 @@
   "expired": "Expired",
   "storageDistribution": "Product distribution by location",
   "categoryDistribution": "Product distribution by category",
+  "categoryValueHint": "Value of what is in stock now, at the prices on the records.",
   "expiryForecast": "Expiry forecast",
   "noData": "No data",
   "noExpiryData": "No data about expiry dates",
@@ -27,7 +28,7 @@
     "excludedOtherCurrency_one": "One product is priced in another currency and is not counted here.",
     "excludedOtherCurrency_other": "{{count}} products are priced in another currency and are not counted here.",
     "notValuedYet": "No valuation recorded for this period",
-    "categoriesPricedFromRecords": "Categories are priced off the purchase price on each record.",
+    "categoriesPricedFromRecords": "What was bought in the last 30 days, at the prices on the records — not the value in stock.",
     "categoriesPricedFromLedger": "Categories are priced from the cost ledger.",
     "categoryUnpriced_one": "One position has no price on its record and is not counted in the sum.",
     "categoryUnpriced_other": "{{count}} positions have no price on their records and are not counted in the sum."
@@ -60,6 +61,7 @@
       "avgRotation": "Average stock age",
       "medianRotation": "Median stock age",
       "slowMovers": "Slow movers",
+      "shownOf": "{{shown}} of {{total}} shown",
       "deadStock": "Dead stock",
       "deadStockValue": "Dead stock value",
       "byCategory": "Stock age by category",
@@ -95,6 +97,7 @@
     },
     "forecast": {
       "predicted": "Predicted spending",
+      "basis": "At the rate of the three weeks up to the latest purchase.",
       "historical": "Historical average",
       "trend": "Trend",
       "wasteReduction": "Waste reduction potential",

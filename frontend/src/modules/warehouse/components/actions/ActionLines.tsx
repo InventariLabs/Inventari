@@ -56,6 +56,7 @@ export function ActionLines({
           draft={draft}
           onLocationScanned={onLocationScanned}
           renderLineExtra={extendedAs ? lineExtras(draft) : undefined}
+          wholeRecord={wholeRecord}
         />
       </Suspense>
     );

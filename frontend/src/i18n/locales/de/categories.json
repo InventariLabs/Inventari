@@ -15,8 +15,8 @@
     "description_one": "{{count}} Kategorie gehört zu einem Modul und erscheint nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "description_other": "{{count}} Kategorien gehören zu einem Modul und erscheinen nicht in dieser Liste, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
     "openSettings": "Einstellungen öffnen",
-    "inlineCount_one": "{{count}} Kategorie ist ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
-    "inlineCount_other": "{{count}} Kategorien sind ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen."
+    "inlineCount_one": "{{count}} Kategorie ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Kategorien sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist."
   },
   "modal": {
     "titleAdd": "Neue Kategorie hinzufügen",
@@ -74,7 +74,8 @@
       "flags": "Flaggen"
     },
     "removalStrategyLabel": "Ausgabereihenfolge für neue Produkte",
-    "removalStrategyHint": "Ein Produkt, das in dieser Kategorie angelegt wird, beginnt mit dieser Reihenfolge; am Produkt lässt sie sich ändern."
+    "removalStrategyHint": "Ein Produkt, das in dieser Kategorie angelegt wird, beginnt mit dieser Reihenfolge; am Produkt lässt sie sich ändern.",
+    "nameTaken": "Eine Kategorie mit diesem Namen existiert bereits"
   },
   "messages": {
     "created": "Kategorie erstellt!",

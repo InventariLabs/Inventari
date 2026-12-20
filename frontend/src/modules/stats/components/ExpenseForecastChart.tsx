@@ -113,8 +113,9 @@ export default function ExpenseForecastChart({
 
   return (
     <div className="space-y-8">
-      {/* Main Forecast Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+      {/* Main Forecast Cards. One column on a phone: an amount with its
+          currency is wider than half of it. */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="p-6 border border-transparent">
           <div className="flex flex-col gap-3">
             <div className="w-10 h-10 bg-accent-50 text-on-success dark:bg-accent-500/10 rounded-xl flex items-center justify-center">
@@ -124,11 +125,14 @@ export default function ExpenseForecastChart({
               <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-1">
                 {t("stats:analytics.forecast.predicted")}
               </p>
-              <p className="text-2xl font-semibold text-on">
+              <p className="break-words text-2xl font-semibold text-on">
                 {money(data.predicted_spending ?? 0)}
               </p>
               <p className="text-xs text-on-secondary mt-2">
                 {periodLabels[data.forecast_period]}
+              </p>
+              <p className="text-xs text-on-secondary mt-1">
+                {t("stats:analytics.forecast.basis")}
               </p>
             </div>
           </div>
@@ -143,7 +147,7 @@ export default function ExpenseForecastChart({
               <p className="text-xs font-medium text-on-muted uppercase tracking-widest mb-1">
                 {t("stats:analytics.forecast.historical")}
               </p>
-              <p className="text-2xl font-semibold text-on">
+              <p className="break-words text-2xl font-semibold text-on">
                 {money(data.historical_avg ?? 0)}
               </p>
               <p className="text-xs text-on-secondary mt-2">

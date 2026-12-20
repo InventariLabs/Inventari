@@ -678,6 +678,7 @@
     "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."
   },
   "profile": {
+    "quarantineMissing": "Não foi escolhido um local de quarentena: uma receção com mercadoria danificada ou retida sem lote não pode ser concluída agora.",
     "guardName": "As configurações do perfil de documento",
     "presetsLabel": "Aplicar predefinição",
     "presetsHint": "Comece a partir de uma configuração padrão. Você pode personalizá-la depois de aplicar.",
@@ -715,7 +716,7 @@
     "approvalThreshold": "Limite de aprovação (valor líquido)",
     "approvalThresholdHint": "Documentos acima deste valor exigirão aprovação. Deixe em branco para desativar a aprovação por valor.",
     "approvalRequiredForTypes": "Sempre exigir aprovação para:",
-    "loadFailed": "Falha ao carregar as configurações de formato dos documentos",
+    "loadFailed": "Não foi possível carregar as configurações do armazém",
     "numberPaddingDigits_one": "1 dígito",
     "numberPaddingDigits_other": "{{count}} dígitos",
     "approvalRejectionNote": "Um documento rejeitado volta para Rascunho, para ser corrigido e enviado novamente.",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Local",
       "codes": {
+        "nothingToNumber": "Ainda não há locais no interior, por isso não há nada para numerar.",
         "title": "Códigos dos locais",
         "tree": "Os locais deste armazém recebem o código nível a nível: {{examples}}. O próprio armazém mantém o seu código.",
         "random": "Códigos aleatórios após {{prefix}}, como {{prefix}}-7KQ2.",
@@ -1566,7 +1568,9 @@
     "complete": "Concluir e lançar estoque",
     "leftOpen": "Em pausa — tudo o que foi escaneado até agora foi mantido. Qualquer pessoa pode continuar, ou concluir o documento com o que foi escaneado.",
     "receivingOpen": "O recebimento deste documento está em andamento, linhas recebidas: {{done}}/{{total}}. O que foi lido é mantido — continue o recebimento.",
-    "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação."
+    "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação.",
+    "shortageTitle": "Concluir com falta?",
+    "shortageMessage": "Nem tudo foi contado. Ao concluir, o que foi contado é lançado e o restante vira falta. {{lines}}"
   },
   "newDocument": "Novo documento",
   "permissions": {
@@ -1726,6 +1730,7 @@
     "qtyRequired": "Informe quanto vai para o volume",
     "scanned": "{{product}} embalado em {{code}}",
     "errors": {
+      "loadFailed": "Não foi possível carregar a embalagem",
       "writeFailed": "A alteração da embalagem não foi salva",
       "slipFailed": "Não foi possível baixar o romaneio de embalagem",
       "labelFailed": "Não foi possível baixar a etiqueta"

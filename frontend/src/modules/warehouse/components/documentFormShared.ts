@@ -1,3 +1,4 @@
+import type { OnHand } from "@/modules/shared/components/OnHandNote";
 import type { DocumentMetaData, DraftLineView } from "@/lib/moduleRegistry";
 import type { PartnerRole } from "@/hooks/partnerRoles";
 
@@ -21,6 +22,8 @@ export interface ReceiptDraftLine {
   tax_rate?: string;
   /** Other modules' fields on the line, sent back with it on every save. */
   meta_data?: DocumentMetaData;
+  /** What stock held of the picked row; shown under the line, never sent. */
+  onHand?: OnHand;
 }
 
 /**

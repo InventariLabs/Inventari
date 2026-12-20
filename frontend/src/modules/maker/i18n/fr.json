@@ -719,7 +719,9 @@
     "recordsFold": "Mouvements de stock, photos et notes",
     "usedFold": "Une autre quantité que prévu ? Corrige les ingrédients",
     "lossSentence": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} %.",
-    "lossSentenceExpected": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} % ({{expected}} % attendus)."
+    "lossSentenceExpected": "{{in}} mis, {{out}} obtenus : perte de fabrication de {{percent}} % ({{expected}} % attendus).",
+    "gainSentence": "{{in}} en entrée, {{out}} en sortie : prise de poids de {{percent}}%.",
+    "gainSentenceExpected": "{{in}} en entrée, {{out}} en sortie : prise de poids de {{percent}}% (une perte de {{expected}}% était attendue)."
   },
   "batches": {
     "heading": "Lots des ingrédients",
@@ -925,8 +927,8 @@
       "make": "À fabriquer",
       "planned": "Planifié : {{qty}}",
       "noDate": "sans date",
-      "emptyTitle": "Aucun lot planifié sur cette période",
-      "emptyDescription": "Planifiez un lot avec un jour, et ce dont il a besoin apparaît ici.",
+      "emptyTitle": "Aucun lot en attente de démarrage sur cette période",
+      "emptyDescription": "Un lot démarré a déjà prélevé ses ingrédients. Planifiez un lot avec un jour : ses besoins apparaîtront ici.",
       "unmeasured": "Non comptés, leurs unités ne se comparent pas au stock : {{names}}."
     },
     "order": {
@@ -1052,9 +1054,11 @@
   },
   "processingLoss": {
     "label": "Perte de fabrication",
+    "gainLabel": "Prise de poids",
     "weights": "{{in}} mis, {{out}} obtenus",
     "expected": "Attendue : {{percent}} %",
-    "aboveExpected": "Plus que les {{percent}} % attendus"
+    "aboveExpected": "Plus que les {{percent}} % attendus",
+    "expectedLoss": "Une perte de {{percent}}% était attendue"
   },
   "closing": {
     "batch": "Lot",
@@ -1067,6 +1071,7 @@
   "expectedLoss": {
     "stated": "Perte de fabrication : {{percent}} % attendus",
     "implied": "Perte de fabrication selon le rendement : {{percent}} %",
+    "impliedGain": "Prise de poids d’après le rendement : {{percent}}%",
     "none": "Indiquer la perte de fabrication attendue",
     "edit": "Modifier la perte de fabrication attendue",
     "hint": "Ce qu’un lot de {{weight}} perd au saumurage, au fumage ou à la cuisson. Elle fixe ce que donne un lot. Laissez vide pour le fixer à la main ; « Reprendre la moyenne » plus bas la tire des lots passés.",

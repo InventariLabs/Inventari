@@ -31,6 +31,66 @@ says what the release does rather than what changed since them.
   customers who lose it. The dispatch setting on Prices sits above the products.
 - Sales orders from a customer's link no longer promise an e-mail when none can
   be sent, for want of an address or of a mail server.
+- A screen that could not load something now says so and offers another try,
+  instead of showing blank or default values. Unread sales dispatch settings,
+  a customer's terms or rental buffer rules can no longer be saved over; the
+  customer picker in sales, order links and bookings no longer reads "no such
+  customer" when its list failed; and the launcher, the booking form, packing,
+  warehouse settings and the camera readers say that the load failed.
+- Equipment: correcting an asset's category keeps its serial number, inventory
+  number, manufacturer and model; only the fields the new category does not
+  ask for are cleared. The edit form shows the manufacturer the asset's card
+  shows, saving or emptying it updates the brand in lists too, and the
+  handover protocol prints it.
+- Scanning a catalogued product that no place holds opens it as out of stock
+  instead of a “New product” form.
+- Categories: a new or renamed category can no longer take the name another
+  one is shown under, such as the translated name of a built-in category.
+- Warehouse scanning: finishing a paused session from the document asks first
+  and names what would be recorded as a shortage; after a refused discard the
+  notice is read again.
+- Moving: the move window says how much of a record moves and the confirmation
+  says how much did; on a scanned location the button reads “Move this
+  location” and the next window names the place.
+- Statistics: a spending forecast is the rate of the three weeks up to the
+  latest purchase, and says so. It no longer multiplies the three-month average
+  by how much the last weeks exceed the first ones, which a few large recent
+  purchases could turn into several times anything ever spent. The forecast
+  figures fit a phone.
+- Statistics: categories and spending nobody priced read "—" instead of 0.00;
+  empty locations draw no bar; category bars follow the value shown beside
+  them, and each card says which value it prints; the slow and dead stock lists
+  say how many they show and offer the rest.
+- Production: a batch that came out heavier than what went in is reported as a
+  weight gain, not as a negative processing loss. The plan's needs list says
+  that it counts batches not started yet.
+- Lists: the notice about hidden products counts records, and states why they
+  are hidden instead of asking a non-administrator to change the setting. A
+  location card on a phone calls its sub-locations by name.
+- Purchase orders: received quantities of lines saved without a unit are summed
+  in each product's own unit, not added across kilograms and litres.
+- Customer order links: the times a link was opened and used, and its orders
+  and history, show on the reader's clock, as Sales does.
+
+- Packing: a scan or a tap the server refuses no longer leaves an empty package
+  behind. The API gains `POST …/packages/scan`, which scans into the newest
+  package and opens one only when the goods go in, and `POST …/packages` takes
+  an optional first `line`.
+- A picked dispatch waiting to be packed no longer offers “Scan picking” and
+  “Pick items” above the Packing step, and a confirmed document with no stock
+  movement yet says the stock has not changed.
+- Issue and move: a picked or scanned line shows how much is in stock and says
+  when it asks for more, and on a desktop a move starts at all the picked record
+  holds, as on a phone.
+- Deleting or changing something already deleted elsewhere refreshes the list,
+  so the dead row goes.
+- Stock-take counting no longer offers the scan field to an account that cannot
+  start a count; a recipe with no ingredients says so when picking; the unknown
+  code on the warehouse scan screen offers to search the products; the board's
+  overdue figure follows the person filter; the configuration says when no
+  quarantine location is chosen; and a warehouse with no locations inside it
+  offers no renumbering, while a place without a code no longer shows its name
+  twice.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

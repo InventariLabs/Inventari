@@ -1750,7 +1750,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
             'magazynową {stock_unit}'
         ),
         'webhook_not_found': 'Webhook nie został znaleziony',
-        'putaway_rule_not_found': 'Reguła odłożenia nie została znaleziona',
+        'putaway_rule_not_found': 'Nie znaleziono reguły rozmieszczania',
         'document_line_not_found': 'Nie znaleziono linii dokumentu',
         'putaway_unknown_context_tag': 'Nieznana grupa kategorii „{value}” — wybierz jedną z tych zdefiniowanych na istniejących kategoriach',
         'putaway_unknown_storage_type': 'Nieznany typ magazynu „{value}” — wybierz jeden z typów zdefiniowanych w organizacji',

@@ -170,6 +170,8 @@
     "guardName": "El formulario de receta"
   },
   "picking": {
+    "only_skipped": "La lista de abajo no se saca de las existencias por defecto; ábrala para tomar algo.",
+    "no_ingredients": "Esta receta no tiene ingredientes, así que no hay nada que sacar de las existencias.",
     "title": "Obtener ingredientes: {{recipe}}",
     "start": "Tomar del inventario",
     "start_hint": "Deducir ingredientes de tu stock",
@@ -230,7 +232,6 @@
     "servings_selector": "Porciones a cocinar",
     "clean_servings_hint": "Pruebe {{counts}} porciones para cantidades enteras.",
     "clean_servings_hint_names": "Se refiere a: {{names}}.",
-    "complete_confirm": "¿Marcar todo lo restante como omitido y completar?",
     "session_complete": "¡Ingredientes recogidos!",
     "session_complete_partial_one": "Recogida terminada: {{picked}} de {{count}} ingrediente",
     "session_complete_partial_other": "Recogida terminada: {{picked}} de {{count}} ingredientes",

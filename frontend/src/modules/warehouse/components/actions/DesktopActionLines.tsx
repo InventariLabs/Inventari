@@ -19,6 +19,8 @@ interface DesktopActionLinesProps {
   onLocationScanned?: (locationId: string, name: string) => void;
   /** Other modules' fields under each line, where the screen opens them. */
   renderLineExtra?: (line: ReceiptDraftLine) => ReactNode;
+  /** A picked record starts at all it holds (a move) rather than at one. */
+  wholeRecord?: boolean;
 }
 
 /**
@@ -31,6 +33,7 @@ export default function DesktopActionLines({
   draft,
   onLocationScanned,
   renderLineExtra,
+  wholeRecord,
 }: DesktopActionLinesProps) {
   const { t } = useTranslation("warehouse");
   const { workspace, errors } = draft;
@@ -45,7 +48,10 @@ export default function DesktopActionLines({
   const scanner = useDocumentScanner({
     onAddOrIncrementLine: workspace.addOrIncrementLine,
     onOpenQuickAdd: quickAdd.openQuickAdd,
-    stock: { locationId: stockLocationId },
+    stock: {
+      locationId: stockLocationId,
+      merge: workspace.splitsAcrossRecords,
+    },
     onLocationScanned,
   });
 
@@ -81,6 +87,7 @@ export default function DesktopActionLines({
         stockLocationId={stockLocationId}
         needsStockRow={workspace.requiresItemId}
         mergeStockRows={workspace.splitsAcrossRecords}
+        wholeRecord={wholeRecord}
         lineErrors={lineFieldErrors(errors, workspace.lines, t)}
         onAddEmptyLine={workspace.addEmptyLine}
         onScanToggle={() => {

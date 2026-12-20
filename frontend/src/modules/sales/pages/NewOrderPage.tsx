@@ -331,6 +331,7 @@ export default function NewOrderPage() {
               options={picker.options}
               onSearchChange={picker.setSearch}
               loading={picker.loading}
+              failure={picker.failure}
               value={partnerId}
               onChange={setPartnerId}
               placeholder={t("new.chooseCustomer")}

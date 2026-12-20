@@ -16,12 +16,18 @@ import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocat
 const NAME_TEXT =
   "text-sm font-semibold text-on-secondary [word-spacing:0.15em]";
 
+/**
+ * A bar's share of the longest one. Nothing to measure against draws nothing:
+ * 0 / 0 is no width a browser accepts, and the bar then fills its track.
+ */
+function barWidth(value: number, max: number): string {
+  return `${max > 0 ? (value / max) * 100 : 0}%`;
+}
+
 type Props = {
   t: TranslateFn;
   storageStats: StorageStats[];
-  maxStorageCount: number;
   categoryStats: CategoryStats[];
-  maxCategoryCount: number;
   /**
    * Whether this profile shows stock value at all — the home profile presets
    * it off, and every money figure on the grid goes with it.
@@ -32,12 +38,22 @@ type Props = {
 export function StatsDistributionGrid({
   t,
   storageStats,
-  maxStorageCount,
   categoryStats,
-  maxCategoryCount,
   showInventoryValue = true,
 }: Props) {
   const money = useMoney();
+  const maxStorageCount = Math.max(
+    0,
+    ...(storageStats ?? []).map((stat) => stat.items_count),
+  );
+  // A category's bar follows the figure printed large beside it: the value
+  // while money is on and there is any, the count otherwise.
+  const barsByValue =
+    showInventoryValue &&
+    (categoryStats ?? []).some((stat) => stat.total_value > 0);
+  const categoryBar = (stat: CategoryStats) =>
+    barsByValue ? stat.total_value : stat.items_count;
+  const maxCategory = Math.max(0, ...(categoryStats ?? []).map(categoryBar));
   // A place by its path: two shelves of one name in different rooms are two
   // bars, and the bare name made them read as one place.
   const placeName = useStorageLocationLabels(
@@ -75,7 +91,7 @@ export function StatsDistributionGrid({
                     <div
                       className="bg-accent-500 h-full rounded-full transition-all duration-1000"
                       style={{
-                        width: `${(stat.items_count / maxStorageCount) * 100}%`,
+                        width: barWidth(stat.items_count, maxStorageCount),
                       }}
                     />
                   </div>
@@ -93,6 +109,11 @@ export function StatsDistributionGrid({
         <h2 className="text-sm font-semibold text-on-muted uppercase tracking-wide mb-4 sm:mb-8 ml-1">
           {t("stats:categoryDistribution")}
         </h2>
+        {showInventoryValue && (
+          <p className="text-xs text-on-secondary -mt-2 sm:-mt-6 mb-4 sm:mb-6 ml-1">
+            {t("stats:categoryValueHint")}
+          </p>
+        )}
         {categoryStats && categoryStats.length > 0 ? (
           <div className="space-y-6">
             {[...categoryStats]
@@ -135,7 +156,11 @@ export function StatsDistributionGrid({
                     <div className="flex flex-col items-end">
                       {showInventoryValue && (
                         <span className="text-sm font-semibold text-on">
-                          {money(stat.total_value ?? 0)}
+                          {/* Records nobody priced add up to nothing,
+                              which is not a value of zero. */}
+                          {!stat.total_value && (stat.unpriced_count ?? 0) > 0
+                            ? "—"
+                            : money(stat.total_value ?? 0)}
                         </span>
                       )}
                       <span className="text-[10px] text-on-muted font-medium uppercase">
@@ -147,7 +172,7 @@ export function StatsDistributionGrid({
                     <div
                       className="bg-primary-500 h-full rounded-full transition-all duration-1000"
                       style={{
-                        width: `${(stat.items_count / maxCategoryCount) * 100}%`,
+                        width: barWidth(categoryBar(stat), maxCategory),
                       }}
                     />
                   </div>

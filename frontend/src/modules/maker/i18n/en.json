@@ -718,7 +718,9 @@
     "recordsFold": "Stock changes, photos and notes",
     "usedFold": "A different amount went in than planned? Correct the ingredients",
     "lossSentence": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}%.",
-    "lossSentenceExpected": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}% ({{expected}}% expected)."
+    "lossSentenceExpected": "{{in}} went in, {{out}} came out: a processing loss of {{percent}}% ({{expected}}% expected).",
+    "gainSentence": "{{in}} went in, {{out}} came out: a weight gain of {{percent}}%.",
+    "gainSentenceExpected": "{{in}} went in, {{out}} came out: a weight gain of {{percent}}% (a loss of {{expected}}% was expected)."
   },
   "batches": {
     "heading": "Ingredient batches",
@@ -924,8 +926,8 @@
       "make": "Make",
       "planned": "Planned: {{qty}}",
       "noDate": "no date",
-      "emptyTitle": "No batches planned in this period",
-      "emptyDescription": "Plan a batch with a day, and what it needs shows up here.",
+      "emptyTitle": "No batches waiting to start in this period",
+      "emptyDescription": "A started batch has already taken its ingredients. Plan a batch with a day, and what it needs shows up here.",
       "unmeasured": "Not counted, their units cannot be compared with stock: {{names}}."
     },
     "order": {
@@ -1046,9 +1048,11 @@
   },
   "processingLoss": {
     "label": "Processing loss",
+    "gainLabel": "Weight gain",
     "weights": "{{in}} went in, {{out}} came out",
     "expected": "Expected: {{percent}}%",
-    "aboveExpected": "More than the expected {{percent}}%"
+    "aboveExpected": "More than the expected {{percent}}%",
+    "expectedLoss": "A loss of {{percent}}% was expected"
   },
   "closing": {
     "batch": "Batch",
@@ -1061,6 +1065,7 @@
   "expectedLoss": {
     "stated": "Processing loss: {{percent}}% expected",
     "implied": "Processing loss from the yield: {{percent}}%",
+    "impliedGain": "Weight gain from the yield: {{percent}}%",
     "none": "State the expected processing loss",
     "edit": "Change the expected processing loss",
     "hint": "What a batch of {{weight}} loses in curing, smoking or cooking. It sets how much a batch makes. Leave empty to set that by hand; “Use the average” below takes it from past batches.",

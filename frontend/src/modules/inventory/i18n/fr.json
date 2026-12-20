@@ -89,7 +89,9 @@
       "locationTitle": "Rien n'est passé par ici",
       "locationDescription": "Un mouvement est enregistré quand des marchandises entrent, sortent ou transitent par cet emplacement.",
       "documentTitle": "Ce document n'a rien déplacé",
-      "documentDescription": "Ses lignes n'ont pas été exécutées sur le stock, donc aucun mouvement ne porte son nom.",
+      "documentDescription": "Aucune marchandise n’a été entrée ni sortie au titre de ce document, donc aucun mouvement ne porte son numéro.",
+      "documentPendingTitle": "Le stock n’a pas encore changé",
+      "documentPendingDescription": "Rien de ce document n’est encore enregistré en stock. La clôture du document l’enregistre.",
       "documentRecordOnlyDescription": "Le stock a déjà été modifié lors de l'étape que ce document enregistre. Le document ne fait que l'enregistrer, donc aucun mouvement ne porte son nom.",
       "productTitleEverywhere": "Ce produit n’a pas bougé",
       "productDescriptionEverywhere": "Les réceptions, sorties et transferts de ce produit apparaîtront ici, où qu’ils aient eu lieu."

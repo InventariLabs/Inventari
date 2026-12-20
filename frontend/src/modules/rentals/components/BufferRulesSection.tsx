@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 
@@ -7,6 +8,7 @@ import {
   ConfirmDialog,
   Input,
   NativeSelect,
+  QueryResult,
   categoryLabel,
 } from "@/module-sdk";
 
@@ -21,7 +23,7 @@ export function BufferRulesSection({
   canWrite,
   onSave,
 }: {
-  rules: BufferRule[] | undefined;
+  rules: UseQueryResult<BufferRule[]>;
   models: ModelOption[];
   categories: CategoryOption[];
   canWrite: boolean;
@@ -59,39 +61,45 @@ export function BufferRulesSection({
         {t("buffers.title")}
       </h2>
       <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.help")}</p>
-      {(rules ?? []).length === 0 ? (
-        <p className="px-4 py-2 text-sm text-on-muted">{t("buffers.empty")}</p>
-      ) : (
-        (rules ?? []).map((rule) => {
-          const ruleName =
-            rule.model ??
-            categoryLabel(t, rule.category_code, rule.category_name ?? "");
-          return (
-            <div
-              key={rule.id}
-              className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2.5"
-            >
-              <span className="min-w-0 flex-1 text-sm">{ruleName}</span>
-              <span className="text-sm text-on-secondary">
-                {t("buffers.hours", {
-                  before: rule.hours_before,
-                  after: rule.hours_after,
-                })}
-              </span>
-              <Button
-                type="button"
-                variant="ghostDanger"
-                size="icon"
-                aria-label={t("buffers.deleteNamed", { name: ruleName })}
-                disabled={!canWrite}
-                onClick={() => setToDelete({ id: rule.id, name: ruleName })}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          );
-        })
-      )}
+      <QueryResult query={rules}>
+        {(list) =>
+          list.length === 0 ? (
+            <p className="px-4 py-2 text-sm text-on-muted">
+              {t("buffers.empty")}
+            </p>
+          ) : (
+            list.map((rule) => {
+              const ruleName =
+                rule.model ??
+                categoryLabel(t, rule.category_code, rule.category_name ?? "");
+              return (
+                <div
+                  key={rule.id}
+                  className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2.5"
+                >
+                  <span className="min-w-0 flex-1 text-sm">{ruleName}</span>
+                  <span className="text-sm text-on-secondary">
+                    {t("buffers.hours", {
+                      before: rule.hours_before,
+                      after: rule.hours_after,
+                    })}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghostDanger"
+                    size="icon"
+                    aria-label={t("buffers.deleteNamed", { name: ruleName })}
+                    disabled={!canWrite}
+                    onClick={() => setToDelete({ id: rule.id, name: ruleName })}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              );
+            })
+          )
+        }
+      </QueryResult>
       <div className="flex flex-wrap items-end gap-2 border-t border-border px-4 py-3">
         <div className="w-36">
           <NativeSelect
@@ -153,7 +161,8 @@ export function BufferRulesSection({
         <Button
           type="button"
           variant="outline"
-          disabled={!canWrite || !value}
+          // Saving over a rule that is not on screen would replace it unseen.
+          disabled={!canWrite || !value || rules.data === undefined}
           onClick={() =>
             onSave(
               {

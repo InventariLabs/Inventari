@@ -1681,6 +1681,10 @@
     "toast": "Déjà sur une autre liste ouverte : {{where}}",
     "onList": "{{names}} sur « {{list}} »"
   },
+  "onHand": {
+    "inStock": "En stock : {{quantity}}",
+    "over": "Plus que les {{quantity}} en stock"
+  },
   "markdown": {
     "bold": "Gras",
     "italic": "Italique",

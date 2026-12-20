@@ -10,6 +10,7 @@ import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import * as mediaQuery from "@/hooks/useMediaQuery";
 import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
+import { labelsApi } from "@/lib/api/labels";
 import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SlotDataMap } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
@@ -654,6 +655,93 @@ describe("IssueGoodsPage", () => {
     expect(postMutate.mock.calls[2][0].key).not.toBe(first);
   });
 
+  it("shows what a picked line has in stock and says when it asks for more", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await pickRice(user);
+
+    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
+    const quantity = screen.getByLabelText(/^Quantity/);
+    await user.clear(quantity);
+    await user.type(quantity, "500");
+    expect(
+      screen.getByText("More than the 12 pcs. in stock"),
+    ).toBeInTheDocument();
+  });
+
+  /** A product code read off a shelf that holds it in two records. */
+  function scanSweetcorn() {
+    const record = (id: string, quantity: number) => ({
+      id,
+      location: "Shelf A",
+      location_id: "shelf-a",
+      expiry_date: null,
+      quantity,
+    });
+    vi.spyOn(labelsApi, "scan").mockResolvedValue({
+      status: "product_stock",
+      label_code: "5901234123457",
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 20,
+        unit: "pcs",
+        template: { id: "pt-corn", name: "Sweetcorn" },
+        items: [record("corn-1", 12), record("corn-2", 8)],
+      },
+    });
+  }
+
+  async function chooseShelf(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      screen.getByRole("radio", { name: /For production or own use/ }),
+    );
+    await screen.findAllByRole("option", { name: "Shelf A" });
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+  }
+
+  it("says what the shelf holds under a line added by a typed code", async () => {
+    scanSweetcorn();
+    const user = userEvent.setup();
+    renderPage();
+    await chooseShelf(user);
+
+    await user.click(await screen.findByRole("button", { name: "Scan" }));
+    await user.type(
+      screen.getByLabelText("Or type code manually"),
+      "5901234123457{Enter}",
+    );
+
+    expect(await screen.findByText("In stock: 20 pcs.")).toBeInTheDocument();
+    const quantity = screen.getByLabelText(/^Quantity/);
+    await user.clear(quantity);
+    await user.type(quantity, "500");
+    expect(
+      screen.getByText("More than the 20 pcs. in stock"),
+    ).toBeInTheDocument();
+  });
+
+  it("on a phone says what the shelf holds of a scanned product", async () => {
+    scanSweetcorn();
+    const user = userEvent.setup();
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    renderPage();
+    await chooseShelf(user);
+
+    await user.type(
+      screen.getByRole("textbox", { name: /Scan or type a name/ }),
+      "5901234123457{Enter}",
+    );
+
+    const card = await screen.findByRole("region", { name: "Sweetcorn" });
+    expect(within(card).getByText("In stock: 20 pcs.")).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Add" }));
+    expect(screen.getByText("In stock: 20 pcs.")).toBeInTheDocument();
+  });
+
   it("on a phone takes the goods one by one, counted with big buttons", async () => {
     const user = userEvent.setup();
     vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
@@ -677,6 +765,7 @@ describe("IssueGoodsPage", () => {
 
     expect(screen.getByText("1 product on the list")).toBeInTheDocument();
     expect(screen.getByText("Quantity: 3")).toBeInTheDocument();
+    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Issue for use" }));
 
     expect(posted()).toMatchObject({

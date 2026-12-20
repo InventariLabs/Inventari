@@ -150,7 +150,7 @@ describe("useScanResolver", () => {
     await act(() => result.current.resolve("BRG 6204/A"));
 
     // Asking again cannot change the answer; the search can.
-    expect(toastErrorActions[0].label).toBe("Search for this code");
+    expect(toastErrorActions[0].label).toBe("Search products for this code");
     toastErrorActions[0].onClick();
     expect(navigate).toHaveBeenCalledWith(
       "/inventory/items?search=BRG%206204%2FA",

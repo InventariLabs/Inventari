@@ -68,10 +68,23 @@ async def create_package(
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> PackingView:
-    """Open an empty package under the next number."""
-    await svc.create_package_async(
+    """Open a package under the next number, empty or holding ``line``.
+
+    A refused ``line`` leaves no package behind.
+    """
+    package = await svc.create_package_async(
         db, org_id, doc_id, current_user.id, weight_kg=data.weight_kg
     )
+    if data.line is not None:
+        await svc.set_line_async(
+            db,
+            org_id,
+            doc_id,
+            package.id,
+            data.line.document_line_id,
+            data.line.quantity,
+            current_user.id,
+        )
     return await _view(db, org_id, doc_id)
 
 
@@ -90,6 +103,31 @@ async def pack_all(
     """One package with everything picked and not packed yet."""
     await svc.pack_all_async(db, org_id, doc_id, current_user.id)
     return await _view(db, org_id, doc_id)
+
+
+@router.post('/{doc_id}/packages/scan', response_model=PackingView)
+@map_service_errors
+async def scan_into_newest_package(
+    doc_id: UUID,
+    data: PackageScan,
+    current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
+    org_id: UUID = Depends(require_org),
+    once: Idempotency = Depends(idempotency),
+) -> PackingView | JSONResponse:
+    """Put one more of the scanned product into the newest package.
+
+    A dispatch with no package gets one. A refused scan opens none.
+    ``Idempotency-Key`` names the scan, as for a named package.
+    """
+
+    async def scan() -> PackingView:
+        await svc.scan_into_package_async(
+            db, org_id, doc_id, None, data.code, data.quantity, current_user.id
+        )
+        return await _view(db, org_id, doc_id)
+
+    return await once.run(scan)
 
 
 @router.patch('/{doc_id}/packages/{package_id}', response_model=PackingView)

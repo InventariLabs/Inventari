@@ -5,6 +5,10 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { useScanCamera } from "@/hooks/useScanCamera";
 import { useScanResolver } from "@/hooks/useScanResolver";
+import {
+  onHandOfRecord,
+  type OnHand,
+} from "@/modules/shared/components/OnHandNote";
 import { storagesApi } from "@/lib/api/storages";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
@@ -29,6 +33,8 @@ interface UseDocumentScannerOptions {
    */
   stock?: {
     locationId?: string | null;
+    /** A line draws on every record of the product on its shelf. */
+    merge?: boolean;
   };
   /**
    * Say "added" once the scan became a line. Off where a scan only proposes
@@ -46,6 +52,34 @@ interface UseDocumentScannerOptions {
 type ScannedRecord = NonNullable<
   LabelScanView["stock_summary"]
 >["items"][number];
+
+/** One key per place: two records on a shelf share it. */
+const placeOf = (r: ScannedRecord) => r.location_id ?? r.location;
+
+/**
+ * What a scanned product line may draw on, as a picked search row says it:
+ * the shelf's stock of the product where the line draws across records, else
+ * the one record it names. Nothing for a line that takes nothing off a shelf.
+ */
+function onHandForScan(
+  summary: NonNullable<LabelScanView["stock_summary"]>,
+  record: ScannedRecord,
+  stockLocationId: string | null | undefined,
+  merge: boolean,
+): OnHand | undefined {
+  if (stockLocationId === undefined) return undefined;
+  const drawn = merge
+    ? summary.items.filter((r) => placeOf(r) === placeOf(record))
+    : [record];
+  return {
+    quantity: drawn.reduce(
+      (sum, r) => sum + (r.available_quantity ?? r.quantity),
+      0,
+    ),
+    uom_id: summary.template?.uom_id ?? null,
+    uom_symbol: summary.unit ?? null,
+  };
+}
 
 /** Earliest first; a record with nothing to compare goes last. */
 function byRemovalOrder(strategy: "FIFO" | "FEFO" | undefined) {
@@ -108,13 +142,9 @@ function recordForLine(
   // One entry per place: a shelf holding three records is one place.
   const perPlace = new Map<string, { name: string; quantity: number }>();
   for (const r of stocked) {
-    const place = perPlace.get(r.location_id ?? r.location);
+    const place = perPlace.get(placeOf(r));
     if (place) place.quantity += r.quantity;
-    else
-      perPlace.set(r.location_id ?? r.location, {
-        name: r.location,
-        quantity: r.quantity,
-      });
+    else perPlace.set(placeOf(r), { name: r.location, quantity: r.quantity });
   }
   return {
     record: stockLocationId
@@ -183,6 +213,7 @@ export function useDocumentScanner({
 }: UseDocumentScannerOptions) {
   const { t } = useTranslation("warehouse");
   const stockLocationId = stock?.locationId;
+  const stockMerge = !!stock?.merge;
   const [scanOpen, setScanOpen] = useState(false);
   const [scanLoading, setScanLoading] = useState(false);
 
@@ -232,6 +263,12 @@ export function useDocumentScanner({
             image_url: template?.image_url ?? undefined,
             quantity: 1,
             uom_id: template?.uom_id,
+            onHand: onHandForScan(
+              result.stock_summary!,
+              record,
+              stockLocationId,
+              stockMerge,
+            ),
             // A product's barcode names no batch: the person picked none, so
             // the dispatch draws in the removal order. A printed record's
             // label, above, is the scan that names one.
@@ -288,7 +325,14 @@ export function useDocumentScanner({
         setScanLoading(false);
       }
     },
-    [onAddOrIncrementLine, onOpenQuickAdd, stockLocationId, announce, t],
+    [
+      onAddOrIncrementLine,
+      onOpenQuickAdd,
+      stockLocationId,
+      stockMerge,
+      announce,
+      t,
+    ],
   );
 
   // A location's label answers the screen's question about a place, where it
@@ -311,7 +355,13 @@ export function useDocumentScanner({
       // A printed label names a stock record directly; its code is the
       // product's own, not the address the QR happened to carry.
       if (result.action === "show_quick_actions" && result.item) {
-        onAddOrIncrementLine(lineFromItem(result.item));
+        onAddOrIncrementLine({
+          ...lineFromItem(result.item),
+          onHand:
+            stockLocationId === undefined
+              ? undefined
+              : onHandOfRecord(result.item),
+        });
         announce(result.item.name);
         return true;
       }

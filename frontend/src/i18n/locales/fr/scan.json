@@ -10,7 +10,7 @@
     "useAsContext": "Utiliser comme contexte de scan",
     "open": "Ouvrir l'emplacement",
     "stockTake": "Lancer un inventaire",
-    "move": "Déplacer",
+    "move": "Déplacer cet emplacement",
     "printLabel": "Imprimer l’étiquette"
   },
   "errorScanning": "Impossible de rechercher ce code",
@@ -37,7 +37,7 @@
   "errorCameraBusy": "Une autre application utilise la caméra. Fermez-la et réessayez.",
   "errorCameraUnavailable": "Ce navigateur ne donne pas de caméra à la page. Essayez un autre navigateur ou un autre appareil.",
   "errorCameraManualHint": "Vous pouvez aussi saisir le code à la main ci-dessous.",
-  "searchForCode": "Rechercher ce code",
+  "searchForCode": "Chercher ce code dans les produits",
   "chooseProduct": "Choisir le produit",
   "retry": "Réessayer",
   "manualInputLabel": "Ou saisir le code manuellement",

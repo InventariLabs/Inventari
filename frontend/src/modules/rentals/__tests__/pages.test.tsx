@@ -1504,7 +1504,7 @@ describe("rentals screens", () => {
     await screen.findByRole("heading", { name: "Service blocks" });
     expect(screen.getByText("Buffer time")).toBeInTheDocument();
     expect(
-      screen.getByText(
+      await screen.findByText(
         /No buffer rules; bookings may follow one another immediately/,
       ),
     ).toBeInTheDocument();

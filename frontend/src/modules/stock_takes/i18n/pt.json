@@ -277,6 +277,7 @@
     "closeUnsaved_other": "{{count}} linhas neste local têm alterações não salvas. Salve-as antes de encerrar o local."
   },
   "count": {
+    "introReadOnly": "Veja quando cada local foi contado pela última vez e abra uma contagem em curso. A sua conta não pode iniciar uma contagem.",
     "action": "Contar um local",
     "title": "Contar um local",
     "intro": "Escaneie a etiqueta do local ou escolha-o na lista. Você conta o que está lá; as diferenças são salvas como um único ajuste de estoque para o escritório.",

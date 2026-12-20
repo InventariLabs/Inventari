@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Einige Lagerorte sind ausgeblendet",
     "description": "Lagerorte, die zu einem Modul gehören, erscheinen nicht in diesen Listen, solange „Moduldaten in allgemeinen Listen“ deaktiviert ist. Aktivieren Sie die Option in den Einstellungen, um alles in einer Liste zu sehen.",
-    "inlineCount_one": "{{count}} Lagerort ist ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
-    "inlineCount_other": "{{count}} Lagerorte sind ausgeblendet — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
-    "inlineCountNamed_one": "{{count}} Lagerort ist ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um ihn zu sehen.",
-    "inlineCountNamed_other": "{{count}} Lagerorte sind ausgeblendet: {{places}} — aktivieren Sie „Moduldaten in allgemeinen Listen” in den Einstellungen, um sie zu sehen.",
+    "inlineCount_one": "{{count}} Lagerort ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
+    "inlineCount_other": "{{count}} Lagerorte sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist.",
+    "inlineCountNamed_one": "{{count}} Lagerort ist ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist: {{places}}.",
+    "inlineCountNamed_other": "{{count}} Lagerorte sind ausgeblendet, weil „Moduldaten in allgemeinen Listen” ausgeschaltet ist: {{places}}.",
     "fieldHint": "Ihre Lagerorte gehören zu einem Modul und erscheinen nicht in allgemeinen Listen. Erstellen Sie hier einen neuen oder aktivieren Sie „Moduldaten in allgemeinen Listen“ in den Einstellungen, um einen vorhandenen zu wählen.",
     "openSettings": "Einstellungen öffnen"
   },
@@ -268,8 +268,8 @@
     "unit_other": "Datensätze"
   },
   "counts": {
-    "inSublocations_one": "{{count}} in Unterorten",
-    "inSublocations_other": "{{count}} in Unterorten",
+    "sublocationCount_one": "{{count}} Unterort",
+    "sublocationCount_other": "{{count}} Unterorte",
     "recordsInside_one": "{{count}} Datensatz hier und in Unterorten",
     "recordsInside_other": "{{count}} Datensätze hier und in Unterorten"
   },
@@ -402,7 +402,8 @@
     "failed": "Lagerort konnte nicht verschoben werden",
     "rejected": "Der Server hat das Verschieben abgelehnt",
     "titleMany_one": "{{count}} Lagerort verschieben nach…",
-    "titleMany_other": "{{count}} Lagerorte verschieben nach…"
+    "titleMany_other": "{{count}} Lagerorte verschieben nach…",
+    "moving": "Wird verschoben: {{name}}"
   },
   "moves": {
     "empty": "Keine Lagerbewegungen durch diesen Lagerort."

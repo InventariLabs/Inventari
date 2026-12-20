@@ -174,6 +174,48 @@ describe("useDocumentScanner — a supplier's code no product has", () => {
   });
 });
 
+describe("useDocumentScanner — a record's label and its stock", () => {
+  const scanLabel = async (stock?: { locationId: string | null }) => {
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-EHBH",
+      action: "show_quick_actions",
+      item: {
+        id: "item-1",
+        name: "Lean Quark",
+        quantity: "6",
+        uom_id: "uom-1",
+        uom: { symbol: "pcs" },
+      },
+    });
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        stock,
+      }),
+    );
+    await act(async () => {
+      result.current.handleCodeScanned("STM-EHBH");
+    });
+    await waitFor(() => expect(onAddOrIncrementLine).toHaveBeenCalled());
+    return onAddOrIncrementLine.mock.calls[0][0].onHand;
+  };
+
+  it("gives a line that takes the record the record's own figure", async () => {
+    expect(await scanLabel({ locationId: "loc-a" })).toEqual({
+      quantity: 6,
+      uom_id: "uom-1",
+      uom_symbol: "pcs",
+    });
+  });
+
+  it("gives a receipt's line no figure", async () => {
+    expect(await scanLabel()).toBeUndefined();
+  });
+});
+
 describe("useDocumentScanner — a shelf label", () => {
   it("does not treat an archived place as a shelf that can take goods", async () => {
     scan.mockResolvedValue({
@@ -223,6 +265,8 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     items: unknown[],
     options: {
       sourceLocationId?: string;
+      /** The line draws across the shelf's records, as a dispatch does. */
+      merge?: boolean;
       strategy?: "FIFO" | "FEFO";
       /** The organization's places, as the server holds them. */
       places?: Array<{ id: string; name: string; parent_id?: string | null }>;
@@ -246,7 +290,10 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
       useDocumentScanner({
         onAddOrIncrementLine,
         onOpenQuickAdd: vi.fn(),
-        stock: { locationId: options.sourceLocationId ?? null },
+        stock: {
+          locationId: options.sourceLocationId ?? null,
+          merge: options.merge,
+        },
       }),
     );
     await act(async () => {
@@ -269,6 +316,33 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
     await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
     expect(onAdd.mock.calls[0][0].item_id).toBe("here");
   });
+
+  it.each([
+    { merge: true, holds: 7 },
+    { merge: false, holds: 4 },
+  ])(
+    "says what the line may draw on (across records: $merge)",
+    async ({ merge, holds }) => {
+      const onAdd = await scanStock(
+        [
+          record("here", "loc-a", { available_quantity: 4 }),
+          record("beside", "loc-a", {
+            created_at: "2026-02-01",
+            quantity: 3,
+          }),
+          record("elsewhere", "loc-b"),
+        ],
+        { sourceLocationId: "loc-a", merge },
+      );
+
+      await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+      expect(onAdd.mock.calls[0][0].onHand).toEqual({
+        quantity: holds,
+        uom_id: null,
+        uom_symbol: "pcs",
+      });
+    },
+  );
 
   it("marks the line as scanned, so a write-off knows the record was not chosen", async () => {
     const onAdd = await scanStock([record("here", "loc-a")], {

@@ -188,6 +188,8 @@
     "guardName": "Formularz przepisu"
   },
   "picking": {
+    "only_skipped": "Pozycje z listy poniżej domyślnie nie są zdejmowane ze stanu; rozwiń ją, aby którąś pobrać.",
+    "no_ingredients": "Ten przepis nie ma składników, więc nie ma czego zdjąć ze stanu.",
     "title": "Pobierz składniki: {{recipe}}",
     "start": "Pobierz ze stanu",
     "start_hint": "Pobierz składniki ze swoich zapasów",
@@ -250,7 +252,6 @@
     "servings_selector": "Liczba porcji",
     "clean_servings_hint": "Spróbuj {{counts}} porcji dla pełnych ilości.",
     "clean_servings_hint_names": "Dotyczy: {{names}}.",
-    "complete_confirm": "Oznaczyć pozostałe jako pominięte i zakończyć?",
     "session_complete": "Składniki zebrane!",
     "session_complete_partial_one": "Pobieranie zakończone: pobrano {{picked}} z {{count}} składnika",
     "session_complete_partial_few": "Pobieranie zakończone: pobrano {{picked}} z {{count}} składników",

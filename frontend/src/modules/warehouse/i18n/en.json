@@ -678,6 +678,7 @@
     "otherCurrency": "Amounts in {{currencies}} stay in the currency written on the document. They are not converted to {{currency}}, the organization's currency."
   },
   "profile": {
+    "quarantineMissing": "No quarantine location is chosen, so a receipt with damaged or held goods that carry no batch cannot be completed now.",
     "guardName": "The document profile settings",
     "presetsLabel": "Apply preset",
     "presetsHint": "Start from a standard configuration. You can customize it after applying.",
@@ -715,7 +716,7 @@
     "approvalThreshold": "Approval threshold (net value)",
     "approvalThresholdHint": "Documents above this value will require approval. Leave blank to disable value-based approval.",
     "approvalRequiredForTypes": "Always require approval for:",
-    "loadFailed": "Failed to load document format settings",
+    "loadFailed": "Could not load these settings",
     "numberPaddingDigits_one": "1 digit",
     "numberPaddingDigits_other": "{{count}} digits",
     "approvalRejectionNote": "A rejected document returns to Draft so it can be corrected and sent again.",
@@ -1293,6 +1294,7 @@
       },
       "storage": "Location",
       "codes": {
+        "nothingToNumber": "There are no locations inside this one yet, so there is nothing to number.",
         "title": "Location codes",
         "tree": "Locations below the top level are numbered one level after another: {{examples}}. The top-level location keeps its own code.",
         "random": "Random codes after {{prefix}}, such as {{prefix}}-7KQ2.",
@@ -1566,7 +1568,9 @@
     "complete": "Complete and post stock",
     "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned.",
     "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
-    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it."
+    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it.",
+    "shortageTitle": "Complete with a shortage?",
+    "shortageMessage": "Not everything was counted. Completing books what was counted and records the rest as a shortage. {{lines}}"
   },
   "newDocument": "New document",
   "permissions": {
@@ -1726,6 +1730,7 @@
     "qtyRequired": "Enter how much goes into the package",
     "scanned": "{{product}} packed into {{code}}",
     "errors": {
+      "loadFailed": "Could not load the packing",
       "writeFailed": "The packing change was not saved",
       "slipFailed": "The packing slip could not be downloaded",
       "labelFailed": "The label could not be downloaded"

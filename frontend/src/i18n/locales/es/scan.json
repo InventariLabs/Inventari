@@ -10,7 +10,7 @@
     "useAsContext": "Usar como contexto de escaneo",
     "open": "Abrir ubicación",
     "stockTake": "Iniciar un inventario",
-    "move": "Mover",
+    "move": "Mover esta ubicación",
     "printLabel": "Imprimir etiqueta"
   },
   "errorScanning": "No se pudo buscar el código",
@@ -37,7 +37,7 @@
   "errorCameraBusy": "Otra aplicación está usando la cámara. Ciérrala e inténtalo de nuevo.",
   "errorCameraUnavailable": "Este navegador no le da una cámara a la página. Prueba con otro navegador u otro dispositivo.",
   "errorCameraManualHint": "También puedes escribir el código a mano abajo.",
-  "searchForCode": "Buscar este código",
+  "searchForCode": "Buscar este código en los productos",
   "chooseProduct": "Elegir el producto",
   "retry": "Reintentar",
   "manualInputLabel": "O introduce el código manualmente",

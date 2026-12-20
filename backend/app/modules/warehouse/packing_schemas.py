@@ -7,7 +7,14 @@ from pydantic import BaseModel, Field
 from app.core.module_sdk import ScannedCode
 
 
+class PackageFirstLine(BaseModel):
+    document_line_id: UUID
+    quantity: Decimal = Field(gt=0, max_digits=12, decimal_places=3)
+
+
 class PackageCreate(BaseModel):
+    #: What goes into the package as it is opened. Refused, no package is left.
+    line: PackageFirstLine | None = None
     #: Optional; usually known only once the box is full, see ``PackageUpdate``.
     weight_kg: Decimal | None = Field(
         default=None, gt=0, max_digits=10, decimal_places=3

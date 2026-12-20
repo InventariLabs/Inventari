@@ -9,10 +9,10 @@
   "hidden": {
     "title": "Alguns locais estão ocultos",
     "description": "Os locais que pertencem a um módulo ficam fora destas listas enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative nas Configurações para ver tudo em uma só lista.",
-    "inlineCount_one": "{{count}} local está oculto — ative Dados de módulos nas Configurações para vê-lo.",
-    "inlineCount_other": "{{count}} locais estão ocultos — ative Dados de módulos nas Configurações para vê-los.",
-    "inlineCountNamed_one": "{{count}} local está oculto: {{places}} — ative Dados de módulos nas Configurações para vê-lo.",
-    "inlineCountNamed_other": "{{count}} locais estão ocultos: {{places}} — ative Dados de módulos nas Configurações para vê-los.",
+    "inlineCount_one": "{{count}} local está oculto, porque Dados de módulos está desativado.",
+    "inlineCount_other": "{{count}} locais estão ocultos, porque Dados de módulos está desativado.",
+    "inlineCountNamed_one": "{{count}} local está oculto, porque Dados de módulos está desativado: {{places}}.",
+    "inlineCountNamed_other": "{{count}} locais estão ocultos, porque Dados de módulos está desativado: {{places}}.",
     "fieldHint": "Seus locais pertencem a um módulo e ficam fora das listas gerais. Crie um novo aqui ou ative \"Dados de módulos nas listas gerais\" nas Configurações para escolher um existente.",
     "openSettings": "Abrir configurações"
   },
@@ -303,8 +303,8 @@
     "unit_other": "registros"
   },
   "counts": {
-    "inSublocations_one": "{{count}} em sublocais",
-    "inSublocations_other": "{{count}} em sublocais",
+    "sublocationCount_one": "{{count}} sublocal",
+    "sublocationCount_other": "{{count}} sublocais",
     "recordsInside_one": "{{count}} registro aqui e nos sublocais",
     "recordsInside_other": "{{count}} registros aqui e nos sublocais"
   },
@@ -437,7 +437,8 @@
     "failed": "Não foi possível mover o local",
     "rejected": "O servidor recusou a movimentação",
     "titleMany_one": "Mover {{count}} local para…",
-    "titleMany_other": "Mover {{count}} locais para…"
+    "titleMany_other": "Mover {{count}} locais para…",
+    "moving": "Movendo: {{name}}"
   },
   "moves": {
     "empty": "Nenhuma movimentação de estoque passou por este local."

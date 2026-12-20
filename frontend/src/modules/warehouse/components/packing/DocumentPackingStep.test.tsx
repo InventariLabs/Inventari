@@ -149,14 +149,40 @@ function packingServer() {
     );
   };
 
+  const scanned = (code: string, packageId?: string) => {
+    if (code !== "5901234123457") {
+      return HttpResponse.json(
+        { detail: { message: `No product carries the code ${code}.` } },
+        { status: 400 },
+      );
+    }
+    if (!packageId && packages.length === 0) open();
+    const id = packageId ?? packages[packages.length - 1].id;
+    const held = Number(
+      packages
+        .find((p) => p.id === id)
+        ?.lines.find((ln) => ln.document_line_id === "nuts")?.quantity ?? 0,
+    );
+    setLine(id, "nuts", held + 1);
+    return HttpResponse.json(view());
+  };
+
   server.use(
     http.get(`${BASE}/packages`, () => {
       views += 1;
       return HttpResponse.json(view());
     }),
-    http.post(`${BASE}/packages`, () => {
-      requests.push("create");
-      open();
+    http.post(`${BASE}/packages`, async ({ request }) => {
+      const { line } = (await request.json()) as {
+        line?: { document_line_id: string; quantity: string };
+      };
+      if (line) {
+        requests.push(`create ${line.document_line_id} ${line.quantity}`);
+        open([[line.document_line_id, Number(line.quantity)]]);
+      } else {
+        requests.push("create");
+        open();
+      }
       return HttpResponse.json(view(), { status: 201 });
     }),
     http.post(`${BASE}/packages/pack-all`, () => {
@@ -180,19 +206,13 @@ function packingServer() {
     http.post(`${BASE}/packages/:pkg/scan`, async ({ params, request }) => {
       const { code } = (await request.json()) as { code: string };
       requests.push(`scan ${params.pkg} ${code}`);
-      if (code !== "5901234123457") {
-        return HttpResponse.json(
-          { detail: { message: `No product carries the code ${code}.` } },
-          { status: 400 },
-        );
-      }
-      const held = Number(
-        packages
-          .find((p) => p.id === params.pkg)
-          ?.lines.find((ln) => ln.document_line_id === "nuts")?.quantity ?? 0,
-      );
-      setLine(String(params.pkg), "nuts", held + 1);
-      return HttpResponse.json(view());
+      return scanned(code, String(params.pkg));
+    }),
+    // No package named: the newest one, opened once the code is taken.
+    http.post(`${BASE}/packages/scan`, async ({ request }) => {
+      const { code } = (await request.json()) as { code: string };
+      requests.push(`scan - ${code}`);
+      return scanned(code);
     }),
     http.patch(`${BASE}/packages/:pkg`, async ({ params, request }) => {
       const { weight_kg } = (await request.json()) as { weight_kg: string };
@@ -458,7 +478,7 @@ describe("DocumentPackingStep", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
-    expect(requests).toEqual(["create", "put pkg-1 bolts 3"]);
+    expect(requests).toEqual(["create bolts 3"]);
     const [box] = packages();
     expect(within(box).getByText("3 pcs.")).toBeInTheDocument();
     expect(screen.getByText("1 pcs. left")).toBeInTheDocument();
@@ -498,14 +518,24 @@ describe("DocumentPackingStep", () => {
 
     await waitFor(() =>
       expect(requests).toEqual([
-        "create",
-        "scan pkg-1 5901234123457",
+        "scan - 5901234123457",
         "scan pkg-1 5901234123457",
       ]),
     );
     expect(
       await within(packages()[0]).findByText("2 pcs."),
     ).toBeInTheDocument();
+  });
+
+  it("opens no package for a code the server refuses", async () => {
+    const { requests } = packingServer();
+    renderStep();
+    await screen.findByText("Packing");
+
+    scan("0000000000000");
+
+    await waitFor(() => expect(requests).toEqual(["scan - 0000000000000"]));
+    expect(packages()).toHaveLength(0);
   });
 
   it("scans into the package chosen to fill", async () => {
@@ -736,5 +766,31 @@ describe("DocumentPackingStep", () => {
     expect(
       screen.queryByText(/put the picked goods|tap a line/),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps its name when the packing cannot be read, and reads it again", async () => {
+    const user = userEvent.setup();
+    packingServer();
+    server.use(
+      http.get(
+        `${BASE}/packages`,
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    renderStep();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load the packing",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Packing" }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Add package" }),
+    ).toBeInTheDocument();
   });
 });

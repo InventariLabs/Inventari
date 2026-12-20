@@ -7,6 +7,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useFocusOnMount } from "@/hooks/useFocusOnMount";
 import { Badge } from "./Badge";
 import { DynamicIcon } from "./DynamicIcon";
+import { InlineQueryError } from "./QueryResult";
 import { Sheet, type SheetZTier } from "./Sheet";
 import { RequiredStar } from "./fieldLabel";
 
@@ -62,6 +63,12 @@ export interface SearchableComboboxProps {
    * it would offer is for a record the list may be about to show.
    */
   loading?: boolean;
+  /**
+   * The options could not be read. The panel says so with a retry, never
+   * `emptyMessage`, and offers no "create new" door: the record it would
+   * make may be one the list could not show.
+   */
+  failure?: { error: unknown; onRetry: () => void } | null;
   title?: string;
   /**
    * The caller's own trigger, in place of the field. One element that takes
@@ -203,6 +210,7 @@ interface ComboboxPanelProps {
   createLabel?: string;
   alwaysOfferCreate?: boolean;
   loading?: boolean;
+  failure?: SearchableComboboxProps["failure"];
 }
 
 /**
@@ -232,6 +240,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
   createLabel,
   alwaysOfferCreate,
   loading,
+  failure,
 }) => {
   const { t } = useTranslation("common");
   const waiting = Boolean(loading) && visibleOptions.length === 0;
@@ -327,6 +336,13 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
           label={clearLabel}
           onSelect={() => handleSelect("")}
         />
+        {failure && !waiting && (
+          <InlineQueryError
+            error={failure.error}
+            onRetry={failure.onRetry}
+            className="justify-center px-3 py-4"
+          />
+        )}
         {waiting ? (
           <div className="py-10 text-center">
             <p className="text-sm text-on-muted font-medium">
@@ -334,9 +350,13 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
             </p>
           </div>
         ) : visibleOptions.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-sm text-on-muted font-medium">{emptyMessage}</p>
-          </div>
+          !failure && (
+            <div className="py-10 text-center">
+              <p className="text-sm text-on-muted font-medium">
+                {emptyMessage}
+              </p>
+            </div>
+          )
         ) : (
           <div className="space-y-0.5">
             {visibleOptions.map((option) => {
@@ -411,6 +431,7 @@ const ComboboxPanel: React.FC<ComboboxPanelProps> = ({
         {onCreateNew &&
           createLabel &&
           !loading &&
+          !failure &&
           (alwaysOfferCreate ||
             searchQuery.trim() ||
             visibleOptions.length === 0) && (
@@ -522,6 +543,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
   createLabel,
   alwaysOfferCreate,
   loading,
+  failure,
   title,
   trigger,
   onClose,
@@ -763,6 +785,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
       createLabel={createLabel}
       alwaysOfferCreate={alwaysOfferCreate}
       loading={loading}
+      failure={failure}
     />
   );
 

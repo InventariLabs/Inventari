@@ -151,7 +151,7 @@
     "viewDetails": "Zobacz szczegóły",
     "firstExpiry": "Najkrótsza data: {{date}}",
     "outOfStock": "Brak w magazynie",
-    "allUsed": "Wszystkie jednostki zostały zdjęte",
+    "allUsed": "Jest w katalogu, ale nie ma go na stanie",
     "addToWarehouse": "Dodaj do miejsca",
     "addToShoppingList": "Dodaj do listy zakupów",
     "usePartially": "Zużyj część",

@@ -9,6 +9,7 @@ import {
   type RenderUomSelect,
 } from "@/modules/shared/components/LineItemsEditor";
 import { UomSelect } from "@/modules/shared/components/UomSelect";
+import { onHandOf, type OnHand } from "@/modules/shared/components/OnHandNote";
 import { DocumentQuickAddPanel } from "@/modules/warehouse/components/DocumentQuickAddPanel";
 import {
   SUMMED_STOCK_MARKER,
@@ -73,6 +74,8 @@ interface DocumentLinesEditorProps {
    * transfer moves a single record and keeps the rows one by one.
    */
   mergeStockRows?: boolean;
+  /** A picked record starts at all it holds (a move). */
+  wholeRecord?: boolean;
   lineErrors?: LineFieldErrors;
   onAddEmptyLine: () => void;
   onConsolidate?: () => void;
@@ -108,6 +111,7 @@ const NULLABLE_FIELDS = [
   "brand",
   "image_url",
   "serial_number",
+  "onHand",
 ] as const;
 
 const REQUIRED_STRING_FIELDS = [
@@ -176,6 +180,42 @@ function pickedLotUpdates(
 ): Partial<ReceiptDraftLine> {
   if (!needsStockRow && !stockLocationId && product.item_id == null) return {};
   return batchOfRow(product, named || !mergeStockRows);
+}
+
+/**
+ * What the picked line may draw on. A row that was picked, or a move's record,
+ * holds its own figure. A product code entered on a dispatch names no row, so
+ * it draws on every row of the product standing on that shelf.
+ */
+function onHandFor(
+  product: LineItemProduct,
+  pick: { named: boolean; mergeStockRows: boolean },
+  rows: readonly LineItemProduct[],
+): OnHand | undefined {
+  const own = onHandOf(product);
+  if (!own || pick.named || !pick.mergeStockRows) return own;
+  const quantity = rows
+    .filter(
+      (row) =>
+        row.product_template_id === product.product_template_id &&
+        row.location_name === product.location_name,
+    )
+    .reduce((sum, row) => sum + Number(row.available_quantity ?? 0), 0);
+  return { ...own, quantity };
+}
+
+/**
+ * The line's stock figure, and for a whole-record pick the quantity that goes
+ * with it.
+ */
+function stockUpdates(
+  onHand: OnHand | undefined,
+  wholeRecord: boolean,
+): Partial<ReceiptDraftLine> {
+  if (wholeRecord && onHand?.quantity) {
+    return { onHand, quantity: onHand.quantity };
+  }
+  return { onHand };
 }
 
 function computeLineValue(
@@ -255,6 +295,7 @@ export function DocumentLinesEditor({
   onChangeSource,
   needsStockRow = false,
   mergeStockRows = false,
+  wholeRecord = false,
   lineErrors,
   onAddEmptyLine,
   onConsolidate,
@@ -423,6 +464,7 @@ export function DocumentLinesEditor({
       existing.name,
       results,
     );
+    const onHand = onHandFor(product, { named, mergeStockRows }, results);
     const alreadyPriced =
       existing.unit_price != null && existing.unit_price !== "";
     onUpdateLine(index, {
@@ -434,6 +476,7 @@ export function DocumentLinesEditor({
       brand: product.brand || undefined,
       image_url: product.image_url || undefined,
       uom_id: product.uom_id || undefined,
+      ...stockUpdates(onHand, wholeRecord),
       ...pickedLotUpdates(
         product,
         named,

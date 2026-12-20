@@ -188,6 +188,19 @@ describe("MoveItemModal — one question, one answer", () => {
     ).toBeInTheDocument();
   });
 
+  it("says how much of the record moves", async () => {
+    renderModal(
+      buildItem({
+        id: "item-1",
+        name: "Butter",
+        quantity: "7",
+        location_id: "loc-home",
+      }),
+    );
+
+    expect(await screen.findByText(/All of it moves: 7/)).toBeInTheDocument();
+  });
+
   it("refuses a move that changes nothing", async () => {
     renderModal();
     await screen.findByText("Home Shelf");

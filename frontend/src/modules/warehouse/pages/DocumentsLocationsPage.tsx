@@ -128,6 +128,11 @@ const flatLocation = (row: StorageLocationSummary): FlatLocation => ({
   path: row.full_path ?? row.name,
 });
 
+/** What a row says under its name: its code, else where it stands — nothing
+ * for a top-level place, whose path is the name again. */
+const underName = (row: FlatLocation) =>
+  row.shortCode ?? (row.path === row.name ? null : row.path);
+
 /** Rows the table asks for at a time; "Show more" asks for the next ones. */
 const ROWS_PAGE = 100;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -963,7 +968,7 @@ function LocationsTable({
                     {storage.name}
                   </span>
                   <span className="block text-xs text-on-secondary">
-                    {storage.shortCode ?? storage.path}
+                    {underName(storage)}
                   </span>
                 </Button>
               </div>
@@ -1065,7 +1070,7 @@ function LocationsTable({
                       {storage.name}
                     </span>
                     <span className="block text-xs text-on-secondary">
-                      {storage.shortCode ?? storage.path}
+                      {underName(storage)}
                     </span>
                   </Button>
                 </td>

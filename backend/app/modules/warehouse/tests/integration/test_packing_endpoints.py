@@ -180,6 +180,78 @@ class TestThePackingDoors:
             'Żaden produkt nie ma kodu NO-SUCH-CODE.'
         )
 
+    def test_a_refused_scan_or_first_line_opens_no_package(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_auth_headers: dict[str, str],
+        picked_dispatch: Document,
+    ) -> None:
+        doc = picked_dispatch
+        bolt = ProductTemplate(
+            organization_id=doc.organization_id, name='Bolt M8', barcode='BC-BOLT-M8'
+        )
+        db_session.add(bolt)
+        db_session.flush()
+        doc.lines[0].product_template_id = bolt.id
+        db_session.commit()
+        nuts = str(doc.lines[1].id)
+
+        stranger = client.post(
+            _url(doc, '/scan'),
+            headers=doc_auth_headers,
+            json={'code': 'NO-SUCH-CODE'},
+        )
+        too_many = client.post(
+            _url(doc),
+            headers=doc_auth_headers,
+            json={'line': {'document_line_id': nuts, 'quantity': '3'}},
+        )
+
+        assert stranger.status_code == 400, stranger.text
+        assert too_many.status_code == 400, too_many.text
+        assert client.get(_url(doc), headers=doc_auth_headers).json()['packages'] == []
+
+        first = client.post(
+            _url(doc, '/scan'),
+            headers=doc_auth_headers,
+            json={'code': 'BC-BOLT-M8'},
+        )
+        again = client.post(
+            _url(doc, '/scan'),
+            headers=doc_auth_headers,
+            json={'code': 'BC-BOLT-M8'},
+        )
+
+        assert first.status_code == 200, first.text
+        assert again.status_code == 200, again.text
+        # One package, and the second scan went into it.
+        assert [
+            [Decimal(ln['quantity']) for ln in p['lines']]
+            for p in again.json()['packages']
+        ] == [[2]]
+
+    def test_a_package_opened_with_a_line_holds_it(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        picked_dispatch: Document,
+    ) -> None:
+        doc = picked_dispatch
+        nuts = str(doc.lines[1].id)
+
+        created = client.post(
+            _url(doc),
+            headers=doc_auth_headers,
+            json={'line': {'document_line_id': nuts, 'quantity': '2'}},
+        )
+
+        assert created.status_code == 201, created.text
+        assert [
+            (ln['document_line_id'], Decimal(ln['quantity']))
+            for ln in created.json()['packages'][0]['lines']
+        ] == [(nuts, 2)]
+
     def test_a_negative_quantity_is_refused_by_the_schema(
         self,
         client: TestClient,

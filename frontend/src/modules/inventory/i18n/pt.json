@@ -89,7 +89,9 @@
       "locationTitle": "Nada passou por aqui",
       "locationDescription": "As movimentações são registradas quando mercadorias são recebidas, saem ou passam por este local.",
       "documentTitle": "Este documento não movimentou nada",
-      "documentDescription": "Suas linhas ainda não foram executadas no estoque, então nenhuma movimentação leva o nome dele.",
+      "documentDescription": "Nada entrou nem saiu do stock ao abrigo deste documento, por isso nenhum movimento tem o seu número.",
+      "documentPendingTitle": "O stock ainda não mudou",
+      "documentPendingDescription": "Nada deste documento foi ainda lançado no stock. É lançado ao concluir o documento.",
       "documentRecordOnlyDescription": "O estoque já foi alterado na etapa que este documento registra. O documento apenas a registra, então nenhuma movimentação leva o nome dele.",
       "productTitleEverywhere": "Este produto não se movimentou",
       "productDescriptionEverywhere": "Recebimentos, saídas e transferências deste produto aparecerão aqui, onde quer que tenham acontecido."

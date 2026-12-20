@@ -78,6 +78,15 @@ describe("ProductionPlanPage", () => {
     expect(params.date_to).toBeUndefined();
   });
 
+  it("says an empty needs list is of the batches not started yet", async () => {
+    // A week can be full of batches under way, which need nothing more.
+    renderPlan();
+
+    expect(
+      await screen.findByText("No batches waiting to start in this period"),
+    ).toBeInTheDocument();
+  });
+
   it("lists what is expected before any order says so", async () => {
     comingDemand.mockResolvedValue({
       items: [

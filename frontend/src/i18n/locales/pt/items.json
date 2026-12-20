@@ -112,8 +112,8 @@
     "title": "Alguns produtos estão ocultos",
     "description": "Os produtos que pertencem a um módulo ficam fora desta lista enquanto \"Dados de módulos nas listas gerais\" estiver desativado. Ative em Configurações para ver tudo em uma só lista.",
     "openSettings": "Abrir configurações",
-    "inlineCount_one": "{{count}} produto está oculto — ative Dados de módulos em Configurações para vê-lo.",
-    "inlineCount_other": "{{count}} produtos estão ocultos — ative Dados de módulos em Configurações para vê-los."
+    "inlineCount_one": "{{count}} registro está oculto, porque Dados de módulos está desativado.",
+    "inlineCount_other": "{{count}} registros estão ocultos, porque Dados de módulos está desativado."
   },
   "actions": {
     "edit": "Editar",
@@ -595,8 +595,8 @@
     "consumedSuccess": "Retirado: {{removed}}",
     "finishedWithReason": "Produto retirado do estoque — motivo: {{reason}}.",
     "consumedSuccessWithReason": "Registrado ({{reason}}): retirado {{removed}} — restam {{remaining}}",
-    "movePrompt": "Escolha um novo local para {{name}}:",
-    "moveSuccess": "Movido com sucesso",
+    "movePrompt": "Escolha um novo local para {{name}}. Tudo será movido: {{quantity}}",
+    "moveSuccess": "{{name}} movido: {{quantity}}",
     "moveFailed": "Não foi possível mover o produto. Tente novamente.",
     "addOneFailed": "Não foi possível adicionar a unidade",
     "consumedSuccessRemaining": "Retirado: {{removed}} — restam {{remaining}}",

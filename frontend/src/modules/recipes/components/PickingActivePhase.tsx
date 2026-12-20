@@ -94,7 +94,7 @@ function SheetHeaderRow({
           )}
         </div>
         <p className="text-xs text-on-secondary mt-0.5">
-          {pickedCount}/{trackableCount} ·{" "}
+          {progressText(pickedCount, trackableCount)}
           {t("picking.subtitle", { count: session?.servings ?? servings })}
         </p>
       </div>
@@ -107,6 +107,22 @@ function SheetHeaderRow({
       >
         <X size={16} />
       </Button>
+    </div>
+  );
+}
+
+/** "2/5 · " before the portions; nothing where the list has no row to count. */
+const progressText = (picked: number, total: number) =>
+  total > 0 ? `${picked}/${total} · ` : "";
+
+/** What stands where the rows would, when there is none to collect. */
+function EmptyList({ items, t }: { items: PickingItem[]; t: TFunction }) {
+  if (items.some((item) => item.status !== "skipped")) return null;
+  return (
+    <div className="p-8 text-center text-sm text-on-muted">
+      {items.length === 0
+        ? t("picking.no_ingredients")
+        : t("picking.only_skipped")}
     </div>
   );
 }
@@ -256,7 +272,7 @@ export default function PickingActivePhase({
         />
 
         {/* Barcode input */}
-        {phase === "active" && (
+        {phase === "active" && items.length > 0 && (
           <div className="px-5 py-3 border-b border-border shrink-0">
             <div className="flex gap-2">
               <div className="flex-1">
@@ -309,11 +325,7 @@ export default function PickingActivePhase({
             />
           ))}
 
-          {trackableItems.length === 0 && (
-            <div className="p-8 text-center text-sm text-on-muted">
-              {t("picking.complete_confirm")}
-            </div>
-          )}
+          <EmptyList items={items} t={t} />
 
           {/* Collapsed spices / auto-skipped section */}
           {skippedItems.length > 0 && (

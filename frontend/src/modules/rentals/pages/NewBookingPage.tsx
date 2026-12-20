@@ -33,6 +33,7 @@ import {
   type LineDraft,
   type Who,
 } from "../components/BookingFormSections";
+import { ChoicesFailed } from "../components/ChoicesFailed";
 import {
   useBooking,
   useBookingCheck,
@@ -59,6 +60,7 @@ function footerMessage(
     canWrite: boolean;
     noEquipment: boolean;
     borrowerReady: boolean;
+    borrowerListFailed: boolean;
     windowReady: boolean;
     lineChosen: boolean;
     failingLine?: { label: string };
@@ -71,7 +73,12 @@ function footerMessage(
   // Nothing can be booked whatever the reader fills in, so say that before
   // asking for the next field: a disabled Book with no reason reads as broken.
   if (state.noEquipment) return t("form.needEquipment");
-  if (!state.borrowerReady) return t("form.needBorrower");
+  if (!state.borrowerReady) {
+    // Nobody can be picked from a list that did not load.
+    return state.borrowerListFailed
+      ? t("errors.loadChoices")
+      : t("form.needBorrower");
+  }
   if (!state.windowReady) return t("form.needWindow");
   if (!state.lineChosen) return t("form.needLine");
   if (state.failingLine)
@@ -324,12 +331,22 @@ export default function NewBookingPage() {
     payloadLines,
   ]);
 
+  const partnerList = {
+    isError: partnerPicker.error != null,
+    error: partnerPicker.error,
+    refetch: partnerPicker.retry,
+  };
   const optionsFailed =
     models.isError ||
     assets.isError ||
     kits.isError ||
-    partnerPicker.error != null ||
+    partnerList.isError ||
     members.isError;
+  const borrowerListFailed = {
+    partner: partnerList.isError,
+    member: members.isError,
+    external: false,
+  }[who];
   // The three lists are the whole vocabulary of bookable equipment. Only once
   // all of them have answered is an empty form a fact, not a slow request.
   const noEquipment = fleetIsEmpty(models, assets, kits);
@@ -348,6 +365,7 @@ export default function NewBookingPage() {
     canWrite,
     noEquipment,
     borrowerReady,
+    borrowerListFailed,
     windowReady,
     lineChosen: payloadLines.length > 0,
     failingLine,
@@ -404,12 +422,9 @@ export default function NewBookingPage() {
         <div className="flex flex-col gap-6">
           <ReadOnlyNotice module="rentals" />
           {optionsFailed ? (
-            <p
-              role="alert"
-              className="m-0 rounded-lg bg-red-50 p-3 text-sm text-on-danger"
-            >
-              {t("errors.loadChoices")}
-            </p>
+            <ChoicesFailed
+              choices={[models, assets, kits, members, partnerList]}
+            />
           ) : null}
           <BookAgainHint booking={source.data} />
           <BorrowerSection
@@ -425,6 +440,7 @@ export default function NewBookingPage() {
             onEmail={setEmail}
             partners={partnerPicker.options}
             partnersLoading={partnerPicker.loading}
+            partnersFailure={partnerPicker.failure}
             onPartnerSearch={partnerPicker.setSearch}
             canCreatePartner={canCreatePartners}
             createPartnerLabel={t("form.createNewPartner")}

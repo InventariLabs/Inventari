@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useCreateCategory } from "@/modules/shared/hooks/useCategories";
+import { useCategoryNameTaken } from "@/modules/shared/hooks/useCategoryNameTaken";
 import { EmojiPicker } from "@/components/ui/EmojiPicker";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -30,6 +31,13 @@ export default function CategoryCreateModal({
 
   const createCategoryMutation = useCreateCategory();
   const queryClient = useQueryClient();
+  // Silent once the save is on its way: the refetched list then holds the
+  // category just created.
+  const sameName = useCategoryNameTaken(newCategoryData.name);
+  const nameTaken =
+    sameName &&
+    !createCategoryMutation.isPending &&
+    !createCategoryMutation.isSuccess;
 
   return (
     <Sheet
@@ -64,6 +72,7 @@ export default function CategoryCreateModal({
               }
               placeholder={t("categories:modal.namePlaceholder")}
               autoFocus
+              error={nameTaken ? t("categories:modal.nameTaken") : undefined}
             />
           </div>
 
@@ -85,7 +94,9 @@ export default function CategoryCreateModal({
             size="lg"
             isLoading={createCategoryMutation.isPending}
             disabled={
-              createCategoryMutation.isPending || !newCategoryData.name.trim()
+              createCategoryMutation.isPending ||
+              !newCategoryData.name.trim() ||
+              nameTaken
             }
             onClick={() =>
               createCategoryMutation.mutate(

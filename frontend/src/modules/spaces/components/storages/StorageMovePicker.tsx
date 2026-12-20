@@ -82,6 +82,10 @@ export function StorageMovePicker({
   const movingPaths = movingIds
     .map((id) => moving.byId.get(id)?.full_path)
     .filter((path): path is string => !!path);
+  const movingNames = movingIds
+    .map((id) => moving.byId.get(id)?.name)
+    .filter((name): name is string => !!name)
+    .join(", ");
 
   const excluded = new Set(movingIds);
   const targets = pruneTree(nodes, excluded);
@@ -160,6 +164,11 @@ export function StorageMovePicker({
         <SheetTitle>{title}</SheetTitle>
       </SheetHeader>
       <SheetBody className="space-y-3 p-5">
+        {movingNames && (
+          <p className="row-name text-sm text-on-secondary">
+            {t("locations:move.moving", { name: movingNames })}
+          </p>
+        )}
         <Input
           placeholder={t("locations:move.searchPlaceholder")}
           aria-label={t("locations:move.searchPlaceholder")}
