@@ -17,9 +17,9 @@ const boxOf = async (control: Locator) => {
   return { top: Math.round(box!.y), height: Math.round(box!.height) };
 };
 
-// Longer than the picker's least width, short enough for one line of a phone.
+// Longer than the picker's least width and longer than one line of a phone.
 const warehouseName = (worker: number) =>
-  `E2E-Toolbar-Long-Warehouse-w${worker}`;
+  `E2E-Toolbar-Long-Warehouse-Place-Name-To-Wrap-w${worker}`;
 const zoneName = (worker: number) => `E2E-Toolbar-Zone-w${worker}`;
 
 test.beforeAll(async ({ playwright, baseURL }, testInfo) => {

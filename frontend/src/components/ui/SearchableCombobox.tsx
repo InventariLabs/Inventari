@@ -135,11 +135,10 @@ export interface SearchableComboboxProps {
   /** Names the trigger when the field has no visible label (a cell in a row). */
   "aria-label"?: string;
   /**
-   * Keep the chosen record on one line from `sm:` up: the name, then its path,
-   * each with an ellipsis and both whole in the title. For a field in a row of
-   * fields of one height: a second line would make it taller than its
-   * neighbours. Below `sm:` the fields stand in one column, with no neighbour
-   * to match, and a phone has no hover, so both still wrap there.
+   * Keep the chosen record on one line at every width: the name, then its
+   * path, each with an ellipsis and both whole in the title. For a field that
+   * shares a height with its neighbours: a second line would make it taller
+   * than the fields beside it, or the stacked controls below it on a phone.
    */
   singleLineWide?: boolean;
 }
@@ -456,10 +455,10 @@ function SelectedRecord({
       <span
         className={cn(
           "flex-1 min-w-0",
-          singleLineWide && "sm:flex sm:items-baseline sm:gap-2",
+          singleLineWide && "flex items-baseline gap-2",
         )}
       >
-        <span className={cn("row-name block", singleLineWide && "sm:truncate")}>
+        <span className={cn("row-name block", singleLineWide && "truncate")}>
           {option.name}
         </span>
         {option.path && (
@@ -467,7 +466,7 @@ function SelectedRecord({
             className={cn(
               "row-name block text-xs text-on-muted",
               // No width of its own: it takes what the name leaves.
-              singleLineWide && "sm:flex-1 sm:truncate",
+              singleLineWide && "flex-1 truncate",
             )}
           >
             {option.path}

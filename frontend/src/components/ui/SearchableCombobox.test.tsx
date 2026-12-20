@@ -81,9 +81,9 @@ describe("SearchableCombobox", () => {
     expect(name.className).not.toContain("truncate");
   });
 
-  it("keeps the chosen name on one line from sm: up when the field sits in a row", () => {
-    // A name of two lines makes this field taller than the fields beside it.
-    // Below sm: the fields stand in one column and the name still wraps.
+  it("keeps the chosen name on one line at every width when the field shares a height", () => {
+    // A name of two lines makes this field taller than the fields beside it,
+    // and on a phone taller than the stacked controls of the same toolbar.
     const longName = "N".repeat(80);
     render(
       <SearchableCombobox
@@ -94,8 +94,8 @@ describe("SearchableCombobox", () => {
       />,
     );
     const name = screen.getByText(longName);
-    expect(name).toHaveClass("row-name", "sm:truncate");
-    expect(name.className).not.toMatch(/(^|\s)truncate/);
+    expect(name).toHaveClass("row-name", "truncate");
+    expect(name.className).not.toContain("sm:truncate");
     expect(screen.getByRole("combobox")).toHaveAttribute("title", longName);
   });
 
@@ -109,8 +109,8 @@ describe("SearchableCombobox", () => {
       />,
     );
     const path = screen.getByText("Main Warehouse");
-    expect(path).toHaveClass("sm:truncate");
-    expect(path.parentElement).toHaveClass("sm:flex");
+    expect(path).toHaveClass("truncate");
+    expect(path.parentElement).toHaveClass("flex");
     expect(screen.getByRole("combobox")).toHaveAttribute(
       "title",
       "Shelf A · Main Warehouse",
