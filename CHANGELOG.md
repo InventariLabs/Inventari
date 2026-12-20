@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A completed document now shows what later corrections, returns and
+  write-offs left of it: its page and PDF carry the current quantities, value
+  and line status, link to the correction or write-off that changed it, and a
+  receipt whose quarantined goods were written off no longer says they wait in
+  quarantine.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

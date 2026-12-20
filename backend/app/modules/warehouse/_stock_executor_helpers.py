@@ -15,6 +15,7 @@ from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
 
+from . import document_types as dt
 from ._wms_line_utils import _line_template_id
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
@@ -337,8 +338,6 @@ def _is_a_release_door(doc: Document) -> bool:
     disposes of goods that will never be used. Ordinary dispatch, internal
     issue and picking are the doors the hold keeps shut.
     """
-    from . import document_types as dt
-
     return dt.is_transfer(doc.type) or dt.is_scrap(doc.type)
 
 
@@ -428,7 +427,14 @@ async def _release_the_quarantine_hold_async(
     )
     if not receipt_ids:
         return
-    await core_api.stock.release_unbacked_async(
+    held_before: dict[UUID, Decimal] = {}
+    if dt.is_scrap(doc.type):
+        for receipt_id in receipt_ids:
+            rows = await core_api.stock.list_document_reservations_async(
+                db, doc.organization_id, receipt_id
+            )
+            held_before[receipt_id] = sum((row.quantity for row in rows), Decimal('0'))
+    released = await core_api.stock.release_unbacked_async(
         db,
         doc.organization_id,
         template_id,
@@ -436,6 +442,30 @@ async def _release_the_quarantine_hold_async(
         quantity,
         document_ids=receipt_ids,
     )
+    if not dt.is_scrap(doc.type) or released <= 0:
+        return
+    # A write-off that disposed of a receipt's quarantined goods becomes a
+    # fact the receipt can name: its detail and printout link to the write-off
+    # instead of still saying the goods wait in quarantine.
+    linked: set[UUID] = getattr(doc, '_released_receipt_ids', set())
+    for receipt_id in receipt_ids:
+        if receipt_id in linked:
+            continue
+        rows = await core_api.stock.list_document_reservations_async(
+            db, doc.organization_id, receipt_id
+        )
+        if sum((row.quantity for row in rows), Decimal('0')) < held_before.get(
+            receipt_id, Decimal('0')
+        ):
+            db.add(
+                DocumentRelation(
+                    source_document_id=doc.id,
+                    target_document_id=receipt_id,
+                    relation_type='writes_off',
+                )
+            )
+            linked.add(receipt_id)
+    doc._released_receipt_ids = linked  # type: ignore[attr-defined]
 
 
 def _executed_quantity(line: DocumentLine) -> Decimal:

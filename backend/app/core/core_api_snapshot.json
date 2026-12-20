@@ -5908,6 +5908,25 @@
             }
           ]
         },
+        "list_document_reservations_async": {
+          "params": [
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "db",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "organization_id",
+              "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "document_id",
+              "required": true
+            }
+          ]
+        },
         "list_lot_rows_async": {
           "params": [
             {

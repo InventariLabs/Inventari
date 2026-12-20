@@ -209,6 +209,12 @@
 {% if corrected_doc_number %}
 <div class="correction-ref">Korekta dokumentu: <strong>{{ corrected_doc_number }}</strong></div>
 {% endif %}
+{% if applied_corrections %}
+<div class="correction-ref">Skorygowano: <strong>{{ applied_corrections | join(', ') }}</strong></div>
+{% endif %}
+{% if write_off_numbers %}
+<div class="correction-ref">Odpisano: <strong>{{ write_off_numbers | join(', ') }}</strong></div>
+{% endif %}
 {% if backorder_of_number %}
 <div class="correction-ref">Dostawa uzupełniająca do: <strong>{{ backorder_of_number }}</strong></div>
 {% endif %}
