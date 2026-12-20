@@ -83,6 +83,38 @@ async def reversible_quantities_async(
     }
 
 
+async def applied_correction_deltas_async(
+    db: AsyncSession, organization_id: UUID, original_lines: Sequence[DocumentLine]
+) -> dict[UUID, Decimal]:
+    """What completed corrections have added to or taken off each line.
+
+    The stored ``done_quantity`` stays what the line first booked. Only a
+    completed correction has moved stock and restated the line, so a draft, a
+    correction waiting for approval or a cancelled one is left out — the
+    screen shows the receipt as it still stands until the correction is
+    applied.
+    """
+    ids = [line.id for line in original_lines]
+    net: dict[UUID, Decimal] = {}
+    for start in range(0, len(ids), 5000):
+        rows = await db.execute(
+            select(
+                DocumentLine.corrects_line_id,
+                func.coalesce(func.sum(DocumentLine.quantity), 0),
+            )
+            .join(Document, Document.id == DocumentLine.document_id)
+            .where(
+                DocumentLine.corrects_line_id.in_(ids[start : start + 5000]),
+                Document.organization_id == organization_id,
+                Document.type == DocumentType.CORRECTION.value,
+                Document.status == DocumentStatus.COMPLETED.value,
+            )
+            .group_by(DocumentLine.corrects_line_id)
+        )
+        net.update({row[0]: Decimal(str(row[1])) for row in rows.all()})
+    return {line.id: net.get(line.id, Decimal('0')) for line in original_lines}
+
+
 @dataclass(frozen=True)
 class HoldingDocument:
     """A document that already restates part of a line and so lowers its ceiling.

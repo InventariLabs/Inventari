@@ -283,7 +283,11 @@
     "undoReceiveMessage": "Es wird eine Korrektur geschrieben, die die eingegangene Ware wieder aus dem Bestand nimmt; beide Belege bleiben in der Historie. Fortfahren?",
     "undoMoveMessage": "Es wird eine Korrektur geschrieben, die die Ware dorthin zurückbringt, wo sie herkam; beide Belege bleiben in der Historie. Fortfahren?",
     "undoConfirm": "Rückgängig",
-    "undoKeep": "Beleg behalten"
+    "undoKeep": "Beleg behalten",
+    "applyCorrectionTitle": "Korrektur anwenden?",
+    "applyCorrectionMessage": "Diese Korrektur ändert den Bestand sofort und kann nicht rückgängig gemacht werden. Fortfahren?",
+    "applyCorrectionConfirm": "Korrektur anwenden",
+    "applyCorrectionKeep": "Nicht anwenden"
   },
   "import": {
     "title": "Zeilen importieren",
@@ -663,7 +667,9 @@
     "executionSummaryLines": "Positionen {{doneLines}}/{{totalLines}}",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
-    "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."
+    "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht.",
+    "corrected": "Korrigiert",
+    "correctedChange": "Änderung: {{change}}"
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
@@ -826,7 +832,9 @@
     "created": "Korrektur {{number}} erstellt",
     "createButton": "Korrektur erstellen ({{count}} Positionen)",
     "createButton_one": "Korrektur erstellen (1 Position)",
-    "createButton_other": "Korrektur erstellen ({{count}} Positionen)"
+    "createButton_other": "Korrektur erstellen ({{count}} Positionen)",
+    "actualQuantity": "Tatsächliche Menge",
+    "afterCorrection": "Nach Korrektur: {{quantity}}"
   },
   "returns": {
     "guardName": "Das Rückgabeformular",

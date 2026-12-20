@@ -53,6 +53,7 @@ import { DocumentScanSessionNotice } from "@/modules/warehouse/components/Docume
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
 import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
+  canCorrectDocument,
   cancelReleasesStock,
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
@@ -274,6 +275,9 @@ export function confirmDialogTitle(
   if (confirmAction === "undo") {
     return t("confirmDialog.undoTitle");
   }
+  if (confirmAction === "applyCorrection") {
+    return t("confirmDialog.applyCorrectionTitle");
+  }
   return t(`confirmDialog.${confirmAction}Title`);
 }
 
@@ -382,6 +386,9 @@ export function confirmDialogMessage(
     return t("confirmDialog.postNowMessage");
   }
   if (confirmAction === "undo") return undoDialogMessage(doc.type, t);
+  if (confirmAction === "applyCorrection") {
+    return t("confirmDialog.applyCorrectionMessage");
+  }
   if (confirmAction === "confirm") {
     if (facts.required) {
       // Confirmation is refused outright while the profile demands an
@@ -447,22 +454,6 @@ function headerSubtitle(
       : undefined;
   const opening = doc.is_opening ? t("openingStock.badge") : undefined;
   return [kind, opening].filter(Boolean).join(" · ") || undefined;
-}
-
-/** Whether the page shows the corrections card: a completed document the API
- * lets take a correction. A document that only records another step's
- * movement posted nothing, so it has no movement of its own to restate — the
- * card would offer a form no submission can pass. */
-function showsCorrections(doc: {
-  status: string;
-  type: string;
-  stock_already_applied?: boolean;
-}): boolean {
-  return (
-    doc.status === "COMPLETED" &&
-    doc.type !== "CORRECTION" &&
-    !doc.stock_already_applied
-  );
 }
 
 /** Sets the document's partner from the metadata grid and says how it went,
@@ -604,7 +595,6 @@ export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("warehouse");
   const [editOpen, setEditOpen] = useState(false);
-  const canWrite = useCanWrite("warehouse");
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [pickingOpen, setPickingOpen] = useState(false);
@@ -735,6 +725,7 @@ export default function DocumentDetailPage() {
           onDelete={() => setConfirmAction("delete")}
           onExecute={door.execute}
           onReturn={() => setReturnOpen(true)}
+          onNewCorrection={() => setCorrectionOpen(true)}
           onUndo={() => setConfirmAction("undo")}
           canUndo={canUndo}
           isUndoPending={isUndoPending}
@@ -973,18 +964,15 @@ export default function DocumentDetailPage() {
           which batch. */}
       <DocumentDetailExtra document={doc} />
 
-      {corrections !== undefined && showsCorrections(doc) && (
+      {corrections !== undefined && canCorrectDocument(doc) && (
         <DocumentCorrectionsSection
           corrections={corrections}
           documentType={doc.type}
-          onNewCorrection={() => setCorrectionOpen(true)}
           correctionsTitle={t("corrections.sectionTitle")}
-          correctionsNewText={t("corrections.new")}
           correctionsNoneText={t("corrections.none")}
           formatReason={(code) =>
             makeTDynamic(t)(`reasons.correction.codes.${code}`)
           }
-          canWrite={canWrite}
           formatDate={formatDateTime}
         />
       )}

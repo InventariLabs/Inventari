@@ -59252,6 +59252,58 @@
         "title": "CorrectionLineCreate",
         "description": "Delta for a single line in a correction document."
       },
+      "CorrectionLineSummary": {
+        "properties": {
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity_delta": {
+            "type": "string",
+            "title": "Quantity Delta"
+          },
+          "resulting_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resulting Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_number",
+          "quantity_delta"
+        ],
+        "title": "CorrectionLineSummary",
+        "description": "One line of a correction, as the corrected document's list names it."
+      },
       "CorrectionReasonCode": {
         "type": "string",
         "enum": [
@@ -61605,6 +61657,28 @@
                 "type": "null"
               }
             ]
+          },
+          "correction_delta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Delta"
+          },
+          "corrected_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected Quantity"
           },
           "uom_id": {
             "anyOf": [
@@ -64223,6 +64297,13 @@
               }
             ],
             "title": "Reason Code"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/CorrectionLineSummary"
+            },
+            "type": "array",
+            "title": "Lines"
           }
         },
         "type": "object",

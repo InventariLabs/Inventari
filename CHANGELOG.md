@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Warehouse corrections: “New correction” sits in a completed document's action
+  bar; the correction form asks for the real quantity and shows the change it
+  means; applying a correction asks for confirmation before stock moves; and a
+  corrected document shows the quantity it now stands at, the change applied
+  and a corrected mark, with each correction row naming its change and
+  resulting quantity.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

@@ -305,6 +305,18 @@ describe("DocumentDetailPage — header actions open what they name", () => {
     expect(m.undo).toHaveBeenCalledWith("doc-1", expect.any(Object));
   });
 
+  it("asks before applying a correction, and the answer confirms it", () => {
+    givenDocument({ type: "CORRECTION", status: "DRAFT" });
+    renderPage();
+    pressHeader("onApplyCorrection");
+    expect(modals().confirmAction).toBe("applyCorrection");
+    expect(modals().confirmVariant).toBe("default");
+    expect(modals().confirmTitle).not.toBe("");
+    expect(m.confirm).not.toHaveBeenCalled();
+    press("modals", "onConfirmAction");
+    expect(m.confirm).toHaveBeenCalledWith("doc-1", expect.any(Object));
+  });
+
   it("offers no undo and no new correction on a document that only records another step's movement", () => {
     // The recipe's picking session took the goods; this document posted
     // nothing, so there is no stock to take back and no movement of its own
@@ -587,10 +599,10 @@ describe("DocumentDetailPage — corrections, approvals and failures", () => {
     for (const key of Object.keys(seen.props)) delete seen.props[key];
   });
 
-  it("opens the correction form from a completed document's corrections", () => {
+  it("opens the correction form from the completed document's action bar", () => {
     givenDocument({ status: "COMPLETED" });
     renderPage();
-    press("corrections", "onNewCorrection");
+    pressHeader("onNewCorrection");
     expect(modals().correctionOpen).toBe(true);
     press("modals", "onCorrectionClose");
     expect(modals().correctionOpen).toBe(false);

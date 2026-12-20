@@ -16,7 +16,33 @@ type LineProgress = Pick<
 type LineQuantities = Pick<DocumentLine, "quantity"> & {
   expected_quantity?: number | string | null;
   done_quantity?: number | string | null;
+  corrected_quantity?: number | string | null;
+  correction_delta?: number | string | null;
 };
+
+/** What completed corrections have added to or taken off a line. */
+export function lineCorrectionDelta(line: {
+  correction_delta?: number | string | null;
+}): number {
+  return Number(line.correction_delta ?? 0);
+}
+
+/**
+ * What a line executed, restated by completed corrections when the server
+ * names the resulting quantity. A corrected receipt keeps its booked
+ * ``done_quantity``; the line's figure on screen is what it stands at now.
+ */
+export function lineExecutedQuantity(
+  line: LineQuantities,
+  documentStatus: string,
+): number {
+  const { done } = printedQuantities(line, documentStatus);
+  if (line.corrected_quantity == null || line.corrected_quantity === "") {
+    return done;
+  }
+  const corrected = Number(line.corrected_quantity);
+  return Number.isFinite(corrected) ? corrected : done;
+}
 
 /** The quantities a line prints, as numbers: a plan until the line moves. */
 function printedQuantities(line: LineQuantities, documentStatus: string) {

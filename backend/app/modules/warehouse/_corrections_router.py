@@ -19,6 +19,7 @@ from .document_correction_service import (
 from .document_return_service import create_return
 from .schemas import (
     CorrectionCreate,
+    CorrectionLineSummary,
     DocumentSchema,
     DocumentSummary,
     ReturnCreate,
@@ -72,7 +73,21 @@ async def list_document_corrections(
 ) -> PaginatedResponse[DocumentSummary]:
     corrections = await get_corrections_for_document(db, doc_id, org_id)
     return PaginatedResponse.from_full_list(
-        [DocumentSummary.model_validate(row) for row in corrections],
+        [
+            DocumentSummary(
+                id=row.id,
+                number=row.number,
+                type=row.type,
+                status=row.status,
+                created_at=row.created_at,
+                reason_code=row.reason_code,
+                lines=[
+                    CorrectionLineSummary(**line)
+                    for line in getattr(row, 'correction_lines', [])
+                ],
+            )
+            for row in corrections
+        ],
         offset=offset,
         limit=limit,
     )

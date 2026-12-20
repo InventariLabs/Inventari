@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { unitLabel } from "@/lib/i18nHelpers";
 import { correctionStockSign } from "@/modules/warehouse/types";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
@@ -51,6 +52,32 @@ export function CorrectionDirection({
       {quantity > 0
         ? t("detail.correctionAddsToStock")
         : t("detail.correctionTakesFromStock")}
+    </span>
+  );
+}
+
+/**
+ * What completed corrections changed on an original document's line, signed
+ * and written in the line's unit — "Change: −45 pcs.".
+ */
+export function OriginalLineChange({
+  delta,
+  uomSymbol,
+  formatQuantity,
+}: {
+  delta: number;
+  uomSymbol: string | null | undefined;
+  formatQuantity: (value: number) => string;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (delta === 0) return null;
+  const unit = unitLabel(t, uomSymbol, delta);
+  const amount = `${delta > 0 ? "+" : ""}${formatQuantity(delta)}`;
+  return (
+    <span className="font-sans text-xs text-on-secondary">
+      {t("detail.correctedChange", {
+        change: unit ? `${amount} ${unit}` : amount,
+      })}
     </span>
   );
 }

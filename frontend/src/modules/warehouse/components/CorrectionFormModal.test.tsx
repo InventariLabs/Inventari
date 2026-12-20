@@ -92,32 +92,123 @@ describe("CorrectionFormModal", () => {
 
     render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Zmiana" });
-    fireEvent.change(deltaInput, { target: { value: "-0.5" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Rzeczywista ilość",
+    });
+    fireEvent.change(actualInput, { target: { value: "2" } });
 
-    expect(screen.getByText("-0,5")).toBeInTheDocument();
-    expect(screen.queryByText("-0.5")).not.toBeInTheDocument();
+    expect(screen.getByText("Zmiana: -0,5")).toBeInTheDocument();
+    expect(screen.queryByText(/Zmiana: -0\.5/)).not.toBeInTheDocument();
   });
 
-  it("keeps an over-limit change in the field and creates nothing from it", async () => {
+  it("turns the real quantity typed into the signed change", async () => {
     const user = userEvent.setup();
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          quantity: "50",
+          expected_quantity: "50",
+          done_quantity: "50",
+          returnable_quantity: "50",
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Executed: 50")).toBeInTheDocument();
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    expect(actualInput).toHaveValue(50);
+
+    fireEvent.change(actualInput, { target: { value: "5" } });
+    expect(screen.getByText("Change: -45")).toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByTestId("correction-reason-code"),
+      "WRONG_QUANTITY",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Create correction (1 line)" }),
+    );
+
+    expect(mutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            original_line_number: 1,
+            quantity_delta: -45,
+          }),
+        ],
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it("measures the real quantity against what earlier corrections left", async () => {
+    const user = userEvent.setup();
+    const base = makeDocument();
+    const document = makeDocument({
+      lines: [
+        {
+          ...base.lines[0],
+          quantity: "50",
+          expected_quantity: "50",
+          done_quantity: "50",
+          correction_delta: "-45",
+          corrected_quantity: "5",
+          returnable_quantity: "5",
+        },
+      ],
+    });
+    render(<CorrectionFormModal document={document} onClose={vi.fn()} />);
+
+    expect(screen.getByText("Executed: 5")).toBeInTheDocument();
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    expect(actualInput).toHaveValue(5);
+    fireEvent.change(actualInput, { target: { value: "3" } });
+
+    expect(screen.getByText("Change: -2")).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByTestId("correction-reason-code"),
+      "WRONG_QUANTITY",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Create correction (1 line)" }),
+    );
+    expect(mutateMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [
+          expect.objectContaining({
+            original_line_number: 1,
+            quantity_delta: -2,
+          }),
+        ],
+      }),
+      expect.any(Object),
+    );
+  });
+
+  it("keeps an over-limit change in the field and creates nothing from it", () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
     const create = () =>
       screen.getByRole("button", { name: "Create correction (1 line)" });
 
-    await user.type(deltaInput, "-24", {
-      initialSelectionStart: 0,
-      initialSelectionEnd: 1,
-    });
-    await user.tab();
+    fireEvent.change(actualInput, { target: { value: "-24" } });
 
-    expect((deltaInput as HTMLInputElement).value).toBe("-24");
-    expect(deltaInput).toBeInvalid();
+    expect((actualInput as HTMLInputElement).value).toBe("-24");
+    expect(actualInput).toBeInvalid();
     expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
     expect(create()).toBeDisabled();
 
-    fireEvent.change(deltaInput, { target: { value: "-3" } });
+    fireEvent.change(actualInput, { target: { value: "0" } });
 
     expect(create()).toBeEnabled();
   });
@@ -127,20 +218,22 @@ describe("CorrectionFormModal", () => {
 
     expect(screen.getByText("Executed: 3")).toBeInTheDocument();
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-15" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "-15" } });
 
     // The typed figure stays as the reader typed it and says why it cannot
     // be saved; it is not silently rewritten to -3.
-    expect((deltaInput as HTMLInputElement).value).toBe("-15");
+    expect((actualInput as HTMLInputElement).value).toBe("-15");
     expect(screen.getByText("You can remove up to 3")).toBeInTheDocument();
     expect(screen.getByText("Can't remove more than 3")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /create correction/i }),
     ).toBeDisabled();
 
-    fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-15");
+    fireEvent.blur(actualInput);
+    expect((actualInput as HTMLInputElement).value).toBe("-15");
   });
 
   it("flags a negative delta past what the document says can still be removed", () => {
@@ -155,10 +248,12 @@ describe("CorrectionFormModal", () => {
     expect(screen.getByText("Executed: 3")).toBeInTheDocument();
     expect(screen.getByText("You can remove up to 2")).toBeInTheDocument();
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-3" } });
-    fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("-3");
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "0" } });
+    fireEvent.blur(actualInput);
+    expect((actualInput as HTMLInputElement).value).toBe("0");
     expect(screen.getByText("Can't remove more than 2")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /create correction/i }),
@@ -288,20 +383,22 @@ describe("CorrectionFormModal", () => {
   });
 
   it("treats a cleared field as no change, not as NaN", async () => {
-    // Number("") is NaN; it survived the clamp, counted as a changed line and
-    // was posted as null, which the API answered with a 422. A cleared field
-    // still means a delta of zero — it says so on blur instead of rewriting
-    // the empty into the field mid-typing.
+    // Number("") is NaN; it survived the old clamp, counted as a changed line
+    // and was posted as null, which the API answered with a 422. A cleared
+    // field still means no change — the line returns to the quantity it
+    // stands at now on blur instead of keeping an empty or zero figure.
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-2" } });
-    fireEvent.change(deltaInput, { target: { value: "" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "2" } });
+    fireEvent.change(actualInput, { target: { value: "" } });
 
-    expect((deltaInput as HTMLInputElement).value).toBe("");
-    fireEvent.blur(deltaInput);
-    expect((deltaInput as HTMLInputElement).value).toBe("0");
+    expect((actualInput as HTMLInputElement).value).toBe("");
+    fireEvent.blur(actualInput);
+    expect((actualInput as HTMLInputElement).value).toBe("3");
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),
       "WRONG_QUANTITY",
@@ -351,10 +448,13 @@ describe("CorrectionFormModal", () => {
     expect(screen.getByText("Executed: 3 kg")).toBeInTheDocument();
     expect(screen.getByText("You can remove up to 2 kg")).toBeInTheDocument();
     expect(screen.getByText("On hand: 2 kg")).toBeInTheDocument();
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Change" }), {
-      target: { value: "-1" },
-    });
-    expect(screen.getByText("-1 kg")).toBeInTheDocument();
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Actual quantity" }),
+      {
+        target: { value: "2" },
+      },
+    );
+    expect(screen.getByText("Change: -1 kg")).toBeInTheDocument();
   });
 
   it("speaks of writing off, not issuing, when it corrects a write-off", () => {
@@ -372,19 +472,24 @@ describe("CorrectionFormModal", () => {
   it("does not clamp a positive delta", async () => {
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "15" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "15" } });
 
     // Only the lower side is bounded — over-receipt corrections are allowed.
-    expect((deltaInput as HTMLInputElement).value).toBe("15");
+    expect((actualInput as HTMLInputElement).value).toBe("15");
+    expect(screen.getByText("Change: +12")).toBeInTheDocument();
   });
 
   it("blocks 'Other' with a whitespace-only note", async () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-1" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "2" } });
 
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),
@@ -405,8 +510,10 @@ describe("CorrectionFormModal", () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-1" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "2" } });
 
     // The button counts lines, so a disabled one reads as "not enough lines".
     const submit = screen.getByRole("button", {
@@ -424,9 +531,12 @@ describe("CorrectionFormModal", () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Change" }), {
-      target: { value: "-1" },
-    });
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Actual quantity" }),
+      {
+        target: { value: "2" },
+      },
+    );
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),
       "WRONG_PRICE",
@@ -445,8 +555,10 @@ describe("CorrectionFormModal", () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-15" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "-15" } });
 
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),
@@ -470,8 +582,10 @@ describe("CorrectionFormModal", () => {
     const user = userEvent.setup();
     render(<CorrectionFormModal document={makeDocument()} onClose={vi.fn()} />);
 
-    const deltaInput = screen.getByRole("spinbutton", { name: "Change" });
-    fireEvent.change(deltaInput, { target: { value: "-3" } });
+    const actualInput = screen.getByRole("spinbutton", {
+      name: "Actual quantity",
+    });
+    fireEvent.change(actualInput, { target: { value: "0" } });
 
     await user.selectOptions(
       screen.getByTestId("correction-reason-code"),

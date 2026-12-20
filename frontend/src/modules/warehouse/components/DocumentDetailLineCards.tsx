@@ -8,6 +8,8 @@ import {
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
   isRaisedTypedCount,
+  lineCorrectionDelta,
+  lineExecutedQuantity,
   linePrintsPlannedValue,
   shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
@@ -17,7 +19,11 @@ import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
+import {
+  CorrectionDirection,
+  CorrectionQuantity,
+  OriginalLineChange,
+} from "./CorrectionQuantity";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
 import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
@@ -96,12 +102,10 @@ function LineCard({
   // Quantities ride the wire as decimal strings, so the raw fields become
   // numbers once, here — everything below compares or formats them.
   const expectedQuantity = Number(line.expected_quantity ?? line.quantity);
-  const doneQuantity = Number(
-    line.done_quantity ??
-      (document.status === "DRAFT" || document.status === "CANCELLED"
-        ? 0
-        : expectedQuantity),
-  );
+  // What the line stands at now: completed corrections restate what was
+  // first booked without rewriting it.
+  const doneQuantity = lineExecutedQuantity(line, document.status);
+  const correctionDelta = lineCorrectionDelta(line);
   const lineStatus = getDocumentLineStatus(line, document.status);
   // The table prints a dash in an empty Unit cell to keep the column
   // aligned; a card has no column to hold open, so an unknown unit is
@@ -152,14 +156,19 @@ function LineCard({
             {line.name ?? "—"}
           </span>
         </div>
-        {documentShowsLineStatus(document) && (
-          <Badge
-            variant={getDocumentLineStatusVariant(lineStatus)}
-            className="shrink-0"
-          >
-            {t(`detail.lineStatuses.${lineStatus}`)}
-          </Badge>
-        )}
+        {documentShowsLineStatus(document) &&
+          (correctionDelta !== 0 ? (
+            <Badge variant="info" className="shrink-0">
+              {t("detail.corrected")}
+            </Badge>
+          ) : (
+            <Badge
+              variant={getDocumentLineStatusVariant(lineStatus)}
+              className="shrink-0"
+            >
+              {t(`detail.lineStatuses.${lineStatus}`)}
+            </Badge>
+          ))}
       </div>
 
       <div className="flex items-baseline gap-2 font-mono text-sm">
@@ -191,6 +200,14 @@ function LineCard({
           </span>
         )}
       </div>
+
+      {correctionDelta !== 0 && (
+        <OriginalLineChange
+          delta={correctionDelta}
+          uomSymbol={line.uom?.symbol}
+          formatQuantity={formatQuantity}
+        />
+      )}
 
       {place && (
         <p className="text-xs text-on-secondary">

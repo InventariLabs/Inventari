@@ -16846,6 +16846,22 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * CorrectionLineSummary
+         * @description One line of a correction, as the corrected document's list names it.
+         */
+        CorrectionLineSummary: {
+            /** Line Number */
+            line_number: number;
+            /** Name */
+            name?: string | null;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /** Resulting Quantity */
+            resulting_quantity?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+        };
+        /**
          * CorrectionReasonCode
          * @description Why a correction is raised.
          *
@@ -17603,6 +17619,10 @@ export interface components {
             /** Returnable On Shelf */
             returnable_on_shelf?: string | null;
             returnable_held_by?: components["schemas"]["LineRestatementSchema"] | null;
+            /** Correction Delta */
+            correction_delta?: string | null;
+            /** Corrected Quantity */
+            corrected_quantity?: string | null;
             /** Uom Id */
             uom_id: string | null;
             uom: components["schemas"]["UomInfoDTO"] | null;
@@ -18304,6 +18324,8 @@ export interface components {
             created_at: string;
             /** Reason Code */
             reason_code?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["CorrectionLineSummary"][];
         };
         /** DocumentTemplateSchema */
         DocumentTemplateSchema: {

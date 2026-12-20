@@ -60,11 +60,21 @@ function renderActions(
   return { m, utils };
 }
 
+/** Press Apply correction and accept the question it asks. */
+function applyCorrection(utils: ReturnType<typeof renderActions>["utils"]) {
+  act(() => utils.result.current.handleApplyCorrection());
+  act(() => utils.result.current.handleAction());
+}
+
 describe("useDocumentActions.handleApplyCorrection", () => {
-  it("confirms then completes for a DRAFT correction", () => {
+  it("asks before confirming and completing a DRAFT correction", () => {
     const { m, utils } = renderActions("DRAFT");
 
     act(() => utils.result.current.handleApplyCorrection());
+    expect(utils.result.current.confirmAction).toBe("applyCorrection");
+    expect(m.confirmMutate).not.toHaveBeenCalled();
+    expect(m.completeMutate).not.toHaveBeenCalled();
+    act(() => utils.result.current.handleAction());
 
     expect(m.confirmMutate).toHaveBeenCalledOnce();
     // The confirm onSuccess callback must then trigger the complete call.
@@ -76,10 +86,13 @@ describe("useDocumentActions.handleApplyCorrection", () => {
     );
   });
 
-  it("skips confirm and re-completes for a CONFIRMED correction", () => {
+  it("asks, then skips confirm and re-completes for a CONFIRMED correction", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
     act(() => utils.result.current.handleApplyCorrection());
+    expect(utils.result.current.confirmAction).toBe("applyCorrection");
+    expect(m.completeMutate).not.toHaveBeenCalled();
+    act(() => utils.result.current.handleAction());
 
     expect(m.confirmMutate).not.toHaveBeenCalled();
     expect(m.completeMutate).toHaveBeenCalledWith(
@@ -91,7 +104,7 @@ describe("useDocumentActions.handleApplyCorrection", () => {
   it("shows a translated product-aware toast for CORRECTION_ITEM_MISSING", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleApplyCorrection());
+    applyCorrection(utils);
 
     const onError = m.completeMutate.mock.calls[0][1].onError;
     const structuredError = {
@@ -117,7 +130,7 @@ describe("useDocumentActions.handleApplyCorrection", () => {
   it("opens the unit dialog instead of toasting when the correction stops on a unit mismatch", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleApplyCorrection());
+    applyCorrection(utils);
     const onError = m.completeMutate.mock.calls[0][1].onError;
     act(() =>
       onError({
@@ -154,7 +167,7 @@ describe("useDocumentActions.handleApplyCorrection", () => {
   it("falls back to the generic complete error for unknown codes", () => {
     const { m, utils } = renderActions("CONFIRMED");
 
-    act(() => utils.result.current.handleApplyCorrection());
+    applyCorrection(utils);
 
     const onError = m.completeMutate.mock.calls[0][1].onError;
     const plainError = {
