@@ -11,6 +11,7 @@ import { CategoryFormModal } from "./CategoryFormModal";
 import type { FieldDefinition } from "@/types";
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useCategories: () => ({ data: [] }),

@@ -437,7 +437,8 @@
     "failed": "Não foi possível mover o local",
     "rejected": "O servidor recusou a movimentação",
     "titleMany_one": "Mover {{count}} local para…",
-    "titleMany_other": "Mover {{count}} locais para…"
+    "titleMany_other": "Mover {{count}} locais para…",
+    "moving": "Movendo: {{name}}"
   },
   "moves": {
     "empty": "Nenhuma movimentação de estoque passou por este local."

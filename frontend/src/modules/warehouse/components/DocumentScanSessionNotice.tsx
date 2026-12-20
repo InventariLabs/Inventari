@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, ScanLine, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,13 +8,16 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
+import { formatDecimalQty } from "@/utils/formatters";
 import { documentsReceivingApi } from "@/modules/warehouse/api/documents_receiving";
 import { documentsPickingApi } from "@/modules/warehouse/api/documents_picking";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
   useDocumentScanSession,
+  type DocumentScanSession,
   type ScanSessionKind,
 } from "@/modules/warehouse/hooks/useDocumentScanSession";
 
@@ -100,6 +104,8 @@ export function DocumentScanSessionNotice({
     { errorFallback: t("scanSession.closeFailed") },
   );
 
+  const queryClient = useQueryClient();
+
   if (!canWrite) return null;
   if (!session) return null;
   // Only a confirmed document (or one waiting for approval over its session)
@@ -183,6 +189,7 @@ export function DocumentScanSessionNotice({
           <CompleteButton
             variant="secondary"
             nothingCounted={session.nothingCounted}
+            shortLines={session.shortLines}
             isCompletePending={isCompletePending}
             onComplete={onComplete}
           />
@@ -205,7 +212,16 @@ export function DocumentScanSessionNotice({
         variant="danger"
         errorFallback={t("scanSession.closeFailed")}
         onConfirm={handleConfirmClose}
-        onCancel={() => setConfirmOpen(false)}
+        onCancel={() => {
+          setConfirmOpen(false);
+          // A refusal says the session is not what this notice shows, so it
+          // is read again once the reader has had the refusal's sentence.
+          if (closeSession.isError) {
+            void queryClient.invalidateQueries({
+              queryKey: queryKeys.documents.detail(documentId),
+            });
+          }
+        }}
       />
     </div>
   );
@@ -281,40 +297,66 @@ function FinishedScanNotice({
   );
 }
 
+/** How many short lines the question names before it only counts them. */
+const SHORT_LINES_NAMED = 5;
+
 /**
- * The finish the notice offers, with the question a receipt that received
- * nothing has to be asked: completing it books nothing, writes every line
- * as a shortage and sends the goods to a backorder or leaves them expected
- * on their order. A stray tap must not decide that.
+ * The finish the notice offers, asked about first where it records a
+ * shortage: a paused session with lines under their quantity, and a receipt
+ * that received nothing, which books nothing at all and sends the goods to a
+ * backorder or leaves them expected on their order. A stray tap must not
+ * decide that. A finished session passes no short lines: its summary already
+ * asked about each.
  */
 function CompleteButton({
   nothingCounted,
+  shortLines = [],
   isCompletePending,
   onComplete,
   variant = "default",
 }: {
   nothingCounted: boolean;
+  shortLines?: DocumentScanSession["shortLines"];
   isCompletePending: boolean;
   onComplete: () => void | Promise<unknown>;
   variant?: "default" | "secondary";
 }) {
   const { t } = useTranslation("warehouse");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const asks = nothingCounted || shortLines.length > 0;
+  const named = shortLines
+    .slice(0, SHORT_LINES_NAMED)
+    .map((line) => {
+      const missing = formatDecimalQty(line.missing);
+      return `${line.name}: ${formatQuantityLocalized(t, missing, line.unit)}`;
+    })
+    .join("; ");
+  const unnamed = shortLines.length - SHORT_LINES_NAMED;
   return (
     <>
       <Button
         variant={variant}
         size="sm"
         isLoading={isCompletePending}
-        onClick={() => (nothingCounted ? setConfirmOpen(true) : onComplete())}
+        onClick={() => (asks ? setConfirmOpen(true) : onComplete())}
       >
         <CheckCircle2 size={16} />
         {t("scanSession.complete")}
       </Button>
       <ConfirmDialog
         open={confirmOpen}
-        title={t("scanSession.nothingCountedTitle")}
-        message={t("scanSession.nothingCountedMessage")}
+        title={
+          nothingCounted
+            ? t("scanSession.nothingCountedTitle")
+            : t("scanSession.shortageTitle")
+        }
+        message={
+          nothingCounted
+            ? t("scanSession.nothingCountedMessage")
+            : t("scanSession.shortageMessage", {
+                lines: unnamed > 0 ? `${named}; +${unnamed}` : named,
+              })
+        }
         confirmLabel={t("scanSession.complete")}
         variant="warning"
         onConfirm={async () => {

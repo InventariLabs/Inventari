@@ -1566,7 +1566,9 @@
     "complete": "Abschließen und Bestand buchen",
     "leftOpen": "Pausiert — alles bisher Gescannte bleibt erhalten. Jeder kann fortsetzen oder das Dokument mit dem Gescannten abschließen.",
     "receivingOpen": "Der Wareneingang zu diesem Dokument läuft, erfasste Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie ihn fort.",
-    "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort."
+    "pickingOpen": "Die Kommissionierung zu diesem Dokument läuft, kommissionierte Positionen: {{done}}/{{total}}. Das Gescannte bleibt erhalten – setzen Sie sie fort.",
+    "shortageTitle": "Mit Fehlmenge abschließen?",
+    "shortageMessage": "Nicht alles wurde gezählt. Beim Abschließen wird das Gezählte gebucht und der Rest als Fehlmenge erfasst. {{lines}}"
   },
   "newDocument": "Neues Dokument",
   "permissions": {

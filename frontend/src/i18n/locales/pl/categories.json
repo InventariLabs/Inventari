@@ -78,7 +78,8 @@
       "flags": "Flagi"
     },
     "removalStrategyLabel": "Kolejność wydawania nowych produktów",
-    "removalStrategyHint": "Produkt dodany do tej kategorii zaczyna z tą kolejnością; na produkcie można ją zmienić."
+    "removalStrategyHint": "Produkt dodany do tej kategorii zaczyna z tą kolejnością; na produkcie można ją zmienić.",
+    "nameTaken": "Kategoria o tej nazwie już istnieje"
   },
   "messages": {
     "created": "Kategoria utworzona!",

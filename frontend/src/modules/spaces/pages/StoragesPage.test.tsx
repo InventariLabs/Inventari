@@ -1338,6 +1338,9 @@ describe("StoragesPage — one screen", () => {
     );
 
     const picker = await screen.findByRole("dialog", { name: "Move to…" });
+    expect(
+      await within(picker).findByText("Moving: Freezer"),
+    ).toBeInTheDocument();
     await userEvent.click(
       within(picker).getByRole("button", { name: "Cancel" }),
     );

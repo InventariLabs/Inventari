@@ -1566,7 +1566,9 @@
     "complete": "Concluir e lançar estoque",
     "leftOpen": "Em pausa — tudo o que foi escaneado até agora foi mantido. Qualquer pessoa pode continuar, ou concluir o documento com o que foi escaneado.",
     "receivingOpen": "O recebimento deste documento está em andamento, linhas recebidas: {{done}}/{{total}}. O que foi lido é mantido — continue o recebimento.",
-    "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação."
+    "pickingOpen": "A separação deste documento está em andamento, linhas separadas: {{done}}/{{total}}. O que foi lido é mantido — continue a separação.",
+    "shortageTitle": "Concluir com falta?",
+    "shortageMessage": "Nem tudo foi contado. Ao concluir, o que foi contado é lançado e o restante vira falta. {{lines}}"
   },
   "newDocument": "Novo documento",
   "permissions": {

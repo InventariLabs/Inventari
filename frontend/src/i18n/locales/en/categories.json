@@ -74,7 +74,8 @@
       "flags": "Flags"
     },
     "removalStrategyLabel": "Issue order for new products",
-    "removalStrategyHint": "A product added to this category starts with this order; it can be changed on the product."
+    "removalStrategyHint": "A product added to this category starts with this order; it can be changed on the product.",
+    "nameTaken": "A category with this name already exists"
   },
   "messages": {
     "created": "Category created!",

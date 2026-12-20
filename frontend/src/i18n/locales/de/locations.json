@@ -402,7 +402,8 @@
     "failed": "Lagerort konnte nicht verschoben werden",
     "rejected": "Der Server hat das Verschieben abgelehnt",
     "titleMany_one": "{{count}} Lagerort verschieben nach…",
-    "titleMany_other": "{{count}} Lagerorte verschieben nach…"
+    "titleMany_other": "{{count}} Lagerorte verschieben nach…",
+    "moving": "Wird verschoben: {{name}}"
   },
   "moves": {
     "empty": "Keine Lagerbewegungen durch diesen Lagerort."

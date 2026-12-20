@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/hooks/queries/keys";
 import { QueryWrapper } from "@/test/queryWrapper";
 import { signInWith, signOut } from "@/test/auth";
 import { DocumentScanSessionNotice } from "../components/DocumentScanSessionNotice";
@@ -45,6 +47,7 @@ function session(kind: DocumentScanSession["kind"]): DocumentScanSession {
     totalLines: 3,
     skippedLines: 0,
     nothingCounted: false,
+    shortLines: [],
   };
 }
 
@@ -327,6 +330,51 @@ describe("DocumentScanSessionNotice", () => {
       await waitFor(() =>
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
       );
+    });
+
+    it("names the shortage before completing over lines counted short", async () => {
+      const { onComplete } = renderNotice("receiving", {
+        status: "paused",
+        shortLines: [{ name: "Ham", missing: 200, unit: "g" }],
+      });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Complete and post stock" }),
+      );
+
+      const question = screen.getByRole("alertdialog");
+      expect(question).toHaveTextContent(/as a shortage\. Ham: 200 g/);
+      expect(onComplete).not.toHaveBeenCalled();
+      await userEvent.click(
+        within(question).getByRole("button", {
+          name: "Complete and post stock",
+        }),
+      );
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the session again once a refused discard is dismissed", async () => {
+      api.receivingRelease.mockRejectedValue(new Error("no active session"));
+      const reread = vi.spyOn(QueryClient.prototype, "invalidateQueries");
+      renderNotice("receiving", { status: "paused" });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Discard scans" }),
+      );
+      const question = screen.getByRole("alertdialog");
+      await userEvent.click(
+        within(question).getByRole("button", { name: "Discard scans" }),
+      );
+      await waitFor(() => expect(api.receivingRelease).toHaveBeenCalled());
+      expect(reread).not.toHaveBeenCalled();
+      await userEvent.click(
+        within(question).getByRole("button", { name: "Cancel" }),
+      );
+
+      expect(reread).toHaveBeenCalledWith({
+        queryKey: queryKeys.documents.detail("doc-1"),
+      });
+      reread.mockRestore();
     });
 
     it("offers no completion while a skipped line waits for its answer", () => {

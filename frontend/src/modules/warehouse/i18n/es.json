@@ -1566,7 +1566,9 @@
     "complete": "Completar y registrar el stock",
     "leftOpen": "En pausa: todo lo escaneado hasta ahora se conserva. Cualquiera puede continuarla o completar el documento con lo escaneado.",
     "receivingOpen": "La recepción de este documento está en curso, líneas recibidas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
-    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela."
+    "pickingOpen": "La preparación de este documento está en curso, líneas preparadas: {{done}}/{{total}}. Lo escaneado se conserva: continúela.",
+    "shortageTitle": "¿Completar con faltantes?",
+    "shortageMessage": "No se ha contado todo. Al completar se registra lo contado y el resto queda como faltante. {{lines}}"
   },
   "newDocument": "Nuevo documento",
   "permissions": {

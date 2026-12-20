@@ -1566,7 +1566,9 @@
     "complete": "Terminer et comptabiliser le stock",
     "leftOpen": "En pause — tout ce qui a été scanné est conservé. N'importe qui peut la poursuivre, ou terminer le document avec ce qui a été scanné.",
     "receivingOpen": "La réception de ce document est en cours, lignes reçues : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
-    "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la."
+    "pickingOpen": "La préparation de ce document est en cours, lignes préparées : {{done}}/{{total}}. Les scans sont conservés — reprenez-la.",
+    "shortageTitle": "Terminer avec un manquant ?",
+    "shortageMessage": "Tout n’a pas été compté. En terminant, ce qui a été compté est comptabilisé et le reste devient un manquant. {{lines}}"
   },
   "newDocument": "Nouveau document",
   "permissions": {

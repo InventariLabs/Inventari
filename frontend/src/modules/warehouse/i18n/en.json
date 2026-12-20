@@ -1566,7 +1566,9 @@
     "complete": "Complete and post stock",
     "leftOpen": "Paused — everything scanned so far is kept. Anyone can continue it, or complete the document with what was scanned.",
     "receivingOpen": "Receiving on this document is in progress, lines received: {{done}}/{{total}}. What was scanned is kept — continue it.",
-    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it."
+    "pickingOpen": "Picking on this document is in progress, lines picked: {{done}}/{{total}}. What was scanned is kept — continue it.",
+    "shortageTitle": "Complete with a shortage?",
+    "shortageMessage": "Not everything was counted. Completing books what was counted and records the rest as a shortage. {{lines}}"
   },
   "newDocument": "New document",
   "permissions": {

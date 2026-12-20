@@ -408,7 +408,8 @@
     "failed": "Could not move the location",
     "rejected": "The server refused the move",
     "titleMany_one": "Move {{count}} location to…",
-    "titleMany_other": "Move {{count}} locations to…"
+    "titleMany_other": "Move {{count}} locations to…",
+    "moving": "Moving: {{name}}"
   },
   "moves": {
     "empty": "No stock movements through this location."

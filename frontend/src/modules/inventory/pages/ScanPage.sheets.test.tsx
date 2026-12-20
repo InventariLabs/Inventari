@@ -495,6 +495,35 @@ describe("ScanPage — the sheets a scan opens, and the ways out of them", () =>
     );
   });
 
+  it.each([["items:write"], ["items:read"]])(
+    "opens a catalogued product no shelf holds as that product (%s)",
+    async (permission) => {
+      signInWith(["items:read", permission]);
+      scanAnswers({
+        action: "show_quick_add",
+        status: "unassigned",
+        message_key: "scan:result.notInStock",
+        message_params: { product: "Rice" },
+        stock_summary: {
+          total_quantity: 0,
+          unit: "",
+          template: { name: "Rice" },
+          items: [],
+        },
+      });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(screen.getByRole("button", { name: "type code" }));
+
+      expect(
+        await screen.findByRole("dialog", { name: "stock" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "quick add" })).toBeNull();
+      expect(toast.error).not.toHaveBeenCalled();
+    },
+  );
+
   const stockView = {
     action: "show_stock_actions",
     stock_summary: {

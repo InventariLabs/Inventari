@@ -10,7 +10,7 @@
     "useAsContext": "Use as scan context",
     "open": "Open location",
     "stockTake": "Start a stock take",
-    "move": "Move",
+    "move": "Move this location",
     "printLabel": "Print label"
   },
   "errorScanning": "Could not look up the code",

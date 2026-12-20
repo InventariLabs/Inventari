@@ -143,7 +143,7 @@
     "viewDetails": "Voir tous les détails",
     "firstExpiry": "Première expiration : {{date}}",
     "outOfStock": "Rupture de stock",
-    "allUsed": "Toutes les unités ont été retirées",
+    "allUsed": "Présent dans votre catalogue, mais aucun stock",
     "addToWarehouse": "Ajouter à l'emplacement",
     "addToShoppingList": "Ajouter à la liste de courses",
     "usePartially": "Utiliser en partie",

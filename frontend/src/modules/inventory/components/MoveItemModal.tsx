@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X, Loader2, Move } from "lucide-react";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { useMoveItem } from "@/modules/inventory/hooks/useItemMutations";
 import { Button } from "@/components/ui/Button";
 import { LocationCombobox, useLocationsById } from "@/module-sdk";
@@ -57,6 +58,14 @@ export function MoveItemModal({
   const selectedStorageId =
     chosenStorageId ?? (currentIsVirtual ? "" : item.location_id);
   const freezing = useFreezingExpiry(item, selectedStorageId);
+  // The whole record moves, so the question and the answer both say how much
+  // that is.
+  const quantity = formatQuantityLocalized(
+    t,
+    item.quantity,
+    item.uom?.symbol,
+    item.uom?.rounding,
+  );
 
   const moveMutation = {
     mutate: (storageId: string) =>
@@ -68,7 +77,12 @@ export function MoveItemModal({
         },
         {
           onSuccess: () => {
-            toast.success(t("items:quickActions.moveSuccess"));
+            toast.success(
+              t("items:quickActions.moveSuccess", {
+                name: item.name,
+                quantity,
+              }),
+            );
             onSuccess();
           },
           onError: (error: unknown) => {
@@ -107,7 +121,7 @@ export function MoveItemModal({
         <p className="text-sm text-on-secondary">
           {t("items:quickActions.movePrompt", {
             name: item.name,
-            defaultValue: `Choose a new location for ${item.name}:`,
+            quantity,
           })}
         </p>
 

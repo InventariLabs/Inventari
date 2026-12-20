@@ -143,7 +143,7 @@
     "viewDetails": "View all details",
     "firstExpiry": "First expiry: {{date}}",
     "outOfStock": "Out of stock",
-    "allUsed": "All units have been removed",
+    "allUsed": "It is in your catalogue, but none of it is in stock",
     "addToWarehouse": "Add to location",
     "addToShoppingList": "Add to shopping list",
     "usePartially": "Use partially",

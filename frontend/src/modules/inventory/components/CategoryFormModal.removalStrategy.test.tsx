@@ -13,6 +13,7 @@ const create = vi.fn();
 const update = vi.fn();
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: () => ({ mutate: create, isPending: false }),
   useUpdateCategory: () => ({ mutate: update, isPending: false }),
   useCategories: () => ({ data: [] }),
