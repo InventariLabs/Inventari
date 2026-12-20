@@ -21,9 +21,9 @@ says what the release does rather than what changed since them.
 - A picked dispatch waiting to be packed no longer offers “Scan picking” and
   “Pick items” above the Packing step, and a confirmed document with no stock
   movement yet says the stock has not changed.
-- Issue and move: a picked line shows how much is in stock and says when it asks
-  for more, and on a desktop a move starts at all the picked record holds, as on
-  a phone.
+- Issue and move: a picked or scanned line shows how much is in stock and says
+  when it asks for more, and on a desktop a move starts at all the picked record
+  holds, as on a phone.
 - Deleting or changing something already deleted elsewhere refreshes the list,
   so the dead row goes.
 - Stock-take counting no longer offers the scan field to an account that cannot

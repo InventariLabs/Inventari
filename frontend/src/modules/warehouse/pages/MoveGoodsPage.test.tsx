@@ -226,6 +226,7 @@ describe("MoveGoodsPage", () => {
       screen.getByRole("button", { name: "Everything in Shelf A" }),
     );
     expect(await screen.findByText("2 lines")).toBeInTheDocument();
+    expect(await screen.findByText(/^In stock: 12/)).toBeInTheDocument();
     await user.selectOptions(
       screen.getByRole("combobox", { name: "To location" }),
       "wh",

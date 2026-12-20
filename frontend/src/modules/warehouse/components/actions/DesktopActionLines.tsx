@@ -48,7 +48,10 @@ export default function DesktopActionLines({
   const scanner = useDocumentScanner({
     onAddOrIncrementLine: workspace.addOrIncrementLine,
     onOpenQuickAdd: quickAdd.openQuickAdd,
-    stock: { locationId: stockLocationId },
+    stock: {
+      locationId: stockLocationId,
+      merge: workspace.splitsAcrossRecords,
+    },
     onLocationScanned,
   });
 

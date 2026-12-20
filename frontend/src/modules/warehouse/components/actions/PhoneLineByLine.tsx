@@ -141,13 +141,15 @@ function CandidateCard({
           </p>
         )}
         {batch && <p className="text-sm text-on-secondary">{batch}</p>}
-        {line.onHand && quantity > line.onHand.quantity && (
-          <OnHandNote
-            onHand={line.onHand}
-            quantity={quantity}
-            uomId={line.uom_id}
-          />
-        )}
+        {/* A scanned product has no search row above to say what it holds. */}
+        {line.onHand &&
+          (!candidate.found || quantity > line.onHand.quantity) && (
+            <OnHandNote
+              onHand={line.onHand}
+              quantity={quantity}
+              uomId={line.uom_id}
+            />
+          )}
       </div>
       {/* The "lg" buttons are 48px; the box takes the same height at every
           width, from the same top edge. */}
@@ -237,7 +239,7 @@ export function PhoneLineByLine({
       setCandidate((current) => withPieceRead(current, line));
     },
     onOpenQuickAdd: () => toast.warning(t("action.phone.notInStock")),
-    stock: { locationId: stockLocationId },
+    stock: { locationId: stockLocationId, merge },
     announceAdded: false,
     onLocationScanned,
   });

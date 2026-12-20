@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
 import { findFlatUom, useFlatUoms } from "@/modules/shared/hooks/useUoms";
+import type { Item } from "@/types";
 
 /** What the stock row a line was picked from holds, in that row's unit. */
 export interface OnHand {
@@ -22,6 +23,17 @@ export function onHandOf(hit: {
     uom_id: hit.uom_id ?? null,
     uom_symbol: hit.uom_symbol ?? null,
   };
+}
+
+/** The figure of a line that names a stock record itself. */
+export function onHandOfRecord(
+  item: Pick<Item, "quantity" | "uom_id" | "uom">,
+): OnHand | undefined {
+  return onHandOf({
+    available_quantity: item.quantity,
+    uom_id: item.uom_id,
+    uom_symbol: item.uom?.symbol,
+  });
 }
 
 /**
