@@ -240,7 +240,7 @@ export default function SettingsShell() {
       {/* Desktop sidebar: the column and its background run as long as the
           page does, while the menu inside it stays on screen. */}
       <aside
-        className="hidden md:block w-52 lg:w-64 shrink-0 border-r border-border bg-surface-card"
+        className="hidden md:block w-52 xl:w-64 shrink-0 border-r border-border bg-surface-card"
         onClickCapture={guardClick}
       >
         <div className="sticky top-[calc(3.5rem+var(--app-notice-height,0px))] max-h-[calc(100dvh-3.5rem-var(--app-notice-height,0px))] overflow-y-auto p-3 space-y-4">
