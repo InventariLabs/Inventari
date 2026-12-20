@@ -554,10 +554,10 @@ class DocumentSchema(BaseModel):
     #: shelf, so a one-press undo would be refused and the screen offers a
     #: correction instead. Transient — populated on document reads.
     stock_used_since: bool = False
-    #: Completed corrections and returns that restated this document, with
-    #: the write-offs that disposed of goods it held in quarantine. The
-    #: screen links to them and the printout names them; the current
-    #: figures above are what those documents left behind.
+    #: Completed corrections that restated this document, with the
+    #: write-offs that disposed of goods it held in quarantine. The screen
+    #: links to them and the printout names them; the current figures above
+    #: are what those documents left behind.
     corrections: list[DocumentReference] = Field(default_factory=list)
     write_offs: list[DocumentReference] = Field(default_factory=list)
     lines: list[DocumentLineSchema]

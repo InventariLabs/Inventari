@@ -278,10 +278,179 @@ class TestTheOriginalAfterAWriteOff:
         assert 'W kwarantannie' not in flat, flat
         assert 'Wyjątek' not in flat, flat
 
+    @pytest.mark.parametrize(
+        ('lot_field', 'lot_name'),
+        [('batch_number', 'JAR-8424'), ('serial_number', 'SN-8424')],
+    )
+    def test_a_batch_tracked_receipt_drops_the_hold_and_links_the_write_off(
+        self,
+        lot_field: str,
+        lot_name: str,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_org: Organization,
+        db_session: Session,
+    ) -> None:
+        _enable_value_tracking(client, doc_auth_headers)
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 1,
+                        'unit_price': '6.50',
+                        lot_field: lot_name,
+                    }
+                ],
+            },
+        )
+        receipt_id = created['id']
+        line_id = created['lines'][0]['id']
+        confirm_document(client, doc_auth_headers, receipt_id)
+        completed = client.patch(
+            f'{API}/documents/{receipt_id}/complete',
+            headers=doc_auth_headers,
+            json={
+                'lines': [
+                    {
+                        'line_id': line_id,
+                        'done_quantity': 1,
+                        'held_quantity': 1,
+                        'discrepancy_code': 'QUALITY_HOLD',
+                        'discrepancy_reason': 'Jar cracked',
+                    }
+                ]
+            },
+        )
+        assert completed.status_code == status.HTTP_200_OK, completed.text
+
+        waiting = client.get(
+            f'{API}/documents/{receipt_id}', headers=doc_auth_headers
+        ).json()
+        assert waiting['lines'][0]['held_quantity'] == '1.000'
+        assert waiting['lines'][0]['line_status'] == 'EXCEPTION'
+        assert waiting['write_offs'] == []
+
+        db_session.expire_all()
+        held = db_session.scalars(
+            select(Item).where(
+                Item.organization_id == doc_org.id,
+                Item.template_id == doc_template.id,
+                Item.storage_location_id == doc_target_location.id,
+                Item.lot_id.is_not(None),
+            )
+        ).one()
+
+        scrap_posted = client.post(
+            f'{API}/documents/post',
+            headers=doc_auth_headers,
+            json={
+                'type': 'SCRAP',
+                'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_target_location.id),
+                'lines': [{'item_id': str(held.id), 'expected_quantity': 1}],
+            },
+        )
+        assert scrap_posted.status_code == status.HTTP_201_CREATED, scrap_posted.text
+        scrap_number = scrap_posted.json()['number']
+
+        current = client.get(
+            f'{API}/documents/{receipt_id}', headers=doc_auth_headers
+        ).json()
+        line = current['lines'][0]
+        assert line['held_quantity'] == '0.000', line
+        assert line['discrepancy_code'] is None, line
+        assert line['discrepancy_reason'] is None, line
+        assert line['line_status'] == 'DONE', line
+        assert [ref['number'] for ref in current['write_offs']] == [scrap_number]
+
+        pdf = client.get(
+            f'{API}/documents/{receipt_id}/pdf',
+            headers=doc_auth_headers,
+            params={'lang': 'pl'},
+        )
+        assert pdf.status_code == status.HTTP_200_OK, pdf.text
+        flat = ' '.join(_pdf_text(pdf.content).split())
+        assert scrap_number in flat, flat
+        assert 'W kwarantannie' not in flat, flat
+        assert 'Wyjątek' not in flat, flat
+
+
+@pytest.mark.integration
+class TestTheOriginalAfterAnUndo:
+    def test_an_undone_receipt_keeps_its_filed_figures_and_done_status(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+    ) -> None:
+        _enable_value_tracking(client, doc_auth_headers)
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 5,
+                        'unit_price': '4.00',
+                    }
+                ],
+            },
+        )
+        original_id = created['id']
+        confirm_document(client, doc_auth_headers, original_id)
+        done = ask_to_complete(client, doc_auth_headers, original_id)
+        assert done.status_code == status.HTTP_200_OK, done.text
+        original_number = done.json()['number']
+
+        undone = client.post(
+            f'{API}/documents/{original_id}/undo', headers=doc_auth_headers
+        )
+        assert undone.status_code == status.HTTP_200_OK, undone.text
+        reversal_number = undone.json()['number']
+
+        current = client.get(
+            f'{API}/documents/{original_id}', headers=doc_auth_headers
+        ).json()
+        line = current['lines'][0]
+        assert line['done_quantity'] == '5.000', line
+        assert line['line_status'] == 'DONE', line
+        assert line['line_gross'] == '20.00', line
+        assert current['total_gross'] == '20.00', current
+        assert current['reversed_by_number'] == reversal_number, current
+        assert current['corrections'] == [], current
+
+        pdf = client.get(
+            f'{API}/documents/{original_id}/pdf',
+            headers=doc_auth_headers,
+            params={'lang': 'pl'},
+        )
+        assert pdf.status_code == status.HTTP_200_OK, pdf.text
+        flat = ' '.join(_pdf_text(pdf.content).split())
+        assert original_number in flat, flat
+        assert 'Wykonano' in flat, flat
+        assert 'Oczekuje' not in flat, flat
+        assert 'Do zapłaty 0,00 USD' not in flat, flat
+        assert 'Do zapłaty 20,00 USD' in flat, flat
+
 
 @pytest.mark.integration
 class TestTheOriginalAfterAReturn:
-    def test_a_completed_return_restates_the_original_figures(
+    def test_a_completed_return_leaves_the_original_figures_as_filed(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -324,14 +493,90 @@ class TestTheOriginalAfterAReturn:
         confirm_document(client, doc_auth_headers, return_id)
         return_done = ask_to_complete(client, doc_auth_headers, return_id)
         assert return_done.status_code == status.HTTP_200_OK, return_done.text
+        return_number = return_done.json()['number']
 
         current = client.get(
             f'{API}/documents/{original_id}', headers=doc_auth_headers
         ).json()
         line = current['lines'][0]
-        assert line['done_quantity'] == '7.000', line
-        assert line['line_status'] == 'PARTIAL', line
-        assert current['total_gross'] == '14.00', current
+        assert line['done_quantity'] == '10.000', line
+        assert line['line_status'] == 'DONE', line
+        assert current['total_gross'] == '20.00', current
+        assert current['corrections'] == [], current
+        assert [ref['number'] for ref in current['returns']] == [return_number]
+        assert current['reversed_by_number'] is None, current
+
+    def test_a_completed_return_of_an_issue_leaves_the_dispatch_as_filed(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_source_location: StorageLocation,
+        doc_template: ProductTemplate,
+        doc_partner: Partner,
+        doc_stock_item: Item,
+    ) -> None:
+        _enable_value_tracking(client, doc_auth_headers)
+        created = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'OUT',
+                'partner_id': str(doc_partner.id),
+                'source_location_id': str(doc_source_location.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        'item_id': str(doc_stock_item.id),
+                        'product_template_id': str(doc_template.id),
+                        'expected_quantity': 5,
+                        'unit_price': '4.00',
+                    }
+                ],
+            },
+        )
+        original_id = created['id']
+        confirm_document(client, doc_auth_headers, original_id)
+        done = ask_to_complete(client, doc_auth_headers, original_id)
+        assert done.status_code == status.HTTP_200_OK, done.text
+        original_number = done.json()['number']
+
+        returned = client.post(
+            f'{API}/documents/{original_id}/return',
+            headers=doc_auth_headers,
+            json={
+                'reason_code': 'DAMAGED',
+                'lines': [{'original_line_number': 1, 'return_quantity': 5}],
+            },
+        )
+        assert returned.status_code == status.HTTP_201_CREATED, returned.text
+        return_id = returned.json()['id']
+        confirm_document(client, doc_auth_headers, return_id)
+        return_done = ask_to_complete(client, doc_auth_headers, return_id)
+        assert return_done.status_code == status.HTTP_200_OK, return_done.text
+        return_number = return_done.json()['number']
+
+        current = client.get(
+            f'{API}/documents/{original_id}', headers=doc_auth_headers
+        ).json()
+        line = current['lines'][0]
+        assert line['done_quantity'] == '5.000', line
+        assert line['line_status'] == 'DONE', line
+        assert current['total_gross'] == '20.00', current
+        assert current['corrections'] == [], current
+        assert [ref['number'] for ref in current['returns']] == [return_number]
+
+        pdf = client.get(
+            f'{API}/documents/{original_id}/pdf',
+            headers=doc_auth_headers,
+            params={'lang': 'pl'},
+        )
+        assert pdf.status_code == status.HTTP_200_OK, pdf.text
+        flat = ' '.join(_pdf_text(pdf.content).split())
+        assert original_number in flat, flat
+        assert '20,00 USD' in flat, flat
+        assert 'Do zapłaty 0,00 USD' not in flat, flat
+        assert 'Oczekuje' not in flat, flat
 
 
 @pytest.mark.integration

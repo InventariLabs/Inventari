@@ -17,6 +17,7 @@ from uuid import UUID
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contracts import LotStatus
 from app.core.money import quantise
 from app.core.public_api import core_api
 
@@ -71,13 +72,27 @@ def _line_status(code: str | None, done: Decimal, expected: Decimal) -> str:
 async def _restatement_deltas_async(
     db: AsyncSession, org_id: UUID, doc_id: UUID, line_ids: list[UUID]
 ) -> tuple[dict[UUID, Decimal], dict[UUID, Document]]:
-    """What completed corrections and returns took off or added to each line."""
+    """What completed corrections took off or added to each line.
+
+    Only a ``corrects`` correction restates the original's figures. A return
+    is its own document and an Undo reversal stores a ``reverses`` relation
+    instead; neither makes the filed figures of the original wrong, so both
+    stay out of the restatement.
+    """
     deltas: dict[UUID, Decimal] = defaultdict(Decimal)
     corrections: dict[UUID, Document] = {}
     correction_rows = (
         await db.execute(
             select(DocumentLine.corrects_line_id, DocumentLine.done_quantity, Document)
             .join(Document, Document.id == DocumentLine.document_id)
+            .join(
+                DocumentRelation,
+                and_(
+                    DocumentRelation.source_document_id == Document.id,
+                    DocumentRelation.target_document_id == doc_id,
+                    DocumentRelation.relation_type == 'corrects',
+                ),
+            )
             .where(
                 Document.organization_id == org_id,
                 Document.corrects_document_id == doc_id,
@@ -92,31 +107,6 @@ async def _restatement_deltas_async(
             continue
         deltas[line_id] += delta or Decimal('0')
         corrections[correction.id] = correction
-
-    return_rows = (
-        await db.execute(
-            select(DocumentLine.corrects_line_id, DocumentLine.done_quantity, Document)
-            .join(Document, Document.id == DocumentLine.document_id)
-            .join(
-                DocumentRelation,
-                and_(
-                    DocumentRelation.target_document_id == Document.id,
-                    DocumentRelation.source_document_id == doc_id,
-                    DocumentRelation.relation_type == 'returns',
-                ),
-            )
-            .where(
-                Document.organization_id == org_id,
-                Document.status == DocumentStatus.COMPLETED.value,
-                DocumentLine.corrects_line_id.in_(line_ids),
-            )
-            .order_by(Document.created_at, Document.id)
-        )
-    ).all()
-    for line_id, quantity, _return in return_rows:
-        if line_id is None:
-            continue
-        deltas[line_id] -= abs(quantity or Decimal('0'))
     return deltas, corrections
 
 
@@ -173,8 +163,21 @@ async def _line_held_async(
 ) -> Decimal:
     """The line's current held quantity in the line's own unit."""
     if line.batch_number or line.serial_number:
-        # A named batch is held by its lot status; its lot owns the release.
-        return line.held_quantity
+        # A named batch is held by its lot status, not by a reservation row:
+        # it stays held only while the lot is still quarantined and has goods
+        # on hand, and a write-off leaving it empty releases the hold.
+        lot_name = line.serial_number or line.batch_number
+        if not lot_name or line.product_template_id is None:
+            return _quantity(Decimal('0'))
+        lot = await core_api.stock.get_lot_by_name_async(
+            db, org_id, line.product_template_id, lot_name
+        )
+        if lot is None or lot.status != LotStatus.QUARANTINED:
+            return _quantity(Decimal('0'))
+        detail = await core_api.stock.get_lot_detail_async(db, org_id, lot.id)
+        if detail is None or detail.on_hand <= 0:
+            return _quantity(Decimal('0'))
+        return _quantity(line.held_quantity)
     stock_held = held_now.get(line.id, Decimal('0'))
     if line.uom_id is None:
         return _quantity(stock_held)
@@ -272,10 +275,10 @@ async def attach_current_figures_async(
 ) -> None:
     """Attach the current view of a completed original document.
 
-    The stored lines and totals are left alone. Completed corrections and
-    returns restate their lines' done quantity and value; remaining
-    quarantine reservations are the held quantity a receipt still has; and
-    the write-offs that disposed of those held goods are named for a link.
+    The stored lines and totals are left alone. Completed corrections
+    restate their lines' done quantity and value; remaining quarantine
+    reservations are the held quantity a receipt still has; and the
+    write-offs that disposed of those held goods are named for a link.
     """
     if doc.status != DocumentStatus.COMPLETED.value or doc.type == dt.CORRECTION:
         return
