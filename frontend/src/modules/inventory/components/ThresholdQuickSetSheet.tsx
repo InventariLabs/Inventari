@@ -50,13 +50,12 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
     isPending: updateItemMutation.isPending,
   };
 
-  const handleSave = () => {
-    const num = parseFloat(value);
-    if (isNaN(num) || num < 0) return;
-    saveMutation.mutate(num);
-  };
+  const negative = parseFloat(value) < 0;
+  const canSave = value.trim() !== "" && !isNaN(parseFloat(value)) && !negative;
 
-  const canSave = value.trim() !== "" && !isNaN(parseFloat(value));
+  const handleSave = () => {
+    if (canSave) saveMutation.mutate(parseFloat(value));
+  };
 
   const handleRemove = () => {
     saveMutation.mutate(null);
@@ -145,7 +144,7 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
           >
             {t("threshold.fieldLabel")}
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex items-start gap-2">
             <Input
               id="threshold-quick-set"
               type="number"
@@ -153,13 +152,14 @@ export default function ThresholdQuickSetSheet({ item, onClose }: Props) {
               min="0"
               data-testid="threshold-input"
               value={value}
+              error={negative ? t("threshold.negative") : undefined}
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSave()}
               onWheel={(e) => e.currentTarget.blur()}
               className="text-center text-lg"
               autoFocus
             />
-            <span className="text-sm font-semibold text-on-muted shrink-0">
+            <span className="flex h-11 md:h-10 items-center text-sm font-semibold text-on-muted shrink-0">
               {unitLabel(t, item.uom?.symbol)}
             </span>
           </div>

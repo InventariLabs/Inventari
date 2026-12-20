@@ -1686,5 +1686,9 @@
     "edit": "Bearbeiten",
     "placeholderText": "Text",
     "empty": "Noch nichts für die Vorschau …"
+  },
+  "lengthLimit": {
+    "reached": "Grenze von {{max}} Zeichen erreicht; alles Weitere wird weggelassen.",
+    "over": "Zu lang: höchstens {{max}} Zeichen."
   }
 }

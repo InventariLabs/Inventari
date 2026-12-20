@@ -584,7 +584,8 @@
     "setToCurrent": "Définir sur la quantité actuelle",
     "save": "Définir l'alerte",
     "scopeNote": "L'alerte appartient au produit : elle se mesure sur tout ce que vous en avez, pas sur ce seul enregistrement.",
-    "saveFailed": "Impossible d'enregistrer l'alerte de stock minimum"
+    "saveFailed": "Impossible d'enregistrer l'alerte de stock minimum",
+    "negative": "Le seuil d’alerte ne peut pas être négatif."
   },
   "deletionReasonPlaceholder": "— choisissez un motif —",
   "quickActions": {

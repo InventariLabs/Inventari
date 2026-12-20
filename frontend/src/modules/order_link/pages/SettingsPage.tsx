@@ -37,6 +37,7 @@ const EMAIL_IDS: Record<EmailField, string> = {
   contact_email: "order-link-contact-email",
   seller_email: "order-link-seller-email",
 };
+const LEAD_DAYS_ID = "order-link-lead-days";
 
 /** The fields the page edits, out of what the server answers with. */
 function editable(settings: OrderLinkSettingsOut): OrderLinkSettings {
@@ -129,8 +130,17 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
   // `save` is refused by the server for a value it does not take. A refusal
   // about an address names the field it belongs to, in its message and under
   // the input itself.
+  // An emptied field is no number of days: `Number("")` would save it as 0.
+  const leadDaysError =
+    /^\d+$/.test(leadDays.trim()) && Number(leadDays) <= 365
+      ? undefined
+      : t("settings.leadDaysInvalid");
   usePageSavePart("order_link", dirty, async () => {
     setEmailErrors({});
+    if (leadDaysError) {
+      document.getElementById(LEAD_DAYS_ID)?.focus();
+      throw new ReadableError(leadDaysError);
+    }
     try {
       await save.mutateAsync({ ...form, lead_days: Number(leadDays) });
     } catch (error) {
@@ -172,9 +182,11 @@ function Form({ saved }: { saved: OrderLinkSettingsOut }) {
       >
         <div className="field-row grid grid-cols-1 gap-4 md:grid-cols-2">
           <Input
+            id={LEAD_DAYS_ID}
             type="number"
             min={0}
             max={365}
+            error={leadDaysError}
             label={t("settings.leadDays")}
             description={t("settings.leadHint")}
             value={leadDays}

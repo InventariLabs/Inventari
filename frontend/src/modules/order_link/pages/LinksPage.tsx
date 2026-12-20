@@ -90,6 +90,7 @@ export default function LinksPage() {
             aria-label={t("links.search")}
             placeholder={t("links.search")}
             value={search}
+            maxLength={100}
             onChange={(event) => {
               setSearch(event.target.value);
               setSkip(0);

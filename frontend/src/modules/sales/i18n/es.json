@@ -158,7 +158,6 @@
     "address": "Dirección de entrega",
     "note": "Nota",
     "currency": "Moneda",
-    "currencyHint": "Déjelo vacío para la moneda de la organización.",
     "rate": "Tipo de cambio",
     "lines": "Líneas",
     "asLastTime": "Como la última vez",
@@ -169,7 +168,8 @@
     "needRunDay": "Elija el día del lote planificado.",
     "fromMessage": "Borrador desde un mensaje. Revise cada línea: todavía no se ha guardado nada.",
     "sender": "El mensaje es de «{{name}}»: compruebe el cliente.",
-    "fixLines": "En cada línea marcada elija un producto y una cantidad, o quítela."
+    "fixLines": "En cada línea marcada elija un producto y una cantidad, o quítela.",
+    "currencyOwn": "Moneda de la organización"
   },
   "lines": {
     "product": "Producto",
@@ -403,7 +403,8 @@
     "done": "Pedidos creados: {{created}}; filas rechazadas: {{refused}}",
     "seeOrders": "Ver los pedidos que le esperan",
     "rowRefused": "Fila {{row}}: {{reason}}",
-    "analyzeFailed": "No se pudo leer este archivo como hoja de cálculo. Compruebe que sea un archivo .xlsx o .csv válido e inténtelo de nuevo."
+    "analyzeFailed": "No se pudo leer este archivo como hoja de cálculo. Compruebe que sea un archivo .xlsx o .csv válido e inténtelo de nuevo.",
+    "noRows": "El archivo tiene nombres de columnas, pero ninguna fila que importar."
   },
   "guide": {
     "heading": "Cómo funciona la venta aquí",
@@ -514,7 +515,7 @@
   },
   "urgent": {
     "label": "Urgente",
-    "hint": "Los pedidos urgentes reciben primero la mercancía que llega; después deciden la fecha de entrega y la del pedido. Nunca quita lo que el albarán (WZ) de otro pedido ya retiene."
+    "hint": "Los pedidos urgentes reciben primero la mercancía que llega; después deciden la fecha de entrega y la del pedido. Nunca quitan lo que el albarán (WZ) de otro pedido ya retiene."
   },
   "promise": {
     "from": {

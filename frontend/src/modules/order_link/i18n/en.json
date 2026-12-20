@@ -262,7 +262,8 @@
     "addressHint": "Taken from the server configuration; an administrator changes it.",
     "publicAddress": "reachable from the internet",
     "privateAddress": "an address in your network",
-    "privateWarning": "A customer outside your network will not open such a link. The module works only on a server reachable from the internet."
+    "privateWarning": "A customer outside your network will not open such a link. The module works only on a server reachable from the internet.",
+    "leadDaysInvalid": "Enter a whole number of days from 0 to 365."
   },
   "guide": {
     "title": "How order links work",

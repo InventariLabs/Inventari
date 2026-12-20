@@ -208,7 +208,8 @@
       "descriptionThreshold": "Aucun flux d'approbation n'existe pour les bons de commande : la confirmation au-dessus du seuil sera refusée. Créez le flux ou videz le seuil d'approbation.",
       "moduleDescriptionThreshold": "Le module Approbations est désactivé, un bon de commande au-dessus du seuil n'a donc nulle part où attendre. Activez le module ou videz le seuil d'approbation.",
       "moduleAction": "Ouvrir les applications"
-    }
+    },
+    "thresholdUnused": "Sans effet tant que chaque commande doit être approuvée."
   },
   "pricelist": {
     "pageTitle": "Prix fournisseurs",

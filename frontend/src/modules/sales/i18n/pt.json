@@ -158,7 +158,6 @@
     "address": "Morada de entrega",
     "note": "Nota",
     "currency": "Moeda",
-    "currencyHint": "Deixe vazio para a moeda da organização.",
     "rate": "Taxa",
     "lines": "Linhas",
     "asLastTime": "Como da última vez",
@@ -169,7 +168,8 @@
     "needRunDay": "Escolha o dia do lote planeado.",
     "fromMessage": "Rascunho a partir de uma mensagem. Verifique cada linha: nada está guardado ainda.",
     "sender": "A mensagem é de «{{name}}» — confirme o cliente.",
-    "fixLines": "Em cada linha assinalada escolha um produto e uma quantidade, ou remova-a."
+    "fixLines": "Em cada linha assinalada escolha um produto e uma quantidade, ou remova-a.",
+    "currencyOwn": "Moeda da organização"
   },
   "lines": {
     "product": "Produto",
@@ -403,7 +403,8 @@
     "done": "Pedidos criados: {{created}}; linhas recusadas: {{refused}}",
     "seeOrders": "Ver os pedidos que o esperam",
     "rowRefused": "Linha {{row}}: {{reason}}",
-    "analyzeFailed": "Não foi possível ler este arquivo como planilha. Verifique se é um arquivo .xlsx ou .csv válido e tente novamente."
+    "analyzeFailed": "Não foi possível ler este arquivo como planilha. Verifique se é um arquivo .xlsx ou .csv válido e tente novamente.",
+    "noRows": "O ficheiro tem nomes de colunas, mas nenhuma linha para importar."
   },
   "guide": {
     "heading": "Como funciona a venda aqui",
@@ -514,7 +515,7 @@
   },
   "urgent": {
     "label": "Urgente",
-    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retira o que a guia (WZ) de outra encomenda já reserva."
+    "hint": "As encomendas urgentes são as primeiras a receber a mercadoria que chega; depois contam a data de entrega e a da encomenda. Nunca retiram o que a guia (WZ) de outra encomenda já reserva."
   },
   "promise": {
     "from": {

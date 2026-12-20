@@ -15,6 +15,7 @@ import {
   useUpdateUnitConversion,
   useDeleteUnitConversion,
 } from "@/modules/recipes/hooks/useUnitConversions";
+import { useFlatUoms } from "@/modules/shared/hooks/useUoms";
 import type {
   UnitConversion,
   UnitConversionCreate,
@@ -45,6 +46,7 @@ export default function UnitConversionsPage() {
   const createMutation = useCreateUnitConversion();
   const updateMutation = useUpdateUnitConversion();
   const deleteMutation = useDeleteUnitConversion();
+  const units = useFlatUoms();
 
   const [q, setQ] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -206,6 +208,7 @@ export default function UnitConversionsPage() {
           onAdd={handleAdd}
           onCancel={() => setShowAdd(false)}
           t={t}
+          units={units.data ?? []}
         />
       )}
 

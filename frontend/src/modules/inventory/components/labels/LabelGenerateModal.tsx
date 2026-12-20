@@ -117,7 +117,9 @@ export function LabelGenerateModal({
               ? t("generateModal.countTooHigh", {
                   max: MAX_LABELS_PER_BATCH,
                 })
-              : undefined
+              : genData.count < 1
+                ? t("generateModal.countTooLow")
+                : undefined
           }
         />
 
@@ -197,7 +199,8 @@ export function LabelGenerateModal({
             disabled={
               generateMutation.isPending ||
               genData.prefix.trim() === "" ||
-              genData.count > MAX_LABELS_PER_BATCH
+              genData.count > MAX_LABELS_PER_BATCH ||
+              genData.count < 1
             }
           >
             {generateMutation.isPending ? (

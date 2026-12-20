@@ -1408,7 +1408,7 @@ describe("a new order", () => {
       await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
     );
 
-    await user.type(screen.getByLabelText("Currency"), "EUR");
+    await user.selectOptions(screen.getByLabelText("Currency"), "EUR");
     const rate = await screen.findByLabelText("Rate");
     await waitFor(() => expect(rate).toHaveValue("4.25"));
 
@@ -2107,6 +2107,29 @@ describe("the order list and import", () => {
 
     await user.selectOptions(screen.getByLabelText("Status"), "");
     await waitFor(() => expect(askedStatus).toBeNull());
+  });
+
+  it("offers no import of a sheet that has column names and no rows", async () => {
+    server.use(
+      http.post("/api/v1/sales/orders/import/analyze", () =>
+        HttpResponse.json({
+          headers: ["Customer", "SKU", "Quantity"],
+          total_rows: 0,
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage(<ImportPage />, "/sales/import");
+
+    await user.upload(
+      document.querySelector('input[type="file"]') as HTMLInputElement,
+      new File(["Customer,SKU,Quantity"], "orders.csv", { type: "text/csv" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The file has column names but no rows to import.",
+    );
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
   });
 
   it("keeps a damaged sheet's refusal on the card and clears the chosen file", async () => {

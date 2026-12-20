@@ -230,6 +230,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'not_found': 'Resource not found',
         'conflict': 'Resource conflict',
         'internal_error': 'An internal error occurred',
+        'text_too_long_to_store': 'A text is longer than can be saved. Shorten it and try again.',
         'text_has_a_null_character': (
             'The text sent contains a null character (U+0000), which can be neither stored nor searched for. Remove it and try again.'
         ),
@@ -1564,6 +1565,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'not_found': 'Zasób nie został znaleziony',
         'conflict': 'Konflikt zasobów',
         'internal_error': 'Wystąpił błąd wewnętrzny',
+        'text_too_long_to_store': 'Któryś z tekstów jest za długi, żeby go zapisać. Skróć go i spróbuj ponownie.',
         'text_has_a_null_character': (
             'Wysłany tekst zawiera znak pusty (U+0000), którego nie da się ani zapisać, ani wyszukać. Usuń go i spróbuj ponownie.'
         ),

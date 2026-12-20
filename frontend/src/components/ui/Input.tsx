@@ -1,6 +1,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { RequiredStar } from "./fieldLabel";
+import { LengthLimitNote } from "./LengthLimitNote";
+import { useLengthLimit } from "./useLengthLimit";
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: React.ReactNode;
@@ -26,7 +28,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       className,
       type,
       label,
-      error,
+      error: givenError,
       leftIcon,
       rightIcon,
       description,
@@ -51,13 +53,21 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
     // the label was on screen but missing from the accessibility tree.
     const generatedId = React.useId();
     const inputId = id ?? generatedId;
+    const limit = useLengthLimit(props.value, props.maxLength);
+    const error = givenError ?? limit.over;
     // An error a screen reader cannot reach is not reported.
     // The message carries an id, the field points at it, and `role="alert"`
     // announces it when it appears — one mechanism for every form field.
     const errorId = `${inputId}-error`;
+    const limitId = `${inputId}-limit`;
     const descriptionId = `${inputId}-description`;
     const describedByIds =
-      [error ? errorId : null, description ? descriptionId : null, describedBy]
+      [
+        error ? errorId : null,
+        limit.reached ? limitId : null,
+        description ? descriptionId : null,
+        describedBy,
+      ]
         .filter(Boolean)
         .join(" ") || undefined;
     // The suffix is drawn inside the field, 12px from its right edge. Its
@@ -163,6 +173,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             {description}
           </p>
         )}
+        <LengthLimitNote id={limitId} text={limit.reached} />
         {error && (
           <p
             id={errorId}

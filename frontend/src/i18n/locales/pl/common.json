@@ -1784,5 +1784,9 @@
     "edit": "Edytuj",
     "placeholderText": "tekst",
     "empty": "Na razie nie ma czego pokazać…"
+  },
+  "lengthLimit": {
+    "reached": "Osiągnięto limit {{max}} znaków; to, co się nie zmieści, przepada.",
+    "over": "Za długie: najwyżej {{max}} znaków."
   }
 }

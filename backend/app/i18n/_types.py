@@ -360,6 +360,7 @@ class ErrorMessages(TypedDict):
     conflict: str
     internal_error: str
     text_has_a_null_character: str
+    text_too_long_to_store: str
     rate_limit_exceeded: str
     service_unavailable: str
     stock_take_edit_completed: str

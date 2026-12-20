@@ -1691,5 +1691,9 @@
     "edit": "Editar",
     "placeholderText": "texto",
     "empty": "Ainda não há nada para pré-visualizar…"
+  },
+  "lengthLimit": {
+    "reached": "Limite de {{max}} caracteres atingido; o que passar fica de fora.",
+    "over": "Demasiado longo: no máximo {{max}} caracteres."
   }
 }

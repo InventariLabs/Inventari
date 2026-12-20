@@ -262,7 +262,8 @@
     "addressHint": "Aus der Serverkonfiguration; ein Administrator ändert sie.",
     "publicAddress": "aus dem Internet erreichbar",
     "privateAddress": "eine Adresse in Ihrem Netz",
-    "privateWarning": "Ein Kunde außerhalb Ihres Netzes kann einen solchen Link nicht öffnen. Das Modul funktioniert nur auf einem aus dem Internet erreichbaren Server."
+    "privateWarning": "Ein Kunde außerhalb Ihres Netzes kann einen solchen Link nicht öffnen. Das Modul funktioniert nur auf einem aus dem Internet erreichbaren Server.",
+    "leadDaysInvalid": "Geben Sie eine ganze Zahl von Tagen von 0 bis 365 ein."
   },
   "guide": {
     "title": "So funktioniert der Bestelllink",

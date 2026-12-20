@@ -56,6 +56,7 @@ export function ShoppingListCard({
               <Input
                 aria-label={t("shopping_lists:card.editName")}
                 value={newName}
+                maxLength={255}
                 onChange={(e) => onSetNewName(e.target.value)}
                 autoFocus
                 onKeyDown={(e) => e.key === "Enter" && onSaveName()}

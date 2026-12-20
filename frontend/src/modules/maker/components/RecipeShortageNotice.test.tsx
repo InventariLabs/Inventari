@@ -235,6 +235,30 @@ describe("RecipeShortageNotice", () => {
     expect(toastSuccess).toHaveBeenCalled();
   });
 
+  it("names the ingredient and the field a refused quantity belongs to", async () => {
+    addStock.mockRejectedValue({
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          detail: [{ loc: ["body", "quantity"], msg: "Too large a number" }],
+        },
+      },
+    });
+    renderNotice();
+    fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
+    fireEvent.change(screen.getByTestId("maker-add-stock-quantity"), {
+      target: { value: "9999999999" },
+    });
+    fireEvent.click(screen.getByTestId("maker-add-stock-save"));
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "Lye — Quantity: Too large a number",
+      ),
+    );
+  });
+
   it("refuses a negative amount paid instead of saving the stock", async () => {
     addStock.mockResolvedValue(undefined);
     renderNotice();
@@ -554,6 +578,7 @@ describe("RecipeShortageNotice — a retry and a second order", () => {
     await waitFor(() => expect(addStock).toHaveBeenCalledTimes(2));
     expect(toastError).toHaveBeenCalledWith(
       "Saved 1 of 2. The rest is still in the sheet.",
+      { description: "Oil — Failed to save the stock." },
     );
     // The failed ingredient is the only one left, so a retry cannot enter
     // the saved one again.

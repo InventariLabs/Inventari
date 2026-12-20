@@ -21,11 +21,11 @@ class ShoppingListBase(BaseModel):
 
 
 class ShoppingListCreate(ShoppingListBase):
-    pass
+    name: str | None = Field(default=None, max_length=255)
 
 
 class ShoppingListUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=255)
     # explicit status transitions
     status: str | None = Field(
         default=None,

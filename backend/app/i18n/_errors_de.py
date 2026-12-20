@@ -311,6 +311,7 @@ ERRORS_DE: ErrorMessages = {
     'not_found': 'Ressource nicht gefunden',
     'conflict': 'Ressourcenkonflikt',
     'internal_error': 'Ein interner Fehler ist aufgetreten',
+    'text_too_long_to_store': 'Ein Text ist länger, als gespeichert werden kann. Bitte kürzen und erneut versuchen.',
     'text_has_a_null_character': (
         'Der gesendete Text enthält ein Nullzeichen (U+0000), das sich weder speichern noch suchen lässt. Entfernen Sie es und versuchen Sie es erneut.'
     ),

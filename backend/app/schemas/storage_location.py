@@ -33,9 +33,10 @@ class StorageLocationBase(BaseModel):
 
 
 class StorageLocationCreate(StorageLocationBase):
+    name: str = Field(max_length=100)
     location_type_id: UUID | None = None
     short_code_prefix: str | None = 'LOC'
-    short_code: str | None = None
+    short_code: str | None = Field(None, max_length=100)
     context_tag: str | None = None
     behavior_mode: str | None = None
     context_schema: list[str] | None = None
@@ -49,7 +50,7 @@ class StorageLocationCreate(StorageLocationBase):
 
 
 class StorageLocationUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(None, max_length=100)
     parent_id: UUID | None = None
     description: str | None = None
     location_details: str | None = None
@@ -57,7 +58,7 @@ class StorageLocationUpdate(BaseModel):
     context_schema: list[str] | None = None
     # typed (see StorageLocationCreate).
     field_definitions: list[CategoryFieldDefinition] | None = None
-    short_code: str | None = None
+    short_code: str | None = Field(None, max_length=100)
     location_type_id: UUID | None = None
     sequence: int | None = Field(None, ge=0, le=999_999)
     #: The partner the place stands at; a named null takes the place back
@@ -298,7 +299,7 @@ class StorageReprintedRequest(BaseModel):
 class StorageTypeInlineCreate(BaseModel):
     """Storage type passed inline — created atomically within StorageHierarchyCreate."""
 
-    name: str
+    name: str = Field(max_length=100)
     type_code: str = ''
     icon: str = 'Package'
     behavior_mode: str = 'STOCK'
@@ -315,7 +316,7 @@ class StorageHierarchyStep(BaseModel):
     """
 
     id: UUID | None = None
-    name: str | None = None
+    name: str | None = Field(None, max_length=100)
 
 
 class StorageHierarchyCreate(BaseModel):
@@ -334,7 +335,7 @@ class StorageHierarchyCreate(BaseModel):
 
     # Everything below applies to the node the last step lands on.
     description: str | None = None
-    short_code: str | None = None
+    short_code: str | None = Field(None, max_length=100)
 
     # Tracking fields chosen by user (replaces storage_type_id in wizard flow)
     context_schema: list[str] = []
@@ -370,7 +371,7 @@ class StorageReorgOperation(BaseModel):
     op: Literal['delete', 'create', 'move']
     id: UUID | None = None  # delete/move target
     temporary_id: str | None = None  # create key, referenced by later ops
-    name: str | None = None  # create
+    name: str | None = Field(None, max_length=100)  # create
     parent_id: str | None = None  # move/create target (UUID | temp key | None)
     # What a move of a location holding stock means. ``physical``: the
     # location and everything in it was carried there, and the move records

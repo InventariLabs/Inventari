@@ -3,9 +3,16 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import i18n from "@/i18n/config";
 import type { UnitConversionCreate } from "@/modules/recipes/types/nutrition-defaults";
+import type { Uom } from "@/types";
 import { ConversionAddForm, categoryLabel } from "./ConversionAddForm";
 
 const t = i18n.getFixedT("en", "recipes");
+
+/** The catalogue as the server lists it: two cups share a symbol. */
+const UNITS = ["g", "ml", "cup", "cup", "pinch"].map((symbol, index) => ({
+  id: String(index),
+  symbol,
+})) as Uom[];
 
 /** Holds the form state the page would, and exposes it for assertions. */
 function Harness({
@@ -26,6 +33,7 @@ function Harness({
       onAdd={onAdd}
       onCancel={onCancel}
       t={t}
+      units={UNITS}
     />
   );
 }
@@ -88,6 +96,15 @@ describe("ConversionAddForm", () => {
       metric_unit: "ml",
       category: "fat",
     });
+  });
+
+  it("offers the catalogue's units once each, without the metric ones", () => {
+    setup();
+    const options = Array.from(
+      (screen.getByLabelText("Source unit (e.g. cup)") as HTMLSelectElement)
+        .options,
+    ).map((o) => o.value);
+    expect(options).toEqual(["", "cup", "pinch"]);
   });
 
   it("asks for no technical key: the name is the key", () => {

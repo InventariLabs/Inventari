@@ -1,6 +1,8 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { RequiredStar } from "./fieldLabel";
+import { LengthLimitNote } from "./LengthLimitNote";
+import { useLengthLimit } from "./useLengthLimit";
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
@@ -14,7 +16,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     {
       className,
       label,
-      error,
+      error: givenError,
       wrapperClassName,
       labelClassName,
       id,
@@ -33,10 +35,14 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     // supply one. The same file carries the error-reporting contract.
     const generatedId = React.useId();
     const textareaId = id ?? generatedId;
+    const limit = useLengthLimit(props.value, props.maxLength);
+    const error = givenError ?? limit.over;
     const errorId = `${textareaId}-error`;
+    const limitId = `${textareaId}-limit`;
     const describedByIds =
-      [error ? errorId : null, describedBy].filter(Boolean).join(" ") ||
-      undefined;
+      [error ? errorId : null, limit.reached ? limitId : null, describedBy]
+        .filter(Boolean)
+        .join(" ") || undefined;
 
     return (
       <div className={cn("w-full space-y-1.5", wrapperClassName)}>
@@ -74,6 +80,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           {...props}
         />
+        <LengthLimitNote id={limitId} text={limit.reached} />
         {error && (
           <p
             id={errorId}

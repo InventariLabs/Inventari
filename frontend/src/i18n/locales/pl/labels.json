@@ -62,7 +62,8 @@
     "types": {
       "category": "Kategoria"
     },
-    "prefixPlaceholder": "np. REGAL, PALETA, KARTON"
+    "prefixPlaceholder": "np. REGAL, PALETA, KARTON",
+    "countTooLow": "Wpisz co najmniej 1 etykietę."
   },
   "previewModal": {
     "title_one": "Przygotuj {{count}} etykietę",

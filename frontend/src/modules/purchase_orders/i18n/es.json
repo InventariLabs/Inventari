@@ -208,7 +208,8 @@
       "descriptionThreshold": "No existe ningún flujo de aprobación para las órdenes de compra, así que confirmar una por encima del umbral será rechazado. Cree el flujo o vacíe el umbral de aprobación.",
       "moduleDescriptionThreshold": "El módulo Aprobaciones está desactivado, así que una orden por encima del umbral no tiene dónde esperar. Actívelo o vacíe el umbral de aprobación.",
       "moduleAction": "Abrir aplicaciones"
-    }
+    },
+    "thresholdUnused": "No se usa mientras todos los pedidos requieran aprobación."
   },
   "pricelist": {
     "pageTitle": "Precios de proveedores",

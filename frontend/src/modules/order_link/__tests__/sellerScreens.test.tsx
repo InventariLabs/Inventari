@@ -321,6 +321,31 @@ describe("the order link settings", () => {
     });
   });
 
+  it("does not save an emptied number of days as zero", async () => {
+    let saved = 0;
+    server.use(
+      http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+      http.put("*/order-link/settings", () => {
+        saved += 1;
+        return HttpResponse.json(settings);
+      }),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <SettingsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const days = await screen.findByLabelText("Days to prepare");
+    await user.clear(days);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(days).toHaveFocus());
+    expect(saved).toBe(0);
+  });
+
   it.each([
     {
       field: "seller_email",

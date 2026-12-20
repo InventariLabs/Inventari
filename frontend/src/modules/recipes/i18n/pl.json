@@ -635,7 +635,8 @@
     "showing_many": "Wyświetlono {{count}} przeliczników",
     "showing_other": "Wyświetlono {{count}} przeliczników",
     "field_metric_unit": "Jednostka metryczna",
-    "field_category": "Kategoria"
+    "field_category": "Kategoria",
+    "choose_unit": "Wybierz jednostkę"
   },
   "notFound": "Przepis nie został znaleziony",
   "settings": {

@@ -58,7 +58,8 @@
     "types": {
       "category": "Categoria"
     },
-    "prefixPlaceholder": "ex.: SHELF, RACK, BOX"
+    "prefixPlaceholder": "ex.: SHELF, RACK, BOX",
+    "countTooLow": "Introduza pelo menos 1 etiqueta."
   },
   "previewModal": {
     "title_one": "Preparar {{count}} etiqueta",

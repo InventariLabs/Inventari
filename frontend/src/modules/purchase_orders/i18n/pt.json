@@ -208,7 +208,8 @@
       "descriptionThreshold": "Não existe um fluxo de aprovação para pedidos de compra, então confirmar um pedido acima do limite é recusado. Crie o fluxo ou esvazie o limite de aprovação.",
       "moduleDescriptionThreshold": "O módulo Aprovações está desativado, então não há onde um pedido de compra acima do limite aguardar. Ative-o ou esvazie o limite de aprovação.",
       "moduleAction": "Abrir aplicativos"
-    }
+    },
+    "thresholdUnused": "Sem efeito enquanto todas as encomendas exigirem aprovação."
   },
   "pricelist": {
     "pageTitle": "Preços de fornecedores",

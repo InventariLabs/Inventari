@@ -384,10 +384,19 @@ async def integrity_error_handler(request: Request, exc: IntegrityError):
 #: no text column and no text parameter can hold.
 _NULL_CHARACTER_IN_TEXT = '22021'
 
+#: PostgreSQL's ``string_data_right_truncation``: text longer than its column.
+_TEXT_LONGER_THAN_ITS_COLUMN = '22001'
+
+#: The refusal each of these database errors is answered with.
+_UNSTORABLE_TEXT = {
+    _NULL_CHARACTER_IN_TEXT: 'text_has_a_null_character',
+    _TEXT_LONGER_THAN_ITS_COLUMN: 'text_too_long_to_store',
+}
+
 
 @app.exception_handler(DBAPIError)
 async def unstorable_text_handler(request: Request, exc: DBAPIError):
-    """Refuse text with a NUL character in words, instead of a 500.
+    """Refuse text the database cannot hold in words, instead of a 500.
 
     The database refuses a statement whose text carries U+0000, and any
     request field can carry one — a list's ``?search=%00`` is a hand-edited
@@ -396,17 +405,22 @@ async def unstorable_text_handler(request: Request, exc: DBAPIError):
     a 500. Here rather than at each endpoint, as with the stock guards above:
     the database is where every path that sends text meets.
 
+    The same goes for text longer than its column. A schema states the limit
+    and names the field; this answers for any field whose schema states none.
+
     Every other database error is raised on unchanged, so it ends where it
     ended before: the retry around the request still sees a deadlock, and
     the outermost handler still answers a defect with the generic 500.
     """
-    if sqlstate_of(exc) != _NULL_CHARACTER_IN_TEXT:
+    key = _UNSTORABLE_TEXT.get(sqlstate_of(exc) or '')
+    if key is None:
         raise exc
     from app.i18n.service import get_current_lang, get_error_message
 
     lang = get_current_lang()
     logger.warning(
-        'Text with a null character refused on %s %s',
+        'Unstorable text refused (%s) on %s %s',
+        key,
         request.method,
         redact_path_secrets(request.url.path),
     )
@@ -414,8 +428,8 @@ async def unstorable_text_handler(request: Request, exc: DBAPIError):
         status_code=400,
         content={
             'detail': {
-                'code': 'TEXT_HAS_A_NULL_CHARACTER',
-                'message': get_error_message('text_has_a_null_character', lang),
+                'code': key.upper(),
+                'message': get_error_message(key, lang),
                 'lang': lang,
             }
         },

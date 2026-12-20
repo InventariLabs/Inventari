@@ -181,10 +181,15 @@ export default function ImportPage() {
               </NativeSelect>
             ))}
           </div>
+          {rows === 0 ? (
+            <p role="alert" className="m-0 text-sm text-on-danger">
+              {t("import.noRows")}
+            </p>
+          ) : null}
           <div>
             <Button
               variant="primary"
-              disabled={!ready || !canWrite}
+              disabled={!ready || rows === 0 || !canWrite}
               isLoading={run.isPending}
               onClick={() => run.mutate({ file, mapping })}
             >

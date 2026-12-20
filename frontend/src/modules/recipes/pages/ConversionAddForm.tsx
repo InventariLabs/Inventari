@@ -3,8 +3,12 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { UnitConversionCreate } from "@/modules/recipes/types/nutrition-defaults";
+import { unitLabel } from "@/lib/i18nHelpers";
+import type { Uom } from "@/types";
 
 const CATEGORY_ORDER = ["dry", "liquid", "fat", "other"] as const;
+/** A conversion answers in these, so none of them is a measure to convert. */
+const METRIC_SYMBOLS = ["mg", "g", "kg", "ml", "l"];
 
 interface ConversionAddFormProps {
   form: Partial<UnitConversionCreate>;
@@ -14,6 +18,8 @@ interface ConversionAddFormProps {
   onAdd: () => void;
   onCancel: () => void;
   t: (key: string) => string;
+  /** The unit catalogue: what a recipe line can be written in. */
+  units: Uom[];
 }
 
 export function categoryLabel(t: (k: string) => string, cat: string) {
@@ -28,7 +34,12 @@ export function ConversionAddForm({
   onAdd,
   onCancel,
   t,
+  units,
 }: ConversionAddFormProps) {
+  // The system's units and the organization's own may share a symbol.
+  const symbols = [...new Set(units.map((unit) => unit.symbol))].filter(
+    (symbol) => !METRIC_SYMBOLS.includes(symbol),
+  );
   return (
     <div className="bg-surface-raised rounded-lg border border-border p-4 space-y-3">
       <div className="field-row grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -39,13 +50,20 @@ export function ConversionAddForm({
             onFormChange((f) => ({ ...f, ingredient_name: e.target.value }))
           }
         />
-        <Input
+        <NativeSelect
           label={t("recipes:unit_conversions.field_unit")}
           value={form.source_unit || ""}
           onChange={(e) =>
             onFormChange((f) => ({ ...f, source_unit: e.target.value }))
           }
-        />
+        >
+          <option value="">{t("recipes:unit_conversions.choose_unit")}</option>
+          {symbols.map((symbol) => (
+            <option key={symbol} value={symbol}>
+              {unitLabel(t, symbol)}
+            </option>
+          ))}
+        </NativeSelect>
         <Input
           type="number"
           label={t("recipes:unit_conversions.field_metric_qty")}

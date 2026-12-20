@@ -584,7 +584,8 @@
     "setToCurrent": "Usar a quantidade atual",
     "save": "Definir alerta",
     "scopeNote": "O alerta pertence ao produto: ele é medido em relação a tudo o que você tem dele, não em relação a este registro.",
-    "saveFailed": "Não foi possível salvar o alerta de estoque mínimo"
+    "saveFailed": "Não foi possível salvar o alerta de estoque mínimo",
+    "negative": "O limite de alerta não pode ser negativo."
   },
   "deletionReasonPlaceholder": "— escolha um motivo —",
   "quickActions": {

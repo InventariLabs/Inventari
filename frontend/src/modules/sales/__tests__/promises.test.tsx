@@ -292,10 +292,10 @@ describe("a short line being typed", () => {
 });
 
 describe("the urgent mark", () => {
-  it("says it never takes what another order's WZ holds", () => {
+  it("says they never take what another order's WZ holds", () => {
     renderPage(<UrgentField checked={false} onChange={() => undefined} />);
     expect(
-      screen.getByText(/never takes what another order's WZ already holds/i),
+      screen.getByText(/never take what another order's WZ already holds/i),
     ).toBeInTheDocument();
   });
 });

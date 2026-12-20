@@ -570,7 +570,8 @@
     "showing_one": "Mostrando 1 conversão",
     "showing_other": "Mostrando {{count}} conversões",
     "field_metric_unit": "Unidade métrica",
-    "field_category": "Categoria"
+    "field_category": "Categoria",
+    "choose_unit": "Escolha uma unidade"
   },
   "notFound": "Receita não encontrada",
   "settings": {

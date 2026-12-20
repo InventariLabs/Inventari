@@ -317,6 +317,8 @@ export { DateInput } from "@/components/ui/DateInput";
 export { ScrollRow } from "@/components/ui/ScrollRow";
 export { useOrganizationTimezone } from "@/hooks/useOrganizationTimezone";
 export { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
+// The currencies a form offers, and each one's name in the reader's language.
+export { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 // A category as the reader's language names it, keyed by its catalogue code.
 export { categoryLabel } from "@/lib/i18nHelpers";
 export { formatDateTime, formatDateInZone } from "@/utils/formatters";
