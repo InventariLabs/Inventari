@@ -121,6 +121,8 @@ interface CodeLot {
   expiry: string;
   /** The code carried a lot that could not be read off it. */
   unclear?: boolean;
+  /** A scan filled the fields, rather than the line or its product card. */
+  fromCode?: boolean;
 }
 
 /** What travels with the count: only what the fields still say. */
@@ -133,10 +135,8 @@ function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
   };
 }
 
-/**
- * The lot and date of each line a scan read them for. Kept, like the counts,
- * across Back and resume in this tab.
- */
+/** The lot and date of each line its card holds. Kept, like the counts,
+ *  across Back and resume in this tab. */
 function useCodeLots(sessionId: string) {
   const key = `wms-receiving-lots:${sessionId}`;
   const [lots, setLots] = useState<Record<string, CodeLot>>(() =>
@@ -147,48 +147,88 @@ function useCodeLots(sessionId: string) {
   }, [key, lots]);
   const fill = (lineId: string, read: CodeLot) =>
     setLots((prev) => ({ ...prev, [lineId]: read }));
-  const take = (result: WmsReceiveScanResult | null | undefined) => {
+  const take = (
+    result: WmsReceiveScanResult | null | undefined,
+    fallbackExpiry = "",
+  ) => {
     if (!result?.line_id || result.status !== "identified") return;
     if (!result.lot_name && !result.expiry_date && !result.lot_unclear) return;
     fill(result.line_id, {
       lot: result.lot_name ?? "",
-      expiry: result.expiry_date ?? "",
+      expiry: result.expiry_date || fallbackExpiry,
       unclear: result.lot_unclear,
+      fromCode: true,
     });
   };
   return { lots, fill, take };
 }
 
-/** The lot and date read off the goods, to be checked before the count is
+/** The lot and date a card starts with: what the line already holds for one
+ *  batch, and the date its product card proposes. */
+function startingLot(line: WmsReceiveLine): CodeLot {
+  const part = line.parts.length === 1 ? line.parts[0] : null;
+  return {
+    lot: part?.batch_number ?? line.lot_name ?? "",
+    expiry: part?.expiry_date ?? line.proposed_expiry_date ?? "",
+  };
+}
+
+/** The lot and date a card holds: what the worker set, else its starting one. */
+function cardLot(line: WmsReceiveLine, lots: Record<string, CodeLot>): CodeLot {
+  return lots[line.id] ?? startingLot(line);
+}
+
+/** The lot and date a scan read for the card it matched, if that line is here. */
+function scannedLot(
+  lines: WmsReceiveLine[],
+  lots: Record<string, CodeLot>,
+  result: WmsReceiveScanResult | null | undefined,
+): CodeLot | undefined {
+  if (!result?.line_id) return undefined;
+  const known = lines.find((ln) => ln.id === result.line_id);
+  return known ? cardLot(known, lots) : undefined;
+}
+
+/** The lot and date of the goods in hand, to be checked before the count is
  *  confirmed. */
 function CodeLotFields({
   read,
+  suggestedExpiry,
   onChange,
 }: {
   read: CodeLot;
+  suggestedExpiry?: string | null;
   onChange: (read: CodeLot) => void;
 }) {
   const { t } = useTranslation("warehouse");
+  const showingSuggestion =
+    !read.fromCode && Boolean(read.expiry) && read.expiry === suggestedExpiry;
   return (
     <div className="space-y-2">
       {read.unclear && !read.lot ? (
         <p role="status" className="text-sm text-on-warning">
           {t("receive.lotUnclear")}
         </p>
-      ) : (
+      ) : read.fromCode ? (
         <p className="text-sm text-on-secondary">
           {t("receiving.phone.fromCode")}
         </p>
-      )}
+      ) : showingSuggestion ? (
+        <p className="text-sm text-on-secondary">
+          {t("receiving.phone.suggestedDate")}
+        </p>
+      ) : null}
       <Input
         label={t("receiving.lotExpiry.lot")}
         value={read.lot}
+        placeholder={t("receiving.lotExpiry.lotPlaceholder")}
         maxLength={100}
         onChange={(event) => onChange({ ...read, lot: event.target.value })}
       />
       <DateInput
         label={t("receiving.lotExpiry.expiry")}
         value={read.expiry}
+        presets={["plus1Week", "plus1Month", "plus6Months"]}
         onChange={(expiry) => onChange({ ...read, expiry })}
       />
     </div>
@@ -605,8 +645,12 @@ export default function WmsReceivingPhone({
   // a time: a scanner does not wait for the screen, and a code read while the
   // last one is still out is neither dropped nor answered out of order.
   const scanQueue = useRef<Promise<void>>(Promise.resolve());
-  const latest = useRef({ lines, onScan });
-  latest.current = { lines, onScan };
+  const latest = useRef({
+    lines,
+    onScan,
+    lots: codeLots.lots,
+  });
+  latest.current = { lines, onScan, lots: codeLots.lots };
   // The codes the server did not record, until they are read again.
   const [unrecorded, setUnrecorded] = useState<string[]>([]);
   // What the last refused scan said, until the next scan answers.
@@ -641,7 +685,12 @@ export default function WmsReceivingPhone({
         const rest = prev.filter((other) => other !== code);
         return result ? rest : [...rest, code];
       });
-      takeCodeLot.current(result);
+      const read = scannedLot(
+        latest.current.lines,
+        latest.current.lots,
+        result,
+      );
+      takeCodeLot.current(result, read?.expiry ?? "");
       const refused = receivingRefusal(t, result);
       setRefusal(refused);
       if (refused) buzzRefusal();
@@ -663,7 +712,7 @@ export default function WmsReceivingPhone({
   const shelf = line ? cardShelf(t, line, locations) : null;
 
   // Booking the count, whichever way, books it where the card said.
-  const read = line ? codeLots.lots[line.id] : undefined;
+  const read = line ? cardLot(line, codeLots.lots) : undefined;
   const book = async (
     send: (
       line: WmsReceiveLine,
@@ -785,6 +834,7 @@ export default function WmsReceivingPhone({
               {read && (
                 <CodeLotFields
                   read={read}
+                  suggestedExpiry={line.proposed_expiry_date}
                   onChange={(next) => codeLots.fill(line.id, next)}
                 />
               )}

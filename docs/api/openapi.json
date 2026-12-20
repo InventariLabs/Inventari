@@ -112990,6 +112990,18 @@
             "title": "Expected Is Count",
             "default": false
           },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
+          },
           "planned_location_id": {
             "anyOf": [
               {

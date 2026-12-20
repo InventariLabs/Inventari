@@ -35,6 +35,11 @@ says what the release does rather than what changed since them.
   order reads as in transit. The receipt is created and confirmed only when
   the first count is confirmed, and the member who started an empty receipt
   can cancel it without asking a manager.
+- Phone receiving: each item's card now shows the lot and expiry date for one
+  batch without opening “Several lots”, with the date the product card
+  proposes already filled in so it can be changed before the receipt is
+  booked. The lot and date shown are the ones saved to the document and the
+  stock, instead of a date calculated at posting that nobody saw.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

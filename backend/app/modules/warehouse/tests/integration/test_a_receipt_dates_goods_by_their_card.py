@@ -71,6 +71,30 @@ def _receive(
     return doc_id
 
 
+def _confirmed_receipt(
+    client: TestClient,
+    headers: dict[str, str],
+    partner: Partner,
+    shelf: StorageLocation,
+    template: ProductTemplate,
+) -> str:
+    created = create_document(
+        client,
+        headers,
+        {
+            'type': 'IN',
+            'partner_id': str(partner.id),
+            'target_location_id': str(shelf.id),
+            'lines': [
+                {'product_template_id': str(template.id), 'expected_quantity': 4}
+            ],
+        },
+    )
+    doc_id = cast(str, created['id'])
+    confirm_document(client, headers, doc_id)
+    return doc_id
+
+
 def _dates(
     db: Session, org: Organization, template: ProductTemplate, doc_id: str
 ) -> tuple[date | None, date | None]:
@@ -127,6 +151,100 @@ def test_a_line_without_a_date_takes_the_cards_sealed_days(
 
     day = None if expected is None else _today() + timedelta(days=expected)
     assert _dates(db_session, doc_org, template, doc_id) == (day, day)
+
+
+@pytest.mark.parametrize(
+    ('days', 'expected'),
+    [(730, 730), (None, None)],
+    ids=['card-names-days', 'card-names-none'],
+)
+def test_the_receiving_session_offers_the_date_the_card_proposes(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Partner,
+    doc_target_location: StorageLocation,
+    h: ModuleTestHelper,
+    days: int | None,
+    expected: int | None,
+) -> None:
+    """The date the card proposes is handed to the screen, not hidden at posting."""
+    template = _card(db_session, h, doc_org, days)
+    doc_id = _confirmed_receipt(
+        client, doc_auth_headers, doc_partner, doc_target_location, template
+    )
+    start = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+        headers=doc_auth_headers,
+    )
+    assert start.status_code == status.HTTP_201_CREATED, start.text
+
+    proposed = start.json()['lines'][0]['proposed_expiry_date']
+    expected_date = (
+        None if expected is None else str(_today() + timedelta(days=expected))
+    )
+    assert proposed == expected_date
+
+
+def test_a_changed_date_and_lot_typed_on_the_card_are_what_is_posted(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Partner,
+    doc_target_location: StorageLocation,
+    h: ModuleTestHelper,
+) -> None:
+    """A date or lot chosen on the screen reaches the document and the stock."""
+    template = _card(db_session, h, doc_org, 730)
+    doc_id = _confirmed_receipt(
+        client, doc_auth_headers, doc_partner, doc_target_location, template
+    )
+    start = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+        headers=doc_auth_headers,
+    )
+    assert start.status_code == status.HTTP_201_CREATED, start.text
+    session = start.json()
+    line = session['lines'][0]
+    changed = _today() + timedelta(days=10)
+
+    booked = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}/short-receive',
+        headers=doc_auth_headers,
+        json={
+            'line_id': str(line['id']),
+            'received_quantity': '4',
+            'batch_number': 'B-9',
+            'expiry_date': changed.isoformat(),
+        },
+    )
+    assert booked.status_code == status.HTTP_200_OK, booked.text
+    assert booked.json()['status'] == 'short_receive_confirmed'
+
+    complete = client.patch(
+        f'/api/v1/warehouse/documents/{doc_id}/complete', headers=doc_auth_headers
+    )
+    assert complete.status_code == status.HTTP_200_OK, complete.text
+    db_session.expire_all()
+    record = db_session.scalars(
+        select(Item).where(
+            Item.organization_id == doc_org.id,
+            Item.template_id == template.id,
+            Item.is_deleted.is_(False),
+        )
+    ).one()
+    lot = db_session.get(StockLot, record.lot_id)
+    assert record.expiry_date == changed
+    assert lot is not None
+    assert lot.name == 'B-9'
+    assert lot.expiry_date == changed
+    doc_line = db_session.scalars(
+        select(DocumentLine).where(DocumentLine.document_id == UUID(doc_id))
+    ).one()
+    assert doc_line.batch_number == 'B-9'
+    assert doc_line.expiry_date == changed
 
 
 def test_a_batch_already_on_record_keeps_its_own_date(

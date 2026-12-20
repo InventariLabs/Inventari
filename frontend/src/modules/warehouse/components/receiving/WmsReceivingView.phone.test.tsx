@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { addWeeks, format } from "date-fns";
 import { http, HttpResponse } from "msw";
 import { act, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
@@ -6,6 +7,7 @@ import { server } from "@/test/mocks/server";
 import { toast } from "sonner";
 import { serveLocations } from "@/test/serveLocations";
 import { scanIntoField } from "@/test/scanner";
+import { formatDate } from "@/utils/formatters";
 import WmsReceivingView from "./WmsReceivingView";
 import type {
   WmsReceiveLine,
@@ -1001,7 +1003,9 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
 
     await user.click(choose);
-    const picker = within(card).getByRole("combobox");
+    const picker = within(card).getByRole("combobox", {
+      name: "Line location",
+    });
     // The prompt is what the field says, not a row anybody can pick; and the
     // plan's own words are no choice for the person holding the box.
     expect(picker).toHaveTextContent("Choose a location");
@@ -1983,5 +1987,151 @@ describe("a supplier's GS1 code on a phone", () => {
       await within(card).findByText(/does not show where the lot number ends/),
     ).toBeInTheDocument();
     expect(within(card).getByLabelText("Lot")).toHaveValue("");
+  });
+});
+
+describe("the lot and expiry fields on a phone card", () => {
+  beforeEach(() => sessionStorage.clear());
+
+  function serveStarted(
+    proposed: string | null = "2028-12-19",
+    overrides: Partial<WmsReceiveLine> = {},
+  ) {
+    const bodies: Record<string, unknown>[] = [];
+    serveDocument();
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("paste", "Thermal paste 4 g", {
+              proposed_expiry_date: proposed,
+              ...overrides,
+            }),
+          ]),
+        ),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "paste",
+          product_name: "Thermal paste 4 g",
+          received_quantity: 10,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    return bodies;
+  }
+
+  it("shows the lot and expiry fields with the date the product card proposes", async () => {
+    serveStarted();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    expect(within(card).getByLabelText("Lot")).toHaveValue("");
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate("2028-12-19"));
+    expect(
+      within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
+  });
+
+  it("sends the proposed date when the count is confirmed untouched", async () => {
+    const bodies = serveStarted();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await screen.findByRole("region", { name: "Thermal paste 4 g" });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Correct, finish/ }),
+    );
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ expiry_date: "2028-12-19" });
+    expect(bodies[0]).not.toHaveProperty("batch_number");
+  });
+
+  it("sends the lot and the date changed on the card", async () => {
+    const bodies = serveStarted();
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    await user.type(within(card).getByLabelText("Lot"), "LOT-9");
+    await user.click(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    );
+    await user.click(screen.getAllByTestId("date-preset")[0]);
+    await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      batch_number: "LOT-9",
+      expiry_date: format(addWeeks(new Date(), 1), "yyyy-MM-dd"),
+    });
+  });
+
+  it("keeps the proposed date when a scanned code names only the lot", async () => {
+    serveStarted();
+    server.use(
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "paste",
+          product_name: "Thermal paste 4 g",
+          lot_name: "LOT-7",
+          expiry_date: null,
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    scanIntoField(
+      "0109506000134352",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+
+    expect(await within(card).findByLabelText("Lot")).toHaveValue("LOT-7");
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate("2028-12-19"));
+  });
+
+  it("starts from the single lot the line already holds", async () => {
+    serveStarted(null, {
+      received_quantity: 4,
+      parts: [
+        {
+          batch_number: "L-1",
+          expiry_date: "2027-01-31",
+          quantity: "4",
+        },
+      ],
+    });
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    expect(within(card).getByLabelText("Lot")).toHaveValue("L-1");
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate("2027-01-31"));
   });
 });

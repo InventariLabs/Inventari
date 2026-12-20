@@ -35941,6 +35941,8 @@ export interface components {
              * @default false
              */
             expected_is_count: boolean;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
             /** Planned Location Id */
             planned_location_id?: string | null;
             /** Planned Location Name */

@@ -58,6 +58,10 @@ class WmsReceiveLineOut(BaseModel):
     #: first screen. Receiving more than it is the true count, so the card
     #: must not warn "more than expected".
     expected_is_count: bool = False
+    #: The date the line is received under when nothing else is typed: its
+    #: own date, or the one its card's sealed days propose; empty when
+    #: neither names a date.
+    proposed_expiry_date: date | None = None
 
     #: Where this line's goods are going, and who decided — the same fields a
     #: document line carries, filled by the same planner. The office screen
