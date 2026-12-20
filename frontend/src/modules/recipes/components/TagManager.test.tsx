@@ -186,4 +186,28 @@ describe("TagManager rename", () => {
       "already exists — renaming merges the two",
     );
   });
+
+  it("shows a refused rename from Enter and refreshes the stale tag away", async () => {
+    const notFound = Object.assign(new Error("Not found"), {
+      isAxiosError: true,
+      response: {
+        data: { detail: "Tag 'dinner' not found in any recipe" },
+        status: 404,
+      },
+    });
+    mergeMutate.mockRejectedValueOnce(notFound);
+    tagsRead.refetch.mockClear();
+    const user = userEvent.setup();
+    render(<TagManager />);
+
+    await openRename(user);
+    await user.clear(await screen.findByLabelText("New name"));
+    await user.type(screen.getByLabelText("New name"), "supper");
+    fireEvent.keyDown(screen.getByLabelText("New name"), { key: "Enter" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Tag 'dinner' not found in any recipe",
+    );
+    expect(tagsRead.refetch).toHaveBeenCalled();
+  });
 });

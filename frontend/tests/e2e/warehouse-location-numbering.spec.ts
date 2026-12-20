@@ -272,7 +272,9 @@ test.describe("Warehouse — business location numbering", () => {
     // Reorganize: the rack is carried to the other zone.
     await openLocation(page, moves);
     await page.getByRole("button", { name: "Move to…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Move to…" });
+    const dialog = page.getByRole("dialog", {
+      name: `Move “${moves.name}” to…`,
+    });
     await dialog.getByPlaceholder("Search the destination").fill(to.name);
     await dialog
       .getByRole("list", { name: "Destination locations" })

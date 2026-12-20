@@ -2,19 +2,14 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { CircleMinus, Move, Package, Trash2 } from "lucide-react";
-import { extractApiError } from "@/lib/errors";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useStockExit } from "./useStockExit";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { toAmount } from "@/utils/formatters";
 import { logger } from "@/utils/logger";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item } from "@/types";
-import {
-  useConsumeItem,
-  useDeleteItem,
-} from "@/modules/inventory/hooks/useItemMutations";
+import { useDeleteItem } from "@/modules/inventory/hooks/useItemMutations";
 import {
   oneUnitOf,
   useAddOneUnit,
@@ -82,62 +77,16 @@ export function useItemQuickActions(
   const isEquipmentItem = isEquipmentRecord(item);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
-  const consumeItemMutation = useConsumeItem();
   const stockExit = useStockExit();
   const deleteItemMutation = useDeleteItem();
   const { addOne, isPending: isAdding } = useAddOneUnit();
 
-  // One unit per press, whatever the unit measures. The action is labelled
-  // "Remove 1 unit" (the sheet and the product page share this hook), and the
-  // row's amount dialog is where a reader asks for more. A record holding
-  // less than one unit cannot give "1": the amount dialog opens instead, the
-  // way the product list asks, rather than the press ending in a refusal.
+  // One question for taking stock off a record, wherever the button stands:
+  // the list row and the product page both open the amount-and-reason
+  // dialog, so the reader can say how much leaves and why. The action is
+  // labelled "Remove 1 unit"; the answer takes one unit, not the whole record.
   const [isConsumeDialogOpen, setConsumeDialogOpen] = React.useState(false);
-  const consume = () => {
-    if ((toAmount(item.quantity) ?? 0) < 1) {
-      setConsumeDialogOpen(true);
-      return;
-    }
-    consumeOne();
-  };
-  const consumeOne = () =>
-    consumeItemMutation.mutate(
-      { itemId: item.id, quantity: 1 },
-      {
-        onSuccess: (updatedItem) => {
-          // Only the remaining quantity decides here: this hook's discard goes
-          // through confirmDelete (which deletes for real), so a consume
-          // answer never carries is_deleted — the page actions' exit path,
-          // whose disposal reasons discard, keeps that branch of its own.
-          if ((toAmount(updatedItem.quantity) ?? 0) <= 0) {
-            toast.success(t("quickAdd.finished"));
-          } else {
-            toast.success(
-              t("items:quickActions.consumedSuccessRemaining", {
-                removed: formatQuantityLocalized(
-                  t,
-                  1,
-                  updatedItem.uom?.symbol,
-                  updatedItem.uom?.rounding,
-                ),
-                remaining: formatQuantityLocalized(
-                  t,
-                  updatedItem.quantity,
-                  updatedItem.uom?.symbol,
-                ),
-              }),
-            );
-          }
-          onDone();
-        },
-        onError: (error: unknown) => {
-          logger.error("Consume error:", error);
-          toast.error(
-            extractApiError(error, t("items:quickActions.consumeFailed")),
-          );
-        },
-      },
-    );
+  const consume = () => setConsumeDialogOpen(true);
 
   const confirmConsume = async (
     quantity: number,
@@ -170,7 +119,13 @@ export function useItemQuickActions(
       throw error;
     }
     setDeleteDialogOpen(false);
-    toast.success(t("items:messages.itemDeleted"));
+    toast.success(
+      t(
+        isEquipmentItem
+          ? "items:messages.assetDisposed"
+          : "items:messages.itemDeleted",
+      ),
+    );
     (onDeleted ?? onDone)();
   };
 
@@ -187,7 +142,7 @@ export function useItemQuickActions(
             color: "text-accent-600",
             accentBorder: "border-l-accent-500",
             onClick: consume,
-            isLoading: consumeItemMutation.isPending,
+            isLoading: stockExit.isPending,
             disabled: (toAmount(item.quantity) ?? 0) <= 0,
           },
           // One serial number names one unit, and an asset is one unit of the
@@ -259,6 +214,7 @@ export function useItemQuickActions(
     },
     deleteDialog: {
       open: isDeleteDialogOpen,
+      isEquipment: isEquipmentItem,
       onConfirm: confirmDelete,
       onCancel: () => setDeleteDialogOpen(false),
     },

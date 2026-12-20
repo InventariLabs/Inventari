@@ -54,4 +54,36 @@ describe("DeleteReasonDialog", () => {
       expect(sentence).not.toMatch(/\brecords?\b/i);
     }
   });
+
+  it("asks to dispose of an asset, in the asset's words, for equipment", () => {
+    render(
+      <DeleteReasonDialog
+        open
+        itemName="Rack 42U"
+        isEquipment
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(en.actions.confirmDispose)).toBeInTheDocument();
+    expect(
+      screen.getByText(en.messages.disposeGoesToArchive),
+    ).toBeInTheDocument();
+    expect(screen.getByText(en.disposalReason)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: en.actions.dispose }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(en.actions.confirmDelete)).toBeNull();
+    expect(screen.queryByText(en.actions.delete)).toBeNull();
+    for (const sentence of [
+      en.actions.confirmDispose,
+      en.messages.disposeGoesToArchive,
+      en.disposalReason,
+      en.actions.dispose,
+    ]) {
+      expect(sentence).not.toMatch(/\bproducts?\b/i);
+      expect(sentence).not.toMatch(/\bitems?\b/i);
+    }
+  });
 });

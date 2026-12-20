@@ -182,8 +182,8 @@ describe("deleting a location that holds something", () => {
       expect(screen.getByText("Office Building")).toBeInTheDocument();
     });
 
-    // Empty itself, so the button is live — but two child locations move
-    // up a level and four records standing below move up with them.
+    // Empty itself, so the button is live — and its one child location
+    // moves up a level. Records standing below stay in their own place.
     fireEvent.click(
       screen.getByRole("button", { name: "Delete Office Building" }),
     );
@@ -191,7 +191,7 @@ describe("deleting a location that holds something", () => {
     expect(
       screen.getByText(/1 child location moves up a level/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/4 records move up a level/)).toBeInTheDocument();
+    expect(screen.queryByText(/record moves up a level/)).toBeNull();
   });
 
   it("uses the server's own counts: the child it never listed still moves", async () => {
@@ -199,8 +199,7 @@ describe("deleting a location that holds something", () => {
     // filter drops, and a grandchild below it. The listing carries two rows;
     // the tree behind them has three locations. The sentence says the
     // CHILDREN move up one level, so its number is the direct children —
-    // including the one the list never showed — while the records count the
-    // whole subtree. Both travel on the parent's row, counted by the server.
+    // including the one the list never showed — counted by the server.
     server.use(
       http.get("/api/v1/locations", () =>
         HttpResponse.json(
@@ -239,7 +238,7 @@ describe("deleting a location that holds something", () => {
     expect(
       screen.getByText(/2 child locations move up a level/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/4 records move up a level/)).toBeInTheDocument();
+    expect(screen.queryByText(/records? move up a level/)).toBeNull();
   });
 
   it("narrows the list by name, path or code", async () => {

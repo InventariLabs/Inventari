@@ -1337,14 +1337,16 @@ describe("StoragesPage — one screen", () => {
       within(menu).getByRole("button", { name: "Move to…" }),
     );
 
-    const picker = await screen.findByRole("dialog", { name: "Move to…" });
+    const picker = await screen.findByRole("dialog", {
+      name: "Move “Freezer” to…",
+    });
     await userEvent.click(
       within(picker).getByRole("button", { name: "Cancel" }),
     );
 
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Move to…" }),
+        screen.queryByRole("dialog", { name: "Move “Freezer” to…" }),
       ).not.toBeInTheDocument(),
     );
     expect(reorgs).toHaveLength(0);
@@ -1417,7 +1419,9 @@ describe("StoragesPage — one screen", () => {
       name: "Move to…",
     });
     await userEvent.click(moveButtons[0]);
-    const picker = await screen.findByRole("dialog", { name: "Move to…" });
+    const picker = await screen.findByRole("dialog", {
+      name: "Move “Dry Goods” to…",
+    });
     await userEvent.click(
       await within(picker).findByRole("button", { name: "Top level" }),
     );
@@ -1428,13 +1432,20 @@ describe("StoragesPage — one screen", () => {
     });
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Move to…" }),
+        screen.queryByRole("dialog", { name: "Move “Dry Goods” to…" }),
       ).not.toBeInTheDocument(),
     );
   });
 
   it("selects the parent once the open location is deleted from its settings", async () => {
     const deleted: string[] = [];
+    // The server refuses a delete while a record still stands in the place,
+    // so the place being deleted is empty in its own right.
+    serveLocations(
+      summaries.map((entry) =>
+        entry.id === "zone" ? { ...entry, items_count: 0 } : entry,
+      ),
+    );
     server.use(
       http.delete("/api/v1/locations/:id", ({ params }) => {
         deleted.push(String(params.id));

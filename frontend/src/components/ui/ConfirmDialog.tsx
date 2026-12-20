@@ -155,6 +155,13 @@ export interface ConfirmDialogProps {
    * being put through `extractApiError`.
    */
   onConfirm: () => unknown;
+  /**
+   * Lets Enter in a child text field submit the question through the same
+   * path as the confirm button, so a refused Enter keeps the dialog open
+   * with its reason. Opt-in: dialogs that hold a form with several controls
+   * keep Enter for their fields.
+   */
+  submitOnEnter?: boolean;
   /** What to say when the operation fails and the API sends no reason. */
   errorFallback?: string;
   onCancel: () => void;
@@ -177,6 +184,7 @@ export function ConfirmDialog({
   hideConfirm = false,
   confirmDisabled = false,
   onConfirm,
+  submitOnEnter = false,
   errorFallback,
   onCancel,
   children,
@@ -269,7 +277,8 @@ export function ConfirmDialog({
     }, 0);
   };
 
-  const handleConfirm = (event: React.MouseEvent) => {
+  const submit = (event?: React.MouseEvent) => {
+    if (confirmDisabled || busy) return;
     const returned: unknown = onConfirm();
     if (!isPromise(returned)) {
       // Radix closes on this click; mark the answer first, so the close does
@@ -277,16 +286,18 @@ export function ConfirmDialog({
       // close it excuses arrives synchronously within the same task, and any
       // later close is a separate action the reader took on a question that
       // stayed open, which is a cancellation again.
-      answeredRef.current = true;
-      queueMicrotask(() => {
-        answeredRef.current = false;
-      });
+      if (event) {
+        answeredRef.current = true;
+        queueMicrotask(() => {
+          answeredRef.current = false;
+        });
+      }
       return;
     }
     const result = returned;
     // Synchronous, before the await: Radix closes the dialog on this click
     // unless the default is prevented here.
-    event.preventDefault();
+    event?.preventDefault();
     setBusy(true);
     setError(null);
     result
@@ -298,6 +309,16 @@ export function ConfirmDialog({
             extractApiError(cause, errorFallback ?? t("errors.actionFailed")),
         );
       });
+  };
+
+  const handleConfirm = (event: React.MouseEvent) => submit(event);
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    const target = event.target as HTMLElement | null;
+    if (!target || target.tagName !== "INPUT") return;
+    event.preventDefault();
+    submit();
   };
 
   return (
@@ -312,6 +333,7 @@ export function ConfirmDialog({
         zIndex={zIndex}
         onOpenAutoFocus={handleOpenAutoFocus}
         onCloseAutoFocus={handleCloseAutoFocus}
+        onKeyDown={submitOnEnter ? handleKeyDown : undefined}
       >
         <AlertDialogHeader>
           {(variant === "danger" || variant === "warning") && (

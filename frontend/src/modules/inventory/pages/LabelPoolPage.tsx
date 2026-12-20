@@ -20,7 +20,10 @@ import {
   LabelRow,
   LabelPhoneRow,
 } from "@/modules/inventory/components/labels/LabelRow";
-import { LabelGenerateModal } from "@/modules/inventory/components/labels/LabelGenerateModal";
+import {
+  LabelGenerateModal,
+  type GenData,
+} from "@/modules/inventory/components/labels/LabelGenerateModal";
 import {
   LabelPreviewModal,
   type PrintSettings,
@@ -141,7 +144,7 @@ export default function LabelPoolPage() {
       showCode: false,
     };
   });
-  const [genData, setGenData] = useState({
+  const [genData, setGenData] = useState<GenData>({
     count: 1,
     prefix: defaultLabelPrefix,
     label_type: "GENERIC",
@@ -169,12 +172,15 @@ export default function LabelPoolPage() {
       };
     });
     if (!showGenForm) {
-      // Closing the form drops the batch's purpose along with its prefix —
-      // the next batch starts from the installation default rather than
-      // silently inheriting the last one's tag.
+      // Closing the form drops the whole batch — count, description, purpose
+      // and prefix — so the next batch starts from the installation defaults
+      // rather than silently inheriting the cancelled one's values.
       setGenData((prev) => ({
         ...prev,
+        count: 1,
         prefix: defaultLabelPrefix,
+        description: "",
+        target_location_id: "",
         context_tag: "",
       }));
     }

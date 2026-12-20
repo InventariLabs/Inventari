@@ -780,6 +780,40 @@ describe("LabelPoolPage", () => {
       );
     });
 
+    it("starts the next label batch clean after a cancelled one", async () => {
+      renderPage();
+      await screen.findByText(/STM-0001/i);
+
+      const header = mockSetHeader.mock.calls.at(-1)?.[0] as {
+        actions: React.ReactNode;
+      };
+      render(<div>{header.actions}</div>);
+      const open = () =>
+        fireEvent.click(
+          screen.getByRole("button", { name: "Generate Labels" }),
+        );
+      open();
+      fireEvent.change(
+        await screen.findByLabelText("Number of labels (1–500)"),
+        { target: { value: "25" } },
+      );
+      fireEvent.change(screen.getByLabelText("Description (Internal use)"), {
+        target: { value: "Regał A" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      await waitFor(() =>
+        expect(screen.queryByLabelText("Number of labels (1–500)")).toBeNull(),
+      );
+
+      open();
+      expect(
+        await screen.findByLabelText("Number of labels (1–500)"),
+      ).toHaveValue(1);
+      expect(screen.getByLabelText("Description (Internal use)")).toHaveValue(
+        "",
+      );
+    });
+
     it("sends the next and the previous page as an offset, 50 labels apart", async () => {
       // A button that moved the page number but not the request would leave
       // the first fifty labels on screen under a "51–100" caption.

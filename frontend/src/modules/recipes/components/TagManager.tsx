@@ -200,17 +200,26 @@ export default function TagManager({
    *  has done exactly that since the merge endpoint was written; it just had
    *  no way in that said "rename". */
   const handleRename = async (name: string, next: string) => {
-    const result = await mergeMutation.mutateAsync({
-      old_tag: name,
-      new_tag: next,
-    });
-    setRenaming(null);
-    const count = result.updated_recipes;
-    toast.success(
-      tags.some((tag) => tag.name === next)
-        ? t("tags_manager.merge_success", { count })
-        : t("tags_manager.rename_success", { count }),
-    );
+    try {
+      const result = await mergeMutation.mutateAsync({
+        old_tag: name,
+        new_tag: next,
+      });
+      setRenaming(null);
+      const count = result.updated_recipes;
+      toast.success(
+        tags.some((tag) => tag.name === next)
+          ? t("tags_manager.merge_success", { count })
+          : t("tags_manager.rename_success", { count }),
+      );
+    } catch (error) {
+      // A tag renamed from a stale list no longer exists: refresh the list
+      // so the dead row leaves, then let the dialog say why.
+      if (isNotFoundError(error)) {
+        await tagsQuery.refetch();
+      }
+      throw error;
+    }
   };
 
   const handleDelete = async (name: string) => {

@@ -111,10 +111,7 @@ export default function PartlyUsedSheet({
                   variant="secondary"
                   disabled={busy}
                   onClick={() =>
-                    send({
-                      left: Number((share * measure.value).toFixed(4)),
-                      leftUomId: measure.uomId,
-                    })
+                    setTyped(String(Number((share * measure.value).toFixed(4))))
                   }
                 >
                   {label} ·{" "}
@@ -128,7 +125,7 @@ export default function PartlyUsedSheet({
               <Button
                 variant="secondary"
                 disabled={busy}
-                onClick={() => send({ left: 0 })}
+                onClick={() => setTyped("0")}
               >
                 {t("stockActions.empty")}
               </Button>

@@ -231,10 +231,6 @@
     "deleteMovesLocations_few": "Przeniosą się o poziom wyżej: {{count}} miejsca podrzędne.",
     "deleteMovesLocations_many": "Przeniesie się o poziom wyżej: {{count}} miejsc podrzędnych.",
     "deleteMovesLocations_other": "Przeniesie się o poziom wyżej: {{count}} miejsc podrzędnych.",
-    "deleteMovesRecords_one": "Przejdzie do miejsca nadrzędnego: {{count}} rekord.",
-    "deleteMovesRecords_few": "Przejdą do miejsca nadrzędnego: {{count}} rekordy.",
-    "deleteMovesRecords_many": "Przejdzie do miejsca nadrzędnego: {{count}} rekordów.",
-    "deleteMovesRecords_other": "Przejdzie do miejsca nadrzędnego: {{count}} rekordów.",
     "deleteNotListed_one": "Z tego {{count}} nie widać na tej liście.",
     "deleteNotListed_few": "Z tego {{count}} nie widać na tej liście.",
     "deleteNotListed_many": "Z tego {{count}} nie widać na tej liście.",
@@ -427,7 +423,7 @@
     "atPartnerHint": "Towar w tym miejscu i w miejscach w nim zostaje w twoim stanie i wartości, ale nie trafia do kompletacji, rezerwacji ani wydań dla nikogo innego."
   },
   "move": {
-    "titleOne": "Przenieś do…",
+    "titleOne": "Przenieś „{{name}}” do…",
     "searchPlaceholder": "Szukaj miejsca docelowego",
     "scanNotTarget": "„{{code}}” jest przenoszone lub leży wewnątrz przenoszonego miejsca, więc nie może być celem.",
     "scanArchived": "„{{code}}” jest zarchiwizowane, więc nie może być celem.",

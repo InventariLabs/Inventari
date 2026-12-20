@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { ConsumeDialog } from "@/modules/inventory/components/ConsumeDialog";
 import { DeleteReasonDialog } from "@/modules/inventory/components/DeleteReasonDialog";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item } from "@/types";
 
 interface Props {
@@ -47,6 +48,9 @@ export function ItemsPageDialogs({
         key={deleteReasonItem?.id ?? "no-delete"}
         open={deleteReasonItem !== null}
         itemName={deleteReasonItem?.name ?? ""}
+        isEquipment={
+          deleteReasonItem !== null && isEquipmentRecord(deleteReasonItem)
+        }
         onConfirm={(reason, notes) =>
           deleteReasonItem
             ? onDelete(deleteReasonItem, reason, notes)

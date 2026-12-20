@@ -194,6 +194,7 @@ export default function QuickActionSheet({
         key={String(deleteDialog.open)}
         open={deleteDialog.open}
         itemName={item.name}
+        isEquipment={deleteDialog.isEquipment}
         onConfirm={deleteDialog.onConfirm}
         onCancel={deleteDialog.onCancel}
       />

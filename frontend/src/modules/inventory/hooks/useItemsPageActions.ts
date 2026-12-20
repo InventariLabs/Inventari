@@ -7,6 +7,7 @@ import {
   showExportProgress,
 } from "@/modules/shared/lib/exportProgress";
 import { ReadableError, extractApiError } from "@/lib/errors";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import {
   useDeleteItem,
   useDeleteItems,
@@ -83,12 +84,19 @@ export function useItemsPageActions({
       // instead of closing over a delete that never took place.
       mutateAsync: async (itemId: string, reason?: string, notes?: string) => {
         await deleteItemMutation.mutateAsync({ itemId, reason, notes });
-        toast.success(t("messages.itemDeleted"));
+        const record = items.find((entry) => entry.id === itemId);
+        toast.success(
+          t(
+            record && isEquipmentRecord(record)
+              ? "items:messages.assetDisposed"
+              : "messages.itemDeleted",
+          ),
+        );
       },
       isPending: deleteItemMutation.isPending,
       variables: deleteItemMutation.variables,
     }),
-    [deleteItemMutation, t],
+    [deleteItemMutation, items, t],
   );
 
   const consumeMutation = useStockExit();

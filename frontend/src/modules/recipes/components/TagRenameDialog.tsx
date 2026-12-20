@@ -39,6 +39,8 @@ export function TagRenameDialog({
       confirmLabel={t("recipes:tags_manager.rename")}
       cancelLabel={t("common:actions.cancel")}
       confirmDisabled={trimmed === "" || trimmed === name}
+      variant={merges ? "warning" : "default"}
+      submitOnEnter
       errorFallback={t("recipes:tags_manager.rename_failed")}
       onConfirm={() => (name ? onConfirm(name, trimmed) : undefined)}
       onCancel={onCancel}
@@ -48,15 +50,12 @@ export function TagRenameDialog({
         autoFocus
         value={next}
         onChange={(e) => setNext(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          if (!name || trimmed === "" || trimmed === name) return;
-          void onConfirm(name, trimmed);
-        }}
       />
       {merges && (
-        <p role="status" className="text-sm text-on-secondary">
+        <p
+          role="status"
+          className="rounded-lg bg-amber-100 px-3 py-2 text-sm text-on-warning"
+        >
           {t("recipes:tags_manager.rename_merges", { name: trimmed })}
         </p>
       )}
