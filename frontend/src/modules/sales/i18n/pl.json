@@ -162,7 +162,6 @@
     "address": "Adres dostawy",
     "note": "Notatka",
     "currency": "Waluta",
-    "currencyHint": "Zostaw puste dla waluty organizacji.",
     "rate": "Kurs",
     "lines": "Pozycje",
     "asLastTime": "Jak ostatnio",
@@ -173,7 +172,8 @@
     "needRunDay": "Wybierz dzień zaplanowanej partii.",
     "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
     "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
-    "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń."
+    "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń.",
+    "currencyOwn": "Waluta organizacji"
   },
   "lines": {
     "product": "Produkt",
@@ -409,7 +409,8 @@
     "done": "Utworzono zamówień: {{created}}; odrzucono wierszy: {{refused}}",
     "seeOrders": "Zobacz zamówienia czekające na ciebie",
     "rowRefused": "Wiersz {{row}}: {{reason}}",
-    "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie."
+    "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie.",
+    "noRows": "Plik ma nazwy kolumn, ale żadnych wierszy do zaimportowania."
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",
@@ -520,7 +521,7 @@
   },
   "urgent": {
     "label": "Pilne",
-    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabiera tego, co trzyma już WZ innego zamówienia."
+    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabierają tego, co trzyma już WZ innego zamówienia."
   },
   "promise": {
     "from": {

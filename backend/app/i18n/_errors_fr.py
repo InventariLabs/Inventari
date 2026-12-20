@@ -307,6 +307,7 @@ ERRORS_FR: ErrorMessages = {
     'not_found': 'Ressource introuvable',
     'conflict': 'Conflit de ressources',
     'internal_error': "Une erreur interne s'est produite",
+    'text_too_long_to_store': 'Un texte est trop long pour être enregistré. Raccourcissez-le et réessayez.',
     'text_has_a_null_character': (
         'Le texte envoyé contient un caractère nul (U+0000), qui ne peut être ni enregistré ni recherché. Supprimez-le et réessayez.'
     ),

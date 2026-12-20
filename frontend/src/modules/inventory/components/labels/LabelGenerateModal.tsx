@@ -66,6 +66,7 @@ export function LabelGenerateModal({
     typeof genData.count === "number" && genData.count >= 1 ? genData.count : 1;
   const tooMany =
     typeof genData.count === "number" && genData.count > MAX_LABELS_PER_BATCH;
+  const tooLow = typeof genData.count === "number" && genData.count < 1;
 
   const choosePurpose = (contextTag: string) => {
     const purpose = purposes.find((p) => p.contextTag === contextTag);
@@ -128,7 +129,9 @@ export function LabelGenerateModal({
               ? t("generateModal.countTooHigh", {
                   max: MAX_LABELS_PER_BATCH,
                 })
-              : undefined
+              : tooLow
+                ? t("generateModal.countTooLow")
+                : undefined
           }
         />
 
@@ -213,7 +216,8 @@ export function LabelGenerateModal({
             disabled={
               generateMutation.isPending ||
               genData.prefix.trim() === "" ||
-              tooMany
+              tooMany ||
+              tooLow
             }
           >
             {generateMutation.isPending ? (

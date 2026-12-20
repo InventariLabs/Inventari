@@ -199,3 +199,22 @@ describe("LabelGenerateModal — label purpose", () => {
     });
   });
 });
+
+describe("LabelGenerateModal — a count below one", () => {
+  it("marks the field and offers no generation", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByRole("spinbutton"), {
+      target: { value: "-5" },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter at least 1 label.",
+    );
+    expect(screen.getByTestId("export-labels-btn")).toBeDisabled();
+  });
+});

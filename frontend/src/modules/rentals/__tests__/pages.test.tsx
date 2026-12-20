@@ -365,6 +365,11 @@ describe("rentals screens", () => {
     expect(screen.getAllByText("Reserved").length).toBeGreaterThan(0);
   });
 
+  it("holds the bookings search to the length the server accepts", () => {
+    renderPage(<BookingsPage />);
+    expect(screen.getByRole("searchbox")).toHaveAttribute("maxlength", "200");
+  });
+
   it("stacks the bookings search and status full width on a phone", async () => {
     renderPage(<BookingsPage />);
 

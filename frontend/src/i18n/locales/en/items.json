@@ -589,7 +589,8 @@
     "setToCurrent": "Set to current quantity",
     "save": "Set alert",
     "scopeNote": "The alert belongs to the product: it is measured against everything you have of it, not against this one record.",
-    "saveFailed": "Could not save the minimum stock alert"
+    "saveFailed": "Could not save the minimum stock alert",
+    "negative": "The alert level cannot be negative."
   },
   "deletionReasonPlaceholder": "— pick a reason —",
   "quickActions": {

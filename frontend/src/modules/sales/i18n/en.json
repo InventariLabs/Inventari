@@ -158,7 +158,6 @@
     "address": "Delivery address",
     "note": "Note",
     "currency": "Currency",
-    "currencyHint": "Leave empty for the organization's own currency.",
     "rate": "Rate",
     "lines": "Lines",
     "asLastTime": "As last time",
@@ -169,7 +168,8 @@
     "needRunDay": "Choose the day of the planned run.",
     "fromMessage": "Drafted from a message. Check every line: nothing is saved yet.",
     "sender": "The message is from “{{name}}” — check the customer.",
-    "fixLines": "Choose a product and a quantity on each marked line, or remove it."
+    "fixLines": "Choose a product and a quantity on each marked line, or remove it.",
+    "currencyOwn": "Organization’s currency"
   },
   "lines": {
     "product": "Product",
@@ -403,7 +403,8 @@
     "done": "Orders made: {{created}}; rows refused: {{refused}}",
     "seeOrders": "See the orders waiting for you",
     "rowRefused": "Row {{row}}: {{reason}}",
-    "analyzeFailed": "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again."
+    "analyzeFailed": "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again.",
+    "noRows": "The file has column names but no rows to import."
   },
   "guide": {
     "heading": "How selling works here",
@@ -514,7 +515,7 @@
   },
   "urgent": {
     "label": "Urgent",
-    "hint": "Urgent orders are first for arriving goods, then by delivery date and order date. It never takes what another order's WZ already holds."
+    "hint": "Urgent orders are first for arriving goods, then by delivery date and order date. They never take what another order's WZ already holds."
   },
   "promise": {
     "from": {

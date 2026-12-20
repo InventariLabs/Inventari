@@ -216,7 +216,8 @@
       "descriptionThreshold": "Nie ma przepływu akceptacji dla zamówień zakupu, więc potwierdzenie zamówienia powyżej progu zostanie odrzucone. Utwórz przepływ albo wyczyść próg akceptacji.",
       "moduleDescriptionThreshold": "Moduł Zatwierdzenia jest wyłączony, więc zamówienie powyżej progu nie ma gdzie czekać. Włącz moduł albo wyczyść próg akceptacji.",
       "moduleAction": "Otwórz aplikacje"
-    }
+    },
+    "thresholdUnused": "Nieużywany, dopóki każde zamówienie wymaga akceptacji."
   },
   "pricelist": {
     "pageTitle": "Ceny dostawców",

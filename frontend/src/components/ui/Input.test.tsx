@@ -164,3 +164,40 @@ describe("Input in a row of fields", () => {
     );
   });
 });
+
+describe("Input at its length limit", () => {
+  const limit = "a".repeat(20);
+
+  it("says so, since the browser drops the rest without a word", () => {
+    render(<Input label="Name" maxLength={20} value={limit} readOnly />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Limit of 20 characters reached",
+    );
+    expect(screen.getByLabelText("Name")).toHaveAccessibleDescription(
+      /20 characters/,
+    );
+    expect(screen.getByLabelText("Name")).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("marks a value that is already longer than the limit", () => {
+    render(<Input label="Name" maxLength={20} value={`${limit}a`} readOnly />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Too long: at most 20 characters.",
+    );
+    expect(screen.getByLabelText("Name")).toHaveAttribute("aria-invalid");
+  });
+
+  it("says nothing below the limit, or about a code's fixed length", () => {
+    render(
+      <>
+        <Input label="Name" maxLength={20} value="short" readOnly />
+        <Input label="Prefix" maxLength={5} value="ABCDE" readOnly />
+      </>,
+    );
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

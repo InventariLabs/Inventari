@@ -246,6 +246,20 @@ describe("the order links screen", () => {
     expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
   });
 
+  it("holds the list's search to the length the server accepts", async () => {
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+    );
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+    expect(
+      await screen.findByRole("searchbox", { name: "Search customer" }),
+    ).toHaveAttribute("maxlength", "100");
+  });
+
   it("aligns the actions heading over the row's action button", async () => {
     server.use(
       http.get("*/order-link/links", () =>
@@ -319,6 +333,31 @@ describe("the order link settings", () => {
       cutoff_hour: 12,
       delivery_days: [0, 1, 2, 3, 4],
     });
+  });
+
+  it("does not save an emptied number of days as zero", async () => {
+    let saved = 0;
+    server.use(
+      http.get("*/order-link/settings", () => HttpResponse.json(settings)),
+      http.put("*/order-link/settings", () => {
+        saved += 1;
+        return HttpResponse.json(settings);
+      }),
+    );
+    const user = userEvent.setup();
+    renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <SettingsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const days = await screen.findByLabelText("Days to prepare");
+    await user.clear(days);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(days).toHaveAttribute("aria-invalid", "true");
+    await waitFor(() => expect(days).toHaveFocus());
+    expect(saved).toBe(0);
   });
 
   it.each([

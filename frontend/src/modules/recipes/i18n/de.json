@@ -570,7 +570,8 @@
     "showing_one": "Zeige 1 Umrechnung",
     "showing_other": "Zeige {{count}} Umrechnungen",
     "field_metric_unit": "Metrische Einheit",
-    "field_category": "Kategorie"
+    "field_category": "Kategorie",
+    "choose_unit": "Einheit wählen"
   },
   "notFound": "Rezept nicht gefunden",
   "settings": {

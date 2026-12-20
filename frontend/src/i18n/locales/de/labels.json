@@ -58,7 +58,8 @@
     "types": {
       "category": "Kategorie"
     },
-    "prefixPlaceholder": "z. B. REGAL, PALETTE, KARTON"
+    "prefixPlaceholder": "z. B. REGAL, PALETTE, KARTON",
+    "countTooLow": "Mindestens 1 Etikett eingeben."
   },
   "previewModal": {
     "title_one": "{{count}} Etikett vorbereiten",

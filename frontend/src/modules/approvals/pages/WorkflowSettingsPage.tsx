@@ -293,6 +293,7 @@ function WorkflowFormCard({
             label={t("workflows.name")}
             placeholder={t("workflows.namePlaceholder")}
             value={name}
+            maxLength={200}
             onChange={(e) => onNameChange(e.target.value)}
             aria-required
             // An edit opens with the name filled in, so an empty one was

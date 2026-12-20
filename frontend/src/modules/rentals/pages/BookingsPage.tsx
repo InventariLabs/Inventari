@@ -79,6 +79,7 @@ export default function BookingsPage() {
             type="search"
             label={t("bookings.search")}
             value={search}
+            maxLength={200}
             onChange={(event) => {
               setOffset(0);
               setSearch(event.target.value);

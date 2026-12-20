@@ -109,6 +109,7 @@ export default function QuickAddLocationModal({
               label={t("locations.name", "Location name")}
               required
               value={name}
+              maxLength={100}
               onChange={(e) => setName(e.target.value)}
               placeholder={t(
                 "locations.namePlaceholder",

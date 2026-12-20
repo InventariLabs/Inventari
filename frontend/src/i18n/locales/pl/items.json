@@ -641,7 +641,8 @@
     "setToCurrent": "Ustaw na bieżącą ilość",
     "save": "Ustaw alert",
     "scopeNote": "Alert należy do produktu: mierzy się go całym zapasem tego produktu, nie tym jednym rekordem.",
-    "saveFailed": "Nie udało się zapisać alertu o niskim stanie"
+    "saveFailed": "Nie udało się zapisać alertu o niskim stanie",
+    "negative": "Próg alertu nie może być ujemny."
   },
   "deletionReasonPlaceholder": "— wybierz powód —",
   "quickActions": {

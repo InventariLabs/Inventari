@@ -14,6 +14,20 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Too long a text no longer ends in “An error occurred”. Text fields stop at
+  what the server accepts and say when a limit is reached, search boxes
+  included, and the API refuses a long workflow, shopping list or location
+  name on its field, and any other text too long to store in words, instead
+  of answering with an error 500. Modules can offer the same currencies as
+  the rest of the app (`CURRENCY_CODES` and `currencyLabel` in the SDK).
+- Forms say what is wrong instead of doing nothing: a negative alert level,
+  label count or purchase approval threshold is marked on the field, an
+  emptied “Days to prepare” is not saved as zero, and a sheet with no rows
+  cannot be imported. The approval threshold is switched off while every
+  order needs approval.
+- A new sales order offers its currency from a list that names the
+  organization's own, and a unit conversion takes its unit from the unit
+  catalogue instead of free text.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

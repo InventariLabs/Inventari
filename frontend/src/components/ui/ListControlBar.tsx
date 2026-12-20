@@ -10,6 +10,8 @@ export interface ListControlBarSearchProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** The longest search the list's server accepts. */
+  maxLength?: number;
 }
 
 export interface ListControlBarTabOption {
@@ -107,6 +109,7 @@ function SearchField({ search }: { search: ListControlBarSearchProps }) {
       // explicitly.
       aria-label={search.placeholder ?? t("common:actions.search")}
       value={search.value}
+      maxLength={search.maxLength}
       onChange={(e) => search.onChange(e.target.value)}
       placeholder={search.placeholder}
       leftIcon={<Search size={15} />}

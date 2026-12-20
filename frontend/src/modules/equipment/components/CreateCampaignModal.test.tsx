@@ -107,6 +107,17 @@ describe("CreateCampaignModal — an installation without mail says so", () => {
   });
 });
 
+describe("CreateCampaignModal — the name's limit", () => {
+  it("holds the name to the length the server accepts", () => {
+    renderModal();
+
+    expect(screen.getByLabelText(/Attestation name/i)).toHaveAttribute(
+      "maxlength",
+      "255",
+    );
+  });
+});
+
 describe("CreateCampaignModal — the day travels on the org's clock", () => {
   beforeEach(() => {
     createMutate.mockClear();

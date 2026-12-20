@@ -111,3 +111,17 @@ describe("ThresholdQuickSetSheet", () => {
     );
   });
 });
+
+describe("ThresholdQuickSetSheet with a negative number", () => {
+  it("says what is wrong and offers no save that would do nothing", async () => {
+    const user = userEvent.setup();
+    render(<ThresholdQuickSetSheet item={item} onClose={() => {}} />);
+
+    await user.type(screen.getByTestId("threshold-input"), "-5");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The alert level cannot be negative.",
+    );
+    expect(screen.getByRole("button", { name: "Set alert" })).toBeDisabled();
+  });
+});

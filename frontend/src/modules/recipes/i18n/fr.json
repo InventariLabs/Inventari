@@ -571,7 +571,8 @@
     "showing_one": "Affichage de 1 conversion",
     "showing_other": "Affichage de {{count}} conversions",
     "field_metric_unit": "Unité métrique",
-    "field_category": "Catégorie"
+    "field_category": "Catégorie",
+    "choose_unit": "Choisissez une unité"
   },
   "notFound": "Recette introuvable",
   "settings": {

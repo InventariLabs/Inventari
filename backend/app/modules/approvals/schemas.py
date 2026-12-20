@@ -106,7 +106,7 @@ _EXPECTED_SCOPE_DESCRIPTION = (
 
 class WorkflowCreate(BaseModel):
     target_type: TargetType
-    name: str
+    name: str = Field(max_length=200)
     stages: list[StageDefinition]
     #: A workflow comes into force only when somebody switches it on, knowing
     #: what it will hold — so it is saved off unless the caller says otherwise.
@@ -126,7 +126,7 @@ class WorkflowCreate(BaseModel):
 
 
 class WorkflowUpdate(BaseModel):
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=200)
     stages: list[StageDefinition] | None = None
     is_active: bool | None = None
     requester_scope: RequesterScope | None = None

@@ -58,7 +58,8 @@
     "types": {
       "category": "Categoría"
     },
-    "prefixPlaceholder": "ej. ESTANTE, PALE, CAJA"
+    "prefixPlaceholder": "ej. ESTANTE, PALE, CAJA",
+    "countTooLow": "Introduzca al menos 1 etiqueta."
   },
   "previewModal": {
     "title_one": "Preparar {{count}} etiqueta",

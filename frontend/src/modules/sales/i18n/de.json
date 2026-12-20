@@ -158,7 +158,6 @@
     "address": "Lieferadresse",
     "note": "Notiz",
     "currency": "Währung",
-    "currencyHint": "Leer lassen für die Währung der Organisation.",
     "rate": "Kurs",
     "lines": "Positionen",
     "asLastTime": "Wie zuletzt",
@@ -169,7 +168,8 @@
     "needRunDay": "Wählen Sie den Tag der geplanten Charge.",
     "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
     "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
-    "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie."
+    "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie.",
+    "currencyOwn": "Währung der Organisation"
   },
   "lines": {
     "product": "Produkt",
@@ -403,7 +403,8 @@
     "done": "Aufträge angelegt: {{created}}; Zeilen abgelehnt: {{refused}}",
     "seeOrders": "Aufträge ansehen, die auf Sie warten",
     "rowRefused": "Zeile {{row}}: {{reason}}",
-    "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut."
+    "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut.",
+    "noRows": "Die Datei enthält Spaltennamen, aber keine Zeilen zum Importieren."
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",

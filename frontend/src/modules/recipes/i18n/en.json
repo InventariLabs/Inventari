@@ -570,7 +570,8 @@
     "showing_one": "Showing 1 conversion",
     "showing_other": "Showing {{count}} conversions",
     "field_metric_unit": "Metric unit",
-    "field_category": "Category"
+    "field_category": "Category",
+    "choose_unit": "Choose a unit"
   },
   "notFound": "Recipe not found",
   "settings": {

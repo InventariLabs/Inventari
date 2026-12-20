@@ -589,7 +589,8 @@
     "setToCurrent": "Auf aktuelle Menge setzen",
     "save": "Alarm setzen",
     "scopeNote": "Der Alarm gehört zum Produkt: Er wird am gesamten Bestand dieses Produkts gemessen, nicht an diesem einen Datensatz.",
-    "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden"
+    "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden",
+    "negative": "Die Meldeschwelle darf nicht negativ sein."
   },
   "deletionReasonPlaceholder": "— Grund wählen —",
   "quickActions": {

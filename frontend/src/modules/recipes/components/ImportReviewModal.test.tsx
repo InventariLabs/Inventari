@@ -215,6 +215,14 @@ describe("ImportReviewModal — description and allergens in the review", () => 
     expect(onSave.mock.calls[0][0].description).toBe("Slow-cooked ragù");
   });
 
+  it("holds the recipe's name to the length the server accepts", () => {
+    open(preview());
+    expect(screen.getByLabelText("Recipe name")).toHaveAttribute(
+      "maxlength",
+      "255",
+    );
+  });
+
   it("lets the cook edit the description before saving", () => {
     const imported = preview();
     imported.description = "Slow-cooked ragù";

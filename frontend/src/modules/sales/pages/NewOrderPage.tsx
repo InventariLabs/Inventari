@@ -4,17 +4,21 @@ import { useTranslation } from "react-i18next";
 
 import {
   Button,
+  CURRENCY_CODES,
   CUSTOMER_ROLE_TYPES,
   Card,
   DateInput,
   Input,
+  NativeSelect,
   ReadOnlyNotice,
   SearchableCombobox,
   Textarea,
+  currencyLabel,
   useCanWrite,
   useFormGuard,
   useModulePageHeader,
   useModules,
+  useOrganizationCurrency,
   usePartnerPicker,
 } from "@/module-sdk";
 
@@ -173,7 +177,7 @@ function orderBody(
 }
 
 export default function NewOrderPage() {
-  const { t } = useTranslation("sales");
+  const { t, i18n } = useTranslation("sales");
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("sales");
   const { isModuleEnabled } = useModules();
@@ -198,6 +202,7 @@ export default function NewOrderPage() {
 
   const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const terms = useTerms(partnerId || undefined);
+  const ownCurrency = useOrganizationCurrency();
   const lastRate = useRate(currency.trim().toUpperCase());
 
   useEffect(() => {
@@ -384,13 +389,24 @@ export default function NewOrderPage() {
             onChange={(event) => setNote(event.target.value)}
           />
           <div className="field-row grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
+            <NativeSelect
               label={t("new.currency")}
               value={currency}
-              maxLength={3}
-              placeholder={t("new.currencyHint")}
               onChange={(event) => setCurrency(event.target.value)}
-            />
+            >
+              <option value="">
+                {ownCurrency
+                  ? `${ownCurrency} — ${t("new.currencyOwn")}`
+                  : t("new.currencyOwn")}
+              </option>
+              {CURRENCY_CODES.filter((code) => code !== ownCurrency).map(
+                (code) => (
+                  <option key={code} value={code}>
+                    {code} — {currencyLabel(code, i18n.language)}
+                  </option>
+                ),
+              )}
+            </NativeSelect>
             {currency.trim().length === 3 ? (
               <Input
                 label={t("new.rate")}

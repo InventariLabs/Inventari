@@ -77,6 +77,7 @@ const ImportIngredientRow = memo(function ImportIngredientRow({
           type="text"
           aria-label={t("recipes:form.ingredient_name")}
           value={ing.name}
+          maxLength={255}
           onChange={(e) => onUpdate(ing._key, "name", e.target.value)}
           placeholder={t("recipes:form.ingredient_name")}
           className="text-sm bg-transparent outline-none placeholder:text-on-muted"

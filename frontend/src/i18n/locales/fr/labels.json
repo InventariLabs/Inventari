@@ -58,7 +58,8 @@
     "types": {
       "category": "Catégorie"
     },
-    "prefixPlaceholder": "ex. ETAGERE, PALETTE, CARTON"
+    "prefixPlaceholder": "ex. ETAGERE, PALETTE, CARTON",
+    "countTooLow": "Saisissez au moins 1 étiquette."
   },
   "previewModal": {
     "title_one": "Préparer {{count}} étiquette",

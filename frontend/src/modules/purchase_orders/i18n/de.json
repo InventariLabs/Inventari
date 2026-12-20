@@ -208,7 +208,8 @@
       "descriptionThreshold": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung oberhalb der Schwelle abgelehnt. Legen Sie einen Workflow an oder leeren Sie die Genehmigungsschwelle.",
       "moduleDescriptionThreshold": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung oberhalb der Schwelle hat also keinen Warteplatz. Aktivieren Sie das Modul oder leeren Sie die Genehmigungsschwelle.",
       "moduleAction": "Apps öffnen"
-    }
+    },
+    "thresholdUnused": "Ohne Wirkung, solange jede Bestellung genehmigt werden muss."
   },
   "pricelist": {
     "pageTitle": "Lieferantenpreise",

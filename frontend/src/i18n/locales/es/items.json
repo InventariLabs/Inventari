@@ -590,7 +590,8 @@
     "setToCurrent": "Establecer en la cantidad actual",
     "save": "Establecer alerta",
     "scopeNote": "La alerta pertenece al producto: se mide sobre todo lo que tienes de él, no sobre este único registro.",
-    "saveFailed": "No se pudo guardar la alerta de stock mínimo"
+    "saveFailed": "No se pudo guardar la alerta de stock mínimo",
+    "negative": "El umbral de aviso no puede ser negativo."
   },
   "deletionReasonPlaceholder": "— elige un motivo —",
   "quickActions": {
