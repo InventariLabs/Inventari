@@ -221,7 +221,7 @@ def _forecast_confidence(series: list[float]) -> float:
 async def get_expense_forecast_async(
     db: AsyncSession, organization_id: UUID, period: str = 'month'
 ) -> ExpenseForecastDTO:
-    """Trend-driven prediction of future spend over a forecast period.
+    """Prediction of future spend over a forecast period, at the recent rate.
 
     A vertical module's products stay out unless the organization shows
     module data, as they stay out of the cost analysis beside it.
