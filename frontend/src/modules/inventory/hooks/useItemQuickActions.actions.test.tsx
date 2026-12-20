@@ -50,7 +50,7 @@ vi.mock("./useItemMutations", () => ({
 }));
 
 import { useItemQuickActions } from "./useItemQuickActions";
-import { buildItem } from "@/test/factories/item";
+import { buildItem, buildItemCategory } from "@/test/factories/item";
 
 function item(over: Partial<Item> = {}): Item {
   return buildItem({
@@ -130,6 +130,7 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
       "discard",
     ]);
     expect(result.current.vocabularyNote).toEqual(expect.any(String));
+    expect(result.current.deleteDialog.isEquipment).toBe(true);
   });
 
   it("speaks an asset's vocabulary for an uncategorized record the register lists by its namespace", () => {
@@ -188,14 +189,33 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     expect(action("consume")?.disabled).toBe(true);
   });
 
-  it("says a consume used the record up, or what is left", () => {
-    const { action, onDone } = render(item());
+  it("says a consume used the record up, or what is left", async () => {
+    mocks.consumeMutateAsync.mockResolvedValueOnce({
+      quantity: "0",
+      is_deleted: false,
+    });
+    const { action, result, onDone } = render(item());
     act(() => action("consume")!.onClick());
-    lastOptions(mocks.consumeMutate).onSuccess?.({ quantity: "0" });
-    expect(toast.success).toHaveBeenLastCalledWith("Product has been used up");
+    await act(async () => {
+      await result.current.consumeDialog.onConfirm(1, "USED");
+    });
+    expect(toast.success).toHaveBeenLastCalledWith(
+      "Product has been used up",
+      expect.any(Object),
+    );
 
-    lastOptions(mocks.consumeMutate).onSuccess?.({ quantity: "1" });
-    expect(toast.success).toHaveBeenLastCalledWith("Removed 1 — 1 left");
+    mocks.consumeMutateAsync.mockResolvedValueOnce({
+      quantity: "1",
+      uom: { symbol: "pcs" },
+      is_deleted: false,
+    });
+    act(() => action("consume")!.onClick());
+    await act(async () => {
+      await result.current.consumeDialog.onConfirm(1, "USED");
+    });
+    expect(toast.success).toHaveBeenLastCalledWith(
+      "Removed 1 pcs. — 1 pcs. left",
+    );
     expect(onDone).toHaveBeenCalledTimes(2);
   });
 
@@ -236,12 +256,17 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("reports a failed consume", () => {
-    const { action, onDone } = render(item());
+  it("keeps the amount dialog open and reports a failed consume to it", async () => {
+    mocks.consumeMutateAsync.mockRejectedValueOnce(new Error("x"));
+    const { action, result, onDone } = render(item());
     act(() => action("consume")!.onClick());
-    lastOptions(mocks.consumeMutate).onError?.(new Error("x"));
-    expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(toast.error).toHaveBeenCalledWith("Failed to remove the unit");
+    await act(async () => {
+      await expect(
+        result.current.consumeDialog.onConfirm(1, "USED"),
+      ).rejects.toThrow("x");
+    });
+    expect(result.current.consumeDialog.item).not.toBeNull();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();
   });
 
@@ -305,6 +330,20 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
 
     expect(result.current.deleteDialog.open).toBe(true);
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("says an asset was disposed, not that a product was deleted", async () => {
+    mocks.deleteMutateAsync.mockResolvedValue(undefined);
+    const { result, action } = render(
+      item({
+        category: buildItemCategory({ context_tag: "equipment" }),
+      }),
+    );
+
+    act(() => action("discard")!.onClick());
+    await act(() => result.current.deleteDialog.onConfirm("DAMAGED", ""));
+
+    expect(toast.success).toHaveBeenCalledWith("Asset disposed");
   });
 
   it("closes the delete dialog on cancel", () => {

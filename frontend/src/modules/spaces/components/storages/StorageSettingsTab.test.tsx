@@ -11,7 +11,7 @@ import { onePage } from "@/test/mocks/page";
 import { signInWith, signOut } from "@/test/auth";
 import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
-import type { StorageLocation } from "@/types";
+import type { StorageLocation, StorageLocationSummary } from "@/types";
 import { StorageSettingsTab } from "./StorageSettingsTab";
 
 vi.mock("sonner", () => ({
@@ -53,6 +53,7 @@ const makeStorage = (extra: Record<string, unknown> = {}): StorageLocation =>
 function renderTab(
   storage: StorageLocation = makeStorage(),
   onDeleted: () => void = vi.fn(),
+  summaryOverrides: Partial<StorageLocationSummary> = {},
 ) {
   render(
     <StorageSettingsTab
@@ -61,6 +62,7 @@ function renderTab(
         id: storage.id,
         name: storage.name,
         parent_id: storage.parent_id,
+        ...summaryOverrides,
       })}
       canWrite
       onDeleted={onDeleted}
@@ -69,8 +71,8 @@ function renderTab(
   return onDeleted;
 }
 
-const openRecordMenu = async () =>
-  userEvent.click(screen.getByRole("button", { name: "Actions for Shelf A" }));
+const openRecordMenu = async (name = "Shelf A") =>
+  userEvent.click(screen.getByRole("button", { name: `Actions for ${name}` }));
 
 describe("StorageSettingsTab — acting on the location", () => {
   beforeEach(() => {
@@ -250,6 +252,25 @@ describe("StorageSettingsTab — acting on the location", () => {
     expect(toast.success).toHaveBeenCalledWith(
       "Location deleted successfully!",
     );
+  });
+
+  it("does not offer deleting a place that still holds records", async () => {
+    const storage = makeStorage({ id: "home", name: "Home", parent_id: null });
+    renderTab(storage, vi.fn(), {
+      id: "home",
+      name: "Home",
+      parent_id: null,
+      items_count: 1,
+      total_items_count: 1,
+    });
+
+    await openRecordMenu("Home");
+    const remove = await screen.findByRole("button", { name: "Delete" });
+    expect(remove).toBeDisabled();
+    expect(
+      screen.getByText("Cannot delete: first remove or move the products."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("keeps the page where it is and gives the reason when the delete is refused", async () => {

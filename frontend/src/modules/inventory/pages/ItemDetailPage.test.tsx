@@ -426,6 +426,50 @@ describe("ItemDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
   });
 
+  it("asks how much and why before removing a unit from the product page", async () => {
+    const user = userEvent.setup();
+    render(<PageHeaderHost />);
+
+    await screen.findByText("Digitus");
+    const header = await screen.findByTestId("header-actions");
+    await user.click(within(header).getByRole("button", { name: "Remove 1" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("Remove from stock")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Reason")).toBeInTheDocument();
+    expect(
+      within(dialog).getByLabelText("Quantity to remove"),
+    ).toBeInTheDocument();
+  });
+
+  it("asks to dispose of an equipment record, not to delete a product", async () => {
+    server.use(
+      http.get("*/items/item-1", () =>
+        HttpResponse.json({
+          ...item,
+          category: null,
+          category_id: null,
+          metadata: { equipment: null },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PageHeaderHost />);
+
+    await screen.findByText("Digitus");
+    const header = await screen.findByTestId("header-actions");
+    await user.click(within(header).getByRole("button", { name: "Dispose" }));
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(
+      within(dialog).getByText("Dispose of this asset?"),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Dispose" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByText(/delete this product/i)).toBeNull();
+  });
+
   it("asks before deleting from the header, and leaves for the list after", async () => {
     const user = userEvent.setup();
     render(<PageHeaderHost />);

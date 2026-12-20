@@ -217,8 +217,6 @@
     "deleteMessage": "„{{name}}“ löschen? Zuerst müssen die Produkte darin verschoben und an diesen Ort ausgegebene Geräte zurückgegeben werden. Ein Ort, durch den Lagerbewegungen liefen, lässt sich gar nicht löschen: archivieren Sie ihn stattdessen.",
     "deleteMovesLocations_one": "1 untergeordneter Lagerort rückt eine Ebene höher.",
     "deleteMovesLocations_other": "{{count}} untergeordnete Lagerorte rücken eine Ebene höher.",
-    "deleteMovesRecords_one": "1 Datensatz rückt eine Ebene höher.",
-    "deleteMovesRecords_other": "{{count}} Datensätze rücken eine Ebene höher.",
     "deleteNotListed_one": "Davon ist {{count}} in dieser Liste nicht zu sehen.",
     "deleteNotListed_other": "Davon sind {{count}} in dieser Liste nicht zu sehen.",
     "generateCodeError": "Code konnte nicht generiert werden",
@@ -389,7 +387,7 @@
     "atPartnerHint": "Ware an diesem Lagerort und an den Lagerorten darin bleibt in Ihrem Bestand und Wert, wird aber niemand anderem zum Kommissionieren, Reservieren oder Liefern angeboten."
   },
   "move": {
-    "titleOne": "Verschieben nach…",
+    "titleOne": "„{{name}}“ verschieben nach…",
     "searchPlaceholder": "Ziel suchen",
     "scanNotTarget": "„{{code}}“ wird verschoben oder liegt in einem verschobenen Lagerort und kann daher kein Ziel sein.",
     "scanArchived": "„{{code}}“ ist archiviert und kann daher kein Ziel sein.",

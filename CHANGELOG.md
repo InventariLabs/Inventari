@@ -80,6 +80,18 @@ says what the release does rather than what changed since them.
   quarantine location is chosen; and a warehouse with no locations inside it
   offers no renumbering, while a place without a code no longer shows its name
   twice.
+- Confirmations and sheets say what they do: “Remove 1” on a product's page
+  now asks for the amount and reason like the product list does; disposing of
+  an equipment record asks in the asset's words instead of naming it a
+  product; a partly used pack waits for Save after a quick share so the use-by
+  date can still be chosen first; the move-location picker names the place
+  being moved; a location that still holds records is not offered for deletion
+  and the delete confirmation no longer promises records move to a parent.
+- Labels and tags: the label count can be emptied while retyping so typing 20
+  produces 20, cancelling a label batch clears its count and description for
+  the next batch, renaming a tag onto an existing tag is styled as a warning,
+  and a rename refused from Enter shows the reason and refreshes the removed
+  tag out of the list.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

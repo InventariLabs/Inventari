@@ -199,17 +199,26 @@ export default function TagManager({
   /** Renaming is a merge into a name that does not exist yet: the merge
    *  endpoint moves every recipe from the old name to the new one. */
   const handleRename = async (name: string, next: string) => {
-    const result = await mergeMutation.mutateAsync({
-      old_tag: name,
-      new_tag: next,
-    });
-    setRenaming(null);
-    const count = result.updated_recipes;
-    toast.success(
-      tags.some((tag) => tag.name === next)
-        ? t("tags_manager.merge_success", { count })
-        : t("tags_manager.rename_success", { count }),
-    );
+    try {
+      const result = await mergeMutation.mutateAsync({
+        old_tag: name,
+        new_tag: next,
+      });
+      setRenaming(null);
+      const count = result.updated_recipes;
+      toast.success(
+        tags.some((tag) => tag.name === next)
+          ? t("tags_manager.merge_success", { count })
+          : t("tags_manager.rename_success", { count }),
+      );
+    } catch (error) {
+      // Not found means the list is stale: refresh it so the dead row
+      // leaves, then let the dialog say why.
+      if (isNotFoundError(error)) {
+        await tagsQuery.refetch();
+      }
+      throw error;
+    }
   };
 
   const handleDelete = async (name: string) => {

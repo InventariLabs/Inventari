@@ -254,12 +254,18 @@ describe("QuickActionSheet", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: "Remove 1 kg" }));
+    expect(itemsApi.consume).not.toHaveBeenCalled();
+
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: /^remove/i }),
+    );
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
         "item-1",
         1,
-        "USED",
+        expect.any(String),
         undefined,
       );
     });
