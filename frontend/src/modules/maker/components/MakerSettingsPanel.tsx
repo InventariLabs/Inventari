@@ -122,7 +122,11 @@ export function MakerSettingsPanel() {
   if (isError) {
     return (
       <Card className="p-8">
-        <QueryFailure error={error} onRetry={() => refetch()} />
+        <QueryFailure
+          error={error}
+          message={t("settings.loadFailed")}
+          onRetry={() => refetch()}
+        />
       </Card>
     );
   }

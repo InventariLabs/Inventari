@@ -130,7 +130,9 @@ describe("ProductSearchInput", () => {
     });
 
     await screen.findByTestId("maker-product-search-create");
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load the units, so the new product cannot get one.",
+    );
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(reads.refetch).toHaveBeenCalledTimes(1);
   });

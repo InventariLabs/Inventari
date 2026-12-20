@@ -80,7 +80,8 @@
       "in_service_one": "{{count}} in maintenance",
       "in_service_other": "{{count}} in maintenance",
       "warranty_ending_one": "{{count}} available, warranty ending",
-      "warranty_ending_other": "{{count}} available, warranty ending"
+      "warranty_ending_other": "{{count}} available, warranty ending",
+      "loadFailed": "Could not load the fleet by category."
     },
     "legend": {
       "label": "Legend",
@@ -93,7 +94,8 @@
       "title": "Recent check-outs",
       "link": "All checked out",
       "issued_to": "checked out to {{holder}}",
-      "placed_in": "checked out → {{holder}}"
+      "placed_in": "checked out → {{holder}}",
+      "loadFailed": "Could not load recent check-outs."
     },
     "view_all": "All assets ({{n}})"
   },
@@ -963,7 +965,8 @@
     "not_configured": "Not configured",
     "depreciation_off_note": "Book value and depreciation appear for assets with a purchase date and useful life",
     "undepreciated_note_one": "{{count}} asset without a purchase date or useful life is counted at purchase value only: {{amount}}",
-    "undepreciated_note_other": "{{count}} assets without a purchase date or useful life are counted at purchase value only: {{amount}}"
+    "undepreciated_note_other": "{{count}} assets without a purchase date or useful life are counted at purchase value only: {{amount}}",
+    "loadFailed": "Could not load the fleet valuation."
   },
   "common": {
     "cancel": "Cancel",

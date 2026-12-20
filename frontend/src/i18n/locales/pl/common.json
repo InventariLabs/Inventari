@@ -174,7 +174,8 @@
       "statusNotConfigured": "Nieskonfigurowane",
       "demoNotice": "To publiczne demo — aplikacja nie wysyła prawdziwych e-maili. Każda wiadomość trafia do skrzynki demo, którą nocny reset opróżnia.",
       "demoInboxLink": "Otwórz skrzynkę demo",
-      "saved": "Zapisano ustawienia serwera poczty"
+      "saved": "Zapisano ustawienia serwera poczty",
+      "loadFailed": "Nie udało się wczytać ustawień serwera poczty."
     },
     "organization": {
       "currency": "Waluta organizacji",
@@ -335,7 +336,10 @@
       "setHint": "Każdy wybór poniżej włącza inną grupę modułów.",
       "focusTitle": "Pokaż tylko jeden moduł",
       "focusHint": "Pozostałe moduły znikną z nawigacji i wrócą, gdy to wyłączysz.",
-      "focusToggle": "Pokaż tylko {{name}}"
+      "focusToggle": "Pokaż tylko {{name}}",
+      "profilesLoadFailed": "Nie udało się wczytać trybów pracy, które ustalają widoczne moduły.",
+      "modulesLoadFailed": "Nie udało się wczytać modułów organizacji.",
+      "focusLoadFailed": "Nie udało się wczytać informacji, który moduł jest pokazywany samodzielnie."
     },
     "focus": {
       "loading": "Ładowanie modułów…",
@@ -995,7 +999,9 @@
         "sent": "Wysłano link",
         "order_received": "Odebrano zamówienie",
         "order_withdrawn": "Wycofano zamówienie"
-      }
+      },
+      "loadFailed": "Nie udało się wczytać dziennika audytu.",
+      "filtersLoadFailed": "Nie udało się wczytać list użytkowników i typów rekordów, więc filtrom może brakować opcji."
     },
     "shell": {
       "groupAdmin": "Administracja",
@@ -1114,7 +1120,8 @@
         "unreachable": "Nie udało się połączyć z serwerem poczty przez sieć",
         "closed": "Serwer poczty zamknął połączenie",
         "loginRefused": "Serwer poczty odrzucił nazwę użytkownika lub hasło"
-      }
+      },
+      "loadFailed": "Nie udało się wczytać nieudanych wiadomości."
     },
     "about": {
       "subtitle": "Wersja, licencja i kod źródłowy tej instalacji",
@@ -1705,7 +1712,8 @@
     "uom": "Jednostka miary",
     "uomPlaceholder": "Wybierz jednostkę…",
     "uomRequired": "Najpierw wybierz jednostkę — przycisk poniżej pozostanie nieaktywny, dopóki produkt jej nie ma.",
-    "error": "Nie udało się utworzyć produktu"
+    "error": "Nie udało się utworzyć produktu",
+    "unitsLoadFailed": "Nie udało się wczytać jednostek, więc nowy produkt nie może ich dostać."
   },
   "stockCoverage": {
     "label": "na stanie",
@@ -1759,7 +1767,10 @@
     "usedUp": "Nic z tego produktu nie ma na stanie; jego stan i szczegóły, takie jak waga, są zmieniane na rekordzie, który po nim został.",
     "historyOnly": "Została po nim tylko historia magazynowa, więc nie zmienia się go tutaj.",
     "openList": "Znajdź go na liście produktów",
-    "edit": "Edytuj produkt {{name}}"
+    "edit": "Edytuj produkt {{name}}",
+    "detailsTitle": "Szczegóły produktu",
+    "loadFailed": "Nie udało się wczytać produktu.",
+    "loadFailedStock": "Nie udało się wczytać stanu produktu."
   },
   "priceForAmount": {
     "for": "{{currency}} za",

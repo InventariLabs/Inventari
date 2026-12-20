@@ -132,7 +132,8 @@
     "addedOne": "1 × {{name}} hinzugefügt",
     "quantityPositive": "Die Menge muss größer als 0 sein",
     "scheduledDatePast": "Das geplante Datum darf nicht in der Vergangenheit liegen.",
-    "lineNameRequired": "Produktname ist erforderlich"
+    "lineNameRequired": "Produktname ist erforderlich",
+    "suppliersLoadFailed": "Die Lieferanten konnten nicht geladen werden."
   },
   "templates": {
     "title": "Bestellvorlagen",
@@ -319,7 +320,8 @@
     "count_other": "Regeln",
     "overCapacity": "Regel gespeichert. Hinweis: Sie verlangt {{max}} pro Nachschub — mehr als das Regal fasst ({{capacity}}).",
     "madeHere": "Wird selbst hergestellt",
-    "planRun": "Produktionslauf planen"
+    "planRun": "Produktionslauf planen",
+    "loadFailed": "Die Nachbestellregeln konnten nicht geladen werden."
   },
   "productPicker": {
     "search": "Produkt suchen…",

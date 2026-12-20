@@ -101,7 +101,14 @@ export default function OrderDetailPage() {
       ) : order.isLoading ? (
         <LoadingSpinner />
       ) : order.isError && !isNotFoundError(order.error) ? (
-        <QueryError error={order.error} onRetry={retry} />
+        <QueryError
+          error={order.error}
+          title={t("detail.loadFailed")}
+          message={t("detail.loadFailedHint")}
+          onRetry={retry}
+          backTo="/sales/orders"
+          backLabel={t("detail.backToList")}
+        />
       ) : (
         <RecordNotFound
           title={t("detail.notFound")}

@@ -172,7 +172,8 @@
       "statusNotConfigured": "Non configuré",
       "demoNotice": "Ceci est la démo publique — l'application n'envoie aucun e-mail réel. Chaque message est capturé dans la boîte de réception de la démo, vidée par la réinitialisation nocturne.",
       "demoInboxLink": "Ouvrir la boîte de réception de la démo",
-      "saved": "Paramètres du serveur de messagerie enregistrés"
+      "saved": "Paramètres du serveur de messagerie enregistrés",
+      "loadFailed": "Les paramètres du serveur de messagerie n'ont pas pu être chargés."
     },
     "organization": {
       "currency": "Devise de l'organisation",
@@ -333,7 +334,10 @@
       "setHint": "Chaque choix ci-dessous active un groupe de modules différent.",
       "focusTitle": "N'afficher qu'un module",
       "focusHint": "Les autres modules quittent la navigation et reviennent quand vous désactivez ceci.",
-      "focusToggle": "N'afficher que {{name}}"
+      "focusToggle": "N'afficher que {{name}}",
+      "profilesLoadFailed": "Les modes de travail qui définissent les modules visibles n'ont pas pu être chargés.",
+      "modulesLoadFailed": "Les modules de l'organisation n'ont pas pu être chargés.",
+      "focusLoadFailed": "Impossible de charger quel module est affiché seul."
     },
     "focus": {
       "loading": "Chargement des modules…",
@@ -993,7 +997,9 @@
         "sent": "Lien envoyé",
         "order_received": "Commande reçue",
         "order_withdrawn": "Commande retirée"
-      }
+      },
+      "loadFailed": "Le journal d'audit n'a pas pu être chargé.",
+      "filtersLoadFailed": "Les listes d'utilisateurs et de types d'enregistrements n'ont pas pu être chargées, les filtres peuvent donc manquer de choix."
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1110,7 +1116,8 @@
         "unreachable": "Le serveur de messagerie est injoignable sur le réseau",
         "closed": "Le serveur de messagerie a fermé la connexion",
         "loginRefused": "Le serveur de messagerie a rejeté l’identifiant ou le mot de passe"
-      }
+      },
+      "loadFailed": "Les e-mails en échec n'ont pas pu être chargés."
     },
     "about": {
       "subtitle": "Version, licence et code source de cette installation",
@@ -1612,7 +1619,8 @@
     "uom": "Unité de mesure",
     "uomPlaceholder": "Choisissez une unité…",
     "uomRequired": "Choisissez d'abord une unité — le bouton ci-dessous reste inactif tant que le produit n'en a pas.",
-    "error": "Impossible de créer le produit"
+    "error": "Impossible de créer le produit",
+    "unitsLoadFailed": "Les unités n'ont pas pu être chargées, le nouveau produit ne peut donc pas en recevoir."
   },
   "stockCoverage": {
     "label": "en stock",
@@ -1664,7 +1672,10 @@
     "usedUp": "Il n'en reste rien en stock ; son stock et des détails comme son poids se modifient sur l'enregistrement qui reste.",
     "historyOnly": "Seul son historique de stock subsiste, il ne se modifie donc pas ici.",
     "openList": "Le chercher dans la liste des produits",
-    "edit": "Modifier le produit {{name}}"
+    "edit": "Modifier le produit {{name}}",
+    "detailsTitle": "Détails du produit",
+    "loadFailed": "Le produit n'a pas pu être chargé.",
+    "loadFailedStock": "Le stock du produit n'a pas pu être chargé."
   },
   "priceForAmount": {
     "for": "{{currency}} pour",

@@ -16,13 +16,13 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { extractApiError, isUnreachableError } from "@/lib/errors";
+import { isUnreachableError } from "@/lib/errors";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { Download, History, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { InlineQueryError } from "@/components/ui/QueryResult";
+import { InlineQueryError, QueryFailure } from "@/components/ui/QueryResult";
 import { Badge } from "@/components/ui/Badge";
 import { DateInput } from "@/components/ui/DateInput";
 import Pagination from "@/components/ui/Pagination";
@@ -459,9 +459,6 @@ export default function AuditLogPage() {
               </option>
             ))}
           </NativeSelect>
-          {lookupError != null && (
-            <InlineQueryError error={lookupError} onRetry={retryLookups} />
-          )}
           {/* The journal answers two questions with one list: what the
               organisation did, and what its machine credentials did. An
               administrator who revoked a key on suspicion of a leak reads
@@ -516,6 +513,19 @@ export default function AuditLogPage() {
             </Button>
           </div>
         </div>
+        {lookupError != null && (
+          <div className="mt-3">
+            <InlineQueryError
+              error={lookupError}
+              message={
+                isUnreachableError(lookupError)
+                  ? undefined
+                  : t("settings.audit.filtersLoadFailed")
+              }
+              onRetry={retryLookups}
+            />
+          </div>
+        )}
       </Card>
 
       <Card className="p-0 overflow-hidden">
@@ -524,14 +534,11 @@ export default function AuditLogPage() {
             {t("messages.loading")}
           </div>
         ) : isError ? (
-          <div className="p-8 text-center text-sm text-on-danger">
-            {extractApiError(
-              error,
-              isUnreachableError(error)
-                ? t("errors.backendUnavailableTitle")
-                : t("messages.error"),
-            )}
-          </div>
+          <QueryFailure
+            error={error}
+            title={t("settings.audit.loadFailed")}
+            onRetry={() => void refetch()}
+          />
         ) : rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-on-muted">
             <History size={28} className="mx-auto mb-2 opacity-40" />

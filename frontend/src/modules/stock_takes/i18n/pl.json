@@ -210,7 +210,9 @@
     "uncountedRemaining_one": "Jeden produkt nie jest jeszcze policzony. Policz go, a potem zakończ spis.",
     "uncountedRemaining_few": "{{count}} produkty nie są jeszcze policzone. Policz je, a potem zakończ spis.",
     "uncountedRemaining_many": "{{count}} produktów nie jest jeszcze policzonych. Policz je, a potem zakończ spis.",
-    "uncountedRemaining_other": "{{count}} produktu nie jest jeszcze policzonego. Policz je, a potem zakończ spis."
+    "uncountedRemaining_other": "{{count}} produktu nie jest jeszcze policzonego. Policz je, a potem zakończ spis.",
+    "loadFailed": "Nie udało się wczytać inwentaryzacji",
+    "loadFailedHint": "Serwer nie odpowiedział na pytanie o tę inwentaryzację."
   },
   "blindModeActive": "Tryb ślepy aktywny — oczekiwane ilości są ukryte.",
   "statuses": {
@@ -341,5 +343,6 @@
   "settings": {
     "countEveryDays": "Licz każde miejsce co (dni)",
     "countEveryDaysDescription": "Każde miejsce, w którym leży towar, pojawi się w „Do zrobienia” po tylu dniach od ostatniego liczenia. 0 wyłącza."
-  }
+  },
+  "backToList": "Powrót do inwentaryzacji"
 }

@@ -559,7 +559,8 @@
     "advancedHint": "Regras para faltas e superprodução. Os padrões servem para uma oficina pequena.",
     "laborHourlyRate": "Valor da hora do trabalho próprio",
     "laborHourlyRateUnit": "{{currency}} / hora",
-    "laborHourlyRateHint": "A mão de obra de uma fórmula são suas etapas cronometradas a esse valor. Zero significa que a mão de obra não custa nada nas estimativas."
+    "laborHourlyRateHint": "A mão de obra de uma fórmula são suas etapas cronometradas a esse valor. Zero significa que a mão de obra não custa nada nas estimativas.",
+    "loadFailed": "Não foi possível carregar as definições de produção."
   },
   "availability": {
     "maxBatches": "Máx. de lotes com o estoque",
@@ -612,7 +613,9 @@
   "bomDetail": {
     "notFound": "Fórmula não encontrada",
     "back": "Voltar às fórmulas",
-    "loading": "Carregando fórmula…"
+    "loading": "Carregando fórmula…",
+    "loadFailed": "Não foi possível carregar a receita",
+    "loadFailedDesc": "O servidor não respondeu ao pedido para esta receita."
   },
   "costSource": {
     "last_purchase": "preço da última compra",
@@ -934,7 +937,8 @@
       "noDate": "sem data",
       "emptyTitle": "Nenhum lote aguardando início neste período",
       "emptyDescription": "Um lote iniciado já retirou os seus ingredientes. Planeje um lote com um dia e o que ele precisa aparece aqui.",
-      "unmeasured": "Não contados, pois suas unidades não podem ser comparadas com o estoque: {{names}}."
+      "unmeasured": "Não contados, pois suas unidades não podem ser comparadas com o estoque: {{names}}.",
+      "loadFailed": "Não foi possível carregar o que os lotes planeados precisam."
     },
     "order": {
       "button": "Encomendar o que falta",
@@ -959,8 +963,10 @@
     "runningNow": "em curso",
     "demand": {
       "title": "Esperado, ainda sem pedido",
-      "hint": "O que os pedidos recorrentes vão pedir nas próximas quatro semanas."
-    }
+      "hint": "O que os pedidos recorrentes vão pedir nas próximas quatro semanas.",
+      "loadFailed": "Não foi possível carregar o que se espera nas próximas semanas."
+    },
+    "calendarLoadFailed": "Não foi possível carregar os lotes do plano."
   },
   "fromIngredients": {
     "source": {
@@ -1122,6 +1128,8 @@
       "qty": "Digite uma quantidade maior que zero.",
       "unit": "Escolha uma unidade.",
       "made": "Digite quanto um lote rende."
-    }
+    },
+    "unitsLoadFailed": "Não foi possível carregar as unidades, por isso os ingredientes não podem receber uma unidade.",
+    "recipeProductsLoadFailed": "Não foi possível carregar a lista de produtos que já têm uma receita."
   }
 }

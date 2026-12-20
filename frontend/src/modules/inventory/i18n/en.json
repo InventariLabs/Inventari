@@ -174,7 +174,8 @@
       "includeEmpty": "Include locations at zero",
       "includeEmptyHint": "Shows records whose quantity is zero — the trace that something used to be here. A location that never held the product has no row to show.",
       "oneStorage": "one location",
-      "oneProduct": "one product"
+      "oneProduct": "one product",
+      "unknownProduct": "unknown product"
     },
     "empty": {
       "title": "No stock recorded yet",
@@ -192,7 +193,13 @@
     "rows_one": "stock line",
     "rows_other": "stock lines",
     "atPartner": "at {{partner}}",
-    "expires": "Expires {{date}}"
+    "expires": "Expires {{date}}",
+    "loadFailed": "Could not load the stock levels.",
+    "invalidFilter": {
+      "title": "The product filter is not valid",
+      "description": "The link names a product that does not exist, so no stock can be shown. Clear the filter to see the whole list.",
+      "clear": "Clear product filter"
+    }
   },
   "lots": {
     "title": "Batches",

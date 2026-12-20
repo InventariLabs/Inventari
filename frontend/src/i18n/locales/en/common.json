@@ -172,7 +172,8 @@
       "statusNotConfigured": "Not configured",
       "demoNotice": "This is the public demo — the app sends no real email. Every message is caught in the demo inbox, which the nightly reset empties.",
       "demoInboxLink": "Open the demo inbox",
-      "saved": "Mail server settings saved"
+      "saved": "Mail server settings saved",
+      "loadFailed": "Could not load the mail server settings."
     },
     "organization": {
       "currency": "Organization currency",
@@ -333,7 +334,10 @@
       "setHint": "Each choice below switches on a different group of modules.",
       "focusTitle": "Show just one module",
       "focusHint": "The other modules leave the navigation and come back when you switch this off.",
-      "focusToggle": "Show only {{name}}"
+      "focusToggle": "Show only {{name}}",
+      "profilesLoadFailed": "Could not load the workspace modes that set which modules are visible.",
+      "modulesLoadFailed": "Could not load the organization's modules.",
+      "focusLoadFailed": "Could not load which module is shown on its own."
     },
     "focus": {
       "loading": "Loading modules…",
@@ -993,7 +997,9 @@
         "sent": "Link sent",
         "order_received": "Order received",
         "order_withdrawn": "Order withdrawn"
-      }
+      },
+      "loadFailed": "Could not load the audit log.",
+      "filtersLoadFailed": "Could not load the user and record-type lists, so the filters may be missing choices."
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1110,7 +1116,8 @@
         "unreachable": "The mail server could not be reached over the network",
         "closed": "The mail server closed the connection",
         "loginRefused": "The mail server rejected the username or password"
-      }
+      },
+      "loadFailed": "Could not load the failed emails."
     },
     "about": {
       "subtitle": "Version, licence and source code of this installation",
@@ -1609,7 +1616,8 @@
     "uom": "Unit of measure",
     "uomPlaceholder": "Choose a unit…",
     "uomRequired": "Pick a unit first — the button below stays off until the product has one.",
-    "error": "Failed to create the product"
+    "error": "Failed to create the product",
+    "unitsLoadFailed": "Could not load the units, so the new product cannot get one."
   },
   "stockCoverage": {
     "label": "in stock",
@@ -1661,7 +1669,10 @@
     "usedUp": "This product has no stock on hand; its stock and details such as weight are managed on the record it left.",
     "historyOnly": "Only its stock history remains, so it is not changed here.",
     "openList": "Find it on the Products list",
-    "edit": "Edit product {{name}}"
+    "edit": "Edit product {{name}}",
+    "detailsTitle": "Product details",
+    "loadFailed": "Could not load the product.",
+    "loadFailedStock": "Could not load the product's stock."
   },
   "priceForAmount": {
     "for": "{{currency}} for",

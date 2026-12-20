@@ -81,7 +81,11 @@ export function FleetCompositionCard({
       </CardHeader>
 
       {error ? (
-        <QueryFailure error={error} onRetry={onRetry} />
+        <QueryFailure
+          error={error}
+          message={t("dashboard.fleet.loadFailed")}
+          onRetry={onRetry}
+        />
       ) : isLoading ? (
         <div aria-busy="true" className="space-y-3 py-2.5">
           {[0, 1, 2].map((i) => (

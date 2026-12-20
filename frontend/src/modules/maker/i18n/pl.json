@@ -577,7 +577,8 @@
     "advancedHint": "Zasady dla braków i nadprodukcji. Ustawienia domyślne pasują do małej pracowni.",
     "laborHourlyRate": "Cena godziny własnej pracy",
     "laborHourlyRateUnit": "{{currency}} / godz.",
-    "laborHourlyRateHint": "Praca przy recepturze to czas jej kroków według tej ceny. Zero oznacza, że praca nic nie kosztuje."
+    "laborHourlyRateHint": "Praca przy recepturze to czas jej kroków według tej ceny. Zero oznacza, że praca nic nie kosztuje.",
+    "loadFailed": "Nie udało się wczytać ustawień produkcji."
   },
   "availability": {
     "maxBatches": "Maks. partii ze stanu",
@@ -638,7 +639,9 @@
   "bomDetail": {
     "notFound": "Nie znaleziono receptury",
     "back": "Wróć do receptur",
-    "loading": "Wczytywanie receptury…"
+    "loading": "Wczytywanie receptury…",
+    "loadFailed": "Nie udało się wczytać przepisu",
+    "loadFailedDesc": "Serwer nie odpowiedział na pytanie o ten przepis."
   },
   "costSource": {
     "last_purchase": "cena z ostatniego zakupu",
@@ -974,7 +977,8 @@
       "noDate": "bez daty",
       "emptyTitle": "Brak partii czekających na rozpoczęcie w tym okresie",
       "emptyDescription": "Rozpoczęta partia ma już pobrane składniki. Zaplanuj partię na wybrany dzień, a tu pojawi się, czego potrzebuje.",
-      "unmeasured": "Nie liczone, ich jednostek nie da się porównać ze stanem: {{names}}."
+      "unmeasured": "Nie liczone, ich jednostek nie da się porównać ze stanem: {{names}}.",
+      "loadFailed": "Nie udało się wczytać zapotrzebowania zaplanowanych partii."
     },
     "order": {
       "button": "Zamów brakujące",
@@ -1009,8 +1013,10 @@
     "runningNow": "w toku",
     "demand": {
       "title": "Spodziewane, jeszcze niezamówione",
-      "hint": "Czego zażądają zamówienia stałe w ciągu najbliższych czterech tygodni."
-    }
+      "hint": "Czego zażądają zamówienia stałe w ciągu najbliższych czterech tygodni.",
+      "loadFailed": "Nie udało się wczytać oczekiwanego popytu w najbliższych tygodniach."
+    },
+    "calendarLoadFailed": "Nie udało się wczytać partii w planie."
   },
   "overproduction": {
     "warning": "To {{extra}} więcej niż zaplanowane {{planned}}. Jeśli nie zmienisz składników niżej, koszt jednostkowy wyjdzie dużo niższy niż w prawdziwej partii.",
@@ -1184,6 +1190,8 @@
       "qty": "Podaj ilość większą od zera.",
       "unit": "Wybierz jednostkę.",
       "made": "Wpisz, ile wychodzi z jednej partii."
-    }
+    },
+    "unitsLoadFailed": "Nie udało się wczytać jednostek, więc składniki nie mogą dostać jednostki.",
+    "recipeProductsLoadFailed": "Nie udało się wczytać listy produktów, które mają już przepis."
   }
 }

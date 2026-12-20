@@ -275,7 +275,9 @@
     "linkNoEmailPhone": "Ten klient nie ma adresu e-mail. Skontaktuj się telefonicznie lub SMS-em: {{phone}}.",
     "linkNoMail": "Do tego klienta nie dotrze mail o tym zamówieniu. Skontaktuj się telefonicznie lub SMS-em.",
     "linkNoMailPhone": "Do tego klienta nie dotrze mail o tym zamówieniu. Skontaktuj się telefonicznie lub SMS-em: {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} netto"
+    "unitPrice": "{{quantity}} × {{price}} netto",
+    "loadFailed": "Nie udało się wczytać zamówienia",
+    "loadFailedHint": "Serwer nie odpowiedział na pytanie o to zamówienie."
   },
   "documents": {
     "reserved": "Zarezerwowane",

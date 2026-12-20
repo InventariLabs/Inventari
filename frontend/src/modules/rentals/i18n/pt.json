@@ -341,7 +341,8 @@
     "generic": "Algo correu mal. Tente novamente.",
     "loadChoices": "Não foi possível carregar algumas opções. Tente novamente.",
     "checkFailed": "A verificação de disponibilidade falhou. Tente novamente.",
-    "noWrite": "A sua conta pode ver os alugueres, mas não os alterar."
+    "noWrite": "A sua conta pode ver os alugueres, mas não os alterar.",
+    "loadBookingFailed": "Não foi possível carregar esta reserva."
   },
   "permissions": {
     "read": "Ver alugueres",

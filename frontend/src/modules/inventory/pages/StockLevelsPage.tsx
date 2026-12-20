@@ -31,6 +31,7 @@ import { useFilteredList } from "@/hooks/useFilteredList";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useReturnTarget } from "@/hooks/useReturnTarget";
 import { getStorageLocationPath, type LocationPathNode } from "@/utils/helpers";
+import { isIdentifierRejection } from "@/lib/errors";
 import { useStockQuants } from "../hooks/useStockQuants";
 import { StockQuantsTable } from "../components/stock/StockQuantsTable";
 import { StockQuantCards } from "../components/stock/StockQuantCards";
@@ -148,6 +149,11 @@ export default function StockLevelsPage() {
 
   const { data, isLoading, isError, error, refetch } =
     useStockQuants(quantFilters);
+  // A `?template=` value the server cannot read as a product id is a broken
+  // filter, not an outage: retrying repeats the same refusal, while clearing
+  // the filter gives the reader the list back.
+  const invalidTemplateFilter =
+    isError && Boolean(templateId) && isIdentifierRejection(error);
   const rows = data?.items ?? [];
   // A large organization's list stops counting at `total` and says so.
   const { total, totalCapped } = pageTotal(data);
@@ -260,8 +266,10 @@ export default function StockLevelsPage() {
                 onClick={() => filters.setFilter("product", "")}
                 rightIcon={<X size={14} aria-hidden="true" />}
               >
-                {rows[0]?.product_name ??
-                  t("inventory:moves.filters.oneProduct")}
+                {invalidTemplateFilter
+                  ? t("inventory:stock.filters.unknownProduct")
+                  : (rows[0]?.product_name ??
+                    t("inventory:moves.filters.oneProduct"))}
                 <span className="sr-only">{t("common:actions.clear")}</span>
               </Button>
             </>
@@ -270,7 +278,27 @@ export default function StockLevelsPage() {
       )}
 
       {isError ? (
-        <QueryFailure error={error} onRetry={() => void refetch()} />
+        invalidTemplateFilter ? (
+          <EmptyState
+            icon={Boxes}
+            title={t("inventory:stock.invalidFilter.title")}
+            description={t("inventory:stock.invalidFilter.description")}
+            primaryAction={
+              <Button
+                variant="outline"
+                onClick={() => filters.setFilter("product", "")}
+              >
+                {t("inventory:stock.invalidFilter.clear")}
+              </Button>
+            }
+          />
+        ) : (
+          <QueryFailure
+            error={error}
+            message={t("inventory:stock.loadFailed")}
+            onRetry={() => void refetch()}
+          />
+        )
       ) : isLoading ? (
         <LoadingSpinner />
       ) : rows.length === 0 ? (

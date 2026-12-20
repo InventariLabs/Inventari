@@ -107,6 +107,38 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     }
   });
 
+  it("offers to try the preview again after it failed", async () => {
+    let calls = 0;
+    server.use(
+      http.post("/api/v1/printing/location-labels/png", () => {
+        calls += 1;
+        return calls === 1
+          ? HttpResponse.json({ detail: "down" }, { status: 500 })
+          : new HttpResponse(new Uint8Array([0x89, 0x50]), {
+              headers: { "Content-Type": "image/png" },
+            });
+      }),
+    );
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The preview could not be rendered.");
+    expect(
+      screen.getByRole("button", { name: /Download 1 label/i }),
+    ).toBeDisabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByAltText("Preview of the location labels"),
+    ).toHaveAttribute("src", "blob:shelves");
+    expect(
+      screen.getByRole("button", { name: /Download 1 label/i }),
+    ).toBeEnabled();
+  });
+
   it("keeps its wide default size when a QR label size is remembered", async () => {
     let previewed: Record<string, unknown> | null = null;
     useSettingsStore.setState({

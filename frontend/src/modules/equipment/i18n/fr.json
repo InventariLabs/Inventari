@@ -87,7 +87,8 @@
       "in_service_other": "{{count}} en maintenance",
       "warranty_ending_one": "{{count}} en stock, garantie en fin",
       "warranty_ending_many": "{{count}} en stock, garantie en fin",
-      "warranty_ending_other": "{{count}} en stock, garantie en fin"
+      "warranty_ending_other": "{{count}} en stock, garantie en fin",
+      "loadFailed": "La flotte par catégorie n'a pas pu être chargée."
     },
     "legend": {
       "label": "Légende",
@@ -100,7 +101,8 @@
       "title": "Derniers prêts",
       "link": "Tous les prêts",
       "issued_to": "prêt → {{holder}}",
-      "placed_in": "déployé → {{holder}}"
+      "placed_in": "déployé → {{holder}}",
+      "loadFailed": "Les dernières sorties n'ont pas pu être chargées."
     },
     "view_all": "Tous les actifs ({{n}})"
   },
@@ -974,7 +976,8 @@
     "not_configured": "Non configuré",
     "depreciation_off_note": "La valeur nette et l'amortissement apparaissent pour les actifs avec une date d'achat et une durée de vie",
     "undepreciated_note_one": "{{count}} actif sans date d'achat ni durée de vie est compté uniquement à sa valeur d'achat: {{amount}}",
-    "undepreciated_note_other": "{{count}} actifs sans date d'achat ni durée de vie sont comptés uniquement à leur valeur d'achat: {{amount}}"
+    "undepreciated_note_other": "{{count}} actifs sans date d'achat ni durée de vie sont comptés uniquement à leur valeur d'achat: {{amount}}",
+    "loadFailed": "L'évaluation de la flotte n'a pas pu être chargée."
   },
   "common": {
     "cancel": "Annuler",

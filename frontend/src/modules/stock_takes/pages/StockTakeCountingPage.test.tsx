@@ -380,7 +380,19 @@ describe("StockTakeCountingPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText("An error occurred")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        name: "Could not load the stock take",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The server did not answer the request for this stock take.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to stock takes" }),
+    ).toHaveAttribute("href", "/inventory/stock-takes");
     expect(screen.queryByText("Stock take not found")).not.toBeInTheDocument();
   });
 

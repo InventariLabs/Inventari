@@ -25,6 +25,7 @@ const updateMutate = vi.fn();
 const availabilityArgs = vi.hoisted(() => ({ calls: [] as unknown[][] }));
 
 let currentRecipe: MakerRecipe | undefined;
+let currentError: unknown = undefined;
 let currentCanManage = true;
 
 vi.mock("@/hooks/useCanWrite", () => ({
@@ -36,7 +37,7 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
   useMakerRecipe: () => ({
     data: currentRecipe,
     isLoading: false,
-    error: undefined,
+    error: currentError,
     refetch: vi.fn(),
   }),
   useDeleteMakerRecipe: () => ({ mutate: deleteMutate, isPending: false }),
@@ -358,5 +359,48 @@ describe("RecipeDetailPage — a trade add-on's panel", () => {
     renderPage();
 
     expect(screen.queryByTestId("curing-panel")).not.toBeInTheDocument();
+  });
+});
+
+describe("RecipeDetailPage — a failed read", () => {
+  it("names the recipe and keeps a way back", async () => {
+    currentRecipe = undefined;
+    currentError = new Error("boom");
+    server.use(
+      http.get("*/api/v1/maker/production/orders", () =>
+        HttpResponse.json({
+          items: [],
+          total: 0,
+          limit: 1,
+          offset: 0,
+          has_more: false,
+        }),
+      ),
+      http.get("*/api/v1/maker/recipes/:id/yields", () =>
+        HttpResponse.json({ recipe_id: "rec-1", batch_yield_qty: "1" }),
+      ),
+    );
+    try {
+      renderPage();
+
+      expect(
+        await screen.findByRole("heading", {
+          name: "Could not load the recipe",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "The server did not answer the request for this recipe.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Back to recipes" }),
+      ).toHaveAttribute("href", "/maker");
+      expect(
+        screen.getByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+    } finally {
+      currentError = undefined;
+    }
   });
 });

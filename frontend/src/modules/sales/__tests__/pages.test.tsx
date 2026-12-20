@@ -2180,4 +2180,23 @@ describe("a sales screen whose read failed", () => {
 
     expect(await screen.findByRole("button", { name: "Save" })).toBeEnabled();
   });
+
+  it("names the order it could not load and keeps a way back to the list", async () => {
+    server.use(http.get("/api/v1/sales/orders/:id", down));
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Could not load the order" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("The server did not answer the request for this order."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to orders" }),
+    ).toHaveAttribute("href", "/sales/orders");
+  });
 });

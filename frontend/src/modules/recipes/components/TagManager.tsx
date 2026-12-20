@@ -339,6 +339,7 @@ export default function TagManager({
         {tagsQuery.isError && (
           <InlineQueryError
             error={tagsQuery.error}
+            message={t("tags_manager.load_failed")}
             onRetry={() => void tagsQuery.refetch()}
           />
         )}

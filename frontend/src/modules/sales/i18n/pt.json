@@ -269,7 +269,9 @@
     "linkNoEmailPhone": "Este cliente não tem endereço de e-mail. Avise-o por telefone ou mensagem de texto: {{phone}}.",
     "linkNoMail": "Nenhum e-mail sobre este pedido consegue chegar a este cliente. Avise-o por telefone ou SMS.",
     "linkNoMailPhone": "Nenhum e-mail sobre este pedido consegue chegar a este cliente. Avise-o por telefone ou SMS: {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} líquido"
+    "unitPrice": "{{quantity}} × {{price}} líquido",
+    "loadFailed": "Não foi possível carregar a encomenda",
+    "loadFailedHint": "O servidor não respondeu ao pedido para esta encomenda."
   },
   "documents": {
     "reserved": "Reservado",

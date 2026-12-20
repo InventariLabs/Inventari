@@ -269,7 +269,9 @@
     "linkNoEmailPhone": "Dieser Kunde hat keine E-Mail-Adresse. Benachrichtigen Sie ihn telefonisch oder per SMS: {{phone}}.",
     "linkNoMail": "Zu diesem Auftrag kann keine E-Mail diesen Kunden erreichen. Informieren Sie ihn telefonisch oder per SMS.",
     "linkNoMailPhone": "Zu diesem Auftrag kann keine E-Mail diesen Kunden erreichen. Informieren Sie ihn telefonisch oder per SMS: {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} netto"
+    "unitPrice": "{{quantity}} × {{price}} netto",
+    "loadFailed": "Die Bestellung konnte nicht geladen werden",
+    "loadFailedHint": "Der Server hat die Anfrage für diese Bestellung nicht beantwortet."
   },
   "documents": {
     "reserved": "Reserviert",

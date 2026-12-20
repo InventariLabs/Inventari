@@ -16,7 +16,11 @@ export function ComingDemandList() {
   const demand = useComingDemand();
   if (demand.isError) {
     return (
-      <QueryFailure error={demand.error} onRetry={() => demand.refetch()} />
+      <QueryFailure
+        error={demand.error}
+        message={t("planning.demand.loadFailed")}
+        onRetry={() => demand.refetch()}
+      />
     );
   }
   const rows = demand.data?.items ?? [];

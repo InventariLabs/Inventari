@@ -7,6 +7,7 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
+import { extractApiError } from "@/lib/errors";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useStockTakeCounting } from "../hooks/useStockTakeCounting";
@@ -198,7 +199,10 @@ export default function StockTakeCountingPage() {
 
   useEffect(() => {
     if (!stockTake) {
-      setHeader({});
+      setHeader({
+        title: t("stock_takes:title"),
+        backTo: "/inventory/stock-takes",
+      });
       return;
     }
 
@@ -247,7 +251,16 @@ export default function StockTakeCountingPage() {
   // A failed request is not a deleted stock take: telling someone halfway
   // through counting a bay that their count does not exist reads as work lost.
   if (isError && !isNotFound && !stockTake)
-    return <QueryError error={error} onRetry={refetch} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("stock_takes:errors.loadFailed")}
+        message={extractApiError(error, t("stock_takes:errors.loadFailedHint"))}
+        onRetry={refetch}
+        backTo="/inventory/stock-takes"
+        backLabel={t("stock_takes:backToList")}
+      />
+    );
 
   if (!stockTake) {
     return (

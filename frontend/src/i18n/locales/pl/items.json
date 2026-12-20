@@ -306,7 +306,8 @@
     "unitLockedByStock": "Jednostka jest zablokowana, dopóki jest stan: inna tylko przemianowałaby tę samą ilość.",
     "unitEmpty": "Wybierz",
     "templateUnitHint": "{{product}} jest liczony w {{unit}} — ta pozycja przyjmie tę jednostkę, jeśli nie wybierzesz innej.",
-    "existingProducts": "Już w Twoich produktach:"
+    "existingProducts": "Już w Twoich produktach:",
+    "unitsLoadFailed": "Nie udało się wczytać jednostek, więc nie można wybrać jednostki."
   },
   "identificationSection": "Identyfikacja produktu",
   "locationSection": "Miejsce i stan",
@@ -727,5 +728,6 @@
     "frozenExpiryHint_few": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
     "frozenExpiryHint_many": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dni. Puste pole zostawia obecną datę.",
     "frozenExpiryHint_other": "Zaproponowana z tego, ile produkt wytrzymuje zamrożony: {{count}} dnia. Puste pole zostawia obecną datę."
-  }
+  },
+  "loadFailed": "Nie udało się wczytać produktów."
 }

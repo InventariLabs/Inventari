@@ -205,7 +205,9 @@
     "capabilityConfirmed": "Durch den Verbindungstest bestätigt",
     "capabilityFailed": "Das Modell hat diesen Test nicht bestanden",
     "capabilityFailedHint": "Das Modell hat nicht geliefert, was diese Verbindung angibt. Bis der Test besteht, wird sie für Zwecke, die das brauchen, nicht angeboten.",
-    "connectionFailedCapability": "{{names}} steht nicht auf dieser Liste: Test „{{capability}}“ nicht bestanden."
+    "connectionFailedCapability": "{{names}} steht nicht auf dieser Liste: Test „{{capability}}“ nicht bestanden.",
+    "connectionsLoadFailed": "Die KI-Verbindungen konnten nicht geladen werden.",
+    "purposesLoadFailed": "Die Zuordnungen zu Zwecken konnten nicht geladen werden, daher kann keine Verbindung zugewiesen werden."
   },
   "fieldBuilder": {
     "title": "Benutzerdefinierte Felddefinitionen",

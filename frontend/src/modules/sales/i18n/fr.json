@@ -269,7 +269,9 @@
     "linkNoEmailPhone": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS : {{phone}}.",
     "linkNoMail": "Aucun e-mail sur cette commande ne peut parvenir à ce client. Prévenez-le par téléphone ou par SMS.",
     "linkNoMailPhone": "Aucun e-mail sur cette commande ne peut parvenir à ce client. Prévenez-le par téléphone ou par SMS : {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} HT"
+    "unitPrice": "{{quantity}} × {{price}} HT",
+    "loadFailed": "La commande n'a pas pu être chargée",
+    "loadFailedHint": "Le serveur n'a pas répondu à la demande pour cette commande."
   },
   "documents": {
     "reserved": "Réservé",

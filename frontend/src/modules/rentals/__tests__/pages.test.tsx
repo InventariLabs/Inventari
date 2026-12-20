@@ -1965,3 +1965,29 @@ describe("a booking's page and the calendar", () => {
     expect(Number.parseFloat(bar.style.width)).toBeGreaterThan(4);
   });
 });
+
+describe("Pickup — a failed booking read", () => {
+  it("names the booking and keeps a way back", async () => {
+    server.use(
+      http.get(
+        "/api/v1/rentals/bookings/:id",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderPage(
+      <PickupPage />,
+      `/rentals/bookings/${BOOKING_ID}/pickup`,
+      "/rentals/bookings/:id/pickup",
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load this booking.");
+    expect(
+      within(alert).getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Rentals" })).toHaveAttribute(
+      "href",
+      "/rentals",
+    );
+  });
+});

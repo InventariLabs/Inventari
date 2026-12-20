@@ -87,7 +87,8 @@
       "in_service_other": "{{count}} en mantenimiento",
       "warranty_ending_one": "{{count}} en stock, garantía por vencer",
       "warranty_ending_many": "{{count}} en stock, garantía por vencer",
-      "warranty_ending_other": "{{count}} en stock, garantía por vencer"
+      "warranty_ending_other": "{{count}} en stock, garantía por vencer",
+      "loadFailed": "No se pudo cargar la flota por categoría."
     },
     "legend": {
       "label": "Leyenda",
@@ -100,7 +101,8 @@
       "title": "Últimos préstamos",
       "link": "Todos los prestados",
       "issued_to": "préstamo → {{holder}}",
-      "placed_in": "desplegado → {{holder}}"
+      "placed_in": "desplegado → {{holder}}",
+      "loadFailed": "No se pudieron cargar las últimas salidas."
     },
     "view_all": "Todos los activos ({{n}})"
   },
@@ -974,7 +976,8 @@
     "not_configured": "Sin configurar",
     "depreciation_off_note": "El valor contable y la depreciación aparecen para los activos con fecha de compra y vida útil",
     "undepreciated_note_one": "{{count}} activo sin fecha de compra ni vida útil se cuenta solo por su valor de compra: {{amount}}",
-    "undepreciated_note_other": "{{count}} activos sin fecha de compra ni vida útil se cuentan solo por su valor de compra: {{amount}}"
+    "undepreciated_note_other": "{{count}} activos sin fecha de compra ni vida útil se cuentan solo por su valor de compra: {{amount}}",
+    "loadFailed": "No se pudo cargar la valoración de la flota."
   },
   "common": {
     "cancel": "Cancelar",

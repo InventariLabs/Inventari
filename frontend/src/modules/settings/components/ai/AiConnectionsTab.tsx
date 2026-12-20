@@ -83,7 +83,13 @@ export default function AiConnectionsTab() {
   // Offered after a failed read, that invitation produces a duplicate of a
   // connection that is already there — with the API key typed again.
   if (isError) {
-    return <QueryFailure error={error} onRetry={() => refetch()} />;
+    return (
+      <QueryFailure
+        error={error}
+        message={t("config.connectionsLoadFailed")}
+        onRetry={() => refetch()}
+      />
+    );
   }
 
   if (isLoading) {
@@ -134,33 +140,36 @@ export default function AiConnectionsTab() {
       />
 
       {/* Without the purposes no binding shows, and the delete guard cannot
-          tell a bound connection from a free one. */}
-      {purposesFailed && (
-        <InlineQueryError
-          error={purposesError}
-          onRetry={() => void refetchPurposes()}
-        />
-      )}
-      {purposes.length > 0 && (
+          tell a bound connection from a free one. The heading stays so the
+          reader sees which section the failure belongs to. */}
+      {(purposesFailed || purposes.length > 0) && (
         <div className="flex flex-col gap-4">
           {/* h2, not h3: the card heading above it left the heading tree, so
               this is the page's second level, not its third. */}
           <h2 className="text-sm font-semibold text-on uppercase tracking-wide">
             {t("config.bindingsTitle")}
           </h2>
-          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
-            {purposes.map((purpose) => (
-              <PurposeBindingSelect
-                key={purpose.key}
-                purpose={purpose}
-                connections={connections}
-                // A purpose belongs to a module. With that module switched
-                // off, binding a connection to it changes nothing that runs
-                // — so the row says so rather than pretending otherwise.
-                available={enabledModules.includes(purpose.owner_module)}
-              />
-            ))}
-          </div>
+          {purposesFailed ? (
+            <InlineQueryError
+              error={purposesError}
+              message={t("config.purposesLoadFailed")}
+              onRetry={() => void refetchPurposes()}
+            />
+          ) : (
+            <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
+              {purposes.map((purpose) => (
+                <PurposeBindingSelect
+                  key={purpose.key}
+                  purpose={purpose}
+                  connections={connections}
+                  // A purpose belongs to a module. With that module switched
+                  // off, binding a connection to it changes nothing that runs
+                  // — so the row says so rather than pretending otherwise.
+                  available={enabledModules.includes(purpose.owner_module)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
