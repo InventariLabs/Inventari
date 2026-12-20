@@ -1354,6 +1354,10 @@
     "attention": {
       "partial": "Wymaga uwagi",
       "all": "wszystkich",
+      "lowProducts_one": "{{count}} produkt z niskim stanem",
+      "lowProducts_few": "{{count}} produkty z niskim stanem",
+      "lowProducts_many": "{{count}} produktów z niskim stanem",
+      "lowProducts_other": "{{count}} produktu z niskim stanem",
       "quiet": "Wszystko pod kontrolą",
       "unavailable": "Nie udało się wczytać tego, co wymaga uwagi — to nie znaczy, że wszystko jest w porządku.",
       "summaryInAll": "Razem: {{summary}}",

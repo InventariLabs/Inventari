@@ -1491,9 +1491,11 @@ says what the release does rather than what changed since them.
 
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
-  cause, beside the reorder button; places are tiles showing each place's
-  record count, place count and what needs attention in it instead of bars
-  whose length carried no meaning. The Equipment overview keeps its list.
+  cause, beside the reorder button (the low-stock chip counts products and
+  says so, while the list it opens shows each of their records); places are
+  tiles showing each place's record count, place count and what needs
+  attention in it instead of bars whose length carried no meaning. The
+  Equipment overview keeps its list.
 
 - Sample data: a freshly seeded organization's shipped orders now have the
   dispatch documents behind them, so the sales report and a product's history

@@ -1284,6 +1284,8 @@
     "attention": {
       "partial": "Needs attention",
       "all": "in total",
+      "lowProducts_one": "{{count}} product low on stock",
+      "lowProducts_other": "{{count}} products low on stock",
       "quiet": "All under control",
       "unavailable": "What needs attention could not be loaded, so this is not an all-clear.",
       "summaryInAll": "In all: {{summary}}",

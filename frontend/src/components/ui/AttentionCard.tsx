@@ -413,7 +413,9 @@ function StripChipLabel({
     case "expiring":
       return <>{t("dashboard.composition.expiring", { count: chip.count })}</>;
     case "low":
-      return <>{t("dashboard.composition.low", { count: chip.count })}</>;
+      // A low-stock threshold belongs to a product, so this count is of
+      // products while the others are of records: the label names the unit.
+      return <>{t("dashboard.attention.lowProducts", { count: chip.count })}</>;
   }
 }
 

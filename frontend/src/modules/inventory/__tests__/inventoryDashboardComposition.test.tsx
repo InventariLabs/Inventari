@@ -267,7 +267,7 @@ describe("the inventory overview", () => {
       within(card).getByRole("link", { name: "0 expiring" }),
     ).toHaveAttribute("href", "/inventory/items?filter=expiring");
     expect(
-      within(card).getByRole("link", { name: "1 low stock" }),
+      within(card).getByRole("link", { name: "1 product low on stock" }),
     ).toHaveAttribute("href", "/inventory/items?filter=low-stock");
     expect(screen.queryByText("All under control")).toBeNull();
     await settle();
@@ -359,7 +359,7 @@ describe("the inventory overview", () => {
       screen.getByRole("link", { name: "2 expiring" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "2 low stock" }),
+      screen.getByRole("link", { name: "2 products low on stock" }),
     ).toBeInTheDocument();
     await settle();
   });
@@ -390,7 +390,9 @@ describe("the inventory overview", () => {
       within(card).getByRole("link", { name: "1 expired" }),
     ).toBeInTheDocument();
     expect(within(card).queryByRole("link", { name: /expiring/i })).toBeNull();
-    expect(within(card).queryByRole("link", { name: /low stock/i })).toBeNull();
+    expect(
+      within(card).queryByRole("link", { name: /low on stock/i }),
+    ).toBeNull();
     expect(within(card).queryByText(/0 expiring/)).toBeNull();
     await settle();
   });

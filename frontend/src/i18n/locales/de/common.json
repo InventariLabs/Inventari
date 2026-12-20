@@ -1284,6 +1284,8 @@
     "attention": {
       "partial": "Braucht Aufmerksamkeit",
       "all": "gesamt",
+      "lowProducts_one": "{{count}} Produkt mit niedrigem Bestand",
+      "lowProducts_other": "{{count}} Produkte mit niedrigem Bestand",
       "quiet": "Alles unter Kontrolle",
       "unavailable": "Was Aufmerksamkeit braucht, konnte nicht geladen werden — das ist keine Entwarnung.",
       "summaryInAll": "Insgesamt: {{summary}}",

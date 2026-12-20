@@ -384,10 +384,9 @@ describe("AttentionCard in its compact strip", () => {
       "href",
       "/inventory/items?filter=expiring",
     );
-    expect(screen.getByRole("link", { name: "8 low stock" })).toHaveAttribute(
-      "href",
-      "/inventory/items?filter=low-stock",
-    );
+    expect(
+      screen.getByRole("link", { name: "8 products low on stock" }),
+    ).toHaveAttribute("href", "/inventory/items?filter=low-stock");
     expect(screen.queryByRole("listitem")).toBeNull();
     expect(container.querySelector('[data-severity="expired"]')).toHaveClass(
       "bg-red-500",
@@ -430,7 +429,7 @@ describe("AttentionCard in its compact strip", () => {
       screen.getByRole("link", { name: "3 in total" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "2 low stock" }),
+      screen.getByRole("link", { name: "2 products low on stock" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /expired/i })).toBeNull();
     expect(screen.queryByRole("link", { name: /expiring/i })).toBeNull();
