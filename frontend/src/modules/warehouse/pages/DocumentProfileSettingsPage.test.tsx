@@ -183,7 +183,7 @@ describe("DocumentProfileSettingsPage — a profile that failed", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Could not load the warehouse settings"),
+      await screen.findByText("Could not load these settings"),
     ).toBeVisible();
     expect(await screen.findByText("Over-receipt tolerance (%)")).toBeVisible();
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -202,7 +202,7 @@ describe("DocumentProfileSettingsPage — a profile that failed", () => {
     renderPage();
 
     expect(
-      await screen.findByText("Could not load the warehouse settings"),
+      await screen.findByText("Could not load these settings"),
     ).toBeVisible();
     await waitFor(() => expect(settingsReads).toBeGreaterThan(0));
     await waitFor(() =>

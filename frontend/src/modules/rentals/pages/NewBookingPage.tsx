@@ -336,9 +336,17 @@ export default function NewBookingPage() {
     error: partnerPicker.error,
     refetch: partnerPicker.retry,
   };
-  const borrowerListFailed =
-    (who === "partner" && partnerList.isError) ||
-    (who === "member" && members.isError);
+  const optionsFailed =
+    models.isError ||
+    assets.isError ||
+    kits.isError ||
+    partnerList.isError ||
+    members.isError;
+  const borrowerListFailed = {
+    partner: partnerList.isError,
+    member: members.isError,
+    external: false,
+  }[who];
   // The three lists are the whole vocabulary of bookable equipment. Only once
   // all of them have answered is an empty form a fact, not a slow request.
   const noEquipment = fleetIsEmpty(models, assets, kits);
@@ -413,9 +421,11 @@ export default function NewBookingPage() {
       <SheetBody className="p-5">
         <div className="flex flex-col gap-6">
           <ReadOnlyNotice module="rentals" />
-          <ChoicesFailed
-            choices={[models, assets, kits, members, partnerList]}
-          />
+          {optionsFailed ? (
+            <ChoicesFailed
+              choices={[models, assets, kits, members, partnerList]}
+            />
+          ) : null}
           <BookAgainHint booking={source.data} />
           <BorrowerSection
             who={who}

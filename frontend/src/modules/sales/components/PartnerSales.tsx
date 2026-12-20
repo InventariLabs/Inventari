@@ -144,11 +144,12 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
 /** The terms as stored; `null` is a customer with none. */
 function TermsSummary({ terms }: { terms: Terms | null }) {
   const { t } = useTranslation("sales");
+  const termsDays = terms?.payment_terms_days;
   return (
     <>
       <p className="m-0 text-sm text-on-secondary">
-        {terms?.payment_terms_days != null
-          ? t("detail.termsDays", { count: terms.payment_terms_days })
+        {termsDays != null
+          ? t("detail.termsDays", { count: termsDays })
           : t("partner.noTerms")}
       </p>
       {terms?.delivery_address ? (

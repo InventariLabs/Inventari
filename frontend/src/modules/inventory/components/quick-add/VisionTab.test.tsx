@@ -187,7 +187,9 @@ describe("an AI connection lookup that failed", () => {
       isError: true,
       error: new Error("boom"),
       refetch,
-    } as never);
+    } as Partial<ReturnType<typeof useAiPurposes>> as ReturnType<
+      typeof useAiPurposes
+    >);
     renderTab();
 
     expect(screen.getByRole("alert")).toBeInTheDocument();

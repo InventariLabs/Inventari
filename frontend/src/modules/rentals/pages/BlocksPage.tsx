@@ -80,6 +80,7 @@ export default function BlocksPage() {
   const rules = useBufferRules();
   const deleteBlock = useDeleteBlock();
   const setRule = useSetBufferRule();
+  const optionsFailed = assets.isError || models.isError || categories.isError;
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<{
     id: string;
@@ -107,7 +108,9 @@ export default function BlocksPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      <ChoicesFailed choices={[assets, models, categories]} />
+      {optionsFailed ? (
+        <ChoicesFailed choices={[assets, models, categories]} />
+      ) : null}
       <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
         <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}

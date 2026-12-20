@@ -25,12 +25,12 @@ import { moduleRegistry, type FrontendModule } from "@/lib/moduleRegistry";
 import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
 import { ModuleTile } from "./ModuleTile";
 import { ActionItemsFeed } from "./ActionItemsFeed";
-import { InlineQueryError } from "@/module-sdk";
 import { ActiveProfilePill } from "./ActiveProfilePill";
 import { useLauncherGreeting } from "../hooks/useLauncherGreeting";
 import { useTileOrder, useSavedTileOrder } from "../hooks/useTileOrder";
 import { resolveProfileCategories } from "../hooks/useProfileCategories";
 import { useOrganization } from "@/modules/settings/hooks/useOrganization";
+import { WorkspaceModeUnread } from "@/modules/settings/components/WorkspaceModeUnread";
 import { useProfiles } from "@/modules/onboarding/moduleApi";
 import type { LauncherCategory } from "@/types";
 import { cn } from "@/lib/utils";
@@ -314,9 +314,8 @@ export default function Launcher() {
           <p className="text-sm text-on-muted mt-0.5">{greeting.subtitle}</p>
         </div>
         {profileUnread ? (
-          <InlineQueryError
+          <WorkspaceModeUnread
             error={profilesQuery.error}
-            message={t("launcher:activeProfile.loadFailed")}
             onRetry={() => void profilesQuery.refetch()}
           />
         ) : (

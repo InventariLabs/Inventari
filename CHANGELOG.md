@@ -16,10 +16,10 @@ says what the release does rather than what changed since them.
 
 - A screen that could not load something now says so and offers another try,
   instead of showing blank or default values. Unread sales dispatch settings,
-  a customer's terms or rental buffer rules can no longer be saved over; a
-  customer or partner list that failed no longer reads "no such customer"; and
-  the launcher, the booking form, packing, warehouse settings and the camera
-  readers name what did not load.
+  a customer's terms or rental buffer rules can no longer be saved over; the
+  customer picker in sales, order links and bookings no longer reads "no such
+  customer" when its list failed; and the launcher, the booking form, packing,
+  warehouse settings and the camera readers say that the load failed.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch
