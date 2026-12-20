@@ -828,6 +828,9 @@
     "createButton_one": "Criar correção (1 linha)",
     "createButton_other": "Criar correção ({{count}} linhas)"
   },
+  "writeOffs": {
+    "sectionTitle": "Baixas"
+  },
   "returns": {
     "guardName": "O formulário de devolução",
     "new": "Criar devolução",

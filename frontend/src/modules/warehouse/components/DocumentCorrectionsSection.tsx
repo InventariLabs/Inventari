@@ -1,7 +1,9 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import type { DocumentSummary } from "@/modules/warehouse/types";
 
@@ -32,6 +34,7 @@ export function DocumentCorrectionsSection({
   canWrite = true,
   formatDate,
 }: DocumentCorrectionsSectionProps) {
+  const { t } = useTranslation("warehouse");
   // An adjustment's lines are already differences, and the API refuses to
   // correct one (`correction_sign`): a mistake in it is a new adjustment.
   if (documentType === "CORRECTION" || documentType === "ADJUSTMENT")
@@ -79,6 +82,20 @@ export function DocumentCorrectionsSection({
                     {formatReason(c.reason_code)}
                   </span>
                 )}
+                {(c.lines ?? []).map((line, index) => (
+                  <span
+                    key={`${c.id}-${index}`}
+                    className="text-xs font-mono text-on-secondary shrink-0"
+                  >
+                    {line.name ? `${line.name}: ` : ""}
+                    {formatQuantityLocalized(
+                      t,
+                      line.quantity,
+                      line.uom?.symbol,
+                      line.uom?.rounding,
+                    )}
+                  </span>
+                ))}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {/* One status vocabulary across the module: this printed the

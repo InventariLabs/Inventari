@@ -355,6 +355,7 @@ async def get_corrections_for_document(
 ) -> list[Document]:
     result = await db.execute(
         select(Document)
+        .options(selectinload(Document.lines).selectinload(DocumentLine.uom))
         .where(
             Document.corrects_document_id == document_id,
             Document.organization_id == org_id,

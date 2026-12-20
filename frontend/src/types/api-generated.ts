@@ -18058,6 +18058,27 @@ export interface components {
             } | null;
         };
         /**
+         * DocumentReference
+         * @description A later document that changed what this one did, named for a link.
+         */
+        DocumentReference: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Reason Code */
+            reason_code?: string | null;
+        };
+        /**
          * DocumentRowListResponse
          * @description A page of the documents list, one summed row per document.
          */
@@ -18163,6 +18184,10 @@ export interface components {
              * @default false
              */
             stock_used_since: boolean;
+            /** Corrections */
+            corrections?: components["schemas"]["DocumentReference"][];
+            /** Write Offs */
+            write_offs?: components["schemas"]["DocumentReference"][];
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**
@@ -18304,6 +18329,19 @@ export interface components {
             created_at: string;
             /** Reason Code */
             reason_code?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["DocumentSummaryLine"][];
+        };
+        /**
+         * DocumentSummaryLine
+         * @description One line of a correction as a link row prints its quantity.
+         */
+        DocumentSummaryLine: {
+            /** Name */
+            name?: string | null;
+            /** Quantity */
+            quantity: string;
+            uom?: components["schemas"]["UomInfoDTO"] | null;
         };
         /** DocumentTemplateSchema */
         DocumentTemplateSchema: {
@@ -29032,6 +29070,10 @@ export interface components {
              * @default false
              */
             stock_used_since: boolean;
+            /** Corrections */
+            corrections?: components["schemas"]["DocumentReference"][];
+            /** Write Offs */
+            write_offs?: components["schemas"]["DocumentReference"][];
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**

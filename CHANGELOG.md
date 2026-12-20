@@ -35,6 +35,12 @@ says what the release does rather than what changed since them.
   order reads as in transit. The receipt is created and confirmed only when
   the first count is confirmed, and the member who started an empty receipt
   can cancel it without asking a manager.
+- A completed document now shows what later corrections and write-offs
+  left of it: its page and PDF carry the current quantities, value and line
+  status, link to the correction or write-off that changed it, and a receipt
+  whose quarantined goods were written off — batchless or by batch — no
+  longer says they wait in quarantine. Returns and Undo leave the filed
+  figures of the original as they were.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

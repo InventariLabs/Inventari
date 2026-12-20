@@ -259,6 +259,8 @@ export function listsDocumentValue(
 
 export type DocumentSummary = components["schemas"]["DocumentSummary"];
 
+export type DocumentReference = components["schemas"]["DocumentReference"];
+
 export type CorrectionCreate = components["schemas"]["CorrectionCreate"];
 
 export type ReturnCreate = components["schemas"]["ReturnCreate"];
