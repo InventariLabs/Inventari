@@ -12,6 +12,7 @@ import { recordsMovements } from "@/modules/inventory/constants/movementModules"
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { useRelocationReading } from "@/modules/inventory/moveRelocation";
+import { readMoveRoute } from "@/modules/inventory/moveRoute";
 
 /** How many moves the overview shows; the journal holds the rest. */
 export const RECENT_MOVES_LIMIT = 5;
@@ -74,17 +75,33 @@ function moveJournalEntry(
   // The outside is declined by the slot it fills: what came in "from
   // outside" did not also leave "from outside".
   const carried = relocation(move);
-  const from =
-    carried?.from ??
-    move.from_location_path ??
-    placeName(move.from_location_id, move.from_location_name) ??
-    t("inventory:moves.outsideFrom");
-  const to =
-    carried?.to ??
-    move.to_location_path ??
-    placeName(move.to_location_id, move.to_location_name) ??
-    t("inventory:moves.outsideTo");
+  const route = readMoveRoute(
+    move,
+    placeName,
+    carried,
+    t("inventory:moves.outsideFrom"),
+    t("inventory:moves.outsideTo"),
+  );
   const at = move.completed_at ?? move.created_at ?? null;
+
+  if (route.kind === "correction") {
+    const place = route.place ?? "—";
+    return {
+      id: move.id,
+      tone: "info",
+      text: (
+        <>
+          <strong>{move.product_name ?? "—"}</strong>{" "}
+          {t("common:dashboard.journal.corrected", { quantity, place })}
+        </>
+      ),
+      timeLabel: formatRecentMoment(at),
+      dateTime: at ?? undefined,
+    };
+  }
+
+  const from = route.from.name ?? route.from.outside;
+  const to = route.to.name ?? route.to.outside;
 
   const [tone, phrase]: [JournalEntry["tone"], string] = !move.from_location_id
     ? ["success", inboundPhrase(move, t, quantity, to)]

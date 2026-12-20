@@ -1252,6 +1252,7 @@
       "out": "issued {{quantity}} · {{from}}",
       "moved": "moved {{quantity}} · {{from}} → {{to}}",
       "inByHand": "added {{quantity}} · {{to}}",
+      "corrected": "corrected {{quantity}} · {{place}}",
       "inByImport": "imported {{quantity}} · {{to}}",
       "deleted": "deleted {{quantity}} · {{from}}",
       "restored": "restored {{quantity}} · {{to}}",

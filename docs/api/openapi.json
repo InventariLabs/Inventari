@@ -36478,10 +36478,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places.",
+              "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. A quantity correction belongs to neither side.",
               "title": "Direction"
             },
-            "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places."
+            "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. A quantity correction belongs to neither side."
           },
           {
             "name": "since",
@@ -104775,6 +104775,17 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "state": {
             "type": "string",

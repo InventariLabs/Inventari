@@ -30,4 +30,28 @@ describe("StockMoveCards", () => {
     expect(screen.getByText("outside")).toHaveClass("whitespace-nowrap");
     expect(screen.getByText("Aisle 1")).not.toHaveClass("whitespace-nowrap");
   });
+
+  it("names a correction by its shelf alone and shows why a removal left", () => {
+    render(
+      <StockMoveCards
+        moves={[
+          {
+            ...issue,
+            reference_type: "correction",
+            reference_id: "item-1",
+            from_location_id: null,
+            from_location_name: null,
+            to_location_id: "l1",
+            to_location_name: "Aisle 1",
+            reason: "USED",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Correction")).toBeInTheDocument();
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Aisle 1")).toBeInTheDocument();
+    expect(screen.queryByText("outside")).not.toBeInTheDocument();
+  });
 });

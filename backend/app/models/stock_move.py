@@ -96,6 +96,9 @@ class StockMove(Base):
     # The date of the goods that left, as the draw ranked them: the batch's,
     # or -- for stock with no batch -- the record's own. NULL when undated.
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Why the stock left, on a removal: USED or DISPOSED, the valuation
+    # layer's own reason. NULL on arrivals and on changes nobody explained.
+    reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     state: Mapped[str] = mapped_column(
         String(20), default=StockMoveState.DONE, nullable=False
     )

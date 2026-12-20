@@ -51,6 +51,7 @@
     "source": {
       "document": "Document",
       "item": "By hand",
+      "correction": "Correction",
       "adjustment": "Stock take",
       "maker_production": "Production",
       "item_history": "Historical record",

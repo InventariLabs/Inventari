@@ -51,6 +51,7 @@
     "source": {
       "document": "Beleg",
       "item": "Von Hand",
+      "correction": "Korrektur",
       "adjustment": "Inventur",
       "maker_production": "Produktion",
       "item_history": "Historischer Eintrag",

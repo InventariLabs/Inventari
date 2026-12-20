@@ -52,6 +52,7 @@
     "source": {
       "document": "Документ",
       "item": "Вручную",
+      "correction": "Исправление",
       "adjustment": "Инвентаризация",
       "maker_production": "Производство",
       "item_history": "Историческая запись",

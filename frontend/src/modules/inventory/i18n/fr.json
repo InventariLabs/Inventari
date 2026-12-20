@@ -51,6 +51,7 @@
     "source": {
       "document": "Document",
       "item": "À la main",
+      "correction": "Correction",
       "adjustment": "Inventaire",
       "maker_production": "Production",
       "item_history": "Écriture historique",

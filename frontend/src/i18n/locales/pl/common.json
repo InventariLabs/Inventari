@@ -1310,6 +1310,7 @@
       "out": "wydano {{quantity}} · {{from}}",
       "moved": "przeniesiono {{quantity}} · {{from}} → {{to}}",
       "inByHand": "dodano ręcznie {{quantity}} · {{to}}",
+      "corrected": "skorygowano {{quantity}} · {{place}}",
       "inByImport": "zaimportowano {{quantity}} · {{to}}",
       "deleted": "usunięto {{quantity}} · {{from}}",
       "restored": "przywrócono {{quantity}} · {{to}}",

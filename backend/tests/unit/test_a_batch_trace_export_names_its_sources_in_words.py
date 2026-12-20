@@ -19,6 +19,7 @@ from app.services.lot_trace_service import trace_to_export_frame
 WORDS = {
     'document': 'Document',
     'item': 'By hand',
+    'correction': 'Correction',
     'adjustment': 'Stock take',
     'maker_production': 'Production',
     'recipe_picking': 'Cooking',
