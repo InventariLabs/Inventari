@@ -227,7 +227,13 @@ export default function MealPlannerPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300 motion-reduce:animate-none">
       <ReadOnlyNotice module="recipes" />
-      {isError && <QueryFailure error={error} onRetry={() => refetch()} />}
+      {isError && (
+        <QueryFailure
+          error={error}
+          message={t("meal_planner.load_error")}
+          onRetry={() => refetch()}
+        />
+      )}
 
       {!isError && isLoading && <LoadingSpinner />}
 

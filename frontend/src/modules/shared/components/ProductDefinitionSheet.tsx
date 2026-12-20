@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
-import { Sheet } from "@/components/ui/Sheet";
+import { Sheet, SheetHeader } from "@/components/ui/Sheet";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { queryKeys } from "@/hooks/queries/keys";
 import { unitLabel } from "@/lib/i18nHelpers";
@@ -47,6 +47,17 @@ export function ProductDefinitionSheet({
     queryFn: () => productTemplatesApi.getStock(templateId),
   });
   const failed = template.isError ? template : stock.isError ? stock : null;
+  // Only a product with no records and of its own organization has a form
+  // here; every other state says where it is changed instead, so once we know
+  // it is one of those, the sheet must not promise an edit it will not offer.
+  // While the answer is still on its way, keep the title of the way in.
+  const readOnlyView = Boolean(
+    template.data &&
+    (!template.data.organization_id || stock.data?.has_records),
+  );
+  const sheetTitle = readOnlyView
+    ? t("productDefinition.detailsTitle")
+    : t("productDefinition.title");
 
   let body: React.ReactNode;
   if (failed) {
@@ -54,6 +65,11 @@ export function ProductDefinitionSheet({
       <div className="p-5">
         <InlineQueryError
           error={failed.error}
+          message={
+            template.isError
+              ? t("productDefinition.loadFailed")
+              : t("productDefinition.loadFailedStock")
+          }
           onRetry={() => void failed.refetch()}
         />
       </div>
@@ -99,22 +115,14 @@ export function ProductDefinitionSheet({
   }
 
   return (
-    <Sheet
-      open
-      onClose={onClose}
-      maxWidth="md"
-      aria-label={t("productDefinition.title")}
-    >
-      <div className="px-5 pt-6 pb-4 border-b border-border">
-        <h2 className="text-lg font-semibold text-on">
-          {t("productDefinition.title")}
-        </h2>
+    <Sheet open onClose={onClose} maxWidth="md" aria-label={sheetTitle}>
+      <SheetHeader title={sheetTitle} onClose={onClose} className="px-5 py-4">
         {template.data && (
-          <p className="text-sm text-on-muted mt-1 truncate">
+          <p className="ml-3 min-w-0 flex-1 truncate text-sm text-on-muted">
             {template.data.name}
           </p>
         )}
-      </div>
+      </SheetHeader>
       {body}
     </Sheet>
   );

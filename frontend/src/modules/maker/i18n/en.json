@@ -559,7 +559,8 @@
     "advancedHint": "Rules for shortages and overproduction. The defaults suit a small workshop.",
     "laborHourlyRate": "Hourly rate for own work",
     "laborHourlyRateUnit": "{{currency}} / hour",
-    "laborHourlyRateHint": "A recipe's labour is its timed steps at this rate. Zero means labour costs nothing in estimates."
+    "laborHourlyRateHint": "A recipe's labour is its timed steps at this rate. Zero means labour costs nothing in estimates.",
+    "loadFailed": "Could not load the production settings."
   },
   "availability": {
     "maxBatches": "Max batches from stock",
@@ -612,7 +613,9 @@
   "bomDetail": {
     "notFound": "Recipe not found",
     "back": "Back to recipes",
-    "loading": "Loading recipe…"
+    "loading": "Loading recipe…",
+    "loadFailed": "Could not load the recipe",
+    "loadFailedDesc": "The server did not answer the request for this recipe."
   },
   "costSource": {
     "last_purchase": "price from the last purchase",
@@ -928,7 +931,8 @@
       "noDate": "no date",
       "emptyTitle": "No batches waiting to start in this period",
       "emptyDescription": "A started batch has already taken its ingredients. Plan a batch with a day, and what it needs shows up here.",
-      "unmeasured": "Not counted, their units cannot be compared with stock: {{names}}."
+      "unmeasured": "Not counted, their units cannot be compared with stock: {{names}}.",
+      "loadFailed": "Could not load what the planned batches need."
     },
     "order": {
       "button": "Order what is missing",
@@ -953,8 +957,10 @@
     "runningNow": "in progress",
     "demand": {
       "title": "Expected, not ordered yet",
-      "hint": "What standing orders will ask for over the next four weeks."
-    }
+      "hint": "What standing orders will ask for over the next four weeks.",
+      "loadFailed": "Could not load what is expected in the coming weeks."
+    },
+    "calendarLoadFailed": "Could not load the batches on the plan."
   },
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",
@@ -1122,6 +1128,8 @@
       "qty": "Enter an amount above zero.",
       "unit": "Pick a unit.",
       "made": "Type how many one batch makes."
-    }
+    },
+    "unitsLoadFailed": "Could not load the units, so ingredients cannot be given a unit.",
+    "recipeProductsLoadFailed": "Could not load which products already have a recipe."
   }
 }

@@ -172,7 +172,8 @@
       "statusNotConfigured": "Sin configurar",
       "demoNotice": "Esta es la demo pública: la aplicación no envía correos reales. Cada mensaje se captura en la bandeja de entrada de la demo, que el reinicio nocturno vacía.",
       "demoInboxLink": "Abrir la bandeja de entrada de la demo",
-      "saved": "Configuración del servidor de correo guardada"
+      "saved": "Configuración del servidor de correo guardada",
+      "loadFailed": "No se pudo cargar la configuración del servidor de correo."
     },
     "organization": {
       "currency": "Moneda de la organización",
@@ -333,7 +334,10 @@
       "setHint": "Cada opción de abajo activa un grupo de módulos diferente.",
       "focusTitle": "Mostrar solo un módulo",
       "focusHint": "Los demás módulos desaparecen de la navegación y vuelven cuando lo desactivas.",
-      "focusToggle": "Mostrar solo {{name}}"
+      "focusToggle": "Mostrar solo {{name}}",
+      "profilesLoadFailed": "No se pudieron cargar los modos de trabajo que definen qué módulos son visibles.",
+      "modulesLoadFailed": "No se pudieron cargar los módulos de la organización.",
+      "focusLoadFailed": "No se pudo cargar qué módulo se muestra por separado."
     },
     "focus": {
       "loading": "Cargando módulos…",
@@ -993,7 +997,9 @@
         "sent": "Enlace enviado",
         "order_received": "Pedido recibido",
         "order_withdrawn": "Pedido retirado"
-      }
+      },
+      "loadFailed": "No se pudo cargar el registro de auditoría.",
+      "filtersLoadFailed": "No se pudieron cargar las listas de usuarios y tipos de registro, así que a los filtros pueden faltar opciones."
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1110,7 +1116,8 @@
         "unreachable": "No se pudo llegar al servidor de correo por la red",
         "closed": "El servidor de correo cerró la conexión",
         "loginRefused": "El servidor de correo rechazó el usuario o la contraseña"
-      }
+      },
+      "loadFailed": "No se pudieron cargar los correos fallidos."
     },
     "about": {
       "subtitle": "Versión, licencia y código fuente de esta instalación",
@@ -1612,7 +1619,8 @@
     "uom": "Unidad de medida",
     "uomPlaceholder": "Elija una unidad…",
     "uomRequired": "Elige primero una unidad: el botón de abajo permanece inactivo hasta que el producto tenga una.",
-    "error": "No se pudo crear el producto"
+    "error": "No se pudo crear el producto",
+    "unitsLoadFailed": "No se pudieron cargar las unidades, así que el nuevo producto no puede recibir ninguna."
   },
   "stockCoverage": {
     "label": "en stock",
@@ -1664,7 +1672,10 @@
     "usedUp": "No queda nada en existencia; su stock y detalles como el peso se modifican en el registro que queda.",
     "historyOnly": "Solo queda su historial de existencias, así que no se modifica aquí.",
     "openList": "Buscarlo en la lista de productos",
-    "edit": "Editar el producto {{name}}"
+    "edit": "Editar el producto {{name}}",
+    "detailsTitle": "Detalles del producto",
+    "loadFailed": "No se pudo cargar el producto.",
+    "loadFailedStock": "No se pudo cargar el stock del producto."
   },
   "priceForAmount": {
     "for": "{{currency}} por",

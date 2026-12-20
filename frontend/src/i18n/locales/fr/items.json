@@ -280,7 +280,8 @@
     "unitLockedByStock": "L’unité est verrouillée tant qu’il y a du stock : une autre ne ferait que réétiqueter la quantité.",
     "unitEmpty": "Choisir",
     "templateUnitHint": "{{product}} est compté en {{unit}} — cette fiche prend cette unité, sauf si vous en choisissez une autre.",
-    "existingProducts": "Déjà dans vos produits :"
+    "existingProducts": "Déjà dans vos produits :",
+    "unitsLoadFailed": "Les unités n'ont pas pu être chargées, aucune unité ne peut donc être choisie."
   },
   "identificationSection": "Identification du produit",
   "itemWeightNet": "Poids par pièce",
@@ -669,5 +670,6 @@
     "frozenExpiryLabel": "Nouvelle date de péremption",
     "frozenExpiryHint_one": "Proposée d’après la conservation au congélateur : {{count}} jour. Vide, la date actuelle reste.",
     "frozenExpiryHint_other": "Proposée d’après la conservation au congélateur : {{count}} jours. Vide, la date actuelle reste."
-  }
+  },
+  "loadFailed": "Les produits n'ont pas pu être chargés."
 }

@@ -132,7 +132,8 @@
     "quantityPositive": "A quantidade deve ser maior que 0",
     "scheduledDatePast": "A data planejada não pode estar no passado.",
     "lineNameRequired": "O nome do produto é obrigatório",
-    "noResultsAdHoc": "Fora da sua lista — a linha será mantida como digitada."
+    "noResultsAdHoc": "Fora da sua lista — a linha será mantida como digitada.",
+    "suppliersLoadFailed": "Não foi possível carregar os fornecedores."
   },
   "templates": {
     "title": "Modelos de pedido de compra",
@@ -320,7 +321,8 @@
     "count_other": "regras",
     "overCapacity": "Regra salva. Atenção: ela pede {{max}} por reposição — mais do que a prateleira comporta ({{capacity}}).",
     "madeHere": "Fabricado aqui",
-    "planRun": "Planejar uma produção"
+    "planRun": "Planejar uma produção",
+    "loadFailed": "Não foi possível carregar as regras de reposição."
   },
   "productPicker": {
     "search": "Buscar produto…",

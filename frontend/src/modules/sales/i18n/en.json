@@ -269,7 +269,9 @@
     "linkNoEmailPhone": "This customer has no e-mail address. Let them know by phone or text message: {{phone}}.",
     "linkNoMail": "No e-mail about this order can reach this customer. Let them know by phone or text message.",
     "linkNoMailPhone": "No e-mail about this order can reach this customer. Let them know by phone or text message: {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} net"
+    "unitPrice": "{{quantity}} × {{price}} net",
+    "loadFailed": "Could not load the order",
+    "loadFailedHint": "The server did not answer the request for this order."
   },
   "documents": {
     "reserved": "Reserved",

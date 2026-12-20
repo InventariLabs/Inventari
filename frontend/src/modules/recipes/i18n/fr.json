@@ -413,7 +413,8 @@
     "delete_success_other": "Supprimée : {{count}} recettes mises à jour",
     "delete_failed": "Impossible de supprimer l'étiquette",
     "set_color_for": "Définir la couleur de {{name}}",
-    "more_for": "Plus d'actions pour {{name}}"
+    "more_for": "Plus d'actions pour {{name}}",
+    "load_failed": "Les étiquettes n'ont pas pu être chargées."
   },
   "import_export": {
     "export_json": "Télécharger JSON",
@@ -753,7 +754,8 @@
     "cook_now_named": "Cuisiner maintenant : {{recipe}}",
     "remove_entry_named": "Retirer {{recipe}} du plan",
     "drag_to_move_named": "Glisser pour déplacer : {{recipe}}",
-    "delete_plan_for": "Supprimer le plan {{name}}"
+    "delete_plan_for": "Supprimer le plan {{name}}",
+    "load_error": "Les plans de repas n'ont pas pu être chargés."
   },
   "cooking": {
     "rateSession_one": "Évaluer la session : {{count}} étoile",

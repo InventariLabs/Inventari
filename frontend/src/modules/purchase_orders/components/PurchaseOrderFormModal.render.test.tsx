@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@/test/utils";
+import { fireEvent, render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import PurchaseOrderFormModal from "./PurchaseOrderFormModal";
 import { usePartners } from "@/hooks/usePartners";
@@ -157,10 +157,16 @@ describe("PurchaseOrderFormModal", () => {
     } as unknown as ReturnType<typeof usePartners>);
     render(<PurchaseOrderFormModal onClose={vi.fn()} onSuccess={vi.fn()} />);
 
-    expect(screen.getByRole("alert")).toBeInTheDocument();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the suppliers.");
     expect(
-      screen.getByRole("button", { name: /try again/i }),
+      within(alert).getByRole("button", { name: /try again/i }),
     ).toBeInTheDocument();
+    const supplierSection = screen.getByText("Supplier").closest("section");
+    expect(supplierSection).not.toBeNull();
+    expect(within(supplierSection as HTMLElement).getByRole("alert")).toBe(
+      alert,
+    );
   });
 
   it("shows the gross and totals with the profile rate when VAT is empty", () => {

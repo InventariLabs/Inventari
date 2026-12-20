@@ -132,7 +132,8 @@
     "addedOne": "Added 1 × {{name}}",
     "quantityPositive": "Quantity must be greater than 0",
     "scheduledDatePast": "Planned date cannot be in the past.",
-    "lineNameRequired": "Product name is required"
+    "lineNameRequired": "Product name is required",
+    "suppliersLoadFailed": "Could not load the suppliers."
   },
   "templates": {
     "title": "Purchase order templates",
@@ -320,7 +321,8 @@
     "count_other": "rules",
     "overCapacity": "Rule saved. Note: it wants {{max}} per replenishment — more than the shelf holds ({{capacity}}).",
     "madeHere": "Made here",
-    "planRun": "Plan a run"
+    "planRun": "Plan a run",
+    "loadFailed": "Could not load the reorder rules."
   },
   "productPicker": {
     "search": "Search product…",

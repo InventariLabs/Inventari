@@ -206,11 +206,13 @@ const ChipGrid: React.FC<{
 // as a catalogue without units. Say it did not load, and offer a retry.
 const UomsLoadFailed: React.FC<{
   query: Pick<UseQueryResult, "isError" | "error" | "refetch">;
-}> = ({ query }) =>
+  message: string;
+}> = ({ query, message }) =>
   query.isError ? (
     <div className="mt-1.5">
       <InlineQueryError
         error={query.error}
+        message={message}
         onRetry={() => void query.refetch()}
       />
     </div>
@@ -307,7 +309,12 @@ export const UomSelect: React.FC<UomSelectProps> = ({
     setShowMore(false);
   };
 
-  const loadError = <UomsLoadFailed query={uomsQuery} />;
+  const loadError = (
+    <UomsLoadFailed
+      query={uomsQuery}
+      message={t("items:form.unitsLoadFailed")}
+    />
+  );
 
   // ── Trigger button ────────────────────────────────────────────────────────
   const trigger = compact ? (

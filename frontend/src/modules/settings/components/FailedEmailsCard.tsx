@@ -49,7 +49,11 @@ export default function FailedEmailsCard() {
       </div>
 
       {isError ? (
-        <QueryFailure error={error} onRetry={() => refetch()} />
+        <QueryFailure
+          error={error}
+          message={t("settings.failedEmails.loadFailed")}
+          onRetry={() => refetch()}
+        />
       ) : failures.length === 0 ? (
         <EmptyState
           variant="compact"

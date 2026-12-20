@@ -432,7 +432,8 @@
     "delete_success_other": "Удалено, обновлены рецепты: {{count}}",
     "delete_failed": "Не удалось удалить метку",
     "set_color_for": "Выбрать цвет для «{{name}}»",
-    "more_for": "Дополнительные действия с меткой «{{name}}»"
+    "more_for": "Дополнительные действия с меткой «{{name}}»",
+    "load_failed": "Не удалось загрузить теги."
   },
   "import_export": {
     "export_json": "Скачать JSON",
@@ -793,7 +794,8 @@
     "cook_now_named": "Приготовить сейчас: {{recipe}}",
     "remove_entry_named": "Удалить «{{recipe}}» из плана",
     "drag_to_move_named": "Перетащить, чтобы переместить: {{recipe}}",
-    "delete_plan_for": "Удалить план «{{name}}»"
+    "delete_plan_for": "Удалить план «{{name}}»",
+    "load_error": "Не удалось загрузить планы питания."
   },
   "cooking": {
     "rateSession_one": "Оценить: {{count}} звезда",

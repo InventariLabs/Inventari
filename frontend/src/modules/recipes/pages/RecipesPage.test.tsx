@@ -487,10 +487,12 @@ describe("RecipesPage", () => {
       expect(screen.getByText("Pasta Carbonara")).toBeInTheDocument();
     });
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(/error/i);
+    expect(alert).toHaveTextContent("Could not load the tags.");
     expect(
       within(alert).getByRole("button", { name: /try again/i }),
     ).toBeVisible();
+    // The tag manager stays reachable so the failed read can be retried there.
+    expect(screen.getByRole("button", { name: "Tags" })).toBeInTheDocument();
   });
 
   it("shows no collection panel at all when there are no collections", async () => {

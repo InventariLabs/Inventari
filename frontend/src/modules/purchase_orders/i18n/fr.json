@@ -132,7 +132,8 @@
     "addedOne": "1 × {{name}} ajouté",
     "quantityPositive": "La quantité doit être supérieure à 0",
     "scheduledDatePast": "La date prévue ne peut pas être dans le passé.",
-    "lineNameRequired": "Le nom du produit est requis"
+    "lineNameRequired": "Le nom du produit est requis",
+    "suppliersLoadFailed": "Les fournisseurs n'ont pas pu être chargés."
   },
   "templates": {
     "title": "Modèles de commande",
@@ -320,7 +321,8 @@
     "count_other": "règles",
     "overCapacity": "Règle enregistrée. Attention : elle demande {{max}} par réapprovisionnement — plus que l’étagère ne contient ({{capacity}}).",
     "madeHere": "Fabriqué ici",
-    "planRun": "Planifier un ordre"
+    "planRun": "Planifier un ordre",
+    "loadFailed": "Les règles de réapprovisionnement n'ont pas pu être chargées."
   },
   "productPicker": {
     "search": "Rechercher un produit…",

@@ -132,7 +132,13 @@ export default function ItemsContent({
     [groupByCategory, items, categories, t],
   );
   if (failure) {
-    return <QueryError error={failure.error} onRetry={onRefetch} />;
+    return (
+      <QueryError
+        error={failure.error}
+        message={t("items:loadFailed")}
+        onRetry={onRefetch}
+      />
+    );
   }
 
   if (isLoading && !itemsResponse) {

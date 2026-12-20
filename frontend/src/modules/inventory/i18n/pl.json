@@ -180,7 +180,8 @@
       "includeEmpty": "Pokaż też miejsca ze stanem zerowym",
       "includeEmptyHint": "Pokazuje rekordy ze stanem zrównanym do zera — ślad po tym, że coś tu było. Miejsce, w którym produkt nigdy nie leżał, nie ma rekordu do pokazania.",
       "oneStorage": "jedno miejsce",
-      "oneProduct": "jeden produkt"
+      "oneProduct": "jeden produkt",
+      "unknownProduct": "nieznany produkt"
     },
     "empty": {
       "title": "Nie zapisano jeszcze żadnego stanu",
@@ -202,7 +203,13 @@
     "rows_many": "pozycji stanu",
     "rows_other": "pozycji stanu",
     "atPartner": "u partnera {{partner}}",
-    "expires": "Ważne do {{date}}"
+    "expires": "Ważne do {{date}}",
+    "loadFailed": "Nie udało się wczytać stanów magazynowych.",
+    "invalidFilter": {
+      "title": "Filtr produktu jest nieprawidłowy",
+      "description": "Link wskazuje produkt, który nie istnieje, więc nie można pokazać stanu. Wyczyść filtr, aby zobaczyć całą listę.",
+      "clear": "Wyczyść filtr produktu"
+    }
   },
   "lots": {
     "title": "Partie",

@@ -194,7 +194,16 @@ export default function RecipeDetailPage() {
   // A recipe that was deleted is not a failed request: one of the two is worth
   // asking about again, and the other never will be.
   if (error && !isNotFoundError(error) && !recipe) {
-    return <QueryError error={error} onRetry={() => void refetch()} />;
+    return (
+      <QueryError
+        error={error}
+        title={t("bomDetail.loadFailed")}
+        message={extractApiError(error, t("bomDetail.loadFailedDesc"))}
+        onRetry={() => void refetch()}
+        backTo="/maker"
+        backLabel={t("bomDetail.back")}
+      />
+    );
   }
 
   if (!recipe) {
@@ -236,6 +245,7 @@ export default function RecipeDetailPage() {
       {batches.isError && (
         <QueryFailure
           error={batches.error}
+          message={t("productionList.error")}
           onRetry={() => void batches.refetch()}
         />
       )}

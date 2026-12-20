@@ -36,6 +36,16 @@ says what the release does rather than what changed since them.
   buffer settings moved from service blocks to the module's Settings view and
   no longer start with a preset gap, and an empty bookings list no longer
   tells an organisation with equipment to add it first.
+- Failed loads across the app now name what could not be read and keep a way
+  out. The equipment overview, product list, stock levels, stock-take
+  counting, production plan, recipe screens, reorder rules, meal planner,
+  purchase-order lookups, rental pickup, order page, AI settings, audit log,
+  email settings, module settings and tag manager each say which part failed,
+  and offer a retry or a way back where one helps. A bad stock product filter
+  says the filter is wrong and offers to clear it; a failed label preview can
+  be retried; the product sheet has a close button in every state and only
+  promises editing when editing is possible; and the tag manager stays
+  reachable after tags fail to load.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

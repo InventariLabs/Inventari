@@ -209,7 +209,9 @@
     "capabilityConfirmed": "Potwierdzona testem połączenia",
     "capabilityFailed": "Model oblał ten test",
     "capabilityFailedHint": "Model nie poradził sobie z tym, co połączenie deklaruje. Do czasu zdanego testu nie jest proponowany do celów, które tego wymagają.",
-    "connectionFailedCapability": "Połączenia {{names}} nie ma na tej liście: oblało test „{{capability}}”."
+    "connectionFailedCapability": "Połączenia {{names}} nie ma na tej liście: oblało test „{{capability}}”.",
+    "connectionsLoadFailed": "Nie udało się wczytać połączeń AI.",
+    "purposesLoadFailed": "Nie udało się wczytać przypisań do celów, więc nie można powiązać połączenia."
   },
   "fieldBuilder": {
     "title": "Definicja pól własnych",

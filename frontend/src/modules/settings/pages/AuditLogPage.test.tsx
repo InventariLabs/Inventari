@@ -174,9 +174,12 @@ describe("AuditLogPage — the empty journal says which emptiness it is", () => 
     );
     renderPage();
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Could not load the user and record-type lists",
+    );
     expect(
-      screen.getByRole("button", { name: /try again/i }),
+      within(alert).getByRole("button", { name: /try again/i }),
     ).toBeInTheDocument();
   });
 

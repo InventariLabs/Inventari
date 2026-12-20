@@ -496,7 +496,9 @@ describe("ItemsPage — module-owned data is an organization policy", () => {
       target: { value: "zz" },
     });
 
-    expect(await screen.findByText(/an error occurred/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Could not load the products\./i),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/\b0 records/)).toBeNull();
   });
 
@@ -2698,5 +2700,24 @@ describe("ItemsPage — an empty answer under a chip", () => {
     expect((await screen.findAllByText(/Test Item/i)).length).toBeGreaterThan(
       0,
     );
+  });
+});
+
+describe("ItemsPage — a failed product list", () => {
+  it("names the products it could not load", async () => {
+    server.use(
+      http.get("*/items", () => new HttpResponse(null, { status: 500 })),
+    );
+    render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <ItemsPage />
+      </PageHeaderContext.Provider>,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the products.");
+    expect(
+      within(alert).getByRole("button", { name: /try again/i }),
+    ).toBeInTheDocument();
   });
 });

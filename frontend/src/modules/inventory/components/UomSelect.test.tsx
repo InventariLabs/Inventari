@@ -80,7 +80,9 @@ describe("UomSelect", () => {
       refetch,
     });
     render(<UomSelect value={null} onChange={vi.fn()} />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/error/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load the units, so no unit can be chosen.",
+    );
     fireEvent.click(screen.getByRole("button", { name: /try again/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });

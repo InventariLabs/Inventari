@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { DateInput } from "@/components/ui/DateInput";
 import { Textarea } from "@/components/ui/Textarea";
 import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
+import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
 
 /** The supplier field's id — the create-supplier layer returns focus to it. */
@@ -35,6 +36,10 @@ interface PODocumentInfoSectionProps {
   createPartnerLabel?: string;
   /** A field of the document that stands with the others, inside the card. */
   extraField?: ReactNode;
+  /** The supplier lookup failed; the message sits under the supplier field. */
+  partnerError?: unknown;
+  partnerErrorMessage?: string;
+  onRetryPartners?: () => void;
 }
 
 export function PODocumentInfoSection({
@@ -60,6 +65,9 @@ export function PODocumentInfoSection({
   onPartnerCreate,
   createPartnerLabel,
   extraField,
+  partnerError,
+  partnerErrorMessage,
+  onRetryPartners,
 }: PODocumentInfoSectionProps) {
   return (
     <section className="rounded-2xl border border-border bg-surface-raised/40 p-4 sm:p-5">
@@ -88,6 +96,13 @@ export function PODocumentInfoSection({
             createLabel={createPartnerLabel}
             onCreateNew={onPartnerCreate}
           />
+          {partnerError != null && (
+            <InlineQueryError
+              error={partnerError}
+              message={partnerErrorMessage}
+              onRetry={onRetryPartners}
+            />
+          )}
           {/* The rule lived on the receipt, three screens away, in English
 . Say it where the supplier can still be picked. */}
           {!partnerId && (

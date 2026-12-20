@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -220,6 +220,33 @@ describe("SettingsEmailTab — the state, before anything is expanded", () => {
     renderCollapsed(true);
 
     expect(await screen.findByText("Sends mail")).toBeInTheDocument();
+  });
+});
+
+describe("SettingsEmailTab — a failed organization read", () => {
+  it("keeps the heading and says the mail server settings could not be loaded", async () => {
+    server.use(
+      http.get("*/organizations/my", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <SettingsEmailTab />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Email Server (SMTP)" }),
+    ).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the mail server settings.");
+    expect(
+      within(alert).getByRole("button", { name: /try again/i }),
+    ).toBeInTheDocument();
   });
 });
 

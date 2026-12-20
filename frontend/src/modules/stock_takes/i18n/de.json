@@ -186,7 +186,9 @@
     "unexplainedDifferences_one": "Eine gezählte Menge weicht stärker ab als die Toleranz und nennt keinen Grund. Geben Sie einen Grund an und schließen Sie die Inventur dann ab.",
     "unexplainedDifferences_other": "{{count}} gezählte Mengen weichen stärker ab als die Toleranz und nennen keinen Grund. Geben Sie für jede einen Grund an und schließen Sie die Inventur dann ab.",
     "uncountedRemaining_one": "Ein Produkt ist noch nicht gezählt. Zählen Sie es und schließen Sie die Inventur dann ab.",
-    "uncountedRemaining_other": "{{count}} Produkte sind noch nicht gezählt. Zählen Sie sie und schließen Sie die Inventur dann ab."
+    "uncountedRemaining_other": "{{count}} Produkte sind noch nicht gezählt. Zählen Sie sie und schließen Sie die Inventur dann ab.",
+    "loadFailed": "Die Bestandsaufnahme konnte nicht geladen werden",
+    "loadFailedHint": "Der Server hat die Anfrage für diese Bestandsaufnahme nicht beantwortet."
   },
   "blindModeActive": "Blindmodus aktiv — erwartete Mengen sind ausgeblendet.",
   "statuses": {
@@ -305,5 +307,6 @@
   "settings": {
     "countEveryDays": "Jeden Lagerplatz zählen alle (Tage)",
     "countEveryDaysDescription": "Jeder Lagerplatz mit Bestand erscheint so viele Tage nach seiner letzten Zählung in „Zu erledigen“. 0 schaltet es aus."
-  }
+  },
+  "backToList": "Zurück zu den Bestandsaufnahmen"
 }

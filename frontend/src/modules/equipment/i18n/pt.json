@@ -80,7 +80,8 @@
       "in_service_other": "{{count}} em manutenção",
       "warranty_ending_one": "{{count}} disponível, garantia terminando",
       "warranty_ending_other": "{{count}} disponíveis, garantia terminando",
-      "allRetired": "Todos os equipamentos registrados estão aposentados, então nenhum está na frota."
+      "allRetired": "Todos os equipamentos registrados estão aposentados, então nenhum está na frota.",
+      "loadFailed": "Não foi possível carregar a frota por categoria."
     },
     "legend": {
       "label": "Legenda",
@@ -93,7 +94,8 @@
       "title": "Entregas recentes",
       "link": "Todos os entregues",
       "issued_to": "entregue a {{holder}}",
-      "placed_in": "alocado → {{holder}}"
+      "placed_in": "alocado → {{holder}}",
+      "loadFailed": "Não foi possível carregar as últimas saídas."
     },
     "view_all": "Todos os equipamentos ({{n}})"
   },
@@ -967,7 +969,8 @@
     "not_configured": "Não configurada",
     "depreciation_off_note": "O valor contábil e a depreciação aparecem para equipamentos com data de compra e vida útil",
     "undepreciated_note_one": "{{count}} equipamento sem data de compra ou vida útil é contado apenas pelo valor de compra: {{amount}}",
-    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra: {{amount}}"
+    "undepreciated_note_other": "{{count}} equipamentos sem data de compra ou vida útil são contados apenas pelo valor de compra: {{amount}}",
+    "loadFailed": "Não foi possível carregar a avaliação da frota."
   },
   "common": {
     "cancel": "Cancelar",

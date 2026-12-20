@@ -12,18 +12,14 @@ import ProductionPlanPage from "./ProductionPlanPage";
 
 const list = vi.fn();
 const comingDemand = vi.fn();
+const needs = vi.fn();
 vi.mock("@/modules/maker/api/production", () => ({
   productionApi: { list: (params: unknown) => list(params) },
 }));
 vi.mock("@/modules/maker/api/planning", () => ({
   planningApi: {
     comingDemand: () => comingDemand(),
-    needs: vi.fn(async () => ({
-      rows: [],
-      purchasing: false,
-      run_count: 0,
-      unmeasured: [],
-    })),
+    needs: (scope: unknown) => needs(scope),
   },
 }));
 
@@ -55,6 +51,13 @@ describe("ProductionPlanPage", () => {
     signInWith(["maker:write"]);
     comingDemand.mockReset();
     comingDemand.mockResolvedValue({ items: [] });
+    needs.mockReset();
+    needs.mockResolvedValue({
+      rows: [],
+      purchasing: false,
+      run_count: 0,
+      unmeasured: [],
+    });
     list.mockReset();
     list.mockResolvedValue({
       items: [],
@@ -129,7 +132,28 @@ describe("ProductionPlanPage", () => {
     });
     renderPlan();
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the batches on the plan.");
     expect(screen.queryByTestId("maker-plan-calendar")).not.toBeInTheDocument();
+  });
+
+  it("names the needs list when it could not be read", async () => {
+    needs.mockRejectedValue(new Error("down"));
+    renderPlan();
+
+    expect(
+      await screen.findByText("Could not load what the planned batches need."),
+    ).toBeInTheDocument();
+  });
+
+  it("names the coming demand when it could not be read", async () => {
+    comingDemand.mockRejectedValue(new Error("down"));
+    renderPlan();
+
+    expect(
+      await screen.findByText(
+        "Could not load what is expected in the coming weeks.",
+      ),
+    ).toBeInTheDocument();
   });
 });

@@ -357,7 +357,10 @@ export default function PickupPage() {
     return (
       <QueryError
         error={booking.error}
+        message={t("errors.loadBookingFailed")}
         onRetry={() => void booking.refetch()}
+        backTo="/rentals"
+        backLabel={t("title")}
       />
     );
   }

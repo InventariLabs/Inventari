@@ -412,7 +412,8 @@
     "delete_success_other": "Deleted: {{count}} recipes updated",
     "delete_failed": "Failed to delete the tag",
     "set_color_for": "Set color for {{name}}",
-    "more_for": "More actions for {{name}}"
+    "more_for": "More actions for {{name}}",
+    "load_failed": "Could not load the tags."
   },
   "import_export": {
     "export_json": "Download JSON",
@@ -752,7 +753,8 @@
     "cook_now_named": "Cook Now: {{recipe}}",
     "remove_entry_named": "Remove {{recipe}} from plan",
     "drag_to_move_named": "Drag to move: {{recipe}}",
-    "delete_plan_for": "Delete plan {{name}}"
+    "delete_plan_for": "Delete plan {{name}}",
+    "load_error": "Could not load the meal plans."
   },
   "cooking": {
     "rateSession_one": "Rate {{count}} star",

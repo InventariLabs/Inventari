@@ -264,3 +264,33 @@ describe("Equipment — a failed list is a failure, not an empty list", () => {
     await expectFailureShown();
   });
 });
+
+describe("Equipment overview — each failed part names itself", () => {
+  it("names the fleet, the recent check-outs and the valuation", async () => {
+    signInWith(ACCOUNT, { role: "admin" });
+    server.use(
+      fails("/api/v1/equipment/dashboard"),
+      fails("/api/v1/equipment/assignments"),
+      fails("/api/v1/equipment/assignments/overdue"),
+      fails("/api/v1/equipment/assets"),
+      fails("/api/v1/equipment/valuation"),
+    );
+    renderAt("/equipment", <EquipmentDashboardPage />);
+
+    expect(
+      await screen.findByText("Could not load the fleet by category."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Could not load recent check-outs."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Could not load the fleet valuation."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Recent check-outs" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Fleet Valuation" }),
+    ).toBeInTheDocument();
+  });
+});

@@ -412,7 +412,8 @@
     "delete_success_other": "Gelöscht: {{count}} Rezepte aktualisiert",
     "delete_failed": "Tag konnte nicht gelöscht werden",
     "set_color_for": "Farbe setzen für {{name}}",
-    "more_for": "Weitere Aktionen für {{name}}"
+    "more_for": "Weitere Aktionen für {{name}}",
+    "load_failed": "Die Tags konnten nicht geladen werden."
   },
   "import_export": {
     "export_json": "JSON herunterladen",
@@ -752,7 +753,8 @@
     "cook_now_named": "Jetzt kochen: {{recipe}}",
     "remove_entry_named": "{{recipe}} aus dem Plan entfernen",
     "drag_to_move_named": "Zum Verschieben ziehen: {{recipe}}",
-    "delete_plan_for": "Plan {{name}} löschen"
+    "delete_plan_for": "Plan {{name}} löschen",
+    "load_error": "Die Essenspläne konnten nicht geladen werden."
   },
   "cooking": {
     "rateSession_one": "Sitzung mit {{count}} Stern bewerten",

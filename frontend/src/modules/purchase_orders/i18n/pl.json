@@ -136,7 +136,8 @@
     "addedOne": "Dodano 1 × {{name}}",
     "quantityPositive": "Ilość musi być większa niż 0",
     "scheduledDatePast": "Planowana data nie może być w przeszłości.",
-    "lineNameRequired": "Wymagana nazwa produktu"
+    "lineNameRequired": "Wymagana nazwa produktu",
+    "suppliersLoadFailed": "Nie udało się wczytać dostawców."
   },
   "templates": {
     "title": "Szablony zamówień zakupu",
@@ -336,7 +337,8 @@
     "count_other": "reguł",
     "overCapacity": "Reguła zapisana. Uwaga: chce {{max}} przy uzupełnianiu — więcej, niż mieści półka ({{capacity}}).",
     "madeHere": "Produkowane u nas",
-    "planRun": "Zaplanuj zlecenie"
+    "planRun": "Zaplanuj zlecenie",
+    "loadFailed": "Nie udało się wczytać zasad uzupełniania."
   },
   "productPicker": {
     "search": "Szukaj produktu…",

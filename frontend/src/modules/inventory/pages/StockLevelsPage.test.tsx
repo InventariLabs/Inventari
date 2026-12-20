@@ -43,6 +43,7 @@ let listState: { items: typeof ROWS; total: number } = {
   items: ROWS,
   total: 1,
 };
+let queryError: unknown = null;
 
 vi.mock("@/modules/inventory/hooks/useStockQuants", () => ({
   useStockQuants: (filters: unknown) => {
@@ -56,8 +57,8 @@ vi.mock("@/modules/inventory/hooks/useStockQuants", () => ({
         has_more: false,
       },
       isLoading: false,
-      isError: false,
-      error: null,
+      isError: queryError != null,
+      error: queryError,
       refetch: vi.fn(),
     };
   },
@@ -108,6 +109,7 @@ describe("StockLevelsPage", () => {
   beforeEach(() => {
     searchParams = new URLSearchParams();
     listState = { items: ROWS, total: 1 };
+    queryError = null;
     listSpy.mockClear();
     navigateSpy.mockClear();
     placeAsks.length = 0;
@@ -270,6 +272,57 @@ describe("StockLevelsPage", () => {
     expect(
       await screen.findByText(/location: one location/),
     ).toBeInTheDocument();
+  });
+
+  it("names the stock levels when the list could not be loaded", () => {
+    queryError = new Error("boom");
+    renderPage();
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the stock levels.");
+    expect(
+      within(alert).getByRole("button", { name: /try again/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("explains an invalid product filter and offers to clear it without retrying", async () => {
+    searchParams = new URLSearchParams("template=not-a-product");
+    listState = { items: [], total: 0 };
+    queryError = {
+      isAxiosError: true,
+      response: {
+        status: 422,
+        data: {
+          detail: [
+            {
+              loc: ["query", "product_template_id"],
+              msg: "Input should be a valid UUID",
+              type: "uuid_parsing",
+            },
+          ],
+        },
+      },
+    };
+    const view = renderPage();
+
+    expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
+    expect(
+      screen.getByText("The product filter is not valid"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /unknown product/i }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear product filter" }),
+    );
+
+    await waitFor(() =>
+      expect(listSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ product_template_id: undefined }),
+      ),
+    );
+    expect(new URLSearchParams(view.search()).has("template")).toBe(false);
   });
 
   it("shows no package column, since nothing can create a package", () => {

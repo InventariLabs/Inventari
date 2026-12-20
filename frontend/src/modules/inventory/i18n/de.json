@@ -174,7 +174,8 @@
       "includeEmpty": "Lagerorte mit Nullbestand einbeziehen",
       "includeEmptyHint": "Zeigt Datensätze mit der Menge null — die Spur davon, dass hier etwas war. Ein Lagerort, an dem das Produkt nie war, hat keinen Datensatz.",
       "oneStorage": "ein Lagerort",
-      "oneProduct": "ein Produkt"
+      "oneProduct": "ein Produkt",
+      "unknownProduct": "unbekanntes Produkt"
     },
     "empty": {
       "title": "Noch kein Bestand erfasst",
@@ -192,7 +193,13 @@
     "rows_one": "Bestandszeile",
     "rows_other": "Bestandszeilen",
     "atPartner": "bei {{partner}}",
-    "expires": "Ablauf {{date}}"
+    "expires": "Ablauf {{date}}",
+    "loadFailed": "Die Bestände konnten nicht geladen werden.",
+    "invalidFilter": {
+      "title": "Der Produktfilter ist ungültig",
+      "description": "Der Link nennt ein Produkt, das es nicht gibt, daher kann kein Bestand angezeigt werden. Entfernen Sie den Filter, um die ganze Liste zu sehen.",
+      "clear": "Produktfilter entfernen"
+    }
   },
   "lots": {
     "title": "Chargen",

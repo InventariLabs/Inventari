@@ -8,35 +8,49 @@ import type { Uom } from "@/types";
 
 // The catalogue the picker offers; what this spec measures is the word it
 // writes for one of them, not how the list is fetched.
+const uomsState = vi.hoisted(() => ({
+  failed: false,
+  refetch: vi.fn(),
+}));
+
 vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useUoms: () => ({
-    data: [
-      {
-        id: "cat-units",
-        name: "Units",
-        uoms: [
-          {
-            id: "uom-pcs",
-            name: "Piece",
-            symbol: "pcs",
-            category_id: "cat-units",
-            factor: 1,
-            rounding: "1.000000",
-          },
-          {
-            id: "uom-tbsp",
-            name: "Tablespoon",
-            symbol: "tbsp",
-            category_id: "cat-units",
-            factor: 1,
-            rounding: "0.001000",
-          },
-        ],
-      },
-    ],
-    isLoading: false,
-  }),
+  useUoms: () =>
+    uomsState.failed
+      ? {
+          data: undefined,
+          isLoading: false,
+          isError: true,
+          error: new Error("boom"),
+          refetch: uomsState.refetch,
+        }
+      : {
+          data: [
+            {
+              id: "cat-units",
+              name: "Units",
+              uoms: [
+                {
+                  id: "uom-pcs",
+                  name: "Piece",
+                  symbol: "pcs",
+                  category_id: "cat-units",
+                  factor: 1,
+                  rounding: "1.000000",
+                },
+                {
+                  id: "uom-tbsp",
+                  name: "Tablespoon",
+                  symbol: "tbsp",
+                  category_id: "cat-units",
+                  factor: 1,
+                  rounding: "0.001000",
+                },
+              ],
+            },
+          ],
+          isLoading: false,
+        },
 }));
 
 const PIECE = {
@@ -175,5 +189,23 @@ describe("UomSelect", () => {
     // The next press is the form's.
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("names the units when they could not be loaded and retries them", async () => {
+    uomsState.failed = true;
+    uomsState.refetch.mockClear();
+    try {
+      render(<UomSelect value={null} onChange={() => {}} />);
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Could not load the units, so no unit can be chosen.",
+      );
+      await userEvent.click(
+        within(alert).getByRole("button", { name: /try again/i }),
+      );
+      expect(uomsState.refetch).toHaveBeenCalled();
+    } finally {
+      uomsState.failed = false;
+    }
   });
 });

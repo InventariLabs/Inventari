@@ -559,7 +559,8 @@
     "advancedHint": "Regeln für Fehlmengen und Überproduktion. Die Standardwerte passen für eine kleine Werkstatt.",
     "laborHourlyRate": "Stundensatz für eigene Arbeit",
     "laborHourlyRateUnit": "{{currency}} / Std.",
-    "laborHourlyRateHint": "Die Arbeit einer Formel ist die Zeit ihrer Schritte zu diesem Satz. Null heißt, Arbeit kostet in Schätzungen nichts."
+    "laborHourlyRateHint": "Die Arbeit einer Formel ist die Zeit ihrer Schritte zu diesem Satz. Null heißt, Arbeit kostet in Schätzungen nichts.",
+    "loadFailed": "Die Produktionseinstellungen konnten nicht geladen werden."
   },
   "availability": {
     "maxBatches": "Max. Chargen aus Bestand",
@@ -612,7 +613,9 @@
   "bomDetail": {
     "notFound": "Formel nicht gefunden",
     "back": "Zurück zu den Formeln",
-    "loading": "Formel wird geladen…"
+    "loading": "Formel wird geladen…",
+    "loadFailed": "Die Formel konnte nicht geladen werden",
+    "loadFailedDesc": "Der Server hat die Anfrage für diese Formel nicht beantwortet."
   },
   "costSource": {
     "last_purchase": "Preis vom letzten Einkauf",
@@ -928,7 +931,8 @@
       "noDate": "ohne Datum",
       "emptyTitle": "In diesem Zeitraum wartet keine Charge auf den Start",
       "emptyDescription": "Eine gestartete Charge hat ihre Zutaten schon entnommen. Planen Sie eine Charge mit einem Tag, und hier erscheint, was sie braucht.",
-      "unmeasured": "Nicht gezählt, ihre Einheiten lassen sich nicht mit dem Bestand vergleichen: {{names}}."
+      "unmeasured": "Nicht gezählt, ihre Einheiten lassen sich nicht mit dem Bestand vergleichen: {{names}}.",
+      "loadFailed": "Der Bedarf der geplanten Chargen konnte nicht geladen werden."
     },
     "order": {
       "button": "Fehlendes bestellen",
@@ -953,8 +957,10 @@
     "runningNow": "läuft",
     "demand": {
       "title": "Erwartet, noch nicht bestellt",
-      "hint": "Was Daueraufträge in den nächsten vier Wochen verlangen."
-    }
+      "hint": "Was Daueraufträge in den nächsten vier Wochen verlangen.",
+      "loadFailed": "Der erwartete Bedarf der kommenden Wochen konnte nicht geladen werden."
+    },
+    "calendarLoadFailed": "Die Chargen im Plan konnten nicht geladen werden."
   },
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",
@@ -1122,6 +1128,8 @@
       "qty": "Geben Sie eine Menge über null ein.",
       "unit": "Wählen Sie eine Einheit.",
       "made": "Geben Sie ein, wie viel eine Charge ergibt."
-    }
+    },
+    "unitsLoadFailed": "Die Einheiten konnten nicht geladen werden, daher können Zutaten keine Einheit erhalten.",
+    "recipeProductsLoadFailed": "Die Liste der Produkte, die bereits eine Formel haben, konnte nicht geladen werden."
   }
 }
