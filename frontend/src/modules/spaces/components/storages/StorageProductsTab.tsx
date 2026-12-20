@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { extractApiError } from "@/lib/errors";
 import { toast } from "sonner";
 import { DeleteReasonDialog } from "@/modules/inventory/moduleApi";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { PackageOpen } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
@@ -260,6 +261,7 @@ export function StorageProductsTab({
         key={deletingItem?.id ?? "no-delete"}
         open={deletingItem !== null}
         itemName={deletingItem?.name ?? ""}
+        isEquipment={deletingItem !== null && isEquipmentRecord(deletingItem)}
         onConfirm={async (reason, notes) => {
           // Awaited, so a refused delete leaves the dialog standing with the
           // reason and note as typed.

@@ -36,7 +36,23 @@ export function FleetValuationWidget() {
 
   if (isLoading) return <LoadingSpinner />;
   if (isError)
-    return <QueryFailure error={error} onRetry={() => void refetch()} />;
+    return (
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-sm">
+            <BarChart3 size={16} />
+            {t("valuation.fleet_title", "Fleet Valuation")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <QueryFailure
+            error={error}
+            message={t("valuation.loadFailed")}
+            onRetry={() => void refetch()}
+          />
+        </CardContent>
+      </Card>
+    );
   if (!val || (val.asset_count === 0 && val.excluded_count === 0)) return null;
 
   // Book value and depreciation are conditional: they exist only for the

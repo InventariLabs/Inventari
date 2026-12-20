@@ -23,3 +23,15 @@ describe("Textarea", () => {
     expect(screen.getByText("This field is required")).toBeInTheDocument();
   });
 });
+
+describe("Textarea at its length limit", () => {
+  it("says so, since the browser drops the rest without a word", () => {
+    render(
+      <Textarea label="Why" maxLength={20} value={"a".repeat(20)} readOnly />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Limit of 20 characters reached",
+    );
+  });
+});

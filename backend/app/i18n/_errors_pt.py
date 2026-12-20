@@ -209,6 +209,7 @@ ERRORS_PT: ErrorMessages = {
     'not_found': 'Recurso não encontrado',
     'conflict': 'Conflito de recurso',
     'internal_error': 'Ocorreu um erro interno',
+    'text_too_long_to_store': 'Um texto é demasiado longo para ser guardado. Encurte-o e tente novamente.',
     'text_has_a_null_character': (
         'O texto enviado contém um caractere nulo (U+0000), que não pode ser salvo nem pesquisado. Remova-o e tente novamente.'
     ),

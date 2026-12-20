@@ -25,6 +25,38 @@ says what the release does rather than what changed since them.
   opposite; and a production run that changed meanwhile is read again, with its
   state named in words.
 
+- Too long a text no longer ends in “An error occurred”. Text fields stop at
+  what the server accepts and say when a limit is reached, search boxes
+  included, and the API refuses a long workflow, shopping list or location
+  name on its field, and any other text too long to store in words, instead
+  of answering with an error 500. Modules can offer the same currencies as
+  the rest of the app (`CURRENCY_CODES` and `currencyLabel` in the SDK).
+- Forms say what is wrong instead of doing nothing: a negative alert level,
+  label count or purchase approval threshold is marked on the field, an
+  emptied “Days to prepare” is not saved as zero, and a sheet with no rows
+  cannot be imported. The approval threshold is switched off while every
+  order needs approval.
+- A new sales order offers its currency from a list that names the
+  organization's own, and a unit conversion takes its unit from the unit
+  catalogue instead of free text.
+- Rentals: unit pickers, lists and calendar rows name a unit by its serial
+  number, asset tag or label code, or by a short code where identical units
+  have none, so they can be told apart; the
+  calendar opens with today's column beside the row names on a phone and rolls
+  back to it with Today, the any-unit note appears only when that row is drawn,
+  buffer settings moved from service blocks to the module's Settings view and
+  no longer start with a preset gap, and an empty bookings list no longer
+  tells an organisation with equipment to add it first.
+- Failed loads across the app now name what could not be read and keep a way
+  out. The equipment overview, product list, stock levels, stock-take
+  counting, production plan, recipe screens, reorder rules, meal planner,
+  purchase-order lookups, rental pickup, order page, AI settings, audit log,
+  email settings, module settings and tag manager each say which part failed,
+  and offer a retry or a way back where one helps. A bad stock product filter
+  says the filter is wrong and offers to clear it; a failed label preview can
+  be retried; the product sheet has a close button in every state and only
+  promises editing when editing is possible; and the tag manager stays
+  reachable after tags fail to load.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the
@@ -91,6 +123,18 @@ says what the release does rather than what changed since them.
   quarantine location is chosen; and a warehouse with no locations inside it
   offers no renumbering, while a place without a code no longer shows its name
   twice.
+- Confirmations and sheets say what they do: “Remove 1” on a product's page
+  now asks for the amount and reason like the product list does; disposing of
+  an equipment record asks in the asset's words instead of naming it a
+  product; a partly used pack waits for Save after a quick share so the use-by
+  date can still be chosen first; the move-location picker names the place
+  being moved; a location that still holds records is not offered for deletion
+  and the delete confirmation no longer promises records move to a parent.
+- Labels and tags: the label count can be emptied while retyping so typing 20
+  produces 20, cancelling a label batch clears its count and description for
+  the next batch, renaming a tag onto an existing tag is styled as a warning,
+  and a rename refused from Enter shows the reason and refreshes the removed
+  tag out of the list.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

@@ -158,7 +158,6 @@
     "address": "Adresse de livraison",
     "note": "Note",
     "currency": "Devise",
-    "currencyHint": "Laissez vide pour la devise de l'organisation.",
     "rate": "Taux",
     "lines": "Lignes",
     "asLastTime": "Comme la dernière fois",
@@ -169,7 +168,8 @@
     "needRunDay": "Choisissez le jour du lot planifié.",
     "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
     "sender": "Le message vient de « {{name}} » — vérifiez le client.",
-    "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la."
+    "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la.",
+    "currencyOwn": "Devise de l’organisation"
   },
   "lines": {
     "product": "Produit",
@@ -269,7 +269,9 @@
     "linkNoEmailPhone": "Ce client n'a pas d'adresse e-mail. Prévenez-le par téléphone ou par SMS : {{phone}}.",
     "linkNoMail": "Aucun e-mail sur cette commande ne peut parvenir à ce client. Prévenez-le par téléphone ou par SMS.",
     "linkNoMailPhone": "Aucun e-mail sur cette commande ne peut parvenir à ce client. Prévenez-le par téléphone ou par SMS : {{phone}}.",
-    "unitPrice": "{{quantity}} × {{price}} HT"
+    "unitPrice": "{{quantity}} × {{price}} HT",
+    "loadFailed": "La commande n'a pas pu être chargée",
+    "loadFailedHint": "Le serveur n'a pas répondu à la demande pour cette commande."
   },
   "documents": {
     "reserved": "Réservé",
@@ -403,7 +405,8 @@
     "done": "Commandes créées : {{created}} ; lignes refusées : {{refused}}",
     "seeOrders": "Voir les commandes qui vous attendent",
     "rowRefused": "Ligne {{row}} : {{reason}}",
-    "analyzeFailed": "Ce fichier n'a pas pu être lu comme un tableur. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv valide, puis réessayez."
+    "analyzeFailed": "Ce fichier n'a pas pu être lu comme un tableur. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv valide, puis réessayez.",
+    "noRows": "Le fichier contient des noms de colonnes, mais aucune ligne à importer."
   },
   "guide": {
     "heading": "Comment fonctionne la vente ici",

@@ -107,6 +107,7 @@ export function CategoryGroupSheet({
           <Input
             label={t("groups_manage.nameLabel")}
             value={draft}
+            maxLength={50}
             onChange={(e) => setDraft(e.target.value)}
             autoFocus
           />

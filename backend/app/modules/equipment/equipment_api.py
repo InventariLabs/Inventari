@@ -44,6 +44,8 @@ class EquipmentAssetDTO(BaseModel):
     serial_number: str | None = None
     asset_tag: str | None = None
     barcode: str | None = None
+    #: The code on the label stuck on this unit.
+    label_code: str | None = None
     #: The open assignment, when somebody holds the asset right now.
     assignment_id: UUID | None = None
     holder_name: str | None = None
@@ -105,6 +107,7 @@ def _asset_dto(
             else None
         ),
         barcode=item.barcode,
+        label_code=item.label_code,
         assignment_id=assignment.id if assignment is not None else None,
         holder_name=holder,
         assignment_started_at=(

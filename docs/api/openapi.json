@@ -52011,6 +52011,17 @@
               }
             ],
             "title": "Barcode"
+          },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
           }
         },
         "type": "object",
@@ -55637,6 +55648,18 @@
       },
       "BookingReturnUnit": {
         "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "item_name": {
             "type": "string",
             "title": "Item Name"
@@ -102578,7 +102601,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -103048,7 +103072,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -107044,7 +107069,8 @@
           "short_code": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -107126,7 +107152,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -107345,6 +107372,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 100,
             "title": "Name"
           },
           "parent_id": {
@@ -107433,7 +107461,8 @@
           "short_code": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -107833,7 +107862,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -107918,7 +107948,8 @@
           "short_code": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -108129,7 +108160,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 100
               },
               {
                 "type": "null"
@@ -108602,6 +108634,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "maxLength": 100,
             "title": "Name"
           },
           "type_code": {
@@ -114258,6 +114291,7 @@
           },
           "name": {
             "type": "string",
+            "maxLength": 200,
             "title": "Name"
           },
           "stages": {
@@ -114631,7 +114665,8 @@
           "name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 200
               },
               {
                 "type": "null"

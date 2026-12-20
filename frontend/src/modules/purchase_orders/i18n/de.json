@@ -139,7 +139,8 @@
     "addedOne": "1 × {{name}} hinzugefügt",
     "quantityPositive": "Die Menge muss größer als 0 sein",
     "scheduledDatePast": "Das geplante Datum darf nicht in der Vergangenheit liegen.",
-    "lineNameRequired": "Produktname ist erforderlich"
+    "lineNameRequired": "Produktname ist erforderlich",
+    "suppliersLoadFailed": "Die Lieferanten konnten nicht geladen werden."
   },
   "templates": {
     "title": "Bestellvorlagen",
@@ -215,7 +216,8 @@
       "descriptionThreshold": "Für Bestellungen existiert kein Genehmigungsworkflow, daher wird die Bestätigung oberhalb der Schwelle abgelehnt. Legen Sie einen Workflow an oder leeren Sie die Genehmigungsschwelle.",
       "moduleDescriptionThreshold": "Das Modul Genehmigungen ist deaktiviert, eine Bestellung oberhalb der Schwelle hat also keinen Warteplatz. Aktivieren Sie das Modul oder leeren Sie die Genehmigungsschwelle.",
       "moduleAction": "Apps öffnen"
-    }
+    },
+    "thresholdUnused": "Ohne Wirkung, solange jede Bestellung genehmigt werden muss."
   },
   "pricelist": {
     "pageTitle": "Lieferantenpreise",
@@ -326,7 +328,8 @@
     "count_other": "Regeln",
     "overCapacity": "Regel gespeichert. Hinweis: Sie verlangt {{max}} pro Nachschub — mehr als das Regal fasst ({{capacity}}).",
     "madeHere": "Wird selbst hergestellt",
-    "planRun": "Produktionslauf planen"
+    "planRun": "Produktionslauf planen",
+    "loadFailed": "Die Nachbestellregeln konnten nicht geladen werden."
   },
   "productPicker": {
     "search": "Produkt suchen…",

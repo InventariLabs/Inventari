@@ -462,7 +462,8 @@
     "delete_success_other": "Usunięto: zaktualizowano {{count}} przepisów",
     "delete_failed": "Nie udało się usunąć tagu",
     "set_color_for": "Ustaw kolor: {{name}}",
-    "more_for": "Więcej akcji: {{name}}"
+    "more_for": "Więcej akcji: {{name}}",
+    "load_failed": "Nie udało się wczytać tagów."
   },
   "import_export": {
     "export_json": "Pobierz JSON",
@@ -636,7 +637,8 @@
     "showing_many": "Wyświetlono {{count}} przeliczników",
     "showing_other": "Wyświetlono {{count}} przeliczników",
     "field_metric_unit": "Jednostka metryczna",
-    "field_category": "Kategoria"
+    "field_category": "Kategoria",
+    "choose_unit": "Wybierz jednostkę"
   },
   "notFound": "Przepis nie został znaleziony",
   "settings": {
@@ -835,7 +837,8 @@
     "cook_now_named": "Gotuj teraz: {{recipe}}",
     "remove_entry_named": "Usuń z planu: {{recipe}}",
     "drag_to_move_named": "Przeciągnij, aby przenieść: {{recipe}}",
-    "delete_plan_for": "Usuń plan {{name}}"
+    "delete_plan_for": "Usuń plan {{name}}",
+    "load_error": "Nie udało się wczytać planów posiłków."
   },
   "cooking": {
     "rateSession_one": "Oceń {{count}} gwiazdką",

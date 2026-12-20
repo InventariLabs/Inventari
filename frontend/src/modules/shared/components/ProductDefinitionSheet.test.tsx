@@ -149,4 +149,40 @@ describe("ProductDefinitionSheet", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   });
+
+  it("closes with a header button and names what did not load", async () => {
+    server.use(
+      http.get("/api/v1/items/product-templates/water", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+      http.get("/api/v1/items/product-templates/water/stock", () =>
+        HttpResponse.json({
+          product_template_id: "water",
+          total_quantity: "0",
+          uom_symbol: "l",
+          has_records: false,
+          has_used_up_records: false,
+        }),
+      ),
+    );
+    const onClose = vi.fn();
+    render(<ProductDefinitionSheet templateId="water" onClose={onClose} />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the product.");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("offers a close button and calls the read-only view product details", async () => {
+    serve({ hasRecords: true, totalQuantity: "2" });
+    const onClose = vi.fn();
+    render(<ProductDefinitionSheet templateId="water" onClose={onClose} />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Product details" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -338,7 +338,21 @@ export function BarcodeLabelSheet({
         )}
         <div className="flex justify-center rounded-xl bg-surface-raised p-4 min-h-32">
           {preview.error ? (
-            <p className="text-sm text-on-muted self-center">{preview.error}</p>
+            <div
+              role="alert"
+              className="flex flex-col items-center gap-3 self-center text-center"
+            >
+              <p className="text-sm text-on-muted">{preview.error}</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={preview.retry}
+                leftIcon={<RefreshCw size={14} />}
+              >
+                {t("common:actions.retry")}
+              </Button>
+            </div>
           ) : preview.url ? (
             <img
               src={preview.url}

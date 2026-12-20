@@ -182,6 +182,7 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
               label={t("attestation.name", "Attestation name")}
               required
               value={name}
+              maxLength={255}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("attestation.namePlaceholder", "Q1 Asset Audit")}
             />

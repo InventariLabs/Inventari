@@ -477,6 +477,11 @@ export default function RecipeNewPage() {
       {(flatUoms.isError || recipeProducts.isError) && (
         <QueryFailure
           error={flatUoms.error ?? recipeProducts.error}
+          message={
+            flatUoms.isError
+              ? t("newRecipe.unitsLoadFailed")
+              : t("newRecipe.recipeProductsLoadFailed")
+          }
           onRetry={() => {
             void flatUoms.refetch();
             void recipeProducts.refetch();

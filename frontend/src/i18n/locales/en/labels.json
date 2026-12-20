@@ -58,7 +58,8 @@
     "types": {
       "category": "Category"
     },
-    "prefixPlaceholder": "e.g. SHELF, RACK, BOX"
+    "prefixPlaceholder": "e.g. SHELF, RACK, BOX",
+    "countTooLow": "Enter at least 1 label."
   },
   "previewModal": {
     "title_one": "Prepare {{count}} label",

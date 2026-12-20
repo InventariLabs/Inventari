@@ -29,6 +29,7 @@ import { ShelfLifeSection } from "./items/ShelfLifeSection";
 import { StockThresholdSection } from "./items/StockThresholdSection";
 import { ValuationSection } from "./items/ValuationSection";
 import { DeleteReasonDialog } from "./DeleteReasonDialog";
+import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { Slot } from "@/components/Slot";
 import {
   useItemForm,
@@ -519,6 +520,7 @@ export default function ItemEditModal({
         key={String(showDeleteReason)}
         open={showDeleteReason}
         itemName={item?.name ?? ""}
+        isEquipment={item !== undefined && isEquipmentRecord(item)}
         onConfirm={handleDeleteWithReason}
         onCancel={() => setShowDeleteReason(false)}
       />

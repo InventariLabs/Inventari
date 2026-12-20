@@ -139,7 +139,8 @@
     "addedOne": "Añadido 1 × {{name}}",
     "quantityPositive": "La cantidad debe ser mayor que 0",
     "scheduledDatePast": "La fecha programada no puede estar en el pasado.",
-    "lineNameRequired": "El nombre del producto es obligatorio"
+    "lineNameRequired": "El nombre del producto es obligatorio",
+    "suppliersLoadFailed": "No se pudieron cargar los proveedores."
   },
   "templates": {
     "title": "Plantillas de pedido",
@@ -215,7 +216,8 @@
       "descriptionThreshold": "No existe ningún flujo de aprobación para las órdenes de compra, así que confirmar una por encima del umbral será rechazado. Cree el flujo o vacíe el umbral de aprobación.",
       "moduleDescriptionThreshold": "El módulo Aprobaciones está desactivado, así que una orden por encima del umbral no tiene dónde esperar. Actívelo o vacíe el umbral de aprobación.",
       "moduleAction": "Abrir aplicaciones"
-    }
+    },
+    "thresholdUnused": "No se usa mientras todos los pedidos requieran aprobación."
   },
   "pricelist": {
     "pageTitle": "Precios de proveedores",
@@ -326,7 +328,8 @@
     "count_other": "reglas",
     "overCapacity": "Regla guardada. Atención: quiere {{max}} por reabastecimiento — más de lo que admite la ubicación ({{capacity}}).",
     "madeHere": "Se fabrica aquí",
-    "planRun": "Planificar una orden"
+    "planRun": "Planificar una orden",
+    "loadFailed": "No se pudieron cargar las reglas de reposición."
   },
   "productPicker": {
     "search": "Buscar producto…",

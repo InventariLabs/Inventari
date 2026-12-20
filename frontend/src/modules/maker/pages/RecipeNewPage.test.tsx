@@ -17,7 +17,17 @@ const G = "uom-g";
 const PCS = "uom-pcs";
 
 const create = vi.fn();
-const withRecipe = { ids: [] as string[] };
+const withRecipe = {
+  ids: [] as string[],
+  failed: false,
+  error: undefined as unknown,
+  refetch: vi.fn(),
+};
+const flatUomsState = {
+  failed: false,
+  error: undefined as unknown,
+  refetch: vi.fn(),
+};
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -30,18 +40,35 @@ vi.mock("@/modules/maker/hooks/useRecipes", () => ({
 }));
 
 vi.mock("@/modules/maker/hooks/useBom", () => ({
-  useTemplateIdsWithBom: () => ({ data: withRecipe.ids }),
+  useTemplateIdsWithBom: () =>
+    withRecipe.failed
+      ? {
+          data: undefined,
+          isError: true,
+          error: withRecipe.error ?? new Error("boom"),
+          refetch: withRecipe.refetch,
+        }
+      : { data: withRecipe.ids, refetch: withRecipe.refetch },
 }));
 
 vi.mock("@/modules/shared/hooks/useUoms", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useFlatUoms: () => ({
-    data: [
-      { id: KG, symbol: "kg", name: "Kilogram" },
-      { id: G, symbol: "g", name: "Gram" },
-      { id: PCS, symbol: "pcs", name: "Piece" },
-    ],
-  }),
+  useFlatUoms: () =>
+    flatUomsState.failed
+      ? {
+          data: undefined,
+          isError: true,
+          error: flatUomsState.error ?? new Error("boom"),
+          refetch: flatUomsState.refetch,
+        }
+      : {
+          data: [
+            { id: KG, symbol: "kg", name: "Kilogram" },
+            { id: G, symbol: "g", name: "Gram" },
+            { id: PCS, symbol: "pcs", name: "Piece" },
+          ],
+          refetch: flatUomsState.refetch,
+        },
   useUoms: () => ({
     data: [
       { id: "w", name: "Weight", uoms: [{ id: KG }, { id: G }] },
@@ -159,6 +186,9 @@ describe("RecipeNewPage", () => {
     signInWith(["maker:read", "maker:write", "maker:manage"]);
     create.mockReset();
     withRecipe.ids = [];
+    withRecipe.failed = false;
+    flatUomsState.failed = false;
+    flatUomsState.refetch.mockClear();
   });
 
   it("keeps the save button on and says by the field what is missing", () => {
@@ -673,5 +703,47 @@ describe("RecipeNewPage", () => {
     renderPage();
 
     expect(screen.getByText("catalog")).toBeInTheDocument();
+  });
+});
+
+describe("RecipeNewPage — failed lists", () => {
+  beforeEach(() => {
+    signInWith(["maker:read", "maker:write", "maker:manage"]);
+    create.mockReset();
+    withRecipe.ids = [];
+    withRecipe.failed = false;
+    flatUomsState.failed = false;
+    flatUomsState.refetch.mockClear();
+  });
+
+  it("says the units could not be loaded so ingredients cannot get a unit", async () => {
+    flatUomsState.failed = true;
+    try {
+      renderPage();
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Could not load the units, so ingredients cannot be given a unit.",
+      );
+      fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+      expect(flatUomsState.refetch).toHaveBeenCalled();
+    } finally {
+      flatUomsState.failed = false;
+    }
+  });
+
+  it("says which products could not be checked for an existing recipe", async () => {
+    withRecipe.failed = true;
+    try {
+      renderPage();
+
+      expect(
+        await screen.findByText(
+          "Could not load which products already have a recipe.",
+        ),
+      ).toBeInTheDocument();
+    } finally {
+      withRecipe.failed = false;
+    }
   });
 });

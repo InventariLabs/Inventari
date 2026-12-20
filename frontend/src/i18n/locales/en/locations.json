@@ -223,8 +223,6 @@
     "deleteMessage": "Delete \"{{name}}\"? Products inside must be moved first, and assets checked out to this location returned. Once stock movements have passed through, the location cannot be deleted at all: archive it instead.",
     "deleteMovesLocations_one": "{{count}} child location moves up a level.",
     "deleteMovesLocations_other": "{{count}} child locations move up a level.",
-    "deleteMovesRecords_one": "{{count}} record moves up a level.",
-    "deleteMovesRecords_other": "{{count}} records move up a level.",
     "deleteNotListed_one": "{{count}} of them is not shown on this list.",
     "deleteNotListed_other": "{{count}} of them are not shown on this list.",
     "generateCodeError": "Failed to generate code",
@@ -395,7 +393,7 @@
     "atPartnerHint": "Goods in this location, and in the locations inside it, stay in your stock and value, but are not offered for picking, reservations or dispatches to anyone else."
   },
   "move": {
-    "titleOne": "Move to…",
+    "titleOne": "Move “{{name}}” to…",
     "searchPlaceholder": "Search the destination",
     "scanNotTarget": "“{{code}}” is being moved, or lies inside something that is, so it cannot be the destination.",
     "scanArchived": "“{{code}}” is archived, so it cannot be the destination.",

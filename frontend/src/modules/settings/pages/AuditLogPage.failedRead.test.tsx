@@ -53,6 +53,12 @@ describe("AuditLogPage — a refresh that failed", () => {
     expect(
       (await screen.findAllByText("Cannot reach the server")).length,
     ).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("heading", { name: "Could not load the audit log." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Try again" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("40")).not.toBeInTheDocument();
     expect(screen.queryByText("Showing")).not.toBeInTheDocument();
   });

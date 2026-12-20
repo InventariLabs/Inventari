@@ -424,3 +424,47 @@ describe("POApprovalSettings", () => {
     );
   });
 });
+
+describe("POApprovalSettings threshold", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    withWorkflows([poWorkflow]);
+    signInWith(["purchase_orders:read", "purchase_orders:manage"]);
+  });
+  afterEach(() => signOut());
+
+  it("says a negative number is wrong while it is typed", async () => {
+    arrange(vi.fn());
+    const user = userEvent.setup();
+    render(<POApprovalSettings />);
+
+    const field = screen.getByRole("spinbutton");
+    await user.clear(field);
+    await user.type(field, "-50");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The threshold cannot be negative.",
+    );
+  });
+
+  it("switches the threshold off while every order needs approval", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({});
+    arrange(mutateAsync);
+    const user = userEvent.setup();
+    render(<POApprovalSettings />);
+
+    const field = screen.getByRole("spinbutton");
+    await user.clear(field);
+    await user.type(field, "-50");
+    await user.click(screen.getByRole("checkbox"));
+
+    expect(field).toBeDisabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Not used while every order requires approval."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    // The number nobody can correct any more is not sent.
+    expect(mutateAsync).toHaveBeenCalledWith({ approval_required: true });
+  });
+});

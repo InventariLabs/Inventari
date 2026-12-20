@@ -266,7 +266,8 @@
     "addressHint": "Bierze się z konfiguracji serwera; zmienia go administrator.",
     "publicAddress": "dostępny z internetu",
     "privateAddress": "adres w Twojej sieci",
-    "privateWarning": "Klient spoza Twojej sieci nie otworzy takiego linku. Moduł działa tylko na serwerze dostępnym z internetu."
+    "privateWarning": "Klient spoza Twojej sieci nie otworzy takiego linku. Moduł działa tylko na serwerze dostępnym z internetu.",
+    "leadDaysInvalid": "Wpisz pełną liczbę dni od 0 do 365."
   },
   "guide": {
     "title": "Jak działają zamówienia przez link",

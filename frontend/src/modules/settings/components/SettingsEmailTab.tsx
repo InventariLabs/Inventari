@@ -228,10 +228,26 @@ export default function SettingsEmailTab() {
   if (organizationFailed) {
     return (
       <Card className="p-6">
-        <QueryFailure
-          error={organizationError}
-          onRetry={() => refetchOrganization()}
-        />
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="w-10 h-10 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-500 rounded-xl flex items-center justify-center shrink-0">
+            <Mail size={20} strokeWidth={2.5} />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold text-on leading-tight">
+              {t("settings.smtp.title")}
+            </h2>
+            <p className="text-[10px] font-medium text-on-muted uppercase tracking-widest mt-0.5">
+              {t("settings.smtp.subtitle")}
+            </p>
+          </div>
+        </div>
+        <div className="mt-6">
+          <QueryFailure
+            error={organizationError}
+            message={t("settings.smtp.loadFailed")}
+            onRetry={() => refetchOrganization()}
+          />
+        </div>
       </Card>
     );
   }

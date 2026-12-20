@@ -87,6 +87,7 @@ export default function OrdersPage() {
             type="search"
             label={t("orders.search")}
             value={search}
+            maxLength={100}
             onChange={(event) => setSearch(event.target.value)}
           />
         </div>

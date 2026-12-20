@@ -75,6 +75,14 @@ export function StorageSettingsTab({
     handleDelete,
   } = useStorageEditForm(true, storage, summary, () => undefined, onDeleted);
   const insideCount = useLocationsInside(summary);
+  // A location's own records block the server's delete until they are moved
+  // away; the menu says so rather than opening a question that cannot end in
+  // a delete. Narrowed lists carry the all-modules total beside the shown
+  // count, so the larger of the two is the guard's number.
+  const blockingRecords = Math.max(
+    summary.total_items_count ?? 0,
+    summary.items_count ?? 0,
+  );
   // The reader without write access sees the name of the place it lies in.
   const parent = useLocationsById(
     canWrite || !storage.parent_id ? [] : [storage.parent_id],
@@ -189,7 +197,11 @@ export function StorageSettingsTab({
                   label: t("common:actions.delete"),
                   icon: <Trash2 size={16} />,
                   destructive: true,
-                  disabled: deleteMutation.isPending,
+                  disabled: deleteMutation.isPending || blockingRecords > 0,
+                  description:
+                    blockingRecords > 0
+                      ? t("locations:errors.cannotDelete")
+                      : undefined,
                   onSelect: () => void handleDelete(),
                 },
               ]}

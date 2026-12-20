@@ -147,9 +147,13 @@ export function StorageMovePicker({
       return next;
     });
 
+  const movingName =
+    movingIds.length === 1 ? moving.byId.get(movingIds[0])?.name : undefined;
   const title =
     movingIds.length === 1
-      ? t("locations:move.titleOne")
+      ? movingName
+        ? t("locations:move.titleOne", { name: movingName })
+        : t("locations:reorg.moveTo")
       : t("locations:move.titleMany", { count: movingIds.length });
 
   return (

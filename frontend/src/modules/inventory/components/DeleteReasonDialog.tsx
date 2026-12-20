@@ -11,6 +11,8 @@ import {
 interface DeleteReasonDialogProps {
   open: boolean;
   itemName: string;
+  /** Equipment is disposed of in the asset's words, not deleted as a product. */
+  isEquipment?: boolean;
   /** Replaces the single-record title when the dialog asks for a batch. */
   title?: string;
   /** Replaces the single-record body when the dialog asks for a batch. */
@@ -26,6 +28,7 @@ interface DeleteReasonDialogProps {
 export function DeleteReasonDialog({
   open,
   itemName,
+  isEquipment = false,
   title,
   message,
   onConfirm,
@@ -41,14 +44,34 @@ export function DeleteReasonDialog({
   return (
     <ConfirmDialog
       open={open}
-      title={title ?? t("items:actions.confirmDelete")}
-      message={message ?? t("items:messages.deleteGoesToArchive")}
-      confirmLabel={t("items:actions.delete")}
+      title={
+        title ??
+        t(
+          isEquipment
+            ? "items:actions.confirmDispose"
+            : "items:actions.confirmDelete",
+        )
+      }
+      message={
+        message ??
+        t(
+          isEquipment
+            ? "items:messages.disposeGoesToArchive"
+            : "items:messages.deleteGoesToArchive",
+        )
+      }
+      confirmLabel={t(
+        isEquipment ? "items:actions.dispose" : "items:actions.delete",
+      )}
       cancelLabel={t("common:actions.cancel")}
       variant="danger"
       confirmDisabled={reason === ""}
       onConfirm={() => onConfirm(reason, notes)}
-      errorFallback={t("items:messages.deleteFailed")}
+      errorFallback={t(
+        isEquipment
+          ? "items:messages.disposeFailed"
+          : "items:messages.deleteFailed",
+      )}
       onCancel={onCancel}
     >
       <div className="space-y-3">
@@ -57,7 +80,9 @@ export function DeleteReasonDialog({
         )}
         <div>
           <NativeSelect
-            label={t("items:deletionReason")}
+            label={t(
+              isEquipment ? "items:disposalReason" : "items:deletionReason",
+            )}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             data-testid="deletion-reason"

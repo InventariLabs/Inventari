@@ -146,6 +146,7 @@ export default function ProductionPlanPage() {
         // A calendar missing the batches under way would read as free days.
         <QueryFailure
           error={runs.error ?? started.error}
+          message={t("planning.calendarLoadFailed")}
           onRetry={() => {
             void runs.refetch();
             void started.refetch();
@@ -196,7 +197,11 @@ export default function ProductionPlanPage() {
           </div>
         </div>
         {needs.isError ? (
-          <QueryFailure error={needs.error} onRetry={() => needs.refetch()} />
+          <QueryFailure
+            error={needs.error}
+            message={t("planning.needs.loadFailed")}
+            onRetry={() => needs.refetch()}
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Factory}

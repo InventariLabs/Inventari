@@ -160,7 +160,7 @@ describe("the hand-out page and the way out of it", () => {
 
   it("asks before leaving once a unit is scanned but not yet handed out", async () => {
     const user = renderPickup();
-    await screen.findByText(/Projektor 4K · any unit/);
+    await screen.findByText("Projektor 4K");
     expect(dirty()).toBeNull();
 
     await user.type(screen.getByLabelText("Scan"), "PRJ-1{Enter}");
@@ -175,9 +175,9 @@ describe("the hand-out page and the way out of it", () => {
       ),
     );
     const user = renderPickup();
-    await screen.findByText(/Projektor 4K · any unit/);
+    await screen.findByText("Projektor 4K");
     await user.selectOptions(
-      screen.getByLabelText(/Choose Projektor 4K · any unit/),
+      screen.getByLabelText("Choose Projektor 4K"),
       ITEM_ID,
     );
     expect(dirty()).toBe("The hand-out form");
@@ -224,9 +224,9 @@ describe("the hand-out page and the way out of it", () => {
       "/rentals",
       `/rentals/bookings/${BOOKING_ID}/pickup`,
     ]);
-    await screen.findByText(/Projektor 4K · any unit/);
+    await screen.findByText("Projektor 4K");
     await user.selectOptions(
-      screen.getByLabelText(/Choose Projektor 4K · any unit/),
+      screen.getByLabelText("Choose Projektor 4K"),
       ITEM_ID,
     );
     await user.click(

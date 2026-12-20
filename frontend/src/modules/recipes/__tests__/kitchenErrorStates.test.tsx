@@ -127,6 +127,9 @@ describe("Kitchen — a failed read stops reporting an empty kitchen", () => {
     );
 
     await expectRetryOffered();
+    expect(
+      await screen.findByText("Could not load the meal plans."),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/no meal plans yet/i)).not.toBeInTheDocument();
   });
 

@@ -559,7 +559,8 @@
     "advancedHint": "Règles pour les manques et la surproduction. Les valeurs par défaut conviennent à un petit atelier.",
     "laborHourlyRate": "Taux horaire de votre travail",
     "laborHourlyRateUnit": "{{currency}} / heure",
-    "laborHourlyRateHint": "La main-d'œuvre d'une formule est le temps de ses étapes à ce taux. Zéro signifie que la main-d'œuvre ne coûte rien dans les estimations."
+    "laborHourlyRateHint": "La main-d'œuvre d'une formule est le temps de ses étapes à ce taux. Zéro signifie que la main-d'œuvre ne coûte rien dans les estimations.",
+    "loadFailed": "Les paramètres de production n'ont pas pu être chargés."
   },
   "availability": {
     "maxBatches": "Max. lots en stock",
@@ -612,7 +613,9 @@
   "bomDetail": {
     "notFound": "Formule introuvable",
     "back": "Retour aux formules",
-    "loading": "Chargement de la formule…"
+    "loading": "Chargement de la formule…",
+    "loadFailed": "La formule n'a pas pu être chargée",
+    "loadFailedDesc": "Le serveur n'a pas répondu à la demande pour cette formule."
   },
   "costSource": {
     "last_purchase": "prix du dernier achat",
@@ -929,7 +932,8 @@
       "noDate": "sans date",
       "emptyTitle": "Aucun lot en attente de démarrage sur cette période",
       "emptyDescription": "Un lot démarré a déjà prélevé ses ingrédients. Planifiez un lot avec un jour : ses besoins apparaîtront ici.",
-      "unmeasured": "Non comptés, leurs unités ne se comparent pas au stock : {{names}}."
+      "unmeasured": "Non comptés, leurs unités ne se comparent pas au stock : {{names}}.",
+      "loadFailed": "Les besoins des lots planifiés n'ont pas pu être chargés."
     },
     "order": {
       "button": "Commander le manquant",
@@ -959,8 +963,10 @@
     "runningNow": "en cours",
     "demand": {
       "title": "Attendu, pas encore commandé",
-      "hint": "Ce que les commandes récurrentes demanderont dans les quatre prochaines semaines."
-    }
+      "hint": "Ce que les commandes récurrentes demanderont dans les quatre prochaines semaines.",
+      "loadFailed": "Ce qui est attendu dans les prochaines semaines n'a pas pu être chargé."
+    },
+    "calendarLoadFailed": "Les lots du plan n'ont pas pu être chargés."
   },
   "overproduction": {
     "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",
@@ -1128,6 +1134,8 @@
       "qty": "Saisis une quantité supérieure à zéro.",
       "unit": "Choisis une unité.",
       "made": "Indique ce que donne un lot."
-    }
+    },
+    "unitsLoadFailed": "Les unités n'ont pas pu être chargées, les ingrédients ne peuvent donc pas recevoir d'unité.",
+    "recipeProductsLoadFailed": "La liste des produits qui ont déjà une formule n'a pas pu être chargée."
   }
 }

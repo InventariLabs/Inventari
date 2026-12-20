@@ -23,22 +23,19 @@ import {
   useOrganizationTimezone,
 } from "@/module-sdk";
 
-import { BufferRulesSection } from "../components/BufferRulesSection";
+import type { AssetOption } from "../api/rentals";
 import { ChoicesFailed } from "../components/ChoicesFailed";
 import { DateTimeField } from "../components/DateTimeField";
 import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useBlocks,
-  useBufferRules,
   useCreateBlock,
-  useRentalCategories,
   useDeleteBlock,
-  useModels,
   useRentalAssets,
-  useSetBufferRule,
 } from "../hooks/useRentals";
 import { addDays, isoToWall, wallTimeToIso } from "../lib/datetime";
 import { holdText } from "../lib/hold";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 const SOURCE_KEYS: Record<string, string> = {
   MANUAL: "blocks.source.manual",
@@ -73,14 +70,10 @@ export default function BlocksPage() {
   const { setHeader } = useModulePageHeader();
   const timezone = useOrganizationTimezone();
   const canWrite = useCanWrite("rentals");
+  const units = useUnitNames();
   const assets = useRentalAssets("");
-  const models = useModels();
-  const categories = useRentalCategories();
   const blocks = useBlocks({ limit: 100 });
-  const rules = useBufferRules();
   const deleteBlock = useDeleteBlock();
-  const setRule = useSetBufferRule();
-  const optionsFailed = assets.isError || models.isError || categories.isError;
   const [open, setOpen] = useState(false);
   const [toDelete, setToDelete] = useState<{
     id: string;
@@ -108,9 +101,7 @@ export default function BlocksPage() {
   return (
     <div className="flex flex-col gap-5">
       <ReadOnlyNotice module="rentals" />
-      {optionsFailed ? (
-        <ChoicesFailed choices={[assets, models, categories]} />
-      ) : null}
+      {assets.isError ? <ChoicesFailed choices={[assets]} /> : null}
       <section className="overflow-hidden rounded-xl border border-border bg-surface-card">
         <h2 className="border-b border-border px-4 py-3.5 text-base font-semibold">
           {t("blocks.title")}
@@ -126,54 +117,48 @@ export default function BlocksPage() {
                 description={t("blocks.emptyHint")}
               />
             ) : (
-              page.items.map((block) => (
-                <div
-                  key={block.id}
-                  className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
-                >
-                  <div className="min-w-0 flex-1 basis-56">
-                    <span className="block text-sm font-semibold">
-                      {block.item_name}
-                    </span>
-                    <span className="block text-sm text-on-muted">
-                      {block.reason}
-                    </span>
-                  </div>
-                  <span className="text-sm text-on-secondary">
-                    {formatDateInZone(block.starts_at, timezone)} –{" "}
-                    {formatDateInZone(block.ends_at, timezone)}
-                  </span>
-                  <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
-                    {t(SOURCE_KEYS[block.source])}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghostDanger"
-                    size="icon"
-                    aria-label={t("blocks.deleteNamed", {
-                      name: block.item_name,
-                    })}
-                    disabled={!canWrite}
-                    onClick={() =>
-                      setToDelete({ id: block.id, name: block.item_name })
-                    }
+              page.items.map((block) => {
+                const name = units.label(block.item_id, {
+                  name: block.item_name,
+                  serial_number: block.item_serial_number,
+                });
+                return (
+                  <div
+                    key={block.id}
+                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 last:border-b-0"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))
+                    <div className="min-w-0 flex-1 basis-56">
+                      <span className="block text-sm font-semibold">
+                        {name}
+                      </span>
+                      <span className="block text-sm text-on-muted">
+                        {block.reason}
+                      </span>
+                    </div>
+                    <span className="text-sm text-on-secondary">
+                      {formatDateInZone(block.starts_at, timezone)} –{" "}
+                      {formatDateInZone(block.ends_at, timezone)}
+                    </span>
+                    <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
+                      {t(SOURCE_KEYS[block.source])}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="ghostDanger"
+                      size="icon"
+                      aria-label={t("blocks.deleteNamed", { name })}
+                      disabled={!canWrite}
+                      onClick={() => setToDelete({ id: block.id, name })}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                );
+              })
             )
           }
         </QueryResult>
       </section>
-
-      <BufferRulesSection
-        rules={rules}
-        models={models.data ?? []}
-        categories={categories.data ?? []}
-        canWrite={canWrite}
-        onSave={(data, onSaved) => setRule.mutate(data, { onSuccess: onSaved })}
-      />
 
       {/* Mounted per opening, so a saved or abandoned block leaves no field
           filled for the next one. */}
@@ -214,7 +199,7 @@ function BlockSheet({
   canWrite,
 }: {
   onClose: () => void;
-  assets: { id: string; name: string }[];
+  assets: AssetOption[];
   timezone?: string;
   canWrite: boolean;
 }) {
@@ -226,6 +211,7 @@ function BlockSheet({
   const [endDate, setEndDate] = useState(initial.endDate);
   const [endTime, setEndTime] = useState(initial.endTime);
   const [reason, setReason] = useState("");
+  const units = useUnitNames();
   const create = useCreateBlock();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
 
@@ -247,7 +233,7 @@ function BlockSheet({
             <option value="">{t("form.chooseAsset")}</option>
             {assets.map((asset) => (
               <option key={asset.id} value={asset.id}>
-                {asset.name}
+                {units.label(asset.id, asset)}
               </option>
             ))}
           </NativeSelect>

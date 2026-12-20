@@ -80,7 +80,8 @@
       "in_service_one": "{{count}} in Wartung",
       "in_service_other": "{{count}} in Wartung",
       "warranty_ending_one": "{{count}} im Bestand, Garantie läuft aus",
-      "warranty_ending_other": "{{count}} im Bestand, Garantie läuft aus"
+      "warranty_ending_other": "{{count}} im Bestand, Garantie läuft aus",
+      "loadFailed": "Die Flotte nach Kategorie konnte nicht geladen werden."
     },
     "legend": {
       "label": "Legende",
@@ -93,7 +94,8 @@
       "title": "Letzte Ausleihen",
       "link": "Alle ausgeliehenen",
       "issued_to": "ausgeliehen an {{holder}}",
-      "placed_in": "aufgestellt → {{holder}}"
+      "placed_in": "aufgestellt → {{holder}}",
+      "loadFailed": "Die letzten Ausgaben konnten nicht geladen werden."
     },
     "view_all": "Alle Geräte ({{n}})"
   },
@@ -963,7 +965,8 @@
     "not_configured": "Nicht konfiguriert",
     "depreciation_off_note": "Buchwert und Abschreibung erscheinen für Geräte mit Anschaffungsdatum und Nutzungsdauer",
     "undepreciated_note_one": "{{count}} Gerät ohne Anschaffungsdatum oder Nutzungsdauer wird nur mit dem Anschaffungswert gezählt: {{amount}}",
-    "undepreciated_note_other": "{{count}} Geräte ohne Anschaffungsdatum oder Nutzungsdauer werden nur mit dem Anschaffungswert gezählt: {{amount}}"
+    "undepreciated_note_other": "{{count}} Geräte ohne Anschaffungsdatum oder Nutzungsdauer werden nur mit dem Anschaffungswert gezählt: {{amount}}",
+    "loadFailed": "Die Bewertung der Flotte konnte nicht geladen werden."
   },
   "common": {
     "cancel": "Abbrechen",

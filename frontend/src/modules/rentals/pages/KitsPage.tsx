@@ -41,6 +41,7 @@ import {
   useRentalAssets,
   useUpdateKit,
 } from "../hooks/useRentals";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 let nextMemberKey = 1;
 
@@ -430,6 +431,7 @@ function MemberRow({
   onUpdate: (patch: Partial<MemberDraft>) => void;
   onRemove: () => void;
 }) {
+  const units = useUnitNames();
   const { t } = useTranslation("rentals");
   return (
     <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border p-3">
@@ -461,14 +463,17 @@ function MemberRow({
             onChange={(event) => onUpdate({ itemId: event.target.value })}
           >
             <option value="">{t("kits.chooseAsset")}</option>
-            {assets.map((asset) => (
-              // The serial leads: a closed select cuts the end of a long
-              // name, and the serial is what tells two units apart.
-              <option key={asset.id} value={asset.id}>
-                {asset.serial_number ? `${asset.serial_number} · ` : ""}
-                {asset.name}
-              </option>
-            ))}
+            {assets.map((asset) => {
+              const identifier = units.identifier(asset.id, asset);
+              return (
+                // The identifier leads: a closed select cuts the end of a long
+                // name, and the serial or asset tag tells two units apart.
+                <option key={asset.id} value={asset.id}>
+                  {identifier ? `${identifier} · ` : ""}
+                  {asset.name}
+                </option>
+              );
+            })}
           </NativeSelect>
         ) : (
           <NativeSelect

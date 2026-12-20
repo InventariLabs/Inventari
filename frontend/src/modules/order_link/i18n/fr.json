@@ -264,7 +264,8 @@
     "addressHint": "Issue de la configuration du serveur ; un administrateur la modifie.",
     "publicAddress": "accessible depuis internet",
     "privateAddress": "une adresse de votre réseau",
-    "privateWarning": "Un client hors de votre réseau n'ouvrira pas un tel lien. Le module ne fonctionne que sur un serveur accessible depuis internet."
+    "privateWarning": "Un client hors de votre réseau n'ouvrira pas un tel lien. Le module ne fonctionne que sur un serveur accessible depuis internet.",
+    "leadDaysInvalid": "Saisissez un nombre entier de jours de 0 à 365."
   },
   "guide": {
     "title": "Comment fonctionnent les commandes par lien",

@@ -192,6 +192,7 @@ export default function PricesPage() {
         <Input
           label={t("prices.search")}
           value={search}
+          maxLength={100}
           onChange={(event) => {
             setOffset(0);
             setSearch(event.target.value);

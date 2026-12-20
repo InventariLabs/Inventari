@@ -264,7 +264,8 @@
     "addressHint": "Viene de la configuración del servidor; la cambia un administrador.",
     "publicAddress": "accesible desde internet",
     "privateAddress": "una dirección de tu red",
-    "privateWarning": "Un cliente fuera de tu red no podrá abrir un enlace así. El módulo solo funciona en un servidor accesible desde internet."
+    "privateWarning": "Un cliente fuera de tu red no podrá abrir un enlace así. El módulo solo funciona en un servidor accesible desde internet.",
+    "leadDaysInvalid": "Introduzca un número entero de días de 0 a 365."
   },
   "guide": {
     "title": "Cómo funcionan los pedidos por enlace",

@@ -206,6 +206,11 @@ export function FocusModeSettings() {
         <div className="mt-3">
           <QueryFailure
             error={modulesQuery.error ?? focusQuery.error}
+            message={
+              modulesQuery.isError
+                ? t("settings.myModules.modulesLoadFailed")
+                : t("settings.myModules.focusLoadFailed")
+            }
             onRetry={() => {
               void modulesQuery.refetch();
               void focusQuery.refetch();

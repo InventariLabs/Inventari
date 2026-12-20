@@ -64,7 +64,8 @@ export function POApprovalSettings() {
     // validation here, so a negative threshold went to the server and came
     // back as a raw Pydantic sentence with no field attached to it.
     const parsed = threshold.trim() === "" ? null : Number(threshold);
-    if (parsed != null && parsed < 0) {
+    const negative = parsed != null && parsed < 0;
+    if (negative && !requireAll) {
       failOnThreshold(t("settings.thresholdNegative"));
       return;
     }
@@ -72,7 +73,9 @@ export function POApprovalSettings() {
 
     try {
       await updateSettings.mutateAsync({
-        approval_threshold: parsed,
+        // Left out, the stored threshold stays: a field switched off by
+        // "every order" has nothing to say about a value nobody can correct.
+        ...(negative ? {} : { approval_threshold: parsed }),
         approval_required: requireAll,
       });
       toast.success(t("settings.saved"));
@@ -177,7 +180,14 @@ export function POApprovalSettings() {
                   min="0"
                   step="0.01"
                   value={threshold}
-                  error={thresholdError ?? undefined}
+                  disabled={requireAll}
+                  error={
+                    requireAll
+                      ? undefined
+                      : threshold.trim() !== "" && Number(threshold) < 0
+                        ? t("settings.thresholdNegative")
+                        : (thresholdError ?? undefined)
+                  }
                   onChange={(e) => {
                     setThreshold(e.target.value);
                     if (thresholdError) setThresholdError(null);
@@ -185,7 +195,9 @@ export function POApprovalSettings() {
                   placeholder={t("settings.thresholdPlaceholder")}
                 />
                 <p className="text-xs text-on-muted">
-                  {t("settings.thresholdHint")}
+                  {requireAll
+                    ? t("settings.thresholdUnused")
+                    : t("settings.thresholdHint")}
                 </p>
               </div>
 

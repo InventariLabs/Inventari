@@ -168,7 +168,8 @@ describe("replenishment rules — one half failing does not speak for the whole"
       <ReorderRulesPage />,
     );
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the reorder rules.");
     // "0 rules" beside a live alert count is the contradiction; the count of
     // a list nobody read is what has to go.
     expect(screen.queryByText(/\b0\b/)).not.toBeInTheDocument();
@@ -268,7 +269,8 @@ describe("production settings — a failed read is not a slow one", () => {
     server.use(fails("/api/v1/maker/settings"));
     renderAt("/maker/settings", "/maker/settings", <MakerSettingsPanel />);
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the production settings.");
     expect(
       await screen.findByRole("button", { name: /try again|retry/i }),
     ).toBeInTheDocument();

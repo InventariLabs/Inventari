@@ -348,7 +348,11 @@ export default function ReorderRulesPage() {
       )}
 
       {rulesFailed ? (
-        <QueryFailure error={rulesError} onRetry={() => refetchRules()} />
+        <QueryFailure
+          error={rulesError}
+          message={t("reorderRules.loadFailed")}
+          onRetry={() => refetchRules()}
+        />
       ) : (
         <ReorderRulesTable
           rules={filtered}

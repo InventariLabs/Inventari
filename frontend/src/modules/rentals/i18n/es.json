@@ -10,7 +10,8 @@
     "calendar": "Calendario",
     "bookings": "Reservas",
     "blocks": "Bloqueos de servicio",
-    "kits": "Kits"
+    "kits": "Kits",
+    "settings": "Ajustes"
   },
   "status": {
     "reserved": "Reservado",
@@ -68,7 +69,7 @@
     "itemFilter": "Reservas de este activo",
     "clearFilter": "Mostrar todas las reservas",
     "nothingYet": "Todavía no hay reservas.",
-    "nothingYetHint": "Añade primero tus equipos y pulsa «Nueva reserva»."
+    "nothingYetHint": "Pulsa «Nueva reserva» para reservar un equipo."
   },
   "calendar": {
     "previous": "Dos semanas anteriores",
@@ -254,7 +255,6 @@
     "notOnThisBooking": "{{name}} no forma parte de esta reserva.",
     "busyUnit": "{{name}} no está libre hasta el final de esta reserva: {{reason}}.",
     "assetTaken": "{{name}} está ocupado: {{reason}}. Elige otra unidad.",
-    "anyUnit": "cualquier unidad",
     "kitScanHint": "Escanear el código de un kit se lleva todas sus unidades a la vez.",
     "kitScanned": "El kit {{name}} está listo para entregar.",
     "kitUnitsMissing": "No hay suficientes unidades libres para entregar el kit {{name}}.",
@@ -341,7 +341,8 @@
     "generic": "Algo salió mal. Inténtalo de nuevo.",
     "loadChoices": "No se pudieron cargar algunas opciones. Inténtalo de nuevo.",
     "checkFailed": "La comprobación de disponibilidad falló. Inténtalo de nuevo.",
-    "noWrite": "Tu cuenta puede ver los alquileres, pero no cambiarlos."
+    "noWrite": "Tu cuenta puede ver los alquileres, pero no cambiarlos.",
+    "loadBookingFailed": "No se pudo cargar esta reserva."
   },
   "permissions": {
     "read": "Ver alquileres",

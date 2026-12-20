@@ -223,8 +223,6 @@
     "deleteMessage": "Supprimer « {{name}} » ? Les produits doivent d'abord être déplacés et les actifs affectés à cet emplacement retournés. Un emplacement traversé par des mouvements de stock ne peut plus être supprimé : archivez-le plutôt.",
     "deleteMovesLocations_one": "1 emplacement enfant monte d'un niveau.",
     "deleteMovesLocations_other": "{{count}} emplacements enfants montent d'un niveau.",
-    "deleteMovesRecords_one": "1 enregistrement monte d'un niveau.",
-    "deleteMovesRecords_other": "{{count}} enregistrements montent d'un niveau.",
     "deleteNotListed_one": "Dont {{count}} n'apparaît pas dans cette liste.",
     "deleteNotListed_other": "Dont {{count}} n'apparaissent pas dans cette liste.",
     "generateCodeError": "Échec de la génération du code",
@@ -395,7 +393,7 @@
     "atPartnerHint": "Les marchandises de cet emplacement et des emplacements qu'il contient restent dans votre stock et sa valeur, mais ne sont proposées à personne d'autre pour la préparation, les réservations ou les expéditions."
   },
   "move": {
-    "titleOne": "Déplacer vers…",
+    "titleOne": "Déplacer « {{name}} » vers…",
     "searchPlaceholder": "Rechercher la destination",
     "scanNotTarget": "« {{code}} » est déplacé ou se trouve à l’intérieur de ce qui est déplacé ; il ne peut donc pas être la destination.",
     "scanArchived": "« {{code}} » est archivé ; il ne peut donc pas être la destination.",

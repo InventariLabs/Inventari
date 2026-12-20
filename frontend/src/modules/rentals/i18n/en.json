@@ -10,7 +10,8 @@
     "calendar": "Calendar",
     "bookings": "Bookings",
     "blocks": "Service blocks",
-    "kits": "Kits"
+    "kits": "Kits",
+    "settings": "Settings"
   },
   "status": {
     "reserved": "Reserved",
@@ -68,7 +69,7 @@
     "itemFilter": "Bookings of this unit",
     "clearFilter": "Show all bookings",
     "nothingYet": "No bookings yet.",
-    "nothingYetHint": "Add your equipment first, then press “New booking”."
+    "nothingYetHint": "Press “New booking” to reserve equipment."
   },
   "calendar": {
     "previous": "Previous two weeks",
@@ -254,7 +255,6 @@
     "notOnThisBooking": "{{name}} is not part of this booking.",
     "busyUnit": "{{name}} is not free until this booking ends: {{reason}}.",
     "assetTaken": "{{name}} is taken: {{reason}}. Pick another unit.",
-    "anyUnit": "any unit",
     "kitScanHint": "Scanning a kit's code takes every unit of the set at once.",
     "kitScanned": "Kit {{name}} is ready to hand out.",
     "kitUnitsMissing": "Not enough free units to hand out the kit {{name}}.",
@@ -341,7 +341,8 @@
     "generic": "Something went wrong. Try again.",
     "loadChoices": "Some choices could not be loaded. Try again.",
     "checkFailed": "The availability check failed. Try again.",
-    "noWrite": "Your account can view rentals but cannot change them."
+    "noWrite": "Your account can view rentals but cannot change them.",
+    "loadBookingFailed": "Could not load this booking."
   },
   "permissions": {
     "read": "View rentals",

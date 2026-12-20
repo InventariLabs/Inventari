@@ -210,6 +210,7 @@ export default function ImportReviewModal({
             wrapperClassName="sm:col-span-3"
             label={t("import_export.review_recipe_name")}
             value={name}
+            maxLength={255}
             onChange={(e) => setName(e.target.value)}
           />
           <Textarea

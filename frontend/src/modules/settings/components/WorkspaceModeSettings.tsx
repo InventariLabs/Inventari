@@ -138,7 +138,16 @@ export function WorkspaceModeSettings() {
   if (profilesFailed) {
     return (
       <Card className="p-6">
-        <QueryFailure error={profilesError} onRetry={() => refetchProfiles()} />
+        <h2 className="text-base font-semibold text-on">
+          {t("common:settings.myModules.setTitle")}
+        </h2>
+        <div className="mt-3">
+          <QueryFailure
+            error={profilesError}
+            message={t("common:settings.myModules.profilesLoadFailed")}
+            onRetry={() => refetchProfiles()}
+          />
+        </div>
       </Card>
     );
   }

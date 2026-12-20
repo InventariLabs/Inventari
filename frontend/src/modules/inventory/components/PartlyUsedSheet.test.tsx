@@ -49,7 +49,7 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
     ).toBeInTheDocument();
   });
 
-  it("sends what is left, in the measure's unit, when a share is chosen", async () => {
+  it("fills what is left from a share and waits for Save", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
@@ -63,6 +63,13 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /3\/4/ }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Left (kg)")).toHaveValue(1.5);
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({ left: 1.5, leftUomId: "uom-kg" });
     expect(onClose).toHaveBeenCalled();
@@ -82,6 +89,7 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /3\/4/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(toast.error).toHaveBeenCalledWith(
       "The action could not be completed.",
@@ -90,7 +98,7 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
     expect(screen.getByRole("button", { name: /3\/4/ })).toBeEnabled();
   });
 
-  it("says empty as zero left", async () => {
+  it("fills zero left from Empty and waits for Save", async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(
@@ -104,7 +112,11 @@ describe("PartlyUsedSheet — a card that records what a piece holds", () => {
 
     await user.click(screen.getByRole("button", { name: "Empty" }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ left: 0 });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Left (kg)")).toHaveValue(0);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({ left: 0, leftUomId: "uom-kg" });
   });
 
   it("takes a typed amount and refuses one above the whole piece", async () => {
@@ -266,6 +278,8 @@ describe("StockActionSheet — use partially", () => {
     // The sheet is named after the product, not the shelf it stands on.
     expect(screen.queryByRole("dialog", { name: "Pantry" })).toBeNull();
     await user.click(screen.getByRole("button", { name: /1\/2 · 1 kg/ }));
+    expect(onUsePartially).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onUsePartially).toHaveBeenCalledWith("item-1", {
       left: 1,
@@ -323,8 +337,33 @@ describe("PartlyUsedSheet — an optional use-by date", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /1\/2/ }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(onSubmit).toHaveBeenCalledWith({ left: 1, leftUomId: "uom-kg" });
+  });
+
+  it("lets the use-by date be chosen after a share fills the amount", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PartlyUsedSheet
+        itemName="Flour"
+        measure={twoKilos}
+        onSubmit={onSubmit}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /1\/2/ }));
+    await user.click(screen.getByLabelText(/use by after opening/i));
+    await user.click(screen.getAllByTestId("date-preset")[0]);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      left: 1,
+      leftUomId: "uom-kg",
+      useBy: format(addWeeks(new Date(), 1), "yyyy-MM-dd"),
+    });
   });
 
   it("sends the date with whatever is chosen, including a bare opening", async () => {

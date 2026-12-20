@@ -446,7 +446,7 @@ export default function RecipesPage() {
           canWrite={canWrite}
           selectionMode={selectionMode}
           hasRecipes={total > 0}
-          hasTags={allTags.length > 0}
+          hasTags={allTags.length > 0 || tagsQuery.isError}
           t={t}
           onToggleSelectionMode={toggleSelectionMode}
           onToggleTags={() => setShowTags((v) => !v)}
@@ -465,6 +465,7 @@ export default function RecipesPage() {
     toggleSelectionMode,
     total,
     allTags.length,
+    tagsQuery.isError,
     collectionManager.openCreate,
     canWrite,
   ]);
@@ -713,6 +714,7 @@ export default function RecipesPage() {
             {controlsVisible && tagsQuery.isError && (
               <InlineQueryError
                 error={tagsQuery.error}
+                message={t("tags_manager.load_failed")}
                 onRetry={() => void tagsQuery.refetch()}
               />
             )}

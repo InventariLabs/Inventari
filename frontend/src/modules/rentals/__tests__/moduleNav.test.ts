@@ -6,7 +6,7 @@ import "../module";
 describe("rentals navigation", () => {
   const items = moduleRegistry.getModuleNav("rentals")?.items ?? [];
 
-  it("puts the five views in the shell's module bar", () => {
+  it("puts the module's views in the shell's module bar", () => {
     // One item would leave the bar's height reserved and empty above the title.
     expect(items.map((item) => item.path)).toEqual([
       "/rentals",
@@ -14,6 +14,7 @@ describe("rentals navigation", () => {
       "/rentals/bookings",
       "/rentals/kits",
       "/rentals/blocks",
+      "/rentals/settings",
     ]);
   });
 

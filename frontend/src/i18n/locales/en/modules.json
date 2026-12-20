@@ -205,7 +205,9 @@
     "capabilityConfirmed": "Confirmed by the connection test",
     "capabilityFailed": "The model failed this test",
     "capabilityFailedHint": "The model did not manage what this connection claims. It is not offered for purposes that need it until the test passes.",
-    "connectionFailedCapability": "{{names}} is not on this list: it failed the {{capability}} test."
+    "connectionFailedCapability": "{{names}} is not on this list: it failed the {{capability}} test.",
+    "connectionsLoadFailed": "Could not load the AI connections.",
+    "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound."
   },
   "fieldBuilder": {
     "title": "Custom Field Definitions",

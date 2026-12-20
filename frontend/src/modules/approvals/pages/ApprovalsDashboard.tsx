@@ -162,6 +162,7 @@ export default function ApprovalsDashboard() {
           value: search,
           onChange: setSearch,
           placeholder: t("dashboard.searchPlaceholder"),
+          maxLength: 100,
         }}
         primaryTabs={{
           value: statusFilter,

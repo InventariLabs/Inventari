@@ -370,12 +370,15 @@ function AddIngredientStockSheet({
     if (locationId === "" || hasNegativePaid) return;
     const toSave = rowsToSave;
     let saved = 0;
+    // The ingredient whose row is being written, for a refusal to name.
+    let writing = "";
     try {
       for (const item of toSave) {
+        writing = item.child_template_name ?? t("shortage.stockFallbackName");
         const row = rows[item.child_template_id];
         const quantity = entryOf(item).stocked(row.quantity);
         await addStock.mutateAsync({
-          name: item.child_template_name ?? t("shortage.stockFallbackName"),
+          name: writing,
           template_id: item.child_template_id,
           location_id: locationId,
           quantity,
@@ -389,11 +392,17 @@ function AddIngredientStockSheet({
     } catch (err) {
       // The rows already written stay written and leave the sheet, so a
       // retry enters only what is left; the message says how many landed.
-      toast.error(
-        saved > 0
-          ? t("shortage.stockSavePartial", { saved, total: toSave.length })
-          : extractApiError(err, t("shortage.stockSaveFailed")),
-      );
+      const reason = extractApiError(err, t("shortage.stockSaveFailed"), {
+        quantity: t("shortage.quantity"),
+        purchase_price: t("shortage.paid"),
+      });
+      const refused = `${writing} — ${reason}`;
+      if (saved === 0) toast.error(refused);
+      else
+        toast.error(
+          t("shortage.stockSavePartial", { saved, total: toSave.length }),
+          { description: refused },
+        );
     }
   }
 

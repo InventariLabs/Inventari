@@ -174,7 +174,8 @@
       "includeEmpty": "Incluir locais zerados",
       "includeEmptyHint": "Mostra registros com quantidade zero — o rastro de que algo já esteve aqui. Um local que nunca guardou o produto não tem linha para mostrar.",
       "oneStorage": "um local",
-      "oneProduct": "um produto"
+      "oneProduct": "um produto",
+      "unknownProduct": "produto desconhecido"
     },
     "empty": {
       "title": "Nenhum estoque registrado ainda",
@@ -192,7 +193,13 @@
     "rows_one": "linha de estoque",
     "rows_other": "linhas de estoque",
     "atPartner": "em {{partner}}",
-    "expires": "Validade {{date}}"
+    "expires": "Validade {{date}}",
+    "loadFailed": "Não foi possível carregar os níveis de stock.",
+    "invalidFilter": {
+      "title": "O filtro de produto não é válido",
+      "description": "A ligação indica um produto que não existe, por isso não é possível mostrar stock. Limpe o filtro para ver a lista completa.",
+      "clear": "Limpar filtro de produto"
+    }
   },
   "lots": {
     "title": "Lotes",

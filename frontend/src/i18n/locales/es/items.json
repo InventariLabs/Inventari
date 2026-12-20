@@ -41,6 +41,7 @@
   "restoreItem": "Restaurar",
   "purgeItem": "Eliminar permanentemente",
   "deletionReason": "Motivo de eliminación",
+  "disposalReason": "Motivo del descarte",
   "deletionNotes": "Notas (opcional)",
   "deletionNotesPlaceholder": "ej. entrada de datos de prueba",
   "confirmPurge": "¿Eliminar permanentemente este producto?",
@@ -119,6 +120,8 @@
     "edit": "Editar",
     "delete": "Eliminar",
     "confirmDelete": "¿Está seguro de que desea eliminar este producto?",
+    "confirmDispose": "¿Está seguro de que desea desechar este activo?",
+    "dispose": "Desechar",
     "save": "Guardar",
     "cancel": "Cancelar",
     "consume1unit": "Retirar {{amount}}",
@@ -277,7 +280,8 @@
     "unitLockedByStock": "La unidad queda bloqueada mientras haya existencias: otra solo cambiaría la etiqueta de la cantidad.",
     "unitEmpty": "Elegir",
     "templateUnitHint": "{{product}} se cuenta en {{unit}} — este registro toma esa unidad salvo que elijas otra.",
-    "existingProducts": "Ya en tus productos:"
+    "existingProducts": "Ya en tus productos:",
+    "unitsLoadFailed": "No se pudieron cargar las unidades, así que no se puede elegir ninguna unidad."
   },
   "identificationSection": "Identificación del producto",
   "itemWeightNet": "Peso por pieza",
@@ -309,6 +313,9 @@
     "confirmBulkDelete_one": "¿Eliminar {{count}} producto seleccionado?",
     "confirmBulkDelete_other": "¿Eliminar {{count}} productos seleccionados?",
     "deleteGoesToArchive": "El producto va al archivo con el motivo indicado aquí y se puede recuperar por completo — vuelven la cantidad, la ubicación y el precio. Solo la eliminación permanente, en el archivo, no se puede deshacer.",
+    "disposeGoesToArchive": "El activo va al archivo con el motivo indicado aquí y se puede recuperar. Solo la eliminación permanente, en el archivo, no se puede deshacer.",
+    "disposeFailed": "No se pudo desechar el activo",
+    "assetDisposed": "Activo desechado",
     "deleteFailed": "No se pudo eliminar el producto",
     "itemDeleted_one": "Producto eliminado",
     "itemDeleted_other": "{{count}} productos eliminados",
@@ -584,7 +591,8 @@
     "setToCurrent": "Establecer en la cantidad actual",
     "save": "Establecer alerta",
     "scopeNote": "La alerta pertenece al producto: se mide sobre todo lo que tienes de él, no sobre este único registro.",
-    "saveFailed": "No se pudo guardar la alerta de stock mínimo"
+    "saveFailed": "No se pudo guardar la alerta de stock mínimo",
+    "negative": "El umbral de aviso no puede ser negativo."
   },
   "deletionReasonPlaceholder": "— elige un motivo —",
   "quickActions": {
@@ -662,5 +670,6 @@
     "frozenExpiryLabel": "Nueva fecha de caducidad",
     "frozenExpiryHint_one": "Propuesta según lo que dura congelado: {{count}} día. Vacía, se queda la fecha actual.",
     "frozenExpiryHint_other": "Propuesta según lo que dura congelado: {{count}} días. Vacía, se queda la fecha actual."
-  }
+  },
+  "loadFailed": "No se pudieron cargar los productos."
 }

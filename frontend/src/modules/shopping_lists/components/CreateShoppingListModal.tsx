@@ -83,6 +83,7 @@ export default function CreateShoppingListModal({ onClose, onSuccess }: Props) {
               id="listName"
               type="text"
               value={name}
+              maxLength={255}
               onChange={(e) => setName(e.target.value)}
               placeholder={t("modal.namePlaceholder")}
               autoFocus

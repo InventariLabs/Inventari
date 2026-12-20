@@ -82,12 +82,12 @@ describe("useItemQuickActions", () => {
   });
 
   /**
-   * The button says "Remove 1 unit" and the record holds 2 kg. The action takes
-   * one unit, not the whole record, for units measured by weight or volume: a
-   * reader who asked for one kilogram keeps the other, and the "Add 1 unit" beside
-   * it adds exactly one.
+   * The button says "Remove 1 unit" and the record holds 2 kg. The product
+   * page asks the same amount-and-reason question the list opens, instead of
+   * removing a unit at the tap; the answer takes one kilogram, not the whole
+   * record, and the "Add 1 unit" beside it adds exactly one.
    */
-  it("takes one unit — not the whole record — when the label promises one unit", async () => {
+  it("asks the amount and reason before taking one unit, as the list does", async () => {
     const onDone = vi.fn();
     const { result } = renderHook(
       () => useItemQuickActions(kgItem(), { onDone, onMove: vi.fn() }),
@@ -100,6 +100,12 @@ describe("useItemQuickActions", () => {
     expect(consume).toBeDefined();
 
     act(() => consume!.onClick());
+    expect(itemsApi.consume).not.toHaveBeenCalled();
+    expect(result.current.consumeDialog.item?.id).toBe("item-1");
+
+    await act(async () => {
+      await result.current.consumeDialog.onConfirm(1, "USED");
+    });
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(

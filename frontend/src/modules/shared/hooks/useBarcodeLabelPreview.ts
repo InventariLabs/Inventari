@@ -126,6 +126,8 @@ interface BarcodeLabelPreview {
   isLoading: boolean;
   /** The server's sentence when it refused, e.g. none of them has a code. */
   error: string | null;
+  /** Ask for the preview again after it failed. */
+  retry: () => void;
 }
 
 /**
@@ -141,7 +143,9 @@ export function useBarcodeLabelPreview(
   /** The reader's names for the fields a refusal can name, by API key. */
   fieldNames?: Record<string, string>,
 ): BarcodeLabelPreview {
-  const [state, setState] = useState<Omit<BarcodeLabelPreview, "url">>({
+  const [state, setState] = useState<
+    Omit<BarcodeLabelPreview, "url" | "retry">
+  >({
     width: null,
     withoutCode: 0,
     namesWithoutCode: [],
@@ -151,6 +155,7 @@ export function useBarcodeLabelPreview(
     error: null,
   });
   const [url, setUrl] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
   const currentUrl = useRef<string | null>(null);
   // Names a refusal only; the request does not depend on them, so a new
   // object each render must not re-run it.
@@ -220,6 +225,7 @@ export function useBarcodeLabelPreview(
     composition,
     autoWidth,
     failedText,
+    reloadToken,
   ]);
 
   useEffect(
@@ -229,5 +235,9 @@ export function useBarcodeLabelPreview(
     [],
   );
 
-  return { url, ...state };
+  return {
+    url,
+    ...state,
+    retry: () => setReloadToken((token) => token + 1),
+  };
 }

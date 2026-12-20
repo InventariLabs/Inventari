@@ -118,6 +118,7 @@ beforeEach(() => {
   signInWith(["rentals:read", "rentals:write"]);
   withModules("rentals", "equipment");
   server.use(
+    http.get("/api/v1/rentals/assets", () => HttpResponse.json([])),
     http.get("/api/v1/rentals/bookings/:id", () =>
       HttpResponse.json(pickedBooking),
     ),
@@ -216,7 +217,9 @@ describe("the return form and the way out of the page", () => {
     await screen.findByText("Return");
     expect(dirty()).toBeNull();
 
-    await user.click(screen.getByRole("checkbox", { name: "Projektor 4K #2" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "Projektor 4K #2 · PRJ-2" }),
+    );
     expect(dirty()).toBe("The return form");
 
     await user.click(screen.getByRole("button", { name: "Return 1 unit" }));
@@ -252,7 +255,7 @@ describe("the return form and the way out of the page", () => {
 
     const { queryClient } = renderDetail();
     await screen.findByText("Return");
-    expect(screen.queryByText("Projektor 4K #3")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Projektor 4K #3/)).not.toBeInTheDocument();
 
     joined = true;
     await act(async () => {
@@ -263,7 +266,7 @@ describe("the return form and the way out of the page", () => {
     // and starts selected and blank instead of reading an entry that is not
     // there.
     expect(
-      await screen.findByRole("checkbox", { name: "Projektor 4K #3" }),
+      await screen.findByRole("checkbox", { name: "Projektor 4K #3 · PRJ-3" }),
     ).toBeChecked();
     expect(screen.getAllByLabelText("Note")[1]).toHaveValue("");
   });

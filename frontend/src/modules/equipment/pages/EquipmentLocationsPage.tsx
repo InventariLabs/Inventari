@@ -332,16 +332,16 @@ export default function EquipmentLocationsPage() {
   const recordsBlockingDelete = (loc: StorageLocationSummary) =>
     loc.total_items_count ?? loc.subtree_items_count ?? loc.items_count ?? 0;
   // Decision, vs the spaces module answering the same rows: spaces serves
-  // the SAME core delete — reachable from its edit sheet — and adds an
-  // archive beside it, its dialog naming the moved products, the children
-  // that move up a level and the archive. Equipment keeps the core verb
-  // alone: the doors were never the disagreement, the silence was. A
-  // delete with a subtree is a tree rebuild, and the confirmation now
-  // says so before the click — one flowing paragraph, both numbers
-  // counted on the server from the full organization tree.
+  // the SAME core delete — reachable from its settings tab — and adds an
+  // archive beside it, while its dialog names the child locations that move
+  // up a level. Equipment keeps the core verb alone: the doors were never
+  // the disagreement, the silence was. A delete with a subtree is a tree
+  // rebuild, and the confirmation says so before the click — one flowing
+  // paragraph, the children counted on the server from the full
+  // organization tree.
   //
-  // The two sentences about the rebuild are CORE keys (`locations:edit.…`),
-  // not equipment's: one operation, one sentence, read identically from the
+  // The sentence about the rebuild is a CORE key (`locations:edit.…`), not
+  // equipment's: one operation, one sentence, read identically from the
   // equipment screen and from the spaces sheet. Equipment's own copies were
   // removed in the same change — a sentence kept in two files is a mirror
   // no gate compares, and the i18n plural snapshot exists because one such

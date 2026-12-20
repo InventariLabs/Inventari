@@ -172,7 +172,8 @@
       "statusNotConfigured": "Não configurado",
       "demoNotice": "Esta é a demonstração pública — o app não envia e-mails de verdade. Todas as mensagens ficam na caixa de entrada da demonstração, que é esvaziada na redefinição noturna.",
       "demoInboxLink": "Abrir a caixa de entrada da demonstração",
-      "saved": "Configurações do servidor de e-mail salvas"
+      "saved": "Configurações do servidor de e-mail salvas",
+      "loadFailed": "Não foi possível carregar as definições do servidor de correio."
     },
     "organization": {
       "currency": "Moeda da organização",
@@ -334,7 +335,10 @@
       "setHint": "Cada opção abaixo ativa um grupo diferente de módulos.",
       "focusTitle": "Mostrar só um módulo",
       "focusHint": "Os outros módulos saem da navegação e voltam quando você desativa isto.",
-      "focusToggle": "Mostrar só {{name}}"
+      "focusToggle": "Mostrar só {{name}}",
+      "profilesLoadFailed": "Não foi possível carregar os modos de trabalho que definem os módulos visíveis.",
+      "modulesLoadFailed": "Não foi possível carregar os módulos da organização.",
+      "focusLoadFailed": "Não foi possível carregar qual módulo é mostrado isoladamente."
     },
     "focus": {
       "loading": "Carregando módulos…",
@@ -994,7 +998,9 @@
         "sent": "Ligação enviada",
         "order_received": "Encomenda recebida",
         "order_withdrawn": "Encomenda retirada"
-      }
+      },
+      "loadFailed": "Não foi possível carregar o registo de auditoria.",
+      "filtersLoadFailed": "Não foi possível carregar as listas de utilizadores e tipos de registo, por isso os filtros podem não ter todas as opções."
     },
     "shell": {
       "groupAdmin": "Administração",
@@ -1111,7 +1117,8 @@
         "unreachable": "Não foi possível alcançar o servidor de e-mail pela rede",
         "closed": "O servidor de e-mail encerrou a conexão",
         "loginRefused": "O servidor de e-mail recusou o usuário ou a senha"
-      }
+      },
+      "loadFailed": "Não foi possível carregar os e-mails falhados."
     },
     "about": {
       "subtitle": "Versão, licença e código-fonte desta instalação",
@@ -1616,7 +1623,8 @@
     "uom": "Unidade de medida",
     "uomPlaceholder": "Escolha uma unidade…",
     "uomRequired": "Escolha uma unidade primeiro — o botão abaixo fica desativado até o produto ter uma.",
-    "error": "Não foi possível criar o produto"
+    "error": "Não foi possível criar o produto",
+    "unitsLoadFailed": "Não foi possível carregar as unidades, por isso o novo produto não pode receber uma."
   },
   "stockCoverage": {
     "label": "em estoque",
@@ -1668,7 +1676,10 @@
     "usedUp": "Já não há nada em stock; o seu stock e detalhes como o peso são alterados no registo que resta.",
     "historyOnly": "Resta apenas o histórico de stock, por isso não é alterado aqui.",
     "openList": "Procurá-lo na lista de produtos",
-    "edit": "Editar o produto {{name}}"
+    "edit": "Editar o produto {{name}}",
+    "detailsTitle": "Detalhes do produto",
+    "loadFailed": "Não foi possível carregar o produto.",
+    "loadFailedStock": "Não foi possível carregar o stock do produto."
   },
   "priceForAmount": {
     "for": "{{currency}} por",
@@ -1697,5 +1708,9 @@
     "edit": "Editar",
     "placeholderText": "texto",
     "empty": "Ainda não há nada para pré-visualizar…"
+  },
+  "lengthLimit": {
+    "reached": "Limite de {{max}} caracteres atingido; o que passar fica de fora.",
+    "over": "Demasiado longo: no máximo {{max}} caracteres."
   }
 }

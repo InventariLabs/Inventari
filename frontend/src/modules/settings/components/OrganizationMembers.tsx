@@ -122,6 +122,7 @@ export default function OrganizationMembers() {
               defaultValue: "Search members...",
             })}
             value={memberSearch}
+            maxLength={100}
             onChange={(e) => setMemberSearch(e.target.value)}
             leftIcon={<Search size={16} />}
             wrapperClassName="flex-1 max-w-xs"

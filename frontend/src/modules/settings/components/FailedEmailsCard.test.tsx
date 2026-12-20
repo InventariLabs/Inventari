@@ -124,8 +124,10 @@ describe("FailedEmailsCard", () => {
 
     renderCard();
 
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the failed emails.");
     expect(
-      await screen.findByRole("button", { name: /try again/i }),
+      within(alert).getByRole("button", { name: /try again/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("Nothing was lost")).not.toBeInTheDocument();
   });

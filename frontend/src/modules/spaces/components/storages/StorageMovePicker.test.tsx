@@ -56,6 +56,20 @@ describe("StorageMovePicker — destinations come a level at a time", () => {
     ).toEqual([["cold"]]);
   });
 
+  it("names the place being moved in the title", async () => {
+    serveLocations(FLOOR);
+    renderPicker(["cold"]);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Move “Cold Room” to…",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Move to…" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("picks a destination after opening the branch that holds it", async () => {
     serveLocations(FLOOR);
     const onPick = renderPicker(["cold"]);

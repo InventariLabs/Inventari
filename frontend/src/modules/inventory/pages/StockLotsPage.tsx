@@ -313,7 +313,7 @@ export default function StockLotsPage() {
                             held" is the question the column is opened for,
                             and a hover is not an answer on a phone. */}
                             {lot.status_reason && (
-                              <p className="mt-1 max-w-xs text-xs text-on-secondary break-words">
+                              <p className="mt-1 min-w-64 max-w-md text-xs text-on-secondary break-words">
                                 {lot.status_reason}
                               </p>
                             )}

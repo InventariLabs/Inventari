@@ -139,7 +139,8 @@
     "quantityPositive": "A quantidade deve ser maior que 0",
     "scheduledDatePast": "A data planejada não pode estar no passado.",
     "lineNameRequired": "O nome do produto é obrigatório",
-    "noResultsAdHoc": "Fora da sua lista — a linha será mantida como digitada."
+    "noResultsAdHoc": "Fora da sua lista — a linha será mantida como digitada.",
+    "suppliersLoadFailed": "Não foi possível carregar os fornecedores."
   },
   "templates": {
     "title": "Modelos de pedido de compra",
@@ -215,7 +216,8 @@
       "descriptionThreshold": "Não existe um fluxo de aprovação para pedidos de compra, então confirmar um pedido acima do limite é recusado. Crie o fluxo ou esvazie o limite de aprovação.",
       "moduleDescriptionThreshold": "O módulo Aprovações está desativado, então não há onde um pedido de compra acima do limite aguardar. Ative-o ou esvazie o limite de aprovação.",
       "moduleAction": "Abrir aplicativos"
-    }
+    },
+    "thresholdUnused": "Sem efeito enquanto todas as encomendas exigirem aprovação."
   },
   "pricelist": {
     "pageTitle": "Preços de fornecedores",
@@ -326,7 +328,8 @@
     "count_other": "regras",
     "overCapacity": "Regra salva. Atenção: ela pede {{max}} por reposição — mais do que a prateleira comporta ({{capacity}}).",
     "madeHere": "Fabricado aqui",
-    "planRun": "Planejar uma produção"
+    "planRun": "Planejar uma produção",
+    "loadFailed": "Não foi possível carregar as regras de reposição."
   },
   "productPicker": {
     "search": "Buscar produto…",

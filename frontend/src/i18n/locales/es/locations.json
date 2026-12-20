@@ -229,8 +229,6 @@
     "deleteMessage": "¿Eliminar «{{name}}»? Primero hay que mover los productos de dentro y devolver los activos entregados a esta ubicación. Una ubicación por la que pasaron movimientos de stock no se puede eliminar: archívela en su lugar.",
     "deleteMovesLocations_one": "1 ubicación secundaria sube un nivel.",
     "deleteMovesLocations_other": "{{count}} ubicaciones secundarias suben un nivel.",
-    "deleteMovesRecords_one": "1 registro sube un nivel.",
-    "deleteMovesRecords_other": "{{count}} registros suben un nivel.",
     "deleteNotListed_one": "De ellos, {{count}} no aparece en esta lista.",
     "deleteNotListed_other": "De ellos, {{count}} no aparecen en esta lista.",
     "generateCodeError": "No se pudo generar el código",
@@ -401,7 +399,7 @@
     "atPartnerHint": "La mercancía de esta ubicación y de las ubicaciones que contiene sigue en su stock y su valor, pero no se ofrece a nadie más para preparar, reservar o despachar."
   },
   "move": {
-    "titleOne": "Mover a…",
+    "titleOne": "Mover «{{name}}» a…",
     "searchPlaceholder": "Buscar el destino",
     "scanNotTarget": "«{{code}}» se está moviendo o está dentro de algo que se mueve, así que no puede ser el destino.",
     "scanArchived": "«{{code}}» está archivado, así que no puede ser el destino.",

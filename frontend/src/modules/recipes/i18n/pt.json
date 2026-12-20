@@ -413,7 +413,8 @@
     "delete_failed": "Não foi possível excluir a tag",
     "rename_failed": "Não foi possível renomear a tag",
     "set_color_for": "Definir cor de {{name}}",
-    "more_for": "Mais ações para {{name}}"
+    "more_for": "Mais ações para {{name}}",
+    "load_failed": "Não foi possível carregar as etiquetas."
   },
   "import_export": {
     "export_json": "Baixar JSON",
@@ -571,7 +572,8 @@
     "showing_one": "Mostrando 1 conversão",
     "showing_other": "Mostrando {{count}} conversões",
     "field_metric_unit": "Unidade métrica",
-    "field_category": "Categoria"
+    "field_category": "Categoria",
+    "choose_unit": "Escolha uma unidade"
   },
   "notFound": "Receita não encontrada",
   "settings": {
@@ -752,7 +754,8 @@
     "drag_to_move_named": "Arraste para mover: {{recipe}}",
     "needs_meals_hint": "Adicione ao menos uma refeição para gerar uma lista de compras ou copiar este plano.",
     "needs_meals_hint_copy_only": "Adicione pelo menos uma refeição para copiar este plano.",
-    "delete_plan_for": "Excluir planejamento {{name}}"
+    "delete_plan_for": "Excluir planejamento {{name}}",
+    "load_error": "Não foi possível carregar os planos de refeições."
   },
   "cooking": {
     "rateSession_one": "Avaliar com {{count}} estrela",

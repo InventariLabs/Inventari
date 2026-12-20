@@ -186,7 +186,9 @@
     "unexplainedDifferences_one": "One counted quantity differs by more than the tolerance and does not say why. Give it a reason, then finish the count.",
     "unexplainedDifferences_other": "{{count}} counted quantities differ by more than the tolerance and do not say why. Give each one a reason, then finish the count.",
     "uncountedRemaining_one": "One product is still uncounted. Count it, then complete the stock take.",
-    "uncountedRemaining_other": "{{count}} products are still uncounted. Count them, then complete the stock take."
+    "uncountedRemaining_other": "{{count}} products are still uncounted. Count them, then complete the stock take.",
+    "loadFailed": "Could not load the stock take",
+    "loadFailedHint": "The server did not answer the request for this stock take."
   },
   "blindModeActive": "Blind mode active — expected quantities are hidden.",
   "statuses": {
@@ -305,5 +307,6 @@
   "settings": {
     "countEveryDays": "Count every location every (days)",
     "countEveryDaysDescription": "Each location that holds stock appears in To do this many days after it was last counted. 0 turns it off."
-  }
+  },
+  "backToList": "Back to stock takes"
 }

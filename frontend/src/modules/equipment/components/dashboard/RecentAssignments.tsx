@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Card } from "@/components/ui/Card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/Card";
 import { JournalCard } from "@/components/ui/JournalCard";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import { formatRecentMoment } from "@/utils/formatters";
@@ -23,7 +23,14 @@ export function RecentAssignments() {
   if (isError) {
     return (
       <Card className="p-4 sm:p-5">
-        <QueryFailure error={error} onRetry={() => void refetch()} />
+        <CardHeader className="pb-2">
+          <CardTitle>{t("dashboard.journal.title")}</CardTitle>
+        </CardHeader>
+        <QueryFailure
+          error={error}
+          message={t("dashboard.journal.loadFailed")}
+          onRetry={() => void refetch()}
+        />
       </Card>
     );
   }

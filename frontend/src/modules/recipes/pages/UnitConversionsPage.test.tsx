@@ -40,6 +40,15 @@ vi.mock("@/hooks/useCanWrite", () => ({
   useCanManage: () => true,
 }));
 
+vi.mock("@/modules/shared/hooks/useUoms", () => ({
+  useFlatUoms: () => ({
+    data: [
+      { id: "u-cup", symbol: "cup" },
+      { id: "u-tbsp", symbol: "tbsp" },
+    ],
+  }),
+}));
+
 vi.mock("../hooks/useUnitConversions", () => ({
   useUnitConversions: () => ({ data: conversionsMock.rows, isLoading: false }),
   useCreateUnitConversion: () => ({ mutateAsync: mutations.create }),

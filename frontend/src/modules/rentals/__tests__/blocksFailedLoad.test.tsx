@@ -11,6 +11,7 @@ import { withModules } from "@/test/moduleList";
 import { renderWithProviders } from "@/test/utils";
 
 import BlocksPage from "../pages/BlocksPage";
+import RentalsSettingsPage from "../pages/RentalsSettingsPage";
 
 vi.mock("@/hooks/useModulePageHeader", () => ({
   useModulePageHeader: () => ({ setHeader: vi.fn() }),
@@ -36,7 +37,7 @@ afterEach(() => {
   signOut();
 });
 
-describe("the blocks page when a read failed", () => {
+describe("the buffer settings when a read failed", () => {
   it("does not call unread buffer rules none, and saves over none unseen", async () => {
     let failing = true;
     server.use(
@@ -44,7 +45,7 @@ describe("the blocks page when a read failed", () => {
         failing ? down() : HttpResponse.json([]),
       ),
     );
-    renderWithProviders(<BlocksPage />);
+    renderWithProviders(<RentalsSettingsPage />);
     const user = userEvent.setup();
 
     const retry = await screen.findByRole("button", { name: "Try again" });
@@ -69,6 +70,27 @@ describe("the blocks page when a read failed", () => {
     server.use(
       http.get("/api/v1/rentals/models", () =>
         failing ? down() : HttpResponse.json(models),
+      ),
+    );
+    renderWithProviders(<RentalsSettingsPage />);
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      t("errors.loadChoices"),
+    );
+    failing = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+});
+
+describe("the blocks page when a read failed", () => {
+  it("offers to read the failed list of units again", async () => {
+    let failing = true;
+    server.use(
+      http.get("/api/v1/rentals/assets", () =>
+        failing ? down() : HttpResponse.json([]),
       ),
     );
     renderWithProviders(<BlocksPage />);

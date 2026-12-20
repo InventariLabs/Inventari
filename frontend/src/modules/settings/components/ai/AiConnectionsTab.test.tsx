@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AxiosError, type AxiosResponse } from "axios";
@@ -10,6 +10,7 @@ import { ModulesProvider } from "@/contexts/ModulesContext";
 import type { AiConnection, AiPurpose } from "@/types/ai";
 
 const purposesFailure = vi.hoisted(() => ({ failed: false }));
+const connectionsFailure = vi.hoisted(() => ({ failed: false }));
 // An organization with no connection of its own, on a server whose default
 // model serves one purpose (or none).
 const noConnections = vi.hoisted(() => ({
@@ -54,10 +55,19 @@ const purposes: AiPurpose[] = [
 ];
 
 vi.mock("@/modules/settings/hooks/useAiConnections", () => ({
-  useAiConnections: () => ({
-    data: noConnections.on ? [] : connections,
-    isLoading: false,
-  }),
+  useAiConnections: () =>
+    connectionsFailure.failed
+      ? {
+          data: undefined,
+          isLoading: false,
+          isError: true,
+          error: new Error("boom"),
+          refetch: vi.fn(),
+        }
+      : {
+          data: noConnections.on ? [] : connections,
+          isLoading: false,
+        },
   useAiPurposes: () =>
     purposesFailure.failed
       ? {
@@ -125,12 +135,30 @@ describe("AiConnectionsTab", () => {
     purposesFailure.failed = true;
     try {
       renderTab();
-      expect(await screen.findByRole("alert")).toBeInTheDocument();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Could not load the purpose assignments");
       expect(
-        screen.getByRole("button", { name: /try again/i }),
+        within(alert).getByRole("button", { name: /try again/i }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Default per purpose", level: 2 }),
       ).toBeInTheDocument();
     } finally {
       purposesFailure.failed = false;
+    }
+  });
+
+  it("says the AI connections could not be loaded", async () => {
+    connectionsFailure.failed = true;
+    try {
+      renderTab();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Could not load the AI connections.");
+      expect(
+        within(alert).getByRole("button", { name: /try again/i }),
+      ).toBeInTheDocument();
+    } finally {
+      connectionsFailure.failed = false;
     }
   });
 

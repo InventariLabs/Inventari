@@ -87,6 +87,15 @@ describe("CategoryGroupSheet", () => {
     );
   });
 
+  it("holds the group's name to the length the server accepts", () => {
+    open("FREEZER");
+
+    expect(screen.getByLabelText("Group name")).toHaveAttribute(
+      "maxlength",
+      "50",
+    );
+  });
+
   it("shows a seeded code under its translated name", () => {
     open("FREEZER");
 

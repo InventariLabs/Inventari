@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,7 +7,7 @@ import { http, HttpResponse } from "msw";
 import { Monitor } from "lucide-react";
 import { server } from "@/test/mocks/server";
 import { moduleRegistry } from "@/lib/moduleRegistry";
-import { LabelGenerateModal } from "./LabelGenerateModal";
+import { LabelGenerateModal, type GenData } from "./LabelGenerateModal";
 
 // One module claims a purpose; the registry is the only place the generate
 // form learns that anything other than products can own a label.
@@ -20,7 +21,7 @@ vi.spyOn(moduleRegistry, "getLabelPurposes").mockReturnValue([
 ]);
 
 function Harness() {
-  const [genData, setGenData] = useState({
+  const [genData, setGenData] = useState<GenData>({
     count: 1,
     prefix: "STM",
     label_type: "GENERIC",
@@ -179,5 +180,41 @@ describe("LabelGenerateModal — label purpose", () => {
     await waitFor(() => {
       expect(generatePayload).toMatchObject({ count: 1 });
     });
+  });
+
+  it("lets the count be emptied while typing, so 20 is twenty and not 120", async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    const count = screen.getByLabelText("Number of labels (1–500)");
+    await user.clear(count);
+    expect(count).toHaveValue(null);
+
+    await user.type(count, "20");
+    expect(count).toHaveValue(20);
+
+    fireEvent.click(screen.getByTestId("export-labels-btn"));
+    await waitFor(() => {
+      expect(generatePayload).toMatchObject({ count: 20 });
+    });
+  });
+});
+
+describe("LabelGenerateModal — a count below one", () => {
+  it("marks the field and offers no generation", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByRole("spinbutton"), {
+      target: { value: "-5" },
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Enter at least 1 label.",
+    );
+    expect(screen.getByTestId("export-labels-btn")).toBeDisabled();
   });
 });

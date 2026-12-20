@@ -71,29 +71,23 @@ const askedMessage = () => {
 };
 
 /**
- * Deleting a location that parents a subtree is a tree rebuild: the children
- * move up a level and every record standing inside them changes its place.
- * The spaces sheet asks about it as if the whole subtree were
- * at stake, while the equipment screen — over the same core rows — named
- * both numbers. One operation, one sentence: the consequences now come from
- * the shared `locations:edit.…` keys on both screens.
+ * Deleting a location lifts its direct children one level. Records standing
+ * in the place block the delete instead of moving anywhere, so the question
+ * only names the children — never a record it would promise to move.
  */
 describe("the delete question names what the tree loses", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("names the child locations and the records standing below them", async () => {
+  it("names the child locations and how many of them this list does not show", async () => {
     const { result } = renderForm([
       makeStorageSummary({
         id: "s1",
         name: "Cold Storage",
         direct_children_count: 2,
-        // The two counts differ exactly when the reader cannot see every
-        // descendant: a module claimed it, or it is archived. The dialog
-        // must read the full-tree total — the fold over the visible rows
-        // would undersell the consequence.
-        subtree_items_count: 1,
+        listed_children_count: 1,
+        items_count: 1,
         total_subtree_items_count: 4,
       }),
     ]);
@@ -104,24 +98,20 @@ describe("the delete question names what the tree loses", () => {
 
     const message = askedMessage();
     expect(message).toContain("Cold Storage");
-    expect(message).toContain("2 child locations move up a level");
-    expect(message).toContain("4 records move up a level");
-    expect(message).not.toContain("1 record");
+    expect(message).toContain(
+      "2 child locations move up a level. 1 of them is not shown on this list.",
+    );
+    expect(message).not.toContain("record");
   });
 
-  it("says how many of what moves this list does not show", async () => {
-    // An archived child and the records of another module's places are
-    // lifted with the rest, so they stay in the numbers; the reader is told
-    // they are not among the rows on screen rather than left to find a
-    // child or a record the list never showed.
+  it("never says a top-level place's record moves to a parent", async () => {
     const { result } = renderForm([
       makeStorageSummary({
         id: "s1",
         name: "Cold Storage",
-        direct_children_count: 2,
-        listed_children_count: 1,
-        subtree_items_count: 1,
-        total_subtree_items_count: 4,
+        parent_id: null,
+        items_count: 1,
+        total_subtree_items_count: 1,
       }),
     ]);
 
@@ -130,23 +120,18 @@ describe("the delete question names what the tree loses", () => {
     });
 
     const message = askedMessage();
-    expect(message).toContain(
-      "2 child locations move up a level. 1 of them is not shown on this list.",
-    );
-    expect(message).toContain(
-      "4 records move up a level. 3 of them are not shown on this list.",
-    );
+    expect(message).toContain("Cold Storage");
+    expect(message).not.toContain("record");
+    expect(message).not.toContain("up a level");
   });
 
-  it("adds nothing when the list shows everything that moves", async () => {
+  it("adds nothing when the list shows every child that moves", async () => {
     const { result } = renderForm([
       makeStorageSummary({
         id: "s1",
         name: "Cold Storage",
         direct_children_count: 2,
         listed_children_count: 2,
-        subtree_items_count: 4,
-        total_subtree_items_count: 4,
       }),
     ]);
 
@@ -157,14 +142,13 @@ describe("the delete question names what the tree loses", () => {
     expect(askedMessage()).not.toContain("not shown");
   });
 
-  it("keeps the singular form for the one child, for the one record", async () => {
+  it("keeps the singular form for the one child", async () => {
     const { result } = renderForm([
       makeStorageSummary({
         id: "s1",
         name: "Cold Storage",
         direct_children_count: 1,
-        subtree_items_count: 7,
-        total_subtree_items_count: 1,
+        listed_children_count: 1,
       }),
     ]);
 
@@ -174,8 +158,7 @@ describe("the delete question names what the tree loses", () => {
 
     const message = askedMessage();
     expect(message).toContain("1 child location moves up a level");
-    expect(message).toContain("1 record moves up a level");
-    expect(message).not.toContain("7 records");
+    expect(message).not.toContain("record");
   });
 
   it("says nothing about a tree with nothing under it", async () => {
@@ -201,8 +184,9 @@ describe("the delete question names what the tree loses", () => {
     });
 
     const message = askedMessage();
+
     expect(message).not.toContain("child location");
-    expect(message).not.toContain("change their place");
+    expect(message).not.toContain("record");
   });
 });
 

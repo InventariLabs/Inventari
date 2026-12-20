@@ -571,3 +571,15 @@ describe("ListControlBar", () => {
     expect(row?.firstElementChild?.children).toHaveLength(1);
   });
 });
+
+describe("ListControlBar search limit", () => {
+  it("holds the search to what the list's server accepts", () => {
+    render(
+      <ListControlBar
+        search={{ value: "", onChange: vi.fn(), maxLength: 100 }}
+      />,
+    );
+
+    expect(screen.getByRole("textbox")).toHaveAttribute("maxlength", "100");
+  });
+});

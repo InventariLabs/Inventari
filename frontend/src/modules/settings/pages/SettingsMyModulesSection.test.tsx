@@ -90,6 +90,36 @@ describe("SettingsMyModulesSection", () => {
     ).toBeInTheDocument();
   });
 
+  it("names each card that could not be loaded", async () => {
+    mockEndpoints();
+    server.use(
+      http.get("*/api/v1/profiles", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json({ detail: "down" }, { status: 500 }),
+      ),
+    );
+    renderSection();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Modules the organization sees",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Could not load the workspace modes that set which modules are visible.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Show just one module" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Could not load the organization's modules."),
+    ).toBeInTheDocument();
+  });
+
   it("says it in plain words — never the old jargon", async () => {
     mockEndpoints();
     renderSection();

@@ -12,7 +12,6 @@ import { CURRENCY_CODES, currencyLabel } from "@/lib/currencies";
 import { useOrganizationCurrency } from "@/hooks/useOrganizationCurrency";
 import { useDiscardGuard } from "@/hooks/useDiscardGuard";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
-import { InlineQueryError } from "@/components/ui/QueryResult";
 import type { Partner, PartnerType } from "@/types";
 import { SUPPLIER_ROLE_TYPES } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/moduleApi";
@@ -405,6 +404,9 @@ export default function PurchaseOrderFormModal({
           notesLabel={t("form.notes")}
           onPartnerCreate={handlePartnerCreate}
           createPartnerLabel={t("form.createNewPartner")}
+          partnerError={partnersError}
+          partnerErrorMessage={t("form.suppliersLoadFailed")}
+          onRetryPartners={retryPartners}
           extraField={
             <NativeSelect
               label={t("form.currency")}
@@ -420,9 +422,6 @@ export default function PurchaseOrderFormModal({
             </NativeSelect>
           }
         />
-        {partnersError != null && (
-          <InlineQueryError error={partnersError} onRetry={retryPartners} />
-        )}
 
         {partnerCreateOpen && (
           <div className="mt-3">

@@ -41,6 +41,7 @@
   "restoreItem": "Wiederherstellen",
   "purgeItem": "Endgültig löschen",
   "deletionReason": "Löschgrund",
+  "disposalReason": "Grund für die Entsorgung",
   "deletionNotes": "Notizen (optional)",
   "deletionNotesPlaceholder": "z. B. Testdateneintrag",
   "confirmPurge": "Dieses Produkt endgültig löschen?",
@@ -119,6 +120,8 @@
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "confirmDelete": "Möchten Sie dieses Produkt wirklich löschen?",
+    "confirmDispose": "Dieses Gerät wirklich entsorgen?",
+    "dispose": "Entsorgen",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "consume1unit": "{{amount}} entfernen",
@@ -276,7 +279,8 @@
     "unitLockedByStock": "Die Einheit ist gesperrt, solange Bestand da ist: Eine andere würde die Menge nur umbenennen.",
     "unitEmpty": "Wählen",
     "templateUnitHint": "{{product}} wird in {{unit}} gezählt — dieser Datensatz übernimmt diese Einheit, sofern Sie keine andere wählen.",
-    "existingProducts": "Schon in Ihren Produkten:"
+    "existingProducts": "Schon in Ihren Produkten:",
+    "unitsLoadFailed": "Die Einheiten konnten nicht geladen werden, daher kann keine Einheit gewählt werden."
   },
   "identificationSection": "Produktidentifikation",
   "itemWeightNet": "Gewicht pro Stück",
@@ -308,6 +312,9 @@
     "confirmBulkDelete_one": "{{count}} ausgewähltes Produkt löschen?",
     "confirmBulkDelete_other": "{{count}} ausgewählte Produkte löschen?",
     "deleteGoesToArchive": "Das Produkt kommt mit dem hier angegebenen Grund ins Archiv und lässt sich vollständig zurückholen — Menge, Lagerort und Preis kommen zurück. Nur das endgültige Löschen, im Archiv, ist unwiderruflich.",
+    "disposeGoesToArchive": "Das Gerät kommt mit dem hier angegebenen Grund ins Archiv und lässt sich wiederherstellen. Nur das endgültige Löschen im Archiv ist unwiderruflich.",
+    "disposeFailed": "Das Gerät konnte nicht entsorgt werden",
+    "assetDisposed": "Gerät entsorgt",
     "deleteFailed": "Das Produkt konnte nicht gelöscht werden",
     "itemDeleted_one": "Produkt gelöscht",
     "itemDeleted_other": "{{count}} Produkte gelöscht",
@@ -583,7 +590,8 @@
     "setToCurrent": "Auf aktuelle Menge setzen",
     "save": "Alarm setzen",
     "scopeNote": "Der Alarm gehört zum Produkt: Er wird am gesamten Bestand dieses Produkts gemessen, nicht an diesem einen Datensatz.",
-    "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden"
+    "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden",
+    "negative": "Die Meldeschwelle darf nicht negativ sein."
   },
   "deletionReasonPlaceholder": "— Grund wählen —",
   "quickActions": {
@@ -661,5 +669,6 @@
     "frozenExpiryLabel": "Neues Ablaufdatum",
     "frozenExpiryHint_one": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tag. Leer lässt das bisherige Datum.",
     "frozenExpiryHint_other": "Vorgeschlagen aus der Haltbarkeit eingefroren: {{count}} Tage. Leer lässt das bisherige Datum."
-  }
+  },
+  "loadFailed": "Die Produkte konnten nicht geladen werden."
 }

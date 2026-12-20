@@ -41,6 +41,7 @@
   "restoreItem": "Restore",
   "purgeItem": "Delete permanently",
   "deletionReason": "Reason for deletion",
+  "disposalReason": "Reason for disposal",
   "deletionNotes": "Notes (optional)",
   "deletionNotesPlaceholder": "e.g. Test data entry",
   "confirmPurge": "Permanently delete this product?",
@@ -119,6 +120,8 @@
     "edit": "Edit",
     "delete": "Delete",
     "confirmDelete": "Are you sure you want to delete this product?",
+    "confirmDispose": "Dispose of this asset?",
+    "dispose": "Dispose",
     "save": "Save changes",
     "cancel": "Cancel",
     "consume1unit": "Remove {{amount}}",
@@ -276,7 +279,8 @@
     "unitLockedByStock": "The unit is fixed while there is stock: another one would only relabel the quantity.",
     "unitEmpty": "Choose",
     "templateUnitHint": "{{product}} is counted in {{unit}} — this record takes that unit unless you choose another.",
-    "existingProducts": "Already in your products:"
+    "existingProducts": "Already in your products:",
+    "unitsLoadFailed": "Could not load the units, so no unit can be chosen."
   },
   "identificationSection": "Product Identification",
   "itemWeightNet": "Weight per piece",
@@ -308,6 +312,9 @@
     "confirmBulkDelete_one": "Delete {{count}} selected product?",
     "confirmBulkDelete_other": "Delete {{count}} selected products?",
     "deleteGoesToArchive": "The product goes to the archive with the reason you give here, and can be brought back with everything — quantity, location and price. Only permanent deletion, in the archive, cannot be undone.",
+    "disposeGoesToArchive": "The asset goes to the archive with the reason you give here, and can be brought back. Only permanent deletion, in the archive, cannot be undone.",
+    "disposeFailed": "Could not dispose of the asset",
+    "assetDisposed": "Asset disposed",
     "deleteFailed": "Could not delete the product",
     "itemDeleted_one": "Product deleted",
     "itemDeleted_other": "{{count}} products deleted",
@@ -583,7 +590,8 @@
     "setToCurrent": "Set to current quantity",
     "save": "Set alert",
     "scopeNote": "The alert belongs to the product: it is measured against everything you have of it, not against this one record.",
-    "saveFailed": "Could not save the minimum stock alert"
+    "saveFailed": "Could not save the minimum stock alert",
+    "negative": "The alert level cannot be negative."
   },
   "deletionReasonPlaceholder": "— pick a reason —",
   "quickActions": {
@@ -661,5 +669,6 @@
     "frozenExpiryLabel": "New expiry date",
     "frozenExpiryHint_one": "Proposed from how long the product keeps frozen: {{count}} day. Empty keeps the date it has.",
     "frozenExpiryHint_other": "Proposed from how long the product keeps frozen: {{count}} days. Empty keeps the date it has."
-  }
+  },
+  "loadFailed": "Could not load the products."
 }

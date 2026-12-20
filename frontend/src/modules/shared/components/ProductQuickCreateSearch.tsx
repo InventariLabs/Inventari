@@ -151,6 +151,7 @@ export function ProductQuickCreatePanel<T>({
       {unitsFailed && (
         <InlineQueryError
           error={unitsLoadError}
+          message={t("productQuickCreate.unitsLoadFailed")}
           onRetry={() => void refetchUnits()}
         />
       )}

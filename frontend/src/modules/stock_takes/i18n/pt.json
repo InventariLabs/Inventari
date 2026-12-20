@@ -186,7 +186,9 @@
     "unexplainedDifferences_other": "{{count}} quantidades contadas diferem além da tolerância e não informam o motivo. Informe um motivo para cada uma e conclua a contagem.",
     "uncountedRemaining_one": "Falta contar um produto. Conte-o e conclua a contagem.",
     "uncountedRemaining_other": "Faltam contar {{count}} produtos. Conte-os e conclua a contagem.",
-    "saveFailedFor": "Falha ao salvar a contagem de {{name}}"
+    "saveFailedFor": "Falha ao salvar a contagem de {{name}}",
+    "loadFailed": "Não foi possível carregar a contagem",
+    "loadFailedHint": "O servidor não respondeu ao pedido para esta contagem."
   },
   "blindModeActive": "Modo cego ativo — as quantidades esperadas estão ocultas.",
   "statuses": {
@@ -305,5 +307,6 @@
   "settings": {
     "countEveryDays": "Contar cada local a cada (dias)",
     "countEveryDaysDescription": "Cada local que contém estoque aparece em A fazer depois desse número de dias desde a última contagem. 0 desativa."
-  }
+  },
+  "backToList": "Voltar às contagens"
 }

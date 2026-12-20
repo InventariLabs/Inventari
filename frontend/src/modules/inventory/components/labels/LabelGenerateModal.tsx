@@ -17,8 +17,9 @@ const PRODUCT_PURPOSE = "";
 /** The most labels one batch may hold; the server refuses a larger count. */
 const MAX_LABELS_PER_BATCH = 500;
 
-interface GenData {
-  count: number;
+export interface GenData {
+  /** Empty while the reader is retyping; export falls back to one. */
+  count: number | "";
   prefix: string;
   label_type: string;
   description: string;
@@ -60,6 +61,12 @@ export function LabelGenerateModal({
   );
 
   if (!open) return null;
+
+  const requestedCount =
+    typeof genData.count === "number" && genData.count >= 1 ? genData.count : 1;
+  const tooMany =
+    typeof genData.count === "number" && genData.count > MAX_LABELS_PER_BATCH;
+  const tooLow = typeof genData.count === "number" && genData.count < 1;
 
   const choosePurpose = (contextTag: string) => {
     const purpose = purposes.find((p) => p.contextTag === contextTag);
@@ -103,21 +110,28 @@ export function LabelGenerateModal({
           max={MAX_LABELS_PER_BATCH}
           autoFocus
           value={genData.count}
-          onChange={(e) =>
+          onChange={(e) => {
+            // "" is the cleared field every manual entry passes through:
+            // putting "1" back at the keystroke turned clearing and typing
+            // "20" into "120".
+            const next = e.target.value.trim();
+            const parsed = parseInt(next, 10);
             setGenData({
               ...genData,
-              count: parseInt(e.target.value) || 1,
-            })
-          }
+              count: next === "" || Number.isNaN(parsed) ? "" : parsed,
+            });
+          }}
           // What was typed stays as typed: a number above the limit is
           // said out loud and the button stops offering it, never
           // quietly turned into another one.
           error={
-            genData.count > MAX_LABELS_PER_BATCH
+            tooMany
               ? t("generateModal.countTooHigh", {
                   max: MAX_LABELS_PER_BATCH,
                 })
-              : undefined
+              : tooLow
+                ? t("generateModal.countTooLow")
+                : undefined
           }
         />
 
@@ -181,13 +195,18 @@ export function LabelGenerateModal({
           <Button
             data-testid="export-labels-btn"
             onClick={() =>
-              generateMutation.mutate(genData, {
-                onSuccess: (data) => {
-                  toast.success(t("generatedSuccess", { count: data.length }));
-                  onGenerated?.();
-                  onClose();
+              generateMutation.mutate(
+                { ...genData, count: requestedCount },
+                {
+                  onSuccess: (data) => {
+                    toast.success(
+                      t("generatedSuccess", { count: data.length }),
+                    );
+                    onGenerated?.();
+                    onClose();
+                  },
                 },
-              })
+              )
             }
             // The field settles every other shape while the reader types —
             // it strips anything outside [A-Z0-9] and caps the length, so
@@ -197,7 +216,8 @@ export function LabelGenerateModal({
             disabled={
               generateMutation.isPending ||
               genData.prefix.trim() === "" ||
-              genData.count > MAX_LABELS_PER_BATCH
+              tooMany ||
+              tooLow
             }
           >
             {generateMutation.isPending ? (

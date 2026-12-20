@@ -98,7 +98,8 @@
       "warranty_ending_one": "{{count}} na stanie, gwarancja się kończy",
       "warranty_ending_few": "{{count}} na stanie, gwarancja się kończy",
       "warranty_ending_many": "{{count}} na stanie, gwarancja się kończy",
-      "warranty_ending_other": "{{count}} na stanie, gwarancja się kończy"
+      "warranty_ending_other": "{{count}} na stanie, gwarancja się kończy",
+      "loadFailed": "Nie udało się wczytać floty według kategorii."
     },
     "legend": {
       "label": "Legenda",
@@ -111,7 +112,8 @@
       "title": "Ostatnie wydania",
       "link": "Wszystkie wydane",
       "issued_to": "wydanie → {{holder}}",
-      "placed_in": "rozstawienie → {{holder}}"
+      "placed_in": "rozstawienie → {{holder}}",
+      "loadFailed": "Nie udało się wczytać ostatnich wydań."
     },
     "view_all": "Wszystkie zasoby ({{n}})"
   },
@@ -1075,7 +1077,8 @@
     "undepreciated_note_one": "{{count}} zasób bez daty zakupu lub okresu użytkowania jest liczony tylko wartością zakupu: {{amount}}",
     "undepreciated_note_few": "{{count}} zasoby bez daty zakupu lub okresu użytkowania są liczone tylko wartością zakupu: {{amount}}",
     "undepreciated_note_many": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}",
-    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}"
+    "undepreciated_note_other": "{{count}} zasobów bez daty zakupu lub okresu użytkowania jest liczonych tylko wartością zakupu: {{amount}}",
+    "loadFailed": "Nie udało się wczytać wyceny floty."
   },
   "common": {
     "cancel": "Anuluj",

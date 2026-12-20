@@ -59,6 +59,9 @@ describe("TagsPanel", () => {
     expect(
       screen.queryByRole("button", { name: /merge/i }),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load the tags.",
+    );
   });
 
   it("does not offer a merge while there is only one tag", () => {

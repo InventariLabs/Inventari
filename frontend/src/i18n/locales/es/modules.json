@@ -205,7 +205,9 @@
     "capabilityConfirmed": "Confirmada por la prueba de conexión",
     "capabilityFailed": "El modelo no superó esta prueba",
     "capabilityFailedHint": "El modelo no cumplió lo que esta conexión declara. Hasta que pase la prueba no se ofrece para los usos que lo necesitan.",
-    "connectionFailedCapability": "{{names}} no está en esta lista: no superó la prueba «{{capability}}»."
+    "connectionFailedCapability": "{{names}} no está en esta lista: no superó la prueba «{{capability}}».",
+    "connectionsLoadFailed": "No se pudieron cargar las conexiones de IA.",
+    "purposesLoadFailed": "No se pudieron cargar las asignaciones a propósitos, así que no se puede vincular ninguna conexión."
   },
   "fieldBuilder": {
     "title": "Definiciones de campos personalizados",
