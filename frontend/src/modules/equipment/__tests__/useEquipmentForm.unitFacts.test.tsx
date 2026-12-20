@@ -68,7 +68,7 @@ beforeEach(() => {
       category_id: "laptop",
       location_id: "loc-1",
       serial_number: "SN-1",
-      metadata: { equipment: { asset_tag: "INV-7", ram_gb: "16" } },
+      metadata: { equipment: { asset_tag: "TAG-7", ram_gb: "16" } },
     }),
   );
 });
@@ -81,14 +81,14 @@ describe("useEquipmentForm, the facts about the unit", () => {
       act(() => view.result.current.set("category_id", "tool"));
       expect(view.result.current.form.dynamic).toEqual({
         serial_number: "SN-1",
-        asset_tag: "INV-7",
+        asset_tag: "TAG-7",
         manufacturer: "Lenovo",
       });
     });
     const sent = await save(view);
     expect(sent.serial_number).toBe("SN-1");
     expect(sent.metadata).toEqual({
-      equipment: { asset_tag: "INV-7", manufacturer: "Lenovo" },
+      equipment: { asset_tag: "TAG-7", manufacturer: "Lenovo" },
     });
   });
 

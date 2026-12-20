@@ -338,7 +338,7 @@ describe("useEquipmentForm — a chosen model fills what the model defines", () 
 
     act(() => {
       result.current.setDynamic("serial_number", "SN-9");
-      result.current.setDynamic("asset_tag", "INV-9");
+      result.current.setDynamic("asset_tag", "TAG-9");
     });
     act(() => {
       result.current.handleModelSelect([MODEL], "model-1");
@@ -346,7 +346,7 @@ describe("useEquipmentForm — a chosen model fills what the model defines", () 
 
     expect(result.current.form.dynamic).toMatchObject({
       serial_number: "SN-9",
-      asset_tag: "INV-9",
+      asset_tag: "TAG-9",
       model: "Latitude 5540",
     });
   });
