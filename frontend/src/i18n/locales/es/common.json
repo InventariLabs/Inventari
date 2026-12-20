@@ -440,6 +440,7 @@
         "cost_line": "Línea de coste",
         "cost_line_added": "Línea de coste añadida",
         "cost_line_removed": "Línea de coste eliminada",
+        "cost_removed": "Coste eliminado",
         "counted_items": "Líneas contadas",
         "created_at": "Creado",
         "currency": "Moneda",

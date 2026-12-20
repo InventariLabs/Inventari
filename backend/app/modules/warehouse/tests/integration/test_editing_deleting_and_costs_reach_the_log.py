@@ -9,6 +9,7 @@ answer three months later.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID, uuid4
@@ -293,3 +294,75 @@ class TestDocumentLifecycleReachesTheLog:
         ]
         assert deletes, 'removing the extra cost left no entry in the log'
         assert (deletes[0].snapshot or {}).get('cost_kind') == 'freight'
+
+    def test_a_cost_variance_reads_as_a_cost_change_with_its_day(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_user: Any,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: Any,
+        doc_item: Any,
+        db_session: Session,
+    ) -> None:
+        original = _completed_delivery(
+            db_session,
+            doc_org.id,
+            doc_user.id,
+            doc_partner.id,
+            doc_target_location.id,
+            doc_template.id,
+            doc_item.id,
+            number=f'IN/JRNL/{uuid4().hex[:8]}',
+        )
+        day = date.today().replace(day=1).isoformat()
+        added = client.post(
+            f'/api/v1/warehouse/documents/{original.id}/cost-variances',
+            headers=doc_auth_headers,
+            json={
+                'kind': 'freight',
+                'amount': '35.00',
+                'reason': 'Late freight invoice',
+                'occurred_on': day,
+            },
+        )
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        variance_id = cast(str, added.json()['variances'][0]['id'])
+
+        db_session.expire_all()
+        entries = _entries(db_session, doc_org.id, str(original.id))
+        added_entries = [
+            entry
+            for entry in entries
+            if (entry.snapshot or {}).get('cost_added') == '35.00'
+        ]
+        assert added_entries, 'adding the variance left no cost change in the log'
+        assert added_entries[0].action == 'UPDATE'
+        snapshot = added_entries[0].snapshot or {}
+        assert snapshot['occurred_on'] == day
+        assert snapshot['cost_kind'] == 'freight'
+
+        removed = client.delete(
+            f'/api/v1/warehouse/documents/{original.id}/cost-variances/{variance_id}',
+            headers=doc_auth_headers,
+        )
+        assert removed.status_code in (
+            status.HTTP_200_OK,
+            status.HTTP_204_NO_CONTENT,
+        ), removed.text
+
+        db_session.expire_all()
+        entries = _entries(db_session, doc_org.id, str(original.id))
+        removed_entries = [
+            entry
+            for entry in entries
+            if (entry.snapshot or {}).get('cost_removed') == '35.00'
+        ]
+        assert removed_entries, 'removing the variance left no cost change in the log'
+        assert removed_entries[0].action == 'UPDATE'
+        snapshot = removed_entries[0].snapshot or {}
+        assert snapshot['occurred_on'] == day
+        assert snapshot['cost_kind'] == 'freight'
+        assert not [entry for entry in entries if entry.action == 'HARD_DELETE']
