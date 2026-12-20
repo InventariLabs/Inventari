@@ -68,6 +68,40 @@ export function cancelReleasesStock(type: string, status: string): boolean {
   );
 }
 
+const RECEIPT_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
+  "IN",
+  "INTERNAL_IN",
+  "PZ",
+  "PW",
+]);
+
+/** A receipt with nothing counted or held on any line. */
+function isEmptyReceipt(
+  doc: Pick<WarehouseDocument, "type" | "lines">,
+): boolean {
+  if (!RECEIPT_DOCUMENT_TYPES.has(doc.type)) return false;
+  return doc.lines.every(
+    (line) =>
+      Number(line.done_quantity ?? 0) <= 0 &&
+      Number(line.held_quantity ?? 0) <= 0,
+  );
+}
+
+/** Whether this account may discard an empty confirmed receipt it started. */
+export function mayCancelOwnEmptyReceipt(
+  doc: Pick<
+    WarehouseDocument,
+    "type" | "status" | "created_by" | "confirmed_by" | "lines"
+  >,
+  userId: string | undefined,
+): boolean {
+  if (!userId || !isEmptyReceipt(doc)) return false;
+  if (doc.status !== "CONFIRMED" && doc.status !== "PENDING_APPROVAL") {
+    return false;
+  }
+  return doc.created_by === userId || doc.confirmed_by === userId;
+}
+
 /**
  * Types one press of "Undo" reverses, mirroring the backend's
  * `UNDOABLE_TYPES` (warehouse/document_correction_service.py): a receipt, an

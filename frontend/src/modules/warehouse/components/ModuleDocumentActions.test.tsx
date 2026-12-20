@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
+import { useAuthStore } from "@/store/authStore";
+import { tFor } from "@/test/mocks/i18n";
+import type { User } from "@/types/core";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
 import type { DocumentView } from "@/lib/moduleRegistry";
@@ -19,9 +22,10 @@ vi.mock("sonner", () => ({
 }));
 
 let canWrite = true;
+let canManage = true;
 vi.mock("@/hooks/useCanWrite", () => ({
   useCanWrite: () => canWrite,
-  useCanManage: () => canWrite,
+  useCanManage: () => canManage,
 }));
 
 const scanSession = vi.hoisted(() => ({
@@ -71,6 +75,7 @@ const receipt = (status: string): WarehouseDocument =>
 describe("ModuleDocumentActions", () => {
   beforeEach(() => {
     canWrite = true;
+    canManage = true;
     enabled.modules = ["certs_actions_demo"];
     run.mockReset();
     toastError.mockReset();
@@ -214,5 +219,62 @@ describe("DocumentHeaderActions on a dispatch with goods picked", () => {
 
     expect(button("warehouse:picking.start_picking")).toBeInTheDocument();
     expect(button("warehouse:actions.executePick")).toBeInTheDocument();
+  });
+});
+
+describe("DocumentHeaderActions on an empty receipt, without manage", () => {
+  beforeEach(() => {
+    canWrite = true;
+    canManage = false;
+    enabled.modules = [];
+    useAuthStore.setState({ user: { id: "user-me" } as User });
+  });
+
+  const nothing = vi.fn();
+  const cancelButton = (
+    overrides: Partial<WarehouseDocument>,
+    done: number,
+  ) => {
+    renderWithProviders(
+      <DocumentHeaderActions
+        doc={warehouseDocument({
+          type: "IN",
+          status: "CONFIRMED",
+          created_by: "user-other",
+          confirmed_by: "user-other",
+          lines: [documentLine({ done_quantity: String(done) })],
+          ...overrides,
+        })}
+        isCompletePending={false}
+        isApplyCorrectionPending={false}
+        isPdfDownloading={false}
+        onApplyCorrection={nothing}
+        onEdit={nothing}
+        onConfirm={nothing}
+        onPostNow={nothing}
+        onCancel={nothing}
+        onDelete={nothing}
+        onExecute={nothing}
+        onReturn={nothing}
+        onDownloadPdf={nothing}
+        t={tFor("warehouse")}
+      />,
+    );
+    return screen.getByRole("button", { name: "Cancel document" });
+  };
+
+  it.each(["created_by", "confirmed_by"] as const)(
+    "lets the member named in %s cancel it",
+    (field) => {
+      expect(cancelButton({ [field]: "user-me" }, 0)).toBeEnabled();
+    },
+  );
+
+  it("keeps another member's receipt a manager's to cancel", () => {
+    expect(cancelButton({}, 0)).toBeDisabled();
+  });
+
+  it("keeps a receipt with something counted a manager's to cancel", () => {
+    expect(cancelButton({ created_by: "user-me" }, 1)).toBeDisabled();
   });
 });

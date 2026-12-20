@@ -56,9 +56,9 @@ async function pickFromDialog(page: Page, field: Locator, name: string) {
  */
 async function finishOnReceivingSession(page: Page) {
   const session = page.getByRole("dialog");
-  const code = (
-    (await session.getByText(/^LOC-/).first().textContent()) ?? ""
-  ).trim();
+  const codeLabel = session.getByText(/^LOC-/).first();
+  await expect(codeLabel).toBeVisible();
+  const code = ((await codeLabel.textContent()) ?? "").trim();
   const scan = session.getByRole("textbox", {
     name: /Scan any product/,
   });

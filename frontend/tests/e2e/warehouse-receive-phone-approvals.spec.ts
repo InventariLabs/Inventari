@@ -23,13 +23,13 @@ import {
  * Receiving on a phone, from the two doors that lead to it.
  *
  * At 390x844 the Receive screen does not list the delivery: choosing the
- * supplier and the location and pressing "Receive one product at a time" saves
- * the receipt, confirms it and opens the receiving session, which walks the
- * goods one by one with the camera, a count and a location to confirm. The
- * route's component tests stub that session; this walks it for real, from
- * Start and from a To do task, and reads the ledger and the order afterwards,
- * because the claim is that the shelf is right and the order still waits for
- * what did not come.
+ * supplier and the location and pressing "Receive one product at a time" opens
+ * the card, which saves and confirms the receipt only when its first count is
+ * confirmed and then walks the goods one by one with the camera, a count and a
+ * location to confirm. The route's component tests stub that session; this
+ * walks it for real, from Start and from a To do task, and reads the ledger
+ * and the order afterwards, because the claim is that the shelf is right and
+ * the order still waits for what did not come.
  */
 
 test.use({
@@ -66,7 +66,6 @@ async function openSession(page: Page, supplier: string, shelf: string) {
   await page
     .getByRole("button", { name: "Receive one product at a time" })
     .click();
-  await expect(page).toHaveURL(/\/warehouse\/documents\/[^/]+#receive/);
   await expect(session(page).getByRole("heading", { level: 2 })).toContainText(
     `Delivery from ${supplier}`,
   );
@@ -234,7 +233,6 @@ test.describe("Receiving on a phone", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await expect(page).toHaveURL(/#receive/);
     const dialog = session(page);
     await expect(dialog.getByText("Still due 5 pcs.")).toBeVisible();
     await scanShelf(page, d.shelf.code);
@@ -353,7 +351,6 @@ test.describe("Receiving on a phone", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await expect(page).toHaveURL(/#receive/);
     const dialog = session(page);
     // No order to speak of: the card starts at the count somebody wrote
     // down, and nothing calls that count expected.
@@ -406,7 +403,6 @@ test.describe("Receiving on a phone", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await expect(page).toHaveURL(/#receive/);
     const dialog = session(page);
     await scanShelf(page, shelf.code);
     await countField(page, sugar.name).fill("5");
@@ -446,7 +442,6 @@ test.describe("Receiving on a phone", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await expect(page).toHaveURL(/#receive/);
     const dialog = session(page);
     await expect(dialog.getByText("0 of 2", { exact: true })).toBeVisible();
 
@@ -634,7 +629,7 @@ test.describe("Receiving on a phone", () => {
     await expect(session(page).getByText("Still due 4 pcs.")).toBeVisible();
   });
 
-  test("Back out of a receipt lands on a screen, never on a missing address", async ({
+  test("Back out of the first card leaves the receive sheet, with no receipt", async ({
     page,
     playwright,
     baseURL,
@@ -643,26 +638,24 @@ test.describe("Receiving on a phone", () => {
     const seed = await startSeed({ playwright }, baseURL, testInfo);
     const d = await waitingDelivery(seed);
 
-    // The phone's door to a receipt: the receive page saves the delivery,
-    // confirms it and replaces itself with the document, so the history holds
-    // nothing of the receive page to come back to.
     await openReceive(page);
     await choosePartner(page, d.supplier.name);
     await openSession(page, d.supplier.name, d.shelf.name);
 
-    // The sheet's own Back keeps the scans and leaves the document behind it.
+    // Nothing counted yet: Back leaves the sheet over the receive screen,
+    // never on a missing address and never with a confirmed receipt.
     await session(page).getByRole("button", { name: "Back" }).click();
     await expect(session(page)).toBeHidden();
-    await expect(page).toHaveURL(/\/warehouse\/documents\/[^/]+#receive/);
-
-    // The header's Back is the way out of that document. `/warehouse/documents`
-    // — the path one segment up — answers no screen, and landing there is the
-    // dead page a thumb met.
-    await page.getByRole("button", { name: "Back" }).click();
-    await expect(page).not.toHaveURL(/\/warehouse\/documents\/?$/);
+    await expect(page).toHaveURL(/\/warehouse\/receive/);
     await expect(
       page.getByRole("heading", { name: "Page Not Found" }),
     ).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const linked = await seed.request.get(
+      `/api/v1/purchase-orders/${d.order.id}/linked-receipts`,
+      { headers: { Authorization: `Bearer ${seed.token}` } },
+    );
+    expect(linked.ok()).toBe(true);
+    expect((await linked.json()).items).toEqual([]);
   });
 });

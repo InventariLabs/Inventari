@@ -95,7 +95,6 @@ async function postOneLine(
   await page
     .getByRole("button", { name: "Receive one product at a time" })
     .click();
-  await expect(page).toHaveURL(/#receive/);
   await scanShelf(page, s.shelf.code, { confirmed: false });
   await session(page)
     .getByRole("button", { name: "Correct, finish receiving" })

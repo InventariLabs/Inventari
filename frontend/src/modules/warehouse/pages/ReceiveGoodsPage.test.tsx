@@ -3045,6 +3045,7 @@ describe("ReceiveGoodsPage", () => {
   describe("on a phone", () => {
     beforeEach(() => {
       holdAPhone();
+      sessionStorage.clear();
       camera.onCode = null;
       state.assign.mockReset();
       state.createDraft.mockResolvedValue({ id: "doc-9", status: "DRAFT" });
@@ -3078,7 +3079,7 @@ describe("ReceiveGoodsPage", () => {
       ).toBeTruthy();
     });
 
-    it("hands a To do delivery to the receiving session, not the desk sheet", async () => {
+    it("opens the line-by-line card without making a receipt, and Back leaves none", async () => {
       const user = userEvent.setup();
       renderAt("/warehouse/receive?order=po-1");
 
@@ -3100,8 +3101,40 @@ describe("ReceiveGoodsPage", () => {
 
       await user.click(start);
 
-      // The order's lines become a confirmed receipt, and its own page opens
-      // the receiving session — the camera, the stepper, the location.
+      expect(
+        await screen.findByRole("region", { name: "Jasmine Rice" }),
+      ).toBeInTheDocument();
+      expect(state.createDraft).not.toHaveBeenCalled();
+      expect(state.confirm).not.toHaveBeenCalled();
+      expect(state.assign).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: "Back" }));
+
+      expect(
+        screen.getByRole("button", { name: "Receive one product at a time" }),
+      ).toBeInTheDocument();
+      expect(state.createDraft).not.toHaveBeenCalled();
+      expect(state.confirm).not.toHaveBeenCalled();
+      expect(screen.queryByText(/Document doc-9/)).not.toBeInTheDocument();
+    });
+
+    it("hands a To do delivery to the receiving session, not the desk sheet", async () => {
+      const user = userEvent.setup();
+      renderAt("/warehouse/receive?order=po-1");
+
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Receive one product at a time",
+        }),
+      );
+
+      // The first confirmed count makes the receipt; its own page opens the
+      // receiving session — the camera, the stepper, the location.
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Correct, finish receiving",
+        }),
+      );
       expect(
         await screen.findByText("Document doc-9#receive"),
       ).toBeInTheDocument();
@@ -3121,6 +3154,17 @@ describe("ReceiveGoodsPage", () => {
       );
       expect(state.confirm).toHaveBeenCalledWith("doc-9");
       expect(state.postNew).not.toHaveBeenCalled();
+      expect(
+        JSON.parse(
+          sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+        )?.action,
+      ).toEqual(
+        expect.objectContaining({
+          lineIndex: 0,
+          quantity: 40,
+          code: "",
+        }),
+      );
       // The delivery becomes the reader's when its receiving starts, after
       // the receipt is confirmed — not before anything was checked.
       expect(state.assign).toHaveBeenCalledWith({
@@ -3135,9 +3179,9 @@ describe("ReceiveGoodsPage", () => {
     });
 
     it("does not warn about the receipt its own start is making", async () => {
-      // The start saves a receipt for the order and confirms it before the
-      // session opens; in between, the order's open receipts include that
-      // very receipt, and the warning named it as one to receive through.
+      // The receipt is made and confirmed when the first count lands; in
+      // between, the order's open receipts include that very receipt, and the
+      // warning named it as one to receive through.
       let release: (value: unknown) => void = () => undefined;
       state.confirm
         .mockReset()
@@ -3148,6 +3192,11 @@ describe("ReceiveGoodsPage", () => {
       await user.click(
         await screen.findByRole("button", {
           name: "Receive one product at a time",
+        }),
+      );
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Correct, finish receiving",
         }),
       );
       await waitFor(() => expect(state.confirm).toHaveBeenCalled());
@@ -3217,6 +3266,9 @@ describe("ReceiveGoodsPage", () => {
       await user.click(
         screen.getByRole("button", { name: "Receive one product at a time" }),
       );
+      await user.click(
+        await screen.findByRole("button", { name: "Correct, next" }),
+      );
 
       expect(
         await screen.findByText("Document doc-9#receive"),
@@ -3276,6 +3328,11 @@ describe("ReceiveGoodsPage", () => {
           name: "Receive one product at a time",
         }),
       );
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Correct, finish receiving",
+        }),
+      );
 
       // The receipt exists as a draft: a second press would make another.
       expect(await screen.findByText("Document doc-9")).toBeInTheDocument();
@@ -3322,6 +3379,11 @@ describe("ReceiveGoodsPage", () => {
 
       await user.click(
         screen.getByRole("button", { name: "Receive one product at a time" }),
+      );
+      await user.click(
+        await screen.findByRole("button", {
+          name: "Correct, finish receiving",
+        }),
       );
 
       // The counted goods become a confirmed receipt, and its session puts

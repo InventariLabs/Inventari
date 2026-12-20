@@ -30,6 +30,11 @@ says what the release does rather than what changed since them.
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
   deleting the receipt.
+- Phone receiving: opening “Receive one product at a time” and going back no
+  longer leaves a confirmed, numbered receipt with nothing counted that the
+  order reads as in transit. The receipt is created and confirmed only when
+  the first count is confirmed, and the member who started an empty receipt
+  can cancel it without asking a manager.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
