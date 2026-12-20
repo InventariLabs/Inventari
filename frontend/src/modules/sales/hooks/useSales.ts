@@ -17,6 +17,7 @@ import {
   type OrderUpdate,
   type PaymentCreate,
   type PriceList,
+  type PriceListIn,
   type PriceRowIn,
   type PromiseRequest,
   type ReportPeriod,
@@ -365,6 +366,14 @@ export function useCreatePriceList() {
       refetchType: "none",
     });
   });
+}
+
+export function useUpdatePriceList() {
+  return useAppMutation(
+    ({ id, data }: { id: string; data: PriceListIn }) =>
+      salesApi.updatePriceList(id, data),
+    invalidateSales,
+  );
 }
 
 export function useDeletePriceList() {

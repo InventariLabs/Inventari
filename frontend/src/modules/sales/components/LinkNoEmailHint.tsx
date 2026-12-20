@@ -5,11 +5,15 @@ import { Card } from "@/module-sdk";
 
 import type { Order } from "../api/sales";
 
-/** How to reach a link customer who has no e-mail address to be confirmed at. */
+/**
+ * How to reach a link customer no mail can reach: they have no e-mail address,
+ * or there is no mail server to send through.
+ */
 export function LinkNoEmailHint({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
-  if (order.origin !== "link" || order.partner_email) return null;
+  if (order.origin !== "link" || order.mails_customer) return null;
   const phone = order.partner_phone?.trim();
+  const key = order.partner_email ? "linkNoMail" : "linkNoEmail";
   return (
     <Card
       role="note"
@@ -22,8 +26,8 @@ export function LinkNoEmailHint({ order }: { order: Order }) {
       />
       <p className="m-0">
         {phone
-          ? t("detail.linkNoEmailPhone", { phone })
-          : t("detail.linkNoEmail")}
+          ? t(`detail.${key}Phone` as const, { phone })
+          : t(`detail.${key}` as const)}
       </p>
     </Card>
   );

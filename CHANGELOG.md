@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Sales price lists: the row form and the saved rows name the unit and
+  currency a price is for; a list's name and percent can be changed without
+  deleting it, a percent below −100 is refused, and removing a list names the
+  customers who lose it. The dispatch setting on Prices sits above the products.
+- Sales orders from a customer's link no longer promise an e-mail when none can
+  be sent, for want of an address or of a mail server.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

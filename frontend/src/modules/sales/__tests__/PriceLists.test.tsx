@@ -17,6 +17,7 @@ const LIST = {
   rule_percent: "-20",
   currency: null,
   customer_ids: [],
+  customer_names: [],
   rows: [],
   version: 1,
 };
@@ -27,6 +28,7 @@ const PRODUCT = {
   sku: "SYR-1",
   barcode: "5901234123457",
   uom_id: null,
+  unit: "g",
   price: "11.500000",
   price_source: "base",
   tax_rate: "23",
@@ -157,6 +159,7 @@ describe("the price lists panel", () => {
                   id: "88888888-8888-4888-8888-888888888888",
                   product_template_id: PRODUCT.id,
                   product_name: "Raspberry syrup",
+                  unit: "g",
                   min_quantity: "1",
                   price: "9.00",
                 },
@@ -184,5 +187,128 @@ describe("the price lists panel", () => {
 
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(removed).toBe(1));
+  });
+
+  it("names the unit and currency of a price, when typed and once saved", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...LIST,
+              currency: "EUR",
+              rows: [
+                {
+                  id: "88888888-8888-4888-8888-888888888888",
+                  product_template_id: PRODUCT.id,
+                  product_name: "Cane sugar",
+                  unit: "g",
+                  min_quantity: "1",
+                  price: "9.00",
+                },
+              ],
+            },
+          ]),
+        ),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([PRODUCT])),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    const row = (await screen.findByText(/Cane sugar/)).closest("li")!;
+    expect(row).toHaveTextContent("from 1 g");
+    expect(row).toHaveTextContent("€9.00 / g");
+
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "raspberry",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Raspberry syrup/ }),
+    );
+
+    const quantity = screen.getByLabelText("From quantity");
+    expect(quantity.parentElement).toHaveTextContent("g");
+    const price = screen.getByLabelText("Net price");
+    expect(price.parentElement).toHaveTextContent("EUR / g");
+  });
+
+  it("names the customers who lose a list before it is removed", async () => {
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...LIST,
+              customer_ids: ["a", "b"],
+              customer_names: ["Cafe Rose", "Deli Nord"],
+            },
+          ]),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Remove the list Hurt -20%",
+      }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("These customers lose this list");
+    expect(dialog).toHaveTextContent("Cafe Rose");
+    expect(dialog).toHaveTextContent("Deli Nord");
+  });
+
+  it("changes a list's name and percent in place", async () => {
+    let sent: unknown;
+    server.use(
+      http.get("/api/v1/sales/price-lists", () =>
+        HttpResponse.json(onePage([LIST])),
+      ),
+      http.patch("/api/v1/sales/price-lists/:id", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(LIST);
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit the list Hurt -20%" }),
+    );
+    const sheet = within(screen.getByRole("dialog"));
+    const percent = sheet.getByLabelText("Percent over base (−10 for 10% off)");
+    expect(percent).toHaveValue("-20");
+    await user.clear(percent);
+    await user.type(percent, "-10");
+    await user.click(sheet.getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        name: "Hurt -20%",
+        rule_percent: "-10",
+        version: 1,
+      }),
+    );
+  });
+
+  it("refuses a percent that would price goods below zero", async () => {
+    const user = userEvent.setup();
+    render(<PriceLists canManage />);
+
+    await user.type(await screen.findByLabelText("Name"), "Below");
+    const percent = screen.getByLabelText(
+      "Percent over base (−10 for 10% off)",
+    );
+    await user.type(percent, "-150");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Not below −100");
+    expect(screen.getByRole("button", { name: "Add a list" })).toBeDisabled();
   });
 });

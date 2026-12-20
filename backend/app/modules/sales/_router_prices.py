@@ -143,6 +143,9 @@ async def _list_out(
         if product_ids
         else {}
     )
+    partners = await core_api.queries.get_partner_display_names_async(
+        db, org_id, customers
+    )
     return PriceListOut(
         id=row.id,
         name=row.name,
@@ -154,12 +157,14 @@ async def _list_out(
                 id=r.id,
                 product_template_id=r.product_template_id,
                 product_name=names.get(r.product_template_id, ('', None))[0],
+                unit=names.get(r.product_template_id, ('', None))[1],
                 min_quantity=r.min_quantity,
                 price=r.price,
             )
             for r in row.rows
         ],
         customer_ids=customers,
+        customer_names=sorted(partners.values(), key=str.casefold),
     )
 
 
@@ -421,7 +426,10 @@ def _price_list_routes(router: APIRouter) -> None:
         row = await _prices.add_row(
             db, org_id, list_id, data.product_template_id, data.min_quantity, data.price
         )
-        name = await _product_name(db, org_id, row.product_template_id)
+        names = await core_api.product_templates.names_and_units_async(
+            db, org_id, [row.product_template_id]
+        )
+        name, unit = names.get(row.product_template_id, ('', None))
         price_list = await _prices.get_list(db, org_id, list_id)
         await journal(
             db,
@@ -433,14 +441,15 @@ def _price_list_routes(router: APIRouter) -> None:
             name=price_list.name,
             act='add_row',
             product_template_id=row.product_template_id,
-            product_template_name=name,
+            product_template_name=name or None,
             min_quantity=row.min_quantity,
             price=row.price,
         )
         return PriceRowOut(
             id=row.id,
             product_template_id=row.product_template_id,
-            product_name=name or '',
+            product_name=name,
+            unit=unit,
             min_quantity=row.min_quantity,
             price=row.price,
         )
@@ -587,6 +596,9 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
         found = await core_api.product_templates.search_ranked_async(
             db, org_id, q, limit=10
         )
+        units = await core_api.product_templates.names_and_units_async(
+            db, org_id, [product.id for product in found]
+        )
         hits = []
         for product in found:
             price = await resolve_price(
@@ -606,6 +618,7 @@ def _customer_and_settings_routes(router: APIRouter) -> None:
                     sku=product.sku,
                     barcode=product.barcode,
                     uom_id=product.uom_id,
+                    unit=units.get(product.id, ('', None))[1],
                     price=price.price if price else None,
                     price_source=price.source if price else None,
                     tax_rate=probe.tax_rate,

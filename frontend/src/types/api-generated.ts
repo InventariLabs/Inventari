@@ -23459,6 +23459,8 @@ export interface components {
             partner_email?: string | null;
             /** Partner Phone */
             partner_phone?: string | null;
+            /** Mails Customer */
+            mails_customer: boolean;
             /** Promised Date */
             promised_date: string | null;
             /** Customer Reference */
@@ -26940,6 +26942,8 @@ export interface components {
             rows: components["schemas"]["PriceRowOut"][];
             /** Customer Ids */
             customer_ids: string[];
+            /** Customer Names */
+            customer_names: string[];
         };
         /** PriceRowIn */
         PriceRowIn: {
@@ -26967,6 +26971,8 @@ export interface components {
             product_template_id: string;
             /** Product Name */
             product_name: string;
+            /** Unit */
+            unit: string | null;
             /** Min Quantity */
             min_quantity: string;
             /** Price */
@@ -31584,6 +31590,8 @@ export interface components {
             barcode: string | null;
             /** Uom Id */
             uom_id: string | null;
+            /** Unit */
+            unit: string | null;
             /** Price */
             price: string | null;
             /** Price Source */

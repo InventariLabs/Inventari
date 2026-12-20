@@ -1606,6 +1606,29 @@ describe("the prices screen", () => {
     expect(note).not.toHaveTextContent("You can view this, not change it");
   });
 
+  it("puts the dispatch setting above the products, where it is seen", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+
+    const product = await screen.findByText("Raspberry syrup");
+    const setting = screen.getByRole("heading", {
+      name: "Where orders ship from",
+    });
+    expect(
+      setting.compareDocumentPosition(product) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(
       http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
