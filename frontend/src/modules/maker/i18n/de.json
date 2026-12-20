@@ -614,8 +614,8 @@
     "notFound": "Formel nicht gefunden",
     "back": "Zurück zu den Formeln",
     "loading": "Formel wird geladen…",
-    "loadFailed": "Das Rezept konnte nicht geladen werden",
-    "loadFailedDesc": "Der Server hat die Anfrage für dieses Rezept nicht beantwortet."
+    "loadFailed": "Die Formel konnte nicht geladen werden",
+    "loadFailedDesc": "Der Server hat die Anfrage für diese Formel nicht beantwortet."
   },
   "costSource": {
     "last_purchase": "Preis vom letzten Einkauf",
@@ -1130,6 +1130,6 @@
       "made": "Geben Sie ein, wie viel eine Charge ergibt."
     },
     "unitsLoadFailed": "Die Einheiten konnten nicht geladen werden, daher können Zutaten keine Einheit erhalten.",
-    "recipeProductsLoadFailed": "Die Liste der Produkte, die bereits ein Rezept haben, konnte nicht geladen werden."
+    "recipeProductsLoadFailed": "Die Liste der Produkte, die bereits eine Formel haben, konnte nicht geladen werden."
   }
 }

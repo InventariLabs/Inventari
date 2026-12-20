@@ -48,14 +48,16 @@ export function ProductDefinitionSheet({
   });
   const failed = template.isError ? template : stock.isError ? stock : null;
   // Only a product with no records and of its own organization has a form
-  // here; every other state says where it is changed instead, so the sheet
-  // must not promise an edit it will not offer.
-  const editable = Boolean(
-    template.data?.organization_id && stock.data && !stock.data.has_records,
+  // here; every other state says where it is changed instead, so once we know
+  // it is one of those, the sheet must not promise an edit it will not offer.
+  // While the answer is still on its way, keep the title of the way in.
+  const readOnlyView = Boolean(
+    template.data &&
+    (!template.data.organization_id || stock.data?.has_records),
   );
-  const sheetTitle = editable
-    ? t("productDefinition.title")
-    : t("productDefinition.detailsTitle");
+  const sheetTitle = readOnlyView
+    ? t("productDefinition.detailsTitle")
+    : t("productDefinition.title");
 
   let body: React.ReactNode;
   if (failed) {

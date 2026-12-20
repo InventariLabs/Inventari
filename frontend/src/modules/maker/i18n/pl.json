@@ -640,8 +640,8 @@
     "notFound": "Nie znaleziono receptury",
     "back": "Wróć do receptur",
     "loading": "Wczytywanie receptury…",
-    "loadFailed": "Nie udało się wczytać przepisu",
-    "loadFailedDesc": "Serwer nie odpowiedział na pytanie o ten przepis."
+    "loadFailed": "Nie udało się wczytać receptury",
+    "loadFailedDesc": "Serwer nie odpowiedział na pytanie o tę recepturę."
   },
   "costSource": {
     "last_purchase": "cena z ostatniego zakupu",
@@ -1192,6 +1192,6 @@
       "made": "Wpisz, ile wychodzi z jednej partii."
     },
     "unitsLoadFailed": "Nie udało się wczytać jednostek, więc składniki nie mogą dostać jednostki.",
-    "recipeProductsLoadFailed": "Nie udało się wczytać listy produktów, które mają już przepis."
+    "recipeProductsLoadFailed": "Nie udało się wczytać produktów, które mają już recepturę."
   }
 }

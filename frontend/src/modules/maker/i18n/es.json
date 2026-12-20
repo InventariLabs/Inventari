@@ -614,8 +614,8 @@
     "notFound": "Fórmula no encontrada",
     "back": "Volver a las fórmulas",
     "loading": "Cargando la fórmula…",
-    "loadFailed": "No se pudo cargar la receta",
-    "loadFailedDesc": "El servidor no respondió a la solicitud de esta receta."
+    "loadFailed": "No se pudo cargar la fórmula",
+    "loadFailedDesc": "El servidor no respondió a la solicitud de esta fórmula."
   },
   "costSource": {
     "last_purchase": "precio de la última compra",
@@ -1136,6 +1136,6 @@
       "made": "Escribe cuánto da un lote."
     },
     "unitsLoadFailed": "No se pudieron cargar las unidades, así que los ingredientes no pueden recibir una unidad.",
-    "recipeProductsLoadFailed": "No se pudo cargar la lista de productos que ya tienen una receta."
+    "recipeProductsLoadFailed": "No se pudo cargar la lista de productos que ya tienen una fórmula."
   }
 }
