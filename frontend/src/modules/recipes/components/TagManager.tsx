@@ -196,9 +196,8 @@ export default function TagManager({
 
   const tags = tagsQuery.data ?? [];
 
-  /** Renaming is a merge into a name that does not exist yet — the backend
-   *  has done exactly that since the merge endpoint was written; it just had
-   *  no way in that said "rename". */
+  /** Renaming is a merge into a name that does not exist yet: the merge
+   *  endpoint moves every recipe from the old name to the new one. */
   const handleRename = async (name: string, next: string) => {
     const result = await mergeMutation.mutateAsync({
       old_tag: name,
