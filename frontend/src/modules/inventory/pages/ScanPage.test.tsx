@@ -4,6 +4,8 @@ import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import ScanPage from "./ScanPage";
+import { onePage } from "@/test/mocks/page";
+import { signInWith, signOut } from "@/test/auth";
 import { useAuthStore } from "@/store/authStore";
 import { labelsApi } from "@/lib/api/labels";
 import { itemsApi } from "@/lib/api/items";
@@ -468,6 +470,36 @@ describe("ScanPage", () => {
     );
 
     expect(useScanStore.getState().storageContext?.id).toBe("rack");
+  });
+
+  it("offers no scan context to an account that cannot write", async () => {
+    signInWith(["items:read"]);
+    serveLocations([{ id: "rack", name: "Rack" }]);
+    server.use(
+      http.get("/api/v1/stock-quants", () => HttpResponse.json(onePage([]))),
+    );
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "storage_context",
+      label_code: "LOC-7",
+      action: "set_storage_context",
+      location: { id: "rack", name: "Rack", icon: "📦" },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=LOC-7"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Open location" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Use as scan context" }),
+    ).not.toBeInTheDocument();
+    signOut();
   });
 
   it("says a scanned location is archived and offers no live-place action", async () => {

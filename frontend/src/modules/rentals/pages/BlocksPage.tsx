@@ -84,17 +84,12 @@ export default function BlocksPage() {
     setHeader({
       beforeHeader: <RentalsTabs />,
       title: t("title"),
-      actions: (
-        <Button
-          type="button"
-          variant="primary"
-          disabled={!canWrite}
-          onClick={() => setOpen(true)}
-        >
+      actions: canWrite ? (
+        <Button type="button" variant="primary" onClick={() => setOpen(true)}>
           <Plus className="mr-1.5 h-4 w-4" />
           {t("blocks.newBlock")}
         </Button>
-      ),
+      ) : undefined,
     });
   }, [setHeader, t, canWrite]);
 
@@ -142,16 +137,17 @@ export default function BlocksPage() {
                     <span className="rounded-full bg-surface-raised px-2.5 py-1 text-xs font-medium text-on-secondary">
                       {t(SOURCE_KEYS[block.source])}
                     </span>
-                    <Button
-                      type="button"
-                      variant="ghostDanger"
-                      size="icon"
-                      aria-label={t("blocks.deleteNamed", { name })}
-                      disabled={!canWrite}
-                      onClick={() => setToDelete({ id: block.id, name })}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    {canWrite ? (
+                      <Button
+                        type="button"
+                        variant="ghostDanger"
+                        size="icon"
+                        aria-label={t("blocks.deleteNamed", { name })}
+                        onClick={() => setToDelete({ id: block.id, name })}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    ) : null}
                   </div>
                 );
               })

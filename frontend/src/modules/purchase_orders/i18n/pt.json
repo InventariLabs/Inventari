@@ -240,6 +240,7 @@
     "deleteConfirm": "Remover este preço?",
     "emptyTitle": "Nenhum preço ainda",
     "emptyDescription": "Adicione preços de um fornecedor para comparar ofertas e habilitar compras que levam o preço em conta.",
+    "emptyDescriptionReadOnly": "Os preços deste fornecedor aparecem aqui quando alguém os adicionar.",
     "comparisonTitle": "Comparação de preços entre fornecedores",
     "comparisonSubtitle": "Encontre um produto para ver quanto cada fornecedor cobra por ele.",
     "comparisonEmpty": "Nenhum fornecedor tem preço para este produto ainda.",

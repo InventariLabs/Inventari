@@ -3,6 +3,7 @@ import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -93,6 +94,7 @@ export default function ItemDetailContent({ item }: { item: Item }) {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="items" />
       <Tabs
         defaultValue="overview"
         value={tab}

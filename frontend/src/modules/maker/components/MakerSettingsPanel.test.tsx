@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
 
@@ -38,7 +39,9 @@ function renderPanel() {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MakerSettingsPanel />
+      <MemoryRouter>
+        <MakerSettingsPanel />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -63,39 +66,31 @@ afterEach(() => {
 });
 
 describe("MakerSettingsPanel", () => {
-  it("tells a reader it can only view, not that it can use, the module", async () => {
-    signInWith(["maker:read"]);
-    renderPanel();
+  it.each([
+    ["a reader", ["maker:read"]],
+    ["a floor worker with write rights", ["maker:read", "maker:write"]],
+  ])(
+    "tells %s the account cannot do this and links to the recipes",
+    async (_who, permissions) => {
+      signInWith(permissions);
+      renderPanel();
 
-    // A viewer cannot write in the module either, so "you can use this, not
-    // reconfigure it" promises more than the account holds.
-    expect(
-      await screen.findByText(/you can view this, not change it/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/you can use this, not reconfigure it/i),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /margin/i }),
-    ).not.toBeInTheDocument();
-    // The promise that every choice saves itself belongs with the choices.
-    expect(screen.queryByText(/there is no undo/i)).not.toBeInTheDocument();
-  });
-
-  it("tells a floor worker with write rights that the manager changes the settings", async () => {
-    // maker:write is the floor's right — it runs production. The notice used
-    // to ask about it, found it granted and drew nothing, so the page was a
-    // heading and white space.
-    signInWith(["maker:read", "maker:write"]);
-    renderPanel();
-
-    expect(
-      await screen.findByText(/you can use this, not reconfigure it/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /margin/i }),
-    ).not.toBeInTheDocument();
-  });
+      expect(
+        await screen.findByText("Your account cannot do this"),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Recipes" })).toHaveAttribute(
+        "href",
+        "/maker",
+      );
+      // There is nothing on this page to view, so it does not say there is.
+      expect(screen.queryByText(/you can view this/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /margin/i }),
+      ).not.toBeInTheDocument();
+      // The promise that every choice saves itself belongs with the choices.
+      expect(screen.queryByText(/there is no undo/i)).not.toBeInTheDocument();
+    },
+  );
 
   it("shows the switches to an account that may move them", async () => {
     // Settings are the manager's: a shortage strategy decides what

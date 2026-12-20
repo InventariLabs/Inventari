@@ -1,4 +1,5 @@
 import {
+  within,
   act,
   fireEvent,
   render,
@@ -564,7 +565,11 @@ describe("AddItemPage without the photo module", () => {
       </PageHeaderContext.Provider>,
     );
 
-    expect(await screen.findByRole("note")).toBeInTheDocument();
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("Your account cannot do this");
+    expect(
+      within(note).getByRole("link", { name: "Products" }),
+    ).toHaveAttribute("href", "/inventory/items");
     expect(screen.queryByLabelText(/Product name/i)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("tab", { name: /Manual/i }),

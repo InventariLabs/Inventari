@@ -397,6 +397,7 @@
     "ingredientAdded": "Zutat hinzugefügt",
     "ingredientRemoved": "Zutat entfernt",
     "emptyLines": "Noch keine Zutaten — fügen Sie unten die erste hinzu.",
+    "emptyLinesReadOnly": "Noch keine Zutaten.",
     "unitMismatch": "Die Einheit dieser Zeile lässt sich nicht als Bestandseinheit der Zutat lesen — legen Sie sie vor der nächsten Charge fest.",
     "introduction": "Eine Formel ist die Liste dessen, was in eine Charge dieses Produkts geht. Daraus summieren sich die Kosten auf dem Tab „Kosten“, und daraus wird beim Abschluss einer Charge Bestand entnommen.",
     "removeConfirm": {
@@ -439,6 +440,7 @@
     "title": "Formeln in Formeln",
     "hint": "Zeile auf eine andere ziehen, um sie zu verschachteln.",
     "empty": "Noch keine Zutaten. Fügen Sie sie im Abschnitt darüber hinzu; sie erscheinen hier, sobald es etwas zu verschachteln gibt.",
+    "emptyReadOnly": "Noch keine Zutaten.",
     "loading": "Baum wird geladen…",
     "error": "Baum konnte nicht geladen werden",
     "moved": "Zeile verschoben",
@@ -507,6 +509,7 @@
     "empty": {
       "title": "Noch keine Formeln",
       "subtitle": "Erstellen Sie Ihre erste Formel, um Produktionskosten zu verfolgen.",
+      "subtitleReadOnly": "Formeln erscheinen hier, sobald jemand sie anlegt.",
       "cta": "Neue Formel"
     },
     "sort": {

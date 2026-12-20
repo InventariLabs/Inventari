@@ -716,7 +716,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
           ? "border-red-500 text-on focus-visible:ring-red-500/20 focus-visible:border-red-500"
           : "border-border",
         value ? "text-on" : "text-on-muted",
-        disabled && "cursor-not-allowed opacity-60",
+        // By the element's state, not the prop: a disabled `<fieldset>`
+        // around the field disables this button without telling it.
+        "disabled:cursor-not-allowed disabled:opacity-60",
       )}
     >
       {selectedOption ? (

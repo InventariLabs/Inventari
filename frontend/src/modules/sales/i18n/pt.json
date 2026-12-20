@@ -591,7 +591,7 @@
     "empty": "Nada foi expedido neste período",
     "emptyHint": "As vendas aparecem aqui quando um WZ de um pedido é concluído.",
     "noAccess": "Não tem acesso à margem",
-    "noAccessHint": "Este relatório exige a permissão de ver custo e margem."
+    "noAccessHint": "Este relatório exige a permissão de ver custo e margem. Peça-a a um administrador da sua organização."
   },
   "held": {
     "title": "Mercadoria no parceiro",
@@ -667,6 +667,7 @@
     "viaLink": "Do cliente, pelo link",
     "nextTitle": "Próximo passo",
     "next": "O cliente espera a confirmação e ainda nada está reservado. Verifique as quantidades e o dia. Ao confirmar, a mercadoria é reservada com uma saída e o cliente recebe um e-mail; o que alterar, ele vê ao lado do que pediu.",
+    "nextReadOnly": "O cliente espera a confirmação e ainda nada está reservado.",
     "progress": {
       "title": "Progresso",
       "received": "Do cliente",

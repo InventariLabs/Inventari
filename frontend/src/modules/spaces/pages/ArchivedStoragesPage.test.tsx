@@ -362,4 +362,20 @@ describe("ArchivedStoragesPage", () => {
       window.matchMedia = realMatchMedia;
     }
   });
+
+  it("tells a viewer the screen is view only and promises no restore", async () => {
+    signIn(["locations:read"]);
+    server.use(
+      http.get("/api/v1/locations/archived", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText("Nothing archived")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
+    expect(screen.queryByText(/restore/i)).not.toBeInTheDocument();
+  });
 });

@@ -240,6 +240,7 @@
     "deleteConfirm": "Remove this price entry?",
     "emptyTitle": "No prices yet",
     "emptyDescription": "Add prices for a supplier to compare offers and enable price-aware procurement.",
+    "emptyDescriptionReadOnly": "This supplier's prices appear here once somebody adds them.",
     "comparisonTitle": "Price comparison across suppliers",
     "comparisonSubtitle": "Find a product to see what each supplier charges for it.",
     "comparisonEmpty": "No supplier has a price for this product yet.",

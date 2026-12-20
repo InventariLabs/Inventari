@@ -5,7 +5,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { ModulesProvider } from "@/contexts/ModulesContext";
@@ -14,6 +14,7 @@ import InventoryDashboard from "../pages/InventoryDashboard";
 // registering the module puts it on the screen as the app does.
 import "@/modules/shopping_lists/module";
 import { settle } from "@/test/time";
+import { signInWith, signOut } from "@/test/auth";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -139,7 +140,11 @@ describe("the overview's storages card when the storages did not arrive", () => 
 });
 
 describe("the overview's replenish door when the suggestions did not arrive", () => {
+  afterEach(() => signOut());
+
   it("offers a retry instead of making the door vanish", async () => {
+    // Only an account that may write a list has the door at all.
+    signInWith(["shopping_lists:write"]);
     let asked = 0;
     server.use(
       http.get("/api/v1/modules/my", () =>

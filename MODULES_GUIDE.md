@@ -1912,6 +1912,12 @@ guards every write on the screen, not the first one**, and
 `<ReadOnlyNotice module="<module>" />` says why the buttons are gone — a page
 that hides its actions silently reads as broken rather than as a boundary.
 `frontend/src/modules/example_widgets/pages/WidgetsPage.tsx` is the reference.
+An account is offered nothing it cannot do: no empty actions column, and no
+empty-state text telling it to add something. A screen that is only a form has
+nothing to view, so it passes `instead={{ to, label }}`: the notice then says
+the account cannot do this and links to the screen it can read. A settings
+section that asks for a key of your module sets `permissionLabel` to that
+key's translation (`<module>:permissions.<action>`), so the refusal names it.
 A gate the API enforces and the screen ignores is worse than no gate: the
 reader fills the form to the end and meets the refusal at the submit.
 

@@ -31,6 +31,7 @@ import PickupPage from "../pages/PickupPage";
 import BookingDetailPage from "../pages/BookingDetailPage";
 import BlocksPage from "../pages/BlocksPage";
 import RentalsSettingsPage from "../pages/RentalsSettingsPage";
+import GuidePage from "../pages/GuidePage";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -477,28 +478,32 @@ describe("rentals screens", () => {
     );
 
     expect(
-      await screen.findByText("You can view this, not change it"),
+      await screen.findByText("Your account cannot do this"),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Booking" })).toHaveAttribute(
+      "href",
+      `/rentals/bookings/${BOOKING_ID}`,
+    );
     expect(screen.queryByLabelText("Scan")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Confirm the hand-out/ }),
     ).not.toBeInTheDocument();
   });
 
-  it("a viewer is told the account cannot book, not that the check failed", async () => {
+  it("a viewer is told the account cannot book, and gets no form", () => {
     signInWith(["rentals:read"]);
-    const user = renderPage(<NewBookingPage />);
-    await choosePartner(user);
+    renderPage(<NewBookingPage />);
 
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Your account cannot do this",
+    );
+    expect(screen.getByRole("link", { name: "Bookings" })).toHaveAttribute(
+      "href",
+      "/rentals/bookings",
+    );
     expect(
-      await screen.findByText(
-        "Your account can view rentals but cannot change them.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText("The availability check failed. Try again."),
+      screen.queryByRole("button", { name: "Book" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Book" })).toBeDisabled();
   });
 
   it("a permission refusal from the check is not offered as a retry", async () => {
@@ -2411,5 +2416,85 @@ describe("Pickup — a failed booking read", () => {
       "href",
       "/rentals",
     );
+  });
+});
+
+describe("rentals screens for an account that cannot write", () => {
+  beforeEach(() => signInWith(["rentals:read"]));
+
+  const notice = () => screen.findByText("You can view this, not change it");
+
+  it("shows buffer times with nothing to change them by", async () => {
+    server.use(
+      http.get("/api/v1/rentals/buffer-rules", () =>
+        HttpResponse.json([
+          {
+            id: "rule-1",
+            model: "Projektor 4K",
+            hours_before: 2,
+            hours_after: 4,
+          },
+        ]),
+      ),
+    );
+    renderPage(<RentalsSettingsPage />, "/rentals/settings");
+
+    await screen.findByText("Buffer time");
+    await screen.findByText("Projektor 4K");
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /remove|delete|save/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows blocks with nothing to change them by", async () => {
+    server.use(
+      http.get("/api/v1/rentals/blocks", () =>
+        HttpResponse.json(onePage(today.in_service)),
+      ),
+    );
+    renderPage(<BlocksPage />, "/rentals/blocks", undefined, {
+      headerActions: true,
+    });
+
+    await screen.findByText("Wiertarka udarowa #2 · WIER-2");
+    expect(
+      screen.queryByRole("button", { name: /new block|remove|delete|save/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not tell a reader how to make the first booking", async () => {
+    server.use(
+      http.get("/api/v1/rentals/bookings", () =>
+        HttpResponse.json(onePage([])),
+      ),
+    );
+    renderPage(<BookingsPage />, "/rentals/bookings");
+
+    expect(await screen.findByText("No bookings yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/New booking/)).not.toBeInTheDocument();
+  });
+
+  it("offers no extension or cancellation on a booking", async () => {
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    await notice();
+    expect(
+      screen.queryByRole("button", { name: /extend|cancel/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["calendar", <CalendarPage key="calendar" />],
+    ["guide", <GuidePage key="guide" />],
+  ])("says the %s is view only", async (_name, page) => {
+    renderPage(page);
+
+    expect(await notice()).toBeInTheDocument();
   });
 });

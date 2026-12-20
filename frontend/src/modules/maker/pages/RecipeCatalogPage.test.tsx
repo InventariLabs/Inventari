@@ -437,6 +437,18 @@ describe("RecipeCatalogPage — a read-only account", () => {
     expect(productionSheetCalls.every((call) => !call.open)).toBe(true);
   });
 
+  it("is told the list is view only, and not to create the first recipe", () => {
+    catalogData = { ...catalogData, items: [], total: 0 };
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
+    expect(
+      screen.getByText("Recipes appear here once somebody creates them."),
+    ).toBeInTheDocument();
+  });
+
   it("keeps the same distance in the row view", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: "List view" }));

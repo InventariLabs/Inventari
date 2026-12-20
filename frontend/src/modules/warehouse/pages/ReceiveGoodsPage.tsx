@@ -416,7 +416,7 @@ function useDeliveryOrder(
  *
  * Back goes where the reader came from — the order a link was followed
  * from says so — and to the warehouse start otherwise. */
-function useReceiveHeader(posted: WarehouseDocument | null) {
+function useReceiveHeader(posted: WarehouseDocument | null, canWrite: boolean) {
   const { t } = useTranslation("warehouse");
   const { setHeader } = useModulePageHeader();
   const backTo = useReturnTarget() ?? "/warehouse/todo";
@@ -424,10 +424,10 @@ function useReceiveHeader(posted: WarehouseDocument | null) {
   useEffect(() => {
     setHeader({
       title: heading,
-      subtitle: posted ? undefined : t("receive.subtitle"),
+      subtitle: posted || !canWrite ? undefined : t("receive.subtitle"),
       backTo,
     });
-  }, [backTo, heading, posted, setHeader, t]);
+  }, [backTo, canWrite, heading, posted, setHeader, t]);
 }
 
 /** The result panel, fed by the sheet the reader had just filled in. */
@@ -1458,7 +1458,7 @@ export default function ReceiveGoodsPage() {
   // one to receive the rest through.
   const phoneDoor = usePhoneDoor(canWrite, finishLater, partnerId);
 
-  useReceiveHeader(result?.document ?? null);
+  useReceiveHeader(result?.document ?? null, canWrite);
 
   usePostShortcut(post, result, importOpen);
 
@@ -1489,12 +1489,20 @@ export default function ReceiveGoodsPage() {
   // A form whose every field is filled in before the refusal is work thrown
   // away: the account that cannot post is told so once, here, and sees no
   // pickers.
-  if (!canWrite) return <ReadOnlyNotice module="warehouse" />;
+  if (!canWrite) {
+    return (
+      <ReadOnlyNotice
+        module="warehouse"
+        instead={{
+          to: "/warehouse/history",
+          label: t("navigation.history"),
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
-      <ReadOnlyNotice module="warehouse" />
-
       <Card className="p-4">
         <ReceiveHeaderFields
           source={source}

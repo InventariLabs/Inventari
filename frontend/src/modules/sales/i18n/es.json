@@ -591,7 +591,7 @@
     "empty": "No se envió nada en este periodo",
     "emptyHint": "Las ventas aparecen aquí cuando se completa un WZ de un pedido.",
     "noAccess": "No tienes acceso al margen",
-    "noAccessHint": "Este informe requiere el permiso de ver coste y margen."
+    "noAccessHint": "Este informe requiere el permiso de ver coste y margen. Pídalo a la administración de su organización."
   },
   "held": {
     "title": "Mercancía en casa del socio",
@@ -667,6 +667,7 @@
     "viaLink": "Del cliente, por el enlace",
     "nextTitle": "Siguiente paso",
     "next": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía con una salida y se envía un correo al cliente; lo que cambie lo verá junto a lo que pidió.",
+    "nextReadOnly": "El cliente espera la confirmación y todavía no hay nada reservado.",
     "progress": {
       "title": "Progreso",
       "received": "Del cliente",

@@ -65,11 +65,13 @@
     "all": "All",
     "empty": "No bookings match.",
     "emptyHint": "Change the search or the status, or create a new booking.",
+    "emptyHintReadOnly": "Change the search or the status.",
     "partnerFilter": "Bookings of this partner",
     "itemFilter": "Bookings of this unit",
     "clearFilter": "Show all bookings",
     "nothingYet": "No bookings yet.",
-    "nothingYetHint": "Press “New booking” to reserve equipment."
+    "nothingYetHint": "Press “New booking” to reserve equipment.",
+    "nothingYetHintReadOnly": "Bookings appear here once somebody makes them."
   },
   "calendar": {
     "previous": "Previous two weeks",
@@ -102,7 +104,8 @@
     "anyUnitLabel_one": "{{name}} · {{quantity}} unit",
     "anyUnitLabel_other": "{{name}} · {{quantity}} units",
     "nothingYet": "No equipment yet.",
-    "nothingYetHint": "Add your first piece of equipment and it shows here."
+    "nothingYetHint": "Add your first piece of equipment and it shows here.",
+    "nothingYetHintReadOnly": "Equipment appears here once somebody adds it."
   },
   "form": {
     "newTitle": "New booking",
@@ -228,6 +231,7 @@
     "partlyReturned": "Returned so far",
     "returnedOf": "{{returned}} of {{total}} units",
     "windowPassed": "The time of this reservation has passed, so it cannot be handed out. Extend or cancel it.",
+    "windowPassedReadOnly": "The time of this reservation has passed, so it cannot be handed out.",
     "keepBooking": "Keep the booking"
   },
   "pickup": {

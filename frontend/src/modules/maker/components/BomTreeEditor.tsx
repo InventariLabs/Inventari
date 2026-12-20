@@ -237,7 +237,7 @@ export function BomTreeEditor({ templateId, recipeId }: BomTreeEditorProps) {
       </div>
       {totalLines === 0 ? (
         <div className="text-sm text-on-muted p-6 text-center">
-          {t("tree.empty")}
+          {canManage ? t("tree.empty") : t("tree.emptyReadOnly")}
         </div>
       ) : (
         <div className="space-y-1">

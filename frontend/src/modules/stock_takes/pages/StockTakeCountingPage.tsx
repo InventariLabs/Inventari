@@ -207,7 +207,8 @@ export default function StockTakeCountingPage() {
     }
 
     const actions: React.ReactNode[] = [];
-    if (stockTake.status === "in_progress") {
+    // Both end the count, so only an account that may write is offered them.
+    if (stockTake.status === "in_progress" && canWrite) {
       actions.push(
         <Button
           size="content"
@@ -238,6 +239,7 @@ export default function StockTakeCountingPage() {
     });
   }, [
     stockTake,
+    canWrite,
     setHeader,
     handleCancel,
     handleComplete,

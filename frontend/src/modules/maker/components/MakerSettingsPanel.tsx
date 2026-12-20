@@ -105,15 +105,17 @@ export function MakerSettingsPanel() {
 
   // The neighbouring module already answers this the right way: an account
   // that cannot change how a module behaves is told so instead of being shown
-  // switches. Here the panel drew all of them, promised that every choice
-  // saves itself, and turned the 403 into "Failed to save settings" — a
-  // sentence about a failure where the truth was a boundary. The notice names
-  // the right that opens this page, :manage, for every account that lacks it:
-  // there are no values to show read-only, so "you can view this" above an
-  // empty page told a viewer something false. The Equipment settings say the
-  // same sentence.
+  // switches, whose every save the server would refuse. The module bar and the
+  // settings list do not offer this page to such an account; the address can
+  // still be typed, and there are no values to show read-only.
   if (!canManage) {
-    return <ReadOnlyNotice module="maker" right="manage" />;
+    return (
+      <ReadOnlyNotice
+        module="maker"
+        right="manage"
+        instead={{ to: "/maker", label: t("navigation.catalog") }}
+      />
+    );
   }
 
   // `!settings` does not stand in for "still loading". After a failed read

@@ -4,6 +4,8 @@
     "readOnlyHint": "Your account can read this module. Ask an administrator of your organization if you need to make changes.",
     "noRead": "You cannot open this",
     "noReadHint": "Your role does not include permission to read this module. Ask an administrator of your organization to add it.",
+    "cannotDo": "Your account cannot do this",
+    "cannotDoHint": "Ask an administrator of your organization if you need this permission.",
     "manageOnly": "You can use this, not reconfigure it",
     "manageOnlyHint": "Your account can use this module, but not change how it behaves. Ask someone who can manage it in your organization.",
     "hiddenRecordsAdminOnly": "Only an administrator can turn this on — ask one.",
@@ -1301,8 +1303,7 @@
       "showAll_one": "Show all {{count}}",
       "showAll_other": "Show all {{count}}"
     },
-    "replenishAlreadyListed": "Already on your shopping list:",
-    "replenishNeedsPermission": "You need permission to add products to a shopping list."
+    "replenishAlreadyListed": "Already on your shopping list:"
   },
   "search": "Search",
   "noResults": "No results",
@@ -1513,6 +1514,7 @@
     "moduleNotEnabled": "Module Not Enabled",
     "moduleNotEnabledDesc": "The {{module}} module is not enabled for your organization.",
     "goToSettings": "Go to Settings to enable it.",
+    "askAdmin": "Ask an administrator of your organization to enable it.",
     "openAppStore": "Open Modules",
     "dashboard": "Dashboard"
   },

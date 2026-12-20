@@ -489,6 +489,9 @@ describe("ItemDetailPage", () => {
     render(<PageHeaderHost />);
 
     await screen.findByText("Digitus");
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
     expect(
       screen.queryByRole("button", { name: "Edit" }),
     ).not.toBeInTheDocument();

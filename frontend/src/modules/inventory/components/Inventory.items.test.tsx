@@ -158,6 +158,32 @@ describe("ItemsEmptyState", () => {
     );
   });
 
+  it("tells a viewer the product exists without asking them to place it", async () => {
+    vi.spyOn(productTemplatesApi, "search").mockResolvedValue([
+      {
+        id: "t1",
+        name: "Wosk sojowy",
+        created_at: "2026-11-29T08:00:00Z",
+        updated_at: "2026-11-29T08:00:00Z",
+      },
+    ]);
+    noRecords();
+    render(
+      <Shell>
+        <ItemsEmptyState
+          hasFilters={true}
+          searchTerm="sojowy"
+          onClearSearch={vi.fn()}
+          canWrite={false}
+        />
+      </Shell>,
+    );
+
+    await screen.findByText(/is not in a location yet/);
+    expect(screen.queryByText(/add it to a location/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("offers to edit a product that so far exists only as a definition", async () => {
     vi.spyOn(productTemplatesApi, "search").mockResolvedValue([
       {
@@ -424,5 +450,22 @@ describe("ItemsBulkActionBar", () => {
     // Edit is `items:write`; deleting is the narrower `items:delete`.
     expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+  });
+});
+
+describe("ItemsEmptyState for an account that cannot write", () => {
+  it("says what is missing without telling the reader to add it", () => {
+    render(
+      <Shell>
+        <ItemsEmptyState hasFilters={false} canWrite={false} />
+      </Shell>,
+    );
+
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      "Products appear here once somebody adds them.",
+    );
+    expect(screen.getByTestId("empty-state")).not.toHaveTextContent(
+      /add your first/i,
+    );
   });
 });

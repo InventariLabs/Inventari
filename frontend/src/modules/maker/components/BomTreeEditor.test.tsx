@@ -224,6 +224,14 @@ describe("BomTreeEditor", () => {
       });
     });
 
+    it("points nobody at a section they cannot add in", () => {
+      mocks.canManage = false;
+      renderTree(tree());
+
+      expect(screen.getByText("No ingredients yet.")).toBeInTheDocument();
+      mocks.canManage = true;
+    });
+
     it("leaves the flag to the manager", () => {
       mocks.canManage = false;
       renderTree(withSubAssembly({}));

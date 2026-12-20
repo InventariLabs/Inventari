@@ -315,6 +315,7 @@
     "restore": "Restore",
     "emptyTitle": "Nothing archived",
     "emptyDescription": "Archived locations appear here and can be restored.",
+    "emptyDescriptionReadOnly": "Archived locations appear here.",
     "detailNotice": "This location is archived. Restore it to store products here again.",
     "restoreNamed": "Restore {{name}}"
   },

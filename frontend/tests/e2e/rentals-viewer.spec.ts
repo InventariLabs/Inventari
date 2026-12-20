@@ -7,10 +7,9 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
  * A viewer holds rentals:read and not rentals:write. The module's screens may
- * show the records, and every write action is hidden or disabled under the
- * same read-only notice: Today, the bookings list, the kits page and the
- * new-booking sheet. The sheet names the missing permission rather than
- * reporting a refused check.
+ * show the records under the same read-only notice with every write action
+ * gone: Today, the bookings list and the kits page. The new-booking address
+ * holds only a form, so it says the account cannot do this instead.
  */
 
 const UID = randomUUID().slice(0, 8);
@@ -31,13 +30,10 @@ test.describe("Rentals — a viewer is offered no write", () => {
     token = (await api.login(ADMIN_EMAIL, ADMIN_PASSWORD)).access_token;
 
     const email = `rentals-viewer-${UID}@example.com`;
-    const invited = await ctx.post(
-      "/api/v1/organizations/my/invitation-code",
-      {
-        headers: { Authorization: `Bearer ${token}` },
-        data: { email, role: "viewer" },
-      },
-    );
+    const invited = await ctx.post("/api/v1/organizations/my/invitation-code", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { email, role: "viewer" },
+    });
     expect(invited.ok(), await invited.text()).toBe(true);
     const { code } = (await invited.json()) as { code: string };
 
@@ -81,7 +77,7 @@ test.describe("Rentals — a viewer is offered no write", () => {
     ]);
   }
 
-  test("Today, Bookings, Kits and the new-booking sheet hold no write", async ({
+  test("Today, Bookings, Kits and the new-booking page hold no write", async ({
     page,
     baseURL,
   }) => {
@@ -93,29 +89,28 @@ test.describe("Rentals — a viewer is offered no write", () => {
     await expect(
       page.getByRole("link", { name: "How it works" }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "New booking" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "New booking" })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("link", { name: /Take back/ })).toHaveCount(0);
 
     await page.goto("/rentals/bookings");
     await expect(page.getByText(notice).first()).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: "New booking" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "New booking" })).toHaveCount(
+      0,
+    );
 
     await page.goto("/rentals/kits");
     await expect(page.getByText(notice).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "New kit" })).toHaveCount(0);
 
+    // A form is all this address holds: it says so and leads to the bookings.
     await page.goto("/rentals/bookings/new");
-    await expect(page.getByText(notice).first()).toBeVisible();
+    const refusal = page.getByRole("note");
+    await expect(refusal).toContainText("Your account cannot do this");
     await expect(
-      page.getByText("Your account can view rentals but cannot change them."),
-    ).toBeVisible();
-    await expect(page.getByRole("button", { name: "Book" })).toBeDisabled();
-    await expect(
-      page.getByText("The availability check failed. Try again."),
-    ).toHaveCount(0);
+      refusal.getByRole("link", { name: "Bookings" }),
+    ).toHaveAttribute("href", "/rentals/bookings");
+    await expect(page.getByRole("button", { name: "Book" })).toHaveCount(0);
   });
 });

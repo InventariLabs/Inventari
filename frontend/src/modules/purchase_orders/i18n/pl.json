@@ -248,6 +248,7 @@
     "deleteConfirm": "Usunąć ten wpis cenowy?",
     "emptyTitle": "Brak cen",
     "emptyDescription": "Dodaj ceny dostawcy, aby porównywać oferty i usprawnić zakupy.",
+    "emptyDescriptionReadOnly": "Ceny tego dostawcy pojawią się tutaj, gdy ktoś je doda.",
     "comparisonTitle": "Porównanie cen dostawców",
     "comparisonSubtitle": "Znajdź produkt, aby zobaczyć, ile kosztuje u poszczególnych dostawców.",
     "comparisonEmpty": "Żaden dostawca nie ma jeszcze ceny na ten produkt.",

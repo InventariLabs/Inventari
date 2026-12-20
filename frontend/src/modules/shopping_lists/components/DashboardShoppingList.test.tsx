@@ -40,6 +40,25 @@ describe("DashboardShoppingList", () => {
     expect(screen.queryByRole("link", { name: "New list" })).toBeNull();
   });
 
+  it("offers a read-only account a look at the list, not its management", () => {
+    signInWith(["shopping_lists:read"]);
+    render(
+      withRouter(
+        <DashboardShoppingList
+          activeShoppingList={{
+            id: "list-1",
+            name: "Weekly groceries",
+            items: [],
+          }}
+          t={t}
+        />,
+      ),
+    );
+
+    expect(screen.getByRole("link", { name: /view all/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /manage/i })).toBeNull();
+  });
+
   it("renders active shopping list name", () => {
     render(
       withRouter(

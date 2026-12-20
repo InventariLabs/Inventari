@@ -63,7 +63,9 @@ vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
 
 vi.mock("@/store/authStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/store/authStore")>();
-  const signedIn = { user: { id: "user-me" } };
+  const signedIn = {
+    user: { id: "user-me", permissions: ["warehouse:read"] },
+  };
   return {
     ...actual,
     useAuthStore: (selector?: (s: typeof signedIn) => unknown) =>
@@ -3420,7 +3422,13 @@ describe("ReceiveGoodsPage — an account that cannot post", () => {
   it("is told once and is offered no pickers or Post", () => {
     renderPage();
 
-    expect(screen.getByRole("note")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Your account cannot do this",
+    );
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/warehouse/history",
+    );
     expect(screen.queryByLabelText("From")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Add to stock" }),

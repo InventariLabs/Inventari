@@ -22,6 +22,19 @@ describe("SearchableCombobox", () => {
     expect(screen.getByText("Pick a fruit")).toBeInTheDocument();
   });
 
+  it("looks disabled when a form around it is", () => {
+    // The fieldset disables the trigger without the prop. jsdom draws
+    // nothing, so the class that follows the element's state is pinned.
+    render(
+      <fieldset disabled>
+        <SearchableCombobox {...baseProps} placeholder="Pick a fruit" />
+      </fieldset>,
+    );
+    const trigger = screen.getByText("Pick a fruit").closest("button");
+    expect(trigger).toBeDisabled();
+    expect(trigger).toHaveClass("disabled:opacity-60");
+  });
+
   it("keeps a long placeholder on one line with an ellipsis", () => {
     // A trigger is one line high; a placeholder that wraps spills out of the
     // box in a narrow column. jsdom has no layout, so the classes that do the

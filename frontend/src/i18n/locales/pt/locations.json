@@ -344,6 +344,7 @@
     "restore": "Restaurar",
     "emptyTitle": "Nada arquivado",
     "emptyDescription": "Os locais arquivados aparecem aqui e podem ser restaurados.",
+    "emptyDescriptionReadOnly": "Os locais arquivados aparecem aqui.",
     "detailNotice": "Este local está arquivado. Restaure-o para guardar produtos aqui novamente.",
     "restoreNamed": "Restaurar {{name}}"
   },

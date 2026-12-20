@@ -153,7 +153,7 @@ export default memo(function ItemTable({
       ...(showFreezeDate ? ["1fr"] : []),
       ...(showExpiryDate ? ["1fr"] : []),
       ...extraBeforeActions.map((c) => c.width ?? "1fr"),
-      ACTIONS_COLUMN_WIDTH,
+      ...(canWrite ? [ACTIONS_COLUMN_WIDTH] : []),
     ];
     const frOf = (spec: string) =>
       spec.endsWith("fr") ? parseFloat(spec) || 1 : null;
@@ -312,9 +312,11 @@ export default memo(function ItemTable({
                 {t(c.label)}
               </Th>
             ))}
-            <Th className={`${headerCellClass} text-right`}>
-              {t("table.actions")}
-            </Th>
+            {canWrite && (
+              <Th className={`${headerCellClass} text-right`}>
+                {t("table.actions")}
+              </Th>
+            )}
           </tr>
         </thead>
         <tbody ref={listRef}>

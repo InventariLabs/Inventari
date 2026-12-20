@@ -6,6 +6,7 @@ import type { StorageLocationNode } from "@/types";
 import { TypedSlot } from "@/components/Slot";
 import { AttentionCard } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
+import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { cn } from "@/lib/utils";
@@ -115,6 +116,7 @@ export default function InventoryDashboard() {
 
   return (
     <div className="space-y-6">
+      <ReadOnlyNotice module="items" />
       <AttentionCard
         variant="strip"
         heading={t("common:dashboard.attention.partial")}

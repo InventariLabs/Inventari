@@ -387,6 +387,14 @@ describe("CompositionTab ingredients", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks nothing of an account that has no add form", () => {
+    signInWith(["maker:read"]);
+    renderTab();
+
+    expect(screen.getByText("No ingredients yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/add the first one/i)).not.toBeInTheDocument();
+  });
+
   it("adds an ingredient to this recipe, not to the product's default one", () => {
     renderTab();
     pickIngredient();

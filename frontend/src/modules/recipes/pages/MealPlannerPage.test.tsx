@@ -257,7 +257,17 @@ describe("MealPlannerPage — the week a new plan covers", () => {
 });
 
 describe("MealPlannerPage — the empty planner explains itself", () => {
+  it("tells an account that cannot write what is missing, not what to do", () => {
+    signInWith(["recipes:read"]);
+    renderPage([]);
+
+    expect(screen.getByTestId("empty-state")).toHaveTextContent(
+      "Meal plans appear here once somebody makes them.",
+    );
+  });
+
   it("keeps the explanation out of the heading", () => {
+    signInWith(["recipes:write"]);
     renderPage([]);
 
     const empty = screen.getByTestId("empty-state");

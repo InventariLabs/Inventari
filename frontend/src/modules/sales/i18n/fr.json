@@ -591,7 +591,7 @@
     "empty": "Rien n'a été expédié sur cette période",
     "emptyHint": "Les ventes apparaissent ici dès qu'un WZ de commande est terminé.",
     "noAccess": "Vous n'avez pas accès à la marge",
-    "noAccessHint": "Ce rapport demande le droit de voir le coût et la marge."
+    "noAccessHint": "Ce rapport demande le droit de voir le coût et la marge. Demandez-le à l'administration de votre organisation."
   },
   "held": {
     "title": "Marchandise chez le partenaire",
@@ -667,6 +667,7 @@
     "viaLink": "Du client, via le lien",
     "nextTitle": "Étape suivante",
     "next": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie et envoie un e-mail au client ; ce que vous changez, il le voit à côté de sa demande.",
+    "nextReadOnly": "Le client attend la confirmation et rien n'est encore réservé.",
     "progress": {
       "title": "Avancement",
       "received": "Du client",

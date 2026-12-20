@@ -698,11 +698,20 @@ describe("RecipeNewPage", () => {
     );
   });
 
-  it("sends an account that cannot write recipes back to the catalog", () => {
+  it("tells an account that cannot write recipes so, with a way back", () => {
     signInWith(["maker:read", "maker:write"]);
     renderPage();
 
-    expect(screen.getByText("catalog")).toBeInTheDocument();
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Your account cannot do this",
+    );
+    expect(screen.getByRole("link", { name: "Recipes" })).toHaveAttribute(
+      "href",
+      "/maker",
+    );
+    expect(
+      screen.queryByTestId("maker-new-recipe-product"),
+    ).not.toBeInTheDocument();
   });
 });
 

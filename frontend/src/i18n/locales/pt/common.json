@@ -4,6 +4,8 @@
     "readOnlyHint": "Sua conta pode ler este módulo. Peça a um administrador da sua organização se precisar fazer alterações.",
     "noRead": "Você não pode abrir isto",
     "noReadHint": "Seu perfil não inclui a permissão para ler este módulo. Peça a um administrador da sua organização que a adicione.",
+    "cannotDo": "Sua conta não pode fazer isto",
+    "cannotDoHint": "Peça a um administrador da sua organização se precisar desta permissão.",
     "hiddenRecordsAdminOnly": "Só um administrador pode ativar isto — peça a um.",
     "purgeOff": "A exclusão permanente está desativada nesta organização.",
     "purgeOffLink": "Ativar nas Configurações",
@@ -1305,8 +1307,7 @@
     },
     "recordCountMore_one": "mais de {{count}} registro",
     "recordCountMore_other": "mais de {{count}} registros",
-    "replenishAlreadyListed": "Já está na sua lista de compras:",
-    "replenishNeedsPermission": "Você não tem permissão para adicionar produtos a uma lista de compras."
+    "replenishAlreadyListed": "Já está na sua lista de compras:"
   },
   "search": "Buscar",
   "noResults": "Nenhum resultado",
@@ -1517,6 +1518,7 @@
     "moduleNotEnabled": "Módulo não ativado",
     "moduleNotEnabledDesc": "O módulo {{module}} não está ativado para sua organização.",
     "goToSettings": "Vá às Configurações para ativá-lo.",
+    "askAdmin": "Peça a um administrador da sua organização que o ative.",
     "openAppStore": "Abrir Módulos",
     "dashboard": "Painel"
   },
