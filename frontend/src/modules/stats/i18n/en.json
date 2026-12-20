@@ -186,8 +186,8 @@
       "quantMove": {
         "name": "The shelf vs the movement ledger",
         "meaning": "Whether everything added and taken out comes to what is in stock.",
-        "count_one": "{{count}} product-place pair",
-        "count_other": "{{count}} product-place pairs"
+        "count_one": "{{count}} product-location pair",
+        "count_other": "{{count}} product-location pairs"
       },
       "layerQuant": {
         "name": "The cost history vs the shelf",

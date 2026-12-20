@@ -267,18 +267,16 @@ export function BatchRecordSheet({ record }: { record: BatchRecord }) {
                 ) : (
                   (line.batches ?? []).map((batch) => (
                     <li key={batch.lot_id ?? "unbatched"}>
-                      {t(
-                        batch.expiry_date
-                          ? "record.batchLine"
-                          : "record.batchLineNoDate",
-                        {
-                          batch: batch.lot_name ?? t("batches.noBatch"),
-                          qty: qty(batch.quantity, line.unit),
-                          date: batch.expiry_date
-                            ? formatDate(batch.expiry_date)
-                            : undefined,
-                        },
-                      )}
+                      {batch.expiry_date
+                        ? t("record.batchLine", {
+                            batch: batch.lot_name ?? t("batches.noBatch"),
+                            qty: qty(batch.quantity, line.unit),
+                            date: formatDate(batch.expiry_date),
+                          })
+                        : t("record.batchLineNoDate", {
+                            batch: batch.lot_name ?? t("batches.noBatch"),
+                            qty: qty(batch.quantity, line.unit),
+                          })}
                     </li>
                   ))
                 )}

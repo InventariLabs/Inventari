@@ -134,10 +134,10 @@ describe("StockReconciliationPanel", () => {
       },
     });
 
-    expect(screen.getByText("7 product-place pairs")).toBeInTheDocument();
+    expect(screen.getByText("7 product-location pairs")).toBeInTheDocument();
     expect(screen.getByText("1 product")).toBeInTheDocument();
     expect(screen.getByTestId("previous-quantMove")).toHaveTextContent(
-      "3 product-place pairs · gap 2",
+      "3 product-location pairs · gap 2",
     );
     expect(
       screen.getByRole("columnheader", { name: /all units added up/ }),
@@ -224,7 +224,7 @@ describe("StockReconciliationPanel", () => {
       .getByText("The shelf vs the movement ledger")
       .closest("tr") as HTMLElement;
     expect(
-      within(ledger).getByText("0 product-place pairs"),
+      within(ledger).getByText("0 product-location pairs"),
     ).toBeInTheDocument();
     expect(within(ledger).getByText("0")).toBeInTheDocument();
   });

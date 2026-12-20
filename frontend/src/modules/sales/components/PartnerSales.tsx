@@ -145,13 +145,13 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
 function TermsSummary({ terms }: { terms: Terms | null }) {
   const { t } = useTranslation("sales");
   const termsDays = terms?.payment_terms_days;
+  const days =
+    termsDays != null ? t("detail.termsDays", { count: termsDays }) : null;
   return (
     <>
       <p className="m-0 text-sm text-on-secondary">
-        {termsDays != null
-          ? t("partner.paymentTerm", {
-              days: t("detail.termsDays", { count: termsDays }),
-            })
+        {days != null
+          ? t("partner.paymentTerm", { days })
           : t("partner.noTerms")}
       </p>
       {terms?.delivery_address ? (
