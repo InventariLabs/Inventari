@@ -330,7 +330,7 @@ describe("useEquipmentForm — a chosen model fills what the model defines", () 
     expect(result.current.form.dynamic.manufacturer).toBe("Dell Inc.");
   });
 
-  it("does not leave the category reset suppressed when the model names no category", () => {
+  it("clears the model's category fields when the user then picks a category", () => {
     const { Wrapper } = makeWrapper();
     const { result } = renderHook(() => useEquipmentForm(undefined, {}), {
       wrapper: Wrapper,
@@ -346,8 +346,13 @@ describe("useEquipmentForm — a chosen model fills what the model defines", () 
       result.current.set("category_id", "c2");
     });
 
-    // The model's fields belong to no category the user has now chosen.
-    expect(result.current.form.dynamic).toEqual({});
+    // What the unit is stays; the model's category fields belong to no
+    // category the user has now chosen.
+    expect(result.current.form.dynamic).toEqual({
+      manufacturer: "Dell",
+      model: "Latitude 5540",
+      model_id: "model-1",
+    });
   });
 });
 

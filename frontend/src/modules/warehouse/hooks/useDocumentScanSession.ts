@@ -28,6 +28,28 @@ export interface DocumentScanSession {
    * settle every line as a shortage and send the goods to a backorder.
    */
   nothingCounted: boolean;
+  /**
+   * The lines counted below what the document expects, each with the amount
+   * completing the document would record as a shortage.
+   */
+  shortLines: { name: string; missing: number; unit: string | null }[];
+}
+
+/** The lines of a session still under their expected quantity. */
+function shortOf<
+  L extends {
+    product_name: string | null;
+    expected_quantity: number;
+    uom_symbol: string | null;
+  },
+>(lines: L[], counted: (line: L) => number) {
+  return lines
+    .filter((line) => counted(line) < line.expected_quantity)
+    .map((line) => ({
+      name: line.product_name ?? "—",
+      missing: line.expected_quantity - counted(line),
+      unit: line.uom_symbol,
+    }));
 }
 
 /** The statuses ``start`` hands back and every operation still accepts. */
@@ -78,6 +100,7 @@ export function useDocumentScanSession(
             done: s.received_lines ?? 0,
             skipped: lines.filter((line) => line.status === "skipped").length,
             counted: lines.some((line) => line.received_quantity > 0),
+            short: shortOf(lines, (line) => line.received_quantity),
           };
         }),
         ...picking
@@ -90,6 +113,7 @@ export function useDocumentScanSession(
               done: s.picked_lines ?? 0,
               skipped: lines.filter((line) => line.status === "skipped").length,
               counted: lines.some((line) => line.picked_quantity > 0),
+              short: shortOf(lines, (line) => line.picked_quantity),
             };
           }),
       ].sort(
@@ -120,6 +144,7 @@ export function useDocumentScanSession(
           chosen.kind === "receiving" &&
           (chosen.session.total_lines ?? 0) > 0 &&
           !chosen.counted,
+        shortLines: chosen.short,
       };
     },
     select: (session) =>

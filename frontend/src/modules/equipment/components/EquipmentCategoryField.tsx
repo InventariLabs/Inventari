@@ -14,8 +14,8 @@ const fieldLabel =
 interface EquipmentCategoryFieldProps {
   value: string;
   categories: CategoryDTO[];
-  /** Values already typed into the category-declared fields, if any. */
-  hasDynamicData: boolean;
+  /** Whether moving to that category would clear anything already typed. */
+  losesData: (nextCategoryId: string) => boolean;
   required?: boolean;
   error?: string;
   onChange: (categoryId: string) => void;
@@ -30,17 +30,17 @@ export const EquipmentCategoryField = forwardRef<
   HTMLSelectElement,
   EquipmentCategoryFieldProps
 >(function EquipmentCategoryField(
-  { value, categories, hasDynamicData, required = false, error, onChange },
+  { value, categories, losesData, required = false, error, onChange },
   ref,
 ) {
   const { t } = useTranslation("equipment");
-  // Changing the category silently wipes dynamic-field values. Guard
-  // the swap with a confirm when the user has already entered data.
+  // Changing the category wipes the values only the old one asks for. Guard
+  // the swap with a confirm when the user has entered any.
   const { confirm, confirmDialogProps } = useConfirm();
 
   const handleChange = async (nextCategoryId: string) => {
     if (nextCategoryId === value) return;
-    if (!hasDynamicData) {
+    if (!losesData(nextCategoryId)) {
       onChange(nextCategoryId);
       return;
     }

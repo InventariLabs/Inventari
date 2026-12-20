@@ -12,12 +12,23 @@ import {
   followUpError,
 } from "@/lib/errors";
 import type { EquipmentModel } from "@/modules/equipment/api/equipment";
-import type { FieldDefinition, ItemCreate, ItemUpdate } from "@/types";
+import type {
+  CategoryDTO,
+  FieldDefinition,
+  ItemCreate,
+  ItemUpdate,
+} from "@/types";
 import type { EquipmentFormData } from "@/modules/equipment/pages/AddEquipmentPage";
 import { useEquipmentImageUpload } from "@/modules/equipment/hooks/useEquipmentImageUpload";
-import { useEquipmentBulkCreate } from "@/modules/equipment/hooks/useEquipmentBulkCreate";
+import {
+  ASSET_TAG_KEY,
+  useEquipmentBulkCreate,
+} from "@/modules/equipment/hooks/useEquipmentBulkCreate";
 import { useItemAssignmentHistory } from "@/modules/equipment/hooks/useEquipment";
-import { formatModelDisplayName } from "@/modules/equipment/components/assetUtils";
+import {
+  formatModelDisplayName,
+  getEquipmentMeta,
+} from "@/modules/equipment/components/assetUtils";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { formatDecimalQty } from "@/utils/formatters";
 
@@ -44,8 +55,34 @@ export const SERIAL_KEY = "serial_number";
 const MODEL_KEY = "model_id";
 const STATUS_KEY = "equipment_status";
 
+/** Facts about the unit itself. They stay whatever category it moves to. */
+const UNIT_KEYS: ReadonlySet<string> = new Set([
+  SERIAL_KEY,
+  ASSET_TAG_KEY,
+  "manufacturer",
+  "model",
+  "group_tag",
+  MODEL_KEY,
+  STATUS_KEY,
+]);
+
+/**
+ * Whether a typed value survives a move to `next`: the unit's own facts
+ * always, a category's field only where the new category declares it too.
+ */
+export function staysOnCategory(
+  key: string,
+  next: CategoryDTO | undefined,
+): boolean {
+  const declared = (next?.field_definitions ?? []) as FieldDefinition[];
+  return UNIT_KEYS.has(key) || declared.some((f) => f.key === key);
+}
+
 /** The refusals that are about the status the form was saving. */
 const STATUS_REFUSAL = /^EQUIPMENT_(STATUS_|ASSIGNED$|NOT_ASSIGNED$)/;
+
+/** A typed value as the record takes it: trimmed text, "" when unset. */
+const typedText = (value: unknown) => String(value ?? "").trim();
 
 type FieldErrors = Partial<
   Record<"name" | "location_id" | "category_id" | typeof STATUS_KEY, string>
@@ -105,7 +142,6 @@ export function useEquipmentForm(
   const [loadError, setLoadError] = useState<unknown>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [selectedModelId, setSelectedModelId] = useState("");
-  const skipCategoryReset = useRef(false);
   // Tracks the label_code the item had when loaded for editing, so we can
   // detect whether the user changed it and reconcile the LabelPool binding.
   const originalLabelCode = useRef<string>("");
@@ -153,7 +189,10 @@ export function useEquipmentForm(
           if (!DEDICATED_KEYS.has(k)) dynamic[k] = String(v ?? "");
         }
         if (item.serial_number) dynamic[SERIAL_KEY] = item.serial_number;
-        skipCategoryReset.current = true;
+        // The maker the asset's card shows, which an import records only as
+        // the brand: the field has to offer it, or it cannot be removed.
+        const maker = getEquipmentMeta(item).manufacturer;
+        if (maker) dynamic.manufacturer = maker;
         if (item.image_url) image.setCurrentImageUrl(item.image_url);
         originalLabelCode.current = item.label_code ?? "";
         setForm({
@@ -191,17 +230,15 @@ export function useEquipmentForm(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editItemId, reloadToken]);
 
-  // Reset dynamic fields when category changes (skip during edit pre-fill)
-  useEffect(() => {
-    if (skipCategoryReset.current) {
-      skipCategoryReset.current = false;
-      return;
-    }
-    setForm((prev) => ({ ...prev, dynamic: {} }));
-  }, [form.category_id]);
-
   const set = (field: keyof EquipmentFormData, value: string) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      if (field !== "category_id") return { ...prev, [field]: value };
+      const next = allCategories.find((c) => c.id === value);
+      const dynamic = Object.fromEntries(
+        Object.entries(prev.dynamic).filter(([k]) => staysOnCategory(k, next)),
+      );
+      return { ...prev, category_id: value, dynamic };
+    });
     setFieldErrors((prev) => {
       if (!(field in prev)) return prev;
       const next = { ...prev };
@@ -308,12 +345,6 @@ export function useEquipmentForm(
     }
     const model = models.find((m) => m.id === modelId);
     if (!model) return;
-    // The reset effect only runs, and so only clears the flag, when the
-    // category really changes; set otherwise it would swallow the user's next
-    // category choice.
-    if (model.category_id && model.category_id !== form.category_id) {
-      skipCategoryReset.current = true;
-    }
     const newDynamic: Record<string, string> = {};
     for (const [k, v] of Object.entries(model.equipment_meta ?? {})) {
       if (v != null && v !== "") newDynamic[k] = String(v);
@@ -329,7 +360,15 @@ export function useEquipmentForm(
       ...prev,
       name: formatModelDisplayName(model),
       category_id: model.category_id ?? prev.category_id,
-      dynamic: { ...newDynamic },
+      // What names this very unit was typed for it, not taken from a model.
+      dynamic: {
+        ...Object.fromEntries(
+          Object.entries(prev.dynamic).filter(
+            ([k]) => k === SERIAL_KEY || k === ASSET_TAG_KEY,
+          ),
+        ),
+        ...newDynamic,
+      },
     }));
   };
 
@@ -339,7 +378,7 @@ export function useEquipmentForm(
     if (!validateRequired({ name: true })) return;
 
     const equipmentMeta = buildMeta();
-    const serialNumber = String(form.dynamic[SERIAL_KEY] ?? "").trim();
+    const serialNumber = typedText(form.dynamic[SERIAL_KEY]);
 
     setIsSubmitting(true);
     try {
@@ -353,6 +392,9 @@ export function useEquipmentForm(
             ? Number(form.purchase_price)
             : null,
           serial_number: serialNumber || null,
+          // The card's header, the lists and the search read the brand, so it
+          // follows the manufacturer, down to being emptied.
+          brand: typedText(form.dynamic.manufacturer) || null,
           metadata: { equipment: equipmentMeta },
           // The form never changes the unit against the template, which is
           // the flag's "no", sent explicitly rather than left to a server default.

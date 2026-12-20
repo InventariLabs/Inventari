@@ -483,3 +483,31 @@ class TestAStoredLayoutThatDoesNotRender:
             assert 'Jan Kowalski' in response.text
         assert pdf.status_code == 200, pdf.text[:300]
         assert pdf.headers['content-type'] == 'application/pdf'
+
+
+@pytest.mark.integration
+class TestTheMakerOnTheDocument:
+    """The document names the maker the asset's card shows."""
+
+    def test_the_brand_stands_in_for_a_manufacturer_nobody_typed(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        eq_item.brand = 'Lenovo'
+        db_session.commit()
+        created = client.post(
+            '/api/v1/equipment/assignments',
+            headers=eq_auth_headers,
+            json={'item_id': str(eq_item.id), 'assigned_to_name': 'Jan Nowak'},
+        )
+        assert created.status_code == 201, created.text
+
+        resp = client.get(
+            f'/api/v1/equipment/assignments/{created.json()["id"]}/protocol/html',
+            headers=eq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert 'Lenovo' in resp.text

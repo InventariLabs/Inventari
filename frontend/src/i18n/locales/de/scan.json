@@ -10,7 +10,7 @@
     "useAsContext": "Als Scan-Kontext verwenden",
     "open": "Lagerplatz öffnen",
     "stockTake": "Inventur starten",
-    "move": "Verschieben",
+    "move": "Diesen Lagerplatz verschieben",
     "printLabel": "Etikett drucken"
   },
   "errorScanning": "Der Code konnte nicht nachgeschlagen werden",

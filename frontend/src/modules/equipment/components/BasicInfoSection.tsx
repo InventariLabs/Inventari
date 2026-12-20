@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { Settings2, Plus, Camera, CameraOff, Loader2 } from "lucide-react";
 import type { CategoryDTO } from "@/types";
 import type { EquipmentFormData } from "../pages/AddEquipmentPage";
+import { staysOnCategory } from "../hooks/useEquipmentForm";
 
 const noop = () => {};
 
@@ -52,9 +53,16 @@ export function BasicInfoSection({
   onRetryScan,
 }: BasicInfoSectionProps) {
   const { t } = useTranslation("equipment");
-  const hasDynamicData = Object.values(form.dynamic).some(
-    (v) => v !== "" && v !== null && v !== undefined,
-  );
+  const losesData = (nextCategoryId: string) => {
+    const next = equipmentCategories.find((c) => c.id === nextCategoryId);
+    return Object.entries(form.dynamic).some(
+      ([key, v]) =>
+        v !== "" &&
+        v !== null &&
+        v !== undefined &&
+        !staysOnCategory(key, next),
+    );
+  };
 
   const nameRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLSelectElement>(null);
@@ -99,7 +107,7 @@ export function BasicInfoSection({
           ref={categoryRef}
           value={form.category_id}
           categories={equipmentCategories}
-          hasDynamicData={hasDynamicData}
+          losesData={losesData}
           required={categoryRequired}
           error={fieldErrors.category_id}
           onChange={(categoryId) => onSet("category_id", categoryId)}

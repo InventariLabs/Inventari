@@ -12,6 +12,7 @@ import { buildCategory } from "@/test/factories/category";
 import { CategoryFormModal } from "./CategoryFormModal";
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useCategories: () => ({ data: [] }),

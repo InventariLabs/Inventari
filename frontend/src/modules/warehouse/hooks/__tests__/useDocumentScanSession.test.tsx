@@ -81,8 +81,22 @@ describe("useDocumentScanSession", () => {
       ...openReceiving,
       received_lines: 1,
       lines: [
-        { id: "line-1", status: "received", received_quantity: 5 },
-        { id: "line-2", status: "pending", received_quantity: 0 },
+        {
+          id: "line-1",
+          status: "received",
+          product_name: "Flour",
+          received_quantity: 5,
+          expected_quantity: 5,
+          uom_symbol: "kg",
+        },
+        {
+          id: "line-2",
+          status: "pending",
+          product_name: "Sugar",
+          received_quantity: 0,
+          expected_quantity: 2,
+          uom_symbol: "kg",
+        },
       ],
     };
     server.use(
@@ -102,6 +116,7 @@ describe("useDocumentScanSession", () => {
     expect(result.current.data).toMatchObject({
       skippedLines: 0,
       nothingCounted: false,
+      shortLines: [{ name: "Sugar", missing: 2, unit: "kg" }],
     });
   });
 

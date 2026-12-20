@@ -1690,7 +1690,9 @@
     "complete": "Zakończ i zaksięguj stan",
     "leftOpen": "Wstrzymano — wszystko, co zeskanowano, zostało zachowane. Każdy może to kontynuować albo zakończyć dokument z tym, co zeskanowano.",
     "receivingOpen": "Przyjęcie tego dokumentu jest w toku, przyjęte pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj przyjęcie.",
-    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację."
+    "pickingOpen": "Kompletacja tego dokumentu jest w toku, zebrane pozycje: {{done}}/{{total}}. Zeskanowane ilości są zachowane — kontynuuj kompletację.",
+    "shortageTitle": "Zakończyć z brakami?",
+    "shortageMessage": "Nie wszystko zostało policzone. Zakończenie zaksięguje to, co policzono, a resztę zapisze jako brak. {{lines}}"
   },
   "newDocument": "Nowy dokument",
   "permissions": {

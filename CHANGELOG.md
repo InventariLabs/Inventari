@@ -14,6 +14,21 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Equipment: correcting an asset's category keeps its serial number, inventory
+  number, manufacturer and model; only the fields the new category does not
+  ask for are cleared. The edit form shows the manufacturer the asset's card
+  shows, saving or emptying it updates the brand in lists too, and the
+  handover protocol prints it.
+- Scanning a catalogued product that no place holds opens it as out of stock
+  instead of a “New product” form.
+- Categories: a new or renamed category can no longer take the name another
+  one is shown under, such as the translated name of a built-in category.
+- Warehouse scanning: finishing a paused session from the document asks first
+  and names what would be recorded as a shortage; after a refused discard the
+  notice is read again.
+- Moving: the move window says how much of a record moves and the confirmation
+  says how much did; on a scanned location the button reads “Move this
+  location” and the next window names the place.
 - Warehouse issue and move: picking a batch row from the product search now
   puts that batch and its expiry on the line, so the goods leave from the batch
   tapped instead of the removal order's; a scanned stock label names its batch

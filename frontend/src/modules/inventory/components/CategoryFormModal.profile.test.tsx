@@ -15,6 +15,7 @@ vi.mock("@/hooks/useActiveProfile", () => ({
 }));
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateCategory: () => ({ mutate: vi.fn(), isPending: false }),
   useCategories: () => ({ data: [] }),

@@ -201,7 +201,7 @@ describe("LocationContentsSheet", () => {
       "Use as scan context",
       "Print label",
       "Start a stock take",
-      "Move",
+      "Move this location",
     ]) {
       expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
     }
@@ -222,7 +222,7 @@ describe("LocationContentsSheet", () => {
       "/inventory/stock-takes?new=rack",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    fireEvent.click(screen.getByRole("button", { name: "Move this location" }));
     // Move is a promise about one field, so the address says which one the
     // edit sheet should land on.
     expect(navigate).toHaveBeenLastCalledWith(
@@ -243,7 +243,7 @@ describe("LocationContentsSheet", () => {
       screen.queryByRole("button", { name: "Start a stock take" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: "Move" }),
+      screen.queryByRole("button", { name: "Move this location" }),
     ).not.toBeInTheDocument();
   });
 

@@ -74,7 +74,8 @@
       "flags": "Flaggen"
     },
     "removalStrategyLabel": "Ausgabereihenfolge für neue Produkte",
-    "removalStrategyHint": "Ein Produkt, das in dieser Kategorie angelegt wird, beginnt mit dieser Reihenfolge; am Produkt lässt sie sich ändern."
+    "removalStrategyHint": "Ein Produkt, das in dieser Kategorie angelegt wird, beginnt mit dieser Reihenfolge; am Produkt lässt sie sich ändern.",
+    "nameTaken": "Eine Kategorie mit diesem Namen existiert bereits"
   },
   "messages": {
     "created": "Kategorie erstellt!",

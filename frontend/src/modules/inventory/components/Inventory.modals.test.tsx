@@ -57,6 +57,7 @@ vi.mock("@/components/ui/FieldBuilder", async (importOriginal) => ({
 }));
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
+  useAllCategories: () => ({ data: [] }),
   useCreateCategory: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   useUpdateCategory: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
 }));

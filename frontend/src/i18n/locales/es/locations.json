@@ -414,7 +414,8 @@
     "failed": "No se pudo mover la ubicación",
     "rejected": "El servidor rechazó el movimiento",
     "titleMany_one": "Mover {{count}} ubicación a…",
-    "titleMany_other": "Mover {{count}} ubicaciones a…"
+    "titleMany_other": "Mover {{count}} ubicaciones a…",
+    "moving": "Moviendo: {{name}}"
   },
   "moves": {
     "empty": "No hay movimientos de stock por esta ubicación."

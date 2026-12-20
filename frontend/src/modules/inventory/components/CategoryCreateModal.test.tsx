@@ -12,6 +12,9 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/modules/shared/hooks/useCategories", () => ({
   useCreateCategory: vi.fn(),
+  useAllCategories: () => ({
+    data: [{ id: "cat-dairy", code: "cheese", name: "Fromage (stored)" }],
+  }),
 }));
 
 const mutate = vi.fn();
@@ -27,6 +30,19 @@ describe("CategoryCreateModal", () => {
 
   it("refuses to create a category with no name", () => {
     render(<CategoryCreateModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+    expect(screen.getByRole("button", { name: /Create/i })).toBeDisabled();
+  });
+
+  it("refuses the name another category is shown under", async () => {
+    const user = userEvent.setup();
+    render(<CategoryCreateModal onClose={vi.fn()} onSuccess={vi.fn()} />);
+
+    // Stored as something else; the reader sees the code's translation.
+    await user.type(screen.getByRole("textbox"), " cheese ");
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "A category with this name already exists",
+    );
     expect(screen.getByRole("button", { name: /Create/i })).toBeDisabled();
   });
 

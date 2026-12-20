@@ -74,7 +74,8 @@
       "flags": "Bandeiras"
     },
     "removalStrategyLabel": "Ordem de saída para novos produtos",
-    "removalStrategyHint": "Um produto adicionado a esta categoria começa com essa ordem; ela pode ser alterada no produto."
+    "removalStrategyHint": "Um produto adicionado a esta categoria começa com essa ordem; ela pode ser alterada no produto.",
+    "nameTaken": "Já existe uma categoria com este nome"
   },
   "messages": {
     "created": "Categoria criada!",

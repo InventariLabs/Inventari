@@ -408,7 +408,8 @@
     "failed": "Impossible de déplacer l’emplacement",
     "rejected": "Le serveur a refusé le déplacement",
     "titleMany_one": "Déplacer {{count}} emplacement vers…",
-    "titleMany_other": "Déplacer {{count}} emplacements vers…"
+    "titleMany_other": "Déplacer {{count}} emplacements vers…",
+    "moving": "Déplacement de : {{name}}"
   },
   "moves": {
     "empty": "Aucun mouvement de stock par cet emplacement."

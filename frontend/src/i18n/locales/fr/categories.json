@@ -74,7 +74,8 @@
       "flags": "Drapeaux"
     },
     "removalStrategyLabel": "Ordre de sortie des nouveaux produits",
-    "removalStrategyHint": "Un produit ajouté à cette catégorie commence avec cet ordre ; il peut être modifié sur le produit."
+    "removalStrategyHint": "Un produit ajouté à cette catégorie commence avec cet ordre ; il peut être modifié sur le produit.",
+    "nameTaken": "Une catégorie portant ce nom existe déjà"
   },
   "messages": {
     "created": "Catégorie créée !",

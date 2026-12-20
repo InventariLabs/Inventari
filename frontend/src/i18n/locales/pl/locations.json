@@ -444,7 +444,8 @@
     "titleMany_one": "Przenieś {{count}} miejsce do…",
     "titleMany_few": "Przenieś {{count}} miejsca do…",
     "titleMany_many": "Przenieś {{count}} miejsc do…",
-    "titleMany_other": "Przenieś {{count}} miejsc do…"
+    "titleMany_other": "Przenieś {{count}} miejsc do…",
+    "moving": "Przenosisz: {{name}}"
   },
   "moves": {
     "empty": "Brak ruchów magazynowych przez to miejsce."
