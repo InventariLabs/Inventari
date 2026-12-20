@@ -213,8 +213,8 @@ export default function TagManager({
           : t("tags_manager.rename_success", { count }),
       );
     } catch (error) {
-      // A tag renamed from a stale list no longer exists: refresh the list
-      // so the dead row leaves, then let the dialog say why.
+      // Not found means the list is stale: refresh it so the dead row
+      // leaves, then let the dialog say why.
       if (isNotFoundError(error)) {
         await tagsQuery.refetch();
       }

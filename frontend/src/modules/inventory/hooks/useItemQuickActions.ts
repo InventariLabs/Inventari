@@ -83,8 +83,7 @@ export function useItemQuickActions(
 
   // One question for taking stock off a record, wherever the button stands:
   // the list row and the product page both open the amount-and-reason
-  // dialog, so the reader can say how much leaves and why. The action is
-  // labelled "Remove 1 unit"; the answer takes one unit, not the whole record.
+  // dialog, so the reader can say how much leaves and why.
   const [isConsumeDialogOpen, setConsumeDialogOpen] = React.useState(false);
   const consume = () => setConsumeDialogOpen(true);
 
