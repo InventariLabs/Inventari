@@ -588,4 +588,5 @@ def _asset_option(asset: EquipmentAssetDTO) -> AssetOption:
         serial_number=asset.serial_number,
         asset_tag=asset.asset_tag,
         barcode=asset.barcode,
+        label_code=asset.label_code,
     )

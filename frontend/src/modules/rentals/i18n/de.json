@@ -10,7 +10,8 @@
     "calendar": "Kalender",
     "bookings": "Buchungen",
     "blocks": "Servicesperren",
-    "kits": "Sets"
+    "kits": "Sets",
+    "settings": "Einstellungen"
   },
   "status": {
     "reserved": "Reserviert",
@@ -68,7 +69,7 @@
     "itemFilter": "Buchungen dieses Gegenstands",
     "clearFilter": "Alle Buchungen anzeigen",
     "nothingYet": "Noch keine Buchungen.",
-    "nothingYetHint": "Legen Sie zuerst Ihre Geräte an und drücken Sie dann „Neue Buchung“."
+    "nothingYetHint": "Drücken Sie „Neue Buchung“, um Geräte zu buchen."
   },
   "calendar": {
     "previous": "Vorherige zwei Wochen",
@@ -254,7 +255,6 @@
     "notOnThisBooking": "{{name}} gehört nicht zu dieser Buchung.",
     "busyUnit": "{{name}} ist nicht bis zum Ende dieser Buchung frei: {{reason}}.",
     "assetTaken": "{{name}} ist belegt: {{reason}}. Wählen Sie ein anderes Gerät.",
-    "anyUnit": "beliebiges Gerät",
     "kitScanHint": "Der Scan des Set-Codes nimmt alle Bestandteile auf einmal mit.",
     "kitScanned": "Set {{name}} ist zur Ausgabe bereit.",
     "kitUnitsMissing": "Zu wenige freie Stücke, um das Set {{name}} auszugeben.",

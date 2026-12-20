@@ -254,6 +254,7 @@ export const SCREENS = [
   "/rentals/bookings/:booking/pickup",
   "/rentals/kits",
   "/rentals/blocks",
+  "/rentals/settings",
   "/rentals/guide",
   "/equipment",
   "/equipment/add",

@@ -33,6 +33,7 @@ import {
   usePickupBooking,
   useRentalAssets,
 } from "../hooks/useRentals";
+import { useUnitNames } from "../hooks/useUnitNames";
 
 type Slot = {
   key: string;
@@ -45,6 +46,7 @@ type Slot = {
 };
 
 type TakenUnit = {
+  item_id?: string;
   item_name?: string;
   item_serial_number?: string | null;
   reasons?: { kind: string; label?: string | null }[];
@@ -179,6 +181,7 @@ export default function PickupPage() {
   const canWrite = useCanWrite("rentals");
   const booking = useBooking(id);
   const assets = useRentalAssets("");
+  const units = useUnitNames();
   const kits = useKits();
   const pickup = usePickupBooking();
   const { busy, isError: calendarFailed } = useUnitsBusyForHandOut(
@@ -219,14 +222,14 @@ export default function PickupPage() {
           lineId: line.id,
           itemId: null,
           model: line.model ?? null,
-          label: `${line.model} · ${t("pickup.anyUnit")}`,
+          label: line.model ?? "",
           kitId: line.kit_id,
           kitName: line.kit_name,
         });
       }
     }
     return list;
-  }, [booking.data, t]);
+  }, [booking.data]);
 
   const totalSlots = booking.isLoading ? 0 : slots.length;
   const pickedCount = slots.filter((slot) => picked[slot.key]).length;
@@ -244,16 +247,17 @@ export default function PickupPage() {
   function assignSlot(slot: Slot, itemId: string, viaScan: boolean) {
     setPicked((current) => ({ ...current, [slot.key]: itemId }));
     const asset = assetsById.get(itemId);
+    const name = asset ? units.label(asset.id, asset) : itemId;
     if (viaScan) {
       setMessage({
         ok: true,
         text:
           slot.model !== null
             ? t("pickup.scanResolvedModel", {
-                name: asset?.name ?? itemId,
+                name,
                 model: slot.model,
               })
-            : t("pickup.scanMatched", { name: asset?.name ?? itemId }),
+            : t("pickup.scanMatched", { name }),
       });
     }
   }
@@ -296,7 +300,8 @@ export default function PickupPage() {
           (asset) =>
             asset.barcode === value ||
             asset.serial_number === value ||
-            asset.asset_tag === value,
+            asset.asset_tag === value ||
+            asset.label_code === value,
         ) ?? matches[0];
       if (!exact) {
         setMessage({ ok: false, text: t("pickup.nothingFound") });
@@ -305,7 +310,9 @@ export default function PickupPage() {
       if (Object.values(picked).includes(exact.id)) {
         setMessage({
           ok: false,
-          text: t("pickup.alreadyPicked", { name: exact.name }),
+          text: t("pickup.alreadyPicked", {
+            name: units.label(exact.id, exact),
+          }),
         });
         return;
       }
@@ -322,7 +329,9 @@ export default function PickupPage() {
       if (!slot) {
         setMessage({
           ok: false,
-          text: t("pickup.notOnThisBooking", { name: exact.name }),
+          text: t("pickup.notOnThisBooking", {
+            name: units.label(exact.id, exact),
+          }),
         });
         return;
       }
@@ -331,9 +340,7 @@ export default function PickupPage() {
         setMessage({
           ok: false,
           text: t("pickup.busyUnit", {
-            name: `${exact.name}${
-              exact.serial_number ? ` · ${exact.serial_number}` : ""
-            }`,
+            name: units.label(exact.id, exact),
             reason: busyReason(taken),
           }),
         });
@@ -463,11 +470,10 @@ export default function PickupPage() {
                   setMessage({
                     ok: false,
                     text: t("pickup.assetTaken", {
-                      name: `${taken.item_name ?? ""}${
-                        taken.item_serial_number
-                          ? ` · ${taken.item_serial_number}`
-                          : ""
-                      }`,
+                      name: units.label(taken.item_id ?? "", {
+                        name: taken.item_name ?? "",
+                        serial_number: taken.item_serial_number,
+                      }),
                       reason:
                         reason?.label ||
                         (reason?.kind
@@ -508,6 +514,7 @@ function PickupSlots({
   onAssign: (slot: Slot, itemId: string, viaScan: boolean) => void;
 }) {
   const { t } = useTranslation("rentals");
+  const units = useUnitNames();
   return (
     <Card className="overflow-hidden">
       <h2 className="m-0 border-b border-border px-3.5 py-3 text-sm font-semibold">
@@ -520,6 +527,13 @@ function PickupSlots({
       {slots.map((slot) => {
         const value = picked[slot.key] ?? "";
         const asset = value ? assetsById.get(value) : undefined;
+        const expected = slot.itemId ? assetsById.get(slot.itemId) : undefined;
+        const shown = asset ?? expected;
+        const name = shown
+          ? units.label(shown.id, shown)
+          : slot.itemId
+            ? units.label(slot.itemId, { name: slot.label })
+            : slot.label;
         return (
           <div
             key={slot.key}
@@ -531,9 +545,7 @@ function PickupSlots({
               <CircleDashed className="h-5 w-5 flex-none text-on-muted" />
             )}
             <div className="min-w-0 flex-1">
-              <span className="block text-sm font-medium">
-                {asset?.name ?? slot.label}
-              </span>
+              <span className="block text-sm font-medium">{name}</span>
               <span className="block text-xs text-on-muted">
                 {slot.itemId
                   ? value
@@ -548,7 +560,7 @@ function PickupSlots({
             {slot.itemId && value ? null : (
               <div className="w-full sm:w-56">
                 <NativeSelect
-                  aria-label={t("pickup.choose", { name: slot.label })}
+                  aria-label={t("pickup.choose", { name })}
                   value={value}
                   onChange={(event) =>
                     onAssign(slot, event.target.value, false)
@@ -557,8 +569,7 @@ function PickupSlots({
                   <option value="">{t("pickup.chooseUnit")}</option>
                   {optionsFor(slot, value).map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.name}
-                      {option.serial_number ? ` · ${option.serial_number}` : ""}
+                      {units.label(option.id, option)}
                     </option>
                   ))}
                 </NativeSelect>

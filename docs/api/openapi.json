@@ -52011,6 +52011,17 @@
               }
             ],
             "title": "Barcode"
+          },
+          "label_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label Code"
           }
         },
         "type": "object",
@@ -55637,6 +55648,18 @@
       },
       "BookingReturnUnit": {
         "properties": {
+          "item_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "item_name": {
             "type": "string",
             "title": "Item Name"

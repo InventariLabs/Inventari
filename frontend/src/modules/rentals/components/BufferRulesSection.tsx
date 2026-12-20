@@ -41,7 +41,7 @@ export function BufferRulesSection({
   const [target, setTarget] = useState<"model" | "category">("model");
   const [value, setValue] = useState("");
   const [before, setBefore] = useState(0);
-  const [after, setAfter] = useState(4);
+  const [after, setAfter] = useState(0);
   const deleteRule = useDeleteBufferRule();
   const [toDelete, setToDelete] = useState<{
     id: string;
@@ -52,7 +52,7 @@ export function BufferRulesSection({
     setTarget("model");
     setValue("");
     setBefore(0);
-    setAfter(4);
+    setAfter(0);
   }
 
   return (

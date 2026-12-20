@@ -362,6 +362,7 @@ def _returned_units(
             condition = item.get('condition')
             units.append(
                 BookingReturnUnit(
+                    item_id=item.get('item_id'),
                     item_name=str(item.get('name') or '—'),
                     condition=(
                         condition
@@ -383,6 +384,7 @@ def _returned_units(
                 continue
             units.append(
                 BookingReturnUnit(
+                    item_id=unit.item_id if unit else None,
                     item_name=(_asset_name(assets, unit.item_id) if unit else '—'),
                     condition=(
                         condition
@@ -1281,6 +1283,7 @@ async def return_booking(
             # of the return, not of the booking's final state.
             'units': [
                 {
+                    'item_id': str(unit.item_id),
                     'name': _asset_name(fleet.named, unit.item_id) or '—',
                     'condition': unit.condition,
                     'note': unit.return_note,

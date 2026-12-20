@@ -14,6 +14,7 @@ const BookingDetailPage = lazy(() => import("./pages/BookingDetailPage"));
 const PickupPage = lazy(() => import("./pages/PickupPage"));
 const BlocksPage = lazy(() => import("./pages/BlocksPage"));
 const KitsPage = lazy(() => import("./pages/KitsPage"));
+const RentalsSettingsPage = lazy(() => import("./pages/RentalsSettingsPage"));
 const GuidePage = lazy(() => import("./pages/GuidePage"));
 
 moduleRegistry.register({
@@ -48,6 +49,7 @@ moduleRegistry.register({
     { path: "/rentals/bookings/:id/pickup", component: PickupPage },
     { path: "/rentals/kits", component: KitsPage },
     { path: "/rentals/blocks", component: BlocksPage },
+    { path: "/rentals/settings", component: RentalsSettingsPage },
     { path: "/rentals/guide", component: GuidePage },
   ],
   slots: [

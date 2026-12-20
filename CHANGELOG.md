@@ -28,6 +28,14 @@ says what the release does rather than what changed since them.
 - A new sales order offers its currency from a list that names the
   organization's own, and a unit conversion takes its unit from the unit
   catalogue instead of free text.
+- Rentals: unit pickers, lists and calendar rows name a unit by its serial
+  number, asset tag or label code, or by a short code where identical units
+  have none, so they can be told apart; the
+  calendar opens with today's column beside the row names on a phone and rolls
+  back to it with Today, the any-unit note appears only when that row is drawn,
+  buffer settings moved from service blocks to the module's Settings view and
+  no longer start with a preset gap, and an empty bookings list no longer
+  tells an organisation with equipment to add it first.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the

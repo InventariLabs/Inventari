@@ -28,6 +28,7 @@ const HIDDEN_ON_PURPOSE: Record<string, string> = {
   "/rentals/bookings": "linked from the row of views on /rentals",
   "/rentals/kits": "linked from the row of views on /rentals",
   "/rentals/blocks": "linked from the row of views on /rentals",
+  "/rentals/settings": "linked from the row of views on /rentals",
   // The sales pages draw the same row (`SalesTabs`); the phone's one sales
   // entry opens the first, and the row names the rest.
   "/sales/orders": "linked from the row of views on /sales",

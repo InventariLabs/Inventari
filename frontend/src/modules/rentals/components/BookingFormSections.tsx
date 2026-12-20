@@ -27,6 +27,7 @@ import type {
   ModelOption,
 } from "../api/rentals";
 import { holdText } from "../lib/hold";
+import { useUnitNames } from "../hooks/useUnitNames";
 import { DateTimeField } from "./DateTimeField";
 
 type PartnerListFailure = ReturnType<typeof usePartnerPicker>["failure"];
@@ -533,6 +534,7 @@ function LinePicker({
   kits: KitListRow[];
   onUpdate: (patch: Partial<LineDraft>) => void;
 }) {
+  const units = useUnitNames();
   const { t } = useTranslation("rentals");
   if (line.kind === "model") {
     return (
@@ -560,8 +562,7 @@ function LinePicker({
         <option value="">{t("form.chooseAsset")}</option>
         {assets.map((asset) => (
           <option key={asset.id} value={asset.id}>
-            {asset.name}
-            {asset.serial_number ? ` · ${asset.serial_number}` : ""}
+            {units.label(asset.id, asset)}
           </option>
         ))}
       </NativeSelect>
@@ -607,6 +608,7 @@ function LineConflict({
   onMoveWindow: (startsAt: string, endsAt: string) => void;
 }) {
   const { t } = useTranslation("rentals");
+  const units = useUnitNames();
   const maxQuantity = check?.max_quantity ?? 1;
   // The same unit asked for twice is a defect of the form, not a shortage:
   // the count sentence would read "Only 0 of 1 are free" and explain nothing.
@@ -662,11 +664,10 @@ function LineConflict({
             return (
               <li key={`${conflict.kind}-${conflictIndex}`}>
                 {conflict.item_name
-                  ? `${conflict.item_name}${
-                      conflict.item_serial_number
-                        ? ` · ${conflict.item_serial_number}`
-                        : ""
-                    }: `
+                  ? `${units.label(conflict.item_id ?? "", {
+                      name: conflict.item_name,
+                      serial_number: conflict.item_serial_number,
+                    })}: `
                   : ""}
                 {text}
                 {conflict.kind === "maintenance" && conflict.item_id ? (
@@ -675,7 +676,12 @@ function LineConflict({
                     <Link
                       to={`/equipment/${conflict.item_id}?tab=maintenance`}
                       aria-label={t("form.openRepairNamed", {
-                        name: conflict.item_name ?? conflict.label,
+                        name: conflict.item_name
+                          ? units.label(conflict.item_id, {
+                              name: conflict.item_name,
+                              serial_number: conflict.item_serial_number,
+                            })
+                          : conflict.label,
                       })}
                       className="font-medium underline underline-offset-2"
                     >

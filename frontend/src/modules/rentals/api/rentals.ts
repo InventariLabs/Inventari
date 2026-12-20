@@ -203,10 +203,12 @@ export const rentalsApi = {
     search?: string;
     category_id?: string;
   }): Promise<AssetOption[]> => {
-    const response = await api.get<AssetOption[]>("/rentals/assets", {
-      params,
-    });
-    return response.data;
+    const response = await api.get<AssetOption[] | { items?: AssetOption[] }>(
+      "/rentals/assets",
+      { params },
+    );
+    const body = response.data;
+    return Array.isArray(body) ? body : (body?.items ?? []);
   },
 
   models: async (): Promise<ModelOption[]> => {

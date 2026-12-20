@@ -1033,9 +1033,9 @@ With the **Rentals** module (**Settings → Modules**; it needs Equipment
 Tracking) an asset is booked for a period, handed out and taken back. The
 module opens on **Today** — the loans that are late, what is to be handed out
 and taken back today, and what is in service — beside **Calendar**,
-**Bookings**, **Kits** and **Service blocks**; **How it works** explains the
-steps on the screen. The built-in Manager, Member and Administrator roles book
-and hand out; a Viewer reads.
+**Bookings**, **Kits**, **Service blocks** and **Settings**; **How it works**
+explains the steps on the screen. The built-in Manager, Member and
+Administrator roles book and hand out; a Viewer reads.
 
 ![The Rentals Today tab for 9 December 2026: one thing to hand out, one to take back and one loan late; the late APC Smart-UPS 3000VA with James Walker and its Extend and Take back buttons, the APC reserved for Riverside Primary School to hand out, the Cisco Catalyst 9200L due back from Green Garden Foundation, and in service the Cisco Meraki MR46 until 13 December and a Dell PowerEdge R750 in repair with no return date](images/rentals-today.webp)
 
@@ -1051,12 +1051,18 @@ and hand out; a Viewer reads.
 
 ![The partner field of the New booking sheet with Harbour Street Deli typed and no partner found: the Create a new partner row under the search, above the chosen Cisco Meraki MR46 line with its quantity of 2 and 4 of 5 available, and the note collect from the office](images/rentals-new-partner.webp)
 
-- **Hand out** takes a scan (barcode, serial number or asset tag) or a choice
-  for every unit, and is confirmed only when every line is covered. Each unit
-  is then checked out in the equipment register to the borrower, due on the
-  booking's return. A hand-out before the booking starts holds the unit from
-  that moment, and is refused if somebody else has it before then. A booking
-  whose time is over has to be extended before it is handed out.
+- **Hand out** takes a scan (barcode, serial number, asset tag or label code)
+  or a choice for every unit, and is confirmed only when every line is
+  covered. Each unit is then checked out in the equipment register to the
+  borrower, due on the booking's return. A hand-out before the booking starts
+  holds the unit from that moment, and is refused if somebody else has it
+  before then. A booking whose time is over has to be extended before it is
+  handed out.
+
+A unit is named with its serial number, or else its asset tag or label code.
+Units that share a name and have none of the three get **#** and a short code,
+the same on every Rentals screen; record a serial number or an asset tag, or
+stick a label on them, to know which is which on the shelf.
 
 ![The Hand out screen of the Riverside Primary School booking: the scan field after SN-100086, the banner APC Smart-UPS 3000VA scanned, To hand out · 1 of 1 with the unit marked specific unit · ready, and Confirm the hand-out now enabled](images/rentals-hand-out.webp)
 
@@ -1093,8 +1099,8 @@ and hand out; a Viewer reads.
 ![The Kits tab with its one kit, Loan kit: its code KIT-52557C37, its two members both Cisco Meraki MR46, 2 members, and the New kit button above the tabs](images/rentals-kits.webp)
 
 - **Service blocks** keeps a unit out of bookings for a time you set, and
-  **Buffer time** keeps hours free before and after every booking of a model or
-  a category.
+  **Settings** holds **Buffer time**, which keeps hours free before and after
+  every booking of a model or a category.
 
 ---
 
