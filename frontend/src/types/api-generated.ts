@@ -24253,6 +24253,8 @@ export interface components {
         PageLastOrder: {
             /** Number */
             number: string;
+            /** Note */
+            note: string | null;
             /** Lines */
             lines: components["schemas"]["PageLastLine"][];
         };
