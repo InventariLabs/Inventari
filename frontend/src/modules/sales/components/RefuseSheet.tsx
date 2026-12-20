@@ -170,7 +170,7 @@ export function RefuseSheet({
         {failure ? (
           <p
             role="alert"
-            className="mx-5 mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger dark:bg-red-900/20"
+            className="mx-5 mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-on-danger"
           >
             {failure}
           </p>

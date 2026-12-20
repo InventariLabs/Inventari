@@ -24,8 +24,8 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const problem = emailFieldError(email);
-    setEmailError(problem && t(problem));
+    const problem = emailFieldError(email, t);
+    setEmailError(problem);
     if (problem) return;
     setIsLoading(true);
     try {

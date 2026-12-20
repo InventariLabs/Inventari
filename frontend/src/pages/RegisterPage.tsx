@@ -274,8 +274,8 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // A link carries the address, so there is no field to check then.
-    const problem = token ? null : emailFieldError(email);
-    setEmailError(problem && t(problem));
+    const problem = token ? null : emailFieldError(email, t);
+    setEmailError(problem);
     if (problem) return;
     setNameError(null);
     setIsLoading(true);
