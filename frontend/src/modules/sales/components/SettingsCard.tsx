@@ -20,18 +20,20 @@ export function SettingsCard() {
         <h2 className="m-0 text-base font-semibold">{t("settings.title")}</h2>
         <p className="m-0 mt-1 text-sm text-on-muted">{t("settings.hint")}</p>
       </div>
-      <LocationCombobox
-        id="sales-dispatch-location"
-        label={t("settings.dispatch")}
-        title={t("settings.dispatch")}
-        value={value}
-        onChange={setValue}
-        placeholder={t("settings.default")}
-        searchPlaceholder={t("common.search")}
-        emptyMessage={t("common.noResults")}
-        clearable
-        clearLabel={t("settings.default")}
-      />
+      <div className="w-full sm:w-72">
+        <LocationCombobox
+          id="sales-dispatch-location"
+          label={t("settings.dispatch")}
+          title={t("settings.dispatch")}
+          value={value}
+          onChange={setValue}
+          placeholder={t("settings.default")}
+          searchPlaceholder={t("common.search")}
+          emptyMessage={t("common.noResults")}
+          clearable
+          clearLabel={t("settings.default")}
+        />
+      </div>
       <Button
         variant="primary"
         isLoading={save.isPending}

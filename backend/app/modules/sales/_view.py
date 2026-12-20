@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.public_api import core_api
 
 from ._customer import asked_of, same_as
+from ._documents import mail_reaches
 from ._invoice import order_records, record_out
 from ._promises import is_on, unreserved
 from ._reserve import (
@@ -161,6 +162,9 @@ async def order_out(db: AsyncSession, org_id: UUID, order: SalesOrder) -> OrderO
         partner_name=partner.name if partner else None,
         partner_email=partner.email if partner else None,
         partner_phone=partner.phone if partner else None,
+        mails_customer=await mail_reaches(
+            db, org_id, partner.email if partner else None
+        ),
         promised_date=order.promised_date,
         customer_reference=order.customer_reference,
         delivery_address=order.delivery_address,

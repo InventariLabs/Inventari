@@ -629,6 +629,9 @@ class OrderOut(BaseModel):
     #: The customer's address and phone, so the screen can say how to reach them.
     partner_email: str | None = None
     partner_phone: str | None = None
+    #: Whether a mail about this order can reach the customer: they have a usable
+    #: address and there is a server to send it through.
+    mails_customer: bool
     promised_date: date | None
     customer_reference: str | None
     delivery_address: str | None
@@ -720,7 +723,10 @@ class CustomerPriceIn(BaseModel):
 
 class PriceListIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    rule_percent: Decimal | None = Field(default=None, max_digits=6, decimal_places=2)
+    #: -100 gives the goods away; anything lower would price them below zero.
+    rule_percent: Decimal | None = Field(
+        default=None, ge=-100, max_digits=6, decimal_places=2
+    )
     currency: str | None = Currency
     version: int | None = None
 
@@ -737,6 +743,8 @@ class PriceRowOut(BaseModel):
     id: UUID
     product_template_id: UUID
     product_name: str
+    #: The symbol of the unit the quantity counts and the price is for.
+    unit: str | None
     min_quantity: Decimal
     price: Decimal
 
@@ -749,6 +757,8 @@ class PriceListOut(BaseModel):
     version: int
     rows: list[PriceRowOut]
     customer_ids: list[UUID]
+    #: Their names, in alphabetical order.
+    customer_names: list[str]
 
 
 class PriceLine(BaseModel):
@@ -788,6 +798,7 @@ class SalesProductHit(BaseModel):
     sku: str | None
     barcode: str | None
     uom_id: UUID | None
+    unit: str | None
     #: The price this customer would get for one piece, when anything prices it.
     price: Decimal | None
     price_source: str | None

@@ -468,6 +468,14 @@ async def _customer_address(
     return partner.email if partner else None
 
 
+async def mail_reaches(db: AsyncSession, org_id: UUID, address: str | None) -> bool:
+    """Whether a mail to *address* can leave: the address is usable and a server sends."""
+
+    if not address or not _ADDRESS.match(address):
+        return False
+    return await core_api.email.can_send_async(db, org_id)
+
+
 def _page(heading: str, *blocks: str) -> str:
     return (
         '<html><body style="font-family: sans-serif; line-height: 1.6; color: #333;">'
