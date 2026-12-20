@@ -343,7 +343,9 @@ describe("DocumentScanPage", () => {
     submit("BRG-6204");
 
     fireEvent.click(
-      await screen.findByRole("button", { name: /search for this code/i }),
+      await screen.findByRole("button", {
+        name: /search products for this code/i,
+      }),
     );
     expect(navigate).toHaveBeenCalledWith("/inventory/items?search=BRG-6204");
   });
