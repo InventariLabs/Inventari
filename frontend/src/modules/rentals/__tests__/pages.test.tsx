@@ -2087,7 +2087,8 @@ describe("the calendar on a phone", () => {
 
   /**
    * jsdom lays nothing out, so the grid is given a 980px table inside a
-   * 358px track with today's column at x=540 in the grid.
+   * 358px track with today's column at x=540 in the grid and the 210px name
+   * column behind the track's 4px of padding.
    */
   function stubNarrowLayout() {
     const scrolled = new WeakMap<Element, number>();
@@ -2115,8 +2116,8 @@ describe("the calendar on a phone", () => {
         if (this.getAttribute("aria-current") === "date") {
           return new DOMRect(540, 0, 55, 32);
         }
-        if (this.className.includes("overflow-x-auto")) {
-          return new DOMRect(0, 0, 358, 400);
+        if (this.nextElementSibling?.querySelector('[aria-current="date"]')) {
+          return new DOMRect(4, 0, 210, 32);
         }
         return new DOMRect(0, 0, 0, 0);
       },
@@ -2145,13 +2146,13 @@ describe("the calendar on a phone", () => {
     ) as HTMLElement | null;
     expect(today).not.toBeNull();
     const track = today!.closest(".overflow-x-auto") as HTMLElement;
-    // 210px names stay fixed; today's column (540px into the grid) starts
-    // right after them, so scrollLeft is 540 - 210.
-    await waitFor(() => expect(track.scrollLeft).toBe(330));
+    // The names stay fixed and end 214px in; today's column (at 540px) starts
+    // right after them, so scrollLeft is 540 - 214.
+    await waitFor(() => expect(track.scrollLeft).toBe(326));
 
     track.scrollLeft = 0;
     await user.click(screen.getByRole("button", { name: "Today" }));
-    await waitFor(() => expect(track.scrollLeft).toBe(330));
+    await waitFor(() => expect(track.scrollLeft).toBe(326));
   });
 
   it("leaves a desktop grid where every day fits unscrolled", async () => {

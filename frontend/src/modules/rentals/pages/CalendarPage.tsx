@@ -35,8 +35,6 @@ import {
 import { unitLabel } from "../lib/unit";
 
 const DAYS = 14;
-/** The fixed width of a row's name column, kept in view while days scroll. */
-const LABEL_WIDTH = 210;
 /** The narrowest a labelled bar is drawn, in days: room for its first letters. */
 const MIN_BAR_DAYS = 0.6;
 const MIN_BAR_MS = MIN_BAR_DAYS * 24 * 60 * 60 * 1000;
@@ -81,6 +79,7 @@ export default function CalendarPage() {
   const [category, setCategory] = useState("");
   const scrollHostRef = useRef<HTMLDivElement>(null);
   const todayCellRef = useRef<HTMLDivElement>(null);
+  const nameHeadRef = useRef<HTMLDivElement>(null);
 
   const days = useMemo(() => daysBetween(anchor, DAYS), [anchor]);
   const rangeStart = wallTimeToIso(anchor, "00:00", timezone);
@@ -100,14 +99,16 @@ export default function CalendarPage() {
     if (!(track instanceof HTMLElement)) return;
     if (track.scrollWidth <= track.clientWidth + 1) return;
     const cell = todayCellRef.current;
-    if (!cell) {
+    const nameHead = nameHeadRef.current;
+    if (!cell || !nameHead) {
       track.scrollLeft = 0;
       return;
     }
-    const trackRect = track.getBoundingClientRect();
-    const cellRect = cell.getBoundingClientRect();
+    // Measured, not assumed: the track's own padding shifts the name column.
     const next =
-      track.scrollLeft + cellRect.left - (trackRect.left + LABEL_WIDTH);
+      track.scrollLeft +
+      cell.getBoundingClientRect().left -
+      nameHead.getBoundingClientRect().right;
     track.scrollLeft = Math.max(
       0,
       Math.min(next, track.scrollWidth - track.clientWidth),
@@ -280,7 +281,10 @@ export default function CalendarPage() {
                 <ScrollRow>
                   <div className="min-w-[980px]">
                     <div className="flex border-b border-border">
-                      <div className="sticky left-0 z-10 w-[210px] flex-none bg-surface-card pl-6 pr-4 py-2.5 text-xs text-on-muted shadow-[1px_0_0_0_rgb(var(--border-default))]">
+                      <div
+                        ref={nameHeadRef}
+                        className="sticky left-0 z-10 w-[210px] flex-none bg-surface-card pl-6 pr-4 py-2.5 text-xs text-on-muted shadow-[1px_0_0_0_rgb(var(--border-default))]"
+                      >
                         {t("calendar.equipment")}
                       </div>
                       <div
