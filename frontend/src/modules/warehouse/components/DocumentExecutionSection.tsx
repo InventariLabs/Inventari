@@ -153,12 +153,10 @@ function formatAmounts(
   t: TranslateFn,
   groups: UnitQuantities[],
   pick: (group: UnitQuantities) => number,
-  partial = false,
 ): string {
   return groups
     .map(
-      (group) =>
-        `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}${whose(t, group, partial)}`,
+      (group) => `${formatQuantity(pick(group))}${unitSuffix(t, group.unit)}`,
     )
     .join(" · ");
 }
@@ -232,15 +230,18 @@ function buildSummaryText(
     // and the printout never show a line's status here, and neither does this
     // sentence.
     if (groups.length === 0) return null;
+    // A correction states product changes, not a unit's progress: its figures
+    // take no product-count label, which belongs beside a unit's total in the
+    // progress summary instead.
     return t("detail.correctionSummary", {
       added:
         singleUnit && !partial
           ? formatQuantity(addedQty)
-          : formatAmounts(t, groups, (group) => group.added, partial),
+          : formatAmounts(t, groups, (group) => group.added),
       removed:
         singleUnit && !partial
           ? formatQuantity(removedQty)
-          : formatAmounts(t, groups, (group) => group.removed, partial),
+          : formatAmounts(t, groups, (group) => group.removed),
     });
   }
   // A quantity is only a measurement with its unit: a single-unit sentence

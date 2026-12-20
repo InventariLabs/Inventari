@@ -453,9 +453,13 @@ describe("DocumentExecutionSection — a unit that mixes products says how many"
     );
     expect(snapshot.queryByText("Added")).toBeNull();
     expect(snapshot.queryByText("Removed")).toBeNull();
-    // The sentence beside the tiles keeps both totals, each with its product
-    // count, since the tiles themselves cannot say whose a figure is.
-    expect(screen.getByText(/\+7 pcs\. \(2 products\)/)).toBeInTheDocument();
+    // The sentence beside the tiles keeps both totals. A correction's figure
+    // says what changed, not how many products a unit's progress adds up, so
+    // it carries no product-count label; that label belongs beside a unit's
+    // total in the progress summary.
+    expect(
+      screen.getByText("Correction: +7 pcs. / −0 pcs."),
+    ).toBeInTheDocument();
     // A correction has no done lines: a negative delta satisfies "done"
     // backwards, so the card prints no line-status sentence at all.
     expect(screen.queryByText(/Lines/)).toBeNull();
@@ -492,6 +496,46 @@ describe("DocumentExecutionSection — a unit that mixes products says how many"
     expect(
       screen.getByText("Lines handled 2/2 · quantity 7/7 pcs. (2 products)"),
     ).toBeInTheDocument();
+  });
+
+  it("labels a correction's added and removed figures without the unit's product count", () => {
+    // A correction changing −1 Jogurt and +2 Serek in the same unit read
+    // "Korekta: +2 szt. (2 produkty) / −1 szt. (2 produkty)": each figure is
+    // one product's change, while the product count belongs beside a unit's
+    // total progress. The sentence keeps the unit and drops the wrong count.
+    render(
+      <DocumentExecutionSection
+        document={correction_(
+          [
+            line({
+              id: "l1",
+              item_id: "item-jogurt",
+              name: "Jogurt",
+              expected_quantity: "-1",
+              quantity: "-1",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+            line({
+              id: "l2",
+              item_id: "item-ser",
+              name: "Ser",
+              expected_quantity: "2",
+              quantity: "2",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+          ],
+          "IN",
+        )}
+        isCorrection
+      />,
+    );
+
+    expect(
+      screen.getByText("Correction: +2 pcs. / −1 pcs."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/2 products/)).toBeNull();
   });
 
   it("counts no done lines on a draft correction with negative deltas", () => {
