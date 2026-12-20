@@ -339,7 +339,10 @@ describe("WmsReceivingPending", () => {
     state.scan.mockResolvedValue({
       code: "CARTON-1",
       product: null,
-      lot: { batchNumber: "L-7", expiryDate: "2027-01-01" },
+      lot: {
+        batchNumber: "L-7",
+        expiryDate: `${new Date().getFullYear() + 1}-12-31`,
+      },
       carton: true,
     });
     const user = userEvent.setup();

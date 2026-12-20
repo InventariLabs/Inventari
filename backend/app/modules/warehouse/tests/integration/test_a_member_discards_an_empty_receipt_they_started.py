@@ -1,11 +1,9 @@
 """An empty receipt the warehouse member started is theirs to discard.
 
-The phone's line-by-line receiving used to open a confirmed, numbered receipt
-before anything was counted. When the worker pressed Back instead, the receipt
-was left holding the order's quantity as in transit, and cancelling it asked
-for a manager. A member who started an empty receipt may cancel it themselves;
-another member, a receipt with something counted, and every other document stay
-a manager's to cancel.
+The phone's line-by-line receiving opens a confirmed, numbered receipt when the
+first count is recorded. A member who started it may cancel an empty receipt
+themselves; another member, a receipt with something counted, and every other
+document stay a manager's to cancel.
 """
 
 from __future__ import annotations
