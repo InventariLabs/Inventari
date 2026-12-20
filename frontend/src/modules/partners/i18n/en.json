@@ -73,6 +73,7 @@
   },
   "form": {
     "createTitle": "New partner",
+    "chooseType": "Select type",
     "editTitle": "Edit partner",
     "namePlaceholder": "e.g. ABC Wholesaler",
     "fullNamePlaceholder": "e.g. John Smith",
@@ -109,6 +110,7 @@
     "saveFailed": "Failed to save partner",
     "createFailed": "Failed to create partner",
     "invalidEmail": "Enter an email address, for example name@example.com.",
+    "typeRequired": "Select the partner type.",
     "invalidWebsite": "Enter a web address, for example https://example.com."
   },
   "inlineCreateHint": "Quick create a partner",

@@ -882,6 +882,28 @@ describe("a new order", () => {
     tax_rate: "23",
   };
 
+  it("explains which partners the customer picker lists when nobody matches", async () => {
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Kowalska",
+    );
+
+    expect(
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
     renderPage(<NewOrderPage />, "/sales/orders/new", "/sales/orders/new");
