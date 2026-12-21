@@ -127,20 +127,21 @@ export function MealPlanEntryCard({
               type="button"
               variant="link"
               onClick={() => onCook(entry.id)}
-              aria-label={t(
+              aria-label={
                 entry.picking_open
-                  ? "recipes:picking.resume_named"
-                  : "recipes:meal_planner.cook_now_named",
-                { recipe: entry.recipe_name },
-              )}
+                  ? t("recipes:picking.resume_named", {
+                      recipe: entry.recipe_name,
+                    })
+                  : t("recipes:meal_planner.cook_now_named", {
+                      recipe: entry.recipe_name,
+                    })
+              }
               className="p-0 text-xs text-accent-700 gap-0.5 min-h-11 md:min-h-8"
             >
               <ChefHat size={16} />
-              {t(
-                entry.picking_open
-                  ? "recipes:picking.resume"
-                  : "recipes:meal_planner.cook_now",
-              )}
+              {entry.picking_open
+                ? t("recipes:picking.resume")
+                : t("recipes:meal_planner.cook_now")}
             </Button>
           )}
           {!isPast && !entry.is_completed && (
