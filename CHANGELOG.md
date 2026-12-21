@@ -32,6 +32,10 @@ says what the release does rather than what changed since them.
 - A product's detail page marks an expiry date that has passed as expired and
   one within a week as expiring soon, with the same coloured badge the product
   list shows, instead of plain text.
+- The add-location wizard and the new-location sheet present their suggested
+  names as a single-choice list with the chosen suggestion marked, so it is
+  clear that tapping another suggestion replaces the name in the field instead
+  of adding a second place.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained

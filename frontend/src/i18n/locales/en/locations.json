@@ -187,6 +187,7 @@
     "step2Title": "What is inside this location?",
     "step2Desc": "e.g. Shelf A, Bay 3, Cabinet 1",
     "step2Placeholder": "e.g. Shelf A",
+    "suggestionsLabel": "Suggestions",
     "step3Title": "How to track products here?",
     "done": "Done",
     "next": "Next",

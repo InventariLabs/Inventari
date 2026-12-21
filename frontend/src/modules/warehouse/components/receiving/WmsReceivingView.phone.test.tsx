@@ -806,10 +806,12 @@ describe("WmsReceivingView on a phone", () => {
       // waits for the second.
       http.get(`${BASE}/session-1`, () =>
         HttpResponse.json(
-          session([line("nut", "Hex Nut", {
-            expected_quantity: 2,
-            received_quantity: 1,
-          })]),
+          session([
+            line("nut", "Hex Nut", {
+              expected_quantity: 2,
+              received_quantity: 1,
+            }),
+          ]),
         ),
       ),
       http.post(`${BASE}/session-1/scan`, async ({ request }) => {
