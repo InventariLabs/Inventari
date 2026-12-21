@@ -1176,7 +1176,6 @@
   "messages": {
     "loading": "Ładowanie…",
     "error": "Wystąpił błąd",
-    "success": "Sukces",
     "confirmDelete": "Czy na pewno chcesz usunąć ten element?",
     "saved": "Zapisano"
   },

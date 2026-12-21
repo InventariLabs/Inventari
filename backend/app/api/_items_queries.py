@@ -45,8 +45,9 @@ from app.services.items import (
 )
 from app.services.items._query_get import count_needing_attention_async
 from app.services.items._query_special import (
+    DeletionDetails,
     get_archived_items_async,
-    get_deletion_notes_async,
+    get_deletion_details_async,
 )
 from app.services.items.low_stock import claimed_tags_for
 
@@ -325,16 +326,24 @@ async def get_archived_items(
             offset=served_before + len(items),
             total_capped=total_capped,
         )
-    notes = await get_deletion_notes_async(db, [item.id for item in items])
+    deletion_details = await get_deletion_details_async(db, [item.id for item in items])
     result = []
     for item in items:
+        deletion = deletion_details.get(item.id, DeletionDetails())
+        restore_quantity = (
+            item.quantity if deletion.quantity is None else deletion.quantity
+        )
         result.append(
             ArchivedItemSchema(
                 id=item.id,
                 name=item.name,
                 location_id=item.storage_location_id,
+                shelf_location=item.shelf_location,
                 category_id=item.category_id,
-                quantity=float(item.quantity) if item.quantity is not None else 0.0,
+                quantity=float(restore_quantity)
+                if restore_quantity is not None
+                else 0.0,
+                uom_symbol=item.uom.symbol if item.uom else None,
                 purchase_price=float(item.purchase_price)
                 if item.purchase_price
                 else None,
@@ -343,7 +352,7 @@ async def get_archived_items(
                 deleted_at=item.deleted_at,
                 deleted_by=item.deleted_by,
                 deletion_reason=item.deletion_reason,
-                deletion_notes=notes.get(item.id),
+                deletion_notes=deletion.notes,
                 category=ArchivedCategoryBrief(
                     id=item.category.id,
                     name=item.category.name,

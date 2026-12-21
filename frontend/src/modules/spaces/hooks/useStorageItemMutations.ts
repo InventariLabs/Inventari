@@ -21,21 +21,3 @@ export function useDeleteItemFromStorage(storageId: string) {
     },
   );
 }
-
-export function useConsumeItemFromStorage(storageId: string) {
-  return useAppMutation(
-    ({
-      itemId,
-      quantity = 1,
-      reason = "USED",
-    }: {
-      itemId: string;
-      quantity?: number;
-      reason?: string;
-    }) => itemsApi.consume(itemId, quantity, reason),
-    (qc) => {
-      invalidation.items(qc, storageId);
-      invalidation.storages(qc, storageId);
-    },
-  );
-}

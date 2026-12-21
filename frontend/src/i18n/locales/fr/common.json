@@ -1172,7 +1172,6 @@
   "messages": {
     "loading": "Chargement…",
     "error": "Une erreur est survenue",
-    "success": "Succès",
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
     "saved": "Enregistré"
   },

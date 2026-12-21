@@ -18,10 +18,7 @@ from app.core.deps import (
     idempotency,
     require_permission,
 )
-from app.core.exceptions import (
-    ServiceRejectionError,
-    map_service_errors,
-)
+from app.core.exceptions import map_service_errors
 from app.core.public_api import core_api
 from app.schemas.item import (
     Item as ItemSchema,
@@ -56,29 +53,6 @@ from app.services.items._open_package import (
 from app.services.items._query_special import get_item_or_404_async
 
 router = APIRouter()
-
-
-async def _refuse_a_raise_in_a_virtual_place(
-    db: AsyncSession, current_user: UserContextDTO, item: Any
-) -> None:
-    """Refuse to raise a record that stands where stock is not counted.
-
-    A used-up record stands in the virtual Consumed place, and "+1 unit" on
-    its row would land the unit there: a record with a quantity that no
-    list, search or counter shows. The place is named in the refusal.
-    """
-    if not current_user.organization_id:
-        return
-    place = await core_api.locations.get_async(
-        db, current_user.organization_id, item.storage_location_id
-    )
-    # 'internal' is LocationUsage.INTERNAL as the CoreAPI DTO spells it:
-    # the virtual counterparts (consumed, loss, production) are where a
-    # raise would book stock nobody counts.
-    if place is not None and place.usage != 'internal':
-        raise ServiceRejectionError(
-            'item_quantity_raise_in_virtual_location', location=place.name
-        )
 
 
 async def _refuse_a_part_the_unit_cannot_hold(
@@ -138,9 +112,6 @@ async def _update_item_quantity(
     db: AsyncSession,
 ) -> Any:
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    # Lowering a record, or anything on a real shelf, passes.
-    if quantity_update.quantity > item.quantity:
-        await _refuse_a_raise_in_a_virtual_place(db, current_user, item)
     # The unit says the smallest step it is counted in, and a piece says one.
     # Asked here rather than in the service, for the same reason the stock
     # take asks who somebody is at its own door: this is a rule about a
@@ -205,7 +176,6 @@ async def _add_to_item_quantity(
     db: AsyncSession,
 ) -> Any:
     item = await get_item_or_404_async(db, item_id, user_storage_ids)
-    await _refuse_a_raise_in_a_virtual_place(db, current_user, item)
     if item.uom_id is not None:
         await core_api.uoms.validate_quantity_precision_async(
             db,

@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Motivo da exclusão permanente",
   "purgeReasonPlaceholder": "ex.: Limpeza de dados de teste",
   "confirmRestore": "Restaurar este produto?",
+  "confirmRestoreDetails": "{{name}} — local: {{location}}, quantidade: {{quantity}}",
   "itemRestored": "Produto restaurado",
   "itemPurged": "Produto excluído permanentemente",
   "noArchivedItems": "Nenhum produto arquivado",
@@ -139,6 +140,7 @@
     "addOneUnitFor": "Adicionar {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Excluir {{name}}",
+    "bringBackFor": "Devolver {{name}} ao local",
     "openAssetPage": "Abrir a página do equipamento"
   },
   "import": {
@@ -584,7 +586,9 @@
     "removalStrategy": "Ordem de saída",
     "batch": "Lote",
     "productionBatch": "Lote de produção",
-    "productionCost": "Custo de produção"
+    "productionCost": "Custo de produção",
+    "previousPlace": "Antes: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: o sistema arquivou este registro aqui quando o estoque acabou — ele não conta mais para o estoque. \"Devolver ao local\" devolve o item para {{lastLocation}}; depois disso você pode adicionar a quantidade de volta."
   },
   "threshold": {
     "title": "Alerta de estoque mínimo",
@@ -604,7 +608,6 @@
     "addOne": "Adicionar {{amount}}",
     "move": "Mover",
     "delete": "Excluir",
-    "consumedSuccess": "Retirado: {{removed}}",
     "finishedWithReason": "Produto retirado do estoque — motivo: {{reason}}.",
     "consumedSuccessWithReason": "Registrado ({{reason}}): retirado {{removed}} — restam {{remaining}}",
     "movePrompt": "Escolha um novo local para {{name}}. Tudo será movido: {{quantity}}",
@@ -619,7 +622,14 @@
     "discardFailed": "Não foi possível retirar do estoque",
     "recordLeftList": "O registro saiu da lista de produtos.",
     "openRecord": "Abrir registro",
-    "equipmentNote": "Este registro é devolvido e descartado, em vez de consumido e excluído."
+    "equipmentNote": "Este registro é devolvido e descartado, em vez de consumido e excluído.",
+    "consumeUndone": "Remoção desfeita — {{remaining}} em estoque",
+    "undoConsumeFailed": "Não foi possível desfazer a remoção",
+    "bringBack": "Devolver ao local",
+    "broughtBack": "{{name}} está de volta ao local",
+    "bringBackFailed": "Não foi possível devolver o produto ao local",
+    "movePromptEmpty": "Escolha um novo local para {{name}}.",
+    "moveSuccessEmpty": "{{name}} movido"
   },
   "noArchivedItemsDescRestoreOnly": "Os produtos que você excluir aparecerão aqui, e você pode trazê-los de volta.",
   "noArchivedItemsDescViewOnly": "Os produtos excluídos aparecem aqui. Esta conta só pode visualizá-los.",

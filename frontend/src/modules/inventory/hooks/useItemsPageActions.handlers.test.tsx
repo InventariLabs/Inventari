@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   discardMutate: vi.fn(),
   discardMutateAsync: vi.fn(),
   quantityMutate: vi.fn(),
+  quantityMutateAsync: vi.fn(),
+  moveMutate: vi.fn(),
   exportXlsx: vi.fn(),
   downloadBlob: vi.fn(),
 }));
@@ -45,7 +47,12 @@ vi.mock("./useItemMutations", () => ({
   useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
-    mutateAsync: vi.fn(),
+    mutateAsync: mocks.quantityMutateAsync,
+    isPending: false,
+    variables: undefined,
+  }),
+  useMoveItem: () => ({
+    mutate: mocks.moveMutate,
     isPending: false,
     variables: undefined,
   }),
@@ -176,7 +183,9 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
       reason: "USED",
       notes: undefined,
     });
-    expect(toast.success).toHaveBeenCalledWith("Removed 1 — 1 left");
+    expect(toast.success).toHaveBeenCalledWith("Removed 1 — 1 left", {
+      action: expect.objectContaining({ label: "Undo" }),
+    });
   });
 
   it("awaits a consume of the last unit with the way back to the record", async () => {
@@ -191,9 +200,13 @@ describe("useItemsPageActions — row handlers, failures and the export", () => 
 
     const [, options] = vi.mocked(toast.success).mock.calls[0] as unknown as [
       string,
-      { action?: { label: string } },
+      {
+        action?: { label: string };
+        cancel?: { label: string; onClick: () => void };
+      },
     ];
-    expect(options?.action?.label).toBe("Open record");
+    expect(options?.action?.label).toBe("Undo");
+    expect(options?.cancel?.label).toBe("Open record");
   });
 
   it("adds one unit to the row's record, as a step", () => {

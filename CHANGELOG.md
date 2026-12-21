@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Taking a product off stock now offers Undo beside the confirmation. The
+  quantity comes back as a correction, and a record that was used up returns
+  to where it stood. A used-up product keeps showing that last location,
+  offers Bring back instead of asking the reader to pick it again,
+  and a move of a record holding nothing no longer says it moves 0 pieces.
+  The archive points to Show used up, and its rows and restore question name
+  the quantity and location that come back.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without

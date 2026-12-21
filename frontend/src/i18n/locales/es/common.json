@@ -1172,7 +1172,6 @@
   "messages": {
     "loading": "Cargando…",
     "error": "Ocurrió un error",
-    "success": "Éxito",
     "confirmDelete": "¿Está seguro de que desea eliminar este elemento?",
     "saved": "Guardado"
   },

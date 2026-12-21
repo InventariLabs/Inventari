@@ -19,12 +19,13 @@ from app.core.exceptions import ServiceRejectionError
 from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.stock_move import StockMoveReferenceType
-from app.models.storage_location import StorageLocation
+from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas._common import keyed_by_column
 from app.schemas.item import ItemBulkUpdate, _take_unit_confirmation
 from app.services._stock_quant_ops import lock_stock_async
 from app.services.audit_service import log_action_async
 
+from ._consumed_place import clear_emptied_from
 from ._date_meta import LEGACY_DATE_FIELDS, legacy_date_in_meta
 from ._module_owner import resolve_module_owner
 from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
@@ -356,6 +357,10 @@ async def _update_one_async(
     if 'expiry_date' in data:
         await _restate_the_batch_date_async(db, item, data['expiry_date'], user)
     _apply_field_updates(item, data)
+    if item.storage_location_id != old_location:
+        target = await db.get(StorageLocation, item.storage_location_id)
+        if target is not None and target.usage == LocationUsage.INTERNAL:
+            clear_emptied_from(item)
     # The stock follows the record to its new shelf — the same call the
     # single move and the single edit make, so fifty records moved at once
     # are the same operation as fifty moved one by one. It sits outside the

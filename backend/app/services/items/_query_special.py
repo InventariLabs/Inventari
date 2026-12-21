@@ -10,7 +10,8 @@ listings in ``_query_listing.py``, and lookups/counts in
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from decimal import Decimal
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -198,10 +199,9 @@ async def get_archived_items_async(
     ) -> list[Item]:
         rows = await db.scalars(
             select(Item)
-            .options(joinedload(Item.category))
+            .options(joinedload(Item.category), joinedload(Item.uom))
             .options(
                 noload(Item.storage_location),
-                noload(Item.uom),
                 noload(Item.template),
             )
             .where(*conditions, *extra)
@@ -220,15 +220,23 @@ async def get_archived_items_async(
     return page, int(total or 0)
 
 
-async def get_deletion_notes_async(
-    db: AsyncSession, item_ids: list[UUID]
-) -> dict[UUID, str]:
-    """The note typed into the delete dialog, per archived product.
+class DeletionDetails(NamedTuple):
+    """What the ``DELETED`` history entry kept of an archived product."""
 
-    The note is written once, into the ``DELETED`` history entry; a product
-    deleted, restored and deleted again has several, and the latest one is
-    the deletion the archive is showing. A product deleted without a note
-    has no key in the result.
+    #: The note typed into the delete dialog.
+    notes: str | None = None
+    #: What restoring brings back, not the zero the archived row holds now.
+    quantity: Decimal | None = None
+
+
+async def get_deletion_details_async(
+    db: AsyncSession, item_ids: list[UUID]
+) -> dict[UUID, DeletionDetails]:
+    """The latest deletion entry per archived product.
+
+    ``delete_item`` writes the note and the quantity into the ``DELETED``
+    history entry; a product deleted, restored and deleted again has several,
+    and the latest one is the deletion the archive is showing.
     """
     if not item_ids:
         return {}
@@ -238,16 +246,20 @@ async def get_deletion_notes_async(
             ItemHistory.item_id.in_(item_ids),
             ItemHistory.action == ItemAction.DELETED.value,
         )
-        .order_by(ItemHistory.created_at.asc())
+        .order_by(ItemHistory.created_at.desc())
     )
-    notes: dict[UUID, str] = {}
+    details: dict[UUID, DeletionDetails] = {}
     for item_id, changes in rows:
-        note = (changes or {}).get('notes')
-        if note:
-            notes[item_id] = note
-        else:
-            notes.pop(item_id, None)
-    return notes
+        entry = changes or {}
+        quantity = entry.get('old_quantity')
+        details.setdefault(
+            item_id,
+            DeletionDetails(
+                notes=entry.get('notes') or None,
+                quantity=None if quantity is None else Decimal(str(quantity)),
+            ),
+        )
+    return details
 
 
 def get_product_template_or_404(
