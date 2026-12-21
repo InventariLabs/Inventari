@@ -25,16 +25,15 @@ moduleRegistry.register({
   },
   moduleNav: {
     basePath: "/sales",
-    // The phone's bottom bar keeps the module's one entry; the other views are
-    // reached there through the row the pages draw (`SalesTabs`).
+    // A phone's bottom bar takes the first three views; the rest open from
+    // its More sheet.
     items: SALES_VIEWS.map((view, index) => ({
       path: view.to,
       icon: view.icon,
       labelKey: `sales:${view.key}`,
       titleKey: "sales:title",
       order: (index + 1) * 10,
-      mobileBar: index === 0,
-      showOnMobile: index === 0,
+      mobileBar: index < 3,
       permission: "permission" in view ? view.permission : undefined,
     })),
   },

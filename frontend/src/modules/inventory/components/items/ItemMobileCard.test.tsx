@@ -677,21 +677,27 @@ describe("ItemMobileCard — the places are still on their way", () => {
   });
 });
 
-describe("ItemMobileCard — the place uses the row's width", () => {
-  it("lets long place names truncate only at the row's edge, not at 140px", () => {
+describe("ItemMobileCard — the place is read whole", () => {
+  it("names the place and what holds it, wrapping rather than cutting", () => {
     render(
       <ItemMobileCard
-        item={makeItem({ location_id: "place-1" } as Partial<Item>)}
+        item={makeItem({ location_id: "fridge" } as Partial<Item>)}
         {...baseProps()}
         storages={[
-          makeStorageSummary({ id: "place-1", name: "Long place name" }),
+          makeStorageSummary({ id: "kitchen", name: "Kitchen" }),
+          makeStorageSummary({
+            id: "fridge",
+            name: "Fridge",
+            parent_id: "kitchen",
+          }),
         ]}
       />,
     );
 
-    const place = screen.getByTitle("Long place name");
-    expect(place).not.toHaveClass("max-w-[140px]");
-    expect(place).toHaveClass("min-w-0", "truncate");
+    const place = screen.getByTitle("Kitchen › Fridge");
+    expect(place).toHaveTextContent("FridgeKitchen");
+    expect(place).toHaveClass("min-w-0", "break-words");
+    expect(place).not.toHaveClass("truncate");
   });
 });
 

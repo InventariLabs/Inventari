@@ -28,12 +28,13 @@ export function StorageItemsFilters({
     <ScrollRow
       role="group"
       aria-label={t("items:filterByCategory")}
-      className="flex gap-2 pb-4 mb-2 -mx-4 px-4 sm:-mx-1 sm:px-1"
+      className="flex gap-2 pb-4 mb-2 -mx-4 px-4 sm:-mx-1 sm:px-1 md:flex-wrap"
     >
       {/* `shrink-0 whitespace-nowrap` is what makes the row scroll instead of
           squashing the chips until a two-line label clips against the
-          fixed-height button — which is what a shelf with many categories
-          (the food seed has 16) looked like. */}
+          fixed-height button, on a shelf with many categories. From `md:`,
+          where nothing is swiped, the chips wrap instead, so none is left cut
+          at the edge. */}
       <Button
         onClick={() => onSelectCategory("ALL")}
         variant={selectedCategoryId === "ALL" ? "default" : "outline"}

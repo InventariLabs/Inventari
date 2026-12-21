@@ -29,7 +29,8 @@ import OrdersPage from "../pages/OrdersPage";
 import NewOrderPage from "../pages/NewOrderPage";
 import PricesPage from "../pages/PricesPage";
 import StartPage from "../pages/StartPage";
-import { SalesTabs } from "../components/SalesTabs";
+import { moduleRegistry } from "@/lib/moduleRegistry";
+import "../module";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -2289,18 +2290,14 @@ describe("the prices screen", () => {
 });
 
 describe("the phone's sales navigation and tools", () => {
-  it("keeps the module views in one sideways-scrolling row", () => {
-    signInWith(["sales:read", "sales:margin"]);
-    renderPage(<SalesTabs />, "/sales");
-    const nav = screen.getByRole("navigation", { name: "Sales views" });
-    const list = nav.querySelector("ul");
-    expect(list).not.toBeNull();
-    expect(list).not.toHaveClass("flex-wrap");
-    expect(list?.parentElement).toHaveClass("overflow-x-auto");
-    for (const link of within(nav).getAllByRole("link")) {
-      expect(link).toHaveClass("whitespace-nowrap");
-      expect(link).toHaveClass("shrink-0");
-    }
+  it("shows three views in a phone's bottom bar and the rest under More", () => {
+    const items = moduleRegistry.getModuleNav("sales")?.items ?? [];
+    expect(items.every((item) => item.showOnMobile !== false)).toBe(true);
+    expect(items.filter((i) => i.mobileBar).map((i) => i.path)).toEqual([
+      "/sales",
+      "/sales/orders",
+      "/sales/prices",
+    ]);
   });
 
   it("offers a translated button for the sheet file, not the browser's own", async () => {

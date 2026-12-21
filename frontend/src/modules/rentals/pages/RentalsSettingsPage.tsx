@@ -5,7 +5,6 @@ import { ReadOnlyNotice, useCanWrite, useModulePageHeader } from "@/module-sdk";
 
 import { BufferRulesSection } from "../components/BufferRulesSection";
 import { ChoicesFailed } from "../components/ChoicesFailed";
-import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useBufferRules,
   useModels,
@@ -24,7 +23,7 @@ export default function RentalsSettingsPage() {
   const choicesFailed = models.isError || categories.isError;
 
   useEffect(() => {
-    setHeader({ beforeHeader: <RentalsTabs />, title: t("title") });
+    setHeader({ title: t("title") });
   }, [setHeader, t]);
 
   return (

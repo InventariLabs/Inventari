@@ -28,6 +28,7 @@ import { itemSku, productCode } from "@/types";
 import BatchName from "./BatchName";
 import ExpiryChip from "./ExpiryChip";
 import { toAmount } from "@/utils/formatters";
+import { getStorageLocationPath, splitLocationPath } from "@/utils/helpers";
 import { useAtPartnerName } from "@/module-sdk";
 import {
   badgeQuantity,
@@ -268,14 +269,18 @@ export default memo(function ItemMobileCard({
       return virtualUsageLabel(t, storage.usage ?? "");
     }
 
-    // Show leaf name only (+ shelf if present), and the partner a place
-    // stands at: its goods are offered to nobody else.
-    const name = shelfLocation
-      ? `${storage.name} · ${shelfLocation}`
-      : storage.name;
+    // The whole path, as on the desktop row: two places of one name are told
+    // apart by what holds them. A place at a partner says so: its goods are
+    // offered to nobody else.
+    const path = getStorageLocationPath(
+      storage,
+      shelfLocation,
+      undefined,
+      storages,
+    );
     return storage.at_partner_name
-      ? atPartner(name, storage.at_partner_name)
-      : name;
+      ? atPartner(path, storage.at_partner_name)
+      : path;
   };
 
   const getCategoryName = (categoryId: string | null | undefined) => {
@@ -284,6 +289,9 @@ export default memo(function ItemMobileCard({
     if (!category) return "";
     return categoryLabel(t, category.code, category.name);
   };
+
+  const place = getStorageName(item.location_id, item.shelf_location);
+  const { leaf, parents } = splitLocationPath(place);
 
   const swipeProgress = Math.min(Math.abs(swipeX) / 100, 1);
   const backgroundColor =
@@ -399,13 +407,13 @@ export default memo(function ItemMobileCard({
           <ItemIdentifiers item={item} t={t} />
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="flex min-w-0 max-w-full items-center gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-              <MapPin size={10} className="shrink-0 text-on-muted" />
-              <span
-                className="min-w-0 truncate"
-                title={getStorageName(item.location_id, item.shelf_location)}
-              >
-                {getStorageName(item.location_id, item.shelf_location)}
+            <div className="flex min-w-0 max-w-full items-start gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+              <MapPin size={10} className="mt-0.5 shrink-0 text-on-muted" />
+              <span className="min-w-0 break-words" title={place}>
+                <span className="block">{leaf}</span>
+                {parents && (
+                  <span className="block normal-case">{parents}</span>
+                )}
               </span>
             </div>
 

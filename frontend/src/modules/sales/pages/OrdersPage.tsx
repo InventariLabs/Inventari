@@ -25,7 +25,6 @@ import {
   OriginLabel,
   PaymentStateBadge,
 } from "../components/OrderStateBadge";
-import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
 import { useOrders } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
@@ -81,7 +80,6 @@ export default function OrdersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" />
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-64">

@@ -9,8 +9,6 @@ import {
   useModulePageHeader,
 } from "@/module-sdk";
 
-import { SalesTabs } from "../components/SalesTabs";
-
 const STEPS = [
   {
     id: "prices",
@@ -128,7 +126,6 @@ export default function GuidePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" />
       <Card className="px-4 py-4">
         <h2 className="m-0 text-xl font-semibold">{t("guide.heading")}</h2>

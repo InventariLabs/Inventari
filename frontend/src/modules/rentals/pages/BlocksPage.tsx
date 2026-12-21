@@ -26,7 +26,6 @@ import {
 import type { AssetOption } from "../api/rentals";
 import { ChoicesFailed } from "../components/ChoicesFailed";
 import { DateTimeField } from "../components/DateTimeField";
-import { RentalsTabs } from "../components/RentalsTabs";
 import {
   useBlocks,
   useCreateBlock,
@@ -82,7 +81,6 @@ export default function BlocksPage() {
 
   useEffect(() => {
     setHeader({
-      beforeHeader: <RentalsTabs />,
       title: t("title"),
       actions: canWrite ? (
         <Button type="button" variant="primary" onClick={() => setOpen(true)}>

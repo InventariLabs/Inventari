@@ -245,7 +245,7 @@ function LocationLink({
       {parents && (
         <span
           data-testid="item-location-parents"
-          className="block truncate text-xs text-on-muted"
+          className="block line-clamp-2 break-words text-xs text-on-muted"
         >
           {parents}
         </span>
@@ -489,9 +489,9 @@ function ItemTableRowBase({
           The leaf comes first and is never cut: a product held in twelve
           records on twelve shelves of one warehouse differs only in its last
           segment, and a one-line path truncated at the end printed twelve
-          identical rows. Only the road to the leaf ("Pantry Building › Dry
-          Goods") is truncated, on a line of its own, and `title` carries
-          what truncation took away.
+          identical rows. The road to the leaf ("Pantry Building › Dry
+          Goods") takes up to two lines of its own, and `title` carries what
+          a longer one loses.
 
           Each line is one `block` box with no hole in it: as inline text the
           link wrapped, and the interline gap down the middle of the cell

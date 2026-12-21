@@ -1,11 +1,9 @@
 import { BarChart3, ClipboardList, Home, Tag, Upload } from "lucide-react";
 
 /**
- * The module's views, in the order they are read.
- *
- * One list for both navigations: the shell's module bar on a desktop, and the
- * row `SalesTabs` draws on a phone, where the shell has no module bar. A view
- * with a `permission` is listed only to who holds it.
+ * The module's views, in the order they are read: the shell's module bar on a
+ * desktop, and its bottom bar and More sheet on a phone.
+ * A view with a `permission` is listed only to who holds it.
  */
 export const SALES_VIEWS = [
   { to: "/sales", key: "tabs.start", icon: Home },

@@ -358,14 +358,6 @@ describe("rentals screens", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/NM-2026-001/)).toBeInTheDocument();
     expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
-      "href",
-      "/rentals/calendar",
-    );
-    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
   });
 
   it("the bookings list searches and shows the state", async () => {

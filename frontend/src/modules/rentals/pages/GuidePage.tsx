@@ -9,8 +9,6 @@ import {
   useModulePageHeader,
 } from "@/module-sdk";
 
-import { RentalsTabs } from "../components/RentalsTabs";
-
 const STEPS = [
   { title: "guide.steps.book.title", body: "guide.steps.book.body" },
   { title: "guide.steps.kits.title", body: "guide.steps.kits.body" },
@@ -25,7 +23,7 @@ export default function GuidePage() {
   const { setHeader } = useModulePageHeader();
 
   useEffect(() => {
-    setHeader({ beforeHeader: <RentalsTabs />, title: t("title") });
+    setHeader({ title: t("title") });
   }, [setHeader, t]);
 
   return (
