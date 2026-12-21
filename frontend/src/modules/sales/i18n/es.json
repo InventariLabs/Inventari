@@ -363,6 +363,8 @@
     "margin": "Margen",
     "noCost": "sin coste",
     "priceOf": "Precio de {{name}}",
+    "saved": "Precio de {{name}} guardado",
+    "removed": "Precio de {{name}} eliminado",
     "lists": {
       "title": "Listas de precios",
       "hint": "Una lista da sus precios, más bajos desde una cantidad, o un porcentaje sobre el precio base.",
@@ -391,6 +393,7 @@
     "title": "Desde dónde salen los pedidos",
     "hint": "El lugar del que la salida toma la mercancía al confirmar.",
     "dispatch": "Lugar de despacho",
+    "saved": "Lugar de despacho guardado",
     "default": "El predeterminado del almacén",
     "choose": "Elija un lugar"
   },

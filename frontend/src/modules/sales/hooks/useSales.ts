@@ -22,6 +22,7 @@ import {
   type PromiseRequest,
   type ReportPeriod,
   type SalesReturnRequest,
+  type SalesSettings,
   type StandingOrderIn,
   type SettlementCreate,
   type TermsIn,
@@ -475,7 +476,18 @@ export function useSalesSettings() {
 }
 
 export function useSaveSettings() {
-  return useAppMutation(salesApi.saveSettings, invalidateSales);
+  return useAppMutation(
+    salesApi.saveSettings,
+    (qc, _saved, dispatchLocationId) => {
+      // The picker shows the stored place, which must not read as the previous
+      // one while the settings are fetched again.
+      qc.setQueryData<SalesSettings>(
+        queryKeys.sales.settings(),
+        (old) => old && { ...old, dispatch_location_id: dispatchLocationId },
+      );
+      invalidateSales(qc);
+    },
+  );
 }
 
 /** Which kinds of input have an AI connection that can draft an order from them. */

@@ -369,6 +369,8 @@
     "margin": "Marża",
     "noCost": "brak kosztu",
     "priceOf": "Cena: {{name}}",
+    "saved": "Zapisano cenę: {{name}}",
+    "removed": "Usunięto cenę: {{name}}",
     "lists": {
       "title": "Cenniki",
       "hint": "Cennik daje własne ceny, także niższe od pewnej ilości, albo procent od ceny bazowej.",
@@ -397,6 +399,7 @@
     "title": "Skąd wydawane są zamówienia",
     "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
     "dispatch": "Miejsce wydania",
+    "saved": "Zapisano miejsce wydania",
     "default": "Domyślne magazynu",
     "choose": "Wybierz miejsce"
   },

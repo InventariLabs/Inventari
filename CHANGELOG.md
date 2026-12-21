@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The sales price list says when a price was saved or removed. The place
+  orders are dispatched from, on the same screen, is saved as soon as it is
+  chosen, and its Save button, which read as saving the prices, is gone.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
