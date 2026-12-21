@@ -19,7 +19,9 @@ says what the release does rather than what changed since them.
   on them, so stock value, its valuation rate, a recipe's "from stock" price
   and the costs of batches made from it follow the correction instead of
   keeping the old figure; another record of the same product keeps its own
-  value, and what already left stock keeps the cost it left at.
+  value, stock split between shelves by a partial transfer keeps its shares
+  apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
   Bulk edits and imports that change the price do the same, the product form
   says so, and clearing the price leaves stock value alone.
 

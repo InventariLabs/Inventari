@@ -194,8 +194,11 @@ layers by the price difference (`restate_open_layers_for_price_change_async`,
 dated from now through `revalued_at`), keeping any freight or added cost
 already on them, so stock on hand, stock value and every estimate that reads
 the layers follow the correction; another record of the same product keeps its
-own layers and value, and what already left stock keeps its cost. Clearing the
-price restates nothing. A manually entered recipe ingredient price remains
+own layers and value, and what already left stock keeps its cost. Receipts
+carry their record's id, a layer older than that is claimed by the record when
+its price or the product's single record names it, a partial movement splits
+the open layers between the two records so each moves only its own share, and
+clearing the price restates nothing. A manually entered recipe ingredient price remains
 that module's final fallback, outside the shared product policy.
 Three reports are estimates from it, and say so: the stock value per category
 on the dashboard (`get_stats_by_category_async`,

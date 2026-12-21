@@ -9,7 +9,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import DocumentLineCostDTO, UserContextDTO
+from app.core.contracts import (
+    AuditAction,
+    AuditTargetType,
+    DocumentLineCostDTO,
+    UserContextDTO,
+)
 from app.core.cost_estimates import UnitCostEstimate
 from app.core.public_api._access import reads, writes
 from app.services.valuation_service import ValuationService
@@ -100,8 +105,14 @@ class CoreValuationAPI:
         extra_unit_cost: Decimal = Decimal('0'),
         unpriced_stays_unknown: bool = False,
         internal: bool = False,
+        item_id: UUID | None = None,
     ) -> UUID | None:
         """Record a receipt into the cost history; answers the layer it opened.
+
+        Pass ``item_id`` for the record whose stock this receipt holds, so a
+        later correction of that record's purchase price reaches this layer
+        and no sibling record's of the same product. Receipt lines posted by
+        a warehouse document name the record through their line instead.
 
         Pass ``currency`` when the price came in one — a supplier's, say.
         Left out, the layer is written in the organization's own, which is
@@ -154,8 +165,61 @@ class CoreValuationAPI:
             extra_unit_cost=extra_unit_cost,
             unpriced_stays_unknown=unpriced_stays_unknown,
             internal=internal,
+            item_id=item_id,
         )
         return layer.id if layer is not None else None
+
+    @writes
+    async def split_open_layers_for_record_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        item_id: UUID,
+        remainder_item_id: UUID,
+        kept_quantity: Decimal,
+        whole_quantity: Decimal,
+        old_price: Decimal | None = None,
+        *,
+        user: UserContextDTO,
+    ) -> bool:
+        """Split one record's open layers between it and its new remainder.
+
+        Called when a partial movement divides a record into the part that
+        moves and the remainder that stays, so each record's later purchase
+        price correction restates only its own share of the stock. Answers
+        whether any layer was split.
+        """
+        from app.core.public_api import core_api
+
+        split = await ValuationService.split_open_layers_for_record_async(
+            db,
+            organization_id,
+            product_template_id,
+            item_id,
+            remainder_item_id,
+            kept_quantity,
+            whole_quantity,
+            old_price,
+        )
+        if split:
+            await core_api.audit_log.log_action_async(
+                db,
+                organization_id=organization_id,
+                user_id=user.id,
+                action=AuditAction.UPDATE,
+                target_type=AuditTargetType.ITEM,
+                target_id=item_id,
+                snapshot={
+                    'cost_layers_split': {
+                        'kept_quantity': kept_quantity,
+                        'whole_quantity': whole_quantity,
+                        'remainder_item_id': str(remainder_item_id),
+                    }
+                },
+                reason='document_execution',
+            )
+        return split
 
     @writes
     async def add_value_to_layer_async(
@@ -185,7 +249,6 @@ class CoreValuationAPI:
         layer as it was. A layer that carried no cost, because nobody priced
         the goods, has a stated one from then on.
         """
-        from app.core.contracts import AuditAction, AuditTargetType
         from app.core.public_api import core_api
 
         placed, template_id = await ValuationService.add_value_to_layer_async(
@@ -213,6 +276,7 @@ class CoreValuationAPI:
         organization_id: UUID,
         product_template_id: UUID,
         quantity: Decimal,
+        item_id: UUID | None = None,
     ) -> None:
         """Record stock arriving with nobody having named a price.
 
@@ -220,6 +284,8 @@ class CoreValuationAPI:
         is never posted at 0.00 — which would dilute the average and understate
         the assets every time — so it is valued at the organization's own
         current rate, and marked ``unknown`` where there is no rate to use.
+        *item_id* names the record whose stock it is, as on
+        :meth:`record_receipt_async`.
         """
         await ValuationService.record_receipt_by_id_async(
             db,
@@ -227,6 +293,7 @@ class CoreValuationAPI:
             product_template_id,
             quantity,
             None,
+            item_id=item_id,
         )
 
     @reads

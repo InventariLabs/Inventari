@@ -94,7 +94,7 @@ async def _split_record_for_partial_line(
             source_document_id=doc.id,
         )
     ]
-    await core_api.items.create_async(
+    remainder_item = await core_api.items.create_async(
         db,
         doc.organization_id,
         ItemCreateDTO(
@@ -134,6 +134,20 @@ async def _split_record_for_partial_line(
         # written with, whichever currency the organization uses today.
         currency_carried_from_record=True,
     )
+    if item.template_id is not None:
+        # The receipt's cost belongs to the two records now, each holding its
+        # share, so correcting either record's price moves only its own stock.
+        await core_api.valuation.split_open_layers_for_record_async(
+            db,
+            doc.organization_id,
+            item.template_id,
+            item.id,
+            remainder_item.id,
+            executed_quantity,
+            record_quantity,
+            item.purchase_price,
+            user=UserContextDTO(id=user_id, organization_id=doc.organization_id),
+        )
     return remainder_location, record_posts
 
 
