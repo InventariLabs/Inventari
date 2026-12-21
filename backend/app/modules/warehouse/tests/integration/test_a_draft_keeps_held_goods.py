@@ -7,6 +7,7 @@ does not release it.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
@@ -59,6 +60,68 @@ def _draft(
             ],
         },
     )
+
+
+@dataclass
+class Receipt:
+    """A confirmed receipt of ten and one more line, worked on in a session.
+
+    The other line keeps the session open while the first one is answered.
+    """
+
+    client: TestClient
+    headers: dict[str, str]
+    id: str
+    session: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def _base(self) -> str:
+        return f'/api/v1/warehouse/documents/{self.id}'
+
+    def _post(self, path: str, **request: Any) -> Any:
+        resp = self.client.post(
+            f'{self._base}/receiving/{path}', headers=self.headers, **request
+        )
+        assert resp.status_code < 300, resp.text
+        return resp.json() if resp.content else None
+
+    def start(self) -> None:
+        self.session = self._post('start')
+
+    def act(self, door: str) -> None:
+        """Undo or skip the line, or cancel or pause the session."""
+        params = {'line_id': self.session['lines'][0]['id']}
+        self._post(f'{self.session["id"]}/{door}', params=params)
+
+    def scan(self, template: ProductTemplate, quantity: int) -> None:
+        self._post(
+            f'{self.session["id"]}/scan',
+            json={'barcode': template.barcode, 'quantity': quantity},
+        )
+
+    def count(self, quantity: str, *, held: str | None, code: str) -> None:
+        self._post(
+            f'{self.session["id"]}/short-receive',
+            json={
+                'line_id': self.session['lines'][0]['id'],
+                'received_quantity': quantity,
+                **({'held_quantity': held, 'discrepancy_code': code} if held else {}),
+            },
+        )
+
+    def complete(self, body: dict[str, Any] | None) -> Any:
+        return self.client.patch(
+            f'{self._base}/complete', headers=self.headers, json=body
+        )
+
+    def states(self) -> tuple[Decimal, Decimal, str | None, str | None]:
+        line = _line_of(self.client, self.headers, self.id)
+        return (
+            Decimal(line['done_quantity']),
+            Decimal(line['held_quantity']),
+            line['discrepancy_code'],
+            line['discrepancy_reason'],
+        )
 
 
 class TestTheDraftStatesWhatIsHeld:
@@ -237,3 +300,93 @@ class TestCountingADraftThatHoldsGoods:
         assert Decimal(line['held_quantity']) == held
         if held:
             assert line['discrepancy_code'] == 'QUALITY_HOLD'
+
+
+class TestTakingACountBackKeepsWhatTheDraftHeld:
+    """A session drops what it recorded, never what the receipt stated before it."""
+
+    @pytest.fixture
+    def receipt(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_quarantine_location: StorageLocation,
+        doc_template: ProductTemplate,
+    ) -> Receipt:
+        _name_quarantine_shelf(client, doc_auth_headers, doc_quarantine_location)
+        ten = {'product_template_id': str(doc_template.id), 'expected_quantity': 10}
+        draft = create_document(
+            client,
+            doc_auth_headers,
+            {
+                'type': 'IN',
+                'partner_id': str(doc_partner.id),
+                'target_location_id': str(doc_target_location.id),
+                'lines': [
+                    {
+                        **ten,
+                        'held_quantity': 2,
+                        'discrepancy_code': 'QUALITY_HOLD',
+                        'discrepancy_reason': 'Wet boxes',
+                    },
+                    ten,
+                ],
+            },
+        )
+        confirm_document(client, doc_auth_headers, draft['id'])
+        receipt = Receipt(client, doc_auth_headers, draft['id'])
+        receipt.start()
+        return receipt
+
+    @pytest.mark.parametrize('counted_held', [None, '0', '5'])
+    @pytest.mark.parametrize('door', ['undo', 'cancel'])
+    def test_undo_and_discard_give_the_draft_back(
+        self, receipt: Receipt, door: str, counted_held: str | None
+    ) -> None:
+        receipt.count('10', held=counted_held, code='DAMAGE')
+        receipt.act(door)
+
+        assert receipt.states() == (0, 2, 'QUALITY_HOLD', 'Wet boxes')
+
+    def test_a_paused_session_still_gives_back_what_the_draft_said(
+        self, receipt: Receipt
+    ) -> None:
+        receipt.count('10', held='5', code='DAMAGE')
+        receipt.act('pause')
+        receipt.start()
+        receipt.act('undo')
+
+        assert receipt.states() == (0, 2, 'QUALITY_HOLD', 'Wet boxes')
+
+    def test_a_skip_keeps_it_and_still_waits_for_an_answer(
+        self, receipt: Receipt
+    ) -> None:
+        receipt.act('skip')
+        assert receipt.states() == (0, 2, 'QUALITY_HOLD', 'Wet boxes')
+
+        # The reason of the held goods does not answer whether they came.
+        receipt.act('pause')
+        refused = receipt.complete({'complete_as_planned': True})
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'DOCUMENT_COMPLETE_SKIPPED_LINES'
+
+    def test_a_paused_session_with_nothing_counted_is_not_booked_in_full(
+        self, receipt: Receipt
+    ) -> None:
+        receipt.act('pause')
+
+        refused = receipt.complete({'complete_as_planned': True})
+        assert refused.status_code == 400, refused.text
+        assert refused.json()['detail']['code'] == 'DOCUMENT_COMPLETE_SKIPPED_LINES'
+
+    def test_a_paused_count_below_the_held_part_holds_no_more_than_came(
+        self, receipt: Receipt, doc_template: ProductTemplate
+    ) -> None:
+        receipt.scan(doc_template, 1)
+        receipt.act('pause')
+
+        booked = receipt.complete(None)
+        assert booked.status_code == 200, booked.text
+        assert receipt.states()[:2] == (1, 1)

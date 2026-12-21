@@ -71,8 +71,8 @@ const TRANSPORT: WmsSessionTransport<WmsReceiveSession, WmsReceiveLine> = {
   takeOver: (documentId, sessionId) =>
     documentsReceivingApi.wmsReceivingTakeOver(documentId, sessionId),
   linesOf: (session) => session.lines,
-  // Undo leaves nothing set aside either: the server clears the quarantined
-  // part and its reason with the count.
+  // The part this session set aside goes with the count. What the receipt
+  // stated before it is read back from the server after an undo.
   clearedLine: (line, status) => ({
     ...line,
     status,
@@ -332,6 +332,17 @@ export function useWmsReceiving(documentId: string) {
     }
   }, [documentId, state.session, setState]);
 
+  const { undoLine: undoOnSession } = session;
+  /** Undo a line, then read what the receipt itself holds back of it. */
+  const undoLine = useCallback(
+    async (lineId: string): Promise<boolean> => {
+      const undone = await undoOnSession(lineId);
+      if (undone) await refreshPlans();
+      return undone;
+    },
+    [undoOnSession, refreshPlans],
+  );
+
   /**
    * "The rest did not come": close every open line with what arrived of it
    * and read the session back as the server stored it.
@@ -406,7 +417,7 @@ export function useWmsReceiving(documentId: string) {
     confirmShortReceive,
     skipLine: session.skipLine,
     finishWithoutRest,
-    undoLine: session.undoLine,
+    undoLine,
     completeSession: session.completeSession,
     cancelSession: session.cancelSession,
     heldSession: session.heldSession,

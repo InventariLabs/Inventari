@@ -22,7 +22,7 @@ export interface ReceiptDraftLine {
   unit_price?: string;
   tax_rate?: string;
   /** What a saved receipt draft holds back of the line, and why. The form
-   *  does not edit it, and sends it back with every save. */
+   *  shows it, can clear it, and sends it back with every save. */
   held?: {
     quantity: number;
     code: DocumentDiscrepancyCode;

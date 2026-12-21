@@ -102,7 +102,8 @@ interface GapAnswer {
  * each line. Kept, like the counts, across Back and resume in this tab.
  *
  * A count typed on the receive sheet is not a promise, and a line that already
- * holds goods back carries that reason: neither is asked.
+ * holds goods back carries that reason, beside which the screens name the
+ * missing quantity: neither is asked.
  */
 function useGapReason(
   sessionId: string,
@@ -777,7 +778,10 @@ export default function WmsReceivingPhone({
   const line = currentLine(lines, chosenId);
   const open = lines.filter((ln) => ln.status === "pending");
   const heldLines = lines.filter(
-    (ln) => ln.status !== "pending" && Number(ln.held_quantity) > 0,
+    (ln) =>
+      ln.received_quantity > 0 &&
+      ln.status !== "pending" &&
+      Number(ln.held_quantity) > 0,
   );
   const done = lines.length - open.length;
   // "The rest did not come" is said of goods somebody was waiting for. A

@@ -258,6 +258,21 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
  */
 const RECEIPT_TYPES: ReadonlySet<string> = new Set(["IN", "INTERNAL_IN"]);
 
+/**
+ * *line* with *updates* on it. What a draft holds back is of the goods it was
+ * written for, so it goes when the line names other goods.
+ */
+function withLineUpdates(
+  line: ReceiptDraftLine,
+  updates: Partial<ReceiptDraftLine>,
+): ReceiptDraftLine {
+  const next = { ...line, ...updates };
+  const sameGoods =
+    next.product_template_id === line.product_template_id &&
+    next.item_id === line.item_id;
+  return sameGoods ? next : { ...next, held: undefined };
+}
+
 /** A line made a product takes the typed line's place and keeps its price. */
 function withLineReplaced(
   lines: ReceiptDraftLine[],
@@ -271,7 +286,10 @@ function withLineReplaced(
           _key: key,
           unit_price: line.unit_price,
           tax_rate: line.tax_rate,
-          held: line.held,
+          // Kept for goods typed by hand that now get their product; a line
+          // that named a product before stands for other goods now.
+          held:
+            line.product_template_id || line.item_id ? undefined : line.held,
         }
       : line,
   );
@@ -419,7 +437,7 @@ export function useDocumentWorkspaceState({
     (index: number, updates: Partial<ReceiptDraftLine>) => {
       setLines((prev) =>
         prev.map((line, lineIndex) =>
-          lineIndex === index ? { ...line, ...updates } : line,
+          lineIndex === index ? withLineUpdates(line, updates) : line,
         ),
       );
     },

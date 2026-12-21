@@ -261,6 +261,31 @@ export function shortageQuantitySummary(
 }
 
 /**
+ * What a completed line that holds goods back still misses, or null. Its
+ * reason speaks of the held goods, so the shortfall is named beside it.
+ */
+export function heldLineShortfall(
+  t: TranslateFn,
+  line: Pick<DocumentLine, "held_quantity" | "uom">,
+  doneQuantity: number,
+  expectedQuantity: number,
+  documentStatus: string,
+  formatQuantity: (value: number) => string,
+): string | null {
+  if (documentStatus !== "COMPLETED" || !(Number(line.held_quantity) > 0)) {
+    return null;
+  }
+  return shortageQuantitySummary(
+    t,
+    { uom: line.uom, discrepancy_code: "SHORTAGE", discrepancy_reason: null },
+    doneQuantity,
+    expectedQuantity,
+    documentStatus,
+    formatQuantity,
+  );
+}
+
+/**
  * What a line's lot is short of its plan, when the line names a lot and the
  * shortfall is a fact rather than work left.
  *

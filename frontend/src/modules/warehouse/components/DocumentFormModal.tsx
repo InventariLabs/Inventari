@@ -33,6 +33,8 @@ import {
   WorkspaceFormExtra,
   lineExtraFor,
 } from "@/modules/warehouse/components/WorkspaceFormSlots";
+import { DISCREPANCY_CODE_LABEL_KEYS } from "@/modules/warehouse/discrepancyCodes";
+import { formatQuantityValue } from "@/utils/formatters";
 import { documentTypeName } from "@/modules/warehouse/lib/documentTypeName";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useDraftExtensions } from "@/modules/warehouse/hooks/useDraftExtensions";
@@ -290,17 +292,60 @@ function LineNoPriceSource() {
   );
 }
 
-/** What sits under a line: the price sources' answer, then other modules' fields. */
-function withPriceSourceAnswer(
+/** What a saved draft holds back of the line and why, and the way to drop it. */
+function LineHeldBack({
+  line,
+  onClear,
+}: {
+  line: ReceiptDraftLine;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation(["warehouse", "common"]);
+  if (!line.held) return null;
+  const label = t("receive.heldQuantity");
+  // Saving never holds more than the line brings.
+  const quantity = Math.min(line.held.quantity, Number(line.quantity));
+  const reason = t(DISCREPANCY_CODE_LABEL_KEYS[line.held.code]);
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+      <span>
+        {`${label}: ${formatQuantityValue(quantity)} · ${reason}`}
+        {line.held.reason && ` · ${line.held.reason}`}
+      </span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-label={`${t("common:actions.clear")}: ${label}`}
+        onClick={onClear}
+      >
+        {t("common:actions.clear")}
+      </Button>
+    </div>
+  );
+}
+
+/** What sits under a line: what it holds back, the price sources' answer, then
+ *  other modules' fields. */
+function lineNotes(
   showsPrices: boolean,
   answers: Record<string, boolean>,
   ...moduleExtra: Parameters<typeof lineExtraFor>
 ) {
+  const [, workspace] = moduleExtra;
   const renderModuleExtra = lineExtraFor(...moduleExtra);
   return function renderLineExtra(line: ReceiptDraftLine) {
     const foundNoPrice = isUnpriced(line) && answers[line._key] === false;
     return (
       <>
+        <LineHeldBack
+          line={line}
+          onClear={() =>
+            workspace.updateLine(workspace.lines.indexOf(line), {
+              held: undefined,
+            })
+          }
+        />
         {showsPrices && foundNoPrice && <LineNoPriceSource />}
         {renderModuleExtra(line)}
       </>
@@ -829,7 +874,7 @@ export default function DocumentFormModal({
                   onManualCode={handleCodeScanned}
                   onRemoveLine={removeLine}
                   onUpdateLine={updateLine}
-                  renderLineExtra={withPriceSourceAnswer(
+                  renderLineExtra={lineNotes(
                     showValueFields,
                     priceHintByLine,
                     "document",

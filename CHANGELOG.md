@@ -15,7 +15,10 @@ says what the release does rather than what changed since them.
 ### Fixed
 
 - Receiving damaged goods: a receipt with a damaged or held quantity can be
-  saved as a draft, which keeps it until the goods are booked. The phone calls
+  saved as a draft, which keeps it until the goods are booked: undoing a count,
+  skipping the line or discarding the scans does not release it. The draft's
+  form shows it and can clear it, and a completed line that arrived short names
+  the missing quantity beside the held one. The phone calls
   it by the same name as the desktop and asks for its reason, asks why a count
   is short of the order, and offers no surplus reason for a shortage. A
   purchase order says how much of what it received arrived damaged or on hold.

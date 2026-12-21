@@ -86,6 +86,57 @@ describe("useDocumentWorkspaceState — the update payload", () => {
     ).toEqual(expect.objectContaining({ held_quantity: 1 }));
   });
 
+  it("holds back only the goods the draft was written for, until cleared", () => {
+    const saved = (over = {}) =>
+      render(
+        draft({
+          lines: [
+            documentLine({
+              item_id: null,
+              product_template_id: "tpl-1",
+              name: "Rice",
+              quantity: "10.000",
+              held_quantity: "2.000",
+              discrepancy_code: "DAMAGE",
+              ...over,
+            }),
+          ],
+        }),
+      ).result;
+    const heldAfter = (
+      change: (form: ReturnType<typeof useDocumentWorkspaceState>) => void,
+      over = {},
+    ) => {
+      const result = saved(over);
+      act(() => change(result.current));
+      return result.current.toUpdatePayload().lines?.[0].held_quantity;
+    };
+    const made = (form: ReturnType<typeof useDocumentWorkspaceState>) =>
+      form.replaceLine(form.lines[0]._key, {
+        ...form.lines[0],
+        product_template_id: "tpl-2",
+        held: undefined,
+      });
+
+    expect(heldAfter((form) => form.updateLine(0, { quantity: 8 }))).toBe(2);
+    expect(
+      heldAfter((form) =>
+        form.updateLine(0, { product_template_id: "tpl-1", name: "Rice" }),
+      ),
+    ).toBe(2);
+    expect(
+      heldAfter((form) =>
+        form.updateLine(0, { product_template_id: "tpl-2", name: "Sugar" }),
+      ),
+    ).toBeUndefined();
+    expect(
+      heldAfter((form) => form.updateLine(0, { held: undefined })),
+    ).toBeUndefined();
+    expect(heldAfter(made)).toBeUndefined();
+    // Goods typed by hand that get their product are the same goods.
+    expect(heldAfter(made, { product_template_id: null })).toBe(2);
+  });
+
   it("keeps the values the user did not touch", () => {
     const { result } = render(draft({}));
 
