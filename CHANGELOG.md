@@ -16,10 +16,13 @@ says what the release does rather than what changed since them.
 
 - The audit log reads in words. A module's row says whether it was switched on
   or off instead of printing the organization's id, places are named by their
-  whole path, an approval threshold carries its currency, and deletion and
-  equipment fields use the wording of their screens. A record that a receipt
-  creates links back to that receipt, and the actor-type filter says what it
-  filters.
+  whole path, a move from the place for used-up or lost stock names it as the
+  product screens do, an approval threshold carries its currency, and deletion
+  and equipment fields use the wording of their screens. A record that a
+  receipt creates links back to that receipt, and the actor-type filter says
+  what it filters. **Breaking** for a script reading `GET /audit-log`: a move
+  states each side as `storage_location_id` and `storage_location_name` where
+  it had `location`; entries already written keep `location`.
 - Empty and dead-end screens say what to do next. Approvals names the missing
   workflow, filtered stock and movement lists offer to clear the filters, an
   order with no receipts leads back to the order, and a view-only account reads

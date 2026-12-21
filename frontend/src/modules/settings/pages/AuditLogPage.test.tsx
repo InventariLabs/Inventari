@@ -2615,4 +2615,54 @@ describe("AuditLogPage — places that share a name", () => {
     ).toHaveLength(2);
     expect(screen.queryByText(/aaaaaaaa/)).not.toBeInTheDocument();
   });
+
+  it("names a system place the way the product screens do", async () => {
+    const CONSUMED = "cccccccc-2222-4333-8444-555555555555";
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: CONSUMED,
+              name: "Consumed (Virtual)",
+              full_path: "Consumed (Virtual)",
+              usage: "customer",
+            },
+            {
+              id: KITCHEN_FRIDGE,
+              name: "Fridge",
+              full_path: "Kitchen › Fridge",
+              usage: "internal",
+            },
+          ],
+          total: 2,
+        }),
+      ),
+    );
+    serveEntries({
+      action: "MOVE",
+      target_type: "item",
+      target_id: "bbbbbbbb-2222-4333-8444-555555555555",
+      snapshot: {
+        name: "Milk",
+        before: {
+          storage_location_id: CONSUMED,
+          storage_location_name: "Consumed (Virtual)",
+        },
+        after: {
+          storage_location_id: KITCHEN_FRIDGE,
+          storage_location_name: "Fridge",
+        },
+      },
+    });
+
+    renderPage();
+
+    expect(
+      await screen.findByText("Kitchen › Fridge", { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Consumed", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText(/Virtual/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cccccccc|aaaaaaaa/)).not.toBeInTheDocument();
+  });
 });

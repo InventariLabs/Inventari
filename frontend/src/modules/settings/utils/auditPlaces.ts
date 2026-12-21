@@ -6,7 +6,12 @@
  * entry is shown with its whole path; a place renamed or gone keeps the
  * recorded word, which is all that is known about the moment.
  */
+import type { TFunction } from "i18next";
 import { snapshotIdentity } from "@/modules/settings/utils/auditChanges";
+import {
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
 import type { AuditLogEntry } from "@/types/core";
 import type { StorageLocationSummary } from "@/module-sdk";
 
@@ -57,15 +62,33 @@ function pathOf(
   return place && place.name === name ? (place.full_path ?? null) : null;
 }
 
-/** The entry with every place it names written with its path. */
-export function withPlacePaths(
+/**
+ * How a place an entry names reads now.
+ *
+ * A system place (where used-up or lost stock is filed) is named by nobody,
+ * so it reads by the word the product screens put on it, in the reader's
+ * language, rather than by the name the row was seeded with.
+ */
+function readingOf(
+  places: Places,
+  id: string,
+  name: string,
+  t: TFunction,
+): string {
+  const usage = places.get(id)?.usage;
+  if (usage && isVirtualUsage(usage)) return virtualUsageLabel(t, usage);
+  return pathOf(places, id, name) ?? name;
+}
+
+/** The entry with every place it names written as the reader knows it. */
+export function withReadablePlaces(
   row: AuditLogEntry,
   places: Places,
+  t: TFunction,
 ): AuditLogEntry {
   if (!row.snapshot) return row;
-  const snapshot = mapPlaces(
-    row.snapshot,
-    (id, name) => pathOf(places, id, name) ?? name,
+  const snapshot = mapPlaces(row.snapshot, (id, name) =>
+    readingOf(places, id, name, t),
   ) as AuditLogEntry["snapshot"];
   return { ...row, snapshot };
 }

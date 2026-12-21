@@ -63,7 +63,7 @@ import { useModuleSettingTitles } from "@/modules/settings/hooks/useModuleSettin
 import {
   placeIdsOf,
   placeTitle,
-  withPlacePaths,
+  withReadablePlaces,
 } from "@/modules/settings/utils/auditPlaces";
 import { useLocationsById } from "@/module-sdk";
 import type { AuditActorFilter } from "@/lib/api/auditLog";
@@ -420,14 +420,15 @@ export default function AuditLogPage() {
     };
   }, [members, rows, organization, permissionLabel]);
 
-  // Places that share a name are told apart by their paths.
+  // Places that share a name are told apart by their paths, and the system's
+  // own places are named as the product screens name them.
   const { byId: places } = useLocationsById(
     useMemo(() => placeIdsOf(rows), [rows]),
   );
 
   const changesOf = (row: AuditLogEntry): AuditChange[] =>
     auditChanges(
-      withPlacePaths(row, places).snapshot,
+      withReadablePlaces(row, places, t).snapshot,
       row.action,
       resolveId,
       t,
