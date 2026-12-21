@@ -347,7 +347,9 @@ export function ProductionIngredientsTable({
               return (
                 <div
                   key={row.key}
-                  className="grid grid-cols-3 gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-4 p-3 items-start sm:items-center text-sm"
+                  // On a phone the rate's column takes what its figure needs on one
+                  // line, "42.50 USD / kg", and the other two share the rest.
+                  className="grid grid-cols-[minmax(0,1fr)_minmax(max-content,1fr)_minmax(0,1fr)] gap-x-3 gap-y-1.5 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-4 p-3 items-start sm:items-center text-sm"
                   data-testid="maker-ingredient-row"
                 >
                   <div className="col-span-3 sm:col-span-1 min-w-0 break-words font-medium sm:font-normal text-on">

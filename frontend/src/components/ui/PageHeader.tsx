@@ -8,6 +8,17 @@ import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { hasHistoryToPop } from "@/hooks/useShellBack";
 import type { PageHeaderData } from "@/hooks/useModulePageHeader";
 
+/**
+ * A number and the metric unit after it stay on one line: a name ending in
+ * "200 ml" that breaks between the two reads as two things.
+ */
+function keepAmounts(title: string) {
+  return title.replace(
+    /(\d) (?=(?:mg|g|kg|ml|l|mm|cm|m)(?!\p{L}))/gu,
+    "$1\u00a0",
+  );
+}
+
 interface PageHeaderProps extends PageHeaderData {
   className?: string;
 }
@@ -78,7 +89,7 @@ export function PageHeader({
                 // line under it break inside the word instead of running past
                 // the edge over the actions.
                 <h1 className="min-w-0 break-words text-lg md:text-xl font-semibold text-on text-balance">
-                  {title}
+                  {typeof title === "string" ? keepAmounts(title) : title}
                 </h1>
               )}
               {statusBadge}

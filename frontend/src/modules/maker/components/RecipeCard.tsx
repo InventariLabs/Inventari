@@ -97,7 +97,9 @@ export function RecipeCard({
             })}
           </span>
         </div>
-        <div className="text-right">
+        {/* A row of its own: in half a card the label broke into a column
+            beside the ingredient count. */}
+        <div className="col-span-2">
           <RecipeUnitCost recipe={recipe} />
         </div>
         {hasStock && (

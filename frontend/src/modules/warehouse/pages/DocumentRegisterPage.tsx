@@ -260,7 +260,12 @@ function SummaryMoney({
           key={direction}
           className={cn(
             "flex flex-wrap items-baseline gap-2",
-            align === "end" ? "justify-end" : "justify-center",
+            // A phone's card is too narrow for a side's name beside a large
+            // amount: every card puts the name above, not only the ones
+            // whose figure happens not to fit.
+            align === "end"
+              ? "justify-end"
+              : "justify-center max-sm:flex-col max-sm:items-center max-sm:gap-0",
           )}
         >
           <span className="text-[10px] font-medium uppercase tracking-wide text-on-secondary">
