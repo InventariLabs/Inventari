@@ -12,6 +12,7 @@ import type {
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
+import { rememberPendingFirstCount } from "./pendingFirstCount";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -167,6 +168,51 @@ describe("WmsReceivingView on a phone", () => {
         name: "Delivery from Hurtownia Kowalski",
       }),
     ).toBeInTheDocument();
+  });
+
+  it("records the first count that opened the receipt, once", async () => {
+    serveDocument();
+    const posted: Record<string, unknown>[] = [];
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        posted.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 7,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    rememberPendingFirstCount(DOC, {
+      lineIndex: 0,
+      quantity: 7,
+      code: "SHORTAGE",
+      reason: "Three left on the truck",
+      replaceScans: false,
+      heldQuantity: 0,
+    });
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual(
+      expect.objectContaining({
+        line_id: "plums",
+        received_quantity: 7,
+        discrepancy_code: "SHORTAGE",
+        discrepancy_reason: "Three left on the truck",
+      }),
+    );
+    await settle();
+    expect(posted).toHaveLength(1);
   });
 
   it("keeps saying how much of a counted item went to quarantine, and why", async () => {

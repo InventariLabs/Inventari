@@ -433,6 +433,7 @@ describe("the customer's order page", () => {
           live({
             last_order: {
               number: "ZK/0",
+              note: null,
               lines: [
                 {
                   product_id: "p-1",
@@ -655,6 +656,7 @@ describe("the customer's order page", () => {
           live({
             last_order: {
               number: "ZK/0",
+              note: null,
               lines: [
                 {
                   product_id: "p-1",
@@ -678,6 +680,74 @@ describe("the customer's order page", () => {
     expect(
       await screen.findByRole("textbox", { name: "Ilość: Jam" }),
     ).toHaveValue("2,5");
+    view.unmount();
+    await act(() => i18n.changeLanguage("en"));
+  });
+
+  it("copies the last order's note and shows it in the confirmation", async () => {
+    const sent: unknown[] = [];
+    let orders: Order[] = [];
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders,
+            last_order: {
+              number: "ZK/0",
+              note: "bez rodzynek",
+              lines: [
+                {
+                  product_id: "p-1",
+                  name: "Jam",
+                  quantity: "2.500",
+                },
+              ],
+            },
+          }),
+        ),
+      ),
+      http.post(`${ROOT}/basket`, priced),
+      http.post(`${ROOT}/orders`, async ({ request }) => {
+        sent.push(await request.json());
+        orders = [{ ...order, note: "bez rodzynek" }];
+        return HttpResponse.json(
+          { order_id: "o-1", number: "ZK/1", receipt_mailed: false },
+          { status: 201 },
+        );
+      }),
+    );
+    await act(() => i18n.changeLanguage("pl"));
+    const view = open();
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("textbox", { name: "Uwagi" })).toHaveValue(
+      "",
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Jak ostatnio" }),
+    );
+    expect(
+      await screen.findByRole("textbox", { name: "Ilość: Jam" }),
+    ).toHaveValue("2,5");
+    expect(screen.getByRole("textbox", { name: "Uwagi" })).toHaveValue(
+      "bez rodzynek",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Wyślij zamówienie" }));
+    expect(
+      await screen.findByText("Przyjęliśmy zamówienie ZK/1"),
+    ).toBeInTheDocument();
+    expect(sent).toEqual([
+      {
+        key: expect.stringMatching(/^[0-9a-f]{32}$/),
+        wanted_date: "2026-11-30",
+        customer_reference: null,
+        note: "bez rodzynek",
+        lines: [{ product_id: "p-1", quantity: "2.5" }],
+      },
+    ]);
+    expect(screen.getByText("Uwagi")).toBeInTheDocument();
+    expect(screen.getByText("bez rodzynek")).toBeInTheDocument();
     view.unmount();
     await act(() => i18n.changeLanguage("en"));
   });

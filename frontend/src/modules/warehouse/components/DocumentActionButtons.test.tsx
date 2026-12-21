@@ -289,6 +289,26 @@ describe("DocumentActionButtons cancel reaches every status the API cancels", ()
     },
   );
 
+  it("offers cancel on the member's own empty receipt", async () => {
+    grant("warehouse:read", "warehouse:write");
+    const onCancel = vi.fn();
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="IN"
+        isDraft={false}
+        isConfirmed={true}
+        docStatus="CONFIRMED"
+        isOwnEmptyReceipt={true}
+        onCancel={onCancel}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Cancel document" });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
   it("says nothing about it to an account that cannot write either", () => {
     grant("warehouse:read");
     render(

@@ -351,6 +351,17 @@ class LineRestatementSchema(BaseModel):
     status: str
 
 
+class DocumentReference(BaseModel):
+    """A later document that changed what this one did, named for a link."""
+
+    id: UUID
+    number: str
+    type: str
+    status: str
+    created_at: datetime | None = None
+    reason_code: str | None = None
+
+
 class DocumentLineSchema(BaseModel):
     id: UUID
     document_id: UUID
@@ -445,6 +456,23 @@ class DocumentLineSchema(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+    @model_validator(mode='before')
+    @classmethod
+    def _current_figures(cls, data: object) -> object:
+        """Read the line with the current figures the document read attached."""
+        if isinstance(data, dict):
+            return data
+        overrides = getattr(data, '_current_values', None)
+        if not overrides:
+            return data
+        values = {
+            name: getattr(data, name)
+            for name in cls.model_fields
+            if hasattr(data, name)
+        }
+        values.update(overrides)
+        return values
+
 
 class SourceOrderRef(BaseModel):
     """A purchase order a document's lines were received against."""
@@ -532,6 +560,12 @@ class DocumentSchema(BaseModel):
     #: shelf, so a one-press undo would be refused and the screen offers a
     #: correction instead. Transient — populated on document reads.
     stock_used_since: bool = False
+    #: Completed corrections that restated this document, with the
+    #: write-offs that disposed of goods it held in quarantine. The screen
+    #: links to them and the printout names them; the current figures above
+    #: are what those documents left behind.
+    corrections: list[DocumentReference] = Field(default_factory=list)
+    write_offs: list[DocumentReference] = Field(default_factory=list)
     lines: list[DocumentLineSchema]
     created_by: UUID
     #: The module that created the document through its API, when one owns
@@ -581,6 +615,23 @@ class DocumentSchema(BaseModel):
     stage_holder_name: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode='before')
+    @classmethod
+    def _current_figures(cls, data: object) -> object:
+        """Read the document with the current figures its read attached."""
+        if isinstance(data, dict):
+            return data
+        overrides = getattr(data, '_current_values', None)
+        if not overrides:
+            return data
+        values = {
+            name: getattr(data, name)
+            for name in cls.model_fields
+            if hasattr(data, name)
+        }
+        values.update(overrides)
+        return values
 
 
 class DocumentListResponse(PaginatedResponse[DocumentSchema]):
@@ -869,6 +920,16 @@ class ReturnCreate(BaseModel):
         return self
 
 
+class DocumentSummaryLine(BaseModel):
+    """One line of a correction as a link row prints its quantity."""
+
+    name: str | None = None
+    quantity: Decimal
+    uom: UomInfoDTO | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DocumentSummary(BaseModel):
     """Minimal document summary used in correction references."""
 
@@ -880,6 +941,9 @@ class DocumentSummary(BaseModel):
     #: Why the correction was raised — the picker that demanded it owes the
     #: reader the answer on every screen that names the correction.
     reason_code: str | None = None
+    #: What the correction changed, line by line — the quantity a reader
+    #: needs to tell what the original's figures are after it.
+    lines: list[DocumentSummaryLine] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

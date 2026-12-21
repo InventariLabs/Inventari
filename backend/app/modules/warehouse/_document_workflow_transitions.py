@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import AuditAction, AuditTargetType
 from app.core.events import emit_transactional_safe
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import ForbiddenRejectionError, ServiceRejectionError
 from app.core.public_api import core_api
 from app.i18n.service import (
     get_current_lang,
@@ -744,18 +744,24 @@ async def cancel_document(
     *,
     module: str | None = None,
     reason: str | None = None,
+    may_manage: bool = True,
 ) -> Document:
     """Cancel a document, giving back what it holds.
 
     ``module`` names the module cancelling it through ``warehouse_api``; the
     journal entry carries it beside the user. ``reason`` is what the person
-    gave for cancelling, kept in the journal beside the event.
+    gave for cancelling, kept in the journal beside the event. ``may_manage``
+    is the caller's ``warehouse:manage`` right; without it, only the member
+    who started an empty receipt may cancel it (see
+    ``_member_may_discard_empty_receipt``).
     """
     # Under the row's lock, like confirm and completion: cancelling
     # decides on the status it read after the wait, so a cancel cannot
     # close a document another door has just moved, and the anchors it
     # takes afterwards are waited for in the same order everywhere.
     doc = await _get_doc_for_update(db, org_id, doc_id)
+    if not may_manage and not _member_may_discard_empty_receipt(doc, user_id):
+        raise ForbiddenRejectionError('insufficient_permissions')
     await _check_document_period_open(db, org_id, doc)
 
     await _check_no_active_wms_sessions(db, org_id, doc_id, user_id)
@@ -822,6 +828,28 @@ async def cancel_document(
     await db.refresh(doc, attribute_names=['lines', 'canceller'])
 
     return doc
+
+
+def _member_may_discard_empty_receipt(doc: Document, user_id: UUID) -> bool:
+    """An empty receipt may be discarded by the person who started it.
+
+    Cancelling a confirmed document is a manager's act, because it gives back
+    what the document holds. A receipt holds no stock, and when nothing has
+    been counted it records no work either: leaving it to a manager strands a
+    confirmed, numbered receipt over an order that reads it as in transit. The
+    starter is the person who created or confirmed it; a line with anything
+    done or held is somebody's work and stays a manager's to cancel.
+    """
+    if not dt.is_receipt(doc.type):
+        return False
+    if doc.status not in {'CONFIRMED', 'PENDING_APPROVAL'}:
+        return False
+    if user_id not in {doc.created_by, doc.confirmed_by}:
+        return False
+    return all(
+        (line.done_quantity or 0) <= 0 and (line.held_quantity or 0) <= 0
+        for line in doc.lines
+    )
 
 
 def _held_by(doc: Document, module: str) -> bool:

@@ -831,6 +831,9 @@
     "createButton_one": "Korrektur erstellen (1 Position)",
     "createButton_other": "Korrektur erstellen ({{count}} Positionen)"
   },
+  "writeOffs": {
+    "sectionTitle": "Abschreibungen"
+  },
   "returns": {
     "guardName": "Das Rückgabeformular",
     "new": "Rückgabe erstellen",

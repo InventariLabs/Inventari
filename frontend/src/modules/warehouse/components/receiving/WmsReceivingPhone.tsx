@@ -42,7 +42,11 @@ import {
 } from "./WmsReceiveLineRow";
 
 interface Props {
-  documentId: string;
+  /** The receipt behind the session; undefined while the first count has
+   *  not made the receipt yet. */
+  documentId?: string;
+  /** Names the supplier while the receipt does not exist yet. */
+  partnerName?: string | null;
   session: WmsReceiveSession;
   lines: WmsReceiveLine[];
   isLoading: boolean;
@@ -557,6 +561,7 @@ function BookedAt({ line }: { line: WmsReceiveLine }) {
  */
 export default function WmsReceivingPhone({
   documentId,
+  partnerName,
   session,
   lines,
   isLoading,
@@ -622,7 +627,7 @@ export default function WmsReceivingPhone({
   const percent = lines.length ? Math.round((done / lines.length) * 100) : 0;
   const quantity = line ? (counts[line.id] ?? startingCount(line)) : 0;
   const isLast = open.length === 1;
-  const partner = document?.partner_snapshot?.name;
+  const partner = document?.partner_snapshot?.name ?? partnerName;
   const title = partner
     ? t("receiving.phone.title", { partner })
     : t("receiving.title");

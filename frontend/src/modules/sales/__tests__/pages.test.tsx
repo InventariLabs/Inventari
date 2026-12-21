@@ -882,6 +882,28 @@ describe("a new order", () => {
     tax_rate: "23",
   };
 
+  it("explains which partners the customer picker lists when nobody matches", async () => {
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Kowalska",
+    );
+
+    expect(
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
     renderPage(<NewOrderPage />, "/sales/orders/new", "/sales/orders/new");
@@ -1884,6 +1906,87 @@ describe("the prices screen", () => {
       );
       await waitFor(() => expect(price).toHaveValue("12,50\u00a0USD"));
     });
+  });
+
+  it("names the currency in the price table heading before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+    const header = await screen.findByRole("columnheader", {
+      name: /Net price/,
+    });
+    expect(header).toHaveTextContent("PLN");
+  });
+
+  it("names the currency beside the net price before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      const card = await screen.findByTestId("price-card");
+      const price = within(card).getByLabelText("Price of Raspberry syrup");
+      expect(price).toHaveValue("");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(card).toHaveTextContent("PLN");
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 
   it("shows half a unit with two decimals in the reader's money format", async () => {

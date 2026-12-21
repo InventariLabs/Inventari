@@ -1550,6 +1550,51 @@ describe("the labels the recipe journal prints", () => {
   });
 });
 
+describe("a receipt's cost variance on the journal", () => {
+  const snapshot = {
+    number: "PZ/2026/0001",
+    cost_added: "35.00",
+    occurred_on: "2026-11-10",
+    cost_kind: "freight",
+    amount: "35.00",
+    currency: "USD",
+    reason: "Late freight invoice",
+  };
+
+  it("leads with the cost change and the day it belongs to", () => {
+    const changes = auditChanges(
+      snapshot,
+      "UPDATE",
+      undefined,
+      catalogueT(plCommon),
+      "document",
+    );
+
+    expect(changes.slice(0, 2).map((change) => change.path)).toEqual([
+      "cost_added",
+      "occurred_on",
+    ]);
+    expect(auditFieldLabel(changes[0].path, catalogueT(plCommon))).toBe(
+      "Dodany koszt",
+    );
+    expect(changes[1].to).toBe("Nov 10, 2026");
+  });
+
+  it.each([
+    ["en", enCommon],
+    ["pl", plCommon],
+    ["de", deCommon],
+    ["fr", frCommon],
+    ["es", esCommon],
+    ["pt", ptCommon],
+  ])("names a removed cost in %s", (_language, catalog) => {
+    const translator = catalogueT(catalog);
+    expect(
+      translator("settings.audit.fields.cost_removed", { defaultValue: "" }),
+    ).not.toBe("");
+  });
+});
+
 describe("a rotated secret on a journal line", () => {
   const rotation = {
     before: { jina: { api_key: "**********" } },

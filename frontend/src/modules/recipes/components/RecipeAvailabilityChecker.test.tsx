@@ -499,7 +499,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     mockAddToShoppingList.mockResolvedValue({
       shopping_list_id: "sl1",
       added_count: 0,
-      raised_count: 1,
+      changed_count: 1,
       already_listed_count: 0,
       list_name: "Shopping list",
     });
@@ -512,7 +512,57 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect((toast.success as Mock).mock.calls[0][0]).toContain("1");
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Changed 1 product/i);
+    expect(message).toContain("Shopping list");
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("names added and changed rows apart instead of summing them", async () => {
+    mockAddToShoppingList.mockResolvedValue({
+      shopping_list_id: "sl1",
+      added_count: 2,
+      changed_count: 3,
+      already_listed_count: 0,
+      list_name: "Shopping list",
+    });
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Added 2 products/i);
+    expect(message).toMatch(/changed 3 products/i);
+    expect(message).not.toMatch(/Added 5/);
+  });
+
+  it("says lowered and removed rows instead of saying the list already has them", async () => {
+    mockAddToShoppingList.mockResolvedValue({
+      shopping_list_id: "sl1",
+      added_count: 0,
+      changed_count: 3,
+      removed_count: 2,
+      already_listed_count: 0,
+      list_name: "Shopping list",
+    });
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Changed 3 products/i);
+    expect(message).toMatch(/removed 2 products/i);
+    expect(message).toContain("Shopping list");
     expect(toast.info).not.toHaveBeenCalled();
   });
 

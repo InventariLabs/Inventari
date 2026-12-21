@@ -372,13 +372,17 @@ export function managerOnlyNoteKey(
   docStatus: string,
   canDeleteDraft: boolean,
   number?: string,
+  canCancelOwnEmptyReceipt = false,
 ): string | null {
   if (docStatus === "DRAFT" && isNumberedDocument({ number }))
     return "warehouse:actions.numberedDraftCannotBeDeleted";
   const isCorrection = docType === "CORRECTION";
   if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
-  if (cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus))
+  if (
+    cancelOffersItself(isCorrection, docStatus === "CONFIRMED", docStatus) &&
+    !canCancelOwnEmptyReceipt
+  )
     return cancelNeedsManagerKey(docType, docStatus);
   return null;
 }
@@ -390,6 +394,58 @@ function cancelNeedsManagerKey(docType: string, docStatus: string) {
     : "warehouse:actions.cancelNeedsManagerNothingHeld";
 }
 
+interface CancelInPlaceProps {
+  canManage: boolean;
+  canWrite: boolean;
+  isOwnEmptyReceipt?: boolean;
+  managerOnlyHint: string;
+  onCancel: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}
+
+/**
+ * Cancel on a confirmed or parked document. Cancelling releases what the
+ * document reserved, so it is a manager's act — except an empty receipt, which
+ * holds neither stock nor work: the member who started it may discard it. The
+ * API applies the same rule.
+ */
+function CancelInPlace({
+  canManage,
+  canWrite,
+  isOwnEmptyReceipt,
+  managerOnlyHint,
+  onCancel,
+  t,
+}: CancelInPlaceProps) {
+  if (canManage || (canWrite && isOwnEmptyReceipt)) {
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<XCircle size={14} />}
+        onClick={onCancel}
+      >
+        {t("warehouse:actions.cancelDocument")}
+      </Button>
+    );
+  }
+  if (!canWrite) return null;
+  // Not a right this role holds, and saying so beats saying nothing: the
+  // person reading this is the one holding the stuck document.
+  return (
+    <span title={managerOnlyHint}>
+      <Button
+        variant="outline"
+        size="sm"
+        leftIcon={<XCircle size={14} />}
+        disabled
+      >
+        {t("warehouse:actions.cancelDocument")}
+      </Button>
+    </span>
+  );
+}
+
 interface DocumentActionButtonsProps {
   isDraft: boolean;
   isConfirmed: boolean;
@@ -399,6 +455,9 @@ interface DocumentActionButtonsProps {
   number?: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
+  /** An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they
+   * may cancel it without the right to manage documents. */
+  isOwnEmptyReceipt?: boolean;
   /** The document this draft continues, when the application raised it. */
   backorderId?: string | null;
   /** The module that created this document through its API, when one owns it. */
@@ -463,6 +522,7 @@ export function DocumentActionButtons({
   docType,
   number,
   createdBy,
+  isOwnEmptyReceipt,
   backorderId,
   createdByModule,
   stockAlreadyApplied,
@@ -607,33 +667,16 @@ export function DocumentActionButtons({
           t={t}
         />
       )}
-      {canCancelInPlace &&
-        (canManage ? (
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<XCircle size={14} />}
-            onClick={onCancel}
-          >
-            {t("warehouse:actions.cancelDocument")}
-          </Button>
-        ) : (
-          canWrite && (
-            // Not a right this role holds, and saying so beats saying
-            // nothing: the person reading this is the one holding the
-            // stuck document.
-            <span title={t(cancelNeedsManagerKey(docType, docStatus))}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<XCircle size={14} />}
-                disabled
-              >
-                {t("warehouse:actions.cancelDocument")}
-              </Button>
-            </span>
-          )
-        ))}
+      {canCancelInPlace && (
+        <CancelInPlace
+          canManage={canManage}
+          canWrite={canWrite}
+          isOwnEmptyReceipt={isOwnEmptyReceipt}
+          managerOnlyHint={t(cancelNeedsManagerKey(docType, docStatus))}
+          onCancel={onCancel}
+          t={t}
+        />
+      )}
       {canWrite && offersUndo(docType, docStatus, canUndo, onUndo) && (
         <Button
           variant="outline"

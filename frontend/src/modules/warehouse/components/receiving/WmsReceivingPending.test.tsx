@@ -1,0 +1,393 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen, waitFor, within } from "@/test/utils";
+import userEvent from "@testing-library/user-event";
+import WmsReceivingPending from "./WmsReceivingPending";
+import type { ReceiveDraftLine } from "../receive/receiveDraft";
+
+const state = vi.hoisted(() => ({
+  create: vi.fn(),
+  confirm: vi.fn(),
+  assign: vi.fn(),
+  refusalToast: vi.fn(),
+  scan: vi.fn(),
+  profile: { confirm_shelf_by_scan: false },
+  choices: [
+    {
+      id: "shelf-1",
+      path: "Shelf A",
+      name: "Shelf A",
+      code: "LOC-S1",
+      leaf: true,
+    },
+    {
+      id: "shelf-2",
+      path: "Shelf B",
+      name: "Shelf B",
+      code: "LOC-S2",
+      leaf: true,
+    },
+  ],
+}));
+
+const toast = vi.hoisted(() => ({
+  show: vi.fn(),
+  success: vi.fn(),
+  error: vi.fn(),
+}));
+
+vi.mock("sonner", () => ({
+  toast: Object.assign(toast.show, {
+    success: toast.success,
+    error: toast.error,
+  }),
+}));
+
+vi.mock("@/store/authStore", () => ({
+  useAuthStore: (selector?: (s: { user: { id: string } }) => unknown) => {
+    const signedIn = { user: { id: "user-me" } };
+    return selector ? selector(signedIn) : signedIn;
+  },
+}));
+
+vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({
+  useDocument: () => ({
+    data: { partner_snapshot: { name: "Supplier" } },
+  }),
+  useCreateDocument: () => ({ mutateAsync: state.create }),
+  useConfirmDocument: () => ({ mutateAsync: state.confirm }),
+}));
+
+vi.mock("@/modules/warehouse/hooks/useWorkItems", () => ({
+  useAssignWorkItem: () => ({ mutate: state.assign }),
+}));
+
+vi.mock("@/modules/warehouse/hooks/useConfirmRefusalToast", () => ({
+  useConfirmRefusalToast: () => state.refusalToast,
+}));
+
+vi.mock("@/modules/warehouse/hooks/useDocumentProfile", () => ({
+  useDocumentProfile: () => ({ data: state.profile }),
+}));
+
+vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
+  useReceiptPlan: () => ({
+    plansByKey: new Map([
+      [
+        "line-1",
+        {
+          planned_location_id: "shelf-1",
+          planned_location_name: "Shelf A",
+          planned_source: "rule",
+          planned_rule_match_key: "product_template",
+          planned_rule_match_name: "Rice",
+          planned_rule_warning: null,
+          planned_over_capacity: false,
+          planned_capacity_used: null,
+          planned_capacity_max: null,
+          planned_shelf_fill: null,
+        },
+      ],
+      [
+        "line-2",
+        {
+          planned_location_id: "shelf-1",
+          planned_location_name: "Shelf A",
+          planned_source: "rule",
+          planned_rule_match_key: "product_template",
+          planned_rule_match_name: "Sugar",
+          planned_rule_warning: null,
+          planned_over_capacity: false,
+          planned_capacity_used: null,
+          planned_capacity_max: null,
+          planned_shelf_fill: null,
+        },
+      ],
+    ]),
+    isFetching: false,
+    error: null,
+  }),
+}));
+
+vi.mock("./useLineLocations", () => ({
+  useLineLocations: () => ({
+    choices: state.choices,
+    tree: { isError: false, error: null, refetch: vi.fn() },
+  }),
+}));
+
+vi.mock("@/modules/warehouse/components/receive/findScannedProduct", () => ({
+  findScannedProduct: (code: string) => state.scan(code),
+}));
+
+vi.mock("@/modules/shared/hooks/useUoms", () => ({
+  useFlatUoms: () => ({
+    data: [],
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+
+vi.mock("@/hooks/useScanCamera", () => ({
+  useScanCamera: () => ({
+    scannerError: null,
+    isCameraActive: false,
+    isCameraRunning: false,
+    setIsCameraActive: vi.fn(),
+    restartCamera: vi.fn(),
+    startCamera: vi.fn(),
+    resumeCamera: vi.fn(),
+    pauseCamera: vi.fn(),
+    toggleTorch: vi.fn(),
+    isTorchOn: false,
+  }),
+}));
+
+function draft(overrides: Partial<ReceiveDraftLine> = {}): ReceiveDraftLine {
+  return {
+    key: "line-1",
+    itemId: null,
+    productTemplateId: "tpl-rice",
+    name: "Rice",
+    sku: null,
+    barcode: null,
+    uomId: "uom-1",
+    uomSymbol: "pcs",
+    ordered: null,
+    quantity: "3",
+    targetLocationId: null,
+    batchNumber: "",
+    expiryDate: "",
+    unitPrice: "",
+    taxRate: "",
+    sourcePoLineId: null,
+    chosenProductName: null,
+    heldQuantity: "",
+    heldCode: "DAMAGE",
+    ...overrides,
+  };
+}
+
+const payload = { type: "IN", lines: [] };
+
+function renderPending(
+  lines = [draft()],
+  onClose = vi.fn(),
+  buildPayload = vi.fn(() => payload),
+) {
+  return render(
+    <WmsReceivingPending
+      lines={lines}
+      partnerId="partner-1"
+      partnerName="Supplier"
+      targetLocationId="loc-1"
+      buildPayload={buildPayload}
+      onClose={onClose}
+    />,
+  );
+}
+
+beforeEach(() => {
+  state.create.mockReset().mockResolvedValue({ id: "doc-9" });
+  state.confirm.mockReset().mockResolvedValue({ id: "doc-9" });
+  state.assign.mockReset();
+  state.refusalToast.mockReset();
+  state.profile.confirm_shelf_by_scan = false;
+  state.scan.mockReset().mockImplementation(async (code: string) => ({
+    code,
+    product: null,
+    lot: undefined,
+    carton: false,
+  }));
+  toast.show.mockReset();
+  toast.success.mockReset();
+  toast.error.mockReset();
+});
+
+describe("WmsReceivingPending", () => {
+  it("opens the card without creating a receipt, and Back leaves none", async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    renderPending([draft()], onClose);
+
+    expect(
+      await screen.findByRole("region", { name: "Rice" }),
+    ).toBeInTheDocument();
+    expect(state.create).not.toHaveBeenCalled();
+    expect(state.confirm).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("creates and confirms the receipt only when the first count is confirmed", async () => {
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    await waitFor(() => expect(state.confirm).toHaveBeenCalledWith("doc-9"));
+    expect(state.create).toHaveBeenCalledWith({ data: payload });
+    expect(state.assign).toHaveBeenCalledWith({
+      sourceKind: "document",
+      sourceId: "doc-9",
+      assigneeId: "user-me",
+      onlyIfUnassigned: true,
+    });
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as { action: { lineIndex: number; quantity: number; code: string } };
+    expect(stored.action).toEqual(
+      expect.objectContaining({ lineIndex: 0, quantity: 3, code: "" }),
+    );
+  });
+
+  it("asks for the shelf label before the first count and carries it to the session", async () => {
+    state.profile.confirm_shelf_by_scan = true;
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+    expect(
+      screen.getByText("Scan the location to confirm"),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    expect(state.create).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining("Scan the location first"),
+    );
+
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+    await user.type(field, "LOC-S1{Enter}");
+    expect(await screen.findByText("Location confirmed")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as { action: { shelfCode: string; shelfId: string } };
+    expect(stored.action).toEqual(
+      expect.objectContaining({ shelfCode: "LOC-S1", shelfId: "shelf-1" }),
+    );
+  });
+
+  it("names the line a scanned product belongs to, and says when none does", async () => {
+    state.scan.mockImplementation(async (code: string) =>
+      code === "sugar"
+        ? {
+            code,
+            product: {
+              product_template_id: "tpl-sugar",
+              name: "Sugar",
+              sku: null,
+              barcode: code,
+              uom_id: "uom-1",
+              uom_symbol: "pcs",
+              is_stub: false,
+            },
+            lot: undefined,
+            carton: false,
+          }
+        : {
+            code,
+            product: {
+              product_template_id: "tpl-other",
+              name: "Other",
+              sku: null,
+              barcode: code,
+              uom_id: "uom-1",
+              uom_symbol: "pcs",
+              is_stub: false,
+            },
+            lot: undefined,
+            carton: false,
+          },
+    );
+    const user = userEvent.setup();
+    renderPending([
+      draft(),
+      draft({ key: "line-2", productTemplateId: "tpl-sugar", name: "Sugar" }),
+    ]);
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+
+    await user.type(field, "sugar{Enter}");
+    expect(
+      await screen.findByRole("region", { name: "Sugar" }),
+    ).toBeInTheDocument();
+    expect(state.create).not.toHaveBeenCalled();
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "unknown{Enter}",
+    );
+    expect(
+      await screen.findByText(/Other is not on this delivery/),
+    ).toBeInTheDocument();
+    expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("records a carton's line and count as the first count", async () => {
+    state.scan.mockResolvedValue({
+      code: "CARTON-1",
+      product: null,
+      lot: {
+        batchNumber: "L-7",
+        expiryDate: `${new Date().getFullYear() + 1}-12-31`,
+      },
+      carton: true,
+    });
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+    await user.type(field, "CARTON-1{Enter}");
+
+    const carton = await screen.findByRole("dialog", { name: "Carton code" });
+    await user.click(within(carton).getByRole("button", { name: /^Rice/ }));
+    const count = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    const quantity = within(count).getByLabelText("Final received quantity");
+    await user.clear(quantity);
+    await user.type(quantity, "4");
+    await user.click(within(count).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: { quantity: number; tracking: { batch_number: string } };
+    };
+    expect(stored.action.quantity).toBe(4);
+    expect(stored.action.tracking).toEqual(
+      expect.objectContaining({ batch_number: "L-7" }),
+    );
+  });
+
+  it("says why a receipt could not be created and stays on the card", async () => {
+    state.create.mockRejectedValue(new Error("down"));
+    const user = userEvent.setup();
+    renderPending();
+    await screen.findByRole("region", { name: "Rice" });
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    expect(
+      await screen.findByText("Could not save the draft."),
+    ).toBeInTheDocument();
+    expect(state.confirm).not.toHaveBeenCalled();
+    expect(screen.getByRole("region", { name: "Rice" })).toBeInTheDocument();
+  });
+});

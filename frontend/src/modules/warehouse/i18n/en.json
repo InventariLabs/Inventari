@@ -831,6 +831,9 @@
     "createButton_one": "Create correction (1 line)",
     "createButton_other": "Create correction ({{count}} lines)"
   },
+  "writeOffs": {
+    "sectionTitle": "Write-offs"
+  },
   "returns": {
     "guardName": "The return form",
     "new": "Create return",

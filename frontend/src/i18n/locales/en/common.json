@@ -443,6 +443,7 @@
         "cost_line": "Cost line",
         "cost_line_added": "Cost line added",
         "cost_line_removed": "Cost line removed",
+        "cost_removed": "Cost removed",
         "counted_items": "Counted rows",
         "created_at": "Created",
         "currency": "Currency",
@@ -1692,6 +1693,15 @@
   "shoppingOverlap": {
     "toast": "Already on another open list: {{where}}",
     "onList": "{{names}} on “{{list}}”"
+  },
+  "shoppingWrite": {
+    "added_one": "Added {{count}} product",
+    "added_other": "Added {{count}} products",
+    "changed_one": "changed {{count}} product",
+    "changed_other": "changed {{count}} products",
+    "removed_one": "removed {{count}} product",
+    "removed_other": "removed {{count}} products",
+    "withList": "{{text}} on list “{{list}}”"
   },
   "onHand": {
     "inStock": "In stock: {{quantity}}",

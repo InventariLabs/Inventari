@@ -831,6 +831,9 @@
     "createButton_one": "Créer correction (1 ligne)",
     "createButton_other": "Créer correction ({{count}} lignes)"
   },
+  "writeOffs": {
+    "sectionTitle": "Mises au rebut"
+  },
   "returns": {
     "guardName": "Le formulaire de retour",
     "new": "Créer un retour",

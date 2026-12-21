@@ -915,6 +915,9 @@
     "createButton_many": "Utwórz korektę ({{count}} pozycji)",
     "createButton_other": "Utwórz korektę ({{count}} pozycji)"
   },
+  "writeOffs": {
+    "sectionTitle": "Odpisy"
+  },
   "returns": {
     "guardName": "Formularz zwrotu",
     "new": "Utwórz zwrot",
