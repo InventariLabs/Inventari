@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -46,6 +45,7 @@ from app.services.items import (
 )
 from app.services.items._query_get import count_needing_attention_async
 from app.services.items._query_special import (
+    DeletionDetails,
     get_archived_items_async,
     get_deletion_details_async,
 )
@@ -329,10 +329,9 @@ async def get_archived_items(
     deletion_details = await get_deletion_details_async(db, [item.id for item in items])
     result = []
     for item in items:
-        deletion = deletion_details.get(item.id) or {}
-        old_quantity = deletion.get('old_quantity')
+        deletion = deletion_details.get(item.id, DeletionDetails())
         restore_quantity = (
-            Decimal(str(old_quantity)) if old_quantity is not None else item.quantity
+            item.quantity if deletion.quantity is None else deletion.quantity
         )
         result.append(
             ArchivedItemSchema(
@@ -353,7 +352,7 @@ async def get_archived_items(
                 deleted_at=item.deleted_at,
                 deleted_by=item.deleted_by,
                 deletion_reason=item.deletion_reason,
-                deletion_notes=deletion.get('notes'),
+                deletion_notes=deletion.notes,
                 category=ArchivedCategoryBrief(
                     id=item.category.id,
                     name=item.category.name,

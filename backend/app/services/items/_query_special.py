@@ -10,7 +10,8 @@ listings in ``_query_listing.py``, and lookups/counts in
 
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Any
+from decimal import Decimal
+from typing import Any, NamedTuple
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -219,15 +220,23 @@ async def get_archived_items_async(
     return page, int(total or 0)
 
 
+class DeletionDetails(NamedTuple):
+    """What the ``DELETED`` history entry kept of an archived product."""
+
+    #: The note typed into the delete dialog.
+    notes: str | None = None
+    #: What restoring brings back, not the zero the archived row holds now.
+    quantity: Decimal | None = None
+
+
 async def get_deletion_details_async(
     db: AsyncSession, item_ids: list[UUID]
-) -> dict[UUID, dict[str, Any]]:
-    """The latest deletion entry per archived product: its note and quantity.
+) -> dict[UUID, DeletionDetails]:
+    """The latest deletion entry per archived product.
 
-    ``delete_item`` writes both into the ``DELETED`` history entry; a product
-    deleted, restored and deleted again has several, and the latest one is
-    the deletion the archive is showing. The quantity is what restoring
-    brings back, not the zero the archived row holds now.
+    ``delete_item`` writes the note and the quantity into the ``DELETED``
+    history entry; a product deleted, restored and deleted again has several,
+    and the latest one is the deletion the archive is showing.
     """
     if not item_ids:
         return {}
@@ -239,9 +248,17 @@ async def get_deletion_details_async(
         )
         .order_by(ItemHistory.created_at.desc())
     )
-    details: dict[UUID, dict[str, Any]] = {}
+    details: dict[UUID, DeletionDetails] = {}
     for item_id, changes in rows:
-        details.setdefault(item_id, changes or {})
+        entry = changes or {}
+        quantity = entry.get('old_quantity')
+        details.setdefault(
+            item_id,
+            DeletionDetails(
+                notes=entry.get('notes') or None,
+                quantity=None if quantity is None else Decimal(str(quantity)),
+            ),
+        )
     return details
 
 

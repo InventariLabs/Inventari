@@ -49,7 +49,7 @@
   "purgeReasonLabel": "Motivo da exclusão permanente",
   "purgeReasonPlaceholder": "ex.: Limpeza de dados de teste",
   "confirmRestore": "Restaurar este produto?",
-  "confirmRestoreDetails": "{{name}} — {{quantity}}, local: {{place}}",
+  "confirmRestoreDetails": "{{name}} — local: {{location}}, quantidade: {{quantity}}",
   "itemRestored": "Produto restaurado",
   "itemPurged": "Produto excluído permanentemente",
   "noArchivedItems": "Nenhum produto arquivado",
@@ -140,7 +140,7 @@
     "addOneUnitFor": "Adicionar {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Excluir {{name}}",
-    "bringBackFor": "Devolver {{name}} à prateleira"
+    "bringBackFor": "Devolver {{name}} ao local"
   },
   "import": {
     "pleaseWait": "Aguarde enquanto processamos seus produtos.",
@@ -586,8 +586,8 @@
     "batch": "Lote",
     "productionBatch": "Lote de produção",
     "productionCost": "Custo de produção",
-    "previousPlace": "Antes: {{place}}",
-    "virtualStorageHintUsedUp": "{{location}}: o sistema arquivou este registro aqui quando o estoque acabou — ele não conta mais para o estoque. \"Devolver à prateleira\" devolve o item para {{place}}; depois disso você pode adicionar a quantidade de volta."
+    "previousPlace": "Antes: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: o sistema arquivou este registro aqui quando o estoque acabou — ele não conta mais para o estoque. \"Devolver ao local\" devolve o item para {{lastLocation}}; depois disso você pode adicionar a quantidade de volta."
   },
   "threshold": {
     "title": "Alerta de estoque mínimo",
@@ -624,9 +624,9 @@
     "equipmentNote": "Este registro é devolvido e descartado, em vez de consumido e excluído.",
     "consumeUndone": "Remoção desfeita — {{remaining}} em estoque",
     "undoConsumeFailed": "Não foi possível desfazer a remoção",
-    "bringBack": "Devolver à prateleira",
-    "broughtBack": "{{name}} está de volta à prateleira",
-    "bringBackFailed": "Não foi possível devolver o produto à prateleira",
+    "bringBack": "Devolver ao local",
+    "broughtBack": "{{name}} está de volta ao local",
+    "bringBackFailed": "Não foi possível devolver o produto ao local",
     "movePromptEmpty": "Escolha um novo local para {{name}}.",
     "moveSuccessEmpty": "{{name}} movido"
   },

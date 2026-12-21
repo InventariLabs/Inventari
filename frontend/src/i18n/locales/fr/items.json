@@ -49,7 +49,7 @@
   "purgeReasonLabel": "Raison de la suppression définitive",
   "purgeReasonPlaceholder": "ex. Nettoyage des données de test",
   "confirmRestore": "Restaurer ce produit ?",
-  "confirmRestoreDetails": "{{name}} — {{quantity}}, emplacement : {{place}}",
+  "confirmRestoreDetails": "{{name}} — emplacement : {{location}}, quantité : {{quantity}}",
   "itemRestored": "Produit restauré",
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
@@ -140,7 +140,7 @@
     "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
     "editFor": "Modifier {{name}}",
     "deleteFor": "Supprimer {{name}}",
-    "bringBackFor": "Remettre {{name}} sur son étagère"
+    "bringBackFor": "Remettre {{name}} à son emplacement"
   },
   "import": {
     "pleaseWait": "Veuillez patienter pendant que nous traitons vos produits.",
@@ -586,8 +586,8 @@
     "batch": "Lot",
     "productionBatch": "Lot de production",
     "productionCost": "Coût de production",
-    "previousPlace": "Auparavant : {{place}}",
-    "virtualStorageHintUsedUp": "{{location}} : le système a classé cet enregistrement ici lorsque son stock a été épuisé — il ne compte plus dans le stock. « Remettre sur l'étagère » le remet à {{place}} ; vous pourrez ensuite ajouter la quantité."
+    "previousPlace": "Auparavant : {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}} : le système a classé cet enregistrement ici lorsque son stock a été épuisé — il ne compte plus dans le stock. « Remettre en place » le remet à {{lastLocation}} ; vous pourrez ensuite ajouter la quantité."
   },
   "threshold": {
     "title": "Alerte de stock minimum",
@@ -624,9 +624,9 @@
     "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé.",
     "consumeUndone": "Retrait annulé — {{remaining}} en stock",
     "undoConsumeFailed": "Impossible d'annuler le retrait",
-    "bringBack": "Remettre sur l'étagère",
-    "broughtBack": "{{name}} est de retour sur l'étagère",
-    "bringBackFailed": "Impossible de remettre le produit sur son étagère",
+    "bringBack": "Remettre en place",
+    "broughtBack": "{{name}} est de retour à son emplacement",
+    "bringBackFailed": "Impossible de remettre le produit à son emplacement",
     "movePromptEmpty": "Choisissez un nouvel emplacement pour {{name}}.",
     "moveSuccessEmpty": "{{name}} déplacé"
   },

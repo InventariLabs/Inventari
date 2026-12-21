@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import ItemActionsSheet from "./ItemActionsSheet";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 /**
  * The sheet behind a row's ⋮. Safest actions first, Delete below a divider and
@@ -210,17 +211,17 @@ describe("ItemActionsSheet — a used-up record", () => {
             metadata: { emptied_from: "shelf-home" },
           } as Item
         }
-        storages={
-          [
-            { id: "consumed", name: "Consumed (Virtual)", usage: "customer" },
-          ] as never
-        }
+        storages={[
+          makeStorageSummary({
+            id: "consumed",
+            name: "Consumed (Virtual)",
+            usage: "customer",
+          }),
+        ]}
       />,
     );
 
-    await user.click(
-      screen.getByRole("button", { name: "Bring back to shelf" }),
-    );
+    await user.click(screen.getByRole("button", { name: "Bring back" }));
     expect(onBringBack).toHaveBeenCalledWith("item-1");
     expect(props.onClose).toHaveBeenCalled();
   });

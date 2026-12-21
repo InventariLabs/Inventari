@@ -49,7 +49,7 @@
   "purgeReasonLabel": "Powód trwałego usunięcia",
   "purgeReasonPlaceholder": "np. Czyszczenie danych testowych",
   "confirmRestore": "Przywrócić ten produkt?",
-  "confirmRestoreDetails": "{{name}} — {{quantity}}, miejsce: {{place}}",
+  "confirmRestoreDetails": "{{name}} — miejsce: {{location}}, ilość: {{quantity}}",
   "itemRestored": "Produkt przywrócony",
   "itemPurged": "Produkt trwale usunięty",
   "noArchivedItems": "Brak zarchiwizowanych produktów",
@@ -147,7 +147,7 @@
     "addOneUnitFor": "Dodaj {{amount}}: {{name}}",
     "editFor": "Edytuj {{name}}",
     "deleteFor": "Usuń {{name}}",
-    "bringBackFor": "Przywróć {{name}} na półkę"
+    "bringBackFor": "Przywróć {{name}} na miejsce"
   },
   "import": {
     "pleaseWait": "Proszę czekać, przetwarzamy produkty.",
@@ -637,8 +637,8 @@
     "batch": "Partia",
     "productionBatch": "Partia produkcji",
     "productionCost": "Koszt wytworzenia",
-    "previousPlace": "Poprzednio: {{place}}",
-    "virtualStorageHintUsedUp": "{{location}}: system zapisał ten rekord tutaj, gdy zapas się skończył — nie liczy się on już do stanów. „Przywróć na półkę” zwróci go do {{place}} — potem dodasz ilość."
+    "previousPlace": "Poprzednio: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: system zapisał ten rekord tutaj, gdy zapas się skończył — nie liczy się on już do stanów. „Przywróć na miejsce” zwróci go do {{lastLocation}} — potem dodasz ilość."
   },
   "threshold": {
     "title": "Alert o niskim stanie",
@@ -675,9 +675,9 @@
     "equipmentNote": "Tę pozycję się przyjmuje i likwiduje, a nie zużywa i usuwa.",
     "consumeUndone": "Cofnięto zdjęcie — na stanie {{remaining}}",
     "undoConsumeFailed": "Nie udało się cofnąć zdjęcia",
-    "bringBack": "Przywróć na półkę",
-    "broughtBack": "{{name}} wrócił na półkę",
-    "bringBackFailed": "Nie udało się przywrócić produktu na półkę",
+    "bringBack": "Przywróć na miejsce",
+    "broughtBack": "{{name}} z powrotem na miejscu",
+    "bringBackFailed": "Nie udało się przywrócić produktu na miejsce",
     "movePromptEmpty": "Wybierz nowe miejsce dla produktu {{name}}.",
     "moveSuccessEmpty": "Przeniesiono {{name}}"
   },

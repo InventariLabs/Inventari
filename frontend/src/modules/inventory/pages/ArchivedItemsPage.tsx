@@ -493,7 +493,7 @@ export default function ArchivedItemsPage() {
             ? t("items:confirmRestoreDetails", {
                 name: restoreItem.name,
                 quantity: quantityText(restoreItem),
-                place: placeText(restoreItem),
+                location: placeText(restoreItem),
               })
             : ""
         }

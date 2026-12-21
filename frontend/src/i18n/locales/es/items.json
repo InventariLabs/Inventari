@@ -49,7 +49,7 @@
   "purgeReasonLabel": "Razón para la eliminación permanente",
   "purgeReasonPlaceholder": "ej. Limpieza de datos de prueba",
   "confirmRestore": "¿Restaurar este producto?",
-  "confirmRestoreDetails": "{{name}} — {{quantity}}, ubicación: {{place}}",
+  "confirmRestoreDetails": "{{name}} — ubicación: {{location}}, cantidad: {{quantity}}",
   "itemRestored": "Producto restaurado",
   "itemPurged": "Producto eliminado permanentemente",
   "noArchivedItems": "Sin productos archivados",
@@ -140,7 +140,7 @@
     "addOneUnitFor": "Añadir {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Eliminar {{name}}",
-    "bringBackFor": "Devolver {{name}} a su estantería"
+    "bringBackFor": "Devolver {{name}} a su ubicación"
   },
   "import": {
     "pleaseWait": "Espere mientras procesamos sus productos.",
@@ -586,8 +586,8 @@
     "batch": "Lote",
     "productionBatch": "Lote de producción",
     "productionCost": "Coste de producción",
-    "previousPlace": "Antes: {{place}}",
-    "virtualStorageHintUsedUp": "{{location}}: el sistema archivó este registro aquí cuando su stock se agotó — ya no cuenta para el stock. «Devolver a la estantería» lo devuelve a {{place}}; después podrás añadir la cantidad."
+    "previousPlace": "Antes: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: el sistema archivó este registro aquí cuando su stock se agotó — ya no cuenta para el stock. «Devolver» lo devuelve a {{lastLocation}}; después podrás añadir la cantidad."
   },
   "threshold": {
     "title": "Alerta de stock mínimo",
@@ -624,9 +624,9 @@
     "equipmentNote": "Este registro se devuelve y se desecha, no se consume ni se elimina.",
     "consumeUndone": "Retirada deshecha — {{remaining}} en stock",
     "undoConsumeFailed": "No se pudo deshacer la retirada",
-    "bringBack": "Devolver a la estantería",
-    "broughtBack": "{{name}} está de vuelta en la estantería",
-    "bringBackFailed": "No se pudo devolver el producto a su estantería",
+    "bringBack": "Devolver",
+    "broughtBack": "{{name}} está de vuelta en su ubicación",
+    "bringBackFailed": "No se pudo devolver el producto a su ubicación",
     "movePromptEmpty": "Elige una nueva ubicación para {{name}}.",
     "moveSuccessEmpty": "{{name}} movido"
   },

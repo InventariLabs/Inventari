@@ -383,7 +383,7 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
 
       const bring = action("bring_back");
       expect(bring).toBeDefined();
-      expect(bring?.label).toBe("Bring back to shelf");
+      expect(bring?.label).toBe("Bring back");
       act(() => bring!.onClick());
 
       expect(mocks.moveMutate).toHaveBeenCalledWith(
@@ -391,7 +391,9 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
         expect.any(Object),
       );
       lastOptions(mocks.moveMutate).onSuccess?.({});
-      expect(toast.success).toHaveBeenCalledWith("Rice is back on the shelf");
+      expect(toast.success).toHaveBeenCalledWith(
+        "Rice is back in its location",
+      );
       expect(onDone).toHaveBeenCalled();
     });
 

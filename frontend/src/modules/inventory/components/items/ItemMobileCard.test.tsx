@@ -659,12 +659,14 @@ describe("ItemMobileCard — a used-up record", () => {
           metadata: { emptied_from: "pantry" },
         } as Partial<Item>)}
         {...baseProps()}
-        storages={
-          [
-            { id: "pantry", name: "Pantry", usage: "internal" },
-            { id: "consumed", name: "Consumed (Virtual)", usage: "customer" },
-          ] as never
-        }
+        storages={[
+          makeStorageSummary({ id: "pantry", name: "Pantry" }),
+          makeStorageSummary({
+            id: "consumed",
+            name: "Consumed (Virtual)",
+            usage: "customer",
+          }),
+        ]}
       />,
     );
 

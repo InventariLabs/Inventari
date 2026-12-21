@@ -417,7 +417,9 @@ export default memo(function ItemMobileCard({
                 className="flex min-w-0 max-w-full items-center text-[10px] font-medium text-on-muted"
               >
                 <span className="min-w-0 truncate">
-                  {t("items:detail.previousPlace", { place: previousPlace })}
+                  {t("items:detail.previousPlace", {
+                    lastLocation: previousPlace,
+                  })}
                 </span>
               </div>
             )}

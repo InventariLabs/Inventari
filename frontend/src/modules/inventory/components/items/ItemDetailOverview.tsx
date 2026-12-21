@@ -200,7 +200,7 @@ function RecordLocation({
             data-testid="item-previous-location"
             className="text-xs text-on-secondary"
           >
-            {t("items:detail.previousPlace", { place: previousPlace })}
+            {t("items:detail.previousPlace", { lastLocation: previousPlace })}
           </span>
         )}
       </span>
@@ -404,7 +404,7 @@ export default function ItemDetailOverview({
             {previousPlace
               ? t("items:detail.virtualStorageHintUsedUp", {
                   location: virtualUsageLabel(t, virtualUsage),
-                  place: previousPlace,
+                  lastLocation: previousPlace,
                 })
               : t("items:detail.virtualStorageHint", {
                   location: virtualUsageLabel(t, virtualUsage),

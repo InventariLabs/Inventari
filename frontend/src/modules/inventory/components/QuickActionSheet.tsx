@@ -134,7 +134,7 @@ export default function QuickActionSheet({
           )}
           {previousPlace && (
             <div className="px-3 py-1 bg-surface-raised text-on-secondary rounded-full text-xs font-medium flex items-center gap-1.5">
-              {t("items:detail.previousPlace", { place: previousPlace })}
+              {t("items:detail.previousPlace", { lastLocation: previousPlace })}
             </div>
           )}
           {item.barcode && (

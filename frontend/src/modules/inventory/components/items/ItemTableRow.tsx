@@ -149,7 +149,7 @@ function ItemLocation({
             data-testid="item-previous-location"
             className="text-xs text-on-muted"
           >
-            {t("items:detail.previousPlace", { place: previous })}
+            {t("items:detail.previousPlace", { lastLocation: previous })}
           </span>
         )}
       </span>

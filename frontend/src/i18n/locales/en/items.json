@@ -49,7 +49,7 @@
   "purgeReasonLabel": "Reason for permanent deletion",
   "purgeReasonPlaceholder": "e.g. Test data cleanup",
   "confirmRestore": "Restore this product?",
-  "confirmRestoreDetails": "{{name}} — {{quantity}}, location: {{place}}",
+  "confirmRestoreDetails": "{{name}} — location: {{location}}, quantity: {{quantity}}",
   "itemRestored": "Product restored",
   "itemPurged": "Product permanently deleted",
   "noArchivedItems": "No archived products",
@@ -140,7 +140,7 @@
     "addOneUnitFor": "Add {{amount}} to {{name}}",
     "editFor": "Edit {{name}}",
     "deleteFor": "Delete {{name}}",
-    "bringBackFor": "Bring back {{name}} to its shelf"
+    "bringBackFor": "Bring back {{name}} to its location"
   },
   "import": {
     "pleaseWait": "Please wait while we process your products.",
@@ -585,8 +585,8 @@
     "batch": "Batch",
     "productionBatch": "Production batch",
     "productionCost": "Production cost",
-    "previousPlace": "Previously: {{place}}",
-    "virtualStorageHintUsedUp": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Bring back to shelf\" returns it to {{place}}; after that you can add the quantity back."
+    "previousPlace": "Previously: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: the system filed this record here when its stock was emptied — it no longer counts toward stock. \"Bring back\" returns it to {{lastLocation}}; after that you can add the quantity back."
   },
   "threshold": {
     "title": "Minimum stock alert",
@@ -623,9 +623,9 @@
     "equipmentNote": "This record is returned and disposed of rather than consumed and deleted.",
     "consumeUndone": "Removal undone — {{remaining}} in stock",
     "undoConsumeFailed": "Could not undo the removal",
-    "bringBack": "Bring back to shelf",
-    "broughtBack": "{{name}} is back on the shelf",
-    "bringBackFailed": "Could not bring the product back to its shelf",
+    "bringBack": "Bring back",
+    "broughtBack": "{{name}} is back in its location",
+    "bringBackFailed": "Could not bring the product back to its location",
     "movePromptEmpty": "Choose a new location for {{name}}.",
     "moveSuccessEmpty": "Moved {{name}}"
   },

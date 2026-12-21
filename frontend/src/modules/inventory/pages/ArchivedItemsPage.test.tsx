@@ -453,7 +453,7 @@ describe("ArchivedItemsPage", () => {
     await user.click(screen.getByRole("button", { name: "Restore Milk" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent(
-      "Milk — 2 pcs., location: Kitchen › Fridge",
+      "Milk — location: Kitchen › Fridge, quantity: 2 pcs.",
     );
   });
 

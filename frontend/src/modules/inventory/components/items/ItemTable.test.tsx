@@ -859,17 +859,14 @@ describe("ItemTable — the storage cell is one click target", () => {
         <ItemTable
           {...baseProps}
           onBringBack={onBringBack}
-          storages={
-            [
-              { id: "site-1", name: "Main Warehouse", parent_id: null },
-              {
-                id: "consumed-1",
-                name: "Consumed (Virtual)",
-                parent_id: null,
-                usage: "customer",
-              },
-            ] as never
-          }
+          storages={[
+            makeStorageSummary({ id: "site-1", name: "Main Warehouse" }),
+            makeStorageSummary({
+              id: "consumed-1",
+              name: "Consumed (Virtual)",
+              usage: "customer",
+            }),
+          ]}
           items={[
             makeItem("1", {
               quantity: "0",
@@ -886,7 +883,7 @@ describe("ItemTable — the storage cell is one click target", () => {
       ).toBeInTheDocument();
       await userEvent.click(
         screen.getByRole("button", {
-          name: "Bring back Item 1 to its shelf",
+          name: "Bring back Item 1 to its location",
         }),
       );
       expect(onBringBack).toHaveBeenCalledWith("1");

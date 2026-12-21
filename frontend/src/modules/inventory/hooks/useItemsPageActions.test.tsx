@@ -158,12 +158,10 @@ describe("useItemsPageActions — the used-up toast leads back to the record", (
       is_deleted: false,
     });
 
-    const [, options] = toastSuccess.mock.calls[0] as unknown as [
-      string,
-      ToastOptions | undefined,
-    ];
-    expect(options?.action?.label).toBe("Undo");
-    options?.action?.onClick();
+    const action = toastSuccess.mock.calls[0]?.[1]?.action as
+      ToastOptions["action"] | undefined;
+    expect(action?.label).toBe("Undo");
+    action?.onClick();
 
     await waitFor(() =>
       expect(mocks.quantityMutateAsync).toHaveBeenCalledWith({
