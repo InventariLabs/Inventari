@@ -30,9 +30,15 @@ def fully_shipped(line: SalesOrderLine) -> bool:
     return line.quantity_delivered >= line.quantity
 
 
+def covered(line: SalesOrderLine) -> bool:
+    """The whole quantity is accounted for by what shipped and what is held."""
+
+    return line.quantity_delivered + line.quantity_reserved >= line.quantity
+
+
 def shipping_state(order: SalesOrder, today: date) -> str:
-    """``offer``, ``expired``, ``awaiting``, ``confirmed``, ``partly_shipped``,
-    ``shipped``, ``closed_remainder`` or ``cancelled``."""
+    """``offer``, ``expired``, ``awaiting``, ``confirmed``, ``ready``,
+    ``partly_shipped``, ``shipped``, ``closed_remainder`` or ``cancelled``."""
 
     if order.status == 'CANCELLED':
         return 'cancelled'
@@ -50,19 +56,59 @@ def shipping_state(order: SalesOrder, today: date) -> str:
         return 'shipped'
     if any(line.quantity_delivered > ZERO for line in stock):
         return 'partly_shipped'
+    if stock and all(covered(line) for line in stock):
+        return 'ready'
     return 'confirmed'
 
 
 def reserve_state(line: SalesOrderLine, reserved: Decimal | None = None) -> str | None:
-    """``full``, ``partial`` or ``none`` for a stock line; ``None`` for a fee."""
+    """``full``, ``partial`` or ``none`` for what still lacks a hold; ``None`` for a fee."""
 
     if not line.is_stock:
         return None
     quantity_reserved = line.quantity_reserved if reserved is None else reserved
-    held = quantity_reserved + line.quantity_delivered
-    if held >= line.quantity:
+    remaining = line.quantity - line.quantity_delivered
+    if remaining <= ZERO:
+        return 'none'
+    if quantity_reserved >= remaining:
         return 'full'
     return 'partial' if quantity_reserved > ZERO else 'none'
+
+
+def fulfillment_state(
+    line: SalesOrderLine,
+    *,
+    reserved: Decimal | None = None,
+    available: Decimal | None = None,
+    sent_back: Decimal = ZERO,
+) -> str | None:
+    """What a stock line's quantities say: waiting, ready or handed over.
+
+    ``available`` is what the planner finds on the shelf for the line's
+    unreserved rest; ``sent_back`` is what a goods issue back in draft names.
+    ``None`` for a fee or a service.
+    """
+
+    if not line.is_stock:
+        return None
+    quantity_reserved = line.quantity_reserved if reserved is None else reserved
+    delivered = line.quantity_delivered
+    free = available or ZERO
+    if delivered >= line.quantity:
+        return 'handed_over'
+    if delivered > ZERO:
+        return 'partly_handed_over'
+    if quantity_reserved >= line.quantity:
+        return 'ready'
+    if quantity_reserved > ZERO:
+        return 'partly_ready'
+    if sent_back >= line.quantity:
+        return 'sent_back'
+    if free >= line.quantity:
+        return 'available'
+    if free > ZERO:
+        return 'partly_available'
+    return 'waiting'
 
 
 def is_open(order: SalesOrder) -> bool:

@@ -1411,6 +1411,15 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Orders can be handed over from the order page itself: one action takes
+  what is on the shelf, or what the order's goods issue holds, out of stock
+  and completes the goods issue, leaving whatever is still missing owed.
+  Orders record whether they are delivered or collected in person, with
+  pickup wording for ready and collected states, and their lines show their
+  true state from the quantities — waiting, on the shelf, ready or handed
+  over — rather than still "reserved" after they left. The order list names
+  the promised day and the lines, and a payment chooses its method from a
+  list instead of free text.
 - Russian is available as a community translation, written by a speaker of
   it: about two thirds of the interface, with the rest shown in English until
   it is translated. The language menu shows its share next to its name.

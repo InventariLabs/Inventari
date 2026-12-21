@@ -8531,6 +8531,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handover */
+        post: operations["handover_api_v1_sales_orders__order_id__handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/lines": {
         parameters: {
             query?: never;
@@ -19293,6 +19310,11 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandoverRequest */
+        HandoverRequest: {
+            /** Version */
+            version?: number | null;
+        };
         /**
          * HeldLine
          * @description One product at the partner's place.
@@ -21752,6 +21774,8 @@ export interface components {
             note: string | null;
             /** Reserve State */
             reserve_state?: string | null;
+            /** Fulfillment State */
+            fulfillment_state?: string | null;
             /** Goods Available */
             goods_available?: string | null;
             /** Short Dated */
@@ -23249,6 +23273,11 @@ export interface components {
             partner_id: string;
             /** Promised Date */
             promised_date?: string | null;
+            /**
+             * Fulfillment
+             * @enum {string}
+             */
+            fulfillment?: "delivery" | "pickup";
             /** Customer Reference */
             customer_reference?: string | null;
             /** Delivery Address */
@@ -23542,6 +23571,11 @@ export interface components {
             mails_customer: boolean;
             /** Promised Date */
             promised_date: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Customer Reference */
             customer_reference: string | null;
             /** Delivery Address */
@@ -23625,6 +23659,11 @@ export interface components {
             partner_name: string | null;
             /** Promised Date */
             promised_date: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Customer Reference */
             customer_reference: string | null;
             /** Currency */
@@ -23640,6 +23679,25 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Lines */
+            lines?: components["schemas"]["OrderRowLine"][];
+        };
+        /**
+         * OrderRowLine
+         * @description A line of an order as the list row names it.
+         */
+        OrderRowLine: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Is Stock
+             * @default true
+             */
+            is_stock: boolean;
         };
         /**
          * OrderUpdate
@@ -23654,6 +23712,11 @@ export interface components {
             keep_terms?: boolean;
             /** Urgent */
             urgent?: boolean;
+            /**
+             * Fulfillment
+             * @enum {string}
+             */
+            fulfillment?: "delivery" | "pickup";
             /** Promised Date */
             promised_date?: string | null;
             /** Customer Reference */
@@ -32623,6 +32686,11 @@ export interface components {
             number: string;
             /** Partner Name */
             partner_name: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Kind */
             kind: string;
             /** Promised Date */
@@ -53576,6 +53644,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    handover_api_v1_sales_orders__order_id__handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverRequest"];
             };
         };
         responses: {

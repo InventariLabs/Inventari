@@ -29,7 +29,11 @@ Money = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.2f}', return_type=str
 Price = Annotated[Decimal, PlainSerializer(lambda v: f'{v:.6f}', return_type=str)]
 
 Origin = Literal['typed', 'imported', 'message', 'link']
+Fulfillment = Literal['delivery', 'pickup']
 Currency = Field(default=None, min_length=3, max_length=3)
+
+#: The payment methods a payment form offers; a stored legacy value is still read.
+PAYMENT_METHODS = ('cash', 'blik', 'card', 'transfer')
 
 
 #: A planned production run, a purchase order line, or a run to plan now.
@@ -138,6 +142,8 @@ class LineUpdate(BaseModel):
 class OrderCreate(BaseModel):
     partner_id: UUID
     promised_date: date | None = None
+    #: Delivered to the address, or collected in person.
+    fulfillment: Fulfillment = 'delivery'
     customer_reference: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = None
     payment_terms_days: int | None = Field(default=None, ge=0, le=365)
@@ -164,6 +170,7 @@ class OrderUpdate(BaseModel):
     #: With a changed customer: keep this order's own address and terms.
     keep_terms: bool = False
     urgent: bool = False
+    fulfillment: Fulfillment = 'delivery'
     promised_date: date | None = None
     customer_reference: str | None = Field(default=None, max_length=100)
     delivery_address: str | None = None
@@ -190,6 +197,10 @@ class EndRequest(BaseModel):
 
 
 class ReserveRequest(BaseModel):
+    version: int | None = None
+
+
+class HandoverRequest(BaseModel):
     version: int | None = None
 
 
@@ -303,8 +314,11 @@ class LineOut(BaseModel):
     #: hold or ship these goods, so the line does not wait for stock for them.
     quantity_sent_back: Qty = Decimal('0')
     note: str | None
-    #: ``full``, ``partial`` or ``none``; empty for a fee or a service.
+    #: ``full``, ``partial`` or ``none`` for what still lacks a hold; empty for a fee.
     reserve_state: str | None = None
+    #: ``waiting``, ``available``, ``partly_available``, ``sent_back``, ``ready``,
+    #: ``partly_ready``, ``handed_over`` or ``partly_handed_over``; empty for a fee.
+    fulfillment_state: str | None = None
     #: The goods have arrived for a line that waits: "reserve what is there now".
     goods_available: Qty | None = None
     #: On the shelf, but with less shelf life left than this customer accepts.
@@ -637,6 +651,7 @@ class OrderOut(BaseModel):
     #: address and there is a server to send it through.
     mails_customer: bool
     promised_date: date | None
+    fulfillment: str = 'delivery'
     customer_reference: str | None
     delivery_address: str | None
     payment_terms_days: int | None
@@ -670,6 +685,15 @@ class OrderOut(BaseModel):
     invoice_records: list[InvoiceRecordOut]
 
 
+class OrderRowLine(BaseModel):
+    """A line of an order as the list row names it."""
+
+    name: str
+    quantity: Qty
+    unit: str | None = None
+    is_stock: bool = True
+
+
 class OrderRow(BaseModel):
     id: UUID
     number: str
@@ -681,12 +705,15 @@ class OrderRow(BaseModel):
     partner_id: UUID | None
     partner_name: str | None
     promised_date: date | None
+    fulfillment: str = 'delivery'
     customer_reference: str | None
     currency: str | None
     total_gross: Decimal
     owed_now: Decimal
     late: bool
     created_at: datetime
+    #: The line names and quantities, so a list row says what the order is.
+    lines: list[OrderRowLine] = Field(default_factory=list)
 
 
 class TermsIn(BaseModel):
@@ -830,6 +857,8 @@ class StartTodo(BaseModel):
     order_id: UUID
     number: str
     partner_name: str | None
+    #: ``delivery`` or ``pickup``, so the row words its next step accordingly.
+    fulfillment: str = 'delivery'
     #: ``late``, ``arrived``, ``waiting``, ``ready``, ``sent_back``, ``changed``,
     #: ``invoice_failed`` or ``confirm``.
     kind: str

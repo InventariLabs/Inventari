@@ -3,6 +3,7 @@ import { decimalForInput } from "@/module-sdk";
 import type {
   LineInput,
   OrderDraftLine,
+  OrderLine,
   PromiseChoice,
   SalesProductHit,
 } from "../api/sales";
@@ -161,4 +162,24 @@ export function draftsFromMessage(lines: OrderDraftLine[]): LineDraft[] {
       : null,
     quantity: line.quantity === null ? "" : decimalForInput(line.quantity),
   }));
+}
+
+/** What a line's quantities say it is: waiting, available, ready or handed over. */
+export function lineStateOf(line: OrderLine): string | null {
+  if (!line.is_stock) return null;
+  if (line.fulfillment_state) return line.fulfillment_state;
+  const quantity = Number(line.quantity);
+  const delivered =
+    Number(line.quantity_shipped) + Number(line.quantity_returned ?? 0);
+  const reserved = Number(line.quantity_reserved);
+  const available = Number(line.goods_available ?? 0);
+  const sentBack = Number(line.quantity_sent_back ?? 0);
+  if (delivered >= quantity) return "handed_over";
+  if (delivered > 0) return "partly_handed_over";
+  if (reserved >= quantity) return "ready";
+  if (reserved > 0) return "partly_ready";
+  if (sentBack >= quantity) return "sent_back";
+  if (available >= quantity) return "available";
+  if (available > 0) return "partly_available";
+  return "waiting";
 }
