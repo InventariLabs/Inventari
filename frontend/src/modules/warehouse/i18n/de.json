@@ -244,7 +244,7 @@
     "correct": "Korrigieren",
     "viewReversal": "Korrektur ansehen",
     "undoScrap": "Abschreibung rückgängig machen",
-    "scanSessionActiveHint": "Für dieses Dokument läuft eine Scan-Sitzung — setze sie fort oder verwirf die Scans, bevor du das manuelle Formular öffnest."
+    "scanSessionActiveHint": "Für dieses Dokument läuft eine Scan-Sitzung — setzen Sie sie fort oder verwerfen Sie die Scans, bevor Sie das manuelle Formular öffnen."
   },
   "confirmDialog": {
     "confirmTitle": "Dokument bestätigen",
