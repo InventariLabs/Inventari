@@ -15,13 +15,13 @@ import { partialPackage } from "@/utils/partialPackage";
 
 /** The quantity of a movement, in the measure the product list reads it in. */
 export function moveQuantityText(t: TranslateFn, move: StockMoveRow): string {
-  const size = Number(move.piece_measure_value);
+  const size = Number(move.piece_measure);
   const part = partialPackage({
     quantity: move.quantity,
     uom: { category_name: move.uom_category_name },
     pieceMeasure:
-      size > 0 && move.piece_measure_symbol
-        ? { value: size, symbol: move.piece_measure_symbol }
+      size > 0 && move.piece_measure_unit
+        ? { value: size, symbol: move.piece_measure_unit }
         : null,
   });
   if (part) return formatQuantityLocalized(t, part.amount, part.symbol);

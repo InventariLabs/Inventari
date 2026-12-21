@@ -32905,10 +32905,10 @@ export interface components {
             uom_symbol?: string | null;
             /** Uom Category Name */
             uom_category_name?: string | null;
-            /** Piece Measure Value */
-            piece_measure_value?: string | null;
-            /** Piece Measure Symbol */
-            piece_measure_symbol?: string | null;
+            /** Piece Measure */
+            piece_measure?: string | null;
+            /** Piece Measure Unit */
+            piece_measure_unit?: string | null;
             /** From Location Name */
             from_location_name?: string | null;
             /** To Location Name */

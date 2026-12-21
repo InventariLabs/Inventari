@@ -104965,7 +104965,7 @@
             ],
             "title": "Uom Category Name"
           },
-          "piece_measure_value": {
+          "piece_measure": {
             "anyOf": [
               {
                 "type": "string"
@@ -104974,9 +104974,9 @@
                 "type": "null"
               }
             ],
-            "title": "Piece Measure Value"
+            "title": "Piece Measure"
           },
-          "piece_measure_symbol": {
+          "piece_measure_unit": {
             "anyOf": [
               {
                 "type": "string"
@@ -104985,7 +104985,7 @@
                 "type": "null"
               }
             ],
-            "title": "Piece Measure Symbol"
+            "title": "Piece Measure Unit"
           },
           "from_location_name": {
             "anyOf": [

@@ -129,8 +129,8 @@ class TestAPartOfAPackIsToldInItsMeasure:
         move: dict[str, Any] = response.json()['items'][0]
         assert Decimal(move['quantity']) == Decimal('0.15')
         assert move['uom_category_name'] == 'Unit'
-        assert Decimal(str(move['piece_measure_value'])) == Decimal('200')
-        assert move['piece_measure_symbol'] == 'g'
+        assert Decimal(str(move['piece_measure'])) == Decimal('200')
+        assert move['piece_measure_unit'] == 'g'
 
     def test_the_journal_names_what_one_piece_holds(
         self,

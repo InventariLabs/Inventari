@@ -21,8 +21,8 @@ const move = (overrides: Partial<StockMoveRow>): StockMoveRow =>
     state: "done",
     uom_symbol: "pcs",
     uom_category_name: "Unit",
-    piece_measure_value: "200",
-    piece_measure_symbol: "g",
+    piece_measure: "200",
+    piece_measure_unit: "g",
     from_location_id: "l1",
     to_location_id: null,
     reference_type: "recipe_picking",
@@ -42,7 +42,7 @@ describe("moveQuantityText", () => {
     expect(
       moveQuantityText(
         t,
-        move({ piece_measure_value: null, piece_measure_symbol: null }),
+        move({ piece_measure: null, piece_measure_unit: null }),
       ),
     ).toBe("0.15 pcs");
   });
