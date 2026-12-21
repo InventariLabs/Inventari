@@ -81683,6 +81683,34 @@
             ],
             "title": "Shipped On"
           },
+          "payment_state": {
+            "type": "string",
+            "title": "Payment State"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "owed_now": {
+            "type": "string",
+            "title": "Owed Now"
+          },
+          "balance_to_return": {
+            "type": "string",
+            "title": "Balance To Return"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -81738,6 +81766,11 @@
           "confirmed_at",
           "ended_at",
           "shipped_on",
+          "payment_state",
+          "paid",
+          "owed_now",
+          "balance_to_return",
+          "due_on",
           "customer_reference",
           "note",
           "reason",

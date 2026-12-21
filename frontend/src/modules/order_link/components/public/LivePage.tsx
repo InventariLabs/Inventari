@@ -98,6 +98,7 @@ export function LivePage({
               <div className="mx-auto w-full max-w-2xl">
                 <OrderHistory
                   token={token}
+                  seller={seller.name}
                   orders={content.orders}
                   shownAbove={sentOrder.id}
                 />
@@ -116,7 +117,11 @@ export function LivePage({
                   })
                 }
               />
-              <OrderHistory token={token} orders={content.orders} />
+              <OrderHistory
+                token={token}
+                seller={seller.name}
+                orders={content.orders}
+              />
             </>
           )}
         </div>
