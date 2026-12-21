@@ -302,7 +302,9 @@ moduleRegistry.register({
       // After the purchases: a partner's orders lead to the documents.
       slot: "partner_tab",
       component: slotComponent(PartnerDocumentsTab),
-      priority: 30,
+      // Its own number: two tabs on one would stand in whichever order the
+      // modules happened to load.
+      priority: 25,
       tab: {
         key: "documents",
         label: "warehouse:partnerTab.label",

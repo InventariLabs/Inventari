@@ -278,7 +278,6 @@ function renderPage(
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
       <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
-        {data.beforeHeader}
         {headerActions ? data.actions : null}
         {children}
       </PageHeaderContext.Provider>

@@ -203,8 +203,6 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
         </nav>
       ) : null}
 
-      {headerData.beforeHeader}
-
       <PageHeader
         title={
           headerData.title ||

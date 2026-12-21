@@ -7,8 +7,6 @@ interface PageHeaderData {
    *  page says nowhere else. */
   subtitleOnPhone?: boolean;
   actions?: ReactNode;
-  /** A page's own navigation row, drawn by the shell above the page title. */
-  beforeHeader?: ReactNode;
   /** When set, the shell renders a back arrow button linking to this path. */
   backTo?: string;
   /** Optional badge rendered next to the title (e.g. status). */
