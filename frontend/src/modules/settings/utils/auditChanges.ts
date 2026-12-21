@@ -689,11 +689,13 @@ const NAMED_SUBJECTS: Record<string, string> = {
 function subjectWord(t: TranslateFn, code: string): string {
   const plain = PLAIN_SUBJECTS[code];
   if (plain) {
+    // i18n-keys: reorderRule | pricelist | settings | documentProfile | putawayRule | putawayCapacity | putawayLocation
     return t(`common:settings.audit.subjects.${plain}`, { defaultValue: "" });
   }
   const [kind, ...rest] = code.split(":");
   const named = NAMED_SUBJECTS[kind];
   if (named && rest.length) {
+    // i18n-keys: profilePreset | documentType | taxRate
     return t(`common:settings.audit.subjects.${named}`, {
       name: rest.join(":"),
       defaultValue: "",

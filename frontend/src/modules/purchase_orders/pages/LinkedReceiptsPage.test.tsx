@@ -66,23 +66,26 @@ function renderPage() {
   );
 }
 
+/** An order with no receipt yet, as the hooks hand it to the page. */
+function withOrder(status?: PurchaseOrder["status"]) {
+  vi.mocked(poHooks.usePurchaseOrder).mockReturnValue({
+    data: purchaseOrder(status ? { status } : {}),
+    isLoading: false,
+  } as unknown as ReturnType<typeof poHooks.usePurchaseOrder>);
+  vi.mocked(poHooks.useLinkedReceipts).mockReturnValue({
+    data: [],
+    isLoading: false,
+  } as unknown as ReturnType<typeof poHooks.useLinkedReceipts>);
+  vi.mocked(poHooks.usePendingQuantities).mockReturnValue({});
+}
+
 /**
  * The line's progress was the wire string verbatim — "0.000 / 2.000" with
  * the database's padding and mark, on the line directly above the percent
  * that already spoke the reader's language.
  */
 describe("LinkedReceiptsPage — quantities speak the reader's mark", () => {
-  beforeEach(() => {
-    vi.mocked(poHooks.usePurchaseOrder).mockReturnValue({
-      data: purchaseOrder(),
-      isLoading: false,
-    } as unknown as ReturnType<typeof poHooks.usePurchaseOrder>);
-    vi.mocked(poHooks.useLinkedReceipts).mockReturnValue({
-      data: [],
-      isLoading: false,
-    } as unknown as ReturnType<typeof poHooks.useLinkedReceipts>);
-    vi.mocked(poHooks.usePendingQuantities).mockReturnValue({});
-  });
+  beforeEach(() => withOrder());
 
   it("prints the received/ordered pair as the language writes it", async () => {
     await withLanguage("pl", () => {
@@ -154,18 +157,6 @@ describe("LinkedReceiptsPage — quantities speak the reader's mark", () => {
 });
 
 describe("LinkedReceiptsPage — an order with no receipt", () => {
-  const withOrder = (status: PurchaseOrder["status"]) => {
-    vi.mocked(poHooks.usePurchaseOrder).mockReturnValue({
-      data: purchaseOrder({ status }),
-      isLoading: false,
-    } as unknown as ReturnType<typeof poHooks.usePurchaseOrder>);
-    vi.mocked(poHooks.useLinkedReceipts).mockReturnValue({
-      data: [],
-      isLoading: false,
-    } as unknown as ReturnType<typeof poHooks.useLinkedReceipts>);
-    vi.mocked(poHooks.usePendingQuantities).mockReturnValue({});
-  };
-
   it.each([
     ["CONFIRMED", /Receive the delivery from the order/],
     ["DRAFT", /Confirm the order first/],

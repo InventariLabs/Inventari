@@ -15,6 +15,7 @@ import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
 import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
+import type { TranslateFn } from "@/types/i18n";
 import {
   auditChanges,
   auditFieldLabel,
@@ -2317,11 +2318,9 @@ describe("an approval threshold in the journal", () => {
 });
 
 describe("the configuration a module's row is about", () => {
-  const catalogue = namespacedT({ common: plCommon }) as unknown as (
-    key: string,
-  ) => string;
-  const screenT = ((key: string, options?: { name?: string }) =>
-    catalogue(key).replace("{{name}}", options?.name ?? "")) as never;
+  const catalogue = namespacedT({ common: plCommon });
+  const screenT: TranslateFn = (key, options) =>
+    catalogue(key, options).replace("{{name}}", String(options?.name ?? ""));
   const subjectOf = (subject: string) =>
     auditChanges({ subject }, "UPDATE", undefined, screenT)[0].to;
 
