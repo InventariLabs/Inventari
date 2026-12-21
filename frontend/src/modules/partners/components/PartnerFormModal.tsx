@@ -23,10 +23,12 @@ import { useFocusOnMount } from "@/module-sdk";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WEBSITE_PATTERN = /^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i;
 const NAME_FIELD_ID = "partner-form-name";
+const TYPE_FIELD_ID = "partner-form-type";
 const EMAIL_FIELD_ID = "partner-form-email";
 const WEBSITE_FIELD_ID = "partner-form-website";
 const FIELD_IDS = {
   name: NAME_FIELD_ID,
+  type: TYPE_FIELD_ID,
   email: EMAIL_FIELD_ID,
   website: WEBSITE_FIELD_ID,
 };
@@ -36,12 +38,23 @@ interface Props {
   onClose: () => void;
 }
 
+/** A new partner has no type until one is chosen; name that on its field. */
+function markTypeMissing(
+  errors: { type?: string },
+  type: string,
+  message: string,
+): void {
+  if (!type) errors.type = message;
+}
+
 // The form starts from the partner being edited, or empty for a new one.
 function toForm(partner?: Partner): PartnerCreate {
   return {
     name: partner?.name ?? "",
     code: partner?.code ?? "",
-    type: partner?.type ?? "SUPPLIER",
+    // A new partner's type stays unchosen: it decides which pickers show the
+    // record, so the person picks it instead of the form assuming one.
+    type: partner?.type ?? "",
     tax_id: partner?.tax_id ?? "",
     is_consumer: partner?.is_consumer === true,
     email: partner?.email ?? "",
@@ -61,6 +74,7 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
 
   const [fieldErrors, setFieldErrors] = useState<{
     name?: string;
+    type?: string;
     email?: string;
     website?: string;
   }>({});
@@ -95,6 +109,11 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
     );
   };
 
+  const setType = (value: string) => {
+    setForm((prev) => ({ ...prev, type: value }));
+    setFieldErrors((prev) => (prev.type ? { ...prev, type: undefined } : prev));
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     // The browser's own validation speaks the operating system's language and
@@ -104,10 +123,16 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
     // a toast alone names nothing on the form and is gone before it is read.
     const email = form.email?.trim() ?? "";
     const website = form.website?.trim() ?? "";
-    const nextErrors: { name?: string; email?: string; website?: string } = {};
+    const nextErrors: {
+      name?: string;
+      type?: string;
+      email?: string;
+      website?: string;
+    } = {};
     if (!form.name.trim()) {
       nextErrors.name = t("common:validation.nameRequired");
     }
+    markTypeMissing(nextErrors, form.type, t("errors.typeRequired"));
     if (email && !EMAIL_PATTERN.test(email)) {
       nextErrors.email = t("errors.invalidEmail");
     }
@@ -214,14 +239,17 @@ export default function PartnerFormModal({ partner, onClose }: Props) {
             </div>
             <div className="space-y-1.5">
               <NativeSelect
+                id={TYPE_FIELD_ID}
                 // The component draws the star from `required` and announces the
                 // requirement, so the label string carries no star for a screen
                 // reader to read as the word "star".
                 label={t("fields.type")}
                 required
                 value={form.type}
-                onChange={(e) => set("type", e.target.value)}
+                error={fieldErrors.type}
+                onChange={(e) => setType(e.target.value)}
               >
+                <option value="">{t("form.chooseType")}</option>
                 {PARTNER_TYPES.map((pt) => (
                   <option key={pt} value={pt}>
                     {t(`types.${pt}`)}

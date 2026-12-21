@@ -614,6 +614,7 @@ export default function CampaignDetailPage() {
     return (
       <RecordNotFound
         title={t("attestation.notFound")}
+        pageTitle={t("nav.campaigns")}
         backTo="/equipment/campaigns"
         backLabel={t("attestation.backToList")}
       />

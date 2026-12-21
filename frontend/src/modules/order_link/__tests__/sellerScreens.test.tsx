@@ -214,6 +214,52 @@ describe("the order links screen", () => {
     expect(body).toHaveClass("p-5");
   });
 
+  it("issues and copies the link from the dialog for a customer without one", async () => {
+    const issued: unknown[] = [];
+    server.use(
+      http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
+      http.get("*/partners", () => HttpResponse.json(onePage([partner]))),
+      http.get("*/order-link/partners/partner-1/link", () =>
+        HttpResponse.json(none),
+      ),
+      http.post("*/order-link/partners/partner-1/link", async ({ request }) => {
+        issued.push(await request.json());
+        return HttpResponse.json({
+          url: "https://shop.example/public/order#abc",
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    const { search } = renderRouted(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+        <LinksPage />
+      </PageHeaderContext.Provider>,
+    );
+    const copied = vi.spyOn(navigator.clipboard, "writeText");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Issue a link" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Issue a link",
+    });
+    await user.click(
+      within(dialog).getByRole("combobox", { name: "Customer" }),
+    );
+    await user.click(await screen.findByText("Corner Cafe"));
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Issue and copy" }),
+    );
+
+    await waitFor(() =>
+      expect(copied).toHaveBeenCalledWith(
+        "https://shop.example/public/order#abc",
+      ),
+    );
+    expect(issued).toEqual([{ send: false }]);
+    expect(search()).toContain("tab=");
+  });
+
   it("says no customer matches, not no link matches, in the issue-a-link customer picker", async () => {
     server.use(
       http.get("*/order-link/links", () => HttpResponse.json(onePage([]))),
@@ -241,7 +287,11 @@ describe("the order links screen", () => {
     );
 
     expect(
-      await screen.findByText("No such customer", {}, { timeout: 3000 }),
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
   });

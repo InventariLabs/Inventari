@@ -12,6 +12,8 @@ from rich.markup import escape
 from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.currencies import default_currency_for
+
 if TYPE_CHECKING:
     from app.core.token_blacklist import TokenBlacklist
 
@@ -322,7 +324,9 @@ def provision_admin(
         # Named in the account's language, as a self-registered one is: the
         # first screen of a Polish install read "My Organization".
         organization = Organization(
-            name=default_organization_name(None, lang), created_by=user.id
+            name=default_organization_name(None, lang),
+            currency=default_currency_for(language=user.preferred_language),
+            created_by=user.id,
         )
         db.add(organization)
         db.flush()

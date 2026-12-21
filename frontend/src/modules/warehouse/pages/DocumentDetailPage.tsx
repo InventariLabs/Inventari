@@ -54,12 +54,14 @@ import { DocumentScanSessionNotice } from "@/modules/warehouse/components/Docume
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
 import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
+  canCorrectDocument,
   cancelReleasesStock,
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
   mayCancelOwnEmptyReceipt,
   postedNothing,
+  type DocumentReference,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import {
@@ -276,6 +278,9 @@ export function confirmDialogTitle(
   if (confirmAction === "undo") {
     return t("confirmDialog.undoTitle");
   }
+  if (confirmAction === "applyCorrection") {
+    return t("confirmDialog.applyCorrectionTitle");
+  }
   return t(`confirmDialog.${confirmAction}Title`);
 }
 
@@ -384,6 +389,9 @@ export function confirmDialogMessage(
     return t("confirmDialog.postNowMessage");
   }
   if (confirmAction === "undo") return undoDialogMessage(doc.type, t);
+  if (confirmAction === "applyCorrection") {
+    return t("confirmDialog.applyCorrectionMessage");
+  }
   if (confirmAction === "confirm") {
     if (facts.required) {
       // Confirmation is refused outright while the profile demands an
@@ -449,22 +457,6 @@ function headerSubtitle(
       : undefined;
   const opening = doc.is_opening ? t("openingStock.badge") : undefined;
   return [kind, opening].filter(Boolean).join(" · ") || undefined;
-}
-
-/** Whether the page shows the corrections card: a completed document the API
- * lets take a correction. A document that only records another step's
- * movement posted nothing, so it has no movement of its own to restate — the
- * card would offer a form no submission can pass. */
-function showsCorrections(doc: {
-  status: string;
-  type: string;
-  stock_already_applied?: boolean;
-}): boolean {
-  return (
-    doc.status === "COMPLETED" &&
-    doc.type !== "CORRECTION" &&
-    !doc.stock_already_applied
-  );
 }
 
 /** Sets the document's partner from the metadata grid and says how it went,
@@ -576,6 +568,7 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
   const canDeleteDraft = useCanDeleteDraft({
+    number: doc.number,
     createdBy: doc.created_by,
     backorderId: doc.backorder_id,
     createdByModule: doc.created_by_module,
@@ -586,10 +579,60 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
     doc.type,
     doc.status,
     canDeleteDraft,
+    doc.number,
     mayCancelOwnEmptyReceipt(doc, userId),
   );
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
+}
+
+/** The write-offs that disposed of goods a document held in quarantine,
+ *  linked back to the document whose hold they settled. */
+function DocumentWriteOffsSection({
+  writeOffs,
+  title,
+  formatReason,
+  formatDate,
+}: {
+  writeOffs: DocumentReference[] | undefined;
+  title: string;
+  formatReason: (code: string) => string;
+  formatDate: (dateStr: string | null) => string;
+}) {
+  if (!writeOffs || writeOffs.length === 0) return null;
+  return (
+    <Card className="p-4 sm:p-6 space-y-3">
+      <h2 className="font-medium text-on">{title}</h2>
+      <div className="space-y-2">
+        {writeOffs.map((writeOff) => (
+          <div
+            key={writeOff.id}
+            className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-surface-raised px-3 py-2"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <Link
+                to={`/warehouse/documents/${writeOff.id}`}
+                className="text-xs font-mono font-medium text-on-primary hover:underline shrink-0"
+              >
+                {writeOff.number}
+              </Link>
+              {writeOff.created_at && (
+                <span className="text-xs text-on-secondary shrink-0">
+                  {formatDate(writeOff.created_at)}
+                </span>
+              )}
+              {writeOff.reason_code && (
+                <span className="text-xs text-on-secondary">
+                  {formatReason(writeOff.reason_code)}
+                </span>
+              )}
+            </div>
+            <DocumentStatusBadge status={writeOff.status} />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
 }
 
 /** The notes that say why an action is missing or disabled. */
@@ -612,7 +655,6 @@ export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("warehouse");
   const [editOpen, setEditOpen] = useState(false);
-  const canWrite = useCanWrite("warehouse");
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [pickingOpen, setPickingOpen] = useState(false);
@@ -743,6 +785,7 @@ export default function DocumentDetailPage() {
           onDelete={() => setConfirmAction("delete")}
           onExecute={door.execute}
           onReturn={() => setReturnOpen(true)}
+          onNewCorrection={() => setCorrectionOpen(true)}
           onUndo={() => setConfirmAction("undo")}
           canUndo={canUndo}
           isUndoPending={isUndoPending}
@@ -805,6 +848,7 @@ export default function DocumentDetailPage() {
     return (
       <RecordNotFound
         title={t("detail.notFound")}
+        pageTitle={t("title")}
         backTo="/warehouse"
         backLabel={t("detail.backToList")}
       />
@@ -981,21 +1025,25 @@ export default function DocumentDetailPage() {
           which batch. */}
       <DocumentDetailExtra document={doc} />
 
-      {corrections !== undefined && showsCorrections(doc) && (
+      {corrections !== undefined && canCorrectDocument(doc) && (
         <DocumentCorrectionsSection
           corrections={corrections}
           documentType={doc.type}
-          onNewCorrection={() => setCorrectionOpen(true)}
           correctionsTitle={t("corrections.sectionTitle")}
-          correctionsNewText={t("corrections.new")}
           correctionsNoneText={t("corrections.none")}
           formatReason={(code) =>
             makeTDynamic(t)(`reasons.correction.codes.${code}`)
           }
-          canWrite={canWrite}
           formatDate={formatDateTime}
         />
       )}
+
+      <DocumentWriteOffsSection
+        writeOffs={doc.write_offs}
+        title={t("writeOffs.sectionTitle")}
+        formatReason={(code) => makeTDynamic(t)(`reasons.scrap.codes.${code}`)}
+        formatDate={formatDateTime}
+      />
 
       <DocumentDetailModals
         doc={doc}

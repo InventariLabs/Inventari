@@ -39,6 +39,7 @@ from app.cli._reset_sweep import (
     TERMINATE_OTHER_SESSIONS_PARAMS,
     TERMINATE_OTHER_SESSIONS_SQL,
 )
+from app.core.currencies import default_currency_for
 
 demo_app = typer.Typer(no_args_is_help=True)
 
@@ -598,7 +599,11 @@ def open_sandbox_account(db) -> tuple:
     )
     db.add(user)
     db.flush()
-    organization = Organization(name='My Organization', created_by=user.id)
+    organization = Organization(
+        name='My Organization',
+        currency=default_currency_for(language=user.preferred_language),
+        created_by=user.id,
+    )
     db.add(organization)
     db.flush()
     seed_neutral_storage_types(db, organization_id=organization.id, commit=False)

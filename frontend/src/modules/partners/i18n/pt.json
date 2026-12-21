@@ -73,6 +73,7 @@
   },
   "form": {
     "createTitle": "Novo parceiro",
+    "chooseType": "Selecione o tipo",
     "editTitle": "Editar parceiro",
     "namePlaceholder": "ex.: Atacado ABC",
     "fullNamePlaceholder": "ex.: João Silva",
@@ -109,6 +110,7 @@
     "saveFailed": "Não foi possível salvar o parceiro",
     "createFailed": "Não foi possível criar o parceiro",
     "invalidEmail": "Informe um endereço de e-mail, por exemplo nome@example.com.",
+    "typeRequired": "Selecione o tipo de parceiro.",
     "invalidWebsite": "Informe um endereço da web, por exemplo https://example.com."
   },
   "inlineCreateHint": "Criar um parceiro rapidamente",

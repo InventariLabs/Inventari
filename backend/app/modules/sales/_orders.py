@@ -263,6 +263,7 @@ async def create_order(
         origin=origin,
         partner_id=data.partner_id,
         promised_date=data.promised_date,
+        fulfillment=data.fulfillment,
         customer_reference=data.customer_reference,
         delivery_address=data.delivery_address
         or (terms.delivery_address if terms else None)
@@ -329,6 +330,8 @@ async def update_header(
                 terms.delivery_address if terms and terms.delivery_address else None
             ) or format_address(partner.address)
             order.payment_terms_days = terms.payment_terms_days if terms else None
+    if 'fulfillment' in sent:
+        order.fulfillment = data.fulfillment
     for field in (
         'urgent',
         'promised_date',

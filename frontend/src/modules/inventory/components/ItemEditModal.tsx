@@ -520,6 +520,7 @@ export default function ItemEditModal({
         key={String(showDeleteReason)}
         open={showDeleteReason}
         itemName={item?.name ?? ""}
+        itemId={itemId}
         isEquipment={item !== undefined && isEquipmentRecord(item)}
         onConfirm={handleDeleteWithReason}
         onCancel={() => setShowDeleteReason(false)}

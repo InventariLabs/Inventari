@@ -175,7 +175,8 @@
       "demoNotice": "Esta é a demonstração pública — o app não envia e-mails de verdade. Todas as mensagens ficam na caixa de entrada da demonstração, que é esvaziada na redefinição noturna.",
       "demoInboxLink": "Abrir a caixa de entrada da demonstração",
       "saved": "Configurações do servidor de e-mail salvas",
-      "loadFailed": "Não foi possível carregar as definições do servidor de correio."
+      "loadFailed": "Não foi possível carregar as definições do servidor de correio.",
+      "pageSubtitle": "O servidor pelo qual saem os convites e as notificações."
     },
     "organization": {
       "currency": "Moeda da organização",
@@ -1375,7 +1376,7 @@
     "filterAvailable": "Disponíveis",
     "filterNav": "Filtrar módulos",
     "needsApiKey": "Precisa de uma chave de API",
-    "needsApiKeyHint": "Conversa com um serviço externo; nada funciona até que uma chave seja salva nas configurações do módulo.",
+    "needsApiKeyHint": "Conversa com um serviço externo; nada funciona até que uma chave seja salva em Configurações → Conexões de IA.",
     "noResults": "Nenhum módulo encontrado",
     "noScreens": "Só em segundo plano",
     "noScreensHint": "Funciona em segundo plano — não traz páginas próprias, então nada aparecerá no menu de aplicativos.",
@@ -1528,7 +1529,8 @@
     "goToSettings": "Vá às Configurações para ativá-lo.",
     "askAdmin": "Peça a um administrador da sua organização que o ative.",
     "openAppStore": "Abrir Módulos",
-    "dashboard": "Painel"
+    "dashboard": "Painel",
+    "recordDescription": "Talvez o registro tenha sido excluído, ou o link esteja errado."
   },
   "analytics": {
     "patterns": {
@@ -1637,9 +1639,7 @@
   },
   "stockCoverage": {
     "label": "em estoque",
-    "summary": "{{available}} de {{total}} em estoque",
-    "incomparable_one": "não é possível contar {{count}} dos {{total}} necessários",
-    "incomparable_other": "não é possível contar {{count}} dos {{total}} necessários"
+    "summary": "{{available}} de {{total}} em estoque"
   },
   "archiveTabs": {
     "active": "Ativos",
@@ -1686,7 +1686,6 @@
     "historyOnly": "Resta apenas o histórico de stock, por isso não é alterado aqui.",
     "openList": "Procurá-lo na lista de produtos",
     "edit": "Editar o produto {{name}}",
-    "detailsTitle": "Detalhes do produto",
     "loadFailed": "Não foi possível carregar o produto.",
     "loadFailedStock": "Não foi possível carregar o stock do produto."
   },
@@ -1702,6 +1701,15 @@
   "shoppingOverlap": {
     "toast": "Já está em outra lista aberta: {{where}}",
     "onList": "{{names}} em «{{list}}»"
+  },
+  "shoppingWrite": {
+    "added_one": "{{count}} item adicionado",
+    "added_other": "{{count}} itens adicionados",
+    "changed_one": "{{count}} item alterado",
+    "changed_other": "{{count}} itens alterados",
+    "removed_one": "{{count}} item removido",
+    "removed_other": "{{count}} itens removidos",
+    "withList": "{{text}} na lista «{{list}}»"
   },
   "onHand": {
     "inStock": "Em stock: {{quantity}}",

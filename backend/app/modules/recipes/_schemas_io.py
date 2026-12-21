@@ -83,9 +83,13 @@ class ListedElsewhere(BaseModel):
 class AddToShoppingListResponse(BaseModel):
     shopping_list_id: UUID
     added_count: int
+    #: Existing open lines whose quantity changed — raised or lowered.
+    changed_count: int = 0
     #: Lines already on the list that the recipes needed more of, topped up
     #: in place (``added_count`` counts only the lines written new).
     raised_count: int = 0
+    #: Open recipe lines dropped because nothing is short for them any more.
+    removed_count: int = 0
     # Additive field: name of the list items were added to (for toasts).
     # Optional for backward compatibility with older frontends.
     list_name: str | None = None

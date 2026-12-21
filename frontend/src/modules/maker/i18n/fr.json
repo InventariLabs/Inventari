@@ -804,7 +804,8 @@
     "print": "Imprimer",
     "failed": "La fiche de lot n'a pas pu être lue.",
     "costBasis": "Les ingrédients sont comptés à ce qui a été payé pour le stock d'où ils viennent, le plus ancien d'abord.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Ouvrir le lot"
   },
   "attachments": {
     "title": "Photos et fichiers",

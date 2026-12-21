@@ -18,7 +18,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from app.core.async_utils import run_sync_in_thread
 from app.core.logging import get_logger
@@ -34,6 +34,7 @@ from app.core.public_api import core_api
 from app.core.utils import pick_by_lang
 from app.i18n import SUPPORTED_LANGUAGES
 
+from ._document_current import current_values
 from ._pdf_labels import (  # noqa: F401
     _DEFAULT_TYPE_TITLES_DE,
     _DEFAULT_TYPE_TITLES_EN,
@@ -62,6 +63,55 @@ if TYPE_CHECKING:
     from app.core.contracts import OrganizationDTO
 
 logger = get_logger(__name__)
+
+
+class _CurrentLineView:
+    """A line whose read-time figures stand in for the stored ones."""
+
+    def __init__(
+        self, line: DocumentLine, overrides: dict[str, object] | None = None
+    ) -> None:
+        self._line = line
+        self._overrides = overrides or {}
+
+    def __getattr__(self, name: str) -> object:
+        if name in self._overrides:
+            return self._overrides[name]
+        return getattr(self._line, name)
+
+
+class _CurrentDocumentView:
+    """A document whose read-time figures and lines a printout reads."""
+
+    def __init__(
+        self,
+        document: Document,
+        overrides: dict[str, object],
+        lines: list[DocumentLine],
+    ) -> None:
+        self._document = document
+        self._overrides = overrides
+        self.lines = lines
+
+    def __getattr__(self, name: str) -> object:
+        if name in self._overrides:
+            return self._overrides[name]
+        return getattr(self._document, name)
+
+
+def _document_for_print(document: Document) -> Document:
+    """The document a printout reads: current figures where a read attached them."""
+    overrides = current_values(document)
+    if not overrides:
+        return document
+    lines = [
+        cast(DocumentLine, _CurrentLineView(line, current_values(line)))
+        if current_values(line)
+        else line
+        for line in document.lines
+    ]
+    return cast(Document, _CurrentDocumentView(document, overrides, lines))
+
 
 # Absolute path to the templates directory shipped with this module.
 _TEMPLATES_DIR = Path(__file__).parent / 'templates'
@@ -310,6 +360,12 @@ def build_pdf_context(
     # profile tracks value: a transfer, a correction or a scrap is offered no
     # price field, so its printout asks no price question either (the same
     # rule the screens read through `showsDocumentValue`).
+    current = current_values(document)
+    correction_refs = cast(list[dict[str, object]], current.get('corrections', []))
+    applied_corrections = [str(ref['number']) for ref in correction_refs]
+    write_off_refs = cast(list[dict[str, object]], current.get('write_offs', []))
+    write_off_numbers = [str(ref['number']) for ref in write_off_refs]
+    document = _document_for_print(document)
     value_tracking = bool(profile and profile.value_tracking_enabled)
     show_value_columns = value_tracking and carries_value(document.type)
     show_tax_column = (
@@ -467,6 +523,8 @@ def build_pdf_context(
         'backorder_of_number': backorder_of_number,
         'return_of_number': return_of_number,
         'source_order_number': source_order_number,
+        'applied_corrections': applied_corrections,
+        'write_off_numbers': write_off_numbers,
         'printed_reference': printed_reference,
         'doc_type': doc_type,
         'is_correction': is_correction,

@@ -71,6 +71,7 @@
   },
   "form": {
     "createTitle": "Neuer Partner",
+    "chooseType": "Typ auswählen",
     "editTitle": "Partner bearbeiten",
     "namePlaceholder": "z.B. ABC Großhandel",
     "fullNamePlaceholder": "z.B. Max Mustermann",
@@ -107,6 +108,7 @@
     "saveFailed": "Partner konnte nicht gespeichert werden",
     "createFailed": "Partner konnte nicht erstellt werden",
     "invalidEmail": "Geben Sie eine E-Mail-Adresse ein, zum Beispiel name@example.com.",
+    "typeRequired": "Wählen Sie den Partnertyp.",
     "invalidWebsite": "Geben Sie eine Webadresse ein, zum Beispiel https://example.com."
   },
   "inlineCreateHint": "Schnell einen Partner erstellen",

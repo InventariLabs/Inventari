@@ -41,7 +41,11 @@
     "partly_shipped": "Teilweise geliefert",
     "shipped": "Geliefert",
     "closed_remainder": "Abgeschlossen, Rest nicht geliefert",
-    "cancelled": "Storniert"
+    "cancelled": "Storniert",
+    "ready": "Versandbereit",
+    "readyPickup": "Abholbereit",
+    "picked_up": "Abgeholt",
+    "partly_picked_up": "Teilweise abgeholt"
   },
   "payment": {
     "unpaid": "Unbezahlt",
@@ -55,14 +59,21 @@
     "paidOn": "Bezahlt am",
     "method": "Zahlungsart",
     "note": "Notiz",
-    "save": "Zahlung speichern"
+    "save": "Zahlung speichern",
+    "methodNone": "Methode wählen",
+    "methods": {
+      "cash": "Bargeld",
+      "blik": "BLIK",
+      "card": "Karte",
+      "transfer": "Überweisung"
+    }
   },
   "start": {
     "guide": "So funktioniert es",
     "import": "Aufträge importieren",
     "newOrder": "Neuer Auftrag",
     "late": "Verspätet",
-    "ready": "Versandbereit",
+    "ready": "Bereit zur Übergabe",
     "waiting": "Warten auf Ware",
     "goodsArrived": "Ware eingetroffen: {{arrived}}",
     "owedNow": "Jetzt fällig",
@@ -106,7 +117,8 @@
     "confirm": "{{who}}: ein Auftrag zu bestätigen",
     "changed": "{{who}}: das Erwartete hat sich geändert",
     "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt",
-    "partlyShort": "Ein Teil der Ware fehlt noch; versandt werden kann nur, was reserviert ist."
+    "partlyShort": "Ein Teil der Ware fehlt noch; versandt werden kann nur, was reserviert ist.",
+    "readyPickup": "{{who}}: abholbereit"
   },
   "todoBadge": {
     "late": "Verspätet",
@@ -139,7 +151,8 @@
       "message": "Aus einer Nachricht",
       "link": "Über den Kundenlink",
       "standing": "Dauerauftrag"
-    }
+    },
+    "promised": "Termin: {{date}}"
   },
   "new": {
     "title": "Neuer Auftrag",
@@ -147,7 +160,7 @@
     "customerLabel": "Kunde",
     "chooseCustomer": "Kunde wählen",
     "searchCustomer": "Kunden suchen",
-    "noCustomer": "Kein solcher Kunde",
+    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
     "enablePartnersLink": "Partner aktivieren",
     "promised": "Zugesagter Termin",
@@ -169,7 +182,12 @@
     "fromMessage": "Entwurf aus einer Nachricht. Prüfen Sie jede Position: Noch ist nichts gespeichert.",
     "sender": "Die Nachricht ist von „{{name}}“ – prüfen Sie den Kunden.",
     "fixLines": "Wählen Sie in jeder markierten Position Produkt und Menge oder entfernen Sie sie.",
-    "currencyOwn": "Währung der Organisation"
+    "currencyOwn": "Währung der Organisation",
+    "fulfillment": "Übergabeart",
+    "fulfillments": {
+      "delivery": "Lieferung",
+      "pickup": "Abholung"
+    }
   },
   "lines": {
     "product": "Produkt",
@@ -183,11 +201,6 @@
     "discount": "Rabatt %",
     "addProduct": "Produkt hinzufügen",
     "addService": "Dienstleistung hinzufügen",
-    "reserve": {
-      "full": "Reserviert",
-      "partial": "Teilweise reserviert",
-      "none": "Wartet auf Ware"
-    },
     "source": {
       "customer": "Kundenpreis",
       "list_row": "Preisliste: {{name}}",
@@ -204,7 +217,20 @@
     "unmatched": "Keinem Produkt zugeordnet",
     "noQuantity": "Keine Menge",
     "removeTitle": "{{name}} aus der Bestellung entfernen?",
-    "removeHint": "Die Position verlässt die Bestellung, und die dafür reservierte Ware wird freigegeben."
+    "removeHint": "Die Position verlässt die Bestellung, und die dafür reservierte Ware wird freigegeben.",
+    "state": {
+      "waiting": "Wartet auf Ware",
+      "available": "Im Regal",
+      "partly_available": "Teilweise im Regal",
+      "sent_back": "Aus der Genehmigung zurück",
+      "ready": "Bereit zur Übergabe",
+      "readyPickup": "Abholbereit",
+      "partly_ready": "Teilweise bereit",
+      "handed_over": "Übergeben",
+      "handedOverPickup": "Abgeholt",
+      "partly_handed_over": "Teilweise übergeben",
+      "partlyHandedOverPickup": "Teilweise abgeholt"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} bereits geliefert: die Menge darf nicht darunter fallen.",
@@ -271,7 +297,10 @@
     "linkNoMailPhone": "Zu diesem Auftrag kann keine E-Mail diesen Kunden erreichen. Informieren Sie ihn telefonisch oder per SMS: {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} netto",
     "loadFailed": "Die Bestellung konnte nicht geladen werden",
-    "loadFailedHint": "Der Server hat die Anfrage für diese Bestellung nicht beantwortet."
+    "loadFailedHint": "Der Server hat die Anfrage für diese Bestellung nicht beantwortet.",
+    "handover": "Bestellung übergeben",
+    "handoverPickup": "Zur Abholung übergeben",
+    "progressPickup": "abgeholt {{shipped}}, reserviert {{reserved}}"
   },
   "documents": {
     "reserved": "Reserviert",

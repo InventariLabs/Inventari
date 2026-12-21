@@ -404,6 +404,35 @@ describe("DocumentDetailPage", () => {
     ]);
   });
 
+  it("links a written-off quarantine hold to the write-off that settled it", async () => {
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "COMPLETED",
+        write_offs: [
+          {
+            id: "scrap-1",
+            number: "SCR/2026/001",
+            type: "SCRAP",
+            status: "COMPLETED",
+            created_at: "2026-09-01T16:36:00Z",
+            reason_code: "DAMAGED",
+          },
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(
+      screen.getByRole("heading", { name: "Write-offs" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SCR/2026/001" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/scrap-1",
+    );
+  });
+
   it("shows the missing partner tax ID as a warning with a link to the partner", async () => {
     showDocument(
       buildDocument({
@@ -1034,6 +1063,7 @@ describe("DocumentDetailPage", () => {
   });
 
   it("shows draft actions and hides completion action for draft documents", async () => {
+    showDocument(buildDocument({ number: "DRAFT-3CB4B1BD5F1C" }));
     await renderWithRoute();
 
     expect(screen.getByRole("button", { name: /Edit/i })).toBeInTheDocument();
@@ -1047,6 +1077,17 @@ describe("DocumentDetailPage", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Print pick list" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers cancel instead of delete on a draft that already has a number", async () => {
+    await renderWithRoute();
+
+    expect(
+      screen.getByRole("button", { name: "Cancel document" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Delete/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -1720,8 +1761,8 @@ describe("DocumentDetailPage", () => {
     const { view, client } = await renderWithRoute();
 
     fireEvent.click(screen.getByRole("button", { name: "New correction" }));
-    fireEvent.change(screen.getByLabelText("Change"), {
-      target: { value: "-2" },
+    fireEvent.change(screen.getByLabelText("Actual quantity"), {
+      target: { value: "2" },
     });
     fireEvent.change(screen.getByTestId("correction-reason-code"), {
       target: { value: "WRONG_QUANTITY" },
@@ -1739,7 +1780,7 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "Create correction" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Change")).toHaveValue(-2);
+    expect(screen.getByLabelText("Actual quantity")).toHaveValue(2);
     expect(screen.getByTestId("correction-reason-code")).toHaveValue(
       "WRONG_QUANTITY",
     );

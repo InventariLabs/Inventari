@@ -71,6 +71,7 @@
   },
   "form": {
     "createTitle": "Nouveau partenaire",
+    "chooseType": "Sélectionner un type",
     "editTitle": "Modifier le partenaire",
     "namePlaceholder": "ex. ABC Grossiste",
     "fullNamePlaceholder": "ex. Jean Dupont",
@@ -107,6 +108,7 @@
     "saveFailed": "Échec de l'enregistrement du partenaire",
     "createFailed": "Échec de la création du partenaire",
     "invalidEmail": "Saisissez une adresse e-mail, par exemple nom@example.com.",
+    "typeRequired": "Sélectionnez le type de partenaire.",
     "invalidWebsite": "Saisissez une adresse web, par exemple https://example.com."
   },
   "inlineCreateHint": "Création rapide d'un partenaire",

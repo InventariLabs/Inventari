@@ -600,7 +600,7 @@ describe("a line whose goods issue was sent back", () => {
     expect(await screen.findByLabelText("Quantity")).toHaveValue("400");
   });
 
-  it("keeps the reservation badge of lines held on another issue or shipped", async () => {
+  it("shows the true state of lines held on another issue or handed over", async () => {
     server.use(
       http.get("/api/v1/sales/orders/:id", () =>
         HttpResponse.json({
@@ -640,7 +640,9 @@ describe("a line whose goods issue was sent back", () => {
         "A goods issue for this order was sent back from approval. Confirm or cancel it before reserving goods again.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("Reserved")).toHaveLength(2);
+    expect(screen.getByText("Ready to hand over")).toBeInTheDocument();
+    expect(screen.getByText("Handed over")).toBeInTheDocument();
+    expect(screen.queryByText("Reserved")).not.toBeInTheDocument();
     expect(screen.queryByText("Waiting for goods")).not.toBeInTheDocument();
   });
 });

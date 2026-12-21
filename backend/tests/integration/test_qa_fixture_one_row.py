@@ -116,6 +116,43 @@ async def test_the_one_record_never_stands_on_a_virtual_place(
     assert location.usage == LocationUsage.INTERNAL
 
 
+async def test_the_one_record_never_stands_on_the_quarantine_shelf(
+    real_async_db_session: AsyncSession,
+):
+    from app.cli.commands_qa import _seed_one
+    from app.core.product_profiles import QUARANTINE_LOCATION_CODE
+
+    db = real_async_db_session
+    org, user = await _module_profile_org(db)
+    # The profile's quarantine place is an untagged shelf too, and it is not
+    # an ordinary place to store a product. It stands ahead of the warehouse
+    # in name and was written first, so an unordered pick chooses it.
+    db.add(
+        StorageLocation(
+            organization_id=org.id,
+            name='A Quarantine',
+            created_by=user.id,
+            settings={
+                'seed': {
+                    'code': QUARANTINE_LOCATION_CODE,
+                    'name': 'A Quarantine',
+                }
+            },
+        )
+    )
+    await db.flush()
+    warehouse = StorageLocation(
+        organization_id=org.id, name='Main Warehouse', created_by=user.id
+    )
+    db.add(warehouse)
+    await db.flush()
+
+    await _seed_one(db, org, user)
+
+    item = (await db.scalars(select(Item).where(Item.organization_id == org.id))).one()
+    assert item.storage_location_id == warehouse.id
+
+
 async def test_the_one_variant_has_one_order_and_one_link(
     real_async_db_session: AsyncSession,
 ):

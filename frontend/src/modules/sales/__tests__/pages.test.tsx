@@ -238,7 +238,7 @@ describe("the start screen", () => {
   it("counts what waits and lists what a person has to do", async () => {
     renderPage(<StartPage />);
     expect(await screen.findByText("Owed now")).toBeInTheDocument();
-    expect(screen.getByText("Ready to ship")).toBeInTheDocument();
+    expect(screen.getByText("Ready to hand over")).toBeInTheDocument();
     expect(
       await screen.findByText(/Cafe Rose: the goods arrived/),
     ).toBeInTheDocument();
@@ -475,6 +475,115 @@ describe("an order", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows a line on the shelf as available before it is held", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          shipping_state: "confirmed",
+          lines: [
+            {
+              ...line,
+              quantity_shipped: "0.000",
+              quantity_reserved: "0.000",
+              reserve_state: "none",
+              fulfillment_state: "available",
+              goods_available: "10.000",
+            },
+          ],
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(await screen.findByText("In stock")).toBeInTheDocument();
+    expect(screen.queryByText("Waiting for goods")).not.toBeInTheDocument();
+  });
+
+  it("hands a pickup order over and shows the states the quantities say", async () => {
+    const ready = {
+      ...order,
+      shipping_state: "ready",
+      fulfillment: "pickup",
+      lines: [
+        {
+          ...line,
+          quantity: "1.000",
+          unit: "pcs",
+          quantity_shipped: "0.000",
+          quantity_returned: "0.000",
+          quantity_reserved: "1.000",
+          reserve_state: "full",
+          fulfillment_state: "ready",
+          goods_available: null,
+        },
+      ],
+      documents: [
+        {
+          ...order.documents[0],
+          status: "CONFIRMED",
+          state: "reserved",
+        },
+      ],
+    };
+    const shipped = {
+      ...ready,
+      shipping_state: "shipped",
+      lines: [
+        {
+          ...ready.lines[0],
+          quantity_shipped: "1.000",
+          quantity_reserved: "0.000",
+          reserve_state: "none",
+          fulfillment_state: "handed_over",
+        },
+      ],
+      documents: [
+        {
+          ...ready.documents[0],
+          status: "COMPLETED",
+          state: "shipped",
+        },
+      ],
+    };
+    let current = ready;
+    let handed: unknown;
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () => HttpResponse.json(current)),
+      http.post("/api/v1/sales/orders/:id/handover", async ({ request }) => {
+        handed = await request.json();
+        current = shipped;
+        return HttpResponse.json(current);
+      }),
+    );
+    const user = renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${ORDER_ID}`,
+      "/sales/orders/:id",
+    );
+    expect(
+      (await screen.findAllByText("Ready for pickup")).length,
+    ).toBeGreaterThanOrEqual(2);
+    const lineRow = screen.getByText("Raspberry syrup").closest("li");
+    expect(within(lineRow!).queryByText("Reserved")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Hand over for pickup" }),
+    );
+    await waitFor(() => expect(handed).toEqual({ version: 3 }));
+    expect(
+      (await screen.findAllByText("Picked up")).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/picked up 1/)).toBeInTheDocument();
+    expect(
+      within(screen.getByText("Raspberry syrup").closest("li")!).queryByText(
+        "Reserved",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("prints the order's money and delivery dates in the reader's date format", async () => {
     const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
     const dueDate = format(addDays(new Date(), 14), "yyyy-MM-dd");
@@ -506,7 +615,7 @@ describe("an order", () => {
     );
     expect(await screen.findByText(formatDate(dueDate))).toBeInTheDocument();
     expect(
-      screen.getByText(new RegExp(`^${formatDate(paidDate)} · cash`)),
+      screen.getByText(new RegExp(`^${formatDate(paidDate)} · Cash`)),
     ).toBeInTheDocument();
     expect(screen.getByText(formatDate(promisedDate))).toBeInTheDocument();
     expect(
@@ -881,6 +990,28 @@ describe("a new order", () => {
     price_source: "base",
     tax_rate: "23",
   };
+
+  it("explains which partners the customer picker lists when nobody matches", async () => {
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Kowalska",
+    );
+
+    expect(
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
 
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
@@ -1445,6 +1576,67 @@ describe("a new order", () => {
     );
     expect(askedCurrency).toBe("EUR");
   });
+
+  it("offers pickup and delivery, starting a typed order at pickup", async () => {
+    let sent: { fulfillment?: string } = {};
+    server.use(
+      http.get("/api/v1/partners", () =>
+        HttpResponse.json(onePage([DELIKATESY])),
+      ),
+      http.get("/api/v1/partners/:id", () => HttpResponse.json(DELIKATESY)),
+      http.get("/api/v1/sales/partners/:id/terms", () =>
+        HttpResponse.json(null),
+      ),
+      http.get("/api/v1/sales/products/search", () =>
+        HttpResponse.json(onePage([HIT])),
+      ),
+      http.get("/api/v1/sales/supply", () =>
+        HttpResponse.json({
+          available: "40.000",
+          sources: [],
+          can_plan_run: false,
+        }),
+      ),
+      http.post("/api/v1/sales/orders", async ({ request }) => {
+        sent = (await request.json()) as typeof sent;
+        return HttpResponse.json({
+          ...order,
+          status: "CONFIRMED",
+          partner_id: DELIKATESY.id,
+        });
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    const fulfillment = await screen.findByLabelText("Hand-over");
+    expect(fulfillment).toHaveValue("pickup");
+    expect(within(fulfillment).getByText("Pickup in person")).toBeVisible();
+    expect(within(fulfillment).getByText("Delivery")).toBeVisible();
+
+    await user.click(screen.getByRole("combobox", { name: "Customer" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Delikatesy Pod Zegarem/ }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Product" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name, SKU or barcode" }),
+      "SYR-1",
+    );
+    await user.click(await screen.findByRole("button", { name: /Raspberry/ }));
+    await user.selectOptions(fulfillment, "delivery");
+    await user.click(screen.getByRole("button", { name: "Save and confirm" }));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        partner_id: DELIKATESY.id,
+        fulfillment: "delivery",
+      }),
+    );
+  });
 });
 
 describe("the prices screen", () => {
@@ -1886,6 +2078,87 @@ describe("the prices screen", () => {
     });
   });
 
+  it("names the currency in the price table heading before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+    const header = await screen.findByRole("columnheader", {
+      name: /Net price/,
+    });
+    expect(header).toHaveTextContent("PLN");
+  });
+
+  it("names the currency beside the net price before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      const card = await screen.findByTestId("price-card");
+      const price = within(card).getByLabelText("Price of Raspberry syrup");
+      expect(price).toHaveValue("");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(card).toHaveTextContent("PLN");
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+
   it("shows half a unit with two decimals in the reader's money format", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     server.use(
@@ -2041,6 +2314,49 @@ describe("the phone's sales navigation and tools", () => {
     await user.click(choose);
     expect(click).toHaveBeenCalled();
     click.mockRestore();
+  });
+
+  it("shows the promised day and the lines on an order list row", async () => {
+    const promisedDate = format(addDays(new Date(), 5), "yyyy-MM-dd");
+    const row = {
+      id: ORDER_ID,
+      number: "ZK/2026/0001",
+      status: "CONFIRMED",
+      urgent: false,
+      shipping_state: "ready",
+      payment_state: "unpaid",
+      origin: "typed",
+      partner_id: PARTNER_ID,
+      partner_name: "Cafe Rose",
+      promised_date: promisedDate,
+      fulfillment: "pickup",
+      customer_reference: null,
+      currency: "PLN",
+      total_gross: "123.00",
+      owed_now: "0.00",
+      late: false,
+      created_at: "2026-12-01T10:00:00Z",
+      lines: [{ name: "Raspberry syrup", quantity: "2.000", unit: "pcs" }],
+    };
+    server.use(
+      http.get("/api/v1/sales/orders", () =>
+        HttpResponse.json({
+          items: [row],
+          total: 1,
+          limit: 25,
+          offset: 0,
+          has_more: false,
+          total_capped: false,
+          next_cursor: null,
+        }),
+      ),
+    );
+    renderPage(<OrdersPage />, "/sales/orders");
+    expect(await screen.findByText("Cafe Rose")).toBeInTheDocument();
+    expect(
+      screen.getByText(`Due: ${formatDate(promisedDate)}`),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Raspberry syrup × 2/)).toBeInTheDocument();
   });
 
   it("puts the order amount after the badges, on the row's right edge", async () => {

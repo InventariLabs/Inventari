@@ -202,6 +202,12 @@
 {% if corrected_doc_number %}
 <div class="correction-ref">{{ labels.correction_of }}: <strong>{{ corrected_doc_number }}</strong></div>
 {% endif %}
+{% if applied_corrections %}
+<div class="correction-ref">{{ labels.corrections_applied }}: <strong>{{ applied_corrections | join(', ') }}</strong></div>
+{% endif %}
+{% if write_off_numbers %}
+<div class="correction-ref">{{ labels.write_off_by }}: <strong>{{ write_off_numbers | join(', ') }}</strong></div>
+{% endif %}
 {% if backorder_of_number %}
 <div class="correction-ref">{{ labels.backorder_of }}: <strong>{{ backorder_of_number }}</strong></div>
 {% endif %}

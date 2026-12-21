@@ -24,8 +24,10 @@ from uuid import UUID
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from sqlalchemy.orm import Session
 
+from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
@@ -34,6 +36,8 @@ from app.modules.warehouse.tests.integration._documents import (
     confirm_document,
     create_document,
 )
+from app.modules.warehouse.warehouse_api import warehouse_api
+from tests.integration._shelf import run_in_async_session
 
 
 def _create_draft(
@@ -400,3 +404,60 @@ class TestACancelledDocumentKeepsItsNumberAndStands:
             status.HTTP_200_OK,
             status.HTTP_204_NO_CONTENT,
         ), deleted.text
+
+
+@pytest.mark.integration
+class TestAReworkedDraftKeepsItsNumberAndStands:
+    def test_a_numbered_draft_sent_back_for_rework_cannot_be_deleted(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_org: Organization,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_template: ProductTemplate,
+        async_engine_fixture: AsyncEngine,
+        db_session: Session,
+    ) -> None:
+        """A draft that already carries a number is not a plan to discard.
+
+        A rejection sends a confirmed document back to draft so the requester
+        can fix it; the number the register gave out stays on the document.
+        Deleting it would erase that number from the list and the register,
+        leaving a gap only the audit log could explain.
+        """
+        draft = _create_draft(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            location_id=doc_target_location.id,
+            template_id=doc_template.id,
+        )
+        confirmed = _confirm(client, doc_auth_headers, draft['id'])
+        number = confirmed['number']
+
+        async def _return_to_draft(session: AsyncSession) -> None:
+            await warehouse_api.return_to_draft_async(
+                session, doc_org.id, UUID(draft['id']), 'approvals'
+            )
+
+        run_in_async_session(async_engine_fixture, _return_to_draft)
+        db_session.expire_all()
+        row = db_session.get(Document, UUID(draft['id']))
+        assert row is not None
+        assert row.status == 'DRAFT'
+        assert row.number == number
+
+        deleted = client.delete(
+            f'/api/v1/warehouse/documents/{draft["id"]}', headers=doc_auth_headers
+        )
+
+        assert deleted.status_code == status.HTTP_400_BAD_REQUEST, deleted.text
+        assert deleted.json()['detail']['code'] == 'DOCUMENT_DELETE_NUMBERED'
+
+        still_there = client.get(
+            f'/api/v1/warehouse/documents/{draft["id"]}', headers=doc_auth_headers
+        )
+        assert still_there.status_code == status.HTTP_200_OK
+        assert still_there.json()['number'] == number
+        assert still_there.json()['status'] == 'DRAFT'

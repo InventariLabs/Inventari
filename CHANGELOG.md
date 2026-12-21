@@ -24,6 +24,77 @@ says what the release does rather than what changed since them.
   before the change and receipts posted by modules follow their record too.
   Bulk edits and imports that change the price do the same, the product form
   says so, and clearing the price leaves stock value alone.
+- Screens lead on instead of stopping. A record that is not there keeps its
+  heading and back arrow and says why; an unknown label code offers the label
+  pool, an unfinished batch's record offers the batch, a warehouse without
+  locations offers to add them, and a refused disposal of a checked-out asset
+  links to the asset, whose product page now says who holds it. Product names
+  in movements and document lines, a sales order's number on its issue, and a
+  task's sentence for a reader without its button are links.
+- Navigation keeps its place. The warehouse's office screens keep their tab
+  underlined, the purchasing tabs have no back arrow, partner tabs stay in one
+  order, one Back leaves the page asked for before sign-in, and the document
+  register returns with its dates, type and open groups.
+- The order link dialog issues and copies the link for a customer who has
+  none. The value movement statement says which setting hides it, the email
+  settings open where no mail server is set up, and the photo recognition card
+  points to Settings → AI connections for its key.
+- A product's detail page marks an expiry date that has passed as expired and
+  one within a week as expiring soon, with the same coloured badge the product
+  list shows, instead of plain text.
+
+- A document that already carries a number stays on record when it goes back
+  to draft: it can no longer be deleted, so the register keeps no unexplained
+  gap. Cancel it instead — the dialog takes an optional reason, recorded in
+  the audit log — while an unnumbered draft is discarded as before.
+
+- Warehouse corrections: “New correction” sits in a completed document's action
+  bar; the correction form asks for the real quantity and shows the change it
+  means; applying a correction asks for confirmation before stock moves; and a
+  corrected document shows the quantity it now stands at, the change applied
+  and a corrected mark, with each correction row naming its change and
+  resulting quantity.
+- Re-importing an edited export updates the records it names instead of adding
+  their quantities a second time. Product import opens in Overwrite, which
+  writes the row's columns — the quantity column as a stock correction
+  movement — onto the matching record, and matches a row carrying no code by
+  its name and brand. The export writes every record's Record ID, so a row
+  whose brand or other columns were edited still reaches its own record; a
+  lone row that fits several records without such an id is refused rather than
+  overwriting an arbitrary one. A sheet that lists a product on several rows
+  writes one record per row, and a row beyond the records already here becomes
+  a new record of that product. The Add anyway mode warns how many rows will
+  add their quantities again whenever any row does, and an import reuses
+  categories visible across the installation instead of founding a duplicate.
+  **Breaking** for API clients of `POST /items/import`: an omitted
+  `on_label_match` now overwrites matching records rather than adding new
+  ones; send `add` to keep the previous behaviour.
+- Creating a partner asks for its type instead of starting on Supplier, so a
+  new customer is not saved as a supplier and lost from the order's client
+  list. The customer picker in Sales and order links says which partners it
+  lists when nobody matches, so a missing partner's type is explained.
+- A new organization starts in the currency its country or its creator's
+  language points to — a Polish one in złoty rather than dollars, whether it
+  was founded at registration, from the command line or through onboarding —
+  and the Prices screen names that currency beside the net price before one is
+  entered. An explicitly chosen currency stays as chosen.
+
+- Shopping lists: sending a recipe again replaces what it put on the list with
+  what is short now. Fewer portions lower its amounts and drop lines the shelf
+  covers, more portions add new lines and raise the rest, and the notice names
+  how many lines were added, changed and removed instead of counting changed
+  lines as added.
+- A recipe whose ingredients are asked in grams and kept in pieces reads the
+  same everywhere. The recipe's "Missing:" line now names every ingredient
+  the shelf cannot cover and how much is still lacking ("Butter (100 g), Vanilla
+  sugar (10 g)"), and "Add missing to shopping list" buys exactly those, no
+  longer onions you have only because the recipe and the shelf count them in
+  different units. A recipe card says which ingredient it could not compare,
+  and an ingredient found by its name says so in words beside the link offer.
+  The product list's total no longer adds a part-used pack as a fraction of a
+  piece, and the movements and the journal read the 30 g a recipe took from a
+  200 g pack as grams, as the list does; a put-back after a cancelled take is
+  called so.
 
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
@@ -46,6 +117,19 @@ says what the release does rather than what changed since them.
   order reads as in transit. The receipt is created and confirmed only when
   the first count is confirmed, and the member who started an empty receipt
   can cancel it without asking a manager.
+- A completed document now shows what later corrections and write-offs
+  left of it: its page and PDF carry the current quantities, value and line
+  status, link to the correction or write-off that changed it, and a receipt
+  whose quarantined goods were written off — batchless or by batch — no
+  longer says they wait in quarantine. Returns and Undo leave the filed
+  figures of the original as they were.
+- Phone receiving: each item's card now shows the lot and expiry date for one
+  batch without opening “Several lots”, with the date the product card
+  proposes already filled in so it can be changed before the receipt is
+  booked. The lot and date shown are the ones saved to the document and the
+  stock, instead of a date calculated at posting that nobody saw: clearing
+  the date saves none, and a lot already on record keeps its own date rather
+  than the shelf-life suggestion, whether it was scanned or typed.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
@@ -109,6 +193,9 @@ says what the release does rather than what changed since them.
   customers who lose it. The dispatch setting on Prices sits above the products.
 - Sales orders from a customer's link no longer promise an e-mail when none can
   be sent, for want of an address or of a mail server.
+- “Same as last time” on the customer's order page copies the note the customer
+  sent with that order along with its items, and the confirmation shows it
+  beside the order.
 - A screen that could not load something now says so and offers another try,
   instead of showing blank or default values. Unread sales dispatch settings,
   a customer's terms or rental buffer rules can no longer be saved over; the
@@ -1398,6 +1485,15 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Orders can be handed over from the order page itself: one action takes
+  what is on the shelf, or what the order's goods issue holds, out of stock
+  and completes the goods issue, leaving whatever is still missing owed.
+  Orders record whether they are delivered or collected in person, with
+  pickup wording for ready and collected states, and their lines show their
+  true state from the quantities — waiting, on the shelf, ready or handed
+  over — rather than still "reserved" after they left. The order list names
+  the promised day and the lines, and a payment chooses its method from a
+  list instead of free text.
 - Russian is available as a community translation, written by a speaker of
   it: about two thirds of the interface, with the rest shown in English until
   it is translated. The language menu shows its share next to its name.

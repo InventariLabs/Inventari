@@ -125,7 +125,6 @@ export default function PricelistPage() {
 
   useEffect(() => {
     setHeader({
-      backTo: "/purchase-orders",
       title: t("pricelist.pageTitle"),
       subtitle: t("pricelist.pageSubtitle"),
       actions: canWrite ? headerActions : undefined,

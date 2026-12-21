@@ -541,6 +541,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_lots_by_ids_async` | `(db: AsyncSession, organization_id: UUID, lot_ids: Sequence[UUID]) -> list[StockLotDTO]` | READ | The batches those ids name, read in one statement. |
 | `get_or_create_lot_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str, is_serial: bool=False, expiry_date: date \| None=None, production_date: date \| None=None, use_by_date: date \| None=None) -> UUID` | WRITE | — |
 | `held_quantity_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | READ | How much of this product on this shelf the named documents hold. |
+| `list_document_reservations_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> list[ReservationDTO]` | READ | Every reservation row *document_id* holds, with its line named. |
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
 | `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of one product, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
@@ -620,9 +621,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 337
+- **Total methods:** 338
 - **Namespaces:** 33
-- **Documented methods:** 337 (100%)
-- **READ methods:** 239 (71%)
+- **Documented methods:** 338 (100%)
+- **READ methods:** 240 (71%)
 - **WRITE methods:** 98 (29%)
 

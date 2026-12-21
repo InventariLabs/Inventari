@@ -175,7 +175,8 @@
       "demoNotice": "This is the public demo — the app sends no real email. Every message is caught in the demo inbox, which the nightly reset empties.",
       "demoInboxLink": "Open the demo inbox",
       "saved": "Mail server settings saved",
-      "loadFailed": "Could not load the mail server settings."
+      "loadFailed": "Could not load the mail server settings.",
+      "pageSubtitle": "The server that invitations and notifications are sent through."
     },
     "organization": {
       "currency": "Organization currency",
@@ -1371,7 +1372,7 @@
     "filterAvailable": "Available",
     "filterNav": "Filter modules",
     "needsApiKey": "Needs an API key",
-    "needsApiKeyHint": "Talks to an outside service; nothing works until a key is saved in the module settings.",
+    "needsApiKeyHint": "Talks to an outside service; nothing works until a key is saved under Settings → AI connections.",
     "noResults": "No modules found",
     "noScreens": "Background only",
     "noScreensHint": "Works in the background — it brings no pages of its own, so nothing will appear in the launcher.",
@@ -1524,7 +1525,8 @@
     "goToSettings": "Go to Settings to enable it.",
     "askAdmin": "Ask an administrator of your organization to enable it.",
     "openAppStore": "Open Modules",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "recordDescription": "It may have been deleted, or the link is wrong."
   },
   "analytics": {
     "patterns": {
@@ -1632,9 +1634,7 @@
   },
   "stockCoverage": {
     "label": "in stock",
-    "summary": "{{available}} of {{total}} in stock",
-    "incomparable_one": "cannot count {{count}} of the {{total}} needed",
-    "incomparable_other": "cannot count {{count}} of the {{total}} needed"
+    "summary": "{{available}} of {{total}} in stock"
   },
   "archiveTabs": {
     "active": "Active",
@@ -1681,7 +1681,6 @@
     "historyOnly": "Only its stock history remains, so it is not changed here.",
     "openList": "Find it on the Products list",
     "edit": "Edit product {{name}}",
-    "detailsTitle": "Product details",
     "loadFailed": "Could not load the product.",
     "loadFailedStock": "Could not load the product's stock."
   },
@@ -1697,6 +1696,15 @@
   "shoppingOverlap": {
     "toast": "Already on another open list: {{where}}",
     "onList": "{{names}} on “{{list}}”"
+  },
+  "shoppingWrite": {
+    "added_one": "Added {{count}} product",
+    "added_other": "Added {{count}} products",
+    "changed_one": "changed {{count}} product",
+    "changed_other": "changed {{count}} products",
+    "removed_one": "removed {{count}} product",
+    "removed_other": "removed {{count}} products",
+    "withList": "{{text}} on list “{{list}}”"
   },
   "onHand": {
     "inStock": "In stock: {{quantity}}",

@@ -204,6 +204,8 @@ export interface ScannedLot {
   expiryDate: string;
   /** The code carried a lot that could not be read off it. */
   unclear?: boolean;
+  /** The lot is already on record for the product, so its own date applies. */
+  lotKnown?: boolean;
   /** A carton's code: how many it holds is for the person to type. */
   countUnknown?: boolean;
 }

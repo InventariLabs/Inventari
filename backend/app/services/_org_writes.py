@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.contracts import AuditAction, AuditTargetType
+from app.core.currencies import default_currency_for
 from app.core.exceptions import (
     EntityNotFoundError,
     ServiceRejectionError,
@@ -71,7 +72,12 @@ async def create_organization(
     )
     organization = Organization(
         name=org_name,
-        currency=org_in.currency,
+        currency=org_in.currency
+        or default_currency_for(
+            language=creator.preferred_language,
+            country=org_in.country,
+        ),
+        country=org_in.country,
         settings=org_in.settings or {},
         short_id=generate_short_id(),
         created_by=creator.id,

@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Card } from "@/components/ui/Card";
 import { JournalCard, type JournalEntry } from "@/components/ui/JournalCard";
 import { QueryFailure } from "@/components/ui/QueryResult";
-import { formatDecimalQty, formatRecentMoment } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatRecentMoment } from "@/utils/formatters";
+import { moveQuantityText } from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { useStockMoves } from "@/modules/inventory/hooks/useStockMoves";
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
@@ -67,11 +67,7 @@ function moveJournalEntry(
   placeName: ReturnType<typeof useStorageLocationLabels>,
   relocation: ReturnType<typeof useRelocationReading>,
 ): JournalEntry {
-  const quantity = formatQuantityLocalized(
-    t,
-    formatDecimalQty(move.quantity),
-    move.uom_symbol,
-  );
+  const quantity = moveQuantityText(t, move);
   // The outside is declined by the slot it fills: what came in "from
   // outside" did not also leave "from outside".
   const carried = relocation(move);

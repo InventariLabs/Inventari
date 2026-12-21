@@ -41,7 +41,11 @@
     "partly_shipped": "Enviado en parte",
     "shipped": "Enviado",
     "closed_remainder": "Cerrado, resto sin enviar",
-    "cancelled": "Cancelado"
+    "cancelled": "Cancelado",
+    "ready": "Listo para enviar",
+    "readyPickup": "Listo para recoger",
+    "picked_up": "Recogido",
+    "partly_picked_up": "Parcialmente recogido"
   },
   "payment": {
     "unpaid": "Sin pagar",
@@ -55,14 +59,21 @@
     "paidOn": "Pagado el",
     "method": "Forma",
     "note": "Nota",
-    "save": "Guardar el pago"
+    "save": "Guardar el pago",
+    "methodNone": "Elija un método",
+    "methods": {
+      "cash": "Efectivo",
+      "blik": "BLIK",
+      "card": "Tarjeta",
+      "transfer": "Transferencia"
+    }
   },
   "start": {
     "guide": "Cómo funciona",
     "import": "Importar pedidos",
     "newOrder": "Nuevo pedido",
     "late": "Retrasados",
-    "ready": "Listos para enviar",
+    "ready": "Listo para entregar",
     "waiting": "Esperan mercancía",
     "goodsArrived": "Mercancía llegada: {{arrived}}",
     "owedNow": "Se debe ahora",
@@ -106,7 +117,8 @@
     "confirm": "{{who}}: un pedido por confirmar",
     "changed": "{{who}}: ha cambiado lo que el pedido espera",
     "invoice_failed": "{{who}}: no se emitió una factura",
-    "partlyShort": "Aún falta parte de la mercancía; solo puede salir lo reservado."
+    "partlyShort": "Aún falta parte de la mercancía; solo puede salir lo reservado.",
+    "readyPickup": "{{who}}: listo para recoger"
   },
   "todoBadge": {
     "late": "Atrasado",
@@ -139,7 +151,8 @@
       "message": "De un mensaje",
       "link": "Del enlace del cliente",
       "standing": "Pedido periódico"
-    }
+    },
+    "promised": "Fecha: {{date}}"
   },
   "new": {
     "title": "Nuevo pedido",
@@ -147,7 +160,7 @@
     "customerLabel": "Cliente",
     "chooseCustomer": "Elegir un cliente",
     "searchCustomer": "Buscar clientes",
-    "noCustomer": "Ningún cliente así",
+    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "enablePartnersNotice": "El módulo Socios está desactivado, así que no hay clientes que elegir.",
     "enablePartnersLink": "Activar Socios",
     "promised": "Fecha prometida",
@@ -169,7 +182,12 @@
     "fromMessage": "Borrador desde un mensaje. Revise cada línea: todavía no se ha guardado nada.",
     "sender": "El mensaje es de «{{name}}»: compruebe el cliente.",
     "fixLines": "En cada línea marcada elija un producto y una cantidad, o quítela.",
-    "currencyOwn": "Moneda de la organización"
+    "currencyOwn": "Moneda de la organización",
+    "fulfillment": "Forma de entrega",
+    "fulfillments": {
+      "delivery": "Entrega",
+      "pickup": "Recogida en persona"
+    }
   },
   "lines": {
     "product": "Producto",
@@ -183,11 +201,6 @@
     "discount": "Descuento %",
     "addProduct": "Añadir un producto",
     "addService": "Añadir un servicio",
-    "reserve": {
-      "full": "Reservado",
-      "partial": "Reservado en parte",
-      "none": "Espera mercancía"
-    },
     "source": {
       "customer": "precio del cliente",
       "list_row": "lista de precios: {{name}}",
@@ -204,7 +217,20 @@
     "unmatched": "Sin producto asignado",
     "noQuantity": "Sin cantidad",
     "removeTitle": "¿Quitar {{name}} del pedido?",
-    "removeHint": "La línea sale del pedido y lo reservado para ella se libera."
+    "removeHint": "La línea sale del pedido y lo reservado para ella se libera.",
+    "state": {
+      "waiting": "Esperando mercancía",
+      "available": "En el estante",
+      "partly_available": "Parcialmente en el estante",
+      "sent_back": "Devuelto por la aprobación",
+      "ready": "Listo para entregar",
+      "readyPickup": "Listo para recoger",
+      "partly_ready": "Parcialmente listo",
+      "handed_over": "Entregado",
+      "handedOverPickup": "Recogido",
+      "partly_handed_over": "Parcialmente entregado",
+      "partlyHandedOverPickup": "Parcialmente recogido"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} ya enviados: la cantidad no puede ser menor.",
@@ -271,7 +297,10 @@
     "linkNoMailPhone": "Ningún correo sobre este pedido puede llegar a este cliente. Avísale por teléfono o SMS: {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} neto",
     "loadFailed": "No se pudo cargar el pedido",
-    "loadFailedHint": "El servidor no respondió a la solicitud de este pedido."
+    "loadFailedHint": "El servidor no respondió a la solicitud de este pedido.",
+    "handover": "Entregar el pedido",
+    "handoverPickup": "Entregar para recogida",
+    "progressPickup": "recogido {{shipped}}, reservado {{reserved}}"
   },
   "documents": {
     "reserved": "Reservado",

@@ -89,6 +89,7 @@ export function PartnerSales({ data }: { data: SlotDataMap["partner_tab"] }) {
                         <OrderStateBadge
                           state={order.shipping_state}
                           late={order.late}
+                          fulfillment={order.fulfillment}
                         />
                         <span className="ml-auto tabular-nums">
                           {money(order.total_gross, order.currency)}

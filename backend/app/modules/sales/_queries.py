@@ -139,8 +139,16 @@ async def rows_for(
 ) -> list[OrderRow]:
     today = await core_api.organizations.today_async(db, org_id)
     names = await partner_names(db, org_id, {o.partner_id for o in orders})
+    units = {
+        uom.id: uom.symbol for uom in await core_api.uoms.list_for_org_async(db, org_id)
+    }
     return [
-        order_row(o, today, names.get(o.partner_id) if o.partner_id else None)
+        order_row(
+            o,
+            today,
+            names.get(o.partner_id) if o.partner_id else None,
+            units,
+        )
         for o in orders
     ]
 
@@ -344,6 +352,7 @@ async def _to_confirm(
         order_id=order.id,
         number=order.number,
         partner_name=partner_name,
+        fulfillment=order.fulfillment,
         kind='confirm',
         promised_date=order.promised_date,
         urgent=order.urgent,
@@ -385,6 +394,7 @@ async def start(db: AsyncSession, org_id: UUID) -> StartOut:
             order_id=w.order.id,
             number=w.order.number,
             partner_name=names.get(w.order.partner_id) if w.order.partner_id else None,
+            fulfillment=w.order.fulfillment,
             kind=w.kind,
             promised_date=w.order.promised_date,
             urgent=w.order.urgent,

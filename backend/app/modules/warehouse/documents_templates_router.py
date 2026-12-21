@@ -278,6 +278,20 @@ _PLACEHOLDER_META: dict[str, dict[str, Any]] = {
         'possibly_empty': True,
         'document_types': _CORRECTION,
     },
+    'applied_corrections': {
+        'description': (
+            'Numbers of the completed corrections and returns that restated '
+            'this document; the figures printed are what they left behind'
+        ),
+        'possibly_empty': True,
+    },
+    'write_off_numbers': {
+        'description': (
+            'Numbers of the write-offs that disposed of goods this document '
+            'held in quarantine'
+        ),
+        'possibly_empty': True,
+    },
     'backorder_of_number': {
         'description': 'Number of the document this backorder continues',
         'possibly_empty': True,

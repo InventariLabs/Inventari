@@ -1604,6 +1604,12 @@ async def delete_document(
     # and deleting it erases the record of the act along with the paper.
     if doc.status != DocumentStatus.DRAFT.value:
         raise ServiceRejectionError('document_delete_status')
+    # A rejected document sent back for rework is a draft that already
+    # carries the number the register handed out. That number is evidence
+    # of the act that gave it: deleting the draft would vanish it from the
+    # list and the register, leaving only a hole. It is cancelled instead.
+    if not is_temporary_number(doc.number):
+        raise ServiceRejectionError('document_delete_numbered')
     # A member may discard the draft they typed themselves — an unfinished
     # receipt, issue or correction — but not a draft the application or a
     # module raised in their name: a backorder still holds goods owed, a

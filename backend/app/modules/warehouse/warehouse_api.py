@@ -41,6 +41,7 @@ from ._module_documents import (
     DocumentChangeRefusedError,
     cancel_document_async,
     change_document_lines_async,
+    complete_document_async,
 )
 from ._over_receipt import OverReceiptRefusedError, order_surplus_async
 from ._po_receipt_guard import (
@@ -398,6 +399,27 @@ class WarehouseAPI:
         """
 
         return await cancel_document_async(db, org_id, document_id, module, user_id)
+
+    async def complete_document_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        user_id: UUID,
+    ) -> Document:
+        """Complete a confirmed dispatch your module created, shipping what it holds.
+
+        Every line ships the quantity its confirmation held, through the same
+        stock posting as completing it in the warehouse. Refused, with nothing
+        changed, as ``DocumentChangeRefusedError`` for a document your module
+        did not create, one not confirmed (a draft, waiting for approval, already
+        completed or cancelled), one with a scanning session open on it or with
+        packages, one in a closed month, and a pre-post check that refuses it.
+        Runs in a savepoint; the caller commits.
+        """
+
+        return await complete_document_async(db, org_id, document_id, module, user_id)
 
     @staticmethod
     def shelf_life_meta(days: int) -> dict[str, dict[str, object]]:

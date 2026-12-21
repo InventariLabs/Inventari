@@ -26,7 +26,13 @@ import { useReceiptExpiryQuestion } from "./useReceiptExpiryQuestion";
 
 /** Which irreversible step the detail page's confirm dialog is asking about. */
 export type ConfirmAction =
-  "confirm" | "cancel" | "delete" | "postNow" | "undo" | null;
+  | "confirm"
+  | "cancel"
+  | "delete"
+  | "postNow"
+  | "undo"
+  | "applyCorrection"
+  | null;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -235,7 +241,7 @@ interface UseDocumentActionsProps {
   };
   cancelMutation: {
     mutate: (
-      id: string,
+      input: string | { id: string; reason?: string },
       opts?: {
         onSuccess?: () => void;
         onError?: (err: unknown) => void;
@@ -403,79 +409,6 @@ export function useDocumentActions({
     [expiryQuestion, handlePostNowRefused],
   );
 
-  const handleAction = useCallback(() => {
-    if (!confirmAction || !docId) return;
-    // Undo answers with the reversal document, not the original: it speaks
-    // its own sentence and offers a link to the correction it wrote.
-    if (confirmAction === "undo") {
-      setConfirmAction(null);
-      runUndo(docId);
-      return;
-    }
-    if (confirmAction === "postNow") {
-      postNowMutation.mutate(
-        { id: docId },
-        { onSuccess: reportPostNow, onError: handlePostNowError },
-      );
-      return;
-    }
-    const mutationMap = {
-      confirm: confirmMutation,
-      cancel: cancelMutation,
-      delete: deleteMutation,
-    };
-    const toastMap = {
-      confirm: {
-        success: t("toast.confirmed"),
-        error: t("errors.confirmFailed"),
-      },
-      cancel: {
-        success: t("toast.cancelled"),
-        error: t("errors.cancelFailed"),
-      },
-      delete: {
-        success: t("toast.deleted"),
-        error: t("errors.deleteFailed"),
-      },
-    };
-    mutationMap[confirmAction].mutate(docId, {
-      onSuccess: (data) => {
-        // A confirm over the approval threshold parks the document in
-        // PENDING_APPROVAL instead of CONFIRMED — surface that distinctly
-        // rather than the misleading "ready for execution" toast.
-        if (
-          confirmAction === "confirm" &&
-          data?.status === "PENDING_APPROVAL"
-        ) {
-          toast.success(t("toast.pendingApproval"));
-        } else {
-          toast.success(toastMap[confirmAction].success);
-        }
-        setConfirmAction(null);
-        if (confirmAction === "delete") {
-          navigate("/warehouse");
-        }
-      },
-      onError: (err) => {
-        toastConfirmRefusal(err, toastMap[confirmAction].error);
-        setConfirmAction(null);
-      },
-    });
-  }, [
-    confirmAction,
-    docId,
-    confirmMutation,
-    postNowMutation,
-    cancelMutation,
-    deleteMutation,
-    reportPostNow,
-    handlePostNowError,
-    runUndo,
-    toastConfirmRefusal,
-    navigate,
-    t,
-  ]);
-
   const confirmMutate = confirmMutation.mutate;
   const completeMutate = completeMutation.mutate;
 
@@ -505,31 +438,7 @@ export function useDocumentActions({
     [t],
   );
 
-  const dismissUnitMismatch = useCallback(() => setUnitMismatch(null), []);
-
-  const confirmUnitChoice = useCallback(() => {
-    if (!docId || !unitMismatch) return;
-    const { payload } = unitMismatch;
-    const confirmed = { ...payload, unit_confirmed_over_template: true };
-    setUnitMismatch(null);
-    completeMutate(
-      { id: docId, data: confirmed },
-      {
-        onSuccess: reportCompletion,
-        // The retry can stop on the next question — the expiry of a FEFO
-        // line — so it answers through the same handler as the first call.
-        onError: (err) => handleCompletionError(err, confirmed),
-      },
-    );
-  }, [
-    docId,
-    unitMismatch,
-    completeMutate,
-    reportCompletion,
-    handleCompletionError,
-  ]);
-
-  const handleApplyCorrection = useCallback(() => {
+  const runApplyCorrection = useCallback(() => {
     if (!docId) return;
     const completeCorrection = () =>
       completeMutate(
@@ -561,6 +470,128 @@ export function useDocumentActions({
     showCorrectionCompleteError,
     t,
   ]);
+
+  const handleAction = useCallback(
+    (reason?: string) => {
+      if (!confirmAction || !docId) return;
+      // Undo answers with the reversal document, not the original: it speaks
+      // its own sentence and offers a link to the correction it wrote.
+      if (confirmAction === "undo") {
+        setConfirmAction(null);
+        runUndo(docId);
+        return;
+      }
+      // Applying a correction books stock, so it asks first as posting a
+      // document does; accepting the question runs confirm-then-complete.
+      if (confirmAction === "applyCorrection") {
+        setConfirmAction(null);
+        runApplyCorrection();
+        return;
+      }
+      if (confirmAction === "postNow") {
+        postNowMutation.mutate(
+          { id: docId },
+          { onSuccess: reportPostNow, onError: handlePostNowError },
+        );
+        return;
+      }
+      if (confirmAction === "cancel") {
+        cancelMutation.mutate(reason ? { id: docId, reason } : docId, {
+          onSuccess: () => {
+            toast.success(t("toast.cancelled"));
+            setConfirmAction(null);
+          },
+          onError: (err) => {
+            toastConfirmRefusal(err, t("errors.cancelFailed"));
+            setConfirmAction(null);
+          },
+        });
+        return;
+      }
+      const mutationMap = {
+        confirm: confirmMutation,
+        delete: deleteMutation,
+      };
+      const toastMap = {
+        confirm: {
+          success: t("toast.confirmed"),
+          error: t("errors.confirmFailed"),
+        },
+        delete: {
+          success: t("toast.deleted"),
+          error: t("errors.deleteFailed"),
+        },
+      };
+      mutationMap[confirmAction].mutate(docId, {
+        onSuccess: (data) => {
+          // A confirm over the approval threshold parks the document in
+          // PENDING_APPROVAL instead of CONFIRMED — surface that distinctly
+          // rather than the misleading "ready for execution" toast.
+          if (
+            confirmAction === "confirm" &&
+            data?.status === "PENDING_APPROVAL"
+          ) {
+            toast.success(t("toast.pendingApproval"));
+          } else {
+            toast.success(toastMap[confirmAction].success);
+          }
+          setConfirmAction(null);
+          if (confirmAction === "delete") {
+            navigate("/warehouse");
+          }
+        },
+        onError: (err) => {
+          toastConfirmRefusal(err, toastMap[confirmAction].error);
+          setConfirmAction(null);
+        },
+      });
+    },
+    [
+      confirmAction,
+      docId,
+      confirmMutation,
+      postNowMutation,
+      cancelMutation,
+      deleteMutation,
+      reportPostNow,
+      handlePostNowError,
+      runUndo,
+      runApplyCorrection,
+      toastConfirmRefusal,
+      navigate,
+      t,
+    ],
+  );
+
+  const dismissUnitMismatch = useCallback(() => setUnitMismatch(null), []);
+
+  const confirmUnitChoice = useCallback(() => {
+    if (!docId || !unitMismatch) return;
+    const { payload } = unitMismatch;
+    const confirmed = { ...payload, unit_confirmed_over_template: true };
+    setUnitMismatch(null);
+    completeMutate(
+      { id: docId, data: confirmed },
+      {
+        onSuccess: reportCompletion,
+        // The retry can stop on the next question — the expiry of a FEFO
+        // line — so it answers through the same handler as the first call.
+        onError: (err) => handleCompletionError(err, confirmed),
+      },
+    );
+  }, [
+    docId,
+    unitMismatch,
+    completeMutate,
+    reportCompletion,
+    handleCompletionError,
+  ]);
+
+  // The Apply correction button asks before it books the stock, the same
+  // question posting a receipt asks; handleAction runs the accepted answer.
+  const handleApplyCorrection = useCallback(() => {
+    setConfirmAction("applyCorrection");
+  }, []);
 
   const handleComplete = useCallback(
     (data: DocumentCompletePayload) => {

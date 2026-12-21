@@ -55,6 +55,32 @@ describe("PartnerFormModal — what a save sends", () => {
     vi.clearAllMocks();
   });
 
+  it("asks for the type instead of starting a new partner on supplier", () => {
+    render(<PartnerFormModal onClose={vi.fn()} />);
+    expect(field(/^Type/)).toHaveValue("");
+  });
+
+  it("refuses a partner with no type chosen and sends the type picked instead", () => {
+    render(<PartnerFormModal onClose={vi.fn()} />);
+    change(/^Name/, "Pani Kowalska");
+    submit();
+
+    expect(createMutate).not.toHaveBeenCalled();
+    expect(field(/^Type/)).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Select the partner type.",
+    );
+    expect(field(/^Type/)).toHaveFocus();
+
+    change(/^Type/, "CUSTOMER");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    submit();
+    expect(createMutate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Pani Kowalska", type: "CUSTOMER" }),
+      expect.any(Object),
+    );
+  });
+
   it("creates a partner with the optional fields trimmed and the address kept", () => {
     const onClose = vi.fn();
     render(<PartnerFormModal onClose={onClose} />);
@@ -101,6 +127,7 @@ describe("PartnerFormModal — what a save sends", () => {
     const onClose = vi.fn();
     render(<PartnerFormModal onClose={onClose} />);
     change(/^Name/, "ACME");
+    change(/^Type/, "CUSTOMER");
     submit();
     const options = createMutate.mock.calls[0][1] as MutateOptions;
     options.onError(new Error("network"));
@@ -144,6 +171,7 @@ describe("PartnerFormModal — what a save sends", () => {
 
   it("refuses a nameless partner", () => {
     render(<PartnerFormModal onClose={vi.fn()} />);
+    change(/^Type/, "CUSTOMER");
     submit();
     expect(createMutate).not.toHaveBeenCalled();
     expect(screen.getByRole("alert")).toHaveTextContent("Name is required");
@@ -152,6 +180,7 @@ describe("PartnerFormModal — what a save sends", () => {
   it("clears an email error as soon as the field is edited again", () => {
     render(<PartnerFormModal onClose={vi.fn()} />);
     change(/^Name/, "ACME");
+    change(/^Type/, "CUSTOMER");
     change(/^Email/, "nope");
     submit();
     expect(screen.getByRole("alert")).toBeInTheDocument();

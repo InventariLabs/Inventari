@@ -45,6 +45,7 @@ const recipe = (id: string, name: string): RecipeList => ({
   ingredients_linked: 0,
   ingredients_available: 0,
   ingredients_incomparable: 0,
+  incomparable_names: [],
   missing_names: [],
 });
 

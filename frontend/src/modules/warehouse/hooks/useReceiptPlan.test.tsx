@@ -82,8 +82,8 @@ describe("useReceiptPlan — which rows are asked about and where each answer la
     expect(bodies[0]).toMatchObject({
       target_location_id: "wh-1",
       lines: [
-        { product_template_id: "pt-a", quantity: "2" },
-        { item_id: "it-b", quantity: "5" },
+        { product_template_id: "pt-a", quantity: "2", batch_number: null },
+        { item_id: "it-b", quantity: "5", batch_number: null },
       ],
     });
     expect(result.current.plansByKey.get("a")).toEqual({

@@ -777,12 +777,17 @@ class TestALineAsksForWhatItsRecipesNeedNow:
         assert (grown['added_count'], grown['raised_count']) == (0, 1)
         assert _flour_line(client, auth_headers, list_id) == Decimal('600')
 
-        # The same need again, or a smaller one, changes nothing.
-        for servings in (3, 1):
-            again = press(servings)
-            assert (again['added_count'], again['raised_count']) == (0, 0)
-            assert again['already_listed_count'] == 1
+        # The same need again changes nothing.
+        again = press(3)
+        assert (again['added_count'], again['changed_count']) == (0, 0)
+        assert again['already_listed_count'] == 1
         assert _flour_line(client, auth_headers, list_id) == Decimal('600')
+
+        # Fewer servings replace the recorded need with what is short now.
+        smaller = press(1)
+        assert (smaller['added_count'], smaller['changed_count']) == (0, 1)
+        assert smaller['already_listed_count'] == 0
+        assert _flour_line(client, auth_headers, list_id) == Decimal('200')
 
     def test_an_emptier_shelf_raises_the_line_by_what_it_no_longer_covers(
         self,
@@ -937,6 +942,53 @@ class TestRecipesSharingGoodsNetTheShelfOnce:
 
         assert (body['added_count'], body['raised_count']) == (0, 1)
         assert _flour_line(client, auth_headers, list_id) == Decimal('650')
+
+    def test_a_listed_recipe_pressed_for_less_lowers_the_shared_line(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        """Bread + Cake listed at 250 g, then Bread at half a serving.
+
+        Cake's 300 g stays on the line and the shelf is still netted once:
+        100 g + 300 g less the 250 g on the shelf is 150 g.
+        """
+        _shelve_grams(
+            db_session,
+            async_engine_fixture,
+            test_user,
+            test_storage_location,
+            'Flour',
+            Decimal('250'),
+        )
+        bread, cake = self._bread_and_cake(client, auth_headers, db_session)
+        list_id = client.post(
+            ADD_URL,
+            json={'recipe_ids': [bread, cake], 'servings': 1},
+            headers=auth_headers,
+        ).json()['shopping_list_id']
+
+        body = client.post(
+            f'{RECIPE_URL}/{bread}/add-to-shopping-list',
+            json={'scale': 0.5, 'shopping_list_id': list_id},
+            headers=auth_headers,
+        ).json()
+
+        assert (body['added_count'], body['changed_count']) == (0, 1)
+        assert body['removed_count'] == 0
+        assert _flour_line(client, auth_headers, list_id) == Decimal('150')
+        [line] = client.get(
+            f'/api/v1/shopping-lists/{list_id}/items', headers=auth_headers
+        ).json()['items']
+        assert line['note_data']['for_recipe'] == 'Bread, Cake'
+        assert line['note_data']['needs'] == {
+            'Bread': '100.0',
+            'Cake': '300.0',
+        }
 
 
 class TestTheSameGoodsInTwoUnitsAreOneLine:
@@ -1117,3 +1169,144 @@ class TestALineFromBeforeTheNeedsWereKept:
         assert sorted(
             (i['note_data']['for_recipe'], Decimal(str(i['quantity']))) for i in lines
         ) == [('Bread', Decimal('200')), ('Cake', Decimal('300'))]
+
+
+class TestSendingARecipeAgainReplacesItsLines:
+    """A recipe sent again stands for what is short now."""
+
+    def _setup(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+    ) -> str:
+        for name, on_shelf in (
+            ('Butter', Decimal('370')),
+            ('Eggs', Decimal('300')),
+            ('Milk', Decimal('200')),
+        ):
+            _shelve_grams(
+                db_session,
+                async_engine_fixture,
+                test_user,
+                test_storage_location,
+                name,
+                on_shelf,
+            )
+        grams = str(_uom_id(db_session, 'g'))
+        return _recipe(
+            client,
+            auth_headers,
+            'Pancakes',
+            [
+                {'name': 'Butter', 'quantity': '250', 'uom_id': grams},
+                {'name': 'Eggs', 'quantity': '150', 'uom_id': grams},
+                {'name': 'Milk', 'quantity': '100', 'uom_id': grams},
+                {'name': 'Flour', 'quantity': '100', 'uom_id': grams},
+                {'name': 'Sugar', 'quantity': '50', 'uom_id': grams},
+            ],
+        )
+
+    @staticmethod
+    def _lines(
+        client: TestClient, auth_headers: dict[str, str], list_id: str
+    ) -> dict[str, Decimal]:
+        items = client.get(
+            f'/api/v1/shopping-lists/{list_id}/items',
+            headers=auth_headers,
+        ).json()['items']
+        return {i['name']: Decimal(str(i['quantity'])) for i in items}
+
+    def test_fewer_servings_lower_amounts_and_drop_what_is_no_longer_short(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        recipe_id = self._setup(
+            client,
+            auth_headers,
+            db_session,
+            test_user,
+            test_storage_location,
+            async_engine_fixture,
+        )
+        door = f'{RECIPE_URL}/{recipe_id}/add-to-shopping-list'
+        first = client.post(door, json={'servings': 4}, headers=auth_headers)
+        assert first.status_code == 200, first.text
+        list_id = first.json()['shopping_list_id']
+        assert self._lines(client, auth_headers, list_id) == {
+            'Butter': Decimal('630'),
+            'Eggs': Decimal('300'),
+            'Milk': Decimal('200'),
+            'Flour': Decimal('400'),
+            'Sugar': Decimal('200'),
+        }
+
+        second = client.post(
+            door,
+            json={'servings': 2, 'shopping_list_id': list_id},
+            headers=auth_headers,
+        )
+
+        assert second.status_code == 200, second.text
+        body = second.json()
+        assert body['added_count'] == 0
+        assert body['changed_count'] == 3
+        assert body['removed_count'] == 2
+        assert body['already_listed_count'] == 0
+        assert self._lines(client, auth_headers, list_id) == {
+            'Butter': Decimal('130'),
+            'Flour': Decimal('200'),
+            'Sugar': Decimal('100'),
+        }
+
+    def test_more_servings_count_new_rows_and_changed_rows_apart(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Session,
+        test_user: User,
+        test_storage_location: StorageLocation,
+        async_engine_fixture: AsyncEngine,
+    ) -> None:
+        recipe_id = self._setup(
+            client,
+            auth_headers,
+            db_session,
+            test_user,
+            test_storage_location,
+            async_engine_fixture,
+        )
+        door = f'{RECIPE_URL}/{recipe_id}/add-to-shopping-list'
+        first = client.post(door, json={'servings': 2}, headers=auth_headers)
+        assert first.status_code == 200, first.text
+        body = first.json()
+        assert body['added_count'] == 3
+        list_id = body['shopping_list_id']
+
+        second = client.post(
+            door,
+            json={'servings': 4, 'shopping_list_id': list_id},
+            headers=auth_headers,
+        )
+
+        assert second.status_code == 200, second.text
+        body = second.json()
+        assert body['added_count'] == 2
+        assert body['changed_count'] == 3
+        assert body['removed_count'] == 0
+        assert body['already_listed_count'] == 0
+        assert self._lines(client, auth_headers, list_id) == {
+            'Butter': Decimal('630'),
+            'Eggs': Decimal('300'),
+            'Milk': Decimal('200'),
+            'Flour': Decimal('400'),
+            'Sugar': Decimal('200'),
+        }

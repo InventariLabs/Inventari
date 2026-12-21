@@ -288,5 +288,8 @@ class RecipeList(BaseModel):
     # counted out of both "have" and "missing", so the card can name them
     # instead of letting "0 of 1" read as an empty shelf.
     ingredients_incomparable: int = 0
+    #: The names of those lines, so the card says which ingredient could not
+    #: be compared and not only how many.
+    incomparable_names: list[str] = []
     missing_names: list[str] = []
     match_percentage: float | None = None

@@ -209,6 +209,20 @@ export const RecipeCard = memo(function RecipeCard({
             </p>
           )}
 
+          {/* Neither "have" nor "missing": the goods are on the shelf but the
+              recipe's measure and the shelf's cannot meet. The ratio below
+              leaves them out, so they are named here. */}
+          {recipe.incomparable_names.length > 0 && (
+            <p
+              className="text-xs text-on-warning"
+              data-testid="recipe-incomparable"
+            >
+              {t("recipes:card.incomparable", {
+                names: recipe.incomparable_names.join(", "),
+              })}
+            </p>
+          )}
+
           <div className="flex flex-wrap items-center gap-1.5 mt-auto pt-2">
             <span className="text-xs text-on-secondary flex items-center gap-1">
               <ChefHat size={11} />
@@ -240,7 +254,6 @@ export const RecipeCard = memo(function RecipeCard({
                 <StockCoverage
                   available={recipe.ingredients_available}
                   total={recipe.ingredients_total}
-                  incomparable={recipe.ingredients_incomparable}
                   tone={coverageTone}
                 />
               </Badge>

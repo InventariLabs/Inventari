@@ -155,7 +155,8 @@
     "returned": "Devolvido",
     "active": "Ativa",
     "checkout_failed": "Falha ao entregar o equipamento",
-    "checkin_failed": "Falha ao receber a devolução do equipamento"
+    "checkin_failed": "Falha ao receber a devolução do equipamento",
+    "open_asset": "Abrir o equipamento"
   },
   "maintenance": {
     "add_log": "Adicionar registro",

@@ -285,6 +285,12 @@ class DocumentLineExecution(BaseModel):
     rejected_expiry_date: date | None = None
 
 
+class DocumentCancel(BaseModel):
+    """Why a document is being withdrawn; recorded in the audit trail."""
+
+    reason: str | None = Field(default=None, max_length=500)
+
+
 class DocumentComplete(BaseModel):
     # Empty when only the confirmation or the shipment below travels (a
     # correction has no per-line quantities): the lines are then read as with
@@ -345,6 +351,17 @@ class LineRestatementSchema(BaseModel):
     status: str
 
 
+class DocumentReference(BaseModel):
+    """A later document that changed what this one did, named for a link."""
+
+    id: UUID
+    number: str
+    type: str
+    status: str
+    created_at: datetime | None = None
+    reason_code: str | None = None
+
+
 class DocumentLineSchema(BaseModel):
     id: UUID
     document_id: UUID
@@ -375,6 +392,13 @@ class DocumentLineSchema(BaseModel):
     #: draft holds it until it is applied or deleted, so the correction
     #: window can say why it offers less than the line executed.
     returnable_held_by: LineRestatementSchema | None = None
+    #: What completed corrections have added to or taken off this line, in the
+    #: line's unit. The stored ``done_quantity`` stays what was first booked;
+    #: this is the change applied since. None outside a completed detail read.
+    correction_delta: Decimal | None = None
+    #: ``done_quantity`` restated by completed corrections — what the line
+    #: stands at now. None outside a completed detail read.
+    corrected_quantity: Decimal | None = None
     uom_id: UUID | None
     uom: UomInfoDTO | None
     batch_number: str | None
@@ -438,6 +462,23 @@ class DocumentLineSchema(BaseModel):
     meta_data: dict[str, dict[str, Any]] | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode='before')
+    @classmethod
+    def _current_figures(cls, data: object) -> object:
+        """Read the line with the current figures the document read attached."""
+        if isinstance(data, dict):
+            return data
+        overrides = getattr(data, '_current_values', None)
+        if not overrides:
+            return data
+        values = {
+            name: getattr(data, name)
+            for name in cls.model_fields
+            if hasattr(data, name)
+        }
+        values.update(overrides)
+        return values
 
 
 class SourceOrderRef(BaseModel):
@@ -526,6 +567,12 @@ class DocumentSchema(BaseModel):
     #: shelf, so a one-press undo would be refused and the screen offers a
     #: correction instead. Transient — populated on document reads.
     stock_used_since: bool = False
+    #: Completed corrections that restated this document, with the
+    #: write-offs that disposed of goods it held in quarantine. The screen
+    #: links to them and the printout names them; the current figures above
+    #: are what those documents left behind.
+    corrections: list[DocumentReference] = Field(default_factory=list)
+    write_offs: list[DocumentReference] = Field(default_factory=list)
     lines: list[DocumentLineSchema]
     created_by: UUID
     #: The module that created the document through its API, when one owns
@@ -575,6 +622,23 @@ class DocumentSchema(BaseModel):
     stage_holder_name: str | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @model_validator(mode='before')
+    @classmethod
+    def _current_figures(cls, data: object) -> object:
+        """Read the document with the current figures its read attached."""
+        if isinstance(data, dict):
+            return data
+        overrides = getattr(data, '_current_values', None)
+        if not overrides:
+            return data
+        values = {
+            name: getattr(data, name)
+            for name in cls.model_fields
+            if hasattr(data, name)
+        }
+        values.update(overrides)
+        return values
 
 
 class DocumentListResponse(PaginatedResponse[DocumentSchema]):
@@ -863,6 +927,26 @@ class ReturnCreate(BaseModel):
         return self
 
 
+class CorrectionLineSummary(BaseModel):
+    """One line of a correction, as the corrected document's list names it."""
+
+    #: The original line's own number, not the correction line's position.
+    line_number: int
+    name: str | None = None
+    #: The correction line's signed quantity, as filed.
+    quantity: Decimal
+    #: The same signed change applied to the original line.
+    quantity_delta: Decimal
+    #: The original line's quantity after this correction; None while the
+    #: correction has not been applied.
+    resulting_quantity: Decimal | None = None
+    uom_symbol: str | None = None
+    #: The unit the change is stated in, with its rounding step.
+    uom: UomInfoDTO | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class DocumentSummary(BaseModel):
     """Minimal document summary used in correction references."""
 
@@ -874,6 +958,9 @@ class DocumentSummary(BaseModel):
     #: Why the correction was raised — the picker that demanded it owes the
     #: reader the answer on every screen that names the correction.
     reason_code: str | None = None
+    #: What each correction line changed, and what the original line stood at
+    #: once a completed correction applied it.
+    lines: list[CorrectionLineSummary] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -131,7 +131,11 @@ function withLotDate(
   chosen: string,
   rejected: string,
 ): WmsReceiveCountTracking {
-  const answer = { expiry_date: chosen, rejected_expiry_date: rejected };
+  const answer = {
+    expiry_date: chosen,
+    expiry_suggested: false,
+    rejected_expiry_date: rejected,
+  };
   if (!tracking?.parts) {
     return { ...tracking, batch_number: lotName, ...answer };
   }
@@ -235,7 +239,9 @@ function LotExpiryAskDialog({
         ask.resend({
           ...ask.tracking,
           ...(batchNumber ? { batch_number: batchNumber } : {}),
-          ...(expiryDate ? { expiry_date: expiryDate } : {}),
+          ...(expiryDate
+            ? { expiry_date: expiryDate, expiry_suggested: false }
+            : {}),
         })
       }
       onCancel={onCancel}

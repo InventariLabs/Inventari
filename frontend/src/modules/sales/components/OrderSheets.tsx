@@ -12,6 +12,7 @@ import {
   FormSheetFooter,
   formatDateInZone,
   Input,
+  NativeSelect,
   Sheet,
   SheetBody,
   SheetHeader,
@@ -35,7 +36,13 @@ import {
   payloadOf,
   type LineDraft,
 } from "../lib/lines";
+import {
+  FULFILLMENTS,
+  fulfillmentOf,
+  type Fulfillment,
+} from "../lib/fulfillments";
 import { useMoney } from "../lib/money";
+import { PAYMENT_METHOD_CODES, PAYMENT_METHOD_KEYS } from "../lib/payments";
 import { termsDaysOf } from "../lib/terms";
 import { OrderLinesEditor } from "./OrderLinesEditor";
 import { UrgentField } from "./Urgent";
@@ -99,7 +106,7 @@ export function PaymentSheet({
         data: {
           amount: value,
           paid_on: paidOn || undefined,
-          method: method.trim() || undefined,
+          method: method || undefined,
           note: note.trim() || undefined,
         },
       },
@@ -135,11 +142,18 @@ export function PaymentSheet({
             value={paidOn}
             onChange={setPaidOn}
           />
-          <Input
+          <NativeSelect
             label={t("payment.method")}
             value={method}
             onChange={(event) => setMethod(event.target.value)}
-          />
+          >
+            <option value="">{t("payment.methodNone")}</option>
+            {PAYMENT_METHOD_CODES.map((code) => (
+              <option key={code} value={code}>
+                {t(PAYMENT_METHOD_KEYS[code])}
+              </option>
+            ))}
+          </NativeSelect>
           <Textarea
             label={t("payment.note")}
             value={note}
@@ -500,6 +514,36 @@ export function AddLinesSheet({
   );
 }
 
+/** Whether the header sheet has anything to save compared with the order. */
+function headerChanged(
+  order: Order,
+  fields: {
+    urgent: boolean;
+    fulfillment: Fulfillment;
+    promised: string;
+    reference: string;
+    address: string;
+    terms: string;
+    validUntil: string;
+    note: string;
+    invoice: string;
+  },
+): boolean {
+  const storedTerms =
+    order.payment_terms_days == null ? "" : String(order.payment_terms_days);
+  return (
+    fields.urgent !== order.urgent ||
+    fields.fulfillment !== fulfillmentOf(order.fulfillment) ||
+    fields.promised !== (order.promised_date ?? "") ||
+    fields.reference !== (order.customer_reference ?? "") ||
+    fields.address !== (order.delivery_address ?? "") ||
+    fields.terms !== storedTerms ||
+    fields.validUntil !== (order.valid_until ?? "") ||
+    fields.note !== (order.note ?? "") ||
+    fields.invoice !== (order.external_invoice_number ?? "")
+  );
+}
+
 /** The header fields that may change on an order that is not ended. */
 export function HeaderSheet({
   order,
@@ -511,6 +555,9 @@ export function HeaderSheet({
   const { t } = useTranslation("sales");
   const update = useUpdateOrder();
   const [promised, setPromised] = useState(order.promised_date ?? "");
+  const [fulfillment, setFulfillment] = useState<Fulfillment>(
+    fulfillmentOf(order.fulfillment),
+  );
   const [reference, setReference] = useState(order.customer_reference ?? "");
   const [address, setAddress] = useState(order.delivery_address ?? "");
   const [terms, setTerms] = useState(
@@ -522,17 +569,17 @@ export function HeaderSheet({
   const [urgent, setUrgent] = useState(order.urgent);
   const days = termsDaysOf(terms);
   useFormGuard(
-    urgent !== order.urgent ||
-      promised !== (order.promised_date ?? "") ||
-      reference !== (order.customer_reference ?? "") ||
-      address !== (order.delivery_address ?? "") ||
-      terms !==
-        (order.payment_terms_days == null
-          ? ""
-          : String(order.payment_terms_days)) ||
-      validUntil !== (order.valid_until ?? "") ||
-      note !== (order.note ?? "") ||
-      invoice !== (order.external_invoice_number ?? ""),
+    headerChanged(order, {
+      urgent,
+      fulfillment,
+      promised,
+      reference,
+      address,
+      terms,
+      validUntil,
+      note,
+      invoice,
+    }),
     t("guardName"),
   );
   const save = () => {
@@ -541,6 +588,9 @@ export function HeaderSheet({
       version: order.version,
     };
     if (urgent !== order.urgent) data.urgent = urgent;
+    if (fulfillment !== fulfillmentOf(order.fulfillment)) {
+      data.fulfillment = fulfillment;
+    }
     if (promised !== (order.promised_date ?? "")) {
       data.promised_date = promised || null;
     }
@@ -586,6 +636,21 @@ export function HeaderSheet({
             value={promised}
             onChange={setPromised}
           />
+          <NativeSelect
+            label={t("new.fulfillment")}
+            value={fulfillment}
+            onChange={(event) =>
+              setFulfillment(event.target.value as Fulfillment)
+            }
+          >
+            {FULFILLMENTS.map((value) => (
+              <option key={value} value={value}>
+                {value === "pickup"
+                  ? t("new.fulfillments.pickup")
+                  : t("new.fulfillments.delivery")}
+              </option>
+            ))}
+          </NativeSelect>
           {order.status === "OFFER" ? (
             <DateInput
               label={t("new.validUntil")}

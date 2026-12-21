@@ -247,6 +247,7 @@ async def _content(db: AsyncSession, found: Visit) -> PageContent:
         orders=[_order(order, units, currency) for order in orders],
         last_order=PageLastOrder(
             number=last[0].order_number,
+            note=last[0].note,
             lines=[
                 PageLastLine(
                     product_id=line.product_template_id,

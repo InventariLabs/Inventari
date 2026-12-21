@@ -355,13 +355,82 @@ async def get_corrections_for_document(
 ) -> list[Document]:
     result = await db.execute(
         select(Document)
+        .options(selectinload(Document.lines).selectinload(DocumentLine.uom))
         .where(
             Document.corrects_document_id == document_id,
             Document.organization_id == org_id,
         )
         .order_by(Document.created_at.desc())
     )
-    return list(result.scalars().all())
+    corrections = list(result.scalars().all())
+    if corrections:
+        await _attach_correction_line_summaries(db, document_id, corrections)
+    return corrections
+
+
+async def _attach_correction_line_summaries(
+    db: AsyncSession,
+    document_id: UUID,
+    corrections: list[Document],
+) -> None:
+    """Name on each correction what its lines changed and what the line stood at.
+
+    The correction's own lines are numbered in their own order, so the summary
+    reads the original line's number through ``corrects_line_id``. The
+    original's booked quantity plus every completed correction up to this one
+    is what the line stands at after it; a draft or cancelled correction has
+    not applied anything, so its rows carry no resulting quantity.
+    """
+    line_ids = {
+        line.corrects_line_id
+        for correction in corrections
+        for line in correction.lines
+        if line.corrects_line_id is not None
+    }
+    originals: dict[UUID, tuple[int, Decimal]] = {}
+    if line_ids:
+        rows = await db.execute(
+            select(
+                DocumentLine.id,
+                DocumentLine.line_number,
+                DocumentLine.done_quantity,
+            ).where(
+                DocumentLine.id.in_(line_ids),
+                DocumentLine.document_id == document_id,
+            )
+        )
+        originals = {row.id: (row.line_number, row.done_quantity) for row in rows.all()}
+
+    running: dict[UUID, Decimal] = {}
+    for correction in sorted(
+        corrections, key=lambda doc: (doc.created_at, str(doc.id))
+    ):
+        applied = correction.status == DocumentStatus.COMPLETED.value
+        summaries: list[dict[str, object]] = []
+        for line in correction.lines:
+            if line.corrects_line_id is None:
+                continue
+            original = originals.get(line.corrects_line_id)
+            line_number = original[0] if original is not None else line.line_number
+            booked = original[1] if original is not None else Decimal('0')
+            resulting: Decimal | None = None
+            if applied:
+                running[line.corrects_line_id] = (
+                    running.get(line.corrects_line_id, Decimal('0')) + line.quantity
+                )
+                resulting = booked + running[line.corrects_line_id]
+            summaries.append(
+                {
+                    'line_number': line_number,
+                    'name': line.name,
+                    'quantity': line.quantity,
+                    'quantity_delta': line.quantity,
+                    'resulting_quantity': resulting,
+                    'uom_symbol': line.uom.symbol if line.uom is not None else None,
+                    'uom': line.uom,
+                }
+            )
+        correction.correction_lines = summaries  # type: ignore[attr-defined]
 
 
 async def _create_reversing_return(

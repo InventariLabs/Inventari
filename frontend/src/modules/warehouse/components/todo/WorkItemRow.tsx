@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { MapPin, Trash2, User } from "lucide-react";
 import { useCanWrite } from "@/hooks/useCanWrite";
@@ -8,10 +8,13 @@ import { Card } from "@/components/ui/Card";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { WorkItem } from "@/modules/warehouse/types";
+import { cn } from "@/lib/utils";
 import { formatDate, todayIso } from "@/utils/formatters";
+import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
 import {
   actionLabel,
   workItemNumber,
+  workItemRecord,
   workItemSentence,
   workItemTarget,
 } from "./workItemText";
@@ -161,6 +164,34 @@ function canChooseAssignee(
   return canWrite && canAssign && !done && item.kind !== "draft" && !onTake;
 }
 
+/** The task in words; a link to its record where no button opens it. */
+function TaskSentence({
+  sentence,
+  record,
+  done,
+}: {
+  sentence: string;
+  record: string | null;
+  done: boolean;
+}) {
+  const className = cn(
+    "font-medium break-words",
+    done && "line-through",
+    record
+      ? "inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+      : done
+        ? "text-on-secondary"
+        : "text-on",
+  );
+  return record ? (
+    <Link to={record} className={className}>
+      {sentence}
+    </Link>
+  ) : (
+    <span className={className}>{sentence}</span>
+  );
+}
+
 /** The way out of a draft the reader started: asks the page to confirm it. */
 function DraftDiscard({
   item,
@@ -175,6 +206,9 @@ function DraftDiscard({
 }) {
   const { t } = useTranslation("warehouse");
   if (!canWrite || item.kind !== "draft" || !onDiscard) return null;
+  // A draft that already carries the register's number is not discarded:
+  // it is cancelled on its own page so the number stays on record.
+  if (isNumberedDocument({ number: item.number })) return null;
   return (
     <>
       <span
@@ -259,6 +293,7 @@ export function WorkItemRow({
   const startsCount = item.kind === "count" && !item.action_href;
   const putsAway = item.next_action === "put_away";
   const replenishes = item.next_action === "replenish";
+  const actionable = !done && Boolean(verb) && canAct(item, canWrite, writes);
   const open = () => {
     if (startsCount) onStartCount(item);
     else if (putsAway) onPutAway(item);
@@ -294,11 +329,11 @@ export function WorkItemRow({
             to the next line rather than squeeze it. */}
         <div className="flex-1 min-w-0 basis-56">
           <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`font-medium break-words ${done ? "line-through text-on-secondary" : "text-on"}`}
-            >
-              {sentence}
-            </span>
+            <TaskSentence
+              sentence={sentence}
+              record={actionable ? null : workItemRecord(item)}
+              done={done}
+            />
             <StockCoverBadge cover={item.stock_cover} />
             {item.state === "in_progress" && (
               <Badge variant="outline">
@@ -356,7 +391,7 @@ export function WorkItemRow({
             {t("todo.giveBack")}
           </Button>
         )}
-        {!done && verb && canAct(item, canWrite, writes) && (
+        {actionable && (
           <Button
             className="max-sm:w-full"
             onClick={() =>

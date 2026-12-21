@@ -192,6 +192,25 @@ export function isPickedBeforePosting(type: string): boolean {
 }
 
 /**
+ * Whether a completed document can take a quantity correction. A correction
+ * or a stock-take adjustment states differences of its own and the API
+ * refuses to correct one; a document that only records another step's
+ * movement posted nothing of its own to restate.
+ */
+export function canCorrectDocument(doc: {
+  status: string;
+  type: string;
+  stock_already_applied?: boolean;
+}): boolean {
+  return (
+    doc.status === "COMPLETED" &&
+    doc.type !== "CORRECTION" &&
+    doc.type !== "ADJUSTMENT" &&
+    !doc.stock_already_applied
+  );
+}
+
+/**
  * Whether a draft may be planned rather than posted now: a future date is a
  * plan by itself, and an issue needs one today too, since a picking session
  * starts on a planned document. Today's issue is planned too, so picking can
@@ -258,6 +277,8 @@ export function listsDocumentValue(
 }
 
 export type DocumentSummary = components["schemas"]["DocumentSummary"];
+
+export type DocumentReference = components["schemas"]["DocumentReference"];
 
 export type CorrectionCreate = components["schemas"]["CorrectionCreate"];
 

@@ -9,6 +9,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import settings
 from app.core.async_utils import run_sync_in_thread
+from app.core.currencies import default_currency_for
 from app.core.exceptions import (
     EntityNotFoundError,
     FieldRejectionError,
@@ -530,7 +531,10 @@ class AuthService:
                 user.full_name, user.preferred_language
             )
             organization = Organization(
-                name=org_name, created_by=user.id, short_id=generate_short_id()
+                name=org_name,
+                currency=default_currency_for(language=user_in.preferred_language),
+                created_by=user.id,
+                short_id=generate_short_id(),
             )
             db.add(organization)
             await db.flush()

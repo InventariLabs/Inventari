@@ -177,7 +177,8 @@
       "demoNotice": "To publiczne demo — aplikacja nie wysyła prawdziwych e-maili. Każda wiadomość trafia do skrzynki demo, którą nocny reset opróżnia.",
       "demoInboxLink": "Otwórz skrzynkę demo",
       "saved": "Zapisano ustawienia serwera poczty",
-      "loadFailed": "Nie udało się wczytać ustawień serwera poczty."
+      "loadFailed": "Nie udało się wczytać ustawień serwera poczty.",
+      "pageSubtitle": "Serwer, przez który wychodzą zaproszenia i powiadomienia."
     },
     "organization": {
       "currency": "Waluta organizacji",
@@ -1447,7 +1448,7 @@
     "filterAvailable": "Dostępne",
     "filterNav": "Filtruj moduły",
     "needsApiKey": "Wymaga klucza API",
-    "needsApiKeyHint": "Rozmawia z usługą zewnętrzną; nic nie zadziała, dopóki klucz nie trafi do ustawień modułu.",
+    "needsApiKeyHint": "Rozmawia z usługą zewnętrzną; nic nie zadziała, dopóki nie zapiszesz klucza w: Ustawienia → Połączenia AI.",
     "noResults": "Nie znaleziono modułów",
     "noScreens": "Tylko w tle",
     "noScreensHint": "Działa w tle — nie wnosi własnych stron, więc nic nie pojawi się w menu.",
@@ -1612,7 +1613,8 @@
     "goToSettings": "Przejdź do ustawień, aby go włączyć.",
     "askAdmin": "Poproś administratora organizacji o jego włączenie.",
     "openAppStore": "Otwórz Moduły",
-    "dashboard": "Pulpit"
+    "dashboard": "Pulpit",
+    "recordDescription": "Być może usunięto ten wpis albo adres jest błędny."
   },
   "analytics": {
     "patterns": {
@@ -1728,11 +1730,7 @@
   },
   "stockCoverage": {
     "label": "na stanie",
-    "summary": "{{available}} z {{total}} na stanie",
-    "incomparable_one": "nie da się porównać {{count}} z {{total}} potrzebnego",
-    "incomparable_few": "nie da się porównać {{count}} z {{total}} potrzebnych",
-    "incomparable_many": "nie da się porównać {{count}} z {{total}} potrzebnych",
-    "incomparable_other": "nie da się porównać {{count}} z {{total}} potrzebnych"
+    "summary": "{{available}} z {{total}} na stanie"
   },
   "archiveTabs": {
     "active": "Aktywne",
@@ -1779,7 +1777,6 @@
     "historyOnly": "Została po nim tylko historia magazynowa, więc nie zmienia się go tutaj.",
     "openList": "Znajdź go na liście produktów",
     "edit": "Edytuj produkt {{name}}",
-    "detailsTitle": "Szczegóły produktu",
     "loadFailed": "Nie udało się wczytać produktu.",
     "loadFailedStock": "Nie udało się wczytać stanu produktu."
   },
@@ -1795,6 +1792,21 @@
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
+  },
+  "shoppingWrite": {
+    "added_one": "Dodano {{count}} pozycję",
+    "added_few": "Dodano {{count}} pozycje",
+    "added_many": "Dodano {{count}} pozycji",
+    "added_other": "Dodano {{count}} pozycji",
+    "changed_one": "zmieniono {{count}} pozycję",
+    "changed_few": "zmieniono {{count}} pozycje",
+    "changed_many": "zmieniono {{count}} pozycji",
+    "changed_other": "zmieniono {{count}} pozycji",
+    "removed_one": "usunięto {{count}} pozycję",
+    "removed_few": "usunięto {{count}} pozycje",
+    "removed_many": "usunięto {{count}} pozycji",
+    "removed_other": "usunięto {{count}} pozycji",
+    "withList": "{{text}} na liście „{{list}}”"
   },
   "onHand": {
     "inStock": "Na stanie: {{quantity}}",

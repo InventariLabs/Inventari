@@ -53,7 +53,6 @@ def validated_country_code(v: object) -> str | None:
 
 class OrganizationBase(BaseModel):
     name: str = Field(max_length=255)
-    currency: str = Field('USD', max_length=3)
     timezone: str = 'UTC'
 
     @field_validator('timezone', mode='before')
@@ -63,12 +62,21 @@ class OrganizationBase(BaseModel):
 
 
 class OrganizationCreate(OrganizationBase):
+    # No default: the service resolves it from the organization's country or
+    # the creator's language, so a new organization starts in its own money.
+    currency: str | None = Field(None, max_length=3)
+    country: str | None = Field(None, max_length=2)
     settings: dict[str, Any] | None = None
 
     @field_validator('name', mode='before')
     @classmethod
     def validate_name(cls, v: object) -> object:
         return _validated_name(v)
+
+    @field_validator('country', mode='before')
+    @classmethod
+    def validate_country_code(cls, v: object) -> str | None:
+        return validated_country_code(v)
 
 
 class OrganizationAddress(BaseModel):

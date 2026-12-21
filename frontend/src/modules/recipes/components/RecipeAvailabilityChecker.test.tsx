@@ -402,12 +402,27 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     expect(screen.getByRole("button", { name: /add missing/i })).toBeDisabled();
   });
 
-  it("names the Not enough status in the legend", () => {
+  it("names a short ingredient in the missing line, with what is still lacking", () => {
+    // 400 g on the shelf of the 500 g asked: the line says 100 g, the amount
+    // the list will buy, beside the ingredient that has nothing at all.
     availabilityData.ingredients = [
       {
         ...availabilityData.ingredients[0],
+        name: "Butter",
+        required_quantity: 500,
+        required_uom: "g",
         status: "insufficient",
-        available_quantity: 1,
+        available_quantity: 400,
+        available_uom: "g",
+        short_quantity: 100,
+      } as IngredientAvailability,
+      {
+        ...availabilityData.ingredients[0],
+        ingredient_id: "i2",
+        name: "Vanilla sugar",
+        required_quantity: 10,
+        required_uom: "g",
+        short_quantity: 10,
       } as IngredientAvailability,
     ];
     render(
@@ -417,7 +432,52 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
         onServingsChange={vi.fn()}
       />,
     );
-    expect(screen.getByText(/not enough 1/i)).toBeInTheDocument();
+    expect(
+      screen.getByText("Missing: Butter (100 g), Vanilla sugar (10 g)"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/not enough 1/i)).not.toBeInTheDocument();
+  });
+
+  it("leaves an ingredient the shelf covers by name out of the missing line", () => {
+    availabilityData.ingredients = [
+      {
+        ...availabilityData.ingredients[0],
+        status: "available_approx",
+      } as IngredientAvailability,
+    ];
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
+  });
+
+  it("closes Add missing when the only line left cannot be compared", () => {
+    // 200 g asked, 2 pieces held, nothing says what a piece weighs: not known
+    // to be short, so the list does not send the reader to buy it.
+    availabilityData.ingredients = [
+      {
+        ...availabilityData.ingredients[0],
+        name: "Onion",
+        status: "incomparable",
+        quantities_comparable: false,
+        available_quantity: 2,
+        available_uom: "pcs",
+      } as IngredientAvailability,
+    ];
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/uncountable 1/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Missing:/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add missing/i })).toBeDisabled();
   });
 
   it.each([
@@ -499,7 +559,7 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     mockAddToShoppingList.mockResolvedValue({
       shopping_list_id: "sl1",
       added_count: 0,
-      raised_count: 1,
+      changed_count: 1,
       already_listed_count: 0,
       list_name: "Shopping list",
     });
@@ -512,7 +572,57 @@ describe("RecipeAvailabilityChecker — shopping list toast", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
     await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
-    expect((toast.success as Mock).mock.calls[0][0]).toContain("1");
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Changed 1 product/i);
+    expect(message).toContain("Shopping list");
+    expect(toast.info).not.toHaveBeenCalled();
+  });
+
+  it("names added and changed rows apart instead of summing them", async () => {
+    mockAddToShoppingList.mockResolvedValue({
+      shopping_list_id: "sl1",
+      added_count: 2,
+      changed_count: 3,
+      already_listed_count: 0,
+      list_name: "Shopping list",
+    });
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Added 2 products/i);
+    expect(message).toMatch(/changed 3 products/i);
+    expect(message).not.toMatch(/Added 5/);
+  });
+
+  it("says lowered and removed rows instead of saying the list already has them", async () => {
+    mockAddToShoppingList.mockResolvedValue({
+      shopping_list_id: "sl1",
+      added_count: 0,
+      changed_count: 3,
+      removed_count: 2,
+      already_listed_count: 0,
+      list_name: "Shopping list",
+    });
+    render(
+      <RecipeAvailabilityChecker
+        recipeId="r1"
+        activeServings={4}
+        onServingsChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /add missing/i }));
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    const message = (toast.success as Mock).mock.calls[0][0];
+    expect(message).toMatch(/Changed 3 products/i);
+    expect(message).toMatch(/removed 2 products/i);
+    expect(message).toContain("Shopping list");
     expect(toast.info).not.toHaveBeenCalled();
   });
 

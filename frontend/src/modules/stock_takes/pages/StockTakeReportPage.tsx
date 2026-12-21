@@ -95,7 +95,10 @@ export default function StockTakeReportPage() {
     if (!report) {
       // Still a way back. An empty header left this screen with no title, no
       // arrow and, when the request failed, nothing at all to press.
-      setHeader({ backTo: "/inventory/stock-takes" });
+      setHeader({
+        title: t("stock_takes:title"),
+        backTo: "/inventory/stock-takes",
+      });
       return;
     }
     setHeader({
@@ -103,7 +106,7 @@ export default function StockTakeReportPage() {
       subtitle: report.location_name || undefined,
       backTo: "/inventory/stock-takes",
     });
-  }, [report, setHeader]);
+  }, [report, setHeader, t]);
 
   const discrepancies = useMemo(
     () =>
@@ -206,11 +209,7 @@ export default function StockTakeReportPage() {
   // empty page, on a route reached from a link somebody else sent.
   if (!report) {
     return (
-      <RecordNotFound
-        title={t("notFound")}
-        backTo="/inventory/stock-takes"
-        backLabel={t("common:actions.back")}
-      />
+      <RecordNotFound title={t("notFound")} backTo="/inventory/stock-takes" />
     );
   }
 

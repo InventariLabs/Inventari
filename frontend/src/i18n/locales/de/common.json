@@ -175,7 +175,8 @@
       "demoNotice": "Dies ist die öffentliche Demo — die App versendet keine echten E-Mails. Jede Nachricht wird im Demo-Posteingang aufgefangen, den der nächtliche Reset leert.",
       "demoInboxLink": "Demo-Posteingang öffnen",
       "saved": "Einstellungen des E-Mail-Servers gespeichert",
-      "loadFailed": "Die Einstellungen des Mailservers konnten nicht geladen werden."
+      "loadFailed": "Die Einstellungen des Mailservers konnten nicht geladen werden.",
+      "pageSubtitle": "Der Server, über den Einladungen und Benachrichtigungen verschickt werden."
     },
     "organization": {
       "currency": "Organisationswährung",
@@ -1371,7 +1372,7 @@
     "filterAvailable": "Verfügbar",
     "filterNav": "Module filtern",
     "needsApiKey": "Braucht einen API-Schlüssel",
-    "needsApiKeyHint": "Spricht mit einem externen Dienst; nichts funktioniert, bevor ein Schlüssel in den Moduleinstellungen liegt.",
+    "needsApiKeyHint": "Spricht mit einem externen Dienst; nichts funktioniert, bevor unter Einstellungen → KI-Verbindungen ein Schlüssel gespeichert ist.",
     "noResults": "Keine Module gefunden",
     "noScreens": "Nur im Hintergrund",
     "noScreensHint": "Arbeitet im Hintergrund — das Modul bringt keine eigenen Seiten mit, im Menü erscheint also nichts.",
@@ -1524,7 +1525,8 @@
     "goToSettings": "Gehen Sie zu den Einstellungen, um es zu aktivieren.",
     "askAdmin": "Bitten Sie die Administration Ihrer Organisation, es zu aktivieren.",
     "openAppStore": "Module öffnen",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "recordDescription": "Vielleicht wurde der Eintrag gelöscht, oder der Link ist falsch."
   },
   "analytics": {
     "patterns": {
@@ -1632,9 +1634,7 @@
   },
   "stockCoverage": {
     "label": "auf Lager",
-    "summary": "{{available}} von {{total}} auf Lager",
-    "incomparable_one": "{{count}} von {{total}} benötigten lässt sich nicht vergleichen",
-    "incomparable_other": "{{count}} von {{total}} benötigten lassen sich nicht vergleichen"
+    "summary": "{{available}} von {{total}} auf Lager"
   },
   "archiveTabs": {
     "active": "Aktiv",
@@ -1681,7 +1681,6 @@
     "historyOnly": "Es bleibt nur die Bestandshistorie, daher wird es hier nicht geändert.",
     "openList": "In der Produktliste suchen",
     "edit": "Produkt {{name}} bearbeiten",
-    "detailsTitle": "Produktdetails",
     "loadFailed": "Das Produkt konnte nicht geladen werden.",
     "loadFailedStock": "Der Bestand des Produkts konnte nicht geladen werden."
   },
@@ -1697,6 +1696,15 @@
   "shoppingOverlap": {
     "toast": "Steht schon auf einer anderen offenen Liste: {{where}}",
     "onList": "{{names}} auf „{{list}}“"
+  },
+  "shoppingWrite": {
+    "added_one": "{{count}} Position hinzugefügt",
+    "added_other": "{{count}} Positionen hinzugefügt",
+    "changed_one": "{{count}} Position geändert",
+    "changed_other": "{{count}} Positionen geändert",
+    "removed_one": "{{count}} Position entfernt",
+    "removed_other": "{{count}} Positionen entfernt",
+    "withList": "{{text}} auf der Liste „{{list}}“"
   },
   "onHand": {
     "inStock": "Auf Lager: {{quantity}}",

@@ -338,3 +338,32 @@ describe("applyNavOverrides", () => {
     expect(result[1]).toBe(items[2]);
   });
 });
+
+describe("ModuleRegistry.getSlotContributions", () => {
+  // Module chunks register in whatever order they arrive, and a reader must
+  // not see two tabs of equal priority swap places between visits.
+  it("orders equal priorities by module name, not by who registered first", () => {
+    const slot = "item_detail_extra";
+    const stem = unique("tied");
+    const late = `${stem}-b`;
+    const early = `${stem}-a`;
+    const Early = () => null;
+    const Late = () => null;
+    for (const [name, component] of [
+      [late, Late],
+      [early, Early],
+    ] as const) {
+      moduleRegistry.register({
+        name,
+        routes: [],
+        slots: [{ slot, component, priority: 30 }],
+      });
+    }
+
+    const order = moduleRegistry
+      .getSlotContributions(slot, [late, early])
+      .map((c) => c.component);
+
+    expect(order).toEqual([Early, Late]);
+  });
+});

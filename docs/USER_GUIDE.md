@@ -416,22 +416,30 @@ alert** and a **Sublocation**.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names
-  stock you had before the upload, by its Label Code, else its SKU, else its
-  barcode: **Add anyway** adds it again, **Leave alone** skips it, and
-  **Overwrite** writes its columns onto that record. Quantity is never
-  overwritten. A Label Code names one record wherever it stands: **Leave
-  alone** leaves it where it is, and **Overwrite** moves it to the location the
-  row names. A SKU or a barcode names a product, and the row's location says
-  which of its records is meant. Where the product has no record at that
-  location, **Leave alone** adds the row there, so a corrected sheet can be
-  uploaded whole, and **Overwrite** refuses the row and names the location. A
-  row that cannot say which of several records it means is refused by
-  **Overwrite**. In a file with a quantity column per location, **Leave
-  alone** adds the filled cells of the locations where a product named by SKU
-  or barcode has no record and leaves the others, and **Overwrite** writes no
+  stock you had before the upload, by its Record ID (the export writes one for
+  every record), else its Label Code, else its SKU, else its barcode, else —
+  when the row carries none of them — its name and brand:
+  **Overwrite** (the default) writes its columns onto that record, including
+  the quantity column as a stock correction movement; **Leave alone** skips
+  it; and **Add anyway** adds it again. A Record ID or Label Code names one
+  record wherever it stands: **Leave alone** leaves it where it is, and
+  **Overwrite** moves it to the location the row names. A SKU or a barcode names a product, and the
+  row's location says which of its records is meant. Where the product has no
+  record at that location, **Leave alone** adds the row there, so a corrected
+  sheet can be uploaded whole, and **Overwrite** refuses the row and names the
+  location. Several rows about one product write one record each, in the order
+  the sheet lists them, and a row beyond the records already here becomes a
+  new record of that product; a lone row facing several records it cannot tell
+  apart, or one that names no location and fits several records across
+  shelves, is refused by **Overwrite**; its expiry date picks the batch where
+  it names one. In a file with a quantity
+  column per location, **Leave alone** adds the filled cells of the locations
+  where a product named by SKU or barcode has no record and leaves the others,
+  and **Overwrite** writes no
   stock into any location: it writes the other columns onto the product's
-  record. In **Add anyway** mode, a file whose every row finds stock already
-  here says so before it is imported.
+  record. In **Add anyway** mode, a file with any row that finds stock already
+  here says how many of its rows will add their quantities again before it is
+  imported.
 - The result counts every refused row and lists the first few.
   **Download refused rows** gives all of them back in the format you uploaded,
   with your columns and the reason beside each: correct them and upload that
@@ -852,9 +860,12 @@ nutrition and cost without changing the recipe.
   recipe). With several open lists, **Add to list** beside the button picks
   another, and this browser remembers the choice for the next recipe.
   Ingredients marked *Always at Home* are left out. One already on
-  the list is raised only by what the recipe needs beyond it: pressed again at
-  more servings, or with less left on the shelf, the line grows by the
-  difference, and pressed again at the same need it stays as it is. (A
+  the list is updated to what the recipe is short of now: pressed again at
+  more servings, or with less left on the shelf, the line grows; pressed
+  again at fewer servings, or with more on the shelf, it shrinks and leaves
+  the list when nothing is short for it. Pressed again at the same need it
+  stays as it is, and the notice says how many lines were added, changed or
+  removed. (A
   "Similar" shelf match buys the whole requirement: a name guess is not a
   deduction.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap
@@ -1215,7 +1226,7 @@ Saving creates a **Draft**. A draft carries a temporary identifier
 
 | Status | Meaning |
 |---|---|
-| **Draft** | Can be edited, deleted or cancelled. |
+| **Draft** | Can be edited, cancelled or — until it has a number — deleted. |
 | **Waiting for approval** | Waiting for an approver (10.7). An outgoing document already **reserves** its stock here, as it does when confirmed. |
 | **Confirmed** | Accepted. Outgoing documents now **reserve** their stock. |
 | **Completed** | Executed; the stock has moved. |
@@ -1232,7 +1243,10 @@ written from **Documents** or left half done.
 stock for outgoing lines — and reserves the stock it will take. With a zone as
 the source, this is also where each line gets its shelf (10.2). A document an
 approver rejects goes back to a draft and lets its shelves go, so the next
-**Confirm** chooses again from the stock as it is then.
+**Confirm** chooses again from the stock as it is then. It keeps the number it
+was given; if it is no longer wanted, cancel it instead of deleting it.
+Cancelling asks for an optional reason, kept in the audit log with who
+cancelled it and when.
 
 **Receive stock** (receipts), **Write off stock** (scrap) or **Pick items**
 (everything else) opens the execution panel. Enter what was actually received or picked per line: **+1**,
@@ -1580,8 +1594,9 @@ reason.
   when the draft is **confirmed**; year and month come from the scheduled date
   the document stands on then, so a draft that was never confirmed uses no
   number. A number is never handed out again: a document an approver
-  rejected goes back to draft keeping its number, and if that draft is then
-  deleted, the number stays skipped. Each prefix counts on its own: when a format starts writing a
+  rejected goes back to draft keeping its number, and that numbered draft
+  cannot be deleted — cancel it instead, and the number stays on record as
+  cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
   at 001. Numbers already issued are never rewritten.
@@ -1733,8 +1748,11 @@ authority accepts, which is for the business and its adviser to settle.
 
 **What cannot be changed, and from when.**
 
-- A **draft** is a plan. It can be edited, and deleted — a deletion is
-  written to the audit log with the document's number.
+- A **draft** that carries only its temporary identifier is a plan. It can be
+  edited, and deleted — a deletion is written to the audit log with the
+  document's identifier. A draft sent back by a rejection already carries its
+  number: it can be edited again, but not deleted; cancel it and the number
+  stays on record as cancelled.
 - From **Confirm** on, a document is a record: its lines, quantities, prices,
   partner and dates can no longer be edited, and it can no longer be deleted.
   A confirmed or waiting document can be **cancelled**; a **completed** one
@@ -1816,8 +1834,9 @@ counter kept for the number's prefix, the format with the sequence left out
 type and year; a format with `{MONTH}` in it counts per month, and one with
 neither counts in one run for the type. Drafts that were never confirmed use
 no number, but a number once handed out is not given back: a document
-rejected by an approver returns to draft with its number, and deleting that
-draft leaves the number skipped. A number is unique within the organization and is never
+rejected by an approver returns to draft with its number, and that numbered
+draft cannot be deleted — cancel it, and the number stays on record as
+cancelled. A number is unique within the organization and is never
 reused or rewritten. A cancelled document keeps its number. The format can be
 changed for future documents; earlier ones keep what they were issued under,
 and a new prefix starts its own count.

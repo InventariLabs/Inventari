@@ -73,6 +73,25 @@ describe("LabelScanPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("leads from an unknown code to the label pool", async () => {
+    server.use(
+      http.get(
+        "/api/v1/labels/scan/STM-0001",
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      await screen.findByRole("button", { name: "View label pool" }),
+    );
+
+    expect(
+      screen.getByText("pool screen: /inventory/labels"),
+    ).toBeInTheDocument();
+  });
+
   it("does not tell a read-only account to create a label", async () => {
     signInWith(["items:read"]);
     server.use(

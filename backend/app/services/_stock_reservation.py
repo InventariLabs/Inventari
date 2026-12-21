@@ -16,11 +16,16 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.contracts import DocumentReservationHoldDTO, ReservedSliceDTO
+from app.core.contracts import (
+    DocumentReservationHoldDTO,
+    ReservationDTO,
+    ReservedSliceDTO,
+)
 from app.core.contracts import ReservationResultDTO as ReservationResult
 from app.core.logging import get_logger
 from app.models.product_template import ProductTemplate
 from app.models.stock_anchor import StockAnchor
+from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.services._stock_draw import records_by_grain_async
@@ -421,6 +426,53 @@ async def list_reservations_async(
 
     result = await db.execute(stmt)
     return list(result.scalars().all())
+
+
+async def document_reservations_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    document_id: UUID,
+) -> list[ReservationDTO]:
+    """Every reservation row one document holds, with its grain named.
+
+    Unlike :func:`reservation_holds_by_documents_async`, which sums a
+    document's rows per product and shelf for a queue, this keeps each row's
+    line and quantity so a read can tell what one document line still holds.
+    Product and shelf come from the row's anchor in the same statement.
+    """
+    rows = (
+        await db.execute(
+            select(
+                StockReservation,
+                StockAnchor.product_template_id,
+                StockAnchor.storage_location_id,
+            )
+            .join(StockAnchor, StockAnchor.id == StockReservation.anchor_id)
+            .where(
+                StockReservation.organization_id == organization_id,
+                StockReservation.document_id == document_id,
+            )
+            .order_by(
+                StockReservation.created_at,
+                StockReservation.id,
+            )
+        )
+    ).all()
+    return [
+        ReservationDTO(
+            id=row.id,
+            organization_id=row.organization_id,
+            document_id=row.document_id,
+            document_line_id=row.document_line_id,
+            product_template_id=template_id,
+            location_id=location_id,
+            lot_id=row.lot_id,
+            owner_id=row.owner_id,
+            quantity=row.quantity,
+            created_at=row.created_at,
+        )
+        for row, template_id, location_id in rows
+    ]
 
 
 async def reservation_holds_by_documents_async(

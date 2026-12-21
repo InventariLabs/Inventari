@@ -16,7 +16,10 @@ export default function SettingsEmailSection() {
   const { setHeader } = useModulePageHeader();
 
   useEffect(() => {
-    setHeader({ title: t("settings.tabs.email") });
+    setHeader({
+      title: t("settings.tabs.email"),
+      subtitle: t("settings.smtp.pageSubtitle"),
+    });
     return () => setHeader({});
   }, [t, setHeader]);
 

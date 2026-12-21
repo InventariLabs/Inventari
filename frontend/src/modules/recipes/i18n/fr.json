@@ -45,7 +45,8 @@
   },
   "card": {
     "servings_one": "{{count}} portion",
-    "servings_other": "{{count}} portions"
+    "servings_other": "{{count}} portions",
+    "incomparable": "Non comparable : {{names}}"
   },
   "availability": {
     "available": "Disponible",
@@ -59,7 +60,7 @@
     "linked_success": "Ingrédient lié au produit",
     "link_failed": "Impossible de lier l'ingrédient",
     "match_exact": "Correspondance exacte",
-    "match_fuzzy": "Rapproché par le nom",
+    "match_fuzzy": "Rapproché par le nom, non lié à un produit",
     "not_comparable": "Comparaison impossible (la recette demande {{required}} pour {{available}} en stock).",
     "not_comparable_status": "Comparaison impossible",
     "not_comparable_fix": "Indiquer le poids ou le volume par pièce",

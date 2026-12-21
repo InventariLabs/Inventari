@@ -30,6 +30,7 @@ import { formatQuantity } from "@/utils/formatters";
 interface CorrectionLineDraft {
   original_line_number: number;
   line_name: string;
+  /** What the line stands at now — booked quantity restated by completed corrections. */
   original_quantity: number;
   /** What a correction can still take off the line (the server's answer). */
   removable_quantity: number;
@@ -39,12 +40,20 @@ interface CorrectionLineDraft {
   held_quantity: number;
   on_shelf_quantity: number | null;
   held_by: { number: string; type: string; status: string } | null;
-  quantity_delta: number;
-  /** The line's unit — what the delta is counted in, and its step. */
+  /** How many really arrived / were issued / were written off. */
+  actual_quantity: number;
+  /** The line's unit — what the quantity is counted in, and its step. */
   uom_id: string | null;
   /** The same unit as the reader sees it beside every quantity. */
   uom_symbol: string | null;
   notes: string;
+}
+
+/** The signed change an actual quantity asks for, at the stored scale. */
+function changeOf(line: CorrectionLineDraft): number {
+  const change =
+    Math.round((line.actual_quantity - line.original_quantity) * 1000) / 1000;
+  return change === 0 ? 0 : change;
 }
 
 interface CorrectionFormModalProps {
@@ -75,30 +84,38 @@ export function CorrectionFormModal({
   const [reasonCode, setReasonCode] = useState<CorrectionReasonCode | "">("");
   const [triedToSubmit, setTriedToSubmit] = useState(false);
   const [lines, setLines] = useState<CorrectionLineDraft[]>(
-    document.lines.map((line) => ({
-      original_line_number: line.line_number ?? 1,
-      line_name: line.name ?? line.barcode ?? `Line ${line.line_number ?? 1}`,
-      original_quantity: Number(line.done_quantity ?? line.quantity ?? 0),
-      removable_quantity: Number(
-        line.returnable_quantity ?? line.done_quantity ?? line.quantity ?? 0,
-      ),
-      held_quantity: Number(line.held_quantity ?? 0),
-      on_shelf_quantity:
-        line.returnable_on_shelf != null
-          ? Number(line.returnable_on_shelf)
+    document.lines.map((line) => {
+      // A line already restated by a completed correction starts at what it
+      // stands at now, so the reader enters the real quantity against that
+      // figure and the delta the server bounds matches it.
+      const originalQuantity = Number(
+        line.corrected_quantity ?? line.done_quantity ?? line.quantity ?? 0,
+      );
+      return {
+        original_line_number: line.line_number ?? 1,
+        line_name: line.name ?? line.barcode ?? `Line ${line.line_number ?? 1}`,
+        original_quantity: originalQuantity,
+        removable_quantity: Number(
+          line.returnable_quantity ?? originalQuantity,
+        ),
+        held_quantity: Number(line.held_quantity ?? 0),
+        on_shelf_quantity:
+          line.returnable_on_shelf != null
+            ? Number(line.returnable_on_shelf)
+            : null,
+        held_by: line.returnable_held_by
+          ? {
+              number: line.returnable_held_by.number,
+              type: line.returnable_held_by.type,
+              status: line.returnable_held_by.status,
+            }
           : null,
-      held_by: line.returnable_held_by
-        ? {
-            number: line.returnable_held_by.number,
-            type: line.returnable_held_by.type,
-            status: line.returnable_held_by.status,
-          }
-        : null,
-      quantity_delta: 0,
-      uom_id: line.uom_id ?? null,
-      uom_symbol: line.uom?.symbol ?? null,
-      notes: "",
-    })),
+        actual_quantity: originalQuantity,
+        uom_id: line.uom_id ?? null,
+        uom_symbol: line.uom?.symbol ?? null,
+        notes: "",
+      };
+    }),
   );
 
   const createMutation = useCreateCorrection();
@@ -108,22 +125,28 @@ export function CorrectionFormModal({
   const isDirty =
     reasonCode !== "" ||
     generalNotes.trim() !== "" ||
-    lines.some((l) => l.quantity_delta !== 0 || l.notes.trim() !== "");
+    lines.some((l) => changeOf(l) !== 0 || l.notes.trim() !== "");
   const discard = useDiscardGuard(
     isDirty,
     onClose,
     t("warehouse:corrections.guardName"),
   );
 
-  const updateDelta = (index: number, delta: number) => {
-    // clearing the field to retype a number yields Number("") = NaN,
-    // which survived the old clamp, counted as a change, and was posted as
-    // null. A number past what can be removed stays as typed and is flagged
-    // on the line, never silently rewritten into another number.
-    const safeDelta = Number.isFinite(delta) ? delta : 0;
+  const updateActual = (index: number, value: number) => {
+    // The number stays as typed: a quantity whose change is past what can be
+    // removed is flagged on the line and holds the button back, never saved
+    // as another number. A cleared field is no change — the line returns to
+    // the quantity it stands at now, not to a NaN or to zero.
     setLines((prev) =>
       prev.map((line, i) =>
-        i === index ? { ...line, quantity_delta: safeDelta } : line,
+        i === index
+          ? {
+              ...line,
+              actual_quantity: Number.isFinite(value)
+                ? value
+                : line.original_quantity,
+            }
+          : line,
       ),
     );
   };
@@ -174,7 +197,7 @@ export function CorrectionFormModal({
     return reasons;
   };
 
-  const changedLines = lines.filter((l) => l.quantity_delta !== 0);
+  const changedLines = lines.filter((l) => changeOf(l) !== 0);
   const hasChanges = changedLines.length > 0;
   // A delta the unit cannot hold is refused by the service and always was —
   // but the field showed it, the button stayed live, and the refusal arrived
@@ -183,13 +206,13 @@ export function CorrectionFormModal({
   const stepCheck = useQuantityStepCheck();
   const offStepLine = changedLines.some(
     (line) =>
-      stepCheck(Math.abs(line.quantity_delta), { uomId: line.uom_id }) !== "",
+      stepCheck(Math.abs(changeOf(line)), { uomId: line.uom_id }) !== "",
   );
   // The negative side is bounded by what the document says can still be
   // taken back. A typed figure past it is flagged on the line and holds the
   // button back instead of being saved as a different number.
   const belowLimitLine = changedLines.some(
-    (line) => line.quantity_delta < -line.removable_quantity,
+    (line) => changeOf(line) < -line.removable_quantity,
   );
   // a correction rewrites recorded history and lands in the register,
   // so an empty reason is worse than an empty rejection note — require it.
@@ -240,86 +263,89 @@ export function CorrectionFormModal({
           </p>
         </div>
 
-        {lines.map((line, index) => (
-          <div
-            key={line.original_line_number}
-            className="rounded-xl border border-border bg-surface-raised p-3 space-y-2"
-          >
-            {/* On a phone the name takes a row of its own and wraps; beside
+        {lines.map((line, index) => {
+          const change = changeOf(line);
+          return (
+            <div
+              key={line.original_line_number}
+              className="rounded-xl border border-border bg-surface-raised p-3 space-y-2"
+            >
+              {/* On a phone the name takes a row of its own and wraps; beside
                 the two quantities it would be cut. */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <span className="min-w-0 basis-full break-words text-sm font-medium text-on sm:flex-1 sm:basis-0 sm:truncate">
-                {line.line_name}
-              </span>
-              <span className="text-xs text-on-secondary shrink-0">
-                {t("corrections.executed")}:{" "}
-                {amount(line, line.original_quantity)}
-              </span>
-              <span className="text-xs text-on-secondary shrink-0">
-                {t("corrections.minDelta", {
-                  max: amount(line, line.removable_quantity),
-                })}
-              </span>
-            </div>
-
-            {limitReasons(line).map((reason) => (
-              <p key={reason} className="text-xs text-on-secondary">
-                {reason}
-              </p>
-            ))}
-
-            <div className="flex items-start gap-2">
-              <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary w-14 shrink-0">
-                {t("corrections.delta")}
-              </span>
-              <LineQuantityStepper
-                value={line.quantity_delta}
-                // A field holding no number is a delta of zero — the window's
-                // own meaning for "cleared", not the field's.
-                onChange={(next) => updateDelta(index, next ?? 0)}
-                min={-line.removable_quantity}
-                error={
-                  line.quantity_delta < -line.removable_quantity
-                    ? t("corrections.overMinDelta", {
-                        max: amount(line, line.removable_quantity),
-                      })
-                    : undefined
-                }
-                uomId={line.uom_id}
-                label={t("corrections.delta")}
-                className={
-                  line.quantity_delta < 0
-                    ? "text-red-600 dark:text-red-400"
-                    : line.quantity_delta > 0
-                      ? "text-accent-600 dark:text-accent-400"
-                      : ""
-                }
-              />
-              {line.quantity_delta !== 0 && (
-                <span
-                  className={`flex h-11 md:h-10 items-center text-xs font-medium ${
-                    line.quantity_delta < 0
-                      ? "text-red-600 dark:text-red-400"
-                      : "text-accent-600 dark:text-accent-400"
-                  }`}
-                >
-                  {line.quantity_delta > 0 ? "+" : ""}
-                  {amount(line, line.quantity_delta)}
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="min-w-0 basis-full break-words text-sm font-medium text-on sm:flex-1 sm:basis-0 sm:truncate">
+                  {line.line_name}
                 </span>
+                <span className="text-xs text-on-secondary shrink-0">
+                  {t("corrections.executed")}:{" "}
+                  {amount(line, line.original_quantity)}
+                </span>
+                <span className="text-xs text-on-secondary shrink-0">
+                  {t("corrections.minDelta", {
+                    max: amount(line, line.removable_quantity),
+                  })}
+                </span>
+              </div>
+
+              {limitReasons(line).map((reason) => (
+                <p key={reason} className="text-xs text-on-secondary">
+                  {reason}
+                </p>
+              ))}
+
+              <div className="flex flex-wrap items-start gap-2">
+                <span className="flex items-center text-xs text-on-secondary w-full sm:w-28 sm:h-10 sm:shrink-0">
+                  {t("corrections.actualQuantity")}
+                </span>
+                <LineQuantityStepper
+                  value={line.actual_quantity}
+                  onChange={(next) =>
+                    updateActual(index, next ?? line.original_quantity)
+                  }
+                  min={line.original_quantity - line.removable_quantity}
+                  error={
+                    change < -line.removable_quantity
+                      ? t("corrections.overMinDelta", {
+                          max: amount(line, line.removable_quantity),
+                        })
+                      : undefined
+                  }
+                  uomId={line.uom_id}
+                  label={t("corrections.actualQuantity")}
+                  className={
+                    change < 0
+                      ? "text-red-600 dark:text-red-400"
+                      : change > 0
+                        ? "text-accent-600 dark:text-accent-400"
+                        : ""
+                  }
+                />
+                {change !== 0 && (
+                  <span
+                    className={`flex h-11 md:h-10 items-center text-xs font-medium ${
+                      change < 0
+                        ? "text-red-600 dark:text-red-400"
+                        : "text-accent-600 dark:text-accent-400"
+                    }`}
+                  >
+                    {t("corrections.delta")}: {change > 0 ? "+" : ""}
+                    {amount(line, change)}
+                  </span>
+                )}
+              </div>
+
+              {change !== 0 && (
+                <Input
+                  aria-label={t("corrections.lineNotesPlaceholder")}
+                  placeholder={t("corrections.lineNotesPlaceholder")}
+                  value={line.notes}
+                  onChange={(e) => updateLineNotes(index, e.target.value)}
+                  className="text-xs"
+                />
               )}
             </div>
-
-            {line.quantity_delta !== 0 && (
-              <Input
-                aria-label={t("corrections.lineNotesPlaceholder")}
-                placeholder={t("corrections.lineNotesPlaceholder")}
-                value={line.notes}
-                onChange={(e) => updateLineNotes(index, e.target.value)}
-                className="text-xs"
-              />
-            )}
-          </div>
-        ))}
+          );
+        })}
         <ReasonCodeField
           testId="correction-reason"
           label={t("reasons.correction.label")}
@@ -350,10 +376,10 @@ export function CorrectionFormModal({
                 {
                   corrects_document_id: document.id,
                   lines: lines
-                    .filter((l) => l.quantity_delta !== 0)
+                    .filter((l) => changeOf(l) !== 0)
                     .map((l) => ({
                       original_line_number: l.original_line_number,
-                      quantity_delta: l.quantity_delta,
+                      quantity_delta: changeOf(l),
                       notes: l.notes || null,
                     })),
                   reason_code: reasonCode,

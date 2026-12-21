@@ -380,6 +380,7 @@ apart.
 | `DOCUMENT_CORRECTION_SIGN_MISMATCH` | A correction must keep the sign of the expected difference: {quantity} against {expected}. |
 | `DOCUMENT_CORRECTION_TYPE_NOT_CORRECTABLE` | Documents of this type cannot be corrected |
 | `DOCUMENT_CORRECTION_WOULD_GO_NEGATIVE` | The correction would take {item} below zero: current {current}, change {delta}, result {result}. |
+| `DOCUMENT_DELETE_NUMBERED` | A document that already has a number cannot be deleted — cancel it instead |
 | `DOCUMENT_DELETE_STATUS` | Only DRAFT documents can be deleted |
 | `DOCUMENT_DELIVERY_LINES_REFERENCE_ITEMS` | Delivery document lines must reference existing items |
 | `DOCUMENT_DONE_QUANTITY_ABOVE_EXPECTED` | The done quantity {quantity} exceeds the expected quantity (max {expected}). |
@@ -840,12 +841,14 @@ apart.
 | `SALES_MESSAGE_NOT_UNDERSTOOD` | The AI connection could not read an order from this — try again, or type the order in |
 | `SALES_MESSAGE_NO_LINES` | No ordered goods were found in this message |
 | `SALES_NOTHING_SHORT` | {line} is not short of anything |
+| `SALES_NOTHING_TO_HAND_OVER` | Nothing is ready to hand over yet |
 | `SALES_NOTHING_TO_RESERVE` | Nothing on the shelf to reserve right now |
 | `SALES_NO_DISPATCH_LOCATION` | Choose where the goods are dispatched from |
 | `SALES_OFFER_EXPIRED` | This offer was valid until {date} — set a new date to confirm it |
 | `SALES_ORDER_KEY_CHANGED` | An order was already sent under this key with different contents |
 | `SALES_ORDER_STALE` | Someone else changed this order — reload it and try again |
 | `SALES_PAYMENT_AMOUNT_ZERO` | A payment is not zero |
+| `SALES_PAYMENT_METHOD_UNKNOWN` | Choose a payment method from the list |
 | `SALES_PRICE_EXISTS` | This product already has a price here — reload and edit it |
 | `SALES_PRICE_LIST_EXISTS` | A price list with this name already exists |
 | `SALES_PRICE_LIST_STALE` | Someone else changed this price list — reload it and try again |

@@ -91,6 +91,15 @@ export function useReserveOrder() {
   );
 }
 
+export function useHandoverOrder() {
+  return useAppMutation(
+    ({ id, version }: { id: string; version?: number }) =>
+      salesApi.handover(id, version),
+    // The goods left stock and completed their WZ, which other screens show too.
+    (qc) => qc.invalidateQueries(),
+  );
+}
+
 export function useEndOrder() {
   return useAppMutation(
     ({

@@ -38,8 +38,12 @@ export const shoppingListsApi = {
     shopping_list_id: string;
   }): Promise<{
     added_count: number;
+    /** Existing open lines whose quantity changed, raised or lowered. */
+    changed_count?: number;
     /** Lines already on the list that the recipes needed more of, topped up. */
     raised_count?: number;
+    /** Open recipe lines dropped because nothing is short for them. */
+    removed_count?: number;
     /** Goods the recipes need that the list already asks for in full. */
     already_listed_count?: number;
     /** Lines written that another open list still asks for too. */
@@ -47,7 +51,9 @@ export const shoppingListsApi = {
   }> => {
     const response = await api.post<{
       added_count: number;
+      changed_count?: number;
       raised_count?: number;
+      removed_count?: number;
       already_listed_count?: number;
       on_other_lists?: ListedElsewhere[];
     }>("/recipes/shopping-list/add-from-recipes", data);

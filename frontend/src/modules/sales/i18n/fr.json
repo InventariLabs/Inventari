@@ -41,7 +41,11 @@
     "partly_shipped": "Partiellement expédiée",
     "shipped": "Expédiée",
     "closed_remainder": "Clôturée, reste non expédié",
-    "cancelled": "Annulée"
+    "cancelled": "Annulée",
+    "ready": "Prêt à expédier",
+    "readyPickup": "Prêt à retirer",
+    "picked_up": "Retiré",
+    "partly_picked_up": "Partiellement retiré"
   },
   "payment": {
     "unpaid": "Impayée",
@@ -55,14 +59,21 @@
     "paidOn": "Payé le",
     "method": "Mode",
     "note": "Note",
-    "save": "Enregistrer le paiement"
+    "save": "Enregistrer le paiement",
+    "methodNone": "Choisir un mode",
+    "methods": {
+      "cash": "Espèces",
+      "blik": "BLIK",
+      "card": "Carte",
+      "transfer": "Virement"
+    }
   },
   "start": {
     "guide": "Comment ça marche",
     "import": "Importer des commandes",
     "newOrder": "Nouvelle commande",
     "late": "En retard",
-    "ready": "Prêtes à expédier",
+    "ready": "Prêt à remettre",
     "waiting": "En attente de marchandise",
     "goodsArrived": "Marchandise arrivée : {{arrived}}",
     "owedNow": "Dû maintenant",
@@ -106,7 +117,8 @@
     "confirm": "{{who}} : une commande à confirmer",
     "changed": "{{who}} : ce que la commande attend a changé",
     "invoice_failed": "{{who}} : une facture n'a pas été établie",
-    "partlyShort": "Une partie des marchandises manque encore ; seul ce qui est réservé peut partir."
+    "partlyShort": "Une partie des marchandises manque encore ; seul ce qui est réservé peut partir.",
+    "readyPickup": "{{who}}: prêt à retirer"
   },
   "todoBadge": {
     "late": "En retard",
@@ -139,7 +151,8 @@
       "message": "D'un message",
       "link": "Via le lien du client",
       "standing": "Commande récurrente"
-    }
+    },
+    "promised": "Échéance : {{date}}"
   },
   "new": {
     "title": "Nouvelle commande",
@@ -147,7 +160,7 @@
     "customerLabel": "Client",
     "chooseCustomer": "Choisir un client",
     "searchCustomer": "Rechercher des clients",
-    "noCustomer": "Aucun client de ce nom",
+    "noCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "enablePartnersNotice": "Le module Partenaires est désactivé, il n'y a donc aucun client à choisir.",
     "enablePartnersLink": "Activer Partenaires",
     "promised": "Date promise",
@@ -169,7 +182,12 @@
     "fromMessage": "Brouillon issu d’un message. Vérifiez chaque ligne : rien n’est encore enregistré.",
     "sender": "Le message vient de « {{name}} » — vérifiez le client.",
     "fixLines": "Sur chaque ligne signalée, choisissez un produit et une quantité, ou supprimez-la.",
-    "currencyOwn": "Devise de l’organisation"
+    "currencyOwn": "Devise de l’organisation",
+    "fulfillment": "Mode de remise",
+    "fulfillments": {
+      "delivery": "Livraison",
+      "pickup": "Retrait sur place"
+    }
   },
   "lines": {
     "product": "Produit",
@@ -183,11 +201,6 @@
     "discount": "Remise %",
     "addProduct": "Ajouter un produit",
     "addService": "Ajouter un service",
-    "reserve": {
-      "full": "Réservé",
-      "partial": "Partiellement réservé",
-      "none": "En attente de marchandise"
-    },
     "source": {
       "customer": "prix du client",
       "list_row": "liste de prix : {{name}}",
@@ -204,7 +217,20 @@
     "unmatched": "Aucun produit reconnu",
     "noQuantity": "Sans quantité",
     "removeTitle": "Retirer {{name}} de la commande ?",
-    "removeHint": "La ligne quitte la commande et ce qui est réservé pour elle est libéré."
+    "removeHint": "La ligne quitte la commande et ce qui est réservé pour elle est libéré.",
+    "state": {
+      "waiting": "En attente de marchandise",
+      "available": "En rayon",
+      "partly_available": "Partiellement en rayon",
+      "sent_back": "Revenu de la validation",
+      "ready": "Prêt à remettre",
+      "readyPickup": "Prêt à retirer",
+      "partly_ready": "Partiellement prêt",
+      "handed_over": "Remis",
+      "handedOverPickup": "Retiré",
+      "partly_handed_over": "Partiellement remis",
+      "partlyHandedOverPickup": "Partiellement retiré"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} déjà expédiés : la quantité ne peut pas être plus basse.",
@@ -271,7 +297,10 @@
     "linkNoMailPhone": "Aucun e-mail sur cette commande ne peut parvenir à ce client. Prévenez-le par téléphone ou par SMS : {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} HT",
     "loadFailed": "La commande n'a pas pu être chargée",
-    "loadFailedHint": "Le serveur n'a pas répondu à la demande pour cette commande."
+    "loadFailedHint": "Le serveur n'a pas répondu à la demande pour cette commande.",
+    "handover": "Remettre la commande",
+    "handoverPickup": "Remettre pour retrait",
+    "progressPickup": "retiré {{shipped}}, réservé {{reserved}}"
   },
   "documents": {
     "reserved": "Réservé",

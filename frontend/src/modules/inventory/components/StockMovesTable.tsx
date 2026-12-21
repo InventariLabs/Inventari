@@ -12,14 +12,18 @@ import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
 import { formatDateTime } from "@/utils/helpers";
-import { formatDateMedium, formatDecimalQty } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { formatDateMedium } from "@/utils/formatters";
+import {
+  moveQuantityText,
+  moveSourceKind,
+} from "@/modules/inventory/moveWording";
 import { useModules } from "@/contexts/ModulesContext";
 import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers";
 import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
 import { useRelocationReading } from "@/modules/inventory/moveRelocation";
 import { readMoveRoute } from "@/modules/inventory/moveRoute";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
+import { MoveSource } from "./moves/MoveSource";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
@@ -98,7 +102,16 @@ export function StockMovesTable({
                   </td>
                   {showProduct && (
                     <td className="px-4 py-2.5 text-on">
-                      {move.product_name ?? "—"}
+                      {move.product_name ? (
+                        <Link
+                          to={`/inventory/stock?template=${move.product_template_id}`}
+                          className="text-on-primary hover:underline"
+                        >
+                          {move.product_name}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                   )}
                   <td className="px-4 py-2.5 text-right tabular-nums text-on whitespace-nowrap">
@@ -107,11 +120,7 @@ export function StockMovesTable({
                       verbatim claims a precision nobody typed and a unit
                       nobody translated. */}
                     {route.kind === "correction" && route.sign}
-                    {formatQuantityLocalized(
-                      t,
-                      formatDecimalQty(move.quantity),
-                      move.uom_symbol,
-                    )}
+                    {moveQuantityText(t, move)}
                   </td>
                   <td className="px-4 py-2.5">
                     {route.kind === "correction" ? (
@@ -135,8 +144,7 @@ export function StockMovesTable({
                     )}
                   </td>
                   <td className="px-4 py-2.5 text-on-secondary">
-                    {/* The batch is the one column that leads somewhere: a
-                      recall starts by clicking the number it was given. */}
+                    {/* A recall starts by clicking the number it was given. */}
                     {move.lot_id && move.lot_name ? (
                       <Link
                         to={`/inventory/lots/${move.lot_id}`}
@@ -157,35 +165,24 @@ export function StockMovesTable({
                   </td>
                   <td className="px-4 py-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {/* The kind of thing and the thing itself: the badge names
-                        the source — by its number, when the register answered
-                        for the rows shown — and where the app has a page for
-                        that source, the badge leads to it. */}
+                      {/* The kind of thing and the thing itself: the source is
+                        named by its number, when the register answered for
+                        the rows shown, and leads to its page where the app
+                        has one. */}
                       {move.reference_type ? (
                         (() => {
-                          const kind =
-                            carried?.kind ??
-                            t(`inventory:moves.source.${move.reference_type}`, {
-                              defaultValue: move.reference_type,
-                            });
+                          const kind = carried?.kind ?? moveSourceKind(t, move);
                           const number =
                             move.reference_type === "document" &&
                             move.reference_id
                               ? documentNumbers.data?.[move.reference_id]
                               : undefined;
-                          const href = sourceLink(move);
-                          const badge = (
-                            <Badge variant="secondary">{number ?? kind}</Badge>
-                          );
-                          if (!href) return badge;
                           return (
-                            <Link
-                              to={href}
-                              className="inline-flex min-h-11 items-center md:min-h-8 hover:underline"
-                              aria-label={number ? `${kind} ${number}` : kind}
-                            >
-                              {badge}
-                            </Link>
+                            <MoveSource
+                              href={sourceLink(move)}
+                              kind={kind}
+                              number={number}
+                            />
                           );
                         })()
                       ) : (

@@ -211,10 +211,10 @@
     },
     "noMatch": "Kein Link passt",
     "noMatchHint": "Ändern Sie die Suche oder den Status.",
-    "noCustomer": "Kein solcher Kunde",
+    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "empty": "Noch kein Kunde hat einen Link",
     "emptyHint": "Stellen Sie einen Link aus, und der Kunde bestellt selbst zu seinen Preisen; Sie bestätigen jede Bestellung.",
-    "footnote": "Ein Link wird auf der Seite des Kunden im Reiter „Bestelllink“ ausgestellt, gesendet, ersetzt und abgeschaltet. Hier sehen Sie alle auf einmal.",
+    "footnote": "Gesendet, ersetzt und abgeschaltet wird ein Link auf der Seite des Kunden im Reiter „Bestelllink“. Hier sehen Sie alle auf einmal.",
     "columns": {
       "customer": "Kunde",
       "state": "Status",
@@ -224,7 +224,7 @@
     "open": "Öffnen",
     "openOne": "{{name}} öffnen",
     "pickCustomer": "Kunde wählen",
-    "pickHint": "Der Link wird auf der Seite des Kunden im Reiter „Bestelllink“ ausgestellt.",
+    "pickHint": "Ein ausgestellter Link wird in die Zwischenablage kopiert. Per E-Mail senden, ersetzen und abschalten lässt er sich auf der Seite des Kunden im Reiter „Bestelllink“.",
     "pickContinue": "Kunde öffnen"
   },
   "settings": {

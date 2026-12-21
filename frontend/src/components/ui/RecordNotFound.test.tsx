@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import { RecordNotFound } from "./RecordNotFound";
 
 const navigate = vi.fn();
@@ -59,5 +60,40 @@ describe("RecordNotFound", () => {
     expect(
       screen.queryByRole("button", { name: /retry|try again|ponów/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("says why and names the way back when the screen gives only a title", () => {
+    render(
+      <MemoryRouter>
+        <RecordNotFound title="Document not found" backTo="/warehouse" />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByText("It may have been deleted, or the link is wrong."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Back to the list" }),
+    ).toBeInTheDocument();
+  });
+
+  it("gives the shell a heading and a back arrow, and takes them back on leaving", () => {
+    const setHeader = vi.fn();
+    const { unmount } = render(
+      <PageHeaderContext.Provider value={{ data: {}, setHeader }}>
+        <MemoryRouter>
+          <RecordNotFound
+            title="Document not found"
+            backTo="/warehouse"
+            pageTitle="Documents"
+          />
+        </MemoryRouter>
+      </PageHeaderContext.Provider>,
+    );
+    expect(setHeader).toHaveBeenLastCalledWith({
+      title: "Documents",
+      backTo: "/warehouse",
+    });
+    unmount();
+    expect(setHeader).toHaveBeenLastCalledWith({});
   });
 });

@@ -16,6 +16,7 @@ from app.core.contracts import (
     PickGroupDTO,
     QuantConsumptionDTO,
     RecordPostDTO,
+    ReservationDTO,
     ReservationResultDTO,
     ShelfContentsDTO,
     StockLotDetailDTO,
@@ -24,6 +25,7 @@ from app.core.contracts import (
     StockQuantRowDTO,
 )
 from app.core.public_api._access import reads, writes
+from app.services._stock_reservation import document_reservations_async
 
 
 class CoreStockAPI:
@@ -794,6 +796,21 @@ class CoreStockAPI:
             location_id,
             document_ids=document_ids,
         )
+
+    @reads
+    async def list_document_reservations_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        document_id: UUID,
+    ) -> list[ReservationDTO]:
+        """Every reservation row *document_id* holds, with its line named.
+
+        Per-line rows rather than a per-product sum: the receipt detail reads
+        what each line still holds in quarantine — after a transfer released
+        it or a write-off disposed of it — from the rows that remain.
+        """
+        return await document_reservations_async(db, organization_id, document_id)
 
     @writes
     async def release_unbacked_async(

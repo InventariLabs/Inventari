@@ -241,6 +241,7 @@ export default function AssetDetailPage() {
     return (
       <RecordNotFound
         title={t("detail.not_found")}
+        pageTitle={t("nav.assets")}
         backTo="/equipment"
         backLabel={t("list.back")}
       />

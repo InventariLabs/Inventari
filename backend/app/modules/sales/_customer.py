@@ -545,9 +545,13 @@ async def last_confirmed_lines(
     )
     if order is None:
         return []
+    # The seller's own note stays out of the customer's page, as in the order list.
+    asked = asked_of(order)
+    note = asked.note if asked is not None else None
     return [
         CustomerLastLine(
             order_number=order.number,
+            note=note,
             product_template_id=line.product_template_id,
             name=line.name,
             quantity=line.quantity,

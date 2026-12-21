@@ -14,8 +14,10 @@ from app.core.db_utils import escape_ilike, in_ids, paginate_async
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_current import attach_current_figures_async
 from ._document_day import zone_name
 from ._line_reversals import (
+    applied_correction_deltas_async,
     correctable_quantities_async,
     stock_the_document_posted_was_used_async,
 )
@@ -253,6 +255,7 @@ async def get_document(
         await _attach_returnable(db, org_id, doc)
         await _attach_stock_used_since(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
+        await attach_current_figures_async(db, org_id, doc)
         doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
             db, org_id, doc.partner_id
         )
@@ -309,6 +312,11 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
     if doc.status != DocumentStatus.COMPLETED.value:
         return
     left = await correctable_quantities_async(db, org_id, doc, doc.lines)
+    applied = (
+        await applied_correction_deltas_async(db, org_id, doc.lines)
+        if dt.normalize(doc.type) != dt.CORRECTION
+        else {}
+    )
     for line in doc.lines:
         ceiling = left[line.id]
         line.returnable_quantity = max(ceiling.quantity, Decimal(0))  # type: ignore[attr-defined]
@@ -324,6 +332,9 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
             if holder is not None
             else None
         )
+        delta = applied.get(line.id, Decimal('0'))
+        line.correction_delta = delta  # type: ignore[attr-defined]
+        line.corrected_quantity = line.done_quantity + delta  # type: ignore[attr-defined]
 
 
 async def _attach_stock_used_since(

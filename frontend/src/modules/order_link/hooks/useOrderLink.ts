@@ -27,6 +27,7 @@ export function usePartnerLink(partnerId: string) {
   return useModuleQuery(MODULE, {
     queryKey: queryKeys.order_link.partner(partnerId),
     queryFn: () => orderLinkApi.partner(partnerId),
+    extraEnabled: Boolean(partnerId),
   });
 }
 

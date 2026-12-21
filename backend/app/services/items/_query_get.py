@@ -58,6 +58,7 @@ from app.services.storage._queries import get_organization_storage_ids
 
 from ._loaded import give_the_card_and_category
 from ._search_terms import item_matches_text
+from ._unit_choice import PIECE_CATEGORY
 
 
 def _apply_item_filters(  # noqa: C901 - the filter list is the list's contract
@@ -682,6 +683,12 @@ def get_items_aggregates(
         Item.uom_id.label('uom_id'),
         func.count(Item.id).label('records'),
         func.sum(Item.quantity).label('quantity'),
+        # The part held as a fraction of a unit: the opened packages, which a
+        # row reads in their product's weight or volume (see ``_counted_units``).
+        func.coalesce(
+            func.sum(Item.quantity).filter(Item.quantity != func.trunc(Item.quantity)),
+            0,
+        ).label('fractional_quantity'),
     ]
     if unit_price is not None:
         group_columns += [
@@ -923,18 +930,35 @@ def _counted_units(db: Session, groups: CTE) -> list[dict[str, object]]:
 
     A unit of a continuous category (grams, litres) is already in the weight
     and the volume; the rest (pieces, packs) has no other figure.
+
+    A partly used package of a product whose card says what a piece weighs or
+    holds is not counted here: its row reads in that measure ("170 g of
+    200 g"), and its weight is already in the weight and volume sums. Adding
+    its fraction as well made the total of pieces a number no row showed.
     """
+    template = aliased(ProductTemplate)
     quantity = func.sum(groups.c.quantity)
+    # The rule ``partialPackage`` applies on the screen: a fractional record
+    # counted in pieces whose card carries a weight or a volume.
+    has_measure = or_(
+        and_(template.weight_value > 0, template.weight_uom_id.is_not(None)),
+        and_(template.volume_value > 0, template.volume_uom_id.is_not(None)),
+    )
+    reads_as_measure = and_(UomCategory.name == PIECE_CATEGORY, has_measure)
+    counted = quantity - func.coalesce(
+        func.sum(groups.c.fractional_quantity).filter(reads_as_measure), 0
+    )
     rows = db.execute(
-        select(Uom.symbol, quantity)
+        select(Uom.symbol, counted)
         .select_from(
-            groups.join(Uom, groups.c.uom_id == Uom.id).join(
-                UomCategory, Uom.category_id == UomCategory.id
-            )
+            groups.join(Uom, groups.c.uom_id == Uom.id)
+            .join(UomCategory, Uom.category_id == UomCategory.id)
+            .outerjoin(template, groups.c.template_id == template.id)
         )
         .where(UomCategory.name.notin_(tuple(CONTINUOUS_UOM_CATEGORIES)))
         .group_by(Uom.symbol)
-        .order_by(quantity.desc(), Uom.symbol)
+        .having(counted > 0)
+        .order_by(counted.desc(), Uom.symbol)
     ).all()
     return [{'uom_symbol': symbol, 'quantity': total} for symbol, total in rows]
 

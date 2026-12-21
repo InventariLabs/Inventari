@@ -375,6 +375,31 @@ describe("DocumentDetailPage.confirmDialogTitle", () => {
   });
 });
 
+describe("the dialog that applies a correction", () => {
+  const facts = {
+    required: false,
+    workflowConfigured: false,
+    hasThreshold: false,
+    approvalsEnabled: true,
+  };
+  const correction = { type: "CORRECTION", status: "DRAFT" };
+
+  it("asks before applying it, as posting a receipt does", () => {
+    expect(confirmDialogTitle("applyCorrection", t)).toBe(
+      "Apply this correction?",
+    );
+    const message = confirmDialogMessage(
+      "applyCorrection",
+      correction,
+      facts,
+      t,
+    );
+    expect(message).toMatch(/changes the stock/i);
+    expect(message).toMatch(/cannot be undone/i);
+    expect(message).toMatch(/continue/i);
+  });
+});
+
 describe("the dialog that reverses a posted document", () => {
   const facts = {
     required: false,

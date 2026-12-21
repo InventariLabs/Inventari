@@ -138,7 +138,8 @@
     "consumeFor": "Retirer une partie de {{name}}",
     "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
     "editFor": "Modifier {{name}}",
-    "deleteFor": "Supprimer {{name}}"
+    "deleteFor": "Supprimer {{name}}",
+    "openAssetPage": "Ouvrir la fiche de l'actif"
   },
   "import": {
     "pleaseWait": "Veuillez patienter pendant que nous traitons vos produits.",
@@ -168,6 +169,7 @@
       "purchasePrice": "Prix d'achat à l'unité",
       "serialNumber": "Numéro de série",
       "labelCode": "Code d'étiquette",
+      "recordId": "ID d'enregistrement",
       "sku": "SKU",
       "sublocation": "Sous-emplacement",
       "stockAlert": "Alerte de stock",
@@ -196,7 +198,7 @@
     "foundedCategories_other": "{{count}} catégories créées",
     "labelMatch": {
       "label": "Lignes portant sur un stock déjà présent",
-      "hint": "Une ligne désigne un stock déjà présent par son code d’étiquette, son SKU ou son code-barres.",
+      "hint": "Une ligne désigne un stock déjà présent par son ID d’enregistrement, son code d’étiquette, son SKU ou son code-barres ou, à défaut, par son nom et sa marque.",
       "modes": {
         "add": "Ajouter quand même",
         "skip": "Laisser tel quel",
@@ -205,13 +207,12 @@
       "notes": {
         "add": "Toutes les lignes sont ajoutées : le stock présent augmente.",
         "skip": "Une ligne désignant un stock déjà présent est laissée de côté. Les autres sont ajoutées.",
-        "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes sur cet enregistrement. La quantité n’est jamais écrasée : le stock change par une réception ou un inventaire."
+        "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes sur cet enregistrement, y compris la colonne quantité via un mouvement de correction."
       },
-      "needsColumn": "Associez d’abord la colonne code d’étiquette, SKU ou code-barres, sinon rien ne permet la correspondance et toutes les lignes sont ajoutées.",
-      "noCodesInFile": "Aucune ligne ne porte de code d’étiquette, de SKU ni de code-barres : toutes seront ajoutées, comme dans le mode ajout.",
-      "allInStock_one": "La {{count}} ligne de ce fichier désigne un produit déjà en stock. L’importer dans ce mode ajoute à nouveau la quantité.",
-      "allInStock_many": "Les {{count}} lignes de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités.",
-      "allInStock_other": "Les {{count}} lignes de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités."
+      "noCodesInFile": "Aucune ligne ne porte d’ID d’enregistrement, de code d’étiquette, de SKU ni de code-barres : les lignes ne retrouvent le stock présent que par leur nom et leur marque.",
+      "rowsInStock_one": "{{count}} ligne sur {{total}} de ce fichier désigne un produit déjà en stock. L’importer dans ce mode ajoute à nouveau la quantité.",
+      "rowsInStock_many": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités.",
+      "rowsInStock_other": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités."
     },
     "matchedUpdated_one": "{{count}} produit mis à jour",
     "matchedUpdated_other": "{{count}} produits mis à jour",

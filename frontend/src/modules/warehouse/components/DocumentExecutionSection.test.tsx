@@ -529,6 +529,38 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
   });
 });
 
+describe("DocumentExecutionSection — corrected receipts", () => {
+  it("counts what the line stands at now and marks it corrected", () => {
+    render(
+      <DocumentExecutionSection
+        document={document_(
+          [
+            line({
+              expected_quantity: "50",
+              quantity: "50",
+              done_quantity: "50",
+              correction_delta: "-45",
+              corrected_quantity: "5",
+              uom: { id: "u1", symbol: "pcs", name: "pieces", rounding: "1" },
+            }),
+          ],
+          "COMPLETED",
+        )}
+        isCorrection={false}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /^Lines (?:1\/1 done|handled 1\/1) · quantity 5\/50 pcs\.$/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Corrected")).toBeInTheDocument();
+    expect(screen.getByText("Change: -45 pcs.")).toBeInTheDocument();
+    expect(screen.queryByText(/Done: 1/)).not.toBeInTheDocument();
+  });
+});
+
 describe("DocumentExecutionSection — a correction reads the direction stock moved", () => {
   it("shows a scrap correction's minus delta as goods added", () => {
     // A scrap takes goods off the shelf, so a correction of one turns its

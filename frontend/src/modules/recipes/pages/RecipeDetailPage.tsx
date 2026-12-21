@@ -258,6 +258,7 @@ export default function RecipeDetailPage() {
       <RecordNotFound
         icon={ChefHat}
         title={t("notFound")}
+        pageTitle={t("navigation.recipes")}
         backTo="/recipes"
         backLabel={t("backToList")}
       />

@@ -42,10 +42,12 @@ from rich.console import Console
 from app import database
 from app.cli import guard_disposable_install
 from app.core.contracts import UserContextDTO
+from app.core.currencies import default_currency_for
 from app.core.module_registry import module_registry
 from app.core.public_api import core_api
 from app.models.ai_connection import AiConnection
 from app.services.module_lifecycle_service import enable_modules_async
+from app.services.storage._defaults import list_ordinary_locations_async
 
 if TYPE_CHECKING:
     from uuid import UUID
@@ -110,7 +112,11 @@ async def _ensure_org(db: Any, variant: str, password: str) -> tuple[Any, Any]:
         db.add(user)
         await db.flush()
 
-    org = Organization(name=f'QA {variant.title()}', created_by=user.id)
+    org = Organization(
+        name=f'QA {variant.title()}',
+        currency=default_currency_for(language=user.preferred_language),
+        created_by=user.id,
+    )
     db.add(org)
     await db.flush()
     user.organization_id = org.id
@@ -187,7 +193,7 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
     from app.models.category import Category
     from app.models.partner import Partner
     from app.models.product_template import ProductTemplate
-    from app.models.storage_location import LocationUsage, StorageLocation
+    from app.models.storage_location import StorageLocation
     from app.schemas.item import ItemCreate
     from app.services.items._create import (
         _default_piece_uom_id_async,
@@ -206,18 +212,11 @@ async def _seed_one(db: Any, org: Any, user: Any) -> dict[str, int]:
     # Core rows only. An organization provisioned on a module profile
     # already has that module's categories and shelves, and a record filed
     # under one of them is the module's record: the core list hides it, and
-    # the "one row" variant showed an empty list.
-    location = (
-        await db.scalars(
-            select(StorageLocation).where(
-                StorageLocation.organization_id == org.id,
-                StorageLocation.context_tag.is_(None),
-                # A shelf: a profile also seeds virtual places, and a record
-                # standing on one is stock nothing can be drawn from.
-                StorageLocation.usage == LocationUsage.INTERNAL,
-            )
-        )
-    ).first()
+    # the "one row" variant showed an empty list. The shared rule also leaves
+    # out virtual, archived and quarantine places: stock on a held-back place
+    # is refused as a production output and never offered to dispatch.
+    ordinary = await list_ordinary_locations_async(db, org.id)
+    location = ordinary[0] if ordinary else None
     if location is None:
         location = StorageLocation(
             organization_id=org.id, name='QA Location', created_by=user.id

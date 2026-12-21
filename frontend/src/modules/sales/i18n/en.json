@@ -41,7 +41,11 @@
     "partly_shipped": "Partly shipped",
     "shipped": "Shipped",
     "closed_remainder": "Closed, rest not sent",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "ready": "Ready to ship",
+    "readyPickup": "Ready for pickup",
+    "picked_up": "Picked up",
+    "partly_picked_up": "Partly picked up"
   },
   "payment": {
     "unpaid": "Unpaid",
@@ -55,14 +59,21 @@
     "paidOn": "Paid on",
     "method": "Method",
     "note": "Note",
-    "save": "Save payment"
+    "save": "Save payment",
+    "methodNone": "Choose a method",
+    "methods": {
+      "cash": "Cash",
+      "blik": "BLIK",
+      "card": "Card",
+      "transfer": "Bank transfer"
+    }
   },
   "start": {
     "guide": "How it works",
     "import": "Import orders",
     "newOrder": "New order",
     "late": "Late",
-    "ready": "Ready to ship",
+    "ready": "Ready to hand over",
     "waiting": "Waiting for goods",
     "goodsArrived": "Goods arrived: {{arrived}}",
     "owedNow": "Owed now",
@@ -106,7 +117,8 @@
     "confirm": "{{who}}: an order to confirm",
     "changed": "{{who}}: what the order waits for has changed",
     "invoice_failed": "{{who}}: an invoice was not made",
-    "partlyShort": "Some of the goods are still missing; only what is reserved can ship."
+    "partlyShort": "Some of the goods are still missing; only what is reserved can ship.",
+    "readyPickup": "{{who}}: ready for pickup"
   },
   "todoBadge": {
     "late": "Late",
@@ -139,7 +151,8 @@
       "message": "From a message",
       "link": "From the customer's link",
       "standing": "Standing order"
-    }
+    },
+    "promised": "Due: {{date}}"
   },
   "new": {
     "title": "New order",
@@ -147,7 +160,7 @@
     "customerLabel": "Customer",
     "chooseCustomer": "Choose a customer",
     "searchCustomer": "Search customers",
-    "noCustomer": "No such customer",
+    "noCustomer": "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
     "enablePartnersNotice": "The Partners module is switched off, so there are no customers to choose.",
     "enablePartnersLink": "Enable Partners",
     "promised": "Delivery date",
@@ -169,7 +182,12 @@
     "fromMessage": "Drafted from a message. Check every line: nothing is saved yet.",
     "sender": "The message is from “{{name}}” — check the customer.",
     "fixLines": "Choose a product and a quantity on each marked line, or remove it.",
-    "currencyOwn": "Organization’s currency"
+    "currencyOwn": "Organization’s currency",
+    "fulfillment": "Hand-over",
+    "fulfillments": {
+      "delivery": "Delivery",
+      "pickup": "Pickup in person"
+    }
   },
   "lines": {
     "product": "Product",
@@ -183,11 +201,6 @@
     "discount": "Discount %",
     "addProduct": "Add a product",
     "addService": "Add a service",
-    "reserve": {
-      "full": "Reserved",
-      "partial": "Partly reserved",
-      "none": "Waiting for goods"
-    },
     "source": {
       "customer": "customer's own price",
       "list_row": "price list: {{name}}",
@@ -204,7 +217,20 @@
     "unmatched": "Not matched to a product",
     "noQuantity": "No quantity",
     "removeTitle": "Remove {{name}} from the order?",
-    "removeHint": "The line leaves the order and what is reserved for it is released."
+    "removeHint": "The line leaves the order and what is reserved for it is released.",
+    "state": {
+      "waiting": "Waiting for goods",
+      "available": "In stock",
+      "partly_available": "Partly in stock",
+      "sent_back": "Sent back from approval",
+      "ready": "Ready to hand over",
+      "readyPickup": "Ready for pickup",
+      "partly_ready": "Partly ready",
+      "handed_over": "Handed over",
+      "handedOverPickup": "Picked up",
+      "partly_handed_over": "Partly handed over",
+      "partlyHandedOverPickup": "Partly picked up"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} already shipped: the quantity cannot go below it.",
@@ -271,7 +297,10 @@
     "linkNoMailPhone": "No e-mail about this order can reach this customer. Let them know by phone or text message: {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} net",
     "loadFailed": "Could not load the order",
-    "loadFailedHint": "The server did not answer the request for this order."
+    "loadFailedHint": "The server did not answer the request for this order.",
+    "handover": "Hand over the order",
+    "handoverPickup": "Hand over for pickup",
+    "progressPickup": "picked up {{shipped}}, held {{reserved}}"
   },
   "documents": {
     "reserved": "Reserved",
