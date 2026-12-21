@@ -538,7 +538,6 @@
   "backend/app/modules/recipes/_availability.py": 1,
   "backend/app/modules/recipes/_collections.py": 1,
   "backend/app/modules/recipes/_import_url_pipeline.py": 20,
-  "backend/app/modules/recipes/_meal_plan_async_schema.py": 1,
   "backend/app/modules/recipes/_meal_plan_shopping.py": 1,
   "backend/app/modules/recipes/_picking_document.py": 2,
   "backend/app/modules/recipes/_picking_fefo_checks.py": 1,

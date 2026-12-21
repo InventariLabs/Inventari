@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.core.exceptions import NotFoundException
+from app.core.public_api import core_api
 from app.i18n import Language
 from app.i18n.service import get_current_lang, get_shopping_label
 
@@ -70,8 +71,6 @@ async def _prefetch_completed_sessions_async(
     recipe_ids = list({e.recipe_id for e in entries if e.recipe_id})
     if not recipe_ids:
         return {}
-
-    from app.core.public_api import core_api
 
     zone = await core_api.organizations.timezone_async(db, org_id)
     first = datetime.combine(min(e.date for e in entries), time.min, tzinfo=zone)
@@ -157,8 +156,6 @@ async def _open_picking_entries_async(
     ).all()
     if not sessions:
         return set()
-
-    from app.core.public_api import core_api
 
     zone = await core_api.organizations.timezone_async(db, org_id)
     open_ids: set[UUID] = set()
