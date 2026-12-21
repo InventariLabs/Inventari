@@ -281,7 +281,7 @@ describe("WmsReceivingPending", () => {
   });
 
   it("keeps the suggested date for a scanned new lot on the first count", async () => {
-    const proposed = "2028-12-20";
+    const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
     state.proposed = proposed;
     const newLot = {
       code: "9506000134352",
@@ -331,7 +331,7 @@ describe("WmsReceivingPending", () => {
   });
 
   it("drops the suggested date for a scanned lot already on record", async () => {
-    const proposed = "2028-12-20";
+    const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
     state.proposed = proposed;
     state.scan.mockResolvedValue({
       code: "9506000134352",
