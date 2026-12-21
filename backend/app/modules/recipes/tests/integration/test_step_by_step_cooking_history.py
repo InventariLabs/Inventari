@@ -17,7 +17,10 @@ import pytest
 from sqlalchemy import select
 from starlette.testclient import TestClient
 
+from app.models.product_template import ProductTemplate
+from app.models.uom import Uom
 from app.modules.recipes.models import PickingSession
+from tests.integration._shelf import post_on_shelf
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -38,6 +41,63 @@ def _recipe(client: TestClient, auth_headers: dict[str, str], servings: int = 2)
     assert created.status_code == 201, created.text
     recipe_id: str = created.json()['id']
     return recipe_id
+
+
+def _picked_run(
+    client: TestClient,
+    auth_headers: dict[str, str],
+    db_session: Any,
+    test_user: Any,
+    location: Any,
+    servings: int,
+) -> tuple[str, str]:
+    """A finished picking that took something: its recipe and its session."""
+    grams = db_session.scalar(select(Uom.id).where(Uom.symbol == 'g'))
+    flour = ProductTemplate(
+        id=uuid.uuid4(),
+        organization_id=test_user.organization_id,
+        name=f'Flour {uuid.uuid4().hex[:6]}',
+        uom_id=grams,
+    )
+    db_session.add(flour)
+    db_session.commit()
+    record = post_on_shelf(client, auth_headers, flour, location.id, '500')
+    created = client.post(
+        RECIPE_URL,
+        json={
+            'name': f'Pancakes {uuid.uuid4().hex[:6]}',
+            'servings': 2,
+            'ingredients': [
+                {
+                    'name': 'Flour',
+                    'template_id': str(flour.id),
+                    'uom_id': str(grams),
+                    'quantity': '100',
+                }
+            ],
+        },
+        headers=auth_headers,
+    )
+    assert created.status_code == 201, created.text
+    recipe_id = created.json()['id']
+    started = client.post(
+        f'{RECIPE_URL}/{recipe_id}/picking/start',
+        json={'servings': servings},
+        headers=auth_headers,
+    )
+    assert started.status_code == 201, started.text
+    session_id = started.json()['picking_session_id']
+    client.post(
+        f'{RECIPE_URL}/{recipe_id}/picking/{session_id}/scan',
+        json={'item_id': record['id']},
+        headers=auth_headers,
+    )
+    completed = client.post(
+        f'{RECIPE_URL}/{recipe_id}/picking/{session_id}/complete',
+        headers=auth_headers,
+    )
+    assert completed.json()['status'] == 'completed', completed.text
+    return recipe_id, session_id
 
 
 def _history(
@@ -118,7 +178,12 @@ class TestStepByStepCookingHistory:
         assert by_id[str(older.id)]['notes'] is None
 
     def test_a_cook_after_picking_closes_that_run_instead_of_a_second_entry(
-        self, client: TestClient, auth_headers: dict[str, str]
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Any,
+        test_user: Any,
+        test_storage_location: Any,
     ) -> None:
         """One dinner, one entry.
 
@@ -127,19 +192,9 @@ class TestStepByStepCookingHistory:
         run stays unrated and the note hangs on an entry saying nothing was
         picked — which is the shape this whole task exists to remove.
         """
-        recipe_id = _recipe(client, auth_headers, servings=2)
-        started = client.post(
-            f'{RECIPE_URL}/{recipe_id}/picking/start',
-            json={'servings': 3},
-            headers=auth_headers,
+        recipe_id, session_id = _picked_run(
+            client, auth_headers, db_session, test_user, test_storage_location, 3
         )
-        assert started.status_code == 201, started.text
-        session_id = started.json()['picking_session_id']
-        completed = client.post(
-            f'{RECIPE_URL}/{recipe_id}/picking/{session_id}/complete',
-            headers=auth_headers,
-        )
-        assert completed.status_code == 200, completed.text
 
         recorded = client.post(
             f'{RECIPE_URL}/{recipe_id}/history',
@@ -192,7 +247,12 @@ class TestStepByStepCookingHistory:
         assert datetime.now(UTC) - cooked_at < timedelta(minutes=5)
 
     def test_a_second_cook_does_not_overwrite_the_dinner_already_rated(
-        self, client: TestClient, auth_headers: dict[str, str]
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        db_session: Any,
+        test_user: Any,
+        test_storage_location: Any,
     ) -> None:
         """A rated run is a finished dinner, not a thread to keep pulling.
 
@@ -204,19 +264,9 @@ class TestStepByStepCookingHistory:
         good. A run that already carries a rating or a note is no longer
         continuable; the next cook opens its own entry.
         """
-        recipe_id = _recipe(client, auth_headers, servings=2)
-        started = client.post(
-            f'{RECIPE_URL}/{recipe_id}/picking/start',
-            json={'servings': 2},
-            headers=auth_headers,
+        recipe_id, session_id = _picked_run(
+            client, auth_headers, db_session, test_user, test_storage_location, 2
         )
-        assert started.status_code == 201, started.text
-        session_id = started.json()['picking_session_id']
-        completed = client.post(
-            f'{RECIPE_URL}/{recipe_id}/picking/{session_id}/complete',
-            headers=auth_headers,
-        )
-        assert completed.status_code == 200, completed.text
 
         first = client.post(
             f'{RECIPE_URL}/{recipe_id}/history',

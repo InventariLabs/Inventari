@@ -2,6 +2,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import UserContextDTO
@@ -17,6 +18,7 @@ from app.core.ssrf_guard import WebhookUrlRejectedError, validate_webhook_url
 from app.i18n.service import get_current_lang
 from app.schemas.pagination import PaginatedResponse
 
+from .models import PickingSession
 from .schemas import (
     Recipe as RecipeSchema,
 )
@@ -26,6 +28,7 @@ from .schemas import (
     RecipeBulkTagRequest,
     RecipeBulkTagResponse,
     RecipeCreate,
+    RecipeDetail,
     RecipeImportRequest,
     RecipeList,
     RecipePreview,
@@ -158,18 +161,29 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
         rows: list[dict[str, object]] = [recipe.model_dump() for recipe in recipes]
         return PaginatedResponse.from_full_list(rows, offset=offset, limit=limit)
 
-    @router.get('/{recipe_id}', response_model=RecipeSchema)
+    @router.get('/{recipe_id}', response_model=RecipeDetail)
     async def get_recipe_endpoint(
         recipe_id: UUID,
         current_user: UserContextDTO = Depends(get_current_user_context),
         db: AsyncSession = Depends(get_async_db, scope='function'),
         org_id: UUID = Depends(require_org),
-    ) -> RecipeSchema:
+    ) -> RecipeDetail:
         lang = get_current_lang()
         recipe = await get_recipe(db, recipe_id, org_id)
         if not recipe:
             raise NotFoundException('recipe', lang)
-        return RecipeSchema.model_validate(recipe)
+        open_session = await db.scalar(
+            select(PickingSession.id)
+            .where(
+                PickingSession.recipe_id == recipe_id,
+                PickingSession.organization_id == org_id,
+                PickingSession.status == 'active',
+            )
+            .limit(1)
+        )
+        detail = RecipeDetail.model_validate(recipe)
+        detail.picking_open = open_session is not None
+        return detail
 
     @router.post(
         '/{recipe_id}/duplicate',
