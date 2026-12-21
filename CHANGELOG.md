@@ -14,6 +14,22 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Screens lead on instead of stopping. A record that is not there keeps its
+  heading and back arrow and says why; an unknown label code offers the label
+  pool, an unfinished batch's record offers the batch, a warehouse without
+  locations offers to add them, and a refused disposal of a checked-out asset
+  links to the asset, whose product page now says who holds it. Product names
+  in movements and document lines, a sales order's number on its issue, and a
+  task's sentence for a reader without its button are links.
+- Navigation keeps its place. The warehouse's office screens keep their tab
+  underlined, the purchasing tabs have no back arrow, partner tabs stay in one
+  order, one Back leaves the page asked for before sign-in, and the document
+  register returns with its dates, type and open groups.
+- The order link dialog issues and copies the link for a customer who has
+  none. The value movement statement says which setting hides it, the email
+  settings open where no mail server is set up, and the photo recognition card
+  points to Settings → AI connections for its key.
+
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
   gap. Cancel it instead — the dialog takes an optional reason, recorded in

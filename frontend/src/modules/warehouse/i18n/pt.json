@@ -1252,8 +1252,9 @@
         "fullest_other": "{{name}} — o mais cheio entre {{count}} produtos com limite"
       },
       "empty": {
-        "title": "Nada dentro deste local",
-        "description": "Escolha outro local ou adicione locais em Estoque."
+        "title": "Ainda não há locais",
+        "description": "Adicione locais em Estoque e depois defina aqui a ordem de percurso e os códigos.",
+        "cta": "Adicionar locais"
       },
       "emptyNoShelf": "Este local ainda não tem locais dentro dele.",
       "noMatchIn": "Nenhum local em {{location}} corresponde a \"{{query}}\".",

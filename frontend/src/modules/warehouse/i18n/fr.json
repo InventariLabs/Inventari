@@ -1252,8 +1252,9 @@
         "fullest_other": "{{name}} — le plus rempli des {{count}} produits limités"
       },
       "empty": {
-        "title": "Rien dans cet emplacement",
-        "description": "Choisissez un autre emplacement ou ajoutez-en dans l’inventaire."
+        "title": "Aucun emplacement pour l’instant",
+        "description": "Ajoutez des emplacements dans l’inventaire, puis réglez ici l’ordre de passage et les codes.",
+        "cta": "Ajouter des emplacements"
       },
       "emptyNoShelf": "Cet emplacement ne contient pas encore d’emplacements.",
       "noMatchIn": "Aucun emplacement dans {{location}} ne correspond à « {{query}} ».",

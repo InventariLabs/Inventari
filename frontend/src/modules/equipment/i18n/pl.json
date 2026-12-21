@@ -173,7 +173,8 @@
     "returned": "Zwrócony",
     "active": "Aktywne",
     "checkout_failed": "Nie udało się wydać zasobu",
-    "checkin_failed": "Nie udało się przyjąć zasobu"
+    "checkin_failed": "Nie udało się przyjąć zasobu",
+    "open_asset": "Otwórz zasób"
   },
   "maintenance": {
     "add_log": "Dodaj wpis",

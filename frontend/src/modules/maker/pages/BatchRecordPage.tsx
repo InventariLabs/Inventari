@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { QueryError, StaleRecordNotice } from "@/components/ui/QueryResult";
 import { RecordNotFound } from "@/components/ui/RecordNotFound";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
@@ -50,9 +50,17 @@ export default function BatchRecordPage() {
     // A draft has no record yet: the server says so, and asking again cannot
     // change the answer, so the sentence stands without a retry.
     return (
-      <p className="text-sm text-on-secondary" role="status">
-        {extractApiError(error, t("record.failed"))}
-      </p>
+      <div className="space-y-4">
+        <p className="text-sm text-on-secondary" role="status">
+          {extractApiError(error, t("record.failed"))}
+        </p>
+        <Link
+          to={`/maker/production/${orderId}`}
+          className={buttonVariants({ variant: "outline" })}
+        >
+          {t("record.openBatch")}
+        </Link>
+      </div>
     );
   }
   if (error && !record) {

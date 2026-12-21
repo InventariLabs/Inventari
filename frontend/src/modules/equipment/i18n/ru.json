@@ -169,7 +169,8 @@
     "returned": "Возвращено",
     "active": "Активно",
     "checkout_failed": "Не удалось выдать актив",
-    "checkin_failed": "Не удалось вернуть актив"
+    "checkin_failed": "Не удалось вернуть актив",
+    "open_asset": "Открыть актив"
   },
   "maintenance": {
     "add_log": "Добавить запись",

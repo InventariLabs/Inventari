@@ -8,6 +8,7 @@ import { DocumentLineExtra } from "@/modules/warehouse/components/DocumentLineEx
 import { DocumentDetailLineCards } from "@/modules/warehouse/components/DocumentDetailLineCards";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
+import { LineProductName } from "@/modules/warehouse/components/LineProductName";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import {
   documentHasExecution,
@@ -395,7 +396,12 @@ function LineNameCell({
   const { t } = useTranslation("warehouse");
   return (
     <>
-      <div className="font-medium text-on">{line.name ?? "—"}</div>
+      <div className="font-medium text-on">
+        <LineProductName
+          name={line.name}
+          templateId={line.product_template_id}
+        />
+      </div>
       {place && (
         <div className="mt-1 text-xs text-on-secondary">
           {t("detail.lineLocation", { location: place })}

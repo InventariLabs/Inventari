@@ -161,7 +161,7 @@
   "detail": {
     "title": "Partia",
     "subtitle": "Składniki, koszty i stan partii.",
-    "back": "Powrót do listy",
+    "back": "Wróć do listy",
     "loading": "Wczytywanie partii…",
     "complete": "Zakończ partię",
     "cancel": "Anuluj partię",
@@ -849,7 +849,8 @@
     "print": "Drukuj",
     "failed": "Nie udało się odczytać karty partii.",
     "costBasis": "Składniki wycenia się po tym, ile zapłacono za zapas, z którego je wzięto, od najstarszego.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Otwórz partię"
   },
   "attachments": {
     "title": "Zdjęcia i pliki",

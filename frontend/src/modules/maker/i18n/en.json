@@ -803,7 +803,8 @@
     "print": "Print",
     "failed": "The batch record could not be read.",
     "costBasis": "Ingredients are costed at what was paid for the stock they came from, oldest stock first.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Open the batch"
   },
   "attachments": {
     "title": "Photos and files",

@@ -104,7 +104,8 @@ export default function LoginPage() {
       // `t` is fixed to the language this render started in; signing in may
       // have switched the interface to the account's own.
       toast.success(i18n.t("loginSuccess", { ns: "auth" }));
-      navigate(from ?? "/");
+      // The effect above takes the signed-in reader on, replacing this entry:
+      // a push of its own here would leave the address in history twice.
     } catch (error: unknown) {
       toast.error(t(loginFailureKey(error)));
     } finally {

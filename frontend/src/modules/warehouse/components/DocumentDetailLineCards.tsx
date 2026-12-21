@@ -27,6 +27,7 @@ import {
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
 import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
+import { LineProductName } from "@/modules/warehouse/components/LineProductName";
 
 interface DocumentDetailLineCardsProps {
   document: WarehouseDocument;
@@ -153,7 +154,10 @@ function LineCard({
         <div className="min-w-0">
           <span className="text-xs text-on-muted">{line.line_number}</span>
           <span className="ml-2 font-medium text-on break-words">
-            {line.name ?? "—"}
+            <LineProductName
+              name={line.name}
+              templateId={line.product_template_id}
+            />
           </span>
         </div>
         {documentShowsLineStatus(document) &&

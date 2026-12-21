@@ -276,7 +276,7 @@ function ExternalReference({
   if (doc.type === "CORRECTION" || !reference) return null;
   if (doc.source_orders?.some((order) => order.number === reference))
     return null;
-  const read = readReference(reference);
+  const read = readReference(reference, doc.meta_data);
   const words = read.labelKey ? t(read.labelKey) : read.text;
   return (
     <div>

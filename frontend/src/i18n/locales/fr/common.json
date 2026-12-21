@@ -175,7 +175,8 @@
       "demoNotice": "Ceci est la démo publique — l'application n'envoie aucun e-mail réel. Chaque message est capturé dans la boîte de réception de la démo, vidée par la réinitialisation nocturne.",
       "demoInboxLink": "Ouvrir la boîte de réception de la démo",
       "saved": "Paramètres du serveur de messagerie enregistrés",
-      "loadFailed": "Les paramètres du serveur de messagerie n'ont pas pu être chargés."
+      "loadFailed": "Les paramètres du serveur de messagerie n'ont pas pu être chargés.",
+      "pageSubtitle": "Le serveur par lequel partent les invitations et les notifications."
     },
     "organization": {
       "currency": "Devise de l'organisation",
@@ -1367,7 +1368,7 @@
     "filterAvailable": "Disponible",
     "filterNav": "Filtrer les modules",
     "needsApiKey": "Demande une clé d'API",
-    "needsApiKeyHint": "Dialogue avec un service externe ; rien ne fonctionne tant qu'une clé n'est pas enregistrée dans les réglages du module.",
+    "needsApiKeyHint": "Dialogue avec un service externe ; rien ne fonctionne tant qu'une clé n'est pas enregistrée dans Paramètres → Connexions IA.",
     "noResults": "Aucun module trouvé",
     "noScreens": "En arrière-plan",
     "noScreensHint": "Fonctionne en arrière-plan — ce module n'apporte aucune page, rien n'apparaîtra donc dans le menu.",
@@ -1522,7 +1523,8 @@
     "goToSettings": "Allez dans les paramètres pour l'activer.",
     "askAdmin": "Demandez à l'administration de votre organisation de l'activer.",
     "openAppStore": "Ouvrir Modules",
-    "dashboard": "Tableau de bord"
+    "dashboard": "Tableau de bord",
+    "recordDescription": "L’élément a peut-être été supprimé, ou le lien est erroné."
   },
   "analytics": {
     "patterns": {
@@ -1678,7 +1680,6 @@
     "historyOnly": "Seul son historique de stock subsiste, il ne se modifie donc pas ici.",
     "openList": "Le chercher dans la liste des produits",
     "edit": "Modifier le produit {{name}}",
-    "detailsTitle": "Détails du produit",
     "loadFailed": "Le produit n'a pas pu être chargé.",
     "loadFailedStock": "Le stock du produit n'a pas pu être chargé."
   },

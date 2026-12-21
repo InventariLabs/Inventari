@@ -145,7 +145,8 @@
     "consumeFor": "Zdejmij część: {{name}}",
     "addOneUnitFor": "Dodaj {{amount}}: {{name}}",
     "editFor": "Edytuj {{name}}",
-    "deleteFor": "Usuń {{name}}"
+    "deleteFor": "Usuń {{name}}",
+    "openAssetPage": "Otwórz stronę zasobu"
   },
   "import": {
     "pleaseWait": "Proszę czekać, przetwarzamy produkty.",

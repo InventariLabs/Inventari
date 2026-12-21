@@ -80,7 +80,9 @@ function validateSmtp(
 
 export default function SettingsEmailTab() {
   const { t } = useTranslation(["common"]);
-  const [isOpen, setIsOpen] = useState(false);
+  // Unset until the reader opens or closes the card, or the first answer says
+  // whether this installation can send mail.
+  const [isOpen, setIsOpen] = useState<boolean | null>(null);
   // The instance's own declaration, not a guess from the inbox URL: on the
   // public demo the backend refuses to save these settings and never uses
   // stored ones, so the form would be a control that does nothing. The
@@ -100,6 +102,10 @@ export default function SettingsEmailTab() {
   // installation-wide mail server sends for organizations that have none of
   // their own — the same reading the invitations section takes.
   const canSendEmail = organization?.can_send_email === true;
+  // Closed over a working mail server; open where there is none, which is
+  // what the links that send a reader here are about. Decided once, so saving
+  // the form does not fold it away.
+  if (isOpen === null && organization) setIsOpen(!canSendEmail);
   const updateSettingsMutation = useUpdateOrganization();
   const testEmailMutation = useTestEmail();
 

@@ -1252,8 +1252,9 @@
         "fullest_other": "{{name}} — das vollste von {{count}} begrenzten Produkten"
       },
       "empty": {
-        "title": "Nichts in diesem Lagerort",
-        "description": "Wählen Sie einen anderen Lagerort oder legen Sie Lagerorte im Inventar an."
+        "title": "Noch keine Lagerorte",
+        "description": "Legen Sie Lagerorte im Inventar an und bestimmen Sie dann hier Laufreihenfolge und Codes.",
+        "cta": "Lagerorte anlegen"
       },
       "emptyNoShelf": "In diesem Lagerort gibt es noch keine weiteren Lagerorte.",
       "noMatchIn": "Kein Lagerort in {{location}} passt zu „{{query}}“.",

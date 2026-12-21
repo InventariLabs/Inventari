@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { Sheet, SheetHeader } from "@/components/ui/Sheet";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { queryKeys } from "@/hooks/queries/keys";
-import { unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
 import { invalidation } from "@/lib/api/invalidation";
 import { useAppMutation } from "@/lib/api/mutationFactory";
 import {
@@ -55,9 +55,11 @@ export function ProductDefinitionSheet({
     template.data &&
     (!template.data.organization_id || stock.data?.has_records),
   );
-  const sheetTitle = readOnlyView
-    ? t("productDefinition.detailsTitle")
-    : t("productDefinition.title");
+  // With nothing to edit the product's own name heads the sheet, whole.
+  const sheetTitle =
+    readOnlyView && template.data
+      ? template.data.name
+      : t("productDefinition.title");
 
   let body: React.ReactNode;
   if (failed) {
@@ -91,6 +93,17 @@ export function ProductDefinitionSheet({
     const listed = onHand || stock.data.has_used_up_records;
     body = (
       <div className="p-5 space-y-3 text-sm text-on-secondary">
+        {onHand && (
+          <p className="font-medium text-on">
+            {t("onHand.inStock", {
+              quantity: formatQuantityLocalized(
+                t,
+                Number(stock.data.total_quantity),
+                stock.data.uom_symbol,
+              ),
+            })}
+          </p>
+        )}
         {onHand ? (
           <p>{t("productDefinition.hasRecords")}</p>
         ) : stock.data.has_used_up_records ? (
@@ -117,8 +130,8 @@ export function ProductDefinitionSheet({
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={sheetTitle}>
       <SheetHeader title={sheetTitle} onClose={onClose} className="px-5 py-4">
-        {template.data && (
-          <p className="ml-3 min-w-0 flex-1 truncate text-sm text-on-muted">
+        {template.data && !readOnlyView && (
+          <p className="ml-3 min-w-0 flex-1 break-words text-sm text-on-muted">
             {template.data.name}
           </p>
         )}
