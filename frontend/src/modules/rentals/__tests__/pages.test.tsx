@@ -2144,6 +2144,12 @@ describe("what the forms choose for the reader", () => {
     expect(within(again).getByLabelText("Asset")).toHaveValue("");
   });
 
+  it("gives the buffer's model a whole row on a phone", async () => {
+    renderPage(<RentalsSettingsPage />);
+    const which = await screen.findByLabelText("Which");
+    expect(which.closest(".basis-full")).toHaveClass("sm:basis-40");
+  });
+
   it("the buffer form picks no model and is empty again after saving", async () => {
     const posted: { model?: string; hours_after?: number }[] = [];
     server.use(
