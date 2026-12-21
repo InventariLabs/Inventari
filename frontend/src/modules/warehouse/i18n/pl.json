@@ -1346,8 +1346,9 @@
         "fullest_other": "{{name}} — najpełniejszy z {{count}} limitowanych produktów"
       },
       "empty": {
-        "title": "Nic w tym miejscu",
-        "description": "Wybierz inne miejsce lub dodaj miejsca w module Inwentarz."
+        "title": "Nie ma jeszcze miejsc",
+        "description": "Dodaj miejsca w module Inwentarz, a potem ustaw tutaj ich kolejność obchodu i kody.",
+        "cta": "Dodaj miejsca"
       },
       "emptyNoShelf": "W tym miejscu nie ma jeszcze innych miejsc.",
       "noMatchIn": "Żadne miejsce w {{location}} nie pasuje do „{{query}}”.",

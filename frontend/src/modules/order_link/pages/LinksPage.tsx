@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Link2, Plus, SearchX } from "lucide-react";
 
 import {
@@ -8,6 +9,7 @@ import {
   Button,
   buttonVariants,
   Card,
+  copyTextOrExplain,
   CUSTOMER_ROLE_TYPES,
   EmptyState,
   formatDateInZone,
@@ -36,7 +38,7 @@ import {
 
 import type { LinkRow } from "../api/orderLink";
 import { OrderLinkTabs } from "../components/OrderLinkTabs";
-import { useLinks } from "../hooks/useOrderLink";
+import { useIssueLink, useLinks, usePartnerLink } from "../hooks/useOrderLink";
 import { formatStamp } from "../lib/format";
 
 const PAGE_SIZE = 25;
@@ -296,6 +298,23 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const [partnerId, setPartnerId] = useState("");
   const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
+  const link = usePartnerLink(partnerId);
+  const issue = useIssueLink(partnerId);
+  // A working link is never replaced from here: the customer's tab asks first.
+  const issues = Boolean(
+    partnerId &&
+    link.data?.partner_active &&
+    link.data.link?.state !== "active",
+  );
+  const issueAndOpen = () =>
+    issue.mutate(false, {
+      onSuccess: async (url) => {
+        if (await copyTextOrExplain(url, t("common:copy.failed"))) {
+          toast.success(t("tab.copied"));
+        }
+        navigate(tabOf(partnerId));
+      },
+    });
 
   return (
     <Sheet open onClose={onClose} maxWidth="md" aria-label={t("links.issue")}>
@@ -324,10 +343,11 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
             {t("common:actions.cancel")}
           </Button>
           <Button
-            disabled={!partnerId}
-            onClick={() => navigate(tabOf(partnerId))}
+            disabled={!partnerId || link.isLoading}
+            isLoading={issue.isPending}
+            onClick={issues ? issueAndOpen : () => navigate(tabOf(partnerId))}
           >
-            {t("links.pickContinue")}
+            {t(issues ? "tab.issueCopy" : "links.pickContinue")}
           </Button>
         </SheetActions>
       </SheetFooter>

@@ -100,6 +100,7 @@ export default function OrderDetailPage() {
       ) : (
         <RecordNotFound
           title={t("detail.notFound")}
+          pageTitle={t("orders.title")}
           backTo="/sales/orders"
           backLabel={t("detail.backToList")}
         />

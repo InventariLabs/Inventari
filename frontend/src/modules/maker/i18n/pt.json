@@ -729,7 +729,8 @@
     "byAt": "{{who}}, {{when}}",
     "print": "Imprimir",
     "failed": "Não foi possível ler o registro do lote.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Abrir o lote"
   },
   "shortage": {
     "titleUnit": "Uma unidade desta fórmula não corresponde ao estoque",

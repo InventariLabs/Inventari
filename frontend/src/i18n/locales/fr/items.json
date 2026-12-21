@@ -138,7 +138,8 @@
     "consumeFor": "Retirer une partie de {{name}}",
     "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
     "editFor": "Modifier {{name}}",
-    "deleteFor": "Supprimer {{name}}"
+    "deleteFor": "Supprimer {{name}}",
+    "openAssetPage": "Ouvrir la fiche de l'actif"
   },
   "import": {
     "pleaseWait": "Veuillez patienter pendant que nous traitons vos produits.",

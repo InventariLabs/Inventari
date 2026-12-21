@@ -21,6 +21,7 @@ import {
   moveSourceKind,
 } from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
+import { MoveSource } from "./moves/MoveSource";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
@@ -91,9 +92,18 @@ export function StockMoveCards({
               {/* Something has to anchor the card. Where the product is a
                 given, the date is what tells one movement from the next. */}
               <span className="font-medium text-on">
-                {showProduct
-                  ? (move.product_name ?? "—")
-                  : formatDateTime(move.completed_at ?? move.created_at ?? "")}
+                {!showProduct ? (
+                  formatDateTime(move.completed_at ?? move.created_at ?? "")
+                ) : move.product_name ? (
+                  <Link
+                    to={`/inventory/stock?template=${move.product_template_id}`}
+                    className="inline-flex min-h-11 items-center text-on-primary hover:underline md:min-h-0"
+                  >
+                    {move.product_name}
+                  </Link>
+                ) : (
+                  "—"
+                )}
               </span>
               <span className="tabular-nums text-on whitespace-nowrap">
                 {route.kind === "correction" && route.sign}
@@ -138,7 +148,7 @@ export function StockMoveCards({
                   .join(" · ")}
               </span>
               {move.reference_type
-                ? // The same badge the table shows, leading to the same page —
+                ? // The same source the table shows, leading to the same page —
                   // the phone reading asks the same question of a movement.
                   (() => {
                     const kind = carried?.kind ?? moveSourceKind(t, move);
@@ -146,19 +156,12 @@ export function StockMoveCards({
                       move.reference_type === "document" && move.reference_id
                         ? documentNumbers.data?.[move.reference_id]
                         : undefined;
-                    const href = sourceLink(move);
-                    const badge = (
-                      <Badge variant="secondary">{number ?? kind}</Badge>
-                    );
-                    if (!href) return badge;
                     return (
-                      <Link
-                        to={href}
-                        className="inline-flex min-h-11 items-center md:min-h-8 hover:underline"
-                        aria-label={number ? `${kind} ${number}` : kind}
-                      >
-                        {badge}
-                      </Link>
+                      <MoveSource
+                        href={sourceLink(move)}
+                        kind={kind}
+                        number={number}
+                      />
                     );
                   })()
                 : null}

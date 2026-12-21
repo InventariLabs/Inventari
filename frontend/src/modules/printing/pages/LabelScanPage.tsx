@@ -116,9 +116,14 @@ export default function LabelScanPage() {
               ? t("labels:scanNotFoundDesc")
               : t("labels:scanNotFoundReadOnlyDesc")}
           </p>
-          <Button variant="outline" onClick={goBack}>
-            {t("common:actions.back", { defaultValue: "Go back" })}
-          </Button>
+          <div className="flex flex-col gap-3">
+            <Button onClick={() => navigate("/inventory/labels")}>
+              {t("labels:viewPool", { defaultValue: "Label pool" })}
+            </Button>
+            <Button variant="outline" onClick={goBack}>
+              {t("common:actions.back", { defaultValue: "Go back" })}
+            </Button>
+          </div>
         </Card>
       </div>
     );

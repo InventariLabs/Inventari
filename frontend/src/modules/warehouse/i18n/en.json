@@ -1242,8 +1242,9 @@
         "fullest_other": "{{name}} — the fullest of {{count}} limited products"
       },
       "empty": {
-        "title": "Nothing inside this location",
-        "description": "Pick another location or add locations in Inventory."
+        "title": "No locations yet",
+        "description": "Add locations in Inventory, then set their walk order and codes here.",
+        "cta": "Add locations"
       },
       "emptyNoShelf": "This location has no locations inside yet.",
       "noMatchIn": "No location in {{location}} matches \"{{query}}\".",

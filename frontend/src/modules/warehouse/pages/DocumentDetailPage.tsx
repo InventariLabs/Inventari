@@ -857,6 +857,7 @@ export default function DocumentDetailPage() {
     return (
       <RecordNotFound
         title={t("detail.notFound")}
+        pageTitle={t("title")}
         backTo="/warehouse"
         backLabel={t("detail.backToList")}
       />

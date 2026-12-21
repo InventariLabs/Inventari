@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { AxiosError } from "axios";
 import { toast } from "sonner";
-import { render, screen, fireEvent } from "@/test/utils";
+import { renderRouted as render, screen, fireEvent } from "@/test/utils";
 import DocumentRegisterPage from "./DocumentRegisterPage";
 import * as documentsHooks from "@/modules/warehouse/hooks/useDocuments";
 import { documentsApi } from "@/modules/warehouse/api/documents";
@@ -187,6 +187,31 @@ describe.each([
 
   afterEach(() => {
     desktop.value = false;
+  });
+
+  it("keeps the window, the type and the open group in the address", async () => {
+    const user = userEvent.setup();
+    const { search } = render(<DocumentRegisterPage />);
+
+    await user.click(screen.getByRole("button", { name: "Receipt" }));
+    await user.click(screen.getByTestId("register-group-IN"));
+
+    const address = new URLSearchParams(search());
+    expect(address.get("type")).toBe("IN");
+    expect(address.getAll("open")).toEqual(["IN"]);
+  });
+
+  it("opens as it was left when the address says so", () => {
+    render(<DocumentRegisterPage />, {
+      address: "/?from=2026-04-01&to=2026-04-30&type=IN&open=IN",
+    });
+
+    expect(lastRegisterParams()).toMatchObject({
+      date_from: "2026-04-01",
+      date_to: "2026-04-30",
+      type: "IN",
+    });
+    expect(screen.getByText("IN/2026/001")).toBeInTheDocument();
   });
 
   it("names a row's place by its path where no partner names the row", async () => {

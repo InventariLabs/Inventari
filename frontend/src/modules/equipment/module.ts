@@ -9,7 +9,7 @@ import {
   User,
   Settings,
 } from "lucide-react";
-import { moduleRegistry } from "@/lib/moduleRegistry";
+import { moduleRegistry, slotComponent } from "@/lib/moduleRegistry";
 import type { SearchResult } from "@/lib/moduleRegistry";
 import { equipmentApi } from "@/modules/equipment/api/equipment";
 import { useEquipmentStatusBadge } from "./hooks/useEquipmentStatusBadge";
@@ -42,6 +42,7 @@ const ArchivedLocationsPage = lazy(() =>
 const AuditCampaignsPage = lazy(() => import("./pages/AuditCampaignsPage"));
 const CampaignDetailPage = lazy(() => import("./pages/CampaignDetailPage"));
 const MyAssetsPage = lazy(() => import("./pages/MyAssetsPage"));
+const ItemHolderNotice = lazy(() => import("./components/ItemHolderNotice"));
 
 moduleRegistry.register({
   name: "equipment",
@@ -245,6 +246,12 @@ moduleRegistry.register({
   },
   useStatusBadge: useEquipmentStatusBadge,
   statusBadgePermission: "equipment:read",
+  slots: [
+    {
+      slot: "item_detail_extra",
+      component: slotComponent(ItemHolderNotice),
+    },
+  ],
   // Someone holding a device types the number off its sticker. The core
   // item search reads the serial column, but its results lead to the
   // product screen — which is where assets are deliberately not shown.

@@ -299,7 +299,7 @@
     "caption": "Valeur du stock de {{organization}} du {{from}} au {{to}}",
     "completeFrom": "Le journal des mouvements commence le {{date}}. Rien avant n'est connu — et ce n'est pas zéro.",
     "noValueSource": "Aucun historique des coûts n'est tenu, donc il n'y a pas de valeur à indiquer. L'état est construit à partir de l'historique des coûts des entrées et des sorties.",
-    "valueHidden": "Le mode d’espace de travail n’affiche pas la valeur du stock : il n’y a donc pas d’état à lire ici.",
+    "valueHidden": "La valeur du stock est masquée ici. Activez « Afficher la valeur du stock » dans les réglages des Statistiques pour lire cet état.",
     "cannotAnswer": "Impossible de répondre pour cette période.",
     "excludedCurrency_one": "{{count}} mouvement écarté : valorisé en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} mouvements écartés : valorisés en {{currencies}}, pas dans la devise de l’organisation ({{currency}}).",
@@ -320,6 +320,8 @@
       "other_issues": "Autres sorties (manquants d'inventaire, corrections)",
       "work_in_progress_change": "Variation de la production en cours",
       "other_changes": "Autres variations (coûts ajoutés après réception, arrondis)"
-    }
+    },
+    "openStatsSettings": "Ouvrir les réglages des Statistiques",
+    "askAdministrator": "L’administration de votre organisation peut l’activer."
   }
 }

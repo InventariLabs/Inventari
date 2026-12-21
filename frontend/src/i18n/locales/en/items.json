@@ -138,7 +138,8 @@
     "consumeFor": "Remove some of {{name}}",
     "addOneUnitFor": "Add {{amount}} to {{name}}",
     "editFor": "Edit {{name}}",
-    "deleteFor": "Delete {{name}}"
+    "deleteFor": "Delete {{name}}",
+    "openAssetPage": "Open the asset's page"
   },
   "import": {
     "pleaseWait": "Please wait while we process your products.",

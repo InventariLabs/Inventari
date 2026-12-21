@@ -1242,8 +1242,9 @@
         "fullest_other": "{{name}} — el más lleno de {{count}} productos limitados"
       },
       "empty": {
-        "title": "Nada dentro de esta ubicación",
-        "description": "Elige otra ubicación o añade ubicaciones en Inventario."
+        "title": "Aún no hay ubicaciones",
+        "description": "Añade ubicaciones en Inventario y ajusta aquí el orden de recorrido y los códigos.",
+        "cta": "Añadir ubicaciones"
       },
       "emptyNoShelf": "Esta ubicación aún no contiene otras ubicaciones.",
       "noMatchIn": "Ningún lugar de {{location}} coincide con «{{query}}».",

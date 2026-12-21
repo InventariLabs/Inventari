@@ -182,6 +182,21 @@ beforeAll(async () => {
   unmount();
 });
 
+describe("DocumentDetailLinesCard — a line's product", () => {
+  it("leads to where the product stands", () => {
+    renderCard([line({ product_template_id: "p1" })]);
+
+    const links = screen.getAllByRole("link", { name: "Bolts M8" });
+    expect(links[0]).toHaveAttribute("href", "/inventory/stock?template=p1");
+  });
+
+  it("stays text on a line written by hand", () => {
+    renderCard([line({})]);
+
+    expect(screen.queryByRole("link", { name: "Bolts M8" })).toBeNull();
+  });
+});
+
 describe("DocumentDetailLinesCard — a correction's line", () => {
   it("reads in stock terms, like the summary above it", () => {
     // Less issued puts goods back: the line said "-1" under "+1 / −0".
