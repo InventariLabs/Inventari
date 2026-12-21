@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Download, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -130,6 +131,14 @@ function namesLeftOut(preview: {
 /** Copies of one label: a batch prints one per unit a run made. */
 const MAX_COPIES = 20;
 const MAX_BATCH_COPIES = 200;
+
+/** The download button's words. With nothing to print it counts no label:
+ *  a count of one would contradict the message above it. */
+function downloadWord(t: TFunction, printable: number): string {
+  return printable > 0
+    ? t("labels:previewModal.downloadBatch", { count: printable })
+    : t("labels:previewModal.downloadNone");
+}
 
 /**
  * Labels with bars for a selection — products', shelves' with the code large
@@ -395,7 +404,7 @@ export function BarcodeLabelSheet({
             disabled={Boolean(preview.error) || printable <= 0}
             leftIcon={<Download size={16} />}
           >
-            {t("labels:previewModal.downloadBatch", { count: printable })}
+            {downloadWord(t, printable)}
           </Button>
         </SheetActions>
       </SheetFooter>

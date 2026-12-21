@@ -183,8 +183,9 @@ function OrganizationCard({
   // Mutations
   const updateOrgMutation = useUpdateOrganization();
 
-  const savedCurrency =
-    household?.settings?.currency ?? household?.currency ?? "USD";
+  const savedCurrency = String(
+    household?.settings?.currency ?? household?.currency ?? "USD",
+  );
   const currencyChanged = fields.currency !== savedCurrency;
   const timezoneChanged = fields.timezone !== timezoneOf(household);
   const isDirty =
@@ -228,6 +229,34 @@ function OrganizationCard({
           )}
         </div>
       </div>
+
+      {/* The same facts for an account that may not change them: the card is
+          otherwise a name with nothing under it. */}
+      {!isAdmin && (
+        <div className="px-4 py-3.5 space-y-2">
+          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-on-muted">
+                {t("settings.organization.currency")}
+              </dt>
+              <dd className="text-on">
+                {savedCurrency} — {currencyLabel(savedCurrency, i18n.language)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-on-muted">
+                {t("settings.organization.timezone")}
+              </dt>
+              <dd className="text-on">
+                {timezoneLabel(timezoneOf(household))}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-xs text-on-muted">
+            {t("settings.organization.readOnlyHint")}
+          </p>
+        </div>
+      )}
 
       {/* Organization config — single save */}
       {isAdmin && (

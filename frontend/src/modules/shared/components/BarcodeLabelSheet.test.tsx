@@ -94,6 +94,20 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     expect(queued).not.toHaveProperty("details");
   });
 
+  it("counts no label on the button when there is nothing to print", async () => {
+    // The one chosen place has no code.
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Download labels" }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /Download 1 label/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the millimetre unit lower case on the size labels", async () => {
     render(
       <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,

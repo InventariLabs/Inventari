@@ -14,6 +14,20 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The audit log reads in words. A module's row says whether it was switched on
+  or off instead of printing the organization's id, places are named by their
+  whole path, an approval threshold carries its currency, and deletion and
+  equipment fields use the wording of their screens. A record that a receipt
+  creates links back to that receipt, and the actor-type filter says what it
+  filters.
+- Empty and dead-end screens say what to do next. Approvals names the missing
+  workflow, filtered stock and movement lists offer to clear the filters, an
+  order with no receipts leads back to the order, and a view-only account reads
+  the organization's currency and time zone and is not offered the sales import.
+- Small gaps in feedback are closed: today is marked on the production plan,
+  a missing ingredient is named, a sales task names its customer, issuing an
+  asset says to whom, controls with nothing to act on are disabled, and stock
+  rows sort by the full location path.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without

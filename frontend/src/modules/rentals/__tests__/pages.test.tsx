@@ -368,6 +368,18 @@ describe("rentals screens", () => {
     );
   });
 
+  it("Today keeps the late tile calm while nothing is late", async () => {
+    server.use(
+      http.get("/api/v1/rentals/today", () =>
+        HttpResponse.json({ ...today, late_count: 0, late: [] }),
+      ),
+    );
+    renderPage(<TodayPage />);
+
+    const tile = await screen.findByText("Late", { selector: "span" });
+    expect(tile.className).not.toContain("text-on-danger");
+  });
+
   it("the bookings list searches and shows the state", async () => {
     renderPage(<BookingsPage />);
     await screen.findByText("Szkoła Podstawowa nr 3");

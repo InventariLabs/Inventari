@@ -103,7 +103,8 @@
       "square": "Cuadrada",
       "tape": "Cinta",
       "tapeWithoutDescription": "Cinta sin descripción"
-    }
+    },
+    "downloadNone": "Descargar etiquetas"
   },
   "quickAdd": {
     "title": "Nuevo producto",

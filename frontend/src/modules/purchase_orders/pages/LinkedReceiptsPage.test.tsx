@@ -152,3 +152,38 @@ describe("LinkedReceiptsPage — quantities speak the reader's mark", () => {
     });
   });
 });
+
+describe("LinkedReceiptsPage — an order with no receipt", () => {
+  const withOrder = (status: PurchaseOrder["status"]) => {
+    vi.mocked(poHooks.usePurchaseOrder).mockReturnValue({
+      data: purchaseOrder({ status }),
+      isLoading: false,
+    } as unknown as ReturnType<typeof poHooks.usePurchaseOrder>);
+    vi.mocked(poHooks.useLinkedReceipts).mockReturnValue({
+      data: [],
+      isLoading: false,
+    } as unknown as ReturnType<typeof poHooks.useLinkedReceipts>);
+    vi.mocked(poHooks.usePendingQuantities).mockReturnValue({});
+  };
+
+  it.each([
+    ["CONFIRMED", /Receive the delivery from the order/],
+    ["DRAFT", /Confirm the order first/],
+  ] as const)("leads a %s order on to the order", (status, hint) => {
+    withOrder(status);
+    renderPage();
+
+    expect(screen.getByText(hint)).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Open the order" }),
+    ).toHaveAttribute("href", "/purchase-orders/po-1");
+  });
+
+  it("promises nothing about a cancelled order", () => {
+    withOrder("CANCELLED");
+    renderPage();
+
+    expect(screen.getByText(/No goods were received/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open the order" })).toBeNull();
+  });
+});

@@ -133,7 +133,7 @@ const SURFACES: Surface[] = [
     element: <ApiKeysPage />,
     endpoint: "/api/v1/api-keys",
     emptyBody: onePage([]),
-    emptyText: /no api keys/i,
+    emptyText: /no active api keys/i,
   },
   {
     name: "webhooks",

@@ -60,6 +60,12 @@ import {
   targetTypeLabel,
 } from "@/modules/settings/components/AuditLogEntry";
 import { useModuleSettingTitles } from "@/modules/settings/hooks/useModuleSettingTitles";
+import {
+  placeIdsOf,
+  placeTitle,
+  withPlacePaths,
+} from "@/modules/settings/utils/auditPlaces";
+import { useLocationsById } from "@/module-sdk";
 import type { AuditActorFilter } from "@/lib/api/auditLog";
 
 const PAGE_SIZE = 100;
@@ -157,11 +163,40 @@ const ACTION_VARIANT: Record<string, ActionVariant> = {
   HARD_DELETE: "danger",
 };
 
+/** What a module's row switched it to, when the row is the switch itself. */
+function switchedTo(row: Pick<AuditLogEntry, "snapshot">): boolean | null {
+  const after = row.snapshot?.after as Record<string, unknown> | undefined;
+  return typeof after?.enabled === "boolean" ? after.enabled : null;
+}
+
+/** The word for a change of a module itself, when the row is one. */
+function moduleAction(
+  action: string,
+  t: (key: string) => string,
+  row?: Pick<AuditLogEntry, "target_type" | "snapshot">,
+): string | null {
+  if (action !== "UPDATE" || row?.target_type !== "module") return null;
+  const switched = switchedTo(row);
+  if (switched !== null) {
+    return switched
+      ? t("settings.audit.moduleEnabled")
+      : t("settings.audit.moduleDisabled");
+  }
+  // A profile writes its module settings when it is applied (onboarding, a
+  // switch), under the person who chose it. The row says so instead of
+  // passing for that person's own edit of a setting.
+  return String(row.snapshot?.subject ?? "").startsWith("profile:")
+    ? t("settings.audit.profileDefault")
+    : null;
+}
+
 function actionLabel(
   action: string,
   t: (key: string) => string,
   row?: Pick<AuditLogEntry, "target_type" | "snapshot">,
 ): string {
+  const ofModule = moduleAction(action, t, row);
+  if (ofModule) return ofModule;
   if (row?.target_type === "rental_booking") {
     const verb = row.snapshot?.action;
     if (typeof verb === "string" && RENTAL_ACTION_LABELS[verb]) {
@@ -175,16 +210,6 @@ function actionLabel(
   }
   const own = row && TARGET_ACTION_LABELS[row.target_type]?.[action];
   if (own) return own(t);
-  // A profile writes its module settings when it is applied (onboarding, a
-  // switch), under the person who chose it. The row says so instead of
-  // passing for that person's own edit of a setting.
-  if (
-    action === "UPDATE" &&
-    row?.target_type === "module" &&
-    String(row.snapshot?.subject ?? "").startsWith("profile:")
-  ) {
-    return t("settings.audit.profileDefault");
-  }
   const translated = t(`settings.audit.actions.${action}`);
   return translated === `settings.audit.actions.${action}`
     ? action
@@ -395,8 +420,19 @@ export default function AuditLogPage() {
     };
   }, [members, rows, organization, permissionLabel]);
 
+  // Places that share a name are told apart by their paths.
+  const { byId: places } = useLocationsById(
+    useMemo(() => placeIdsOf(rows), [rows]),
+  );
+
   const changesOf = (row: AuditLogEntry): AuditChange[] =>
-    auditChanges(row.snapshot, row.action, resolveId, t, row.target_type);
+    auditChanges(
+      withPlacePaths(row, places).snapshot,
+      row.action,
+      resolveId,
+      t,
+      row.target_type,
+    );
 
   // The names a module gives its own settings, for the rows that changed one.
   const moduleTitles = useModuleSettingTitles(rows.map(moduleOf));
@@ -562,6 +598,7 @@ export default function AuditLogPage() {
                     onCopy={onCopy}
                     t={t}
                     titles={titlesOf(r)}
+                    placeTitle={placeTitle(r, places)}
                   />
                 ))}
               </div>
@@ -607,7 +644,12 @@ export default function AuditLogPage() {
                           </Badge>
                         </td>
                         <td className="px-3 py-2 text-xs">
-                          <AuditTarget row={r} t={t} onCopy={onCopy} />
+                          <AuditTarget
+                            row={r}
+                            t={t}
+                            onCopy={onCopy}
+                            placeTitle={placeTitle(r, places)}
+                          />
                         </td>
                         <td className="px-3 py-2 align-top text-on-secondary text-xs">
                           <AuditDetail

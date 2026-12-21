@@ -94,6 +94,52 @@ class TestPurchaseOrderSettingsLeaveAJournalEntry:
         )
 
 
+class TestAnApprovalThresholdIsJournaledWithItsCurrency:
+    """A bare "1000" in the log does not say a thousand of what."""
+
+    @pytest.mark.parametrize(
+        ('url', 'name'),
+        [
+            ('/api/v1/purchase-orders/settings', 'purchase_orders'),
+            ('/api/v1/warehouse/profile', 'warehouse'),
+        ],
+    )
+    def test_the_entry_that_moves_the_threshold_names_the_currency(
+        self,
+        db_session: Session,
+        client: TestClient,
+        admin: User,
+        test_household: Organization,
+        modules_on,
+        url: str,
+        name: str,
+    ) -> None:
+        test_household.currency = 'PLN'
+        db_session.commit()
+
+        resp = client.put(
+            url, json={'approval_threshold': 1000}, headers=auth_headers_for(admin)
+        )
+        assert resp.status_code == 200, resp.text
+
+        entries = _config_entries(db_session, admin.organization_id, name)
+        assert len(entries) == 1
+        assert entries[0].snapshot['currency'] == 'PLN'
+
+    def test_a_change_of_no_amount_names_no_currency(
+        self, db_session: Session, client: TestClient, admin: User, modules_on
+    ) -> None:
+        resp = client.put(
+            '/api/v1/warehouse/profile',
+            json={'number_padding': 6},
+            headers=auth_headers_for(admin),
+        )
+        assert resp.status_code == 200, resp.text
+
+        entries = _config_entries(db_session, admin.organization_id, 'warehouse')
+        assert 'currency' not in entries[0].snapshot
+
+
 class TestDocumentProfileLeavesAJournalEntry:
     def test_the_numbering_padding_is_journaled(
         self, db_session: Session, client: TestClient, admin: User, modules_on

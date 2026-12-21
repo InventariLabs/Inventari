@@ -85,6 +85,9 @@ const OWNER_MODULE_KEY = "module_name";
  */
 const FIELDS_KEY = "fields";
 
+/** The column a record keeps its modules' own fields in. */
+const STORAGE_BLOCK_KEY = "meta_data";
+
 /** The approval entry's own target descriptor (`{type, id, number}`). */
 const APPROVAL_TARGET_KEY = "approves";
 
@@ -379,6 +382,24 @@ function measured(
         to: withUnit(change.to, recordedSide("after")),
       };
     }
+    if (change.path === "approval_threshold" && text("currency")) {
+      const formatSide = (side: string) =>
+        isEmptyValue(side) ? side : formatMoney(side, text("currency"));
+      // The line holds the number as the reader writes it; money is formatted
+      // from the number as recorded.
+      const recorded = (side: "before" | "after", shown: string) => {
+        const record = snapshot[side];
+        const value = isPlainObject(record) ? record.approval_threshold : null;
+        return typeof value === "string" || typeof value === "number"
+          ? formatSide(String(value))
+          : shown;
+      };
+      return {
+        ...change,
+        from: change.from === null ? null : recorded("before", change.from),
+        to: recorded("after", change.to),
+      };
+    }
     if (change.path === "typed_unit_price" && currency) {
       const formatSide = (side: string) => {
         if (isEmptyValue(side)) return side;
@@ -642,19 +663,41 @@ const VALUE_RESOLVERS: Record<
   subject: (t, code) => subjectWord(t, code),
 };
 
+/** The subjects a writer codes as one word, and the key each is read by. */
+const PLAIN_SUBJECTS: Record<string, string> = {
+  "reorder-rule": "reorderRule",
+  pricelist: "pricelist",
+  settings: "settings",
+  profile: "documentProfile",
+  "putaway-rule": "putawayRule",
+  "putaway-capacity": "putawayCapacity",
+  "putaway-location": "putawayLocation",
+};
+
+/** The subjects that name which one, as `<kind>:<name>`. */
+const NAMED_SUBJECTS: Record<string, string> = {
+  "profile-preset": "profilePreset",
+  "type-config": "documentType",
+  "tax-rate": "taxRate",
+};
+
 /**
  * The configuration a module's journal row is about, as the writer coded it:
  * `reorder-rule`, `pricelist`, `workflow:<target type>`. A subject the reader
  * has no word for stays as it was written.
  */
 function subjectWord(t: TranslateFn, code: string): string {
-  if (code === "reorder-rule") {
-    return t("common:settings.audit.subjects.reorderRule", {
+  const plain = PLAIN_SUBJECTS[code];
+  if (plain) {
+    return t(`common:settings.audit.subjects.${plain}`, { defaultValue: "" });
+  }
+  const [kind, ...rest] = code.split(":");
+  const named = NAMED_SUBJECTS[kind];
+  if (named && rest.length) {
+    return t(`common:settings.audit.subjects.${named}`, {
+      name: rest.join(":"),
       defaultValue: "",
     });
-  }
-  if (code === "pricelist") {
-    return t("common:settings.audit.subjects.pricelist", { defaultValue: "" });
   }
   if (code.startsWith("workflow:")) {
     const target = code.slice("workflow:".length);
@@ -1108,16 +1151,32 @@ function walk(
  * reads by code is printed in the word that code resolves to, the same word
  * every other screen uses.
  */
+/**
+ * A restore's lines. Its badge already says the deletion mark came off, and
+ * the reason the record had been deleted for is a fact about that deletion,
+ * not a value that moved to nothing.
+ */
+function restoreLines(changes: AuditChange[]): AuditChange[] {
+  return changes
+    .filter((change) => change.path !== "is_deleted")
+    .map((change) =>
+      change.path === "deletion_reason" && change.from !== null
+        ? { path: change.path, from: null, to: change.from }
+        : change,
+    );
+}
+
 export function auditChanges(
   snapshot: unknown,
-  _action: string,
+  action: string,
   resolveId?: IdResolver,
   t?: TranslateFn,
   targetType?: string,
 ): AuditChange[] {
   if (!isPlainObject(snapshot)) return [];
   const changes = snapshotChanges(snapshot, resolveId, t, targetType);
-  return measured(changes, snapshot, t);
+  const shown = action === "RESTORE" ? restoreLines(changes) : changes;
+  return measured(shown, snapshot, t);
 }
 
 /** The lines of an entry, every value as it was recorded. */
@@ -1143,9 +1202,12 @@ function snapshotChanges(
     const moved = new Set(out.map((change) => change.path));
     return [
       ...out,
-      ...flatFields(snapshot, resolveId, t, targetType).filter(
-        (change) => !moved.has(change.path),
-      ),
+      ...flatFields(
+        withoutSpokenBlock(snapshot, moved),
+        resolveId,
+        t,
+        targetType,
+      ).filter((change) => !moved.has(change.path)),
     ];
   }
   // A flat snapshot is not only a CREATE's shape. A stock take closed says
@@ -1156,6 +1218,30 @@ function snapshotChanges(
   // Same reading as a CREATE: what the entry came with, minus
   // the identity (the Target column already shows it) and minus the empties.
   return flatFields(snapshot, resolveId, t, targetType);
+}
+
+/**
+ * The snapshot without the storage block in its list of moved fields, once the
+ * diff names what moved inside it: "Fields: Additional data" repeats those
+ * lines in the words of how the record is stored.
+ */
+function withoutSpokenBlock(
+  snapshot: Record<string, unknown>,
+  moved: ReadonlySet<string>,
+): Record<string, unknown> {
+  const value = snapshot[FIELDS_KEY];
+  const names = Array.isArray(value)
+    ? value.map(String)
+    : typeof value === "string"
+      ? value.split(",").map((name) => name.trim())
+      : null;
+  if (!names?.includes(STORAGE_BLOCK_KEY)) return snapshot;
+  const spoken = [...moved].some((path) =>
+    path.startsWith(`${STORAGE_BLOCK_KEY}.`),
+  );
+  if (!spoken) return snapshot;
+  const rest = names.filter((name) => name !== STORAGE_BLOCK_KEY);
+  return { ...snapshot, [FIELDS_KEY]: rest.length ? rest : null };
 }
 
 /**
@@ -1230,9 +1316,25 @@ function isMeasureKey(key: string, snapshot: Record<string, unknown>): boolean {
     key === "currency" &&
     (snapshot.purchase_price != null ||
       snapshot.total_cost != null ||
-      snapshot.material_cost != null)
+      snapshot.material_cost != null ||
+      [snapshot.before, snapshot.after].some(
+        (side) => isPlainObject(side) && "approval_threshold" in side,
+      ))
   );
 }
+
+/** Keys an entry carries that are never a line of their own. */
+const UNLISTED_KEYS: ReadonlySet<string> = new Set([
+  OWNER_MODULE_KEY,
+  // A scan session is not a record anybody can open by its id.
+  "wms_session_id",
+  // The purpose's own word, written beside its key: it is how `purpose`
+  // reads, not a field of the record.
+  PURPOSE_LABEL_KEY,
+  // What an approval stands in front of is the entry's target, named in the
+  // Target column by its number.
+  APPROVAL_TARGET_KEY,
+]);
 
 /**
  * The snapshot's own fields, minus its identity and minus the two sides.
@@ -1269,14 +1371,8 @@ function flatFields(
           typeof value === "string" &&
           (SALES_ACTS.has(value) || ORDER_LINK_ACTS.has(value))
         ) &&
-        key !== OWNER_MODULE_KEY &&
+        !UNLISTED_KEYS.has(key) &&
         !isMeasureKey(key, snapshot) &&
-        // The purpose's own word, written beside its key: it is how
-        // `purpose` reads, not a field of the record.
-        key !== PURPOSE_LABEL_KEY &&
-        // What an approval stands in front of is the entry's target, named
-        // in the Target column by its number; printed here it was JSON.
-        key !== APPROVAL_TARGET_KEY &&
         !isReferenceLabel(key, snapshot) &&
         // A location a person makes is always an internal place; the stored
         // routing word says nothing to whoever named the shelf.
@@ -1419,6 +1515,12 @@ export function auditFieldLabel(
   return path
     .split(".")
     .map((segment, depth, segments) => {
+      // Where a field is stored is no part of its name:
+      // `meta_data.equipment.warranty_until` is the warranty date.
+      const isContainer =
+        segment === STORAGE_BLOCK_KEY ||
+        (segment === "equipment" && segments[depth - 1] === STORAGE_BLOCK_KEY);
+      if (isContainer && depth < segments.length - 1) return "";
       const byForm =
         NAMED_BY_THE_FORM[segments.slice(0, depth + 1).join(".")] ??
         NAMED_BY_THE_FORM[segment];
@@ -1429,6 +1531,7 @@ export function auditFieldLabel(
         segment
       );
     })
+    .filter(Boolean)
     .join(" › ");
 }
 
