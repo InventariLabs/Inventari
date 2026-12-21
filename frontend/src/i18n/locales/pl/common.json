@@ -195,10 +195,10 @@
       "memberRemoved": "Użytkownik usunięty",
       "joining": "Dołączanie do organizacji…",
       "linkNotFound": "Nie znaleziono linku",
-      "linkNotFoundDesc": "Ten link zapraszający jest nieprawidłowy lub już wygasł.",
-      "linkNotFoundNext": "Poproś o nowy link osobę, która wysłała Ci zaproszenie — tę, która zarządza Twoją organizacją.",
+      "linkNotFoundDesc": "Ten link zaproszenia jest nieprawidłowy lub już wygasł.",
+      "linkNotFoundNext": "Poproś o nowy link osobę, która wysłała Ci zaproszenie.",
       "linkOtherAddress": "Ten link jest dla innego adresu",
-      "linkOtherAddressDesc": "Ta sesja dotyczy konta, którego adres e-mail nie jest tym, na który wystawiono to zaproszenie. Wyloguj się i otwórz link ponownie jako zaproszona osoba.",
+      "linkOtherAddressDesc": "Zalogowano jako {{email}}. To zaproszenie wystawiono na inny adres. Wyloguj się, aby przyjąć je jako zaproszona osoba.",
       "moduleData": {
         "title": "Dane modułów na ogólnych listach",
         "description": "Dane, które moduł prowadzi na własnym koncie — na przykład sprzęt — nie trafiają na ogólne listy produktów i miejsc. Włącz, żeby widzieć wszystko na jednej liście; to też jedyna droga do danych po module, który został wyłączony.",

@@ -36,6 +36,14 @@ says what the release does rather than what changed since them.
   names as a single-choice list with the chosen suggestion marked, so it is
   clear that tapping another suggestion replaces the name in the field instead
   of adding a second place.
+- Join links without their code open the same "link not found" card as dead
+  links, with one name for the invitation link and wording that asks whoever
+  sent the invitation rather than "your organization". Someone signed in to
+  the wrong account sees which account it is — its address wrapping inside
+  the card on a phone — and can go back to the app or sign out to accept the
+  invitation; an invitation's registration locks the
+  invited address and says why, and signing in from an invitation shows it
+  and keeps it on the way back to registration.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
@@ -1491,6 +1499,10 @@ says what the release does rather than what changed since them.
   in the walk for every location.
 
 ### Added
+
+- For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
+  a visitor reaches without the app shell, with the product name, the language
+  choice and the privacy link.
 
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock
