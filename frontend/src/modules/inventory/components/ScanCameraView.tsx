@@ -348,11 +348,12 @@ export default function ScanCameraView({
         )}
       </div>
 
-      {/* Desktop Mode / Camera Not Active Overlay */}
+      {/* Desktop Mode / Camera Not Active Overlay. In a short window both
+          overlays scroll; their parts keep their size rather than squash. */}
       {!isCameraActive && !scannerError && (
         <div
           data-testid="scan-camera-off"
-          className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in"
+          className="absolute inset-0 z-50 bg-surface flex flex-col items-center overflow-y-auto [&>*]:shrink-0 [justify-content:safe_center] p-10 text-center animate-in fade-in"
         >
           {storageContext && (
             <div className="mb-10">
@@ -388,7 +389,7 @@ export default function ScanCameraView({
       {scannerError && (
         <div
           data-testid="scan-camera-error"
-          className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [justify-content:safe_center] p-10 text-center animate-in fade-in"
+          className="absolute inset-0 z-50 bg-surface-card/95 backdrop-blur-xl flex flex-col items-center overflow-y-auto [&>*]:shrink-0 [justify-content:safe_center] p-10 text-center animate-in fade-in"
         >
           {storageContext && (
             <div className="mb-10">

@@ -306,6 +306,20 @@ describe("ScanCameraView — the place a scan files into", () => {
 
     expect(screen.queryByTestId("scan-storage-context")).toBeNull();
   });
+
+  // In a column shorter than its content a flex child shrinks before the
+  // column scrolls, which flattened the start button and the camera tile.
+  it.each([
+    ["scan-camera-off", null],
+    ["scan-camera-error", "Permission denied"],
+  ])("keeps the parts of %s their size in a short window", (id, error) => {
+    render(<ScanCameraView {...baseProps} scannerError={error} />);
+
+    expect(screen.getByTestId(id)).toHaveClass(
+      "overflow-y-auto",
+      "[&>*]:shrink-0",
+    );
+  });
 });
 
 describe("ScanCameraView — a refused code", () => {
