@@ -39,13 +39,15 @@ class CoreStockMovesAPI:
         to_location_id: UUID | None = None,
         lot_id: UUID | None = None,
         owner_id: UUID | None = None,
+        reason: str | None = None,
         state: str = 'done',
         reference_type: str | None = None,
         reference_id: UUID | None = None,
         created_by: UUID | None = None,
         completed_at: datetime | None = None,
     ) -> StockMoveDTO:
-        """Create one movement; ``owner_id`` says whose goods moved.
+        """Create one movement; ``owner_id`` says whose goods moved and
+        ``reason`` why a removal left.
 
         The one contract every door's movement writes go through
         (``docs/subsystems/STOCK.md`` — the owner comes from the document
@@ -63,6 +65,7 @@ class CoreStockMovesAPI:
             to_location_id=to_location_id,
             lot_id=lot_id,
             owner_id=owner_id,
+            reason=reason,
             state=state,
             reference_type=reference_type,
             reference_id=reference_id,

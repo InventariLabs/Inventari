@@ -171,7 +171,7 @@ export default function PurchaseOrderDetailPage() {
   // answers it nothing.
   const workflowConfigured = usePOApprovalWorkflowConfigured();
   const confirmMutation = useConfirmPurchaseOrder();
-  const showConfirmRefusal = usePOConfirmRefusalToast();
+  const offerWorkflowForm = usePOConfirmRefusalToast();
   const cancelMutation = useCancelPurchaseOrder();
   const closeMutation = useClosePurchaseOrder();
   const sendEmailMutation = useSendPoEmail();
@@ -279,82 +279,65 @@ export default function PurchaseOrderDetailPage() {
     handleDownloadPdf,
   ]);
 
+  // Every action below is answered to its dialog: a refusal stays inside it,
+  // saying why, instead of closing the question as a success would.
+  const done = (message: string) => {
+    toast.success(message);
+    setActionType(null);
+  };
+
   const handleConfirm = async () => {
     if (!po) return;
     try {
       const updated = await confirmMutation.mutateAsync(po.id);
-      toast.success(
+      done(
         updated.status === "PENDING_APPROVAL"
           ? t("sentForApproval")
           : t("confirmSuccess"),
       );
     } catch (err) {
-      showConfirmRefusal(err);
+      if (!offerWorkflowForm(err)) throw err;
+      setActionType(null);
     }
-    setActionType(null);
   };
 
   const handleCancel = async () => {
     if (!po) return;
-    await runWithToast(() => cancelMutation.mutateAsync(po.id), {
-      success: t("cancelSuccess"),
-      errorFallback: t("unknownError"),
-    });
-    setActionType(null);
+    await cancelMutation.mutateAsync(po.id);
+    done(t("cancelSuccess"));
   };
 
   const handleClose = async () => {
     if (!po) return;
-    await runWithToast(() => closeMutation.mutateAsync(po.id), {
-      success: t("closeSuccess"),
-      errorFallback: t("unknownError"),
-    });
-    setActionType(null);
+    await closeMutation.mutateAsync(po.id);
+    done(t("closeSuccess"));
   };
 
   const handleSendEmail = async () => {
     if (!po) return;
     // The supplier reads this e-mail; send it in the language the user is
     // working in rather than the hardcoded English default.
-    await runWithToast(
-      () => sendEmailMutation.mutateAsync({ poId: po.id, lang: i18n.language }),
-      {
-        success: t("emailSent"),
-        errorFallback: t("unknownError"),
-      },
-    );
-    setActionType(null);
+    await sendEmailMutation.mutateAsync({ poId: po.id, lang: i18n.language });
+    done(t("emailSent"));
   };
 
   // ── Approval actions ─────────
   const handleApprove = async () => {
     if (!po) return;
-    await runWithToast(() => approvePOMutation.mutateAsync({ poId: po.id }), {
-      success: t("approveSuccess"),
-      errorFallback: t("unknownError"),
-    });
-    setActionType(null);
+    await approvePOMutation.mutateAsync({ poId: po.id });
+    done(t("approveSuccess"));
   };
 
   const handleReject = async (reason: string) => {
     if (!po) return;
-    await runWithToast(
-      () => rejectPOMutation.mutateAsync({ poId: po.id, notes: reason }),
-      {
-        success: t("rejectSuccess"),
-        errorFallback: t("unknownError"),
-      },
-    );
-    setActionType(null);
+    await rejectPOMutation.mutateAsync({ poId: po.id, notes: reason });
+    done(t("rejectSuccess"));
   };
 
   const handleRequestApproval = async () => {
     if (!po) return;
-    await runWithToast(() => requestApprovalMutation.mutateAsync(po.id), {
-      success: t("requestApprovalSuccess"),
-      errorFallback: t("unknownError"),
-    });
-    setActionType(null);
+    await requestApprovalMutation.mutateAsync(po.id);
+    done(t("requestApprovalSuccess"));
   };
 
   const handleDialogConfirm = () => {

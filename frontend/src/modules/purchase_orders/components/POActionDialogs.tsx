@@ -20,10 +20,11 @@ interface POActionDialogsProps {
   po: PurchaseOrder;
   actionType: POActionType;
   partnerEmail: string | null;
-  onConfirm: () => void;
+  /** A returned promise that rejects keeps the question open with the reason. */
+  onConfirm: () => unknown;
   onCancel: () => void;
   /** Rejecting requires a reason, the same way the approval panel collects it. */
-  onReject: (reason: string) => void;
+  onReject: (reason: string) => unknown;
 }
 
 export function POActionDialogs({
@@ -61,6 +62,7 @@ export function POActionDialogs({
         message={t("cancelOrderDescription")}
         variant="danger"
         confirmLabel={t("cancelOrderAction")}
+        errorFallback={t("cancelFailed")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -72,6 +74,7 @@ export function POActionDialogs({
         message={t("closeOrderDescription")}
         variant="danger"
         confirmLabel={t("closeOrderAction")}
+        errorFallback={t("closeFailed")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -82,6 +85,7 @@ export function POActionDialogs({
         title={t("approveOrder", { number: po.number })}
         message={t("approveOrderDescription")}
         confirmLabel={t("approve")}
+        errorFallback={t("approveFailed")}
         cancelLabel={t("common:form.cancel")}
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -93,6 +97,7 @@ export function POActionDialogs({
         message={t("rejectOrderDescription")}
         variant="danger"
         confirmLabel={t("reject")}
+        errorFallback={t("rejectFailed")}
         cancelLabel={t("common:form.cancel")}
         confirmDisabled={!rejectReason.trim()}
         onConfirm={() => {
@@ -101,7 +106,7 @@ export function POActionDialogs({
             return;
           }
           setRejectReasonError(false);
-          onReject(rejectReason.trim());
+          return onReject(rejectReason.trim());
         }}
         onCancel={() => {
           setRejectReason("");
@@ -127,6 +132,7 @@ export function POActionDialogs({
         title={t("requestApproval")}
         message={requestApprovalMessage}
         confirmLabel={t("requestApproval")}
+        errorFallback={t("requestApprovalFailed")}
         cancelLabel={t("common:form.cancel")}
         onConfirm={onConfirm}
         onCancel={onCancel}
@@ -141,6 +147,7 @@ export function POActionDialogs({
             : t("sendEmailNoEmail")
         }
         confirmLabel={t("send")}
+        errorFallback={t("sendFailed")}
         cancelLabel={t("common:form.cancel")}
         // The dialog warned that there is no address and left Send live, so
         // the only way to learn it would not work was to press it and read a

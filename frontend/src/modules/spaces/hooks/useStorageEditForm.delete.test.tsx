@@ -1,8 +1,11 @@
 import React from "react";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { http, HttpResponse } from "msw";
+import { toast } from "sonner";
+import { server } from "@/test/mocks/server";
 import { useStorageEditForm } from "./useStorageEditForm";
 import { makeStorageSummary } from "@/test/factories/storage";
 import type { StorageLocation, StorageLocationSummary } from "@/types";
@@ -184,5 +187,26 @@ describe("the delete question names what the tree loses", () => {
 
     expect(message).not.toContain("child location");
     expect(message).not.toContain("record");
+  });
+});
+
+describe("a delete the server fails", () => {
+  it("says only that the location was not deleted", async () => {
+    confirmMock.mockResolvedValueOnce(true);
+    server.use(
+      http.delete("*/locations/:id", () =>
+        HttpResponse.json({ detail: "boom" }, { status: 500 }),
+      ),
+    );
+    const { result } = renderForm([]);
+
+    await act(async () => {
+      await result.current.handleDelete();
+    });
+
+    // A fault of the server's names no cause: products need not be why.
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("The location was not deleted."),
+    );
   });
 });

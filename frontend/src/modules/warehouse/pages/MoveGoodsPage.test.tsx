@@ -1,8 +1,9 @@
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@/test/utils";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
+import { signInWith, signOut } from "@/test/auth";
 import { PageHeaderContext } from "@/hooks/useModulePageHeader";
 import * as modulesCtx from "@/contexts/ModulesContext";
 import * as mediaQuery from "@/hooks/useMediaQuery";
@@ -18,9 +19,10 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: vi.fn() }));
+const rights = vi.hoisted(() => ({ write: true }));
 vi.mock("@/hooks/useCanWrite", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useCanWrite")>()),
-  useCanWrite: () => true,
+  useCanWrite: () => rights.write,
 }));
 vi.mock("@/hooks/useDocumentCurrency", () => ({
   useDocumentCurrency: () => "USD",
@@ -434,5 +436,26 @@ describe("MoveGoodsPage", () => {
       expect.objectContaining({ item_id: "rec-1", expected_quantity: 12 }),
       expect.objectContaining({ item_id: "rec-2", expected_quantity: 4 }),
     ]);
+  });
+});
+
+describe("MoveGoodsPage — an account that cannot post", () => {
+  afterEach(() => {
+    rights.write = true;
+    signOut();
+  });
+
+  it("is told the account cannot do this, and where it can look", () => {
+    rights.write = false;
+    signInWith(["warehouse:read"]);
+    renderPage();
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "Your account cannot do this",
+    );
+    expect(screen.getByRole("link", { name: "History" })).toHaveAttribute(
+      "href",
+      "/warehouse/history",
+    );
   });
 });

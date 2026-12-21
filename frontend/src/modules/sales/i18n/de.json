@@ -147,7 +147,7 @@
     "customerLabel": "Kunde",
     "chooseCustomer": "Kunde wählen",
     "searchCustomer": "Kunden suchen",
-    "noCustomer": "Kein solcher Kunde",
+    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
     "enablePartnersLink": "Partner aktivieren",
     "promised": "Zugesagter Termin",
@@ -589,7 +589,7 @@
     "empty": "In diesem Zeitraum wurde nichts versandt",
     "emptyHint": "Umsätze erscheinen hier, sobald ein WZ eines Auftrags abgeschlossen ist.",
     "noAccess": "Kein Zugriff auf die Marge",
-    "noAccessHint": "Dieser Bericht braucht das Recht, Kosten und Marge zu sehen."
+    "noAccessHint": "Dieser Bericht braucht das Recht, Kosten und Marge zu sehen. Bitten Sie die Administration Ihrer Organisation darum."
   },
   "held": {
     "title": "Ware beim Partner",
@@ -661,6 +661,7 @@
     "viaLink": "Vom Kunden, über den Link",
     "nextTitle": "Nächster Schritt",
     "next": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware mit einem Lieferschein und schickt dem Kunden eine E-Mail; was Sie ändern, sieht er neben dem, was er wollte.",
+    "nextReadOnly": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts.",
     "progress": {
       "title": "Fortschritt",
       "received": "Vom Kunden",
@@ -716,6 +717,7 @@
     "cancelled": "Storniert von {{name}}"
   },
   "refuse": {
+    "failed": "Die Ablehnung wurde nicht gespeichert, und der Kunde wurde nicht benachrichtigt.",
     "title": "Auftrag {{number}} ablehnen",
     "viaLink": "über den Link",
     "sameAs": "genau wie {{number}} vom {{when}}",

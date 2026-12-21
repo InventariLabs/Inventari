@@ -1153,6 +1153,26 @@ describe("ItemTable — an account that cannot write", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText("4")).toBeInTheDocument();
   });
+
+  it("draws no actions column, header or cells", () => {
+    const { unmount } = render(
+      <ItemTable {...baseProps} items={[makeItem("1")]} />,
+    );
+    const columns = screen.getAllByRole("columnheader").length;
+    const cells = screen.getAllByRole("cell").length;
+    unmount();
+
+    render(
+      <ItemTable {...baseProps} canWrite={false} items={[makeItem("1")]} />,
+    );
+
+    expect(
+      screen.queryByRole("columnheader", { name: "Actions" }),
+    ).not.toBeInTheDocument();
+    // A writer has a selection column and an actions column more.
+    expect(screen.getAllByRole("columnheader")).toHaveLength(columns - 2);
+    expect(screen.getAllByRole("cell")).toHaveLength(cells - 2);
+  });
 });
 
 describe("ItemTable — an opened package", () => {

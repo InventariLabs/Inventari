@@ -14,6 +14,7 @@ from app.core.db_utils import escape_ilike, in_ids, paginate_async
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_current import attach_current_figures_async
 from ._document_day import zone_name
 from ._line_reversals import (
     applied_correction_deltas_async,
@@ -254,6 +255,7 @@ async def get_document(
         await _attach_returnable(db, org_id, doc)
         await _attach_stock_used_since(db, org_id, doc)
         await _attach_source_orders(db, org_id, doc)
+        await attach_current_figures_async(db, org_id, doc)
         doc.partner_tax_id_warning = await partner_tax_id_warns_async(  # type: ignore[attr-defined]
             db, org_id, doc.partner_id
         )

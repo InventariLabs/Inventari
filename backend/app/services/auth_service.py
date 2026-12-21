@@ -9,6 +9,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.config import settings
 from app.core.async_utils import run_sync_in_thread
+from app.core.currencies import default_currency_for
 from app.core.exceptions import (
     EntityNotFoundError,
     FieldRejectionError,
@@ -56,6 +57,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
             es='Mi organización',
             pt='Minha organização',
         )
+    # The column holds 255 characters, as many as the person's name alone may.
     return pick_by_lang(
         language,
         en=f"{name}'s Organization",
@@ -64,7 +66,7 @@ def default_organization_name(full_name: str | None, lang: str | None = None) ->
         fr=f'Organisation de {name}',
         es=f'Organización de {name}',
         pt=f'Organização de {name}',
-    )
+    )[:255]
 
 
 def _is_locked_out(user: User) -> bool:
@@ -529,7 +531,10 @@ class AuthService:
                 user.full_name, user.preferred_language
             )
             organization = Organization(
-                name=org_name, created_by=user.id, short_id=generate_short_id()
+                name=org_name,
+                currency=default_currency_for(language=user_in.preferred_language),
+                created_by=user.id,
+                short_id=generate_short_id(),
             )
             db.add(organization)
             await db.flush()

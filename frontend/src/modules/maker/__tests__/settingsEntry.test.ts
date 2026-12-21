@@ -15,4 +15,14 @@ describe("production's settings in the organization settings", () => {
       { title: "maker:launcher.title", path: "modules/maker" },
     ]);
   });
+
+  it("are offered only to an account that may change them", () => {
+    const [section] = moduleRegistry.getSettingsSections(["maker"]);
+    const tab = moduleRegistry
+      .getModule("maker")
+      ?.moduleNav?.items.find((item) => item.path === "/maker/settings");
+
+    expect(section.permission).toBe("maker:manage");
+    expect(tab?.permission).toBe("maker:manage");
+  });
 });

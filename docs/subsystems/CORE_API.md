@@ -541,6 +541,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `get_lots_by_ids_async` | `(db: AsyncSession, organization_id: UUID, lot_ids: Sequence[UUID]) -> list[StockLotDTO]` | READ | The batches those ids name, read in one statement. |
 | `get_or_create_lot_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, name: str, is_serial: bool=False, expiry_date: date \| None=None, production_date: date \| None=None, use_by_date: date \| None=None) -> UUID` | WRITE | — |
 | `held_quantity_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, location_id: UUID \| None, *, document_ids: Sequence[UUID] \| None=None) -> Decimal` | READ | How much of this product on this shelf the named documents hold. |
+| `list_document_reservations_async` | `(db: AsyncSession, organization_id: UUID, document_id: UUID) -> list[ReservationDTO]` | READ | Every reservation row *document_id* holds, with its line named. |
 | `list_lot_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, status: str \| None=None, limit: int=200, offset: int=0) -> tuple[list[StockLotDetailDTO], int]` | READ | — |
 | `list_lots_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID \| None=None) -> list[StockLotDTO]` | READ | Every batch of the organization, or of one product, in one list. |
 | `list_quant_rows_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID \| None=None, location_id: UUID \| None=None, lot_id: UUID \| None=None, include_empty: bool=False, search: str \| None=None, limit: int=200, offset: int=0, count_cap: int \| None=None) -> tuple[list[StockQuantRowDTO], int]` | READ | A page of the stock list, and its count (stopped at ``count_cap``). |
@@ -573,7 +574,7 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 | `any_departure_async` | `(db: AsyncSession, organization_id: UUID, *, product_template_id: UUID, from_location_id: UUID \| None=None, lot_id: UUID \| None, owner_id: UUID \| None, since: datetime, excluded_reference_ids: Sequence[UUID]=(), transfers_are_departures: bool=True) -> bool` | READ | Whether stock left one group after *since*, other than these moves. |
 | `any_departure_from_groups_async` | `(db: AsyncSession, organization_id: UUID, groups: Sequence[StockMovePostedGroupDTO], *, excluded_reference_ids: Sequence[UUID]=()) -> bool` | READ | ``any_departure_async`` for many posted groups, asked in one statement. |
 | `count_by_reference_async` | `(db: AsyncSession, organization_id: UUID, reference_type: str, reference_id: UUID) -> int` | READ | — |
-| `create_async` | `(db: AsyncSession, *, organization_id: UUID, product_template_id: UUID, quantity: Decimal, from_location_id: UUID \| None=None, to_location_id: UUID \| None=None, lot_id: UUID \| None=None, owner_id: UUID \| None=None, state: str='done', reference_type: str \| None=None, reference_id: UUID \| None=None, created_by: UUID \| None=None, completed_at: datetime \| None=None) -> StockMoveDTO` | WRITE | Create one movement; ``owner_id`` says whose goods moved. |
+| `create_async` | `(db: AsyncSession, *, organization_id: UUID, product_template_id: UUID, quantity: Decimal, from_location_id: UUID \| None=None, to_location_id: UUID \| None=None, lot_id: UUID \| None=None, owner_id: UUID \| None=None, reason: str \| None=None, state: str='done', reference_type: str \| None=None, reference_id: UUID \| None=None, created_by: UUID \| None=None, completed_at: datetime \| None=None) -> StockMoveDTO` | WRITE | Create one movement; ``owner_id`` says whose goods moved and ``reason`` why a removal left. |
 | `get_async` | `(db: AsyncSession, organization_id: UUID, move_id: UUID) -> StockMoveDTO \| None` | READ | — |
 | `list_by_reference_async` | `(db: AsyncSession, organization_id: UUID, reference_type: str, reference_id: UUID, *, limit: int=200, offset: int=0) -> list[StockMoveDTO]` | READ | — |
 | `list_by_template_async` | `(db: AsyncSession, organization_id: UUID, product_template_id: UUID, *, limit: int=200, state: str \| None=None, since: datetime \| None=None) -> list[StockMoveDTO]` | READ | — |
@@ -619,9 +620,9 @@ The **CoreAPI** (`core_api`, imported with `from app.core.public_api import core
 
 ## Statistics
 
-- **Total methods:** 336
+- **Total methods:** 337
 - **Namespaces:** 33
-- **Documented methods:** 336 (100%)
-- **READ methods:** 239 (71%)
+- **Documented methods:** 337 (100%)
+- **READ methods:** 240 (71%)
 - **WRITE methods:** 97 (29%)
 

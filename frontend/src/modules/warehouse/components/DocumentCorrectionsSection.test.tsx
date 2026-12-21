@@ -37,6 +37,7 @@ describe("DocumentCorrectionsSection", () => {
               {
                 line_number: 1,
                 name: "Rolled Oats",
+                quantity: "-45",
                 quantity_delta: "-45",
                 resulting_quantity: "5",
                 uom_symbol: "pcs",
@@ -55,5 +56,43 @@ describe("DocumentCorrectionsSection", () => {
     expect(screen.getByText(/Rolled Oats/)).toHaveTextContent(
       /Rolled Oats: -45 pcs\. · After correction: 5 pcs\./,
     );
+  });
+
+  it("shows what each correction changed, with its quantity", () => {
+    renderWithProviders(
+      <DocumentCorrectionsSection
+        corrections={[
+          {
+            id: "c-1",
+            number: "COR/2026/001",
+            type: "CORRECTION",
+            status: "COMPLETED",
+            created_at: "2026-09-01T16:40:00Z",
+            reason_code: "WRONG_QUANTITY",
+            lines: [
+              {
+                line_number: 1,
+                name: "UHT Milk 3.2%",
+                quantity: "-24.000",
+                quantity_delta: "-24.000",
+                uom: {
+                  id: "uom-1",
+                  symbol: "pcs",
+                  name: "Piece",
+                  rounding: "1",
+                },
+              },
+            ],
+          },
+        ]}
+        documentType="IN"
+        correctionsTitle="Corrections"
+        correctionsNoneText="No corrections"
+        formatReason={() => "Wrong quantity"}
+        formatDate={() => "2026-09-01 16:40"}
+      />,
+    );
+
+    expect(screen.getByText("UHT Milk 3.2%: -24 pcs.")).toBeInTheDocument();
   });
 });

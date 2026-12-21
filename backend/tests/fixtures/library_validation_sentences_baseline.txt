@@ -15,10 +15,8 @@ list_type
 model_attributes_type
 model_type
 string_type
-url_type
 uuid_type
 # A constraint, still open: a URL longer than the schema's maximum.
-url_too_long
 # A list shorter or longer than its schema allows (storage hierarchy, reprint).
 too_long
 too_short

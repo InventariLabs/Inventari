@@ -142,7 +142,11 @@ export function CompositionTab({ recipe }: CompositionTabProps) {
             className="py-6 text-center text-sm text-on-muted space-y-2"
             data-testid="maker-composition-intro"
           >
-            <p>{t("composition.emptyLines")}</p>
+            <p>
+              {canManage
+                ? t("composition.emptyLines")
+                : t("composition.emptyLinesReadOnly")}
+            </p>
             <p className="mx-auto max-w-prose">
               {t("composition.introduction")}
             </p>

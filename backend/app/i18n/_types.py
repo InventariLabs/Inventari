@@ -503,8 +503,15 @@ class ErrorMessages(TypedDict):
     template_import_invalid_field: str
     template_import_unknown_placeholders: str
     template_import_not_renderable: str
-    template_import_unclosed: str
     template_not_saved_syntax: str
+    template_problem_unclosed: str
+    template_problem_unknown_tag: str
+    template_problem_unknown_filter: str
+    template_problem_missing_file: str
+    template_problem_syntax: str
+    template_problem_division: str
+    template_problem_value: str
+    template_problem_other: str
     model_not_found: str
     widget_not_found: str
     bom_line_not_found: str
@@ -944,6 +951,8 @@ class ErrorMessages(TypedDict):
     validation_boolean: str
     validation_identifier: str
     validation_date: str
+    validation_url: str
+    validation_url_scheme: str
     wms_session_held_by_other_user: str
     wms_session_now_held_by: str
     wms_pick_document_not_found: str

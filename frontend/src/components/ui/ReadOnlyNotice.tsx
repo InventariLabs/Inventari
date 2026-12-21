@@ -1,4 +1,6 @@
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
+import { Link } from "react-router-dom";
 import { Eye, Lock } from "lucide-react";
 
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
@@ -31,6 +33,32 @@ interface ReadOnlyNoticeProps {
    * whoever manages the module.
    */
   right?: "write" | "manage";
+  /**
+   * For a screen that is only a form. With nothing on it to look at, "you can
+   * view this" would be false: the notice says the account cannot do this and
+   * links to the screen it can view.
+   */
+  instead?: { to: string; label: string };
+}
+
+function noticeText(
+  t: TFunction<"common">,
+  {
+    cannotRead,
+    formOnly,
+    manageOnly,
+  }: { cannotRead: boolean; formOnly: boolean; manageOnly: boolean },
+): [title: string, hint: string] {
+  if (cannotRead) {
+    return [t("common:access.noRead"), t("common:access.noReadHint")];
+  }
+  if (formOnly) {
+    return [t("common:access.cannotDo"), t("common:access.cannotDoHint")];
+  }
+  if (manageOnly) {
+    return [t("common:access.manageOnly"), t("common:access.manageOnlyHint")];
+  }
+  return [t("common:access.readOnly"), t("common:access.readOnlyHint")];
 }
 
 /**
@@ -54,6 +82,7 @@ export function ReadOnlyNotice({
   module,
   right = "write",
   permission,
+  instead,
 }: ReadOnlyNoticeProps) {
   const { t } = useTranslation("common");
   const canWrite = useCanWrite(module);
@@ -65,7 +94,10 @@ export function ReadOnlyNotice({
   // the read key. A screen guarded by an explicit key (API keys, approval
   // workflows) is not a module read screen, so the question is not asked there.
   const canRead = useHasPermission(`${module}:read`);
-  const cannotRead = !permission && !canRead;
+  // A module may declare a manage key and no read key at all: holding that
+  // key opens its screens.
+  const cannotRead =
+    !permission && !canRead && !(right === "manage" && canManage);
 
   const granted = permission
     ? holdsExplicit
@@ -79,16 +111,11 @@ export function ReadOnlyNotice({
   // nothing more. The manage sentence is for someone with the records but
   // not the settings.
   const manageOnly = right === "manage" && !permission && canWrite;
-  const title = cannotRead
-    ? t("access.noRead")
-    : manageOnly
-      ? t("access.manageOnly")
-      : t("access.readOnly");
-  const hint = cannotRead
-    ? t("access.noReadHint")
-    : manageOnly
-      ? t("access.manageOnlyHint")
-      : t("access.readOnlyHint");
+  const [title, hint] = noticeText(t, {
+    cannotRead,
+    formOnly: instead !== undefined,
+    manageOnly,
+  });
 
   const Icon = cannotRead ? Lock : Eye;
 
@@ -101,6 +128,14 @@ export function ReadOnlyNotice({
       <div>
         <p className="text-sm font-medium text-on">{title}</p>
         <p className="text-sm">{hint}</p>
+        {instead && !cannotRead && (
+          <Link
+            to={instead.to}
+            className="mt-1 inline-block text-sm font-medium text-on-primary underline underline-offset-2"
+          >
+            {instead.label}
+          </Link>
+        )}
       </div>
     </div>
   );

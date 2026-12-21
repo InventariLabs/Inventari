@@ -660,6 +660,7 @@
     "servings": "{{count}} portions",
     "no_plans": "Pas encore de plans de repas",
     "no_plans_description": "Planifiez une période et remplissez-la de recettes — le plan peut alimenter une liste de courses.",
+    "no_plans_descriptionReadOnly": "Les plans de repas apparaissent ici dès que quelqu'un les crée.",
     "plan_not_found": "Plan introuvable",
     "pick_recipe": "Choisir une recette",
     "tab_suggested": "Suggéré",

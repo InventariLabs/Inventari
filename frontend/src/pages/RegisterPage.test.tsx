@@ -20,6 +20,7 @@ import type { AuthState } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
+import { AxiosError, type AxiosResponse } from "axios";
 import i18n from "i18next";
 import { queryKeys } from "@/hooks/queries/keys";
 
@@ -137,6 +138,74 @@ describe("RegisterPage", () => {
     } finally {
       await act(() => i18n.changeLanguage("en"));
     }
+  });
+
+  it("says a malformed address under the field, not in the browser's bubble", async () => {
+    const requestRegistration = vi.fn<AuthState["requestRegistration"]>();
+    useAuthStore.setState({ requestRegistration });
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(container.querySelector("form")).toHaveAttribute("novalidate");
+    fireEvent.change(screen.getByLabelText(/Email/i), {
+      target: { value: "jan.zolkiewski" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Request Access/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "This does not look like an e-mail address",
+    );
+    expect(requestRegistration).not.toHaveBeenCalled();
+  });
+
+  it("marks the name the server refused and says why there", async () => {
+    const refusal = new AxiosError("refused");
+    refusal.response = {
+      status: 422,
+      data: {
+        detail: [
+          {
+            loc: ["body", "full_name"],
+            msg: "Should have at most 255 characters",
+          },
+        ],
+      },
+    } as AxiosResponse;
+    useAuthStore.setState({
+      requestRegistration: vi
+        .fn<AuthState["requestRegistration"]>()
+        .mockRejectedValue(refusal),
+    });
+    const { toast } = await import("sonner");
+    vi.mocked(toast.error).mockClear();
+    render(
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <RegisterPage />
+        </BrowserRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Email/i), {
+      target: { value: "jan@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Request Access/i }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText(/Full name/i)).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      ),
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Should have at most 255 characters",
+    );
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("should show link to login page", () => {

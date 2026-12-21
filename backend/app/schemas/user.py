@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from typing import Annotated
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -15,6 +16,10 @@ _PASSWORD_DESCRIPTION = (
 #: instead of truncating anything longer. The ceiling is counted in bytes, not
 #: characters: 37 letters with Polish diacritics are already past it.
 PASSWORD_MAX_BYTES = 72
+
+#: A person's name as a request gives it, bounded by the columns that keep it
+#: (``varchar(255)``), so that a longer one is a 422 naming the field.
+PersonName = Annotated[str, Field(max_length=255)]
 
 
 def validate_password_byte_ceiling(value: str) -> str:
@@ -64,14 +69,15 @@ def _validate_email_loose(value: str) -> str:
     if not isinstance(value, str) or value.count('@') != 1:
         raise ServiceRejectionError('invalid_email')
     local, _, domain = value.partition('@')
-    if not local.strip() or not domain.strip():
+    # 255 is what the address columns hold.
+    if not local.strip() or not domain.strip() or len(value.strip()) > 255:
         raise ServiceRejectionError('invalid_email')
     return value.strip()
 
 
 class UserBase(BaseModel):
     email: str
-    full_name: str | None = None
+    full_name: PersonName | None = None
     preferred_language: Language = 'en'
 
     @field_validator('email')
@@ -111,7 +117,7 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(BaseModel):
-    full_name: str | None = None
+    full_name: PersonName | None = None
     password: str | None = Field(
         default=None,
         min_length=8,
@@ -171,7 +177,7 @@ class TokenData(BaseModel):
 
 class RegistrationRequestBase(BaseModel):
     email: str
-    full_name: str | None = None
+    full_name: PersonName | None = None
     preferred_language: Language = 'en'
 
     @field_validator('email')
@@ -201,7 +207,7 @@ class RegistrationComplete(BaseModel):
         max_length=128,
         description=_PASSWORD_DESCRIPTION,
     )
-    full_name: str | None = None
+    full_name: PersonName | None = None
     # None = "the form did not say" — register_complete then falls back to the
     # language captured on the registration request. A literal 'en'
     # default would silently overwrite it.

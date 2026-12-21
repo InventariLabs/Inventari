@@ -28,9 +28,12 @@ import type {
   WmsReceiveScanResult,
   WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
-import { useLocationsById } from "@/module-sdk";
-import { locationChoiceOf } from "@/modules/warehouse/locationChoices";
 import { useSetLineTarget } from "@/modules/warehouse/hooks/useDocuments";
+import { useLineLocations } from "./useLineLocations";
+import {
+  takePendingFirstCount,
+  type PendingFirstCount,
+} from "./pendingFirstCount";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
@@ -382,13 +385,7 @@ function useFloorShelves(
   onAimed: () => void,
 ) {
   const { t } = useTranslation("warehouse");
-  const { byId, isError, error, refetch } = useLocationsById(
-    lines.flatMap((line) => [
-      line.planned_location_id,
-      line.suggested_location_id,
-      line.target_location_id,
-    ]),
-  );
+  const locations = useLineLocations(lines);
   const setLineTarget = useSetLineTarget();
   // Whether the shelf was named: the phone names its offer before the count,
   // and stops when refused — with the reason, said here: `mutateAsync` gets
@@ -411,8 +408,7 @@ function useFloorShelves(
     return true;
   };
   return {
-    choices: [...byId.values()].map(locationChoiceOf),
-    tree: { isError, error, refetch },
+    ...locations,
     pending: setLineTarget.isPending,
     aim,
   };
@@ -711,6 +707,53 @@ export default function WmsReceivingView({
     refreshLots(lineId, tracking);
     announceShortReceive(t, result);
   };
+
+  // A receipt opened on the phone is created when its first count is
+  // confirmed: the count waits here across the navigation that opens the
+  // session, and is recorded once through the same door as any later count.
+  const pendingFirstCount = useRef<PendingFirstCount | null | undefined>(
+    undefined,
+  );
+  const pendingShelfAsked = useRef<string | null>(null);
+  const pendingActions = useRef({ handleScan, handleShortReceiveConfirm });
+  pendingActions.current = { handleScan, handleShortReceiveConfirm };
+  useEffect(() => {
+    if (state.phase !== "active" || !state.session) return;
+    if (pendingFirstCount.current === undefined) {
+      pendingFirstCount.current = takePendingFirstCount(documentId);
+    }
+    const action = pendingFirstCount.current;
+    if (!action) return;
+    if (
+      action.shelfCode &&
+      action.shelfId &&
+      state.session.confirmed_shelf_id !== action.shelfId
+    ) {
+      const askedKey = `${action.lineIndex}:${action.shelfCode}`;
+      if (pendingShelfAsked.current !== askedKey) {
+        pendingShelfAsked.current = askedKey;
+        void pendingActions.current.handleScan(
+          action.shelfCode,
+          1,
+          undefined,
+          true,
+        );
+      }
+      return;
+    }
+    const line = state.lines[action.lineIndex];
+    if (!line) return;
+    pendingFirstCount.current = null;
+    void pendingActions.current.handleShortReceiveConfirm(
+      line.id,
+      action.quantity,
+      action.code,
+      action.reason,
+      action.replaceScans,
+      action.heldQuantity,
+      action.tracking,
+    );
+  }, [state.phase, state.session, state.lines, documentId]);
 
   // The whole line in one tap: the number is the document's own expectation,
   // and no discrepancy code travels with it — a full receive carries none.

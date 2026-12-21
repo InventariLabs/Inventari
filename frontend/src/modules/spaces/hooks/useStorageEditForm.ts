@@ -176,7 +176,7 @@ export function useStorageEditForm(
           onDeleteSuccess();
         },
         onError: (err: unknown) => {
-          toast.error(extractApiError(err, t("locations:errors.cannotDelete")));
+          toast.error(extractApiError(err, t("locations:errors.deleteFailed")));
         },
       });
     }

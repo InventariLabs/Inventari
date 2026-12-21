@@ -440,3 +440,19 @@ async def test_approval_link_shows_whose_account_it_finishes(
 
     gone = await real_async_client.get('/api/v1/auth/registration-link/nope')
     assert gone.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_a_name_longer_than_its_column_is_refused_by_field(real_async_client):
+    """255 characters is what the column keeps; the refusal names the field."""
+    response = await real_async_client.post(
+        '/api/v1/auth/registration-request',
+        headers={'Accept-Language': 'pl'},
+        json={'email': f'long-{uuid4()}@example.com', 'full_name': 'x' * 256},
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    error = response.json()['detail'][0]
+    assert error['loc'][-1] == 'full_name'
+    assert error['msg'] == 'Może mieć najwyżej 255 znaków'

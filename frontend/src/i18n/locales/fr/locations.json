@@ -63,6 +63,7 @@
   },
   "errors": {
     "cannotDelete": "Suppression impossible : retirez ou déplacez d'abord les produits.",
+    "deleteFailed": "L'emplacement n'a pas été supprimé.",
     "cannotArchive": "Impossible d'archiver cet emplacement",
     "cannotRestore": "Impossible de restaurer l'emplacement",
     "createFailed": "Impossible de créer l'emplacement. Réessayez."
@@ -315,6 +316,7 @@
     "restore": "Restaurer",
     "emptyTitle": "Rien d’archivé",
     "emptyDescription": "Les emplacements archivés apparaissent ici et peuvent être restaurés.",
+    "emptyDescriptionReadOnly": "Les emplacements archivés apparaissent ici.",
     "detailNotice": "Cet emplacement est archivé. Restaurez-le pour y stocker à nouveau des produits.",
     "restoreNamed": "Restaurer {{name}}"
   },

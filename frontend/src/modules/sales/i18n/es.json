@@ -147,7 +147,7 @@
     "customerLabel": "Cliente",
     "chooseCustomer": "Elegir un cliente",
     "searchCustomer": "Buscar clientes",
-    "noCustomer": "Ningún cliente así",
+    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "enablePartnersNotice": "El módulo Socios está desactivado, así que no hay clientes que elegir.",
     "enablePartnersLink": "Activar Socios",
     "promised": "Fecha prometida",
@@ -591,7 +591,7 @@
     "empty": "No se envió nada en este periodo",
     "emptyHint": "Las ventas aparecen aquí cuando se completa un WZ de un pedido.",
     "noAccess": "No tienes acceso al margen",
-    "noAccessHint": "Este informe requiere el permiso de ver coste y margen."
+    "noAccessHint": "Este informe requiere el permiso de ver coste y margen. Pídalo a la administración de su organización."
   },
   "held": {
     "title": "Mercancía en casa del socio",
@@ -667,6 +667,7 @@
     "viaLink": "Del cliente, por el enlace",
     "nextTitle": "Siguiente paso",
     "next": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía con una salida y se envía un correo al cliente; lo que cambie lo verá junto a lo que pidió.",
+    "nextReadOnly": "El cliente espera la confirmación y todavía no hay nada reservado.",
     "progress": {
       "title": "Progreso",
       "received": "Del cliente",
@@ -722,6 +723,7 @@
     "cancelled": "Cancelado por {{name}}"
   },
   "refuse": {
+    "failed": "El rechazo no se ha guardado y no se ha avisado al cliente.",
     "title": "Rechazar el pedido {{number}}",
     "viaLink": "por el enlace",
     "sameAs": "igual que {{number}} del {{when}}",

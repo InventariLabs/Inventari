@@ -406,6 +406,35 @@ describe("DashboardRecentMoves", () => {
     expect(rows[3]).not.toHaveTextContent(/received/i);
   });
 
+  it("says a corrected quantity was corrected, not received", async () => {
+    server.use(
+      http.get("*/stock-moves", () =>
+        HttpResponse.json({
+          items: [
+            move({
+              id: "corrected",
+              product_name: "Eggs",
+              to_location_id: "fridge",
+              to_location_name: "Fridge",
+              reference_type: "correction",
+              reference_id: "item-1",
+              reason: "USED",
+            }),
+          ],
+          total: 1,
+          offset: 0,
+          limit: RECENT_MOVES_LIMIT,
+          has_more: false,
+        }),
+      ),
+    );
+    render(<DashboardRecentMoves />, { wrapper });
+    await screen.findByText("Eggs");
+    const row = screen.getAllByRole("listitem")[0];
+    expect(row).toHaveTextContent(/corrected \+1 kg/i);
+    expect(row).not.toHaveTextContent(/received|outside/i);
+  });
+
   it("calls a deleted or restored record neither an issue nor an addition", async () => {
     server.use(
       http.get("*/stock-moves", () =>

@@ -4,6 +4,8 @@
     "readOnlyHint": "Ihr Konto darf dieses Modul lesen. Wenden Sie sich an die Administration Ihrer Organisation, wenn Sie etwas ändern müssen.",
     "noRead": "Sie können das nicht öffnen",
     "noReadHint": "Ihre Rolle enthält nicht die Berechtigung, dieses Modul zu lesen. Bitten Sie die Administration Ihrer Organisation, sie hinzuzufügen.",
+    "cannotDo": "Ihr Konto darf das nicht",
+    "cannotDoHint": "Wenden Sie sich an die Administration Ihrer Organisation, wenn Sie diese Berechtigung brauchen.",
     "manageOnly": "Sie dürfen das nutzen, aber nicht umstellen",
     "manageOnlyHint": "Ihr Konto darf das Modul nutzen, aber sein Verhalten nicht ändern. Bitten Sie jemanden in Ihrer Organisation, der es verwalten darf.",
     "hiddenRecordsAdminOnly": "Nur ein Administrator kann das einschalten – bitten Sie einen darum.",
@@ -297,6 +299,7 @@
       "resendUsed": "Diese Einladung wurde bereits angenommen.",
       "resendNoAddress": "Diese Einladung hat keine E-Mail-Adresse.",
       "revokeInvitation": "Zurückziehen",
+      "revokeInvitationFailed": "Die Einladung wurde nicht zurückgezogen und ist weiterhin gültig.",
       "revokeInvitationTitle": "Einladung zurückziehen?",
       "revokeInvitationConfirm": "Die Einladung an {{email}} funktioniert dann nicht mehr. Das lässt sich nicht rückgängig machen.",
       "invitationRevoked": "Einladung zurückgezogen",
@@ -440,6 +443,7 @@
         "cost_line": "Kostenposition",
         "cost_line_added": "Kostenposition hinzugefügt",
         "cost_line_removed": "Kostenposition entfernt",
+        "cost_removed": "Entfernte Kosten",
         "counted_items": "Gezählte Positionen",
         "created_at": "Erstellt",
         "currency": "Währung",
@@ -1143,6 +1147,7 @@
       "nameHint": "So erscheinen Sie in der App. Sie melden sich als {{email}} an; diese Adresse lässt sich hier nicht ändern.",
       "fullName": "Vollständiger Name",
       "nameRequired": "Geben Sie Ihren Namen ein.",
+      "nameNotSaved": "Ihr Name wurde nicht gespeichert.",
       "nameSaved": "Name gespeichert.",
       "languageLabel": "Sprache der Oberfläche",
       "languageHint": "Die Sprache, in der die App mit Ihnen spricht, auf jedem Gerät, auf dem Sie sich anmelden. Die Sprachauswahl in der Kopfzeile (auf dem Handy im Kontomenü) ändert dieselbe Einstellung.",
@@ -1259,6 +1264,7 @@
       "out": "ausgegeben {{quantity}} · {{from}}",
       "moved": "umgelagert {{quantity}} · {{from}} → {{to}}",
       "inByHand": "von Hand hinzugefügt {{quantity}} · {{to}}",
+      "corrected": "korrigiert {{quantity}} · {{location}}",
       "inByImport": "importiert {{quantity}} · {{to}}",
       "deleted": "gelöscht {{quantity}} · {{from}}",
       "restored": "wiederhergestellt {{quantity}} · {{to}}",
@@ -1301,8 +1307,7 @@
       "showAll_one": "Alle {{count}} anzeigen",
       "showAll_other": "Alle {{count}} anzeigen"
     },
-    "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:",
-    "replenishNeedsPermission": "Ihnen fehlt die Berechtigung, Produkte auf eine Einkaufsliste zu setzen."
+    "replenishAlreadyListed": "Schon auf Ihrer Einkaufsliste:"
   },
   "search": "Suchen",
   "noResults": "Keine Ergebnisse",
@@ -1513,6 +1518,7 @@
     "moduleNotEnabled": "Modul nicht aktiviert",
     "moduleNotEnabledDesc": "Das Modul {{module}} ist für Ihre Organisation nicht aktiviert.",
     "goToSettings": "Gehen Sie zu den Einstellungen, um es zu aktivieren.",
+    "askAdmin": "Bitten Sie die Administration Ihrer Organisation, es zu aktivieren.",
     "openAppStore": "Module öffnen",
     "dashboard": "Dashboard"
   },
@@ -1687,6 +1693,15 @@
   "shoppingOverlap": {
     "toast": "Steht schon auf einer anderen offenen Liste: {{where}}",
     "onList": "{{names}} auf „{{list}}“"
+  },
+  "shoppingWrite": {
+    "added_one": "{{count}} Position hinzugefügt",
+    "added_other": "{{count}} Positionen hinzugefügt",
+    "changed_one": "{{count}} Position geändert",
+    "changed_other": "{{count}} Positionen geändert",
+    "removed_one": "{{count}} Position entfernt",
+    "removed_other": "{{count}} Positionen entfernt",
+    "withList": "{{text}} auf der Liste „{{list}}“"
   },
   "onHand": {
     "inStock": "Auf Lager: {{quantity}}",

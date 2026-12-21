@@ -4,6 +4,8 @@
     "readOnlyHint": "Su cuenta puede leer este módulo. Consulte con la administración de su organización si necesita hacer cambios.",
     "noRead": "No puede abrir esto",
     "noReadHint": "Su rol no incluye el permiso para leer este módulo. Pida a la administración de su organización que lo añada.",
+    "cannotDo": "Su cuenta no puede hacer esto",
+    "cannotDoHint": "Consulte con la administración de su organización si necesita este permiso.",
     "manageOnly": "Puede usarlo, pero no reconfigurarlo",
     "manageOnlyHint": "Su cuenta puede usar este módulo, pero no cambiar su comportamiento. Pídaselo a alguien de su organización que pueda gestionarlo.",
     "hiddenRecordsAdminOnly": "Solo un administrador puede activarlo; pídaselo a uno.",
@@ -297,6 +299,7 @@
       "resendUsed": "Esta invitación ya se ha utilizado.",
       "resendNoAddress": "Esta invitación no tiene dirección de correo.",
       "revokeInvitation": "Revocar",
+      "revokeInvitationFailed": "La invitación no se ha revocado y sigue siendo válida.",
       "revokeInvitationTitle": "¿Revocar esta invitación?",
       "revokeInvitationConfirm": "La invitación a {{email}} dejará de funcionar. Esto no se puede deshacer.",
       "invitationRevoked": "Invitación revocada",
@@ -440,6 +443,7 @@
         "cost_line": "Línea de coste",
         "cost_line_added": "Línea de coste añadida",
         "cost_line_removed": "Línea de coste eliminada",
+        "cost_removed": "Coste eliminado",
         "counted_items": "Líneas contadas",
         "created_at": "Creado",
         "currency": "Moneda",
@@ -1143,6 +1147,7 @@
       "nameHint": "Así apareces en la aplicación. Inicias sesión como {{email}}; esa dirección no se puede cambiar aquí.",
       "fullName": "Nombre completo",
       "nameRequired": "Escribe tu nombre.",
+      "nameNotSaved": "No se ha guardado el nombre.",
       "nameSaved": "Nombre guardado.",
       "languageLabel": "Idioma de la interfaz",
       "languageHint": "El idioma en que la aplicación te habla, en cada dispositivo en el que inicias sesión. El selector de idioma del encabezado (en el menú de la cuenta en un teléfono) cambia el mismo ajuste.",
@@ -1259,6 +1264,7 @@
       "out": "salida {{quantity}} · {{from}}",
       "moved": "trasladado {{quantity}} · {{from}} → {{to}}",
       "inByHand": "añadido a mano {{quantity}} · {{to}}",
+      "corrected": "corregido {{quantity}} · {{location}}",
       "inByImport": "importado {{quantity}} · {{to}}",
       "deleted": "eliminado {{quantity}} · {{from}}",
       "restored": "restaurado {{quantity}} · {{to}}",
@@ -1301,8 +1307,7 @@
       "showAll_one": "Mostrar los {{count}}",
       "showAll_other": "Mostrar los {{count}}"
     },
-    "replenishAlreadyListed": "Ya está en tu lista de la compra:",
-    "replenishNeedsPermission": "No tienes permiso para añadir productos a una lista de la compra."
+    "replenishAlreadyListed": "Ya está en tu lista de la compra:"
   },
   "search": "Buscar",
   "noResults": "Sin resultados",
@@ -1515,6 +1520,7 @@
     "moduleNotEnabled": "Módulo no habilitado",
     "moduleNotEnabledDesc": "El módulo {{module}} no está habilitado para tu organización.",
     "goToSettings": "Ve a la configuración para habilitarlo.",
+    "askAdmin": "Pida a la administración de su organización que lo habilite.",
     "openAppStore": "Abrir Módulos",
     "dashboard": "Panel"
   },
@@ -1690,6 +1696,15 @@
   "shoppingOverlap": {
     "toast": "Ya está en otra lista abierta: {{where}}",
     "onList": "{{names}} en «{{list}}»"
+  },
+  "shoppingWrite": {
+    "added_one": "{{count}} artículo añadido",
+    "added_other": "{{count}} artículos añadidos",
+    "changed_one": "{{count}} artículo cambiado",
+    "changed_other": "{{count}} artículos cambiados",
+    "removed_one": "{{count}} artículo eliminado",
+    "removed_other": "{{count}} artículos eliminados",
+    "withList": "{{text}} en la lista «{{list}}»"
   },
   "onHand": {
     "inStock": "En existencias: {{quantity}}",

@@ -276,8 +276,12 @@ class StockMoveReferenceType(StrEnum):
     what actually lands there, and nothing else is declared:
 
       - ``document``        — document execution (receipt/delivery lines)
-      - ``item``            — direct ``Item.quantity`` edit via
-        ``_post_the_change_async``
+      - ``item``            — a record's stock changed by hand through its
+        own door: opening stock, a step added, a use, a disposal, a move
+        (``reference_id`` is the record)
+      - ``correction``      — a quantity corrected by hand in the record's
+        edit form (``reference_id`` is the record); it corrects the shelf
+        rather than goods arriving from outside or leaving it
       - ``item_deletion``   — what a record held, leaving as it is deleted
       - ``item_restore``    — the same stock coming back as it is restored
         (for both, ``reference_id`` is the record)
@@ -313,6 +317,7 @@ class StockMoveReferenceType(StrEnum):
 
     DOCUMENT = 'document'
     ITEM = 'item'
+    CORRECTION = 'correction'
     ADJUSTMENT = 'adjustment'
     MAKER_PRODUCTION = 'maker_production'
     RECIPE_PICKING = 'recipe_picking'
@@ -343,6 +348,9 @@ class StockMoveDTO(BaseModel):
     owner_id: UUID | None = None
     #: The date of the goods that left, as the draw ranked them.
     expiry_date: date | None = None
+    #: Why the stock left, on a removal: ``USED``, ``DISPOSED`` or ``OTHER``.
+    #: NULL on arrivals and unexplained changes.
+    reason: str | None = None
     state: str
     reference_type: str | None = None
     reference_id: UUID | None = None

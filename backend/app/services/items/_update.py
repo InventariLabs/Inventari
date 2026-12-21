@@ -25,6 +25,7 @@ from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
+from app.models.stock_move import StockMoveReferenceType
 from app.models.storage_location import StorageLocation
 from app.models.uom import Uom
 from app.schemas._common import keyed_by_column
@@ -612,6 +613,7 @@ async def _handle_quantity_change(
                 old_quantity=old_qty,
                 user_id=user.id,
                 internal=True,
+                move_reference_type=StockMoveReferenceType.CORRECTION,
             )
 
 

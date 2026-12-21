@@ -55,6 +55,7 @@ describe("the SOURCE column of the moves register", () => {
     // stops matching would otherwise make the test below pass on an
     // empty list.
     expect(declaredReferenceTypes().length).toBeGreaterThanOrEqual(5);
+    expect(declaredReferenceTypes()).toContain("correction");
   });
 
   it.each(MAINTAINED_LANGUAGES)(

@@ -303,10 +303,10 @@ class TestTheEditLeavesTheTraceACardedRecordLeaves:
             db, warehouse.org_id, adopted, warehouse.shelf_id
         ) == Decimal('13')
 
-        # The edit leaves the same movement on both: three in, marked as an
-        # edit. The cardless record's shelf also opens with the ten it held
-        # before — a movement of its own kind, so the shelf can be traced to
-        # the ledger (the report's second pair) without the opening reading
+        # The edit leaves the same movement on both: three in, marked as a
+        # correction. The cardless record's shelf also opens with the ten it
+        # held before — a movement of its own kind, so the shelf can be traced
+        # to the ledger (the report's second pair) without the opening reading
         # as something the edit moved.
         twins = (
             (warehouse.carded_id, before[warehouse.carded_id], []),
@@ -325,7 +325,7 @@ class TestTheEditLeavesTheTraceACardedRecordLeaves:
             ]
             assert sorted(
                 (move.reference_type, move.quantity) for move in gained
-            ) == sorted([*opened, (StockMoveReferenceType.ITEM, Decimal('3'))]), (
+            ) == sorted([*opened, (StockMoveReferenceType.CORRECTION, Decimal('3'))]), (
                 f'movements for {item_id}: the edit leaves one row, the opening '
                 'one more'
             )
@@ -372,4 +372,9 @@ class TestAnOrganizationWithoutRegisterModulesKeepsItToo:
             assert sorted(
                 move.reference_type
                 for move in await _moves_async(db, room.org_id, room.cardless_id)
-            ) == [StockMoveReferenceType.ITEM, StockMoveReferenceType.OPENING_BALANCE]
+            ) == sorted(
+                [
+                    StockMoveReferenceType.CORRECTION,
+                    StockMoveReferenceType.OPENING_BALANCE,
+                ]
+            )

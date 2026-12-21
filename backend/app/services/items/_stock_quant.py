@@ -224,6 +224,7 @@ async def _post_the_change_async(
     sync_valuation: bool = True,
     unit_cost: Decimal | None = None,
     outflow_reason: str | None = None,
+    stated_reason: str | None = None,
     lot_id: UUID | None = None,
     move_reference_type: str = 'item',
     move_reference_id: UUID | None = None,
@@ -273,6 +274,8 @@ async def _post_the_change_async(
     must find the record's batch ACTIVE: throwing a recalled batch away is
     what a recall asks for, eating it is not. A plain quantity edit passes
     nothing: nobody said why, so the ledger must not claim to know.
+    *stated_reason* is for the movement alone, where the person's answer says
+    less than the cost booking does: an "other" removal is costed as a use.
 
     *internal* marks a receipt the organization did not buy: a quantity typed
     or counted up is a correction of the shelf, not goods arriving from
@@ -334,6 +337,7 @@ async def _post_the_change_async(
             quantity=delta,
             lot_id=lot_id,
             owner_id=item.owner_id,
+            reason=outflow_reason,
             reference_type=move_reference_type,
             reference_id=move_reference_id or item.id,
             created_by=user_id,
@@ -365,6 +369,7 @@ async def _post_the_change_async(
         quantity=abs_delta,
         lot_id=lot_id,
         owner_id=item.owner_id,
+        reason=stated_reason or outflow_reason,
         reference_type=move_reference_type,
         reference_id=move_reference_id or item.id,
         created_by=user_id,
@@ -475,6 +480,7 @@ async def apply_quantity_change_async(
     post_the_change: bool = True,
     unit_cost: Decimal | None = None,
     outflow_reason: str | None = None,
+    stated_reason: str | None = None,
     lot_id: UUID | None = None,
     move_reference_type: str = 'item',
     move_reference_id: UUID | None = None,
@@ -554,6 +560,7 @@ async def apply_quantity_change_async(
             sync_valuation=sync_valuation,
             unit_cost=unit_cost,
             outflow_reason=outflow_reason,
+            stated_reason=stated_reason,
             lot_id=lot_id,
             move_reference_type=move_reference_type,
             move_reference_id=move_reference_id,

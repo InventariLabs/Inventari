@@ -73,7 +73,7 @@ export default function NotFoundPage() {
           {t("notFound.moduleNotEnabledDesc", { module: displayName })}
         </p>
         <p className="text-on-muted text-sm mb-8 max-w-xs mx-auto">
-          {t("notFound.goToSettings")}
+          {isAdmin ? t("notFound.goToSettings") : t("notFound.askAdmin")}
         </p>
         <div className="flex gap-3">
           {/* The store is admin-only; offering it to a member sent them to a

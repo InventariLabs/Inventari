@@ -11,7 +11,11 @@ from typing import Any
 import nh3
 from jinja2 import BaseLoader, ChainableUndefined, sandbox
 
-from app.core.exceptions import ServiceRejectionError
+from app.core.exceptions import (
+    ServiceRejectionError,
+    template_error_line,
+    template_problem,
+)
 from app.core.logging import get_logger
 from app.services.pdf_utils import register_pdf_filters
 
@@ -333,25 +337,6 @@ def _stash_jinja_spans(body_html: str) -> tuple[str, list[tuple[str, str]]]:
     return _JINJA_SPAN_RE.sub(_stash, body_html), spans
 
 
-def _template_line(exc: BaseException) -> int:
-    """The line of the template an error came from.
-
-    Jinja names it on its own errors; an error raised while the template runs
-    (a division by zero) carries it only in the traceback frame of the
-    compiled template.
-    """
-    lineno = getattr(exc, 'lineno', None)
-    if isinstance(lineno, int):
-        return lineno
-    line = 1
-    tb = exc.__traceback__
-    while tb is not None:
-        if tb.tb_frame.f_code.co_filename == '<template>':
-            line = tb.tb_lineno
-        tb = tb.tb_next
-    return line
-
-
 def _absorb(self: Any, *_args: Any, **_kwargs: Any) -> Any:
     return self
 
@@ -472,8 +457,8 @@ class TemplateEngine:
         except Exception as exc:
             raise ServiceRejectionError(
                 'template_not_saved_syntax',
-                line=_template_line(exc),
-                detail=getattr(exc, 'message', None) or str(exc),
+                line=template_error_line(exc),
+                problem=template_problem(exc),
             ) from exc
 
     def render(self, body_html: str | None, context: dict[str, Any]) -> str:

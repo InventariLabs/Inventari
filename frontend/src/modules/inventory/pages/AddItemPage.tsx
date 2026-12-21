@@ -116,7 +116,13 @@ export default function AddItemPage() {
   if (!canWrite) {
     return (
       <div className="p-6 sm:max-w-6xl sm:mx-auto">
-        <ReadOnlyNotice module="items" />
+        <ReadOnlyNotice
+          module="items"
+          instead={{
+            to: "/inventory/items",
+            label: t("common:dashboard.products"),
+          }}
+        />
       </div>
     );
   }

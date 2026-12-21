@@ -101,7 +101,8 @@ export function DocumentCorrectionsSection({
               {(c.lines ?? []).length > 0 && (
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                   {(c.lines ?? []).map((line, index) => {
-                    const delta = Number(line.quantity_delta);
+                    const delta = Number(line.quantity_delta ?? line.quantity);
+                    const uomSymbol = line.uom_symbol ?? line.uom?.symbol;
                     const resulting =
                       line.resulting_quantity != null
                         ? Number(line.resulting_quantity)
@@ -112,14 +113,14 @@ export function DocumentCorrectionsSection({
                         className="text-xs text-on-secondary min-w-0 break-words"
                       >
                         {line.name ? `${line.name}: ` : ""}
-                        {signedQuantity(delta, line.uom_symbol, unit)}
+                        {signedQuantity(delta, uomSymbol, unit)}
                         {resulting != null && (
                           <>
                             {" · "}
                             {t("corrections.afterCorrection", {
                               quantity: plainQuantity(
                                 resulting,
-                                line.uom_symbol,
+                                uomSymbol,
                                 unit,
                               ),
                             })}

@@ -15,7 +15,11 @@ import {
   SheetHeader,
 } from "@/components/ui/Sheet";
 import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
-import { extractApiError, extractApiErrorField } from "@/lib/errors";
+import {
+  extractApiError,
+  extractApiErrorField,
+  extractFieldValidationError,
+} from "@/lib/errors";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import {
   copyTextOrExplain,
@@ -395,10 +399,20 @@ export default function WebhookForm({
     try {
       await onSave(data);
     } catch (error) {
-      setSaveError({
-        message: extractApiError(error, t("common:messages.error")),
-        field: extractApiErrorField(error, "field"),
-      });
+      // The address is refused either by the request's shape (a 422 entry at
+      // `url`) or by a rule that names its field; both belong under it.
+      const badAddress = extractFieldValidationError(error, "url");
+      setSaveError(
+        badAddress
+          ? { message: badAddress, field: "url" }
+          : {
+              message: extractApiError(error, t("common:messages.error"), {
+                name: t("common:form.name"),
+                secret: t("form.secret"),
+              }),
+              field: extractApiErrorField(error, "field"),
+            },
+      );
     }
   };
 
@@ -552,18 +566,18 @@ export default function WebhookForm({
             {t("form.isActive")}
           </span>
         </div>
-
-        {/* A refusal that is not about one field still has to be readable — it
-            is shown rather than lost with the rejected promise. */}
-        {formRejection && (
-          <p
-            role="alert"
-            className="text-sm text-on-danger bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/40 rounded-lg px-3 py-2"
-          >
-            {formRejection}
-          </p>
-        )}
       </SheetBody>
+
+      {/* A refusal that is not about one field stays outside the scrolling
+          body: under forty events it would be written off screen. */}
+      {formRejection && (
+        <p
+          role="alert"
+          className="mx-5 mb-2 text-sm text-on-danger bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/40 rounded-lg px-3 py-2"
+        >
+          {formRejection}
+        </p>
+      )}
 
       <SheetFooter>
         <SheetActions>

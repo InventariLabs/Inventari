@@ -20,6 +20,48 @@ says what the release does rather than what changed since them.
   corrected document shows the quantity it now stands at, the change applied
   and a corrected mark, with each correction row naming its change and
   resulting quantity.
+- Creating a partner asks for its type instead of starting on Supplier, so a
+  new customer is not saved as a supplier and lost from the order's client
+  list. The customer picker in Sales and order links says which partners it
+  lists when nobody matches, so a missing partner's type is explained.
+- A new organization starts in the currency its country or its creator's
+  language points to — a Polish one in złoty rather than dollars, whether it
+  was founded at registration, from the command line or through onboarding —
+  and the Prices screen names that currency beside the net price before one is
+  entered. An explicitly chosen currency stays as chosen.
+
+- Shopping lists: sending a recipe again replaces what it put on the list with
+  what is short now. Fewer portions lower its amounts and drop lines the shelf
+  covers, more portions add new lines and raise the rest, and the notice names
+  how many lines were added, changed and removed instead of counting changed
+  lines as added.
+- Refused and failed saves say why, in your language and beside what they are
+  about. A purchase order or invitation that could not be changed keeps its
+  question open and says it was not; a refused customer order says the customer
+  was not told; the sign-in request and password pages mark a bad address or an
+  over-long name under the field instead of in the browser's bubble; quick add
+  marks the refused field; a webhook address is refused under the address; a
+  print layout with a mistake says what is wrong with it, not the parser's
+  English; a rental block that ends before it starts no longer says the
+  opposite; and a production run that changed meanwhile is read again, with its
+  state named in words.
+
+- A delivery cost that reached no product can no longer be dated in a closed
+  month: recording one there, or removing one dated there, is refused and
+  names the month. Adding or removing it is recorded in the audit log as a
+  change to the receipt's cost with the day it belongs to, not as creating or
+  deleting the receipt.
+- Phone receiving: opening “Receive one product at a time” and going back no
+  longer leaves a confirmed, numbered receipt with nothing counted that the
+  order reads as in transit. The receipt is created and confirmed only when
+  the first count is confirmed, and the member who started an empty receipt
+  can cancel it without asking a manager.
+- A completed document now shows what later corrections and write-offs
+  left of it: its page and PDF carry the current quantities, value and line
+  status, link to the correction or write-off that changed it, and a receipt
+  whose quarantined goods were written off — batchless or by batch — no
+  longer says they wait in quarantine. Returns and Undo leave the filed
+  figures of the original as they were.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
@@ -64,12 +106,28 @@ says what the release does rather than what changed since them.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.
+- An account that may only view is no longer offered what it cannot do. Screens
+  with records say they are view only and drop their actions, action columns
+  and "add one" hints; screens that are only a form (a new product, order,
+  booking or recipe, receiving, issuing and moving goods) say the account
+  cannot do this and link to what it can see. The order link pages refuse once,
+  the settings of an order link and of production are offered only to whoever
+  manages them, and a switched-off module tells a member to ask an
+  administrator.
+- Movements: correcting a quantity in a product's edit form is recorded as a
+  correction rather than a receipt from outside, with a plus or a minus for
+  which way the number went, and a removal taken by hand says whether the
+  goods were used up, thrown away or removed for another reason. The export
+  carries the reason too.
 - Sales price lists: the row form and the saved rows name the unit and
   currency a price is for; a list's name and percent can be changed without
   deleting it, a percent below −100 is refused, and removing a list names the
   customers who lose it. The dispatch setting on Prices sits above the products.
 - Sales orders from a customer's link no longer promise an e-mail when none can
   be sent, for want of an address or of a mail server.
+- “Same as last time” on the customer's order page copies the note the customer
+  sent with that order along with its items, and the confirmation shows it
+  beside the order.
 - A screen that could not load something now says so and offers another try,
   instead of showing blank or default values. Unread sales dispatch settings,
   a customer's terms or rental buffer rules can no longer be saved over; the

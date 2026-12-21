@@ -7,7 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from app.core.contracts._documents_dtos import LabelScanDTO
 from app.core.label_codes import LABEL_PREFIX_MAX_LENGTH, LABEL_PREFIX_PATTERN
 from app.schemas.pagination import PaginatedResponse
-from app.schemas.validators import ProductMeasure, UnitPrice, empty_string_to_none
+from app.schemas.validators import (
+    QUANTITY_MAX,
+    ProductMeasure,
+    UnitPrice,
+    empty_string_to_none,
+)
 
 
 class LabelPoolBase(BaseModel):
@@ -101,7 +106,9 @@ class LabelAssignRequest(BaseModel):
     name: str
     brand: str | None = None
     description: str | None = None
-    quantity: float = Field(default=1.0, ge=0)
+    # The bounds of the record's own quantity (``ItemCreate``): past them the
+    # refusal names the field instead of failing where the record is built.
+    quantity: float = Field(default=1.0, ge=0, le=float(QUANTITY_MAX))
     uom_id: UUID | None = None
     # Weight of a single unit; it is kept on the product template, not on the
     # item (ADR-015).

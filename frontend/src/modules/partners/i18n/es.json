@@ -71,6 +71,7 @@
   },
   "form": {
     "createTitle": "Nuevo socio",
+    "chooseType": "Seleccionar tipo",
     "editTitle": "Editar socio",
     "namePlaceholder": "ej. ABC Mayorista",
     "fullNamePlaceholder": "ej. Juan Pérez",
@@ -107,6 +108,7 @@
     "saveFailed": "Error al guardar socio",
     "createFailed": "Error al crear socio",
     "invalidEmail": "Introduce una dirección de correo, por ejemplo nombre@example.com.",
+    "typeRequired": "Selecciona el tipo de socio.",
     "invalidWebsite": "Introduce una dirección web, por ejemplo https://example.com."
   },
   "inlineCreateHint": "Creación rápida de socio",

@@ -376,11 +376,17 @@ export default function PickupPage() {
   const data = booking.data;
   // Handing out is writing, and the address is one anybody can type, so an
   // account that may read rentals is told before it scans or picks a unit
-  // for a confirmation the server would refuse.
+  // for a confirmation the server would refuse, and sent to the booking.
   if (!canWrite) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <ReadOnlyNotice module="rentals" />
+        <ReadOnlyNotice
+          module="rentals"
+          instead={{
+            to: `/rentals/bookings/${data.id}`,
+            label: t("detail.title"),
+          }}
+        />
       </div>
     );
   }

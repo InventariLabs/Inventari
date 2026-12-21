@@ -423,9 +423,11 @@ async def _attach_correction_line_summaries(
                 {
                     'line_number': line_number,
                     'name': line.name,
+                    'quantity': line.quantity,
                     'quantity_delta': line.quantity,
                     'resulting_quantity': resulting,
                     'uom_symbol': line.uom.symbol if line.uom is not None else None,
+                    'uom': line.uom,
                 }
             )
         correction.correction_lines = summaries  # type: ignore[attr-defined]

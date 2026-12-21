@@ -560,70 +560,68 @@ function ItemTableRowBase({
       {/* Actions — always visible: contrast comes from the colour tokens,
           not from an opacity that reads as "disabled" and never exists on a
  touch screen (UI_GUIDELINES §2.9). */}
-      <td className={lastCell}>
-        <div className="flex items-center justify-end gap-1">
-          {canWrite && (
-            <>
-              {/* Each icon-only button carries its words in a tooltip of the
+      {canWrite && (
+        <td className={lastCell}>
+          <div className="flex items-center justify-end gap-1">
+            {/* Each icon-only button carries its words in a tooltip of the
                 app's own, on hover and on keyboard focus — `title` answers
                 hover only and stacks a second bubble beside this one. The
                 `aria-label` begins with the tooltip's words and adds the
                 product, so "activate Remove 1 unit" still lands on the
                 control (WCAG 2.5.3) and each row's buttons tell apart. */}
-              <Button
-                size="iconSm"
-                variant="ghost"
-                onClick={() => onConsume(item.id)}
-                disabled={removeOneBlocked(consumingId === item.id, qty)}
-                className="relative group/tooltip text-on-muted hover:text-accent-600 hover:bg-accent-50"
-                aria-label={remove.name}
-              >
-                {consumingId === item.id ? (
-                  <span className="text-[10px] font-medium">…</span>
-                ) : (
-                  <CircleMinus size={16} />
-                )}
-                <Tooltip label={remove.label} />
-              </Button>
-              {/* The opposite of the button beside it. "+1" existed only in the
+            <Button
+              size="iconSm"
+              variant="ghost"
+              onClick={() => onConsume(item.id)}
+              disabled={removeOneBlocked(consumingId === item.id, qty)}
+              className="relative group/tooltip text-on-muted hover:text-accent-600 hover:bg-accent-50"
+              aria-label={remove.name}
+            >
+              {consumingId === item.id ? (
+                <span className="text-[10px] font-medium">…</span>
+              ) : (
+                <CircleMinus size={16} />
+              )}
+              <Tooltip label={remove.label} />
+            </Button>
+            {/* The opposite of the button beside it. "+1" existed only in the
               actions sheet, one click deeper than the action it undoes. */}
-              <AddOneButton
-                item={item}
-                storages={storages}
-                label={addOneLabel}
-                name={t("items:actions.addOneUnitFor", forProduct)}
-                onAddOne={onAddOne}
-              />
-              <Button
-                size="iconSm"
-                variant="ghost"
-                onClick={() => onSetThreshold(item)}
-                className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-                aria-label={t("items:setStockAlertForItem", forProduct)}
-              >
-                <Bell size={16} />
-                <Tooltip label={t("items:setStockAlert")} />
-              </Button>
-              <Button
-                size="iconSm"
-                variant="ghost"
-                onClick={() => onEdit(item.id)}
-                className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
-                aria-label={t("items:actions.editFor", forProduct)}
-              >
-                <Edit2 size={16} />
-                <Tooltip label={editLabel} />
-              </Button>
-              <DeleteAction
-                canDelete={canDelete}
-                label={t("items:actions.delete")}
-                name={t("items:actions.deleteFor", forProduct)}
-                onClick={() => onDelete(item.id)}
-              />
-            </>
-          )}
-        </div>
-      </td>
+            <AddOneButton
+              item={item}
+              storages={storages}
+              label={addOneLabel}
+              name={t("items:actions.addOneUnitFor", forProduct)}
+              onAddOne={onAddOne}
+            />
+            <Button
+              size="iconSm"
+              variant="ghost"
+              onClick={() => onSetThreshold(item)}
+              className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
+              aria-label={t("items:setStockAlertForItem", forProduct)}
+            >
+              <Bell size={16} />
+              <Tooltip label={t("items:setStockAlert")} />
+            </Button>
+            <Button
+              size="iconSm"
+              variant="ghost"
+              onClick={() => onEdit(item.id)}
+              className="relative group/tooltip text-on-muted hover:text-primary-600 hover:bg-primary-50"
+              aria-label={t("items:actions.editFor", forProduct)}
+            >
+              <Edit2 size={16} />
+              <Tooltip label={editLabel} />
+            </Button>
+            <DeleteAction
+              canDelete={canDelete}
+              label={t("items:actions.delete")}
+              name={t("items:actions.deleteFor", forProduct)}
+              onClick={() => onDelete(item.id)}
+            />
+          </div>
+        </td>
+      )}
     </tr>
   );
 }

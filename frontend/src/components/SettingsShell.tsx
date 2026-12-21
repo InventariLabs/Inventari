@@ -136,6 +136,10 @@ export default function SettingsShell() {
   // when it stays shut: "for administrators" is false to a custom role that
   // holds `admin:access` and still lacks it.
   const deniedKey = settingsRoutePermission(location.pathname, moduleSections);
+  // A module's own key is named by the label its section supplies.
+  const deniedLabel = moduleSections.find(
+    (s) => s.permission === deniedKey,
+  )?.permissionLabel;
   const denial =
     deniedKey === null || deniedKey === "admin:access"
       ? {
@@ -145,10 +149,11 @@ export default function SettingsShell() {
       : {
           title: t("settings.access.deniedKey"),
           hint: t("settings.access.deniedKeyHint", {
-            permission: tDyn(
-              `permissions:system.${deniedKey.replace(/:/g, "_")}`,
-              { defaultValue: deniedKey },
-            ),
+            permission: deniedLabel
+              ? tDyn(deniedLabel)
+              : tDyn(`permissions:system.${deniedKey.replace(/:/g, "_")}`, {
+                  defaultValue: deniedKey,
+                }),
           }),
         };
   // The module store lives outside /settings and guards itself.

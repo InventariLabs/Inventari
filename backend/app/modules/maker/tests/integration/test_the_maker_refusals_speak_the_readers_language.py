@@ -20,12 +20,13 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
-from app.modules.maker.models import MakerRecipe
+from app.modules.maker.models import MakerRecipe, ProductionOrder
 
 from .conftest import _make_template
 
@@ -271,7 +272,37 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status CANCELLED — zakończyć można tylko zaplanowaną.'
+            'Ta partia ma już status Anulowane — zakończyć można tylko zaplanowaną.'
+        )
+
+    def test_completing_a_started_run_names_its_status_in_words(
+        self,
+        client: TestClient,
+        mk_auth_headers: dict[str, str],
+        mk_org: Organization,
+        mk_output_loc: StorageLocation,
+        db_session: Session,
+    ) -> None:
+        template = _make_template(db_session, mk_org, name='Syrop')
+        _create_recipe(client, mk_auth_headers, template.id, name='Syrop malinowy')
+        order = _draft_order(client, mk_auth_headers, template.id, mk_output_loc)
+        # Another screen started the run meanwhile.
+        db_session.execute(
+            update(ProductionOrder)
+            .where(ProductionOrder.id == uuid.UUID(order['id']))
+            .values(status='IN_PROGRESS')
+        )
+        db_session.commit()
+
+        resp = client.post(
+            f'/api/v1/maker/production/orders/{order["id"]}/complete',
+            headers=_polish(mk_auth_headers),
+            json={},
+        )
+
+        assert resp.status_code == 400, resp.text
+        assert _message(resp) == (
+            'Ta partia ma już status W toku — zakończyć można tylko zaplanowaną.'
         )
 
     def test_cancelling_a_cancelled_order_speaks_polish(
@@ -302,7 +333,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status CANCELLED — anulować można '
+            'Ta partia ma już status Anulowane — anulować można '
             'tylko zaplanowaną albo w toku.'
         )
 
@@ -334,7 +365,7 @@ class TestRunRefusals:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            'Ta partia ma już status CANCELLED — ilość i dzień '
+            'Ta partia ma już status Anulowane — ilość i dzień '
             'można zmienić tylko w zaplanowanej; notatki da się edytować.'
         )
 
@@ -414,6 +445,6 @@ class TestBreakdownRefusal:
 
         assert resp.status_code == 400, resp.text
         assert _message(resp) == (
-            f'Receptura {unknown_recipe_id} nie istnieje w tej organizacji'
+            'Nie znaleziono tej receptury w tej organizacji — mogła zostać usunięta'
         )
         assert resp.json()['detail']['lang'] == 'pl'

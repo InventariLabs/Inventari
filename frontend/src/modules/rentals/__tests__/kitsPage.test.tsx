@@ -307,3 +307,16 @@ describe("kits screen", () => {
     await waitFor(() => expect(deleted).toBe(KIT_ID));
   });
 });
+
+describe("kits screen for an account that cannot write", () => {
+  it("lists kits with no way to edit or delete them", async () => {
+    signInWith(["rentals:read"]);
+    server.use(
+      http.get("/api/v1/rentals/kits", () => HttpResponse.json([kit])),
+    );
+    renderPage();
+
+    await screen.findByText("Fotografia");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+});

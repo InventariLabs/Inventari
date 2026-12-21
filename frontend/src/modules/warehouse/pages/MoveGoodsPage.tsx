@@ -203,12 +203,23 @@ export default function MoveGoodsPage() {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    setHeader({ title: t("move.title"), subtitle: t("move.subtitle"), backTo });
-  }, [setHeader, t, backTo]);
+    setHeader({
+      title: t("move.title"),
+      // The subtitle is an instruction, so it is for who can follow it.
+      subtitle: canWrite ? t("move.subtitle") : undefined,
+      backTo,
+    });
+  }, [setHeader, t, backTo, canWrite]);
 
   return (
     <div className="space-y-6">
-      <ReadOnlyNotice module="warehouse" />
+      <ReadOnlyNotice
+        module="warehouse"
+        instead={{
+          to: "/warehouse/history",
+          label: t("navigation.history"),
+        }}
+      />
       {posted ? (
         <PostedActionResult
           document={posted.document}

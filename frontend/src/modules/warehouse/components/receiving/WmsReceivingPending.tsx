@@ -1,0 +1,529 @@
+import { useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { InlineQueryError } from "@/components/ui/QueryResult";
+import { labelsApi } from "@/module-sdk";
+import { extractApiError } from "@/lib/errors";
+import { useAuthStore } from "@/store/authStore";
+import { useReceiptPlan } from "@/modules/warehouse/hooks/useReceiptPlan";
+import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
+import {
+  useConfirmDocument,
+  useCreateDocument,
+} from "@/modules/warehouse/hooks/useDocuments";
+import { useAssignWorkItem } from "@/modules/warehouse/hooks/useWorkItems";
+import { useConfirmRefusalToast } from "@/modules/warehouse/hooks/useConfirmRefusalToast";
+import type {
+  WmsReceiveCountTracking,
+  WmsReceiveLine,
+  WmsReceiveScanResult,
+  WmsReceiveSession,
+  WmsReceiveTracking,
+} from "@/modules/warehouse/api/documents_receiving";
+import type { DocumentCreate } from "@/modules/warehouse/types";
+import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import { typedAmount } from "../receive/receiveDraft";
+import { findScannedProduct } from "../receive/findScannedProduct";
+import WmsReceivingPhone from "./WmsReceivingPhone";
+import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
+import WmsLotPartsSheet from "./WmsLotPartsSheet";
+import WmsCartonSheet from "./WmsCartonSheet";
+import { announceScanResult, receivingRefusal } from "./announceScanResult";
+import { rememberPendingFirstCount } from "./pendingFirstCount";
+import { useLineLocations } from "./useLineLocations";
+import type { LocationChoice } from "@/modules/warehouse/locationChoices";
+
+interface Props {
+  lines: ReceiveDraftLine[];
+  partnerId: string | null;
+  partnerName?: string | null;
+  targetLocationId: string;
+  /** The receipt as the sheet holds it, with each line's chosen shelf. */
+  buildPayload: (targets: Record<string, string | null>) => DocumentCreate;
+  onClose: () => void;
+}
+
+interface HeldAsk {
+  line: WmsReceiveLine;
+  quantity: number;
+  tracking?: WmsReceiveTracking;
+}
+
+function shelfCaption(choice: LocationChoice | undefined): string {
+  const code = choice?.code ?? "";
+  const name = choice?.name ?? "";
+  if (code && name && code !== name) return `${code} · ${name}`;
+  return code || name || (choice?.path ?? "");
+}
+
+/**
+ * Line-by-line receiving on a phone before its receipt exists.
+ *
+ * Tapping the order screen's start opens the worker's card and nothing on the
+ * server: no receipt is created or confirmed until the first count is
+ * confirmed. Leaving with Back therefore leaves no numbered receipt over an
+ * order that would read its quantity as in transit. The first confirmed count
+ * creates the receipt, confirms it, claims the task and opens its receiving
+ * session with the count waiting to be recorded there.
+ */
+export default function WmsReceivingPending({
+  lines,
+  partnerId,
+  partnerName,
+  targetLocationId,
+  buildPayload,
+  onClose,
+}: Props) {
+  const { t } = useTranslation("warehouse");
+  const navigate = useNavigate();
+  const createDraft = useCreateDocument();
+  const confirmReceipt = useConfirmDocument();
+  const assign = useAssignWorkItem();
+  const userId = useAuthStore((state) => state.user?.id);
+  const toastConfirmRefusal = useConfirmRefusalToast(partnerId);
+  const { data: profile } = useDocumentProfile();
+  const shelfScanRequired = profile?.confirm_shelf_by_scan === true;
+  const [targets, setTargets] = useState<Record<string, string | null>>({});
+  const [confirmedShelf, setConfirmedShelf] = useState<{
+    id: string;
+    code: string;
+  } | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const inFlight = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+  const [held, setHeld] = useState<HeldAsk | null>(null);
+  const [splitting, setSplitting] = useState<HeldAsk | null>(null);
+  const [carton, setCarton] = useState<WmsReceiveScanResult | null>(null);
+
+  const effectiveLines = useMemo(
+    () =>
+      lines.map((line) =>
+        line.key in targets
+          ? { ...line, targetLocationId: targets[line.key] }
+          : line,
+      ),
+    [lines, targets],
+  );
+  const plan = useReceiptPlan(effectiveLines, targetLocationId);
+
+  const baseLines = useMemo<WmsReceiveLine[]>(
+    () =>
+      effectiveLines.map((line, index) => {
+        const planned = plan.plansByKey.get(line.key);
+        return {
+          id: line.key,
+          document_line_id: line.key,
+          pick_order: index + 1,
+          status: "pending",
+          received_quantity: 0,
+          product_name: line.name,
+          lot_name: line.batchNumber || null,
+          parts: [],
+          expected_quantity: typedAmount(line.quantity),
+          uom_symbol: line.uomSymbol,
+          held_quantity: 0,
+          discrepancy_code: null,
+          from_order: line.sourcePoLineId !== null,
+          expected_is_count: line.sourcePoLineId === null,
+          ...(planned && {
+            planned_location_id: planned.planned_location_id,
+            planned_location_name: planned.planned_location_name,
+            planned_source: planned.planned_source,
+            planned_rule_match_key: planned.planned_rule_match_key,
+            planned_rule_match_name: planned.planned_rule_match_name,
+            planned_rule_warning: planned.planned_rule_warning,
+            planned_over_capacity: planned.planned_over_capacity,
+            planned_capacity_used: planned.planned_capacity_used,
+            planned_capacity_max: planned.planned_capacity_max,
+            planned_shelf_fill: planned.planned_shelf_fill,
+          }),
+          target_location_id:
+            line.key in targets ? targets[line.key] : line.targetLocationId,
+        };
+      }),
+    [effectiveLines, plan.plansByKey, targets],
+  );
+
+  const locations = useLineLocations(baseLines);
+  const plannedCodes = useMemo(
+    () =>
+      new Map(
+        locations.choices
+          .filter((choice) => Boolean(choice.id && choice.code))
+          .map((choice) => [choice.id, choice.code as string]),
+      ),
+    [locations.choices],
+  );
+  const provisionalLines = useMemo<WmsReceiveLine[]>(
+    () =>
+      baseLines.map((line) => ({
+        ...line,
+        planned_location_code: line.planned_location_id
+          ? (plannedCodes.get(line.planned_location_id) ?? null)
+          : null,
+      })),
+    [baseLines, plannedCodes],
+  );
+
+  const session = useMemo<WmsReceiveSession>(
+    () => ({
+      id: "pending",
+      document_id: "",
+      assigned_to: null,
+      status: "active",
+      started_at: null,
+      completed_at: null,
+      lines: [],
+      total_lines: provisionalLines.length,
+      received_lines: 0,
+      pending_lines: provisionalLines.length,
+      shelf_scan_required: shelfScanRequired,
+      confirmed_shelf_id: confirmedShelf?.id ?? null,
+    }),
+    [confirmedShelf?.id, provisionalLines.length, shelfScanRequired],
+  );
+
+  const firstCount = async (
+    lineId: string,
+    quantity: number,
+    code: string,
+    reason: string | undefined,
+    replaceScans: boolean,
+    heldQuantity: number,
+    tracking?: WmsReceiveCountTracking,
+  ) => {
+    if (inFlight.current) return;
+    const lineIndex = lines.findIndex((line) => line.key === lineId);
+    if (lineIndex < 0) return;
+    const provisional = provisionalLines[lineIndex];
+    const plannedShelfId = provisional.planned_location_id ?? null;
+    const needsShelfScan =
+      shelfScanRequired &&
+      Boolean(plannedShelfId) &&
+      Boolean(provisional.planned_location_code);
+    if (needsShelfScan && confirmedShelf?.id !== plannedShelfId) {
+      const waiting = locations.choices.find(
+        (choice) => choice.id === plannedShelfId,
+      );
+      toast.error(
+        t("receiving.toast.shelf_required", {
+          location:
+            shelfCaption(waiting) || provisional.planned_location_name || "",
+        }),
+      );
+      return;
+    }
+    const shelfForCount = needsShelfScan ? confirmedShelf : null;
+    inFlight.current = true;
+    setSubmitting(true);
+    setError(null);
+    let document;
+    try {
+      document = await createDraft.mutateAsync({
+        data: buildPayload(targets),
+      });
+    } catch (failure) {
+      setError(extractApiError(failure, t("receive.errors.saveFailed")));
+      inFlight.current = false;
+      setSubmitting(false);
+      return;
+    }
+    try {
+      await confirmReceipt.mutateAsync(document.id);
+    } catch (refused) {
+      toastConfirmRefusal(refused, t("receive.errors.startFailed"));
+      inFlight.current = false;
+      setSubmitting(false);
+      navigate(`/warehouse/documents/${document.id}`, { replace: true });
+      return;
+    }
+    if (userId) {
+      assign.mutate({
+        sourceKind: "document",
+        sourceId: document.id,
+        assigneeId: userId,
+        onlyIfUnassigned: true,
+      });
+    }
+    rememberPendingFirstCount(document.id, {
+      lineIndex,
+      quantity,
+      code,
+      reason,
+      replaceScans,
+      heldQuantity,
+      tracking,
+      shelfCode: shelfForCount?.code ?? null,
+      shelfId: shelfForCount?.id ?? null,
+    });
+    navigate(`/warehouse/documents/${document.id}#receive`, {
+      replace: true,
+    });
+  };
+
+  const shelfScanAnswer = async (
+    barcode: string,
+  ): Promise<WmsReceiveScanResult | null> => {
+    if (!shelfScanRequired) return null;
+    let scanned = locations.choices.find((choice) => choice.code === barcode);
+    if (!scanned) {
+      try {
+        const label = await labelsApi.scan(barcode);
+        if (label.action === "set_storage_context" && label.location) {
+          scanned = {
+            id: label.location.id,
+            path: label.location.name,
+            name: label.location.name,
+            code: barcode,
+            leaf: undefined,
+          };
+        }
+      } catch {
+        // A product code is not a location label; the product lookup below
+        // answers it.
+      }
+    }
+    const expected = provisionalLines
+      .filter((line) => line.status === "pending")
+      .map((line) => line.planned_location_id ?? null)
+      .filter((id): id is string => Boolean(id));
+    const coded = expected.filter((id) => plannedCodes.has(id));
+    if (scanned && expected.includes(scanned.id)) {
+      setConfirmedShelf({ id: scanned.id, code: barcode });
+      const result: WmsReceiveScanResult = {
+        status: "shelf_confirmed",
+        shelf: shelfCaption(scanned),
+        shelf_id: scanned.id,
+        line_id: null,
+        product_name: null,
+        received_quantity: 0,
+        expected_quantity: 0,
+        uom_symbol: null,
+        message: "",
+        session_complete: false,
+      };
+      announceScanResult(t, result, barcode);
+      return result;
+    }
+    if (scanned && coded.length > 0) {
+      const waiting = locations.choices.find(
+        (choice) => choice.id === coded[0],
+      );
+      setConfirmedShelf(null);
+      const result: WmsReceiveScanResult = {
+        status: "wrong_shelf",
+        shelf: shelfCaption(waiting),
+        shelf_id: coded[0],
+        line_id: null,
+        product_name: null,
+        received_quantity: 0,
+        expected_quantity: 0,
+        uom_symbol: null,
+        message: "",
+        session_complete: false,
+      };
+      announceScanResult(t, result, barcode);
+      return result;
+    }
+    return null;
+  };
+
+  const identifyLine = async (
+    barcode: string,
+  ): Promise<WmsReceiveScanResult> => {
+    const found = await findScannedProduct(barcode);
+    const lotName = found.lot?.batchNumber || null;
+    const expiry = found.lot?.expiryDate || null;
+    const unclear = found.lot?.unclear ?? false;
+    const product = found.product;
+    if (!product) {
+      return found.carton
+        ? {
+            status: "carton_code",
+            code: found.code,
+            lot_name: lotName,
+            expiry_date: expiry,
+            lot_unclear: unclear,
+            line_id: null,
+            product_name: null,
+            received_quantity: 0,
+            expected_quantity: 0,
+            uom_symbol: null,
+            message: "",
+            session_complete: false,
+          }
+        : {
+            status: "not_found",
+            code: found.code,
+            line_id: null,
+            product_name: null,
+            received_quantity: 0,
+            expected_quantity: 0,
+            uom_symbol: null,
+            message: "",
+            session_complete: false,
+          };
+    }
+    const candidates = lines
+      .map((line, index) => ({ line, provisional: provisionalLines[index] }))
+      .filter(
+        ({ line }) =>
+          (line.productTemplateId !== null &&
+            line.productTemplateId === product.product_template_id) ||
+          (line.itemId !== null &&
+            product.item_id != null &&
+            line.itemId === product.item_id),
+      );
+    const matched =
+      (lotName || expiry
+        ? candidates.find(
+            ({ line }) =>
+              (!lotName || line.batchNumber === lotName) &&
+              (!expiry || line.expiryDate === expiry),
+          )
+        : undefined) ?? candidates[0];
+    if (!matched) {
+      return {
+        status: "not_in_document",
+        line_id: null,
+        product_name: product.name,
+        received_quantity: 0,
+        expected_quantity: 0,
+        uom_symbol: product.uom_symbol ?? null,
+        message: "",
+        session_complete: false,
+      };
+    }
+    return {
+      status: "identified",
+      line_id: matched.provisional.id,
+      product_name: matched.provisional.product_name ?? null,
+      received_quantity: 0,
+      expected_quantity: matched.provisional.expected_quantity,
+      uom_symbol: matched.provisional.uom_symbol ?? null,
+      lot_name: lotName,
+      expiry_date: expiry,
+      lot_unclear: unclear,
+      message: "",
+      session_complete: false,
+    };
+  };
+
+  const handleScan = async (
+    barcode: string,
+  ): Promise<WmsReceiveScanResult | null> => {
+    const shelf = await shelfScanAnswer(barcode);
+    if (shelf) return shelf;
+    let result: WmsReceiveScanResult;
+    try {
+      result = await identifyLine(barcode);
+    } catch {
+      return null;
+    }
+    if (result.status === "carton_code") setCarton(result);
+    if (receivingRefusal(t, result)) return result;
+    announceScanResult(t, result, barcode);
+    return result;
+  };
+
+  const targetChange = async (
+    line: WmsReceiveLine,
+    target: string | null,
+  ): Promise<boolean> => {
+    setTargets((current) => ({ ...current, [line.id]: target }));
+    return true;
+  };
+
+  return (
+    <div className="relative">
+      {locations.tree.isError && (
+        <div className="px-4 py-2">
+          <InlineQueryError
+            error={locations.tree.error}
+            onRetry={() => void locations.tree.refetch()}
+          />
+        </div>
+      )}
+      <WmsReceivingPhone
+        partnerName={partnerName}
+        session={session}
+        lines={provisionalLines}
+        isLoading={submitting}
+        error={error}
+        locations={locations.choices}
+        targetChangePending={false}
+        onTargetChange={targetChange}
+        onScan={handleScan}
+        onConfirm={(line, quantity, tracking) =>
+          firstCount(line.id, quantity, "", undefined, false, 0, tracking)
+        }
+        onFinishWithoutRest={() => {
+          toast(t("receiving.toast.nothing_received"));
+          onClose();
+        }}
+        onReportHeld={(line, quantity, tracking) =>
+          setHeld({ line, quantity, tracking })
+        }
+        onSplitLots={(line, quantity, tracking) =>
+          setSplitting({ line, quantity, tracking })
+        }
+        onComplete={() => undefined}
+        onClose={onClose}
+      />
+      {held && (
+        <WmsShortReceiveDialog
+          line={held.line}
+          initialQuantity={held.quantity}
+          isLoading={submitting}
+          serverError={error}
+          onConfirm={(id, qty, code, reason, replaceScans, heldQty) => {
+            const tracking = held.tracking;
+            setHeld(null);
+            void firstCount(
+              id,
+              qty,
+              code,
+              reason,
+              replaceScans ?? false,
+              heldQty ?? 0,
+              tracking,
+            );
+          }}
+          onCancel={() => setHeld(null)}
+        />
+      )}
+      {splitting && (
+        <WmsLotPartsSheet
+          line={splitting.line}
+          initialQuantity={splitting.quantity}
+          initialLot={splitting.tracking}
+          isLoading={submitting}
+          serverError={error}
+          onConfirm={(total, parts) => {
+            const lineId = splitting.line.id;
+            setSplitting(null);
+            void firstCount(lineId, total, "", undefined, true, 0, { parts });
+          }}
+          onCancel={() => setSplitting(null)}
+        />
+      )}
+      {carton && (
+        <WmsCartonSheet
+          key={`${carton.code}/${carton.lot_name}/${carton.expiry_date}`}
+          carton={carton}
+          lines={provisionalLines}
+          onPick={(line, tracking) => {
+            setCarton(null);
+            setHeld({
+              line,
+              quantity: Number(line.received_quantity),
+              tracking,
+            });
+          }}
+          onCancel={() => setCarton(null)}
+        />
+      )}
+    </div>
+  );
+}

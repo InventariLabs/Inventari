@@ -5,6 +5,7 @@ import { Mail, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import { authApi, type PasswordResetRequestResult } from "@/lib/api/auth";
+import { emailFieldError } from "@/lib/email";
 import { extractApiError } from "@/lib/errors";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -15,6 +16,7 @@ import { SignedInNotice } from "./SignedInNotice";
 export default function ForgotPasswordPage() {
   const { t } = useTranslation("auth");
   const [email, setEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [coverage, setCoverage] =
@@ -22,6 +24,9 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const problem = emailFieldError(email, t);
+    setEmailError(problem);
+    if (problem) return;
     setIsLoading(true);
     try {
       const result = await authApi.requestPasswordReset(email);
@@ -121,7 +126,7 @@ export default function ForgotPasswordPage() {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <Input
                 id="email"
                 label={t("reset.emailLabel", { defaultValue: "Email" })}
@@ -129,7 +134,11 @@ export default function ForgotPasswordPage() {
                 autoComplete="email"
                 required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                error={emailError ?? undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setEmailError(null);
+                }}
                 placeholder="name@example.com"
                 leftIcon={<Mail size={16} />}
                 className="h-12 font-semibold"

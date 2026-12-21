@@ -241,7 +241,11 @@ describe("the order links screen", () => {
     );
 
     expect(
-      await screen.findByText("No such customer", {}, { timeout: 3000 }),
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
   });
@@ -421,21 +425,39 @@ describe("the order link settings", () => {
     },
   );
 
-  it("is read only for an account without the manage right", async () => {
+  it("refuses an account without the manage right once, with no form", () => {
     rights.manage = false;
     try {
-      server.use(
-        http.get("*/order-link/settings", () => HttpResponse.json(settings)),
-      );
       renderRouted(
         <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
           <SettingsPage />
         </PageHeaderContext.Provider>,
       );
 
-      expect(
-        await screen.findByRole("radio", { name: /Exact free/ }),
-      ).toBeDisabled();
+      expect(screen.getAllByText("You cannot open this")).toHaveLength(1);
+      expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+      // Tabs to two screens this account can open neither of.
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    } finally {
+      rights.manage = true;
+    }
+  });
+});
+
+describe("the list of links for an account without the manage right", () => {
+  it("is one refusal, with nothing to issue, search or switch to", () => {
+    rights.manage = false;
+    try {
+      renderRouted(
+        <PageHeaderContext.Provider value={{ data: {}, setHeader: () => {} }}>
+          <LinksPage />
+        </PageHeaderContext.Provider>,
+      );
+
+      expect(screen.getAllByRole("note")).toHaveLength(1);
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
     } finally {
       rights.manage = true;
     }

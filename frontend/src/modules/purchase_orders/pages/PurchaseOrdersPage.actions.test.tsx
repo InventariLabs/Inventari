@@ -252,7 +252,7 @@ describe("PurchaseOrdersPage — row actions post to the order they name", () =>
     expect(posted).toEqual(["close"]);
   });
 
-  it("toasts a refused confirm as an error and closes the dialog", async () => {
+  it("keeps a refused confirm open with the server's reason inside", async () => {
     server.use(
       http.post("/api/v1/purchase-orders/po-1/confirm", () =>
         HttpResponse.json({ detail: "Order has no supplier" }, { status: 409 }),
@@ -264,13 +264,10 @@ describe("PurchaseOrdersPage — row actions post to the order they name", () =>
     await user.click(screen.getByRole("button", { name: /confirm/i }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
-    await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith("Order has no supplier"),
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Order has no supplier",
     );
     expect(toast.success).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
-    );
   });
 
   it("closes the dialog on Cancel without posting", async () => {

@@ -145,8 +145,9 @@ class TestACorrectedDocumentNamesWhatChanged:
 
         read = _read_document(client, doc_auth_headers, original['id'])
         read_line = read['lines'][0]
-        # What was booked stays traceable; what the line stands at follows.
-        assert Decimal(str(read_line['done_quantity'])) == Decimal('50')
+        # The read restates the booked line to what it stands at now and names
+        # the completed correction's change beside it.
+        assert Decimal(str(read_line['done_quantity'])) == Decimal('5')
         assert Decimal(str(read_line['correction_delta'])) == Decimal('-45')
         assert Decimal(str(read_line['corrected_quantity'])) == Decimal('5')
 

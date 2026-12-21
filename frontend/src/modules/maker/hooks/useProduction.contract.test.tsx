@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { describe, it, expect, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { server } from "@/test/mocks/server";
 import { recordRequests } from "@/test/requestLog";
 import { queryKeys } from "@/hooks/queries/keys";
 import {
@@ -233,6 +235,40 @@ describe("production writes", () => {
       expect(log[0]).toMatchObject(expected);
     },
   );
+
+  it.each([
+    ["completing", () => useCompleteProduction()],
+    ["starting", () => useStartProduction()],
+    ["putting a portion of", () => useAddPortion()],
+    ["finishing", () => useFinishProduction()],
+    ["ticking a step of", () => useTickStep()],
+    ["cancelling", () => useCancelProduction()],
+  ])("%s a run that is refused reads the run again", async (_n, hook) => {
+    server.use(
+      http.post("*/maker/production/*", () =>
+        HttpResponse.json({ detail: "moved on" }, { status: 400 }),
+      ),
+      http.put("*/maker/production/*", () =>
+        HttpResponse.json({ detail: "moved on" }, { status: 400 }),
+      ),
+    );
+    seed(queryKeys.maker.productionDetail("o1"));
+    const { result } = renderHook(
+      hook as () => {
+        mutateAsync: (v: { orderId: string; data: object }) => Promise<unknown>;
+      },
+      { wrapper },
+    );
+    await act(() =>
+      expect(
+        result.current.mutateAsync({ orderId: "o1", data: {} }),
+      ).rejects.toThrow(),
+    );
+    expect(
+      client.getQueryState(queryKeys.maker.productionDetail("o1"))
+        ?.isInvalidated,
+    ).toBe(true);
+  });
 
   it("cancels with an empty body, not a reason, when none is given", async () => {
     const log = recordRequests(() => order);

@@ -58,6 +58,7 @@ _OUT = 'out'
 _SOURCE_WORDS = {
     'document': 'Document',
     'item': 'By hand',
+    'correction': 'Correction',
     'adjustment': 'Stock take',
     'maker_production': 'Production',
     'recipe_picking': 'Cooking',
@@ -129,6 +130,7 @@ async def _net_by_reference_async(
                 (
                     StockMoveReferenceType.ITEM_DELETION,
                     StockMoveReferenceType.ITEM_RESTORE,
+                    StockMoveReferenceType.CORRECTION,
                 )
             ),
             StockMoveReferenceType.ITEM.value,

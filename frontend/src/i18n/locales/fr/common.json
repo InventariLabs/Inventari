@@ -4,6 +4,8 @@
     "readOnlyHint": "Votre compte peut lire ce module. Adressez-vous à l'administration de votre organisation si vous devez apporter des modifications.",
     "noRead": "Vous ne pouvez pas ouvrir ceci",
     "noReadHint": "Votre rôle n’inclut pas l’autorisation de lire ce module. Demandez à l’administration de votre organisation de l’ajouter.",
+    "cannotDo": "Votre compte ne permet pas cette action",
+    "cannotDoHint": "Adressez-vous à l'administration de votre organisation si vous avez besoin de cette autorisation.",
     "manageOnly": "Vous pouvez l'utiliser, pas le reconfigurer",
     "manageOnlyHint": "Votre compte peut utiliser ce module, mais pas modifier son fonctionnement. Demandez à quelqu'un de votre organisation qui peut le gérer.",
     "hiddenRecordsAdminOnly": "Seul un administrateur peut l’activer — demandez-lui.",
@@ -297,6 +299,7 @@
       "resendUsed": "Cette invitation a déjà été utilisée.",
       "resendNoAddress": "Cette invitation n'a pas d'adresse e-mail.",
       "revokeInvitation": "Révoquer",
+      "revokeInvitationFailed": "L'invitation n'a pas été révoquée et reste valable.",
       "revokeInvitationTitle": "Révoquer cette invitation ?",
       "revokeInvitationConfirm": "L'invitation à {{email}} cessera de fonctionner. Cette action est irréversible.",
       "invitationRevoked": "Invitation révoquée",
@@ -440,6 +443,7 @@
         "cost_line": "Ligne de coût",
         "cost_line_added": "Ligne de coût ajoutée",
         "cost_line_removed": "Ligne de coût retirée",
+        "cost_removed": "Coût retiré",
         "counted_items": "Lignes comptées",
         "created_at": "Créé",
         "currency": "Devise",
@@ -1143,6 +1147,7 @@
       "nameHint": "Votre nom tel qu'il apparaît dans l'application. Vous vous connectez avec {{email}} ; cette adresse ne peut pas être modifiée ici.",
       "fullName": "Nom complet",
       "nameRequired": "Saisissez votre nom.",
+      "nameNotSaved": "Votre nom n'a pas été enregistré.",
       "nameSaved": "Nom enregistré.",
       "languageLabel": "Langue de l'interface",
       "languageHint": "La langue dans laquelle l'application vous parle, sur chaque appareil où vous vous connectez. Le sélecteur de langue de l'en-tête (dans le menu du compte sur un téléphone) modifie le même réglage.",
@@ -1259,6 +1264,7 @@
       "out": "sorti {{quantity}} · {{from}}",
       "moved": "déplacé {{quantity}} · {{from}} → {{to}}",
       "inByHand": "ajouté à la main {{quantity}} · {{to}}",
+      "corrected": "corrigé {{quantity}} · {{location}}",
       "inByImport": "importé {{quantity}} · {{to}}",
       "deleted": "supprimé {{quantity}} · {{from}}",
       "restored": "restauré {{quantity}} · {{to}}",
@@ -1301,8 +1307,7 @@
       "showAll_one": "Afficher les {{count}}",
       "showAll_other": "Afficher les {{count}}"
     },
-    "replenishAlreadyListed": "Déjà sur votre liste de courses :",
-    "replenishNeedsPermission": "Vous n’avez pas l’autorisation d’ajouter des produits à une liste de courses."
+    "replenishAlreadyListed": "Déjà sur votre liste de courses :"
   },
   "search": "Rechercher",
   "noResults": "Aucun résultat",
@@ -1515,6 +1520,7 @@
     "moduleNotEnabled": "Module non activé",
     "moduleNotEnabledDesc": "Le module {{module}} n'est pas activé pour votre organisation.",
     "goToSettings": "Allez dans les paramètres pour l'activer.",
+    "askAdmin": "Demandez à l'administration de votre organisation de l'activer.",
     "openAppStore": "Ouvrir Modules",
     "dashboard": "Tableau de bord"
   },
@@ -1690,6 +1696,15 @@
   "shoppingOverlap": {
     "toast": "Déjà sur une autre liste ouverte : {{where}}",
     "onList": "{{names}} sur « {{list}} »"
+  },
+  "shoppingWrite": {
+    "added_one": "{{count}} article ajouté",
+    "added_other": "{{count}} articles ajoutés",
+    "changed_one": "{{count}} article modifié",
+    "changed_other": "{{count}} articles modifiés",
+    "removed_one": "{{count}} article retiré",
+    "removed_other": "{{count}} articles retirés",
+    "withList": "{{text}} sur la liste « {{list}} »"
   },
   "onHand": {
     "inStock": "En stock : {{quantity}}",

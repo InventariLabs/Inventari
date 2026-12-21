@@ -716,9 +716,12 @@ same day always agree.
 **Inventory → Movements** is the journal of everything that came in
 (**Received**), went out (**Issued**) or moved between your own locations
 (**Moved**). Each line names the product, quantity, from and to, batch, who did
-it, and its source — a document, a hand entry (**By hand**), a stock take, a production
-run — with a link back to it. Filter by direction, location, dates or product,
-and **Export** the result.
+it, and its source — a document, a hand entry (**By hand**), a correction
+(**Correction**), a stock take, a batch — with a link back to it. A quantity
+corrected in a product's edit form is a correction, not a receipt, signed with
+a plus or a minus, and a removal taken by hand says whether the stock was used,
+thrown away or removed for another reason. Filter by direction, location, dates
+or product, and **Export** the result.
 
 ---
 
@@ -849,9 +852,12 @@ nutrition and cost without changing the recipe.
   recipe). With several open lists, **Add to list** beside the button picks
   another, and this browser remembers the choice for the next recipe.
   Ingredients marked *Always at Home* are left out. One already on
-  the list is raised only by what the recipe needs beyond it: pressed again at
-  more servings, or with less left on the shelf, the line grows by the
-  difference, and pressed again at the same need it stays as it is. (A
+  the list is updated to what the recipe is short of now: pressed again at
+  more servings, or with less left on the shelf, the line grows; pressed
+  again at fewer servings, or with more on the shelf, it shrinks and leaves
+  the list when nothing is short for it. Pressed again at the same need it
+  stays as it is, and the notice says how many lines were added, changed or
+  removed. (A
   "Similar" shelf match buys the whole requirement: a name guess is not a
   deduction.)
 - **Take from stock** walks you through the ingredients; scan a barcode or tap

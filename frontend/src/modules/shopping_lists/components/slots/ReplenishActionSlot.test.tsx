@@ -135,13 +135,24 @@ describe("the replenish door", () => {
     expect(link).toHaveAttribute("href", "/shopping-lists/list-1");
   });
 
-  it("names the permission to an account that cannot write", async () => {
+  it("is not drawn for an account that cannot write", async () => {
     canWrite.value = false;
-    serve([peas]);
+    let reads = 0;
+    server.use(
+      http.get("*/shopping-lists/suggestions", () => {
+        reads += 1;
+        return HttpResponse.json({
+          suggestions: [peas],
+          already_listed_count: 0,
+        });
+      }),
+    );
     renderDoor();
+    await settle();
 
-    expect(await screen.findByText(/permission/i)).toBeInTheDocument();
-    expect(screen.queryByText(/stock in use elsewhere/i)).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/permission/i)).toBeNull();
+    expect(reads).toBe(0);
   });
 
   it("says nothing about a shut door while the door is open", async () => {

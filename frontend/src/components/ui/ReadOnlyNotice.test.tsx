@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
@@ -103,5 +104,49 @@ describe("ReadOnlyNotice", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says the account cannot do this on a screen that is only a form", () => {
+    rights.write = false;
+    render(
+      <MemoryRouter>
+        <ReadOnlyNotice
+          module="items"
+          instead={{ to: "/inventory/items", label: "Products" }}
+        />
+      </MemoryRouter>,
+    );
+
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("Your account cannot do this");
+    expect(note).not.toHaveTextContent(/you can view this/i);
+    expect(screen.getByRole("link", { name: "Products" })).toHaveAttribute(
+      "href",
+      "/inventory/items",
+    );
+  });
+
+  it("offers no way to a screen the account cannot read either", () => {
+    rights.write = false;
+    rights.read = false;
+    render(
+      <MemoryRouter>
+        <ReadOnlyNotice
+          module="items"
+          instead={{ to: "/inventory/items", label: "Products" }}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole("note")).toHaveTextContent("You cannot open this");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("refuses nothing to a manager of a module that has no read key", () => {
+    rights.manage = true;
+    rights.read = false;
+    render(<ReadOnlyNotice module="order_link" right="manage" />);
+
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 });

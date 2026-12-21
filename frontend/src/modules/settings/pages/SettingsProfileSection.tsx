@@ -84,6 +84,7 @@ function NameCard({
   const saved = user?.full_name ?? "";
   const [name, setName] = useState(saved);
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
 
   const trimmed = name.trim();
   const isDirty = trimmed !== saved;
@@ -99,12 +100,17 @@ function NameCard({
     e.preventDefault();
     if (!trimmed) return;
     setIsSaving(true);
+    setSaveError(undefined);
     try {
       await saveFullName(trimmed);
       setName(trimmed);
       toast.success(t("settings.profile.nameSaved"));
     } catch (error) {
-      toast.error(extractApiError(error, t("messages.error")));
+      setSaveError(
+        [t("settings.profile.nameNotSaved"), extractApiError(error, "")]
+          .filter(Boolean)
+          .join(" "),
+      );
     } finally {
       setIsSaving(false);
     }
@@ -126,8 +132,11 @@ function NameCard({
             autoComplete="name"
             aria-required
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            error={emptyError}
+            onChange={(e) => {
+              setName(e.target.value);
+              setSaveError(undefined);
+            }}
+            error={emptyError ?? saveError}
           />
           <div className="flex justify-end">
             <Button

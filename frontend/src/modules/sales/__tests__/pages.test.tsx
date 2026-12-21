@@ -22,6 +22,7 @@ import { withLanguage } from "@/test/mocks/i18n";
 import { formatDate } from "@/utils/formatters";
 import { mockPhoneViewport } from "@/test/viewport";
 
+import GuidePage from "../pages/GuidePage";
 import ImportPage from "../pages/ImportPage";
 import OrderDetailPage from "../pages/OrderDetailPage";
 import OrdersPage from "../pages/OrdersPage";
@@ -880,6 +881,28 @@ describe("a new order", () => {
     price_source: "base",
     tax_rate: "23",
   };
+
+  it("explains which partners the customer picker lists when nobody matches", async () => {
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Search customers" }),
+      "Kowalska",
+    );
+
+    expect(
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
 
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
@@ -1885,6 +1908,87 @@ describe("the prices screen", () => {
     });
   });
 
+  it("names the currency in the price table heading before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    renderPage(<PricesPage />, "/sales/prices");
+    const header = await screen.findByRole("columnheader", {
+      name: /Net price/,
+    });
+    expect(header).toHaveTextContent("PLN");
+  });
+
+  it("names the currency beside the net price before one is entered", async () => {
+    signInWith(["sales:read", "sales:write", "sales:manage"]);
+    server.use(
+      http.get("/api/v1/organizations/my", () =>
+        HttpResponse.json({
+          id: "1",
+          name: "Test Organization",
+          currency: "PLN",
+        }),
+      ),
+      http.get("/api/v1/sales/prices", () =>
+        HttpResponse.json({
+          ...prices,
+          items: [
+            {
+              ...prices.items[0],
+              price: null,
+              base_price: null,
+              source: null,
+            },
+          ],
+        }),
+      ),
+      http.get("/api/v1/sales/settings", () =>
+        HttpResponse.json({
+          dispatch_location_id: null,
+          default_dispatch_location_id: null,
+        }),
+      ),
+    );
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport();
+    try {
+      renderPage(<PricesPage />, "/sales/prices");
+      const card = await screen.findByTestId("price-card");
+      const price = within(card).getByLabelText("Price of Raspberry syrup");
+      expect(price).toHaveValue("");
+      expect(within(card).getByText("Net price")).toBeInTheDocument();
+      expect(card).toHaveTextContent("PLN");
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
+  });
+
   it("shows half a unit with two decimals in the reader's money format", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     server.use(
@@ -2237,5 +2341,65 @@ describe("a sales screen whose read failed", () => {
     expect(
       screen.getByRole("link", { name: "Back to orders" }),
     ).toHaveAttribute("href", "/sales/orders");
+  });
+});
+
+describe("sales screens for an account that cannot write", () => {
+  beforeEach(() => signInWith(["sales:read"]));
+
+  it("gives no order form, only a way to the orders", () => {
+    renderPage(<NewOrderPage />, "/sales/orders/new?from_message=1");
+
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("Your account cannot do this");
+    expect(within(note).getByRole("link", { name: "Orders" })).toHaveAttribute(
+      "href",
+      "/sales/orders",
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "Customer" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Save and confirm" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not ask a reader to check and confirm an incoming order", async () => {
+    server.use(
+      http.get("/api/v1/sales/orders/:id", () =>
+        HttpResponse.json({
+          ...order,
+          status: "AWAITING",
+          // No lines, so nothing asks what could be supplied.
+          lines: [],
+          asked: {
+            wanted_date: null,
+            customer_reference: null,
+            note: null,
+            lines: [],
+          },
+        }),
+      ),
+    );
+    renderPage(
+      <OrderDetailPage />,
+      `/sales/orders/${order.id}`,
+      "/sales/orders/:id",
+    );
+
+    expect(
+      await screen.findByText(
+        "The customer is waiting for a confirmation and nothing is reserved yet.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/check the quantities/i)).not.toBeInTheDocument();
+  });
+
+  it("says the guide is view only", () => {
+    renderPage(<GuidePage />);
+
+    expect(screen.getByRole("note")).toHaveTextContent(
+      "You can view this, not change it",
+    );
   });
 });

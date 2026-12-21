@@ -838,6 +838,9 @@
     "actualQuantity": "Cantidad real",
     "afterCorrection": "Tras la corrección: {{quantity}}"
   },
+  "writeOffs": {
+    "sectionTitle": "Bajas"
+  },
   "returns": {
     "guardName": "El formulario de devolución",
     "new": "Crear devolución",
@@ -1283,6 +1286,8 @@
         "singleCrowded_other": "Ya hay {{count}} productos aquí. Se quedan; solo el almacenamiento nuevo se limita a uno.",
         "limits": "Límites por producto",
         "limitsHint": "Un límite es por producto, en su propia unidad. Un producto sin límite es ilimitado.",
+        "noLimits": "No hay límites definidos.",
+        "noWalkOrder": "Sin número",
         "product": "1. Producto",
         "productPlaceholder": "Buscar producto",
         "quantity": "2. Admite hasta",

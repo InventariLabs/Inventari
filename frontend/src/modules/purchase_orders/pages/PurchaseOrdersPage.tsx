@@ -136,7 +136,7 @@ export default function PurchaseOrdersPage() {
   const confirmMutation = useConfirmPurchaseOrder();
   const cancelMutation = useCancelPurchaseOrder();
   const closeMutation = useClosePurchaseOrder();
-  const showConfirmRefusal = usePOConfirmRefusalToast();
+  const offerWorkflowForm = usePOConfirmRefusalToast();
 
   const handleAction = (
     po: PurchaseOrderRow,
@@ -146,30 +146,33 @@ export default function PurchaseOrdersPage() {
     setActionType(type);
   };
 
+  const closeAction = () => {
+    setActionId(null);
+    setActionType(null);
+  };
+
+  // Answered to the dialog: a refusal stays inside it, saying why.
   const confirmAction = async () => {
     if (!actionPO || !actionType) return;
-    try {
-      if (actionType === "confirm") {
+    if (actionType === "confirm") {
+      try {
         const updated = await confirmMutation.mutateAsync(actionPO.id);
         toast.success(
           updated.status === "PENDING_APPROVAL"
             ? t("sentForApproval")
             : t("confirmSuccess"),
         );
-      } else if (actionType === "close") {
-        await closeMutation.mutateAsync(actionPO.id);
-        toast.success(t("closeSuccess"));
-      } else {
-        await cancelMutation.mutateAsync(actionPO.id);
-        toast.success(t("cancelSuccess"));
+      } catch (err) {
+        if (!offerWorkflowForm(err)) throw err;
       }
-    } catch (err) {
-      if (actionType === "confirm") showConfirmRefusal(err);
-      else toast.error(extractApiError(err, t("unknownError")));
-    } finally {
-      setActionId(null);
-      setActionType(null);
+    } else if (actionType === "close") {
+      await closeMutation.mutateAsync(actionPO.id);
+      toast.success(t("closeSuccess"));
+    } else {
+      await cancelMutation.mutateAsync(actionPO.id);
+      toast.success(t("cancelSuccess"));
     }
+    closeAction();
   };
 
   const hasFilters = Boolean(list.searchInput || statusFilter !== "ALL");
@@ -255,10 +258,7 @@ export default function PurchaseOrdersPage() {
         po={actionPO}
         open={actionType === "confirm"}
         onConfirm={confirmAction}
-        onCancel={() => {
-          setActionId(null);
-          setActionType(null);
-        }}
+        onCancel={closeAction}
       />
 
       <ConfirmDialog
@@ -267,12 +267,10 @@ export default function PurchaseOrdersPage() {
         message={t("cancelOrderDescription")}
         variant="danger"
         confirmLabel={t("cancelOrderAction")}
+        errorFallback={t("cancelFailed")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={confirmAction}
-        onCancel={() => {
-          setActionId(null);
-          setActionType(null);
-        }}
+        onCancel={closeAction}
       />
 
       <ConfirmDialog
@@ -281,12 +279,10 @@ export default function PurchaseOrdersPage() {
         message={t("closeOrderDescription")}
         variant="danger"
         confirmLabel={t("closeOrderAction")}
+        errorFallback={t("closeFailed")}
         cancelLabel={t("keepOrderAction")}
         onConfirm={confirmAction}
-        onCancel={() => {
-          setActionId(null);
-          setActionType(null);
-        }}
+        onCancel={closeAction}
       />
     </div>
   );

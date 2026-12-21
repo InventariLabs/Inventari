@@ -23,15 +23,17 @@ export default function DashboardShoppingList({
   activeShoppingList,
   t,
 }: DashboardShoppingListProps) {
-  // The door leads to the page where a list is made; to an account that may
-  // not write one it would lead to a page whose every answer is a refusal.
+  // An account that may not write a list is offered the lists to look at,
+  // never to manage or to make one.
   const canWrite = useCanWrite("shopping_lists");
   return (
     <Card className="p-4 sm:p-5">
       <CardHeader className="flex-row items-baseline justify-between space-y-0 pb-2">
         <CardTitle>{t("common:dashboard.shoppingList")}</CardTitle>
         <CardLink to="/shopping-lists" arrow className="text-xs">
-          {t("common:dashboard.manage")}
+          {canWrite
+            ? t("common:dashboard.manage")
+            : t("common:dashboard.viewAll")}
         </CardLink>
       </CardHeader>
 

@@ -4,6 +4,8 @@
     "readOnlyHint": "Twoje konto ma podgląd tego modułu. Jeśli potrzebujesz wprowadzać zmiany, poproś administratora organizacji.",
     "noRead": "Nie możesz tego otworzyć",
     "noReadHint": "Twoja rola nie obejmuje uprawnienia do odczytu tego modułu. Poproś administratora organizacji o jego dodanie.",
+    "cannotDo": "Twoje konto nie może tego zrobić",
+    "cannotDoHint": "Jeśli potrzebujesz tego uprawnienia, poproś o nie administratora organizacji.",
     "manageOnly": "Możesz z tego korzystać, ale nie zmieniać jego działania",
     "manageOnlyHint": "Twoje konto może korzystać z modułu, ale nie zmieniać jego działania. Poproś osobę w organizacji, która może nim zarządzać.",
     "hiddenRecordsAdminOnly": "Tylko administrator może to włączyć — poproś go o to.",
@@ -299,6 +301,7 @@
       "resendUsed": "To zaproszenie zostało już wykorzystane.",
       "resendNoAddress": "To zaproszenie nie ma adresu e-mail.",
       "revokeInvitation": "Odwołaj",
+      "revokeInvitationFailed": "Nie udało się odwołać zaproszenia. Nadal jest ważne.",
       "revokeInvitationTitle": "Odwołać zaproszenie?",
       "revokeInvitationConfirm": "Zaproszenie dla {{email}} przestanie działać. Tej operacji nie można cofnąć.",
       "invitationRevoked": "Zaproszenie odwołane",
@@ -442,6 +445,7 @@
         "cost_line": "Pozycja kosztowa",
         "cost_line_added": "Dodana linia kosztu",
         "cost_line_removed": "Usunięta linia kosztu",
+        "cost_removed": "Usunięty koszt",
         "counted_items": "Policzone pozycje",
         "created_at": "Utworzono",
         "currency": "Waluta",
@@ -1147,6 +1151,7 @@
       "nameHint": "Tak widać Cię w aplikacji. Logujesz się jako {{email}}; tego adresu nie można tu zmienić.",
       "fullName": "Imię i nazwisko",
       "nameRequired": "Wpisz imię i nazwisko.",
+      "nameNotSaved": "Nie zapisano imienia i nazwiska.",
       "nameSaved": "Zapisano imię i nazwisko.",
       "languageLabel": "Język interfejsu",
       "languageHint": "Język, w którym aplikacja do Ciebie mówi, na każdym urządzeniu, na którym się logujesz. To samo ustawienie zmienia wybór języka w nagłówku (na telefonie: w menu konta).",
@@ -1317,6 +1322,7 @@
       "out": "wydano {{quantity}} · {{from}}",
       "moved": "przeniesiono {{quantity}} · {{from}} → {{to}}",
       "inByHand": "dodano ręcznie {{quantity}} · {{to}}",
+      "corrected": "skorygowano {{quantity}} · {{location}}",
       "inByImport": "zaimportowano {{quantity}} · {{to}}",
       "deleted": "usunięto {{quantity}} · {{from}}",
       "restored": "przywrócono {{quantity}} · {{to}}",
@@ -1377,8 +1383,7 @@
       "showAll_many": "Pokaż wszystkie ({{count}})",
       "showAll_other": "Pokaż wszystkie ({{count}})"
     },
-    "replenishAlreadyListed": "Już na liście zakupów:",
-    "replenishNeedsPermission": "Brak uprawnień do dodawania produktów do listy zakupów."
+    "replenishAlreadyListed": "Już na liście zakupów:"
   },
   "search": "Szukaj",
   "noResults": "Brak wyników",
@@ -1601,6 +1606,7 @@
     "moduleNotEnabled": "Moduł nie jest włączony",
     "moduleNotEnabledDesc": "Moduł {{module}} nie jest włączony dla Twojej organizacji.",
     "goToSettings": "Przejdź do ustawień, aby go włączyć.",
+    "askAdmin": "Poproś administratora organizacji o jego włączenie.",
     "openAppStore": "Otwórz Moduły",
     "dashboard": "Pulpit"
   },
@@ -1785,6 +1791,21 @@
   "shoppingOverlap": {
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
+  },
+  "shoppingWrite": {
+    "added_one": "Dodano {{count}} pozycję",
+    "added_few": "Dodano {{count}} pozycje",
+    "added_many": "Dodano {{count}} pozycji",
+    "added_other": "Dodano {{count}} pozycji",
+    "changed_one": "zmieniono {{count}} pozycję",
+    "changed_few": "zmieniono {{count}} pozycje",
+    "changed_many": "zmieniono {{count}} pozycji",
+    "changed_other": "zmieniono {{count}} pozycji",
+    "removed_one": "usunięto {{count}} pozycję",
+    "removed_few": "usunięto {{count}} pozycje",
+    "removed_many": "usunięto {{count}} pozycji",
+    "removed_other": "usunięto {{count}} pozycji",
+    "withList": "{{text}} na liście „{{list}}”"
   },
   "onHand": {
     "inStock": "Na stanie: {{quantity}}",

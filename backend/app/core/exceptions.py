@@ -14,6 +14,7 @@ from typing import Any, TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException
+from jinja2.exceptions import TemplateNotFound, TemplateSyntaxError
 from pydantic import ValidationError as PydanticValidationError
 
 from app.core.interceptors import InterceptorError
@@ -575,31 +576,67 @@ def catalogue_refusal(
 _UNCLOSED_BLOCK_RE = re.compile(
     r"The innermost block that needs to be closed is '(\w+)'"
 )
+_UNKNOWN_TAG_RE = re.compile(r"unknown tag '(\w+)'")
+_UNKNOWN_FILTER_RE = re.compile(r"[Nn]o (?:filter|test) named '([^']+)'")
+
+
+def template_error_line(exc: BaseException) -> int:
+    """The line of the template an error came from.
+
+    Jinja names it on its own errors; an error raised while the template runs
+    (a division by zero) carries it only in the traceback frame of the
+    compiled template.
+    """
+    lineno = getattr(exc, 'lineno', None)
+    if isinstance(lineno, int):
+        return lineno
+    line = 1
+    tb = exc.__traceback__
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == '<template>':
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    return line
+
+
+def template_problem(exc: BaseException) -> str:
+    """What is wrong with a layout, in the reader's language.
+
+    The engine words its complaints in English, so each kind a layout's author
+    can act on has a sentence of its own; the names the author typed (a block,
+    a tag, a filter, a file) are carried into it.
+    """
+    detail = getattr(exc, 'message', None) or str(exc)
+    lang = get_current_lang()
+    if match := _UNCLOSED_BLOCK_RE.search(detail):
+        return get_error_message('template_problem_unclosed', lang, block=match[1])
+    if match := _UNKNOWN_TAG_RE.search(detail):
+        return get_error_message('template_problem_unknown_tag', lang, tag=match[1])
+    if match := _UNKNOWN_FILTER_RE.search(detail):
+        return get_error_message('template_problem_unknown_filter', lang, name=match[1])
+    if isinstance(exc, TemplateNotFound):
+        return get_error_message('template_problem_missing_file', lang, name=exc.name)
+    if isinstance(exc, TemplateSyntaxError):
+        return get_error_message('template_problem_syntax', lang)
+    if isinstance(exc, ZeroDivisionError):
+        return get_error_message('template_problem_division', lang)
+    if isinstance(exc, TypeError):
+        return get_error_message('template_problem_value', lang)
+    return get_error_message('template_problem_other', lang)
 
 
 def template_render_refusal(exc: BaseException) -> ServiceRejectionError:
     """The refusal for a draft layout the template engine could not render.
 
-    The renderer words its complaints in English. The one a half-written
-    layout meets most — a block it opened and never closed — has a sentence
-    of its own in every language, naming the block and the tag that closes
-    it; every other complaint is passed on as the renderer's own words.
-
     ``exc`` is whatever the render raised: Jinja's ``TemplateSyntaxError``
     for a layout that does not parse, or an error from the layout's own code
-    while it ran. Only the unclosed block earns a sentence here.
+    while it ran.
     """
-    detail = getattr(exc, 'message', None) or str(exc)
-    unclosed = _UNCLOSED_BLOCK_RE.search(detail)
-    if unclosed:
-        return ServiceRejectionError(
-            'template_import_unclosed',
-            line=getattr(exc, 'lineno', None) or 1,
-            block=unclosed[1],
-        )
-    # Jinja's own text, line suffix and all: the preview names the line a
-    # syntax error stopped at, and nothing else here can.
-    return ServiceRejectionError('template_import_not_renderable', detail=str(exc))
+    return ServiceRejectionError(
+        'template_import_not_renderable',
+        line=template_error_line(exc),
+        problem=template_problem(exc),
+    )
 
 
 def catalogue_status_refusal(

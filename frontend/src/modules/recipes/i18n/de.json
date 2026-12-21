@@ -659,6 +659,7 @@
     "servings": "{{count}} Portionen",
     "no_plans": "Noch keine Speisepläne",
     "no_plans_description": "Planen Sie einen Zeitraum und füllen Sie ihn mit Rezepten — der Plan kann eine Einkaufsliste füllen.",
+    "no_plans_descriptionReadOnly": "Essenspläne erscheinen hier, sobald jemand sie anlegt.",
     "plan_not_found": "Plan nicht gefunden",
     "pick_recipe": "Rezept auswählen",
     "tab_suggested": "Vorgeschlagen",

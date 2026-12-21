@@ -36478,10 +36478,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places.",
+              "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. A quantity correction belongs to neither side.",
               "title": "Direction"
             },
-            "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places."
+            "description": "Read off the pair of locations: 'in' arrived from outside, 'out' left, 'internal' moved between two of your own places. A quantity correction belongs to neither side."
           },
           {
             "name": "since",
@@ -49916,9 +49916,19 @@
             "type": "integer",
             "title": "Added Count"
           },
+          "changed_count": {
+            "type": "integer",
+            "title": "Changed Count",
+            "default": 0
+          },
           "raised_count": {
             "type": "integer",
             "title": "Raised Count",
+            "default": 0
+          },
+          "removed_count": {
+            "type": "integer",
+            "title": "Removed Count",
             "default": 0
           },
           "list_name": {
@@ -59269,6 +59279,10 @@
             ],
             "title": "Name"
           },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
           "quantity_delta": {
             "type": "string",
             "title": "Quantity Delta"
@@ -59294,11 +59308,22 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "uom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UomInfoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "line_number",
+          "quantity",
           "quantity_delta"
         ],
         "title": "CorrectionLineSummary",
@@ -63477,6 +63502,59 @@
         "type": "object",
         "title": "DocumentProfileUpdate"
       },
+      "DocumentReference": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "type",
+          "status"
+        ],
+        "title": "DocumentReference",
+        "description": "A later document that changed what this one did, named for a link."
+      },
       "DocumentRowListResponse": {
         "properties": {
           "items": {
@@ -63817,6 +63895,20 @@
             "type": "boolean",
             "title": "Stock Used Since",
             "default": false
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentReference"
+            },
+            "type": "array",
+            "title": "Corrections"
+          },
+          "write_offs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentReference"
+            },
+            "type": "array",
+            "title": "Write Offs"
           },
           "lines": {
             "items": {
@@ -72367,6 +72459,7 @@
           },
           "quantity": {
             "type": "number",
+            "maximum": 999999999.999,
             "minimum": 0.0,
             "title": "Quantity",
             "default": 1.0
@@ -79573,10 +79666,6 @@
             "maxLength": 255,
             "title": "Name"
           },
-          "currency": {
-            "type": "string",
-            "title": "Currency"
-          },
           "timezone": {
             "type": "string",
             "title": "Timezone"
@@ -79613,6 +79702,10 @@
               }
             ],
             "title": "Created By"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
           },
           "settings": {
             "anyOf": [
@@ -79724,10 +79817,10 @@
         "type": "object",
         "required": [
           "name",
-          "currency",
           "timezone",
           "id",
-          "created_at"
+          "created_at",
+          "currency"
         ],
         "title": "Organization"
       },
@@ -79782,16 +79875,34 @@
             "maxLength": 255,
             "title": "Name"
           },
-          "currency": {
-            "type": "string",
-            "maxLength": 3,
-            "title": "Currency",
-            "default": "USD"
-          },
           "timezone": {
             "type": "string",
             "title": "Timezone",
             "default": "UTC"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           },
           "settings": {
             "anyOf": [
@@ -81178,6 +81289,17 @@
             "type": "string",
             "title": "Number"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/PageLastLine"
@@ -81189,6 +81311,7 @@
         "type": "object",
         "required": [
           "number",
+          "note",
           "lines"
         ],
         "title": "PageLastOrder"
@@ -94533,6 +94656,20 @@
             "title": "Stock Used Since",
             "default": false
           },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentReference"
+            },
+            "type": "array",
+            "title": "Corrections"
+          },
+          "write_offs": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentReference"
+            },
+            "type": "array",
+            "title": "Write Offs"
+          },
           "lines": {
             "items": {
               "$ref": "#/components/schemas/DocumentLineSchema"
@@ -99723,7 +99860,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -99792,7 +99930,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -99883,7 +100022,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -104903,6 +105043,17 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "state": {
             "type": "string",
@@ -110745,7 +110896,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -110889,7 +111041,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"
@@ -110954,7 +111107,8 @@
           "full_name": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               {
                 "type": "null"

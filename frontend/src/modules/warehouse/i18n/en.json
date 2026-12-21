@@ -838,6 +838,9 @@
     "actualQuantity": "Actual quantity",
     "afterCorrection": "After correction: {{quantity}}"
   },
+  "writeOffs": {
+    "sectionTitle": "Write-offs"
+  },
   "returns": {
     "guardName": "The return form",
     "new": "Create return",
@@ -1283,6 +1286,8 @@
         "singleCrowded_other": "{{count}} products already stand here. They stay put; only putaway of new goods keeps to one.",
         "limits": "Limits per product",
         "limitsHint": "A limit is per product, in that product's own unit. A product without a limit is unlimited.",
+        "noLimits": "No limits set.",
+        "noWalkOrder": "No number",
         "product": "1. Product",
         "productPlaceholder": "Search product",
         "quantity": "2. Holds up to",

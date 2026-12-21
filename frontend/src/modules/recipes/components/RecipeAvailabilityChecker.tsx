@@ -20,6 +20,10 @@ import type { IngredientAvailability } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { fmtQty, isSpiceQuantity } from "../utils";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
+import {
+  shoppingWriteCounts,
+  shoppingWriteMessage,
+} from "@/modules/shared/lib/shoppingWriteToast";
 
 /**
  * Whether the list behind the button buys this ingredient for this recipe
@@ -99,29 +103,33 @@ export default function RecipeAvailabilityChecker({
         // no open list the id is omitted and the backend creates the first one.
         ...(targetListId ? { shopping_list_id: targetListId } : {}),
       });
-      // Nothing added because it is all on the list already: "Added 0
+      // Nothing written because it is all on the list already: "Added 0
       // items" read as "nothing was missing" or as a failure.
-      // A line topped up counts as written: the list changed by it.
-      const written = result.added_count + (result.raised_count ?? 0);
-      if (written === 0 && (result.already_listed_count ?? 0) > 0) {
+      const counts = shoppingWriteCounts(result);
+      if (counts.written === 0 && counts.listed > 0) {
         toast.info(
           t("shopping.already_listed_toast", {
-            count: result.already_listed_count,
+            count: counts.listed,
             list: result.list_name ?? "",
           }),
         );
         return;
       }
-      toast.success(
-        result.list_name
-          ? t("shopping.added_toast", {
-              count: written,
-              list: result.list_name,
-            })
-          : t("shopping.added_toast_no_list", {
-              count: written,
-            }),
-      );
+      if (counts.changed === 0 && counts.removed === 0) {
+        toast.success(
+          result.list_name
+            ? t("shopping.added_toast", {
+                count: counts.added,
+                list: result.list_name,
+              })
+            : t("shopping.added_toast_no_list", {
+                count: counts.added,
+              }),
+        );
+      } else {
+        const message = shoppingWriteMessage(t, counts, result.list_name);
+        if (message) toast.success(message);
+      }
       // The same goods may already stand on another open list.
       const overlap = onOtherListsMessage(t, result.on_other_lists);
       if (overlap) toast.warning(overlap);

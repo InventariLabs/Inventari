@@ -618,6 +618,31 @@ class TestTheTokenStaysOut:
         )
 
 
+class TestAsLastTime:
+    def test_the_last_confirmed_order_brings_its_note_with_its_lines(
+        self,
+        client: TestClient,
+        headers: dict[str, str],
+        syrup: ProductTemplate,
+        token: str,
+    ) -> None:
+        first = send(client, token, (syrup, '2'), note='bez rodzynek')
+        assert first.status_code == 201, first.text
+        confirmed = client.post(
+            f'{SALES}/orders/{first.json()["order_id"]}/confirm',
+            headers=headers,
+            json={},
+        )
+        assert confirmed.status_code == 200, confirmed.text
+        send(client, token, (syrup, '1'), note='na później')
+
+        last = read(client, token)['content']['last_order']
+
+        assert last['number'] == first.json()['number']
+        assert last['note'] == 'bez rodzynek'
+        assert [line['quantity'] for line in last['lines']] == ['2.000']
+
+
 class TestPublicAnswersListTheirFields:
     def test_no_field_beyond_the_written_list_reaches_a_stranger(
         self,
@@ -700,7 +725,8 @@ class TestPublicAnswersListTheirFields:
             'asked_quantity',
             'line_gross',
         }
-        assert set(content['last_order']) == {'number', 'lines'}
+        assert set(content['last_order']) == {'number', 'note', 'lines'}
+        assert content['last_order']['note'] is None
         assert set(content['last_order']['lines'][0]) == {
             'product_id',
             'name',

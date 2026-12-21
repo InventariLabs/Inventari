@@ -69,6 +69,7 @@
   },
   "errors": {
     "cannotDelete": "Nie można usunąć: najpierw usuń lub przenieś produkty.",
+    "deleteFailed": "Nie usunięto miejsca.",
     "cannotArchive": "Nie można zarchiwizować tego miejsca",
     "cannotRestore": "Nie udało się przywrócić miejsca",
     "createFailed": "Nie udało się utworzyć miejsca. Spróbuj ponownie."
@@ -335,6 +336,7 @@
     "restore": "Przywróć",
     "emptyTitle": "Nic nie jest zarchiwizowane",
     "emptyDescription": "Zarchiwizowane miejsca pojawią się tutaj i można je przywrócić.",
+    "emptyDescriptionReadOnly": "Zarchiwizowane miejsca pojawią się tutaj.",
     "detailNotice": "To miejsce jest zarchiwizowane. Przywróć je, aby znów przechowywać tu produkty.",
     "restoreNamed": "Przywróć {{name}}"
   },

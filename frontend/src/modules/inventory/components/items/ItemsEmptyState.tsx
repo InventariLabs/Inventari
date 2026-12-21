@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -105,7 +106,11 @@ function SearchEmptyState({
         <EmptyState
           icon={Package}
           title={t("empty.definedMatchTitle", { name: definedMatch.name })}
-          description={t("empty.definedMatchDescription")}
+          description={
+            canWrite
+              ? t("empty.definedMatchDescription")
+              : t("empty.definedMatchDescriptionReadOnly")
+          }
           primaryAction={
             canWrite ? (
               <Link
@@ -145,6 +150,20 @@ function SearchEmptyState({
       }
     />
   );
+}
+
+/** Why nothing is held, told as an instruction only to who can follow it. */
+function emptyListText(
+  t: TFunction<"items">,
+  definedOnly: boolean,
+  canWrite: boolean,
+): string {
+  if (definedOnly) {
+    return canWrite
+      ? t("empty.definedWithoutStock")
+      : t("empty.definedWithoutStockReadOnly");
+  }
+  return canWrite ? t("empty.addFirst") : t("empty.addFirstReadOnly");
 }
 
 /**
@@ -223,9 +242,7 @@ export default function ItemsEmptyState({
       description={
         isFiltered
           ? t("empty.tryFilters")
-          : !countFailed && (definedCount ?? 0) > 0
-            ? t("empty.definedWithoutStock")
-            : t("empty.addFirst")
+          : emptyListText(t, !countFailed && (definedCount ?? 0) > 0, canWrite)
       }
       primaryAction={
         isFiltered ? (

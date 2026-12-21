@@ -226,6 +226,7 @@ class PageLastLine(BaseModel):
 
 class PageLastOrder(BaseModel):
     number: str
+    note: str | None
     lines: list[PageLastLine]
 
 

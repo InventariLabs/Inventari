@@ -1262,3 +1262,31 @@ class TestDeliveryLogs:
         assert len(logs) == 1
         assert logs[0]['event_type'] == 'item.used'
         assert logs[0]['status_code'] == 200
+
+    @pytest.mark.parametrize(
+        ('url', 'sentence'),
+        [
+            ('ftp://example.com/hook', 'Dozwolone są tylko adresy http/https'),
+            (
+                'not-a-url',
+                'Podaj pełny adres strony, na przykład https://example.com',
+            ),
+        ],
+    )
+    def test_a_refused_address_speaks_the_readers_language(
+        self,
+        client: TestClient,
+        admin_headers: dict[str, str],
+        url: str,
+        sentence: str,
+    ) -> None:
+        response = client.post(
+            '/api/v1/webhooks/endpoints',
+            json={'name': 'Hook', 'url': url, 'event_types': ['item.created']},
+            headers={**admin_headers, 'Accept-Language': 'pl'},
+        )
+
+        assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+        error = response.json()['detail'][0]
+        assert error['loc'][-1] == 'url'
+        assert error['msg'] == sentence

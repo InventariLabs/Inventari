@@ -160,8 +160,9 @@ export function OrderForm({
             setTyped((current) => ({ ...current, [productId]: text }));
             clearOrderRefusal();
           }}
-          onAsLastTime={(quantities) => {
+          onAsLastTime={(quantities, lastNote) => {
             setTyped(quantities);
+            setNote(lastNote);
             clearOrderRefusal();
           }}
         />

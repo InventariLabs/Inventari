@@ -2,7 +2,12 @@ import { useState, useMemo, useRef } from "react";
 import { logger } from "@/utils/logger";
 import { makeTDynamic } from "@/lib/i18nHelpers";
 import { useAppMutation } from "@/lib/api/mutationFactory";
-import { apiErrorStatus, extractApiError, followUpError } from "@/lib/errors";
+import {
+  apiErrorStatus,
+  extractApiError,
+  extractFieldValidationError,
+  followUpError,
+} from "@/lib/errors";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -14,6 +19,7 @@ import { useScanStore } from "@/store/scanStore";
 import { useModules } from "@/contexts/ModulesContext";
 import { compressImage } from "@/lib/imageUtils";
 import { useItemForm, ItemFormData } from "./useItemForm";
+import { focusFirstInvalidField } from "../utils/focusFirstInvalidField";
 import { useMissingPicks } from "./useMissingPicks";
 import { useFormGuard } from "@/hooks/useFormGuard";
 import type {
@@ -237,6 +243,16 @@ export function useQuickAdd({
         toast.error(extractApiError(error, fallback, fieldNames), {
           duration: 5000,
         });
+        // A value the server refused is marked where it was typed, too.
+        const refused: Record<string, string> = {};
+        for (const apiKey of Object.keys(fieldNames)) {
+          const message = extractFieldValidationError(error, apiKey);
+          // The form's unit weight travels as `weight_value`.
+          const key = apiKey === "weight_value" ? "weight" : apiKey;
+          if (message) refused[key] = message;
+        }
+        setErrors(refused);
+        focusFirstInvalidField(Object.keys(refused));
       },
     },
   );

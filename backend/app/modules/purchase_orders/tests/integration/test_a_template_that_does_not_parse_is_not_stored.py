@@ -45,7 +45,7 @@ def test_a_new_layout_with_a_syntax_error_is_refused_and_not_stored(
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
     assert 'line 1' in response.text
-    assert "unexpected '/'" in response.text
+    assert 'the syntax is wrong' in response.text
     listed = client.get(TEMPLATES, headers=po_auth_headers).json()['items']
     assert listed == []
 
@@ -53,11 +53,11 @@ def test_a_new_layout_with_a_syntax_error_is_refused_and_not_stored(
 @pytest.mark.parametrize(
     ('body', 'complaint'),
     [
-        ('<p>{{ 1 / 0 }}</p>', 'division by zero'),
+        ('<p>{{ 1 / 0 }}</p>', 'divides by zero'),
         ('<p>{{ po_number | no_such_filter }}</p>', 'no_such_filter'),
-        ("<p>{{ 'a' + 1 }}</p>", 'concatenate'),
-        ('<p>{{ none + 1 }}</p>', 'NoneType'),
-        ('<p>{% for x in 5 %}x{% endfor %}</p>', 'not iterable'),
+        ("<p>{{ 'a' + 1 }}</p>", 'of the wrong kind'),
+        ('<p>{{ none + 1 }}</p>', 'of the wrong kind'),
+        ('<p>{% for x in 5 %}x{% endfor %}</p>', 'of the wrong kind'),
     ],
 )
 def test_a_layout_that_parses_but_does_not_render_is_refused(
@@ -83,7 +83,7 @@ def test_a_failure_below_the_first_missing_value_is_refused(
     response = _create(client, po_auth_headers, body)
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST, response.text
-    assert 'division by zero' in response.text
+    assert 'divides by zero' in response.text
     assert client.get(TEMPLATES, headers=po_auth_headers).json()['items'] == []
 
 
