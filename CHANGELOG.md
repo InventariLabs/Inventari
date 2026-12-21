@@ -17,8 +17,9 @@ says what the release does rather than what changed since them.
 - Join links without their code open the same "link not found" card as dead
   links, with one name for the invitation link and wording that asks whoever
   sent the invitation rather than "your organization". Someone signed in to
-  the wrong account sees which account it is and can go back to the app or
-  sign out to accept the invitation; an invitation's registration locks the
+  the wrong account sees which account it is — its address wrapping inside
+  the card on a phone — and can go back to the app or sign out to accept the
+  invitation; an invitation's registration locks the
   invited address and says why, and signing in from an invitation shows it
   and keeps it on the way back to registration.
 

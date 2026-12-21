@@ -68,13 +68,16 @@ export function AuthLayout({ title, children }: AuthLayoutProps) {
         </div>
       </div>
 
-      {/* Right panel — form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-8 relative">
+      {/* Right panel — form. `min-w-0` lets it shrink to a phone screen:
+          otherwise an unbreakable child such as a long e-mail address keeps
+          its min-content width and widens the page past the viewport. The
+          inner column breaks inside such a token only when it cannot fit. */}
+      <div className="flex-1 min-w-0 flex items-center justify-center p-6 sm:p-8 relative">
         <div className="absolute top-6 right-6">
           <LanguageSelector align="right" />
         </div>
 
-        <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="w-full max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-700 [overflow-wrap:anywhere]">
           {/* Mobile logo */}
           <div className="lg:hidden text-center mb-12">
             <div className="w-20 h-20 bg-accent-600 rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-md">
