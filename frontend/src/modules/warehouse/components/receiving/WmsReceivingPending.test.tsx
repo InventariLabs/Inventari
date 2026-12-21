@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
 import { formatDate } from "@/utils/formatters";
+import { addDays, format } from "date-fns";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
@@ -252,14 +253,15 @@ describe("WmsReceivingPending", () => {
   });
 
   it("shows the date the product card proposes for the first count and sends it", async () => {
-    state.proposed = "2028-12-20";
+    const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
+    state.proposed = proposed;
     const user = userEvent.setup();
     renderPending();
     const card = await screen.findByRole("region", { name: "Rice" });
 
     expect(
       within(card).getByRole("combobox", { name: "Expiry date" }),
-    ).toHaveTextContent(formatDate("2028-12-20"));
+    ).toHaveTextContent(formatDate(proposed));
     expect(
       within(card).getByText(/suggested from the product's shelf life/i),
     ).toBeInTheDocument();
@@ -274,7 +276,7 @@ describe("WmsReceivingPending", () => {
       action: { tracking?: { expiry_date?: string } };
     };
     expect(stored.action.tracking).toEqual(
-      expect.objectContaining({ expiry_date: "2028-12-20" }),
+      expect.objectContaining({ expiry_date: proposed }),
     );
   });
 
