@@ -53,6 +53,12 @@ def _get_logger() -> Logger:
     return get_logger('app')
 
 
+#: How long startup waits for each Redis-backed service before moving on.
+#: The listeners and workers keep retrying in the background, so a timeout
+#: never holds startup or keeps them from starting.
+REDIS_CONNECT_TIMEOUT_S = 5.0
+
+
 async def _warm_up_async_engine(async_engine, logger: Logger) -> None:
     """Open one connection on the current loop to replace stale pool ones."""
     if async_engine is None:
@@ -74,15 +80,24 @@ async def _connect_redis_services(
     """
     logger.info('[Startup] Connecting EventBus to Redis...')
     try:
-        await asyncio.wait_for(event_bus.connect(settings.REDIS_URL), timeout=5)
-        await event_bus.start_listener()
+        await asyncio.wait_for(
+            event_bus.connect(settings.REDIS_URL),
+            timeout=REDIS_CONNECT_TIMEOUT_S,
+        )
         logger.info('[Startup] EventBus connected.')
     except Exception as exc:  # noqa: BLE001 — Redis is optional
         logger.warning('[Startup] EventBus Redis skipped: %s', exc)
+    if event_bus.redis is not None:
+        # The listener retries until Redis answers and recreates a missing
+        # group, so it starts even when the first connect failed or timed out.
+        await event_bus.start_listener()
 
     logger.info('[Startup] Connecting TaskScheduler to Redis...')
     try:
-        await asyncio.wait_for(task_scheduler.connect(settings.REDIS_URL), timeout=5)
+        await asyncio.wait_for(
+            task_scheduler.connect(settings.REDIS_URL),
+            timeout=REDIS_CONNECT_TIMEOUT_S,
+        )
         logger.info('[Startup] TaskScheduler connected.')
     except Exception as exc:  # noqa: BLE001 — Redis is optional
         logger.warning('[Startup] TaskScheduler Redis skipped: %s', exc)
@@ -90,7 +105,10 @@ async def _connect_redis_services(
     hub_task: asyncio.Task | None = None
     logger.info('[Startup] Connecting NotificationHub to Redis...')
     try:
-        await asyncio.wait_for(notification_hub.connect_redis(), timeout=5)
+        await asyncio.wait_for(
+            notification_hub.connect_redis(),
+            timeout=REDIS_CONNECT_TIMEOUT_S,
+        )
         hub_task = asyncio.create_task(notification_hub.listen_redis())
         logger.info('[Startup] NotificationHub connected.')
     except Exception as exc:  # noqa: BLE001 — Redis is optional
