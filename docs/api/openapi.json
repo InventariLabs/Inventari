@@ -113873,11 +113873,6 @@
             "title": "Quantity",
             "default": "1"
           },
-          "identify": {
-            "type": "boolean",
-            "title": "Identify",
-            "default": false
-          },
           "batch_number": {
             "anyOf": [
               {
