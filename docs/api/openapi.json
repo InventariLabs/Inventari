@@ -60740,6 +60740,11 @@
             "type": "boolean",
             "title": "Approval Required"
           },
+          "value_unknown": {
+            "type": "boolean",
+            "title": "Value Unknown",
+            "default": false
+          },
           "workflow_configured": {
             "type": "boolean",
             "title": "Workflow Configured",

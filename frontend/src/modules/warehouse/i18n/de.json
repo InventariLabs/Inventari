@@ -225,6 +225,7 @@
     "executePick": "Positionen kommissionieren",
     "executeScrap": "Bestand abschreiben",
     "approvalPendingHint": "Wartet auf Genehmigung — Ausführung ist bis zur Entscheidung gesperrt.",
+    "approvalNoPriceHint": "Keine Position hat einen Preis, daher lässt sich der Wert dieses Dokuments nicht mit der Genehmigungsgrenze vergleichen. Deshalb wartet es auf Genehmigung.",
     "approvalRequiredHint": "Eine Genehmigung ist erforderlich, aber keine Anfrage ist offen — zuerst Genehmigung anfordern.",
     "approvalNoWorkflowHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Bitten Sie Ihren Administrator, das einzurichten.",
     "approvalNoWorkflowAdminHint": "Dieses Dokument erfordert eine Genehmigung, aber noch ist niemand dafür eingerichtet. Legen Sie einen Genehmigungs-Workflow für Dokumente an.",

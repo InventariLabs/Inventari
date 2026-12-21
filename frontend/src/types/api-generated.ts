@@ -17397,6 +17397,11 @@ export interface components {
             /** Approval Required */
             approval_required: boolean;
             /**
+             * Value Unknown
+             * @default false
+             */
+            value_unknown: boolean;
+            /**
              * Workflow Configured
              * @default false
              */

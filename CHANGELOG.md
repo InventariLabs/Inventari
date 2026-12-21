@@ -21,7 +21,8 @@ says what the release does rather than what changed since them.
   purchase order says how much of what it received arrived damaged or on hold.
   In the API, a receiving count that leaves `held_quantity` out now keeps what
   the line already holds, and creating or editing a receipt stores
-  `held_quantity` and refuses one that cannot be.
+  `held_quantity` and refuses one that cannot be. A document waiting for
+  approval because none of its lines has a price now says so.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained

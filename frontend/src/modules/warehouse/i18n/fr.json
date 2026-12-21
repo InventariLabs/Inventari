@@ -225,6 +225,7 @@
     "executePick": "Préparer les articles",
     "executeScrap": "Mettre au rebut",
     "approvalPendingHint": "En attente d'approbation — l'exécution est bloquée jusqu'à la décision.",
+    "approvalNoPriceHint": "Aucune ligne n’a de prix : la valeur de ce document ne peut pas être comparée au seuil d’approbation. C’est pourquoi il attend une approbation.",
     "approvalRequiredHint": "Une approbation est requise et aucune demande n'est ouverte — demandez d'abord l'approbation.",
     "approvalNoWorkflowHint": "Ce document doit être approuvé, mais personne n’est encore désigné pour le faire. Demandez à votre administrateur de le configurer.",
     "approvalNoWorkflowAdminHint": "Ce document doit être approuvé, mais personne n’est encore désigné pour le faire. Créez un flux d’approbation pour les documents.",

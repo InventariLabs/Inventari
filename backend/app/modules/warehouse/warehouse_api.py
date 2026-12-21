@@ -50,7 +50,11 @@ from ._po_receipt_guard import (
     quantity_in_unit_async,
 )
 from ._replenishment_move import post_reserve_replenishment_async
-from .approval_service import document_sign_off, weighed_value_async
+from .approval_service import (
+    document_sign_off,
+    required_types,
+    weighed_value_async,
+)
 from .document_correction_service import record_count_differences
 from .document_filters import register_document_filter
 from .document_numbering_service import (
@@ -879,6 +883,21 @@ class WarehouseAPI:
             status=as_status,
             threshold_currency=threshold_currency,
         )
+
+    async def document_value_unknown_async(
+        self, db: AsyncSession, org_id: UUID, document_id: UUID
+    ) -> bool:
+        """Whether a value limit is set and this document has no value to weigh.
+
+        A document of a type that always needs sign-off answers ``False``:
+        a price would not spare it.
+        """
+
+        doc = await get_or_raise(db, org_id, document_id)
+        profile = await get_or_create_profile(db, org_id)
+        if profile.approval_threshold is None or doc.type in required_types(profile):
+            return False
+        return await weighed_value_async(db, doc) is None
 
     async def documents_sign_off_async(
         self,

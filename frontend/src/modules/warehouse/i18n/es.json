@@ -225,6 +225,7 @@
     "executePick": "Preparar artículos",
     "executeScrap": "Dar de baja",
     "approvalPendingHint": "Esperando aprobación — la ejecución está bloqueada hasta que se resuelva la solicitud.",
+    "approvalNoPriceHint": "Ninguna línea tiene precio, así que el valor de este documento no se puede comparar con el límite de aprobación. Por eso espera aprobación.",
     "approvalRequiredHint": "Se requiere aprobación y no hay ninguna solicitud abierta — solicita primero la aprobación.",
     "approvalNoWorkflowHint": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla. Pida a su administrador que lo configure.",
     "approvalNoWorkflowAdminHint": "Este documento necesita aprobación, pero todavía no hay nadie designado para darla. Cree un flujo de aprobación para documentos.",

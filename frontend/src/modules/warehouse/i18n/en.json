@@ -225,6 +225,7 @@
     "executePick": "Pick items",
     "executeScrap": "Write off stock",
     "approvalPendingHint": "Waiting for approval — execution is blocked until the request is resolved.",
+    "approvalNoPriceHint": "No line has a price, so this document's value cannot be compared with the approval limit. That is why it waits for approval.",
     "approvalRequiredHint": "Approval is required and no request is open — request approval first.",
     "approvalNoWorkflowHint": "This document needs an approval, but nobody has been set up to give it yet. Ask your administrator to set it up.",
     "approvalNoWorkflowAdminHint": "This document needs an approval, but nobody has been set up to give it yet. Create an approval workflow for documents.",

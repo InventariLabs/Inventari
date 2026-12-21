@@ -255,6 +255,7 @@
     "executePick": "Skompletuj pozycje",
     "executeScrap": "Zezłomuj towar",
     "approvalPendingHint": "Oczekuje na aprobatę — realizacja zablokowana do rozstrzygnięcia zgłoszenia.",
+    "approvalNoPriceHint": "Żadna pozycja nie ma ceny, więc wartości dokumentu nie da się porównać z progiem akceptacji. Dlatego czeka na akceptację.",
     "approvalRequiredHint": "Wymagana jest akceptacja, a wniosek nie jest otwarty — najpierw poproś o akceptację.",
     "approvalNoWorkflowHint": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić. Poproś o to administratora.",
     "approvalNoWorkflowAdminHint": "Ten dokument wymaga akceptacji, ale nikt jeszcze nie może jej udzielić. Utwórz przepływ akceptacji dla dokumentów.",
