@@ -479,7 +479,7 @@ test.describe("Receiving on a phone", () => {
     expect(await seed.orderStatus(order)).not.toBe("CONFIRMED");
   });
 
-  test("the camera in the session reads the next product", async ({
+  test("the camera counts the first piece and, opened again, the next product", async ({
     page,
     camera,
     playwright,
@@ -499,21 +499,31 @@ test.describe("Receiving on a phone", () => {
       dialog.getByRole("region", { name: d.rice.name }),
     ).toBeVisible();
 
-    await dialog.getByRole("button", { name: "Scan", exact: true }).click();
-    await expect(page.locator("#qr-reader video")).toBeVisible({
-      timeout: 15000,
-    });
+    await scanShelf(page, d.shelf.code);
+
+    const scan = dialog.getByRole("button", { name: "Scan", exact: true });
+    const video = page.locator("#qr-reader video");
+    await scan.click();
+    await expect(video).toBeVisible({ timeout: 15000 });
     await camera.showEan13(d.beans.barcode);
-    await expect(
-      dialog.getByRole("region", { name: d.beans.name }),
-    ).toBeVisible({
+    // The first piece makes the receipt and is saved on it; the session
+    // opens on the line it belongs to, with the camera put away.
+    await expect(countField(page, d.beans.name)).toHaveValue("1", {
       timeout: 20000,
     });
     await expect(dialog.getByText("Scanned", { exact: true })).toBeVisible();
+    await expect(video).toHaveCount(0);
+
+    await camera.showEan13(d.rice.barcode);
+    await scan.click();
+    await expect(countField(page, d.rice.name)).toHaveValue("1", {
+      timeout: 20000,
+    });
+    await camera.hide();
 
     // Closing the camera lets the phone have it back.
     await dialog.getByRole("button", { name: "Close", pressed: true }).click();
-    await expect(page.locator("#qr-reader video")).toHaveCount(0);
+    await expect(video).toHaveCount(0);
     await expect.poll(async () => (await camera.streams()).live).toBe(0);
   });
 
