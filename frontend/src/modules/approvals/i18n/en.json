@@ -273,7 +273,7 @@
     "autoPassed": "Passed automatically — the requester is the only approver of this stage",
     "approvedBy": "{{name}} approved",
     "approveNoteLabel": "Note (optional)",
-    "approveNotePlaceholder": "Add a note for the audit trail (optional)",
+    "approveNotePlaceholder": "Goes into the audit trail",
     "noPermissionToDecide": "You don't have permission to decide on approval requests.",
     "deadEndCauseNamed": "This stage names {{names}}, and they cannot see approvals.",
     "deadEndCauseNamedUnknown": "This stage names approvers who cannot see approvals.",

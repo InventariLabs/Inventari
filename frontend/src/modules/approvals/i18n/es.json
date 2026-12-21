@@ -273,7 +273,7 @@
     "autoPassed": "Superada automáticamente — quien solicita es el único aprobador de esta etapa",
     "approvedBy": "{{name}} aprobó",
     "approveNoteLabel": "Nota (opcional)",
-    "approveNotePlaceholder": "Añadir una nota para el registro de auditoría (opcional)",
+    "approveNotePlaceholder": "Irá al registro de auditoría",
     "noPermissionToDecide": "No tiene permiso para decidir sobre las solicitudes de aprobación.",
     "deadEndCauseNamed": "Esta etapa nombra a {{names}}, que no pueden ver las aprobaciones.",
     "deadEndCauseNamedUnknown": "Esta etapa nombra aprobadores que no pueden ver las aprobaciones.",
