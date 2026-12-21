@@ -11975,8 +11975,8 @@ export interface paths {
         /**
          * Read Gs1 Code
          * @description What a supplier's GS1 code says: the GTIN to look the product up by
-         *     and the lot and date for its row. ``null`` for any other code. Only the
-         *     text of the code is read.
+         *     and the lot and date for its row. ``null`` for any other code. The code's
+         *     lot is flagged when the product already holds it on record.
          */
         get: operations["read_gs1_code_api_v1_warehouse_product_search_gs1_get"];
         put?: never;
@@ -29456,6 +29456,8 @@ export interface components {
             uom_id?: string | null;
             /** Target Location Id */
             target_location_id?: string | null;
+            /** Batch Number */
+            batch_number?: string | null;
         };
         /**
          * PutawayPreviewLineOut
@@ -29489,6 +29491,8 @@ export interface components {
             planned_capacity_max?: string | null;
             /** Planned Shelf Fill */
             planned_shelf_fill?: number | null;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
         };
         /**
          * PutawayPreviewRequest
@@ -31884,6 +31888,11 @@ export interface components {
              * @default false
              */
             lot_unclear: boolean;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
         };
         /**
          * ScopePreview
@@ -36082,7 +36091,7 @@ export interface components {
              * Parts
              * @default []
              */
-            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
+            parts: components["schemas"]["WmsReceiveLotPart"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -36100,6 +36109,12 @@ export interface components {
              * @default false
              */
             expected_is_count: boolean;
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
             /** Planned Location Id */
             planned_location_id?: string | null;
             /** Planned Location Name */
@@ -36135,21 +36150,7 @@ export interface components {
          * WmsReceiveLotPart
          * @description One lot's share of what arrived on a line.
          */
-        "WmsReceiveLotPart-Input": {
-            /** Batch Number */
-            batch_number?: string | null;
-            /** Expiry Date */
-            expiry_date?: string | null;
-            /** Quantity */
-            quantity: number | string;
-            /** Rejected Expiry Date */
-            rejected_expiry_date?: string | null;
-        };
-        /**
-         * WmsReceiveLotPart
-         * @description One lot's share of what arrived on a line.
-         */
-        "WmsReceiveLotPart-Output": {
+        WmsReceiveLotPart: {
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */
@@ -36158,6 +36159,22 @@ export interface components {
             quantity: string;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPartRequest
+         * @description One lot's share of a count sent to the server.
+         */
+        WmsReceiveLotPartRequest: {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
         };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
@@ -36171,6 +36188,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
         };
@@ -36204,6 +36223,11 @@ export interface components {
             expiry_date?: string | null;
             /** Known Expiry Date */
             known_expiry_date?: string | null;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
             /** Code */
             code?: string | null;
             /**
@@ -36290,10 +36314,12 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
             /** Parts */
-            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
+            parts?: components["schemas"]["WmsReceiveLotPartRequest"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {

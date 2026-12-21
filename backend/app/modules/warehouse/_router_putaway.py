@@ -29,6 +29,7 @@ from app.core.module_sdk import PaginatedResponse, journal_config_change
 from app.core.public_api import core_api
 
 from ._receipt_planning import ReceiptLocationPlanner, receipt_line_card_async
+from ._stock_executor_receipt import proposed_expiry_for_async
 from .document_validation_service import validate_location_async
 from .home_shelf_service import (
     REFUSED_QUARANTINE,
@@ -572,6 +573,13 @@ async def preview_receipt_putaway(
                 quantity_stock=quantity_stock,
             )
         )
+        proposed = (
+            await proposed_expiry_for_async(
+                db, org_id, stock_template_id, line.batch_number
+            )
+            if stock_template_id is not None
+            else None
+        )
         decisions.append(
             PutawayPreviewLineOut(
                 planned_location_id=decision.location_id,
@@ -584,6 +592,7 @@ async def preview_receipt_putaway(
                 planned_capacity_used=decision.capacity_used,
                 planned_capacity_max=decision.capacity_max,
                 planned_shelf_fill=decision.shelf_fill,
+                proposed_expiry_date=proposed,
             )
         )
     return decisions

@@ -44801,7 +44801,7 @@
           "Warehouse"
         ],
         "summary": "Read Gs1 Code",
-        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. Only the\ntext of the code is read.",
+        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. The code's\nlot is flagged when the product already holds it on record.",
         "operationId": "read_gs1_code_api_v1_warehouse_product_search_gs1_get",
         "security": [
           {
@@ -95703,6 +95703,18 @@
               }
             ],
             "title": "Target Location Id"
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
           }
         },
         "type": "object",
@@ -95811,6 +95823,18 @@
               }
             ],
             "title": "Planned Shelf Fill"
+          },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
           }
         },
         "type": "object",
@@ -102379,6 +102403,11 @@
           "lot_unclear": {
             "type": "boolean",
             "title": "Lot Unclear",
+            "default": false
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
             "default": false
           }
         },
@@ -113407,7 +113436,7 @@
           },
           "parts": {
             "items": {
-              "$ref": "#/components/schemas/WmsReceiveLotPart-Output"
+              "$ref": "#/components/schemas/WmsReceiveLotPart"
             },
             "type": "array",
             "title": "Parts",
@@ -113458,6 +113487,41 @@
             "type": "boolean",
             "title": "Expected Is Count",
             "default": false
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
           },
           "planned_location_id": {
             "anyOf": [
@@ -113643,65 +113707,7 @@
         ],
         "title": "WmsReceiveLineOut"
       },
-      "WmsReceiveLotPart-Input": {
-        "properties": {
-          "batch_number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Batch Number"
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expiry Date"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "rejected_expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rejected Expiry Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "WmsReceiveLotPart",
-        "description": "One lot's share of what arrived on a line."
-      },
-      "WmsReceiveLotPart-Output": {
+      "WmsReceiveLotPart": {
         "properties": {
           "batch_number": {
             "anyOf": [
@@ -113750,6 +113756,69 @@
         ],
         "title": "WmsReceiveLotPart",
         "description": "One lot's share of what arrived on a line."
+      },
+      "WmsReceiveLotPartRequest": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WmsReceiveLotPartRequest",
+        "description": "One lot's share of a count sent to the server."
       },
       "WmsReceiveScanRequest": {
         "properties": {
@@ -113805,6 +113874,11 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
           },
           "rejected_expiry_date": {
             "anyOf": [
@@ -113929,6 +114003,11 @@
               }
             ],
             "title": "Known Expiry Date"
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
+            "default": false
           },
           "code": {
             "anyOf": [
@@ -114148,6 +114227,11 @@
             ],
             "title": "Expiry Date"
           },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
           "rejected_expiry_date": {
             "anyOf": [
               {
@@ -114164,7 +114248,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/WmsReceiveLotPart-Input"
+                  "$ref": "#/components/schemas/WmsReceiveLotPartRequest"
                 },
                 "type": "array",
                 "maxItems": 50,

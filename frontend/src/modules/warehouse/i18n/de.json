@@ -1432,7 +1432,8 @@
       "doneMissingClosed": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
       "doneMissingMixed": "{{received}} von {{total}} Positionen sind im Bestand. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
       "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}.",
-      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
+      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
+      "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",

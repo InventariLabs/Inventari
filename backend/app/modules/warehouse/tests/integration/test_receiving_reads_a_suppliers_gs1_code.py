@@ -6,7 +6,7 @@ date; nothing is booked until the person confirms them.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, cast
 from urllib.parse import quote
 
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
+from app.models.stock_lot import StockLot
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse.tests.integration.test_receiving_asks_lot_and_expiry import (
     _confirmed_receipt,
@@ -154,6 +155,33 @@ def test_the_phones_scan_answers_with_the_lot_and_counts_nothing(
     assert answer['status'] == 'identified'
     expiry = _expiry().isoformat()
     assert (answer['lot_name'], answer['expiry_date']) == ('LOT-7', expiry)
+    assert answer['lot_known'] is False
+    assert answer['received_quantity'] == 0
+
+
+def test_the_identifying_scan_flags_a_lot_already_on_record(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+    receipt: tuple[str, str],
+) -> None:
+    db_session.add(
+        StockLot(
+            organization_id=product.organization_id,
+            product_template_id=product.id,
+            name='LOT-7',
+            expiry_date=_expiry(),
+        )
+    )
+    db_session.commit()
+
+    answer = _scan(
+        client, doc_auth_headers, receipt, f'010{GTIN13}10LOT-7', identify=True
+    )
+
+    assert answer['status'] == 'identified'
+    assert answer['lot_known'] is True
     assert answer['received_quantity'] == 0
 
 
@@ -245,11 +273,37 @@ def test_the_receive_screen_reads_what_a_code_says(
         'expiry_date': _expiry().isoformat(),
         'carton': False,
         'lot_unclear': False,
+        'lot_known': False,
     }
     assert read(GTIN13) is None
     carton = read(f'010{GTIN13}10ABC12317261231')
     assert (carton['batch_number'], carton['lot_unclear']) == (None, True)
     assert read(f'01{CARTON}')['carton'] is True
+
+
+def test_the_receive_screen_reads_whether_a_gs1_lot_is_on_record(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+) -> None:
+    db_session.add(
+        StockLot(
+            organization_id=product.organization_id,
+            product_template_id=product.id,
+            name='LOT-7',
+            expiry_date=_expiry(),
+        )
+    )
+    db_session.commit()
+
+    resp = client.get(
+        '/api/v1/warehouse/product-search/gs1',
+        params={'code': _dated(DIGITAL_LINK)},
+        headers=doc_auth_headers,
+    )
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    assert resp.json()['lot_known'] is True
 
 
 @pytest.mark.parametrize(
@@ -341,3 +395,37 @@ def test_the_scan_screen_offers_no_product_for_a_carton_code(
     assert detail['code'] == 'SCAN_UNRECOGNIZED'
     assert (detail['product_code'], detail['carton']) == (None, True)
     assert 'carton' in detail['message']
+
+
+def test_a_suggested_date_on_a_known_lot_scan_is_ignored(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+    receipt: tuple[str, str],
+) -> None:
+    known = _expiry()
+    proposed = known + timedelta(days=30)
+    db_session.add(
+        StockLot(
+            organization_id=product.organization_id,
+            product_template_id=product.id,
+            name='LOT-7',
+            expiry_date=known,
+        )
+    )
+    db_session.commit()
+
+    booked = _scan(
+        client,
+        doc_auth_headers,
+        receipt,
+        GTIN13,
+        batch_number='LOT-7',
+        expiry_date=proposed.isoformat(),
+        expiry_suggested=True,
+    )
+
+    assert booked['status'] == 'received'
+    line = _line_of(client, doc_auth_headers, receipt[0])
+    assert (line['batch_number'], line['expiry_date']) == ('LOT-7', None)

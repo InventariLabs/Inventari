@@ -1558,7 +1558,8 @@
       "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
       "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
       "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
-      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
+      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",

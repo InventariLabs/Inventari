@@ -1432,7 +1432,8 @@
       "doneMissingClosed": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est clos : plus rien n'est attendu.",
       "doneMissingMixed": "{{received}} articles sur {{total}} sont en stock. Une partie de ce qui n'est pas arrivé est encore attendue, le reste est clos : le document indique lequel.",
       "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}.",
-      "fromCode": "Lu sur le code. Vérifiez avec l’emballage."
+      "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
+      "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage."
     },
     "start_receiving": "Scanner la réception",
     "title": "Réception de stock",

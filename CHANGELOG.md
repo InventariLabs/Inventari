@@ -110,6 +110,13 @@ says what the release does rather than what changed since them.
   whose quarantined goods were written off — batchless or by batch — no
   longer says they wait in quarantine. Returns and Undo leave the filed
   figures of the original as they were.
+- Phone receiving: each item's card now shows the lot and expiry date for one
+  batch without opening “Several lots”, with the date the product card
+  proposes already filled in so it can be changed before the receipt is
+  booked. The lot and date shown are the ones saved to the document and the
+  stock, instead of a date calculated at posting that nobody saw: clearing
+  the date saves none, and a lot already on record keeps its own date rather
+  than the shelf-life suggestion, whether it was scanned or typed.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
