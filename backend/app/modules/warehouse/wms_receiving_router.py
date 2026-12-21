@@ -26,7 +26,7 @@ from ._receipt_planning import (
     attach_receipt_plans,
     floor_shelf_offer_async,
 )
-from ._receiving_helpers import proposed_expiry_async
+from ._stock_executor_receipt import proposed_expiry_async
 from ._wms_line_utils import _line_template_id
 from ._wms_session_access import (
     _get_owned_session_for_document_async,
@@ -88,6 +88,8 @@ _STORED_TO_RECEIVING_STATUS: dict[str, ReceiveLineStatus] = {
 _PLAN_FIELDS = (
     'held_quantity',
     'discrepancy_code',
+    'batch_number',
+    'expiry_date',
     'target_location_id',
     'planned_location_id',
     'planned_location_name',
@@ -133,16 +135,10 @@ async def _receipt_plans(
         ]
         plan['expected_is_count'] = line.expected_is_count
         template_id = _line_template_id(line)
-        plan['proposed_expiry_date'] = line.expiry_date or (
-            await proposed_expiry_async(
-                db,
-                doc,
-                template_id,
-                line.serial_number or line.batch_number,
+        if line.expiry_date is None and template_id is not None:
+            plan['proposed_expiry_date'] = await proposed_expiry_async(
+                db, doc, template_id, line.serial_number or line.batch_number
             )
-            if template_id is not None
-            else None
-        )
         if plan['planned_source'] != SOURCE_DOCUMENT or doc.target_location_id is None:
             continue
         offer = await floor_shelf_offer_async(

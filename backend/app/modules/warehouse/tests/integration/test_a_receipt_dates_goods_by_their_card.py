@@ -77,6 +77,7 @@ def _confirmed_receipt(
     partner: Partner,
     shelf: StorageLocation,
     template: ProductTemplate,
+    **line: str,
 ) -> str:
     created = create_document(
         client,
@@ -86,7 +87,11 @@ def _confirmed_receipt(
             'partner_id': str(partner.id),
             'target_location_id': str(shelf.id),
             'lines': [
-                {'product_template_id': str(template.id), 'expected_quantity': 4}
+                {
+                    'product_template_id': str(template.id),
+                    'expected_quantity': 4,
+                    **line,
+                }
             ],
         },
     )
@@ -185,6 +190,39 @@ def test_the_receiving_session_offers_the_date_the_card_proposes(
         None if expected is None else str(_today() + timedelta(days=expected))
     )
     assert proposed == expected_date
+
+
+def test_the_receiving_session_tells_a_named_date_from_a_proposed_one(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Partner,
+    doc_target_location: StorageLocation,
+    h: ModuleTestHelper,
+) -> None:
+    """A lot and date written on the receipt are not passed off as a proposal."""
+    template = _card(db_session, h, doc_org, 730)
+    named = str(_today() + timedelta(days=45))
+    doc_id = _confirmed_receipt(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        template,
+        batch_number='PAPER-1',
+        expiry_date=named,
+    )
+    start = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+        headers=doc_auth_headers,
+    )
+    assert start.status_code == status.HTTP_201_CREATED, start.text
+
+    line = start.json()['lines'][0]
+    assert line['batch_number'] == 'PAPER-1'
+    assert line['expiry_date'] == named
+    assert line['proposed_expiry_date'] is None
 
 
 def test_a_changed_date_and_lot_typed_on_the_card_are_what_is_posted(

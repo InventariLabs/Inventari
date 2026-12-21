@@ -58,9 +58,11 @@ class WmsReceiveLineOut(BaseModel):
     #: first screen. Receiving more than it is the true count, so the card
     #: must not warn "more than expected".
     expected_is_count: bool = False
-    #: The date the line is received under when nothing else is typed: its
-    #: own date, or the one its card's sealed days propose; empty when
-    #: neither names a date.
+    #: The lot and date the document line itself names, and the date its
+    #: product card's sealed days propose when it names none. The floor card
+    #: starts from them, so what will be booked is in front of the worker.
+    batch_number: str | None = None
+    expiry_date: date | None = None
     proposed_expiry_date: date | None = None
 
     #: Where this line's goods are going, and who decided — the same fields a

@@ -35941,6 +35941,10 @@ export interface components {
              * @default false
              */
             expected_is_count: boolean;
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
             /** Proposed Expiry Date */
             proposed_expiry_date?: string | null;
             /** Planned Location Id */
