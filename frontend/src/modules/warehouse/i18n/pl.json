@@ -273,7 +273,8 @@
     "undoMove": "Cofnij przeniesienie",
     "correct": "Popraw",
     "viewReversal": "Zobacz korektę",
-    "undoScrap": "Cofnij złomowanie"
+    "undoScrap": "Cofnij złomowanie",
+    "scanSessionActiveHint": "Trwa sesja skanowania tego dokumentu — kontynuuj ją albo odrzuć skany, zanim otworzysz formularz ręczny."
   },
   "confirmDialog": {
     "confirmTitle": "Potwierdź dokument",
@@ -1538,12 +1539,13 @@
       "restKeep": "Przyjmuj dalej",
       "allCounted": "Wszystkie pozycje są policzone.",
       "posting": "Przyjmuję towar na stan…",
-      "doneMissing": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, zostaje jako oczekiwane w zamówieniu.",
-      "doneMissingBackorder": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, czeka w dostawie uzupełniającej {{number}}.",
-      "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
-      "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
-      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
-      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
+      "doneMissing": "Przyjęcie jest zakończone. To, co nie przyjechało, zostaje jako oczekiwane w zamówieniu.",
+      "doneMissingBackorder": "Przyjęcie jest zakończone. To, co nie przyjechało, czeka w dostawie uzupełniającej:",
+      "doneMissingClosed": "Przyjęcie jest zakończone. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
+      "doneMissingMixed": "Przyjęcie jest zakończone. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
+      "doneMissingTwoPlaces": "Przyjęcie jest zakończone. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej:",
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
+      "receivedInFull": "{{complete}} z {{total}} pozycji w pełnej ilości."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",

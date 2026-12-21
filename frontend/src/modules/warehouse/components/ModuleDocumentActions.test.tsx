@@ -163,6 +163,67 @@ describe("ModuleDocumentActions", () => {
   });
 });
 
+describe("DocumentHeaderActions with an open scan session", () => {
+  const receiptConfirmed = warehouseDocument({
+    id: "d1",
+    number: "IN/2026/007",
+    type: "IN",
+    status: "CONFIRMED",
+    confirmed_at: "2026-04-01T11:00:00Z",
+    lines: [documentLine({ id: "l1", quantity: "7", done_quantity: "7" })],
+  });
+
+  const renderRow = () => {
+    canWrite = true;
+    enabled.modules = [];
+    const noop = vi.fn();
+    renderWithProviders(
+      <DocumentHeaderActions
+        doc={receiptConfirmed}
+        isApplyCorrectionPending={false}
+        isCompletePending={false}
+        isPdfDownloading={false}
+        onApplyCorrection={noop}
+        onEdit={noop}
+        onConfirm={noop}
+        onPostNow={noop}
+        onCancel={noop}
+        onDelete={noop}
+        onExecute={noop}
+        onReturn={noop}
+        onDownloadPdf={noop}
+        onStartReceiving={noop}
+        t={(key) => key}
+      />,
+    );
+  };
+
+  it("keeps the manual form closed while a session is paused", () => {
+    scanSession.data = { status: "paused" };
+
+    renderRow();
+
+    expect(
+      screen.getByRole("button", { name: "warehouse:actions.executeReceive" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: "warehouse:receiving.start_receiving",
+      }),
+    ).toBeEnabled();
+  });
+
+  it("offers the manual form once no session is open", () => {
+    scanSession.data = { status: "finished" };
+
+    renderRow();
+
+    expect(
+      screen.getByRole("button", { name: "warehouse:actions.executeReceive" }),
+    ).toBeEnabled();
+  });
+});
+
 describe("DocumentHeaderActions on a dispatch with goods picked", () => {
   const dispatch = warehouseDocument({
     id: "d2",

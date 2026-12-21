@@ -243,7 +243,8 @@
     "correct": "Corrigir",
     "viewReversal": "Ver estorno",
     "undoScrap": "Desfazer baixa",
-    "postNowRecordOnly": "Registrar — o estoque já foi alterado"
+    "postNowRecordOnly": "Registrar — o estoque já foi alterado",
+    "scanSessionActiveHint": "Há uma sessão de digitalização em andamento neste documento — continue-a ou descarte as digitalizações antes de usar o formulário manual."
   },
   "confirmDialog": {
     "confirmTitle": "Confirmar documento",
@@ -1412,12 +1413,13 @@
       "restKeep": "Continuar recebendo",
       "allCounted": "Todas as linhas foram contadas.",
       "posting": "Colocando as mercadorias em estoque…",
-      "doneMissing": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou continua esperado no pedido.",
-      "doneMissingBackorder": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou aguarda no pedido pendente {{number}}.",
-      "doneMissingClosed": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou foi encerrado: nada mais é esperado.",
-      "doneMissingMixed": "{{received}} de {{total}} linhas chegaram e estão em estoque. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}.",
-      "fromCode": "Lido do código. Confira com a embalagem."
+      "doneMissing": "O recebimento está concluído. O que não chegou continua esperado no pedido.",
+      "doneMissingBackorder": "O recebimento está concluído. O que não chegou aguarda no pedido pendente:",
+      "doneMissingClosed": "O recebimento está concluído. O que não chegou foi encerrado: nada mais é esperado.",
+      "doneMissingMixed": "O recebimento está concluído. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
+      "doneMissingTwoPlaces": "O recebimento está concluído. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente:",
+      "fromCode": "Lido do código. Confira com a embalagem.",
+      "receivedInFull": "{{complete}} de {{total}} linhas recebidas por completo."
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",

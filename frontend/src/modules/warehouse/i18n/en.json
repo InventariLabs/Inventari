@@ -243,7 +243,8 @@
     "undoMove": "Undo move",
     "correct": "Correct",
     "viewReversal": "View reversal",
-    "undoScrap": "Undo write-off"
+    "undoScrap": "Undo write-off",
+    "scanSessionActiveHint": "A scan session is in progress on this document — continue it or discard its scans before using the manual form."
   },
   "confirmDialog": {
     "confirmTitle": "Confirm document",
@@ -1412,12 +1413,13 @@
       "restKeep": "Keep receiving",
       "allCounted": "Every line is counted.",
       "posting": "Putting the goods into stock…",
-      "doneMissing": "{{received}} of {{total}} lines arrived and are in stock. What did not come stays expected on the order.",
-      "doneMissingBackorder": "{{received}} of {{total}} lines arrived and are in stock. What did not come waits on backorder {{number}}.",
-      "doneMissingClosed": "{{received}} of {{total}} lines arrived and are in stock. What did not come is closed: nothing is left expected.",
-      "doneMissingMixed": "{{received}} of {{total}} lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
-      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}.",
-      "fromCode": "Read from the code. Check against the pack."
+      "doneMissing": "The receipt is completed. What did not come stays expected on the order.",
+      "doneMissingBackorder": "The receipt is completed. What did not come waits on backorder:",
+      "doneMissingClosed": "The receipt is completed. What did not come is closed: nothing is left expected.",
+      "doneMissingMixed": "The receipt is completed. Part of what did not come is still expected, the rest is closed: the document shows which.",
+      "doneMissingTwoPlaces": "The receipt is completed. What did not come is still expected: part on the order, part on backorder:",
+      "fromCode": "Read from the code. Check against the pack.",
+      "receivedInFull": "{{complete}} of {{total}} lines received in full."
     },
     "start_receiving": "Scan receiving",
     "title": "Receive stock",

@@ -243,7 +243,8 @@
     "undoMove": "Umbuchung rückgängig machen",
     "correct": "Korrigieren",
     "viewReversal": "Korrektur ansehen",
-    "undoScrap": "Abschreibung rückgängig machen"
+    "undoScrap": "Abschreibung rückgängig machen",
+    "scanSessionActiveHint": "Für dieses Dokument läuft eine Scan-Sitzung — setze sie fort oder verwirf die Scans, bevor du das manuelle Formular öffnest."
   },
   "confirmDialog": {
     "confirmTitle": "Dokument bestätigen",
@@ -1412,12 +1413,13 @@
       "restKeep": "Weiter annehmen",
       "allCounted": "Alle Positionen sind gezählt.",
       "posting": "Die Ware wird eingebucht…",
-      "doneMissing": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, bleibt in der Bestellung erwartet.",
-      "doneMissingBackorder": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wartet auf die Restlieferung {{number}}.",
-      "doneMissingClosed": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
-      "doneMissingMixed": "{{received}} von {{total}} Positionen sind im Bestand. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
-      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}.",
-      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
+      "doneMissing": "Der Wareneingang ist abgeschlossen. Was nicht kam, bleibt in der Bestellung erwartet.",
+      "doneMissingBackorder": "Der Wareneingang ist abgeschlossen. Was nicht kam, wartet auf die Restlieferung:",
+      "doneMissingClosed": "Der Wareneingang ist abgeschlossen. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
+      "doneMissingMixed": "Der Wareneingang ist abgeschlossen. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
+      "doneMissingTwoPlaces": "Der Wareneingang ist abgeschlossen. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung:",
+      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
+      "receivedInFull": "{{complete}} von {{total}} Positionen vollständig erhalten."
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",

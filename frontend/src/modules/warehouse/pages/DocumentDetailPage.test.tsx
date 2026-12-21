@@ -202,10 +202,10 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function pageTree(client: QueryClient) {
+function pageTree(client: QueryClient, path = "/warehouse/documents/doc-1") {
   return (
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route
             path="/warehouse/documents/:id"
@@ -221,13 +221,13 @@ function pageTree(client: QueryClient) {
   );
 }
 
-async function renderWithRoute() {
+async function renderWithRoute(path?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   let view!: ReturnType<typeof render>;
   await act(async () => {
-    view = render(pageTree(client));
+    view = render(pageTree(client, path));
   });
   return { view, client };
 }
@@ -803,6 +803,87 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.getByRole("button", { name: "Discard scans" }),
     ).toBeInTheDocument();
+  });
+
+  it("counts a handled exception in the summary, matching the session banner, and blocks the manual form", async () => {
+    vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
+      data: {
+        kind: "receiving",
+        id: "session-1",
+        status: "paused",
+        started_at: "2026-10-11T08:00:00Z",
+        assigned_to: "user-1",
+        doneLines: 1,
+        totalLines: 3,
+        skippedLines: 0,
+        nothingCounted: false,
+        shortLines: [],
+      },
+    } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+    const pcs = { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" };
+    vi.mocked(documentHooks.useDocument).mockReturnValue({
+      data: buildDocument({
+        type: "IN",
+        number: "IN/2026/007",
+        status: "CONFIRMED",
+        confirmed_at: "2026-04-01T11:00:00Z",
+        lines: [
+          documentLine({
+            id: "line-1",
+            document_id: "doc-1",
+            item_id: "item-milk",
+            product_template_id: "item-milk",
+            name: "UHT Milk 3.2%",
+            quantity: "10",
+            expected_quantity: "10",
+            done_quantity: "7",
+            discrepancy_code: "SHORTAGE",
+            uom: pcs,
+            line_number: 1,
+          }),
+          documentLine({
+            id: "line-2",
+            document_id: "doc-1",
+            item_id: "item-yoghurt",
+            product_template_id: "item-yoghurt",
+            name: "Natural Yoghurt 400g",
+            quantity: "6",
+            expected_quantity: "6",
+            done_quantity: "0",
+            uom: pcs,
+            line_number: 2,
+          }),
+          documentLine({
+            id: "line-3",
+            document_id: "doc-1",
+            item_id: "item-butter",
+            product_template_id: "item-butter",
+            name: "Butter Extra 82%",
+            quantity: "4",
+            expected_quantity: "4",
+            done_quantity: "0",
+            uom: pcs,
+            line_number: 3,
+          }),
+        ],
+      }),
+      isLoading: false,
+    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+
+    await renderWithRoute("/warehouse/documents/doc-1#execute");
+
+    expect(screen.getByTestId("open-scan-session-notice")).toHaveTextContent(
+      "lines received: 1/3",
+    );
+    expect(
+      screen.getByText(/Lines handled 1\/3 · Exception: 1/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Receive stock" }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("heading", { name: "Receive stock" }),
+    ).not.toBeInTheDocument();
   });
 
   it.each([

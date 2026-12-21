@@ -223,16 +223,15 @@ export function shortageQuantitySummary(
   );
   if (missing <= 0) return null;
   const labeledUnit = line.uom?.symbol ? unitLabel(t, line.uom.symbol) : "";
-  const values = {
-    quantity: formatQuantity(missing),
-    unit: labeledUnit ? ` ${labeledUnit}` : "",
-  };
+  const quantity = formatQuantity(missing);
+  const unit = labeledUnit ? ` ${labeledUnit}` : "";
   return line.discrepancy_reason
     ? t("warehouse:detail.shortageQuantityWithNote", {
-        ...values,
+        quantity,
+        unit,
         reason: line.discrepancy_reason,
       })
-    : t("warehouse:detail.shortageQuantity", values);
+    : t("warehouse:detail.shortageQuantity", { quantity, unit });
 }
 
 /**

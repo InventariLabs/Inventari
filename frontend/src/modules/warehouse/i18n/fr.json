@@ -243,7 +243,8 @@
     "undoMove": "Annuler le transfert",
     "correct": "Corriger",
     "viewReversal": "Voir l’annulation",
-    "undoScrap": "Annuler la mise au rebut"
+    "undoScrap": "Annuler la mise au rebut",
+    "scanSessionActiveHint": "Une session de scan est en cours sur ce document — poursuivez-la ou abandonnez ses scans avant d'ouvrir le formulaire manuel."
   },
   "confirmDialog": {
     "confirmTitle": "Confirmer le document",
@@ -1412,12 +1413,13 @@
       "restKeep": "Continuer la réception",
       "allCounted": "Tous les articles sont comptés.",
       "posting": "Mise en stock de la marchandise…",
-      "doneMissing": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé reste attendu sur la commande.",
-      "doneMissingBackorder": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé attend sur le reliquat {{number}}.",
-      "doneMissingClosed": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est clos : plus rien n'est attendu.",
-      "doneMissingMixed": "{{received}} articles sur {{total}} sont en stock. Une partie de ce qui n'est pas arrivé est encore attendue, le reste est clos : le document indique lequel.",
-      "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}.",
-      "fromCode": "Lu sur le code. Vérifiez avec l’emballage."
+      "doneMissing": "La réception est terminée. Ce qui n'est pas arrivé reste attendu sur la commande.",
+      "doneMissingBackorder": "La réception est terminée. Ce qui n'est pas arrivé attend sur le reliquat :",
+      "doneMissingClosed": "La réception est terminée. Ce qui n'est pas arrivé est clos : plus rien n'est attendu.",
+      "doneMissingMixed": "La réception est terminée. Une partie de ce qui n'est pas arrivé est encore attendue, le reste est clos : le document indique lequel.",
+      "doneMissingTwoPlaces": "La réception est terminée. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat :",
+      "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
+      "receivedInFull": "{{complete}} sur {{total}} lignes reçues en totalité."
     },
     "start_receiving": "Scanner la réception",
     "title": "Réception de stock",

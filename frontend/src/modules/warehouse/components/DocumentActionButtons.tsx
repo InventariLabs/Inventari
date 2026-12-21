@@ -233,6 +233,8 @@ interface ConfirmedActionsProps {
   docType: string;
   blocked: boolean;
   executionHint: string | undefined;
+  /** A scan session is open: the manual form waits until it is resolved. */
+  scanSessionOpen?: boolean;
   canStartReceiving: boolean;
   canStartPicking: boolean;
   pickingDone?: boolean;
@@ -251,6 +253,7 @@ function ConfirmedActions({
   docType,
   blocked,
   executionHint,
+  scanSessionOpen,
   canStartReceiving,
   canStartPicking,
   pickingDone,
@@ -264,6 +267,13 @@ function ConfirmedActions({
     (canStartPicking && !!onStartPicking) ||
     (canStartReceiving && !!onStartReceiving);
   const scanVariant = "primary";
+  // A scan session owns the document until it is continued, completed or
+  // discarded; the manual form beside it would book over the same lines.
+  const manualBlocked = blocked || Boolean(scanSessionOpen);
+  const manualHint =
+    blocked || !scanSessionOpen
+      ? executionHint
+      : t("warehouse:actions.scanSessionActiveHint");
   return (
     <>
       {canStartReceiving && onStartReceiving && (
@@ -292,13 +302,13 @@ function ConfirmedActions({
           </Button>
         </span>
       )}
-      <span title={executionHint}>
+      <span title={manualHint}>
         <Button
           variant={scanLeads ? "outline" : "primary"}
           size="sm"
           leftIcon={<Check size={14} />}
           onClick={onExecute}
-          disabled={blocked}
+          disabled={manualBlocked}
         >
           {t(executeLabelKeyFor(docType))}
         </Button>
@@ -398,6 +408,9 @@ interface DocumentActionButtonsProps {
   /** Picking has ended and the Pack step carries the document on: the row
    * offers no way of picking it. */
   pickingDone?: boolean;
+  /** An open scan session holds the document: its manual form stays closed
+   * until the session is continued, completed or discarded. */
+  scanSessionOpen?: boolean;
   isDuplicatePending?: boolean;
   /** The draft may be planned instead of posted now: see `mayBePlanned`. */
   isPlanned?: boolean;
@@ -454,6 +467,7 @@ export function DocumentActionButtons({
   canStartPicking,
   canStartReceiving,
   pickingDone,
+  scanSessionOpen,
   isDuplicatePending = false,
   isPlanned = false,
   approvalRequired = false,
@@ -574,6 +588,7 @@ export function DocumentActionButtons({
       {canWrite && isConfirmed && docType !== "CORRECTION" && (
         <ConfirmedActions
           pickingDone={pickingDone}
+          scanSessionOpen={scanSessionOpen}
           docType={docType}
           blocked={blocked}
           executionHint={executionHint}

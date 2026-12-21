@@ -243,7 +243,8 @@
     "undoMove": "Deshacer el traslado",
     "correct": "Corregir",
     "viewReversal": "Ver la reversión",
-    "undoScrap": "Deshacer el desecho"
+    "undoScrap": "Deshacer el desecho",
+    "scanSessionActiveHint": "Hay una sesión de escaneo en curso en este documento: continúala o descarta sus escaneos antes de usar el formulario manual."
   },
   "confirmDialog": {
     "confirmTitle": "Confirmar documento",
@@ -1412,12 +1413,13 @@
       "restKeep": "Seguir recibiendo",
       "allCounted": "Todos los artículos están contados.",
       "posting": "Poniendo la mercancía en stock…",
-      "doneMissing": "{{received}} de {{total}} artículos están en stock. Lo que no llegó sigue pendiente en el pedido.",
-      "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
-      "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
-      "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
-      "fromCode": "Leído del código. Compruébalo con el envase."
+      "doneMissing": "La recepción está completada. Lo que no llegó sigue pendiente en el pedido.",
+      "doneMissingBackorder": "La recepción está completada. Lo que no llegó queda en la entrega pendiente:",
+      "doneMissingClosed": "La recepción está completada. Lo que no llegó queda cerrado: ya no se espera nada.",
+      "doneMissingMixed": "La recepción está completada. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
+      "doneMissingTwoPlaces": "La recepción está completada. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente:",
+      "fromCode": "Leído del código. Compruébalo con el envase.",
+      "receivedInFull": "{{complete}} de {{total}} líneas recibidas completas."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",
