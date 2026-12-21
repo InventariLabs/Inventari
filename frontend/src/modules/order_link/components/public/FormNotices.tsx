@@ -18,7 +18,7 @@ export function ChangingNotice({
   number: string;
   /** The order stopped waiting, so it cannot be changed. */
   stale: boolean;
-  /** Names of its lines the offer no longer holds. */
+  /** Names of its lines that are not on offer. */
   leftOut: string[];
   onDrop: () => void;
 }) {
@@ -32,7 +32,7 @@ export function ChangingNotice({
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="m-0 text-base font-semibold"
+        className="m-0 scroll-mt-8 text-base font-semibold"
       >
         {t(stale ? "public.notWaitingTitle" : "public.changingTitle", {
           number,
