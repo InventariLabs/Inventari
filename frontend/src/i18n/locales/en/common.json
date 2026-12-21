@@ -193,9 +193,9 @@
       "joining": "Joining organization…",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This invitation link is invalid or has already expired.",
-      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
+      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link.",
       "linkOtherAddress": "This link is for another address",
-      "linkOtherAddressDesc": "You are signed in with an account whose email is not the one this invitation was written for. Sign out, then open the link again with the invited address.",
+      "linkOtherAddressDesc": "You are signed in as {{email}}. This invitation was written for a different address. Sign out to accept it as the invited person.",
       "moduleData": {
         "title": "Module data in general lists",
         "description": "Data a module keeps on its own — equipment, for instance — stays out of the general product and location lists. Turn this on to see everything in one list; it is also the only way to reach data left behind by a module that was switched off.",

@@ -143,6 +143,9 @@ export const queryKeys = {
     detail: ["organization"] as const,
     members: ["organization-members"] as const,
     invitations: ["organization-invitations"] as const,
+    /** The public preview of a join link, shared by /join, registration and sign-in. */
+    invitationPreview: (code: string | null) =>
+      ["organization-invitations", "check", code] as const,
     failedEmails: ["organization-failed-emails"] as const,
   },
 
@@ -161,8 +164,6 @@ export const queryKeys = {
     systemSettings: ["cloud-system-settings"] as const,
     cloudOrganizations: ["cloud-organizations"] as const,
     initStatus: ["init-status"] as const,
-    registerInvitation: (code: string | null) =>
-      ["register-invitation", code] as const,
     registerApprovedRequest: (token: string | null) =>
       ["register-approved-request", token] as const,
     appVersion: ["app-version"] as const,

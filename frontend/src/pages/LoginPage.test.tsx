@@ -274,6 +274,48 @@ describe("LoginPage", () => {
     ).toHaveAttribute("href", "/register");
   });
 
+  it("shows the invitation opened from a join link and keeps it on the way back to registration", async () => {
+    server.use(
+      http.get("*/public/invitation/*", () =>
+        HttpResponse.json({
+          valid: true,
+          organization_name: "Acme Foods",
+          inviter_name: "Ada Admin",
+          role: "user",
+          invited_email: "nowa@example.com",
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: "/login", state: { from: "/join?code=ABC%20123" } },
+          ]}
+        >
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/register"
+              element={<p data-testid="register-landing" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        "Sign in to accept your invitation to Acme Foods.",
+      ),
+    ).toBeInTheDocument();
+    // The link back to registration keeps the invitation, and says it creates
+    // an account instead of asking for access to an organization of one's own.
+    const register = screen.getByRole("link", { name: "Create new account" });
+    expect(register).toHaveAttribute("href", "/register?invite=ABC%20123");
+    expect(screen.queryByRole("link", { name: /request access/i })).toBeNull();
+  });
+
   it("links to the privacy page from its footer", async () => {
     renderLogin();
 
