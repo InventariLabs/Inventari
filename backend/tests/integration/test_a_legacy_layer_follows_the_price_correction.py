@@ -109,8 +109,9 @@ async def test_an_old_layer_with_no_record_link_follows_the_price_correction(
         uom_id=millilitre,
     )
     (layer,) = await _layers(db, template)
-    # The shape a receipt written before this change has: no record id on the
-    # layer and no document line to find one through.
+    # No record id on the layer and no document line to find one through:
+    # the correction reaches the layer by its record's old rate or because the
+    # record is the product's only one.
     layer.item_id = None
     layer.document_line_id = None
     await db.flush()
