@@ -20,13 +20,16 @@ export type WmsReceiveSession = components["schemas"]["WmsReceiveSessionOut"];
 
 /** One lot's share of what arrived on a line, as it is sent. */
 export type WmsReceiveLotPartInput =
-  components["schemas"]["WmsReceiveLotPart-Input"];
+  components["schemas"]["WmsReceiveLotPartRequest"];
 
 /** The lot and date that travel with a booking. */
 export interface WmsReceiveTracking {
   batch_number?: string;
   /** Null is a stated no-date: posting keeps it empty instead of proposing. */
   expiry_date?: string | null;
+  /** The date is only the product card's suggestion for a new lot, not a
+   *  date the delivery stated: a lot already on record ignores it. */
+  expiry_suggested?: boolean;
   /** The date turned down when the lot was on record with another one. */
   rejected_expiry_date?: string;
 }

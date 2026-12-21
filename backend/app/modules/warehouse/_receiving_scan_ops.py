@@ -9,6 +9,7 @@ after a match is ``_wms_scan_ops.execute_scan_async``, shared by both.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Unpack
@@ -219,6 +220,89 @@ async def _lines_beside_async(
     return list(rows.all())
 
 
+async def _stated_expiry_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_line: DocumentLine | None,
+    batch_number: str | None,
+    expiry_date: date | None,
+    *,
+    expiry_suggested: bool,
+) -> tuple[date | None, bool]:
+    """The date the goods state, ignoring a card's suggestion for a known lot.
+
+    Returns the date and whether a suggestion was dropped. A suggestion is
+    kept for a lot not yet on record, whose date it becomes; a lot already
+    on record keeps its own date, so the proposal is not a date this
+    delivery stated.
+    """
+    if not expiry_suggested or expiry_date is None or doc_line is None:
+        return expiry_date, False
+    template_id = _line_template_id(doc_line)
+    if template_id is None:
+        return expiry_date, False
+    lot = batch_number or doc_line.serial_number or doc_line.batch_number
+    if not lot:
+        return expiry_date, False
+    known = await core_api.stock.get_lot_by_name_async(db, org_id, template_id, lot)
+    if known is None:
+        return expiry_date, False
+    return None, True
+
+
+async def _stated_call_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_line: DocumentLine | None,
+    batch_number: str | None,
+    expiry_date: date | None,
+    expiry_named: bool,
+    *,
+    expiry_suggested: bool,
+) -> tuple[date | None, bool]:
+    """A count's stated date and whether it still states its date field."""
+    if doc_line is None:
+        return expiry_date, expiry_named
+    stated, dropped = await _stated_expiry_async(
+        db,
+        org_id,
+        doc_line,
+        batch_number,
+        expiry_date,
+        expiry_suggested=expiry_suggested,
+    )
+    return stated, expiry_named and not dropped
+
+
+async def _stated_parts_async(
+    db: AsyncSession,
+    org_id: UUID,
+    doc_line: DocumentLine | None,
+    parts: list[LotPart],
+) -> list[LotPart]:
+    """The parts with any card suggestion for a known lot left off."""
+    if doc_line is None:
+        return parts
+    result: list[LotPart] = []
+    for part in parts:
+        expiry_date, _ = await _stated_expiry_async(
+            db,
+            org_id,
+            doc_line,
+            part.batch_number,
+            part.expiry_date,
+            expiry_suggested=part.expiry_suggested,
+        )
+        result.append(
+            replace(
+                part,
+                expiry_date=expiry_date,
+                expiry_suggested=False,
+            )
+        )
+    return result
+
+
 async def _ask_about_booking_async(
     db: AsyncSession,
     org_id: UUID,
@@ -341,6 +425,7 @@ async def short_receive_async(
     batch_number: str | None = None,
     expiry_date: date | None = None,
     expiry_named: bool = False,
+    expiry_suggested: bool = False,
     rejected_expiry_date: date | None = None,
     parts: list[LotPart] | None = None,
     **confirm: Unpack[ShortReceiveDetail],
@@ -357,15 +442,11 @@ async def short_receive_async(
     *parts* states the whole count lot by lot and replaces what the line
     held; without it, what the count adds arrived under *batch_number* and
     *expiry_date*. *expiry_named* says the call included the date field,
-    so a null date is a deliberate no-date rather than silence. *confirm* is
-    passed on to ``confirm_short_receive_async``.
+    so a null date is a deliberate no-date rather than silence.
+    *expiry_suggested* says the date is only the product card's suggestion
+    for a new lot, so a lot already on record keeps its own date instead.
+    *confirm* is passed on to ``confirm_short_receive_async``.
     """
-    cleared = (
-        any(part.expiry_date is None for part in parts)
-        if parts is not None
-        else expiry_named and expiry_date is None
-    )
-    expiry_cleared = expiry_named and expiry_date is None and parts is None
     if parts is not None:
         parts = merged(parts)
         if sum((part.quantity for part in parts), Decimal('0')) != quantity:
@@ -388,6 +469,26 @@ async def short_receive_async(
         else None
     )
     received = pending.picked_quantity if pending is not None else Decimal('0')
+    if doc_line is not None:
+        if parts is None:
+            expiry_date, dropped = await _stated_expiry_async(
+                db,
+                org_id,
+                doc_line,
+                batch_number,
+                expiry_date,
+                expiry_suggested=expiry_suggested,
+            )
+            if dropped:
+                expiry_named = False
+        else:
+            parts = await _stated_parts_async(db, org_id, doc_line, parts)
+    cleared = (
+        any(part.expiry_date is None for part in parts)
+        if parts is not None
+        else expiry_named and expiry_date is None
+    )
+    expiry_cleared = expiry_named and expiry_date is None and parts is None
     if pending is not None and doc_line is not None and quantity > 0:
         template_id = _line_template_id(doc_line)
         template = (
@@ -510,6 +611,7 @@ async def scan_receive_async(
     batch_number: str | None = None,
     expiry_date: date | None = None,
     expiry_named: bool = False,
+    expiry_suggested: bool = False,
     rejected_expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
     identify: bool = False,
@@ -623,6 +725,15 @@ async def scan_receive_async(
         return refusal
 
     doc_line = doc_lines.get(matched_line.document_line_id)
+    expiry_date, expiry_named = await _stated_call_async(
+        db,
+        org_id,
+        doc_line,
+        batch_number,
+        expiry_date,
+        expiry_named,
+        expiry_suggested=expiry_suggested,
+    )
     # A scan sent with a lot or a date is the confirmed one.
     unconfirmed = batch_number is None and expiry_date is None
     carried = gs1 and (gs1.lot or gs1.lot_date or gs1.lot_unclear)

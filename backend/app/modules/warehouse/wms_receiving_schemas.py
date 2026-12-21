@@ -28,6 +28,14 @@ class WmsReceiveLotPart(BaseModel):
     rejected_expiry_date: date | None = None
 
 
+class WmsReceiveLotPartRequest(WmsReceiveLotPart):
+    """One lot's share of a count sent to the server."""
+
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
+
+
 class WmsReceiveLineOut(BaseModel):
     id: UUID
     document_line_id: UUID
@@ -119,6 +127,9 @@ class WmsReceiveScanRequest(BaseModel):
     #: or date than the line holds opens a part of its own.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
     #: Sent with the answer to ``lot_expiry_conflict``, as on a part.
     rejected_expiry_date: date | None = None
 
@@ -178,10 +189,13 @@ class WmsReceiveShortRequest(BaseModel):
     #: arrived under them.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
     rejected_expiry_date: date | None = None
     #: The whole count by lot, replacing what was recorded of the line so far.
     #: The quantities add up to ``received_quantity``.
-    parts: list[WmsReceiveLotPart] | None = Field(
+    parts: list[WmsReceiveLotPartRequest] | None = Field(
         default=None, min_length=1, max_length=50
     )
 

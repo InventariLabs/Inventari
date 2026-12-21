@@ -276,7 +276,48 @@ describe("WmsReceivingPending", () => {
       action: { tracking?: { expiry_date?: string } };
     };
     expect(stored.action.tracking).toEqual(
-      expect.objectContaining({ expiry_date: proposed }),
+      expect.objectContaining({
+        expiry_date: proposed,
+        expiry_suggested: true,
+      }),
+    );
+  });
+
+  it("keeps the suggested date marked as a suggestion for a typed lot on the first count", async () => {
+    const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
+    state.proposed = proposed;
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+
+    await user.type(within(card).getByLabelText("Lot"), "B-7");
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate(proposed));
+    expect(
+      within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: {
+        tracking?: {
+          batch_number?: string;
+          expiry_date?: string | null;
+          expiry_suggested?: boolean;
+        };
+      };
+    };
+    expect(stored.action.tracking).toEqual(
+      expect.objectContaining({
+        batch_number: "B-7",
+        expiry_date: proposed,
+        expiry_suggested: true,
+      }),
     );
   });
 
@@ -326,6 +367,7 @@ describe("WmsReceivingPending", () => {
       expect.objectContaining({
         batch_number: "LOT-7",
         expiry_date: proposed,
+        expiry_suggested: true,
       }),
     );
   });
@@ -379,6 +421,7 @@ describe("WmsReceivingPending", () => {
         expiry_date: null,
       }),
     );
+    expect(stored.action.tracking).not.toHaveProperty("expiry_suggested");
   });
 
   it("asks for the shelf label before the first count and carries it to the session", async () => {

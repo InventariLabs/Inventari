@@ -40,8 +40,8 @@ says what the release does rather than what changed since them.
   proposes already filled in so it can be changed before the receipt is
   booked. The lot and date shown are the ones saved to the document and the
   stock, instead of a date calculated at posting that nobody saw: clearing
-  the date saves none, and a lot already on record is not offered the
-  shelf-life suggestion.
+  the date saves none, and a lot already on record keeps its own date rather
+  than the shelf-life suggestion, whether it was scanned or typed.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location

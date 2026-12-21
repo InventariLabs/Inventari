@@ -112967,7 +112967,7 @@
           },
           "parts": {
             "items": {
-              "$ref": "#/components/schemas/WmsReceiveLotPart-Output"
+              "$ref": "#/components/schemas/WmsReceiveLotPart"
             },
             "type": "array",
             "title": "Parts",
@@ -113238,65 +113238,7 @@
         ],
         "title": "WmsReceiveLineOut"
       },
-      "WmsReceiveLotPart-Input": {
-        "properties": {
-          "batch_number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Batch Number"
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expiry Date"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "rejected_expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rejected Expiry Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "WmsReceiveLotPart",
-        "description": "One lot's share of what arrived on a line."
-      },
-      "WmsReceiveLotPart-Output": {
+      "WmsReceiveLotPart": {
         "properties": {
           "batch_number": {
             "anyOf": [
@@ -113345,6 +113287,69 @@
         ],
         "title": "WmsReceiveLotPart",
         "description": "One lot's share of what arrived on a line."
+      },
+      "WmsReceiveLotPartRequest": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WmsReceiveLotPartRequest",
+        "description": "One lot's share of a count sent to the server."
       },
       "WmsReceiveScanRequest": {
         "properties": {
@@ -113400,6 +113405,11 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
           },
           "rejected_expiry_date": {
             "anyOf": [
@@ -113748,6 +113758,11 @@
             ],
             "title": "Expiry Date"
           },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
           "rejected_expiry_date": {
             "anyOf": [
               {
@@ -113764,7 +113779,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/WmsReceiveLotPart-Input"
+                  "$ref": "#/components/schemas/WmsReceiveLotPartRequest"
                 },
                 "type": "array",
                 "maxItems": 50,

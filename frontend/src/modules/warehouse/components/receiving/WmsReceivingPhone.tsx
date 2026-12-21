@@ -133,14 +133,18 @@ interface CodeLot {
  *
  *  A card with fields shows them even empty, and an empty expiry there is a
  *  deliberate no-date: it is sent as null so posting does not fill the
- *  product card's suggestion back in. A line in several lots has no fields
- *  and sends no tracking unless a scan filled them. */
+ *  product card's suggestion back in. An untouched suggestion travels named
+ *  as one, so the server ignores it for a lot already on record. A line in
+ *  several lots has no fields and sends no tracking unless a scan filled
+ *  them. */
 function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
   if (!read) return undefined;
   const lot = read.lot.trim();
+  const suggested = Boolean(read.suggested && read.expiry);
   return {
     ...(lot && { batch_number: lot }),
     expiry_date: read.expiry || null,
+    ...(suggested && { expiry_suggested: true }),
   };
 }
 

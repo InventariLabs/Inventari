@@ -2058,7 +2058,10 @@ describe("the lot and expiry fields on a phone card", () => {
     );
 
     await waitFor(() => expect(bodies).toHaveLength(1));
-    expect(bodies[0]).toMatchObject({ expiry_date: proposed });
+    expect(bodies[0]).toMatchObject({
+      expiry_date: proposed,
+      expiry_suggested: true,
+    });
     expect(bodies[0]).not.toHaveProperty("batch_number");
   });
 
@@ -2107,6 +2110,7 @@ describe("the lot and expiry fields on a phone card", () => {
       batch_number: "B-7",
       expiry_date: null,
     });
+    expect(bodies[0]).not.toHaveProperty("expiry_suggested");
   });
 
   it("keeps the proposed date when the worker names a new lot on the card", async () => {
@@ -2131,6 +2135,7 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(bodies[0]).toMatchObject({
       batch_number: "B-7",
       expiry_date: proposed,
+      expiry_suggested: true,
     });
   });
 
@@ -2153,6 +2158,7 @@ describe("the lot and expiry fields on a phone card", () => {
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({ expiry_date: null });
+    expect(bodies[0]).not.toHaveProperty("expiry_suggested");
   });
 
   it("sends the lot and the date changed on the card", async () => {
@@ -2174,6 +2180,47 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(bodies[0]).toMatchObject({
       batch_number: "LOT-9",
       expiry_date: format(addWeeks(new Date(), 1), "yyyy-MM-dd"),
+    });
+    expect(bodies[0]).not.toHaveProperty("expiry_suggested");
+  });
+
+  it("passes the card's suggestion to the lots sheet", async () => {
+    const proposed = suggestedExpiry();
+    const bodies = serveStarted(proposed);
+    server.use(
+      http.get(`${BASE}/session-1`, () => HttpResponse.json(session([]))),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    await user.click(
+      within(card).getByRole("button", { name: "Several lots" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Lots in this delivery",
+    });
+    const [first, second] = within(sheet).getAllByRole("group");
+    await user.type(within(first).getByLabelText("Lot"), "B-7");
+    await user.click(
+      within(second).getByRole("button", { name: "Remove lot 2" }),
+    );
+    await user.click(within(sheet).getByRole("button", { name: "Receive" }));
+
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      received_quantity: 10,
+      replace_scans: true,
+      parts: [
+        {
+          batch_number: "B-7",
+          expiry_date: proposed,
+          quantity: "10",
+          expiry_suggested: true,
+        },
+      ],
     });
   });
 

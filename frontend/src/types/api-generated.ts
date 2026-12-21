@@ -35932,7 +35932,7 @@ export interface components {
              * Parts
              * @default []
              */
-            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
+            parts: components["schemas"]["WmsReceiveLotPart"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -35991,21 +35991,7 @@ export interface components {
          * WmsReceiveLotPart
          * @description One lot's share of what arrived on a line.
          */
-        "WmsReceiveLotPart-Input": {
-            /** Batch Number */
-            batch_number?: string | null;
-            /** Expiry Date */
-            expiry_date?: string | null;
-            /** Quantity */
-            quantity: number | string;
-            /** Rejected Expiry Date */
-            rejected_expiry_date?: string | null;
-        };
-        /**
-         * WmsReceiveLotPart
-         * @description One lot's share of what arrived on a line.
-         */
-        "WmsReceiveLotPart-Output": {
+        WmsReceiveLotPart: {
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */
@@ -36014,6 +36000,22 @@ export interface components {
             quantity: string;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPartRequest
+         * @description One lot's share of a count sent to the server.
+         */
+        WmsReceiveLotPartRequest: {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
         };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
@@ -36027,6 +36029,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
         };
@@ -36151,10 +36155,12 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
             /** Parts */
-            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
+            parts?: components["schemas"]["WmsReceiveLotPartRequest"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {

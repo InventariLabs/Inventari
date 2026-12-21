@@ -64,6 +64,9 @@ class LotPart:
     #: Set when a person was asked which date is right for the lot: the one
     #: they turned down. ``expiry_date`` is the one they chose.
     rejected_expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot,
+    #: not a date the delivery stated; a lot already on record ignores it.
+    expiry_suggested: bool = False
 
 
 def _day(raw: str | None) -> date | None:
@@ -161,6 +164,7 @@ def merged(parts: Sequence[LotPart]) -> list[LotPart]:
                 quantity=known.quantity + part.quantity,
                 rejected_expiry_date=part.rejected_expiry_date
                 or known.rejected_expiry_date,
+                expiry_suggested=known.expiry_suggested and part.expiry_suggested,
             )
         )
     return list(result.values())
