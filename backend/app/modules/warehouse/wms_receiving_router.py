@@ -270,7 +270,6 @@ async def scan_receiving(
                 expiry_date=data.expiry_date,
                 rejected_expiry_date=data.rejected_expiry_date,
                 may_exceed_over_receipt=may_exceed and confirm_surplus,
-                identify=data.identify,
             )
         return WmsReceiveScanResponse.model_validate(result)
 

@@ -103,11 +103,6 @@ class WmsReceiveLineOut(BaseModel):
 class WmsReceiveScanRequest(BaseModel):
     barcode: ScannedCode | None = None
     quantity: Decimal = Field(default=Decimal('1'), gt=0)
-    #: Only say which line the code matches; count nothing. The phone scans
-    #: the product to bring its card up and the worker confirms the count on
-    #: the card — a scan that counted would receive a one-unit line, close
-    #: the session and leave the card with nothing to confirm.
-    identify: bool = False
     #: The lot and expiry of the goods scanned; also what answers the
     #: ``needs_lot_expiry`` question, on the same scan sent again. Another lot
     #: or date than the line holds opens a part of its own.

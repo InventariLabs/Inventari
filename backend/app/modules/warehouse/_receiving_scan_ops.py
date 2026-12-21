@@ -477,7 +477,6 @@ async def scan_receive_async(
     expiry_date: date | None = None,
     rejected_expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
-    identify: bool = False,
 ) -> ScanAnswer:
     session = await _get_active_session_async(db, session_id, org_id)
 
@@ -548,23 +547,6 @@ async def scan_receive_async(
             and _line_matches(doc_lines.get(ln.document_line_id))
         ]
         return _unmatched_answer(received, template.name)
-
-    if identify:
-        # The phone's card counts; this scan only brings the card up. The
-        # shelf and the lot are asked when the count is confirmed, through
-        # the short-receive door, which asks both the way a scan does.
-        return scan_response(
-            RECEIVING,
-            'identified',
-            line_id=matched_line.id,
-            product_name=matched_line.product_name,
-            quantity=float(matched_line.picked_quantity),
-            expected_quantity=float(matched_line.expected_quantity),
-            uom_symbol=matched_line.uom_symbol,
-            lot_name=gs1.lot if gs1 else None,
-            expiry_date=gs1.lot_date if gs1 else None,
-            lot_unclear=bool(gs1 and gs1.lot_unclear),
-        )
 
     refusal = await refuse_unconfirmed_shelf_async(
         db,

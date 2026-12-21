@@ -613,19 +613,12 @@ export default function WmsReceivingView({
     barcode: string,
     quantity: number,
     tracking?: WmsReceiveTracking,
-    identify = false,
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult | null> => {
-    const result = await scan(
-      barcode,
-      quantity,
-      tracking,
-      identify,
-      confirmSurplus,
-    );
+    const result = await scan(barcode, quantity, tracking, confirmSurplus);
     if (result?.status === "rejected") invalidateDocument();
     if (result?.status === "carton_code") setCarton(result);
-    const again = () => handleScan(barcode, quantity, tracking, identify, true);
+    const again = () => handleScan(barcode, quantity, tracking, true);
     if (surplus.askIf(result, again)) return result;
     const question =
       result &&
@@ -639,7 +632,6 @@ export default function WmsReceivingView({
             result.code ?? barcode,
             quantity,
             asked,
-            identify,
             confirmSurplus,
           ),
       );
@@ -651,7 +643,7 @@ export default function WmsReceivingView({
     // On a phone the refusal is said beside the scan field and stays there;
     // a toast over the title is gone before the worker looks up from the
     // viewfinder.
-    if (isPhone && receivingRefusal(t, result)) return result;
+    if (isPhone && receivingRefusal(t, result, barcode)) return result;
     announceScanResult(t, result, barcode);
     return result;
   };
@@ -732,12 +724,7 @@ export default function WmsReceivingView({
       const askedKey = `${action.lineIndex}:${action.shelfCode}`;
       if (pendingShelfAsked.current !== askedKey) {
         pendingShelfAsked.current = askedKey;
-        void pendingActions.current.handleScan(
-          action.shelfCode,
-          1,
-          undefined,
-          true,
-        );
+        void pendingActions.current.handleScan(action.shelfCode, 1);
       }
       return;
     }
@@ -900,7 +887,7 @@ export default function WmsReceivingView({
           locations={shelves.choices}
           targetChangePending={shelves.pending}
           onTargetChange={shelves.aim}
-          onScan={(barcode) => handleScan(barcode, 1, undefined, true)}
+          onScan={(barcode) => handleScan(barcode, 1)}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
           onConfirm={(line, qty, tracking) =>

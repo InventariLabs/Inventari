@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
+import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
 
 const state = vi.hoisted(() => ({
@@ -224,7 +225,11 @@ describe("WmsReceivingPending", () => {
   it("creates and confirms the receipt only when the first count is confirmed", async () => {
     const user = userEvent.setup();
     renderPending();
-    await screen.findByRole("region", { name: "Rice" });
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton");
+    expect(count).toHaveValue(0);
+    await user.clear(count);
+    await user.type(count, "3");
 
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
@@ -333,6 +338,52 @@ describe("WmsReceivingPending", () => {
       await screen.findByText(/Other is not on this delivery/),
     ).toBeInTheDocument();
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it("adds a piece for each scan to the card it matched, before a receipt exists", async () => {
+    state.scan.mockResolvedValue({
+      code: "sugar",
+      product: {
+        product_template_id: "tpl-sugar",
+        name: "Sugar",
+        sku: null,
+        barcode: "sugar",
+        uom_id: "uom-1",
+        uom_symbol: "pcs",
+        is_stub: false,
+      },
+      lot: undefined,
+      carton: false,
+    });
+    const user = userEvent.setup();
+    renderPending([
+      draft(),
+      draft({ key: "line-2", productTemplateId: "tpl-sugar", name: "Sugar" }),
+    ]);
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+
+    await user.type(field, "sugar{Enter}");
+    const card = await screen.findByRole("region", { name: "Sugar" });
+    const count = within(card).getByRole("spinbutton");
+    expect(count).toHaveValue(1);
+    pauseBeforeScan(400);
+    scanIntoField(
+      "sugar",
+      screen.getByRole("textbox", {
+        name: "Scan any product",
+      }) as HTMLInputElement,
+    );
+    await waitFor(() => expect(count).toHaveValue(2));
+
+    await user.click(screen.getByRole("button", { name: "Correct, next" }));
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as { action: { lineIndex: number; quantity: number } };
+    expect(stored.action).toEqual(
+      expect.objectContaining({ lineIndex: 1, quantity: 2 }),
+    );
   });
 
   it("records a carton's line and count as the first count", async () => {

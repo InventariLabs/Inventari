@@ -36062,8 +36062,6 @@ export interface components {
             barcode?: string | null;
             /** Quantity */
             quantity?: number | string;
-            /** Identify */
-            identify?: boolean;
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */

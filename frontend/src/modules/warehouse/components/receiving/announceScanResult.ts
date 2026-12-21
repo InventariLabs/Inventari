@@ -11,7 +11,13 @@ import type { WmsReceiveScanResult } from "@/modules/warehouse/api/documents_rec
 export function receivingRefusal(
   t: TFunction,
   result: WmsReceiveScanResult | null | undefined,
+  barcode?: string,
 ): string | null {
+  if (result?.status === "not_found") {
+    return t("warehouse:receiving.toast.not_found", {
+      code: result.code ?? barcode ?? "",
+    });
+  }
   if (result?.status === "not_in_document") {
     return t("warehouse:receiving.toast.not_in_document", {
       product: result.product_name ?? "",
@@ -27,6 +33,28 @@ export function receivingRefusal(
   }
   if (result?.status === "rejected") {
     return t("warehouse:receiving.toast.document_closed");
+  }
+  if (result?.status === "shelf_required") {
+    return t("warehouse:receiving.toast.shelf_required", {
+      location: result.shelf,
+    });
+  }
+  if (result?.status === "wrong_shelf") {
+    return t("warehouse:receiving.toast.wrong_shelf", {
+      location: result.shelf,
+    });
+  }
+  if (result?.status === "over_quantity") {
+    return t("warehouse:receiving.toast.over_quantity", {
+      qty: result.received_quantity,
+      expected: result.expected_quantity,
+      uom: unitLabel(t, result.uom_symbol),
+    });
+  }
+  if (result?.status === "lot_too_small") {
+    return t("warehouse:receiving.toast.lot_too_small", {
+      lot: result.lot_name ?? "",
+    });
   }
   return null;
 }

@@ -5,6 +5,7 @@ import {
   arrivedField,
   chooseLocation,
   choosePartner,
+  countField,
   session,
 } from "./helpers/receive-screen";
 
@@ -96,6 +97,7 @@ test.describe("camera", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
+    await countField(page, flour.name).fill("1");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();

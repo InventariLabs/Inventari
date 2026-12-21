@@ -1385,6 +1385,8 @@
       "title": "Entrega de {{partner}}",
       "progress_one": "{{count}} de {{total}}",
       "progress_other": "{{count}} de {{total}}",
+      "documentNumber": "Documento {{number}}",
+      "lines": "Linhas",
       "scanPrompt": "Escaneie qualquer produto",
       "scanLocation": "Escaneie a etiqueta do local",
       "scanned": "Escaneado",

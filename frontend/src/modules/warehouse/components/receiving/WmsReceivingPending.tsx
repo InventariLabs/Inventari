@@ -422,7 +422,7 @@ export default function WmsReceivingPending({
       return null;
     }
     if (result.status === "carton_code") setCarton(result);
-    if (receivingRefusal(t, result)) return result;
+    if (receivingRefusal(t, result, barcode)) return result;
     announceScanResult(t, result, barcode);
     return result;
   };

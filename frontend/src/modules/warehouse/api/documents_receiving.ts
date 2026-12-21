@@ -95,8 +95,6 @@ export const documentsReceivingApi = {
     data: WmsReceiveTracking & {
       barcode?: string;
       quantity?: number;
-      /** Only name the line the code matches; count nothing. */
-      identify?: boolean;
     },
     /** The worker said yes to the surplus the session asked about. */
     confirmSurplus = false,
