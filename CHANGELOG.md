@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- On the rentals booking sheet, the quantity buttons are announced as
+  Decrease and Increase instead of Less and More, so their names no longer
+  collide with the phone navigation's More button.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
