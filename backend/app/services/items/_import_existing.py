@@ -166,10 +166,11 @@ class ExistingStock:
         return []
 
     def joined_by(self, row: RowIdentity) -> list[StockRecord]:
-        """The records of the product a new record of the row would join.
+        """The records of the product a row of the sheet names.
 
         By a code, else by name and brand, as the import itself matches; a
         product carrying another SKU than the row's is a variant, not this one.
+        A repeat warning counts them before an add-mode import runs.
         """
         found = self.named_by_code(row)
         if found or not row.name:
@@ -184,6 +185,21 @@ class ExistingStock:
                 or record.sku.startswith(PLACEHOLDER_SKU_PREFIX)
             )
         ]
+
+    def named_by_row(self, row: RowIdentity) -> list[StockRecord]:
+        """The records a skip or overwrite row speaks for.
+
+        A code names its product first; without one, a row whose product was
+        renamed on its brand still names the one product carrying its name,
+        so an edited brand reaches that record instead of founding a twin.
+        """
+        found = self.joined_by(row)
+        if found or not row.name or row.label_code or row.sku or row.barcode:
+            return found
+        candidates = self.by_name.get(row.name, [])
+        if len({record.brand for record in candidates}) == 1:
+            return candidates
+        return []
 
 
 async def count_rows_in_stock_async(

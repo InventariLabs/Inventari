@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Re-importing an edited export updates the records it names instead of adding
+  their quantities a second time. Product import opens in Overwrite, which
+  writes the row's columns — the quantity column as a stock correction
+  movement — onto the matching record, and matches a row carrying no code by
+  its name and brand. The Add anyway mode warns how many rows will add their
+  quantities again whenever any row does, and an import reuses categories
+  visible across the installation instead of founding a duplicate. **Breaking**
+  for API clients of `POST /items/import`: an omitted `on_label_match` now
+  overwrites matching records rather than adding new ones; send `add` to keep
+  the previous behaviour.
 - Creating a partner asks for its type instead of starting on Supplier, so a
   new customer is not saved as a supplier and lost from the order's client
   list. The customer picker in Sales and order links says which partners it

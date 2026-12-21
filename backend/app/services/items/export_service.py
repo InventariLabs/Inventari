@@ -370,17 +370,16 @@ def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
         {
             'Column': '',
             'On import': '',
-            'Note': 'Import adds products: a row whose barcode, or name '
-            'and brand, matches a product you already have becomes '
-            'another record of that product — stock and history add up. '
-            'Two rows are refused instead: one whose serial number is '
-            'already on a record you have, and one whose barcode is worn '
-            'by a live record of a different product. A row that matches '
-            'nothing becomes a new product. To update instead of adding, '
-            'map the Label Code column and pick a match mode: rows '
-            'carrying a code of an existing product are skipped or '
-            'overwritten; a row without a code always adds. Quantity is '
-            'never overwritten, stock moves through a receipt or a count.',
+            'Note': 'Import overwrites matching records by default: a row '
+            'naming a product by its label code, SKU or barcode, or by its '
+            'name and brand when it carries none, writes its columns onto '
+            'that record — the quantity column as a stock correction '
+            'movement. Leave alone skips matched rows; Add anyway adds every '
+            'row, and the screen warns how many rows will add stock already '
+            'here. A row that matches nothing becomes a new product. A row '
+            'whose serial number is already on a record is refused, and so '
+            'is one whose barcode is worn by a live record of a different '
+            'product.',
         }
     )
     return pd.DataFrame(rows, columns=['Column', 'On import', 'Note'])

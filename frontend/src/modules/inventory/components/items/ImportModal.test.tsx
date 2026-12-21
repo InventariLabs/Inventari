@@ -289,8 +289,9 @@ describe("ImportModal (products)", () => {
         name: "Create missing categories automatically",
       }),
     ).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Overwrite" })).toBeChecked();
     expect(
-      screen.getByText(/Every row is added, so stock already here grows/),
+      screen.getByText(/writes its columns onto that record/),
     ).toBeInTheDocument();
   });
 
@@ -586,7 +587,7 @@ describe("ImportModal (products)", () => {
       mapping: expect.objectContaining({ name: "Name", quantity: "Quantity" }),
       createLocations: false,
       createCategories: true,
-      onLabelMatch: "add",
+      onLabelMatch: "overwrite",
       locationSlash: "path",
       countAsOne: false,
       onProgress: expect.any(Function),
@@ -840,7 +841,7 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
-  it("warns that a sheet whose every row finds stock will add it again, in add mode only", async () => {
+  it("warns that every repeated row will add its stock again, in add mode only", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity", "SKU"],
       preview_rows: [],
@@ -851,7 +852,12 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(
-      await screen.findByText(/All 3 rows of this file name products/),
+      screen.queryByText(/rows of this file name products/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(/3 of 3 rows of this file name products/),
     ).toBeInTheDocument();
     expect(checkImport).toHaveBeenLastCalledWith(
       expect.any(File),
@@ -861,14 +867,14 @@ describe("ImportModal (products)", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Leave alone" }));
     expect(
-      screen.queryByText(/All 3 rows of this file name products/),
+      screen.queryByText(/rows of this file name products/),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Map the label code, SKU or barcode column/),
     ).not.toBeInTheDocument();
   });
 
-  it("says nothing when some rows are new", async () => {
+  it("warns when only some rows repeat and says nothing when none does", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity"],
       preview_rows: [],
@@ -878,9 +884,26 @@ describe("ImportModal (products)", () => {
     checkImport.mockResolvedValue({ rows: 3, rows_in_stock: 2 });
     await reachMappingStep();
 
-    await waitFor(() => expect(checkImport).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(/2 of 3 rows of this file name products/),
+    ).toBeInTheDocument();
+
+    checkImport.mockResolvedValue({ rows: 3, rows_in_stock: 0 });
+    fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+    await waitFor(() =>
+      expect(checkImport).toHaveBeenLastCalledWith(
+        expect.any(File),
+        expect.objectContaining({ name: "Name" }),
+        false,
+      ),
+    );
     await settle();
-    expect(screen.queryByText(/rows of this file/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/rows of this file name products/),
+    ).not.toBeInTheDocument();
   });
 
   it("warns when the update mode has no column to match on", async () => {

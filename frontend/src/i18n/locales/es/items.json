@@ -196,7 +196,7 @@
     "foundedCategories_other": "{{count}} categorías creadas",
     "labelMatch": {
       "label": "Filas sobre existencias que ya están aquí",
-      "hint": "Una fila identifica existencias ya registradas por su código de etiqueta, su SKU o su código de barras.",
+      "hint": "Una fila identifica existencias ya registradas por su código de etiqueta, su SKU o su código de barras o, si no tiene ninguno, por su nombre y su marca.",
       "modes": {
         "add": "Añadir igualmente",
         "skip": "Dejar sin cambios",
@@ -205,13 +205,13 @@
       "notes": {
         "add": "Se añaden todas las filas, así que las existencias actuales aumentan.",
         "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden.",
-        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro. La cantidad nunca se sobrescribe: las existencias cambian con una recepción o un recuento."
+        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro, incluida la columna de cantidad como movimiento de corrección."
       },
-      "needsColumn": "Asigna primero la columna de código de etiqueta, SKU o código de barras; si no, no hay con qué comparar y se añaden todas las filas.",
-      "noCodesInFile": "Ninguna fila lleva código de etiqueta, SKU ni código de barras, así que se añadirán todas, igual que en el modo de añadir.",
-      "allInStock_one": "La {{count}} fila de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
-      "allInStock_many": "Las {{count}} filas de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
-      "allInStock_other": "Las {{count}} filas de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
+      "needsColumn": "Asigna primero la columna de código de etiqueta, SKU o código de barras; si no, las filas solo pueden coincidir por nombre y marca y puede añadirse un producto nuevo donde se esperaba el stock existente.",
+      "noCodesInFile": "Ninguna fila lleva código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca; una fila sin coincidencia se añade, igual que en el modo de añadir.",
+      "rowsInStock_one": "La fila {{count}} de {{total}} de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
+      "rowsInStock_many": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
+      "rowsInStock_other": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
     },
     "matchedUpdated_one": "{{count}} producto actualizado",
     "matchedUpdated_other": "{{count}} productos actualizados",

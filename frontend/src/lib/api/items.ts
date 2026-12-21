@@ -402,15 +402,16 @@ export const itemsApi = {
    * `categories:write`, so one switch wired to both left an account holding
    * only one of the keys no setting under which its permission worked.
    * `onLabelMatch` decides what a row naming stock already here (by label
-   * code, SKU or barcode) does: add it anyway ("add", the default), leave
-   * it alone ("skip") or write the row onto it ("overwrite").
+   * code, SKU, barcode, or without one its name and brand) does: write the
+   * row onto that record ("overwrite", the default), leave it alone ("skip")
+   * or add it anyway ("add").
    * `onProgress` is told how far a background import has got. */
   importItems: async (
     file: File,
     mapping: unknown,
     createLocations: boolean = true,
     createCategories: boolean = true,
-    onLabelMatch: LabelMatchMode = "add",
+    onLabelMatch: LabelMatchMode = "overwrite",
     onProgress?: (progress: ImportProgress) => void,
     reading: { locationSlash: LocationSlash; countAsOne: boolean } = {
       locationSlash: "path",

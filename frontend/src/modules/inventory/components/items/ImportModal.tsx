@@ -158,7 +158,7 @@ export default function ImportModal({ onClose }: Props) {
   const canWriteStorages = useCanWrite("locations");
   const [createCategories, setCreateCategories] = useState(true);
   const [createLocations, setCreateLocations] = useState(true);
-  const [onLabelMatch, setOnLabelMatch] = useState<LabelMatchMode>("add");
+  const [onLabelMatch, setOnLabelMatch] = useState<LabelMatchMode>("overwrite");
   const [reading, setReading] = useState<SheetReading>({
     locationSlash: "path",
     countAsOne: false,
@@ -399,11 +399,10 @@ export default function ImportModal({ onClose }: Props) {
                 /* A column is mapped but not one row of the whole file
                    carries a code — the count the analysis made over every
                    row, not the five the preview shows, because codes can
-                   start below them. Label codes exist only once a label has
-                   been printed, so an export-reimport round trip can walk in
-                   without any; the mode would then add duplicates exactly as
-                   "add" does, which the person deserves to know before the
-                   summary says so. */
+                   start below them. Without a code a row matches existing
+                   stock only by its name and brand, and a row that matches
+                   nothing is added as in the add mode, which the person
+                   deserves to know before the summary says so. */
                 <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
                   {t("items:import.labelMatch.noCodesInFile")}
                 </p>

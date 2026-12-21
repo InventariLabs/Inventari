@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from uuid import UUID
 
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockMoveReferenceType, UserContextDTO
@@ -50,15 +50,15 @@ if TYPE_CHECKING:
 logger = get_logger(__name__)
 
 #: What a row does when its Label Code, SKU or barcode names stock the
-#: organization already has. 'add' adds the row whatever it names; 'skip'
-#: leaves what is there alone; 'overwrite' writes the row's other columns
-#: onto the record it names.
+#: organization already has, or — when it names no code — its name and brand
+#: name stock already here. 'overwrite' writes the row's columns onto the
+#: record it names; 'skip' leaves what is there alone; 'add' adds the row
+#: whatever it names.
 LabelMatch = Literal['add', 'skip', 'overwrite']
 
-#: Plain-text fields an overwrite writes back. Quantity is deliberately
-#: absent from every overwrite: stock moves through the ledger (a receipt, a
-#: count), never through a spreadsheet cell overwriting a number the movement
-#: ledger and the valuation layers also account for.
+#: Plain-text fields an overwrite writes back. Quantity travels too, through
+#: ``update_item``, so the change posts its correction movement and cost layer
+#: beside the record instead of overwriting the stock number alone.
 _OVERWRITABLE_TEXT = ('brand', 'barcode', 'serial_number')
 
 #: A mapping key naming a product field a location sets ("field:supplier"),
@@ -89,7 +89,7 @@ async def import_items(
     user: UserContextDTO,
     create_missing_locations: bool = True,
     create_missing_categories: bool = True,
-    on_label_match: LabelMatch = 'add',
+    on_label_match: LabelMatch = 'overwrite',
     on_batch: Callable[[int], Awaitable[None]] | None = None,
     location_slash: LocationSlash = 'path',
     count_as_one: bool = False,
@@ -103,9 +103,9 @@ async def import_items(
 
     ``on_label_match`` decides what happens to a row naming stock the
     organization had before the upload — by Label Code (the code the export
-    sheet carries), else by SKU, else by barcode: it is added anyway ('add'),
-    left alone ('skip') or written onto the record ('overwrite'). A row that
-    names none of it is always added.
+    sheet carries), else by SKU, else by barcode, else by name and brand: the
+    record is written onto ('overwrite', the default), left alone ('skip') or
+    the row is added anyway ('add'). A row that names none of it is added.
 
     A sheet with no quantity column adds products without stock, unless
     ``count_as_one`` asks for a record of one per row. ``location_slash``
@@ -174,18 +174,33 @@ async def import_items(
     }
 
 
+def _category_key(name: str) -> str:
+    """The spelling two category names are the same category by."""
+    return name.strip().casefold()
+
+
 async def _preload_category_cache(
     db: AsyncSession, org_id: UUID | None
 ) -> dict[str, UUID]:
-    """Return a lowercase-name -> id map of all categories in the org."""
+    """Return a folded-name -> id map of the categories visible to the org.
+
+    The organization's own rows and the installation-wide ones are both
+    visible to a product; the organization's own row wins where a name
+    appears in both, so a row naming it files under its own copy and creates
+    no duplicate beside a shared one.
+    """
     cache: dict[str, UUID] = {}
     if org_id is None:
         return cache
     result = await db.execute(
-        select(Category).where(Category.organization_id == org_id)
+        select(Category.id, Category.name, Category.organization_id).where(
+            or_(Category.organization_id == org_id, Category.organization_id.is_(None))
+        )
     )
-    for c in result.scalars().all():
-        cache[c.name.lower()] = c.id
+    for category_id, name, owner_id in result.all():
+        key = _category_key(name)
+        if key not in cache or owner_id is not None:
+            cache[key] = category_id
     return cache
 
 
@@ -206,7 +221,7 @@ async def _preload_category_fields(
         return fields
     result = await db.execute(
         select(Category.id, Category.field_definitions).where(
-            Category.organization_id == org_id
+            or_(Category.organization_id == org_id, Category.organization_id.is_(None))
         )
     )
     for category_id, definitions in result.all():
@@ -238,12 +253,14 @@ async def _resolve_or_create_category(
     c_name = _cell_text(row.get(cat_col)) if cat_col and cat_col in row else None
     if not c_name:
         return None
-    if c_name.lower() not in ctx.category_cache:
+    key = _category_key(c_name)
+    if key not in ctx.category_cache:
         # A category named with the whole text wins; otherwise the text is a
         # path and the product belongs in its last step.
         c_name = c_name.rsplit(_CATEGORY_PATH_SEPARATOR, 1)[-1].strip()
-    if c_name.lower() in ctx.category_cache:
-        return ctx.category_cache[c_name.lower()]
+        key = _category_key(c_name)
+    if key in ctx.category_cache:
+        return ctx.category_cache[key]
     if not ctx.create_missing_categories:
         raise ServiceRejectionError(
             'import_column_category_not_found', column=cat_col, value=c_name
@@ -254,8 +271,8 @@ async def _resolve_or_create_category(
     )
     ctx.db.add(new_cat)
     await ctx.db.flush()
-    ctx.category_cache[c_name.lower()] = new_cat.id
-    ctx.row_categories.append(c_name.lower())
+    ctx.category_cache[key] = new_cat.id
+    ctx.row_categories.append(key)
     ctx.created_categories.append(c_name)
     return new_cat.id
 
@@ -674,7 +691,7 @@ class _ImportContext:
     category_fields: dict[UUID, dict[str, dict[str, Any]]]
     create_missing_categories: bool
     count_as_one: bool = False
-    on_label_match: LabelMatch = 'add'
+    on_label_match: LabelMatch = 'overwrite'
     existing: ExistingStock = field(default_factory=ExistingStock)
     uom_cache: dict[str, UUID | None] = field(default_factory=dict)
     uom_resolver: 'UomResolverAsync | None' = None
@@ -778,9 +795,10 @@ async def _overwrite_existing(
 
     Only mapped columns carrying a value are written — an unmapped or empty
     cell leaves the field as it was, so a sheet holding half the columns is
-    a half update rather than a wipe. Quantity never travels this way (see
-    ``_OVERWRITABLE``); a location or unit does, and ``update_item`` moves
-    the stock or refuses the swap the same as it would for the form.
+    a half update rather than a wipe. The quantity column sets the record's
+    quantity through ``update_item``, which posts the correction movement and
+    cost layer; a location or unit travels the same way, and ``update_item``
+    moves the stock or refuses the swap the same as it would for the form.
     """
     item = await ctx.db.get(Item, item_id)
     if item is None:  # deleted between the preload and this row
@@ -791,6 +809,9 @@ async def _overwrite_existing(
         value = _cell_text(_row_get(row, ctx.mapping, key))
         if value is not None:
             changes[key] = value
+    quantity = _number_from_cell(row, ctx.mapping, 'quantity', None, ctx.sheet)
+    if quantity is not None:
+        changes['quantity'] = quantity
     if _cell_text(_row_get(row, ctx.mapping, 'purchase_price')) is not None:
         changes['purchase_price'] = _number_from_cell(
             row, ctx.mapping, 'purchase_price', None, ctx.sheet, money=True
@@ -868,7 +889,7 @@ async def _import_one_row(
     identity = await row_identity(ctx.db, ctx.user.organization_id, ctx.mapping, row)
     name = identity.name
     assert name is not None
-    if ctx.on_label_match != 'add' and (found := ctx.existing.named_by_code(identity)):
+    if ctx.on_label_match != 'add' and (found := ctx.existing.named_by_row(identity)):
         labelled = bool(ctx.existing.named_by_label(identity))
         if ctx.on_label_match == 'overwrite':
             record_id = await _record_to_overwrite(
