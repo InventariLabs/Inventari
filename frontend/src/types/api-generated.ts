@@ -2523,9 +2523,11 @@ export interface paths {
          * Import Items
          * @description Imports items based on mapping.
          *
-         *     ``on_label_match`` says what a row does when its Label Code names a
-         *     product the organization already has: add it anyway (the default, and
-         *     what the import always did), skip the row, or overwrite the product.
+         *     ``on_label_match`` says what a row does when its Record ID, Label Code,
+         *     SKU or barcode — or, without one, its name and brand — names stock the
+         *     organization already has: overwrite that record (the default), skip the
+         *     row, or add it anyway. Overwrite also sets the quantity column through a
+         *     stock correction movement.
          *
          *     A sheet whose mapping names no quantity column (nor a ``stock_at:<place>``
          *     column per location) adds products without stock; ``count_as_one`` asks

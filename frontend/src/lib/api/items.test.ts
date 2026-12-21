@@ -542,7 +542,7 @@ describe("importing a sheet", () => {
     expect(form.get("on_label_match")).toBe("skip");
   });
 
-  it("creates what is missing and adds on a label match unless told otherwise", async () => {
+  it("creates what is missing and overwrites on a label match unless told otherwise", async () => {
     const post = vi
       .spyOn(api, "post")
       .mockResolvedValue({ status: 200, data: outcome });
@@ -552,7 +552,7 @@ describe("importing a sheet", () => {
     const form = post.mock.calls[0][1] as FormData;
     expect(form.get("create_missing_locations")).toBe("true");
     expect(form.get("create_missing_categories")).toBe("true");
-    expect(form.get("on_label_match")).toBe("add");
+    expect(form.get("on_label_match")).toBe("overwrite");
   });
 
   it("refuses an oversized sheet before sending it", async () => {

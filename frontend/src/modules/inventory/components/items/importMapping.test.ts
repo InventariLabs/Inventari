@@ -11,6 +11,7 @@ const EXPORT_HEADERS = [
   "Barcode",
   "Serial Number",
   "Label Code",
+  "Record ID",
   "Brand",
   "Expiry Date",
   "Freeze Date",
@@ -32,6 +33,7 @@ describe("suggestMapping", () => {
       barcode: "Barcode",
       serial_number: "Serial Number",
       label_code: "Label Code",
+      record_id: "Record ID",
       brand: "Brand",
       expiry_date: "Expiry Date",
       freeze_date: "Freeze Date",
@@ -88,6 +90,7 @@ describe("suggestMapping by the dialog's own labels", () => {
     purchase_price: "Cena zakupu za jednostkę",
     serial_number: "Numer seryjny",
     label_code: "Kod etykiety",
+    record_id: "Identyfikator rekordu",
   };
 
   it("maps a Polish header row by the labels the Polish dialog shows", () => {
@@ -103,6 +106,7 @@ describe("suggestMapping by the dialog's own labels", () => {
       "Marka",
       "Numer seryjny",
       "Kod etykiety",
+      "Identyfikator rekordu",
       "Cena zakupu za jednostkę",
     ];
     expect(suggestMapping(headers, [], PL_LABELS)).toEqual({
@@ -117,6 +121,7 @@ describe("suggestMapping by the dialog's own labels", () => {
       brand: "Marka",
       serial_number: "Numer seryjny",
       label_code: "Kod etykiety",
+      record_id: "Identyfikator rekordu",
       purchase_price: "Cena zakupu za jednostkę",
       sublocation: "",
       sku: "",

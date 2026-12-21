@@ -1,10 +1,10 @@
 """A second import of the same sheet updates instead of duplicating.
 
-The export carries a Label Code for every product; the import reads it, so a corrected
-sheet re-imported updates products instead of adding them as new.
-The update mode reads that column: a row whose code names a product the
-organization already has is skipped or overwritten, as the reader chose. A
-row without a code, or with an unknown one, still becomes a new product.
+The export carries a Label Code for every product; the import reads it, so a
+corrected sheet re-imported updates products instead of adding them as new.
+Overwrite is the default: a row whose code names a record the organization
+already has writes its columns and quantity onto that record; Leave alone
+skips it. A row naming no existing product becomes a new product.
 """
 
 from decimal import Decimal
@@ -102,8 +102,9 @@ class TestALabelCodeCanUpdateTheProductItNames:
         await db.refresh(item)
         assert item.name == 'Cocoa powder'
         assert item.brand == 'New brand'
+        assert item.quantity == Decimal('99.000')
 
-    async def test_overwrite_leaves_the_stock_to_the_ledger(
+    async def test_overwrite_sets_the_quantity_through_the_ledger(
         self, real_async_db_session, async_test_user, async_test_storage_location
     ):
         db = real_async_db_session
@@ -121,13 +122,13 @@ class TestALabelCodeCanUpdateTheProductItNames:
         )
 
         await db.refresh(item)
-        assert item.quantity == Decimal('4')
+        assert item.quantity == Decimal('99.000')
         on_hand = await db.scalar(
             select(func.sum(ShelfRow.quantity)).where(
                 ShelfRow.product_template_id == item.template_id
             )
         )
-        assert on_hand == Decimal('4')
+        assert on_hand == Decimal('99.000')
 
     async def test_skip_leaves_the_matched_product_alone(
         self, real_async_db_session, async_test_user, async_test_storage_location
@@ -188,7 +189,7 @@ class TestALabelCodeCanUpdateTheProductItNames:
         assert result['imported'] == 2, result
         assert result['updated'] == 0
 
-    async def test_the_default_mode_still_only_adds(
+    async def test_the_default_mode_updates_the_product_it_names(
         self, real_async_db_session, async_test_user, async_test_storage_location
     ):
         db = real_async_db_session
@@ -204,10 +205,11 @@ class TestALabelCodeCanUpdateTheProductItNames:
             create_missing_categories=False,
         )
 
-        assert result['imported'] == 1, result
-        assert result['updated'] == 0 and result['skipped'] == 0
+        assert result['imported'] == 0, result
+        assert result['updated'] == 1 and result['skipped'] == 0
         await db.refresh(item)
         assert item.name == 'Cocoa'
+        assert item.quantity == Decimal('1.000')
 
     async def test_skip_leaves_a_labelled_record_alone_wherever_the_sheet_puts_it(
         self, real_async_db_session, async_test_user, async_test_storage_location

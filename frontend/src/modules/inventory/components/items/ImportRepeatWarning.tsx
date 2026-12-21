@@ -11,8 +11,8 @@ interface Props {
   countAsOne: boolean;
 }
 
-/** In "add" mode, a sheet whose every row finds stock already here is most
- *  often a second upload: it is said before the quantities are added again. */
+/** In "add" mode, a sheet with any row that finds stock already here says
+ *  how many before the quantities are added again. */
 export function ImportRepeatWarning({ file, mapping, countAsOne }: Props) {
   const { t } = useTranslation("items");
   const check = useQuery({
@@ -36,12 +36,15 @@ export function ImportRepeatWarning({ file, mapping, countAsOne }: Props) {
     );
   }
   const found = check.data;
-  if (!found || found.rows === 0 || found.rows_in_stock < found.rows) {
+  if (!found || found.rows === 0 || found.rows_in_stock === 0) {
     return null;
   }
   return (
     <p role="alert" className="mt-2 text-sm text-amber-700 dark:text-amber-400">
-      {t("import.labelMatch.allInStock", { count: found.rows })}
+      {t("import.labelMatch.rowsInStock", {
+        count: found.rows_in_stock,
+        total: found.rows,
+      })}
     </p>
   );
 }
