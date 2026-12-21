@@ -99,6 +99,8 @@ def _needs_lot_expiry(
     template: object | None,
     batch_number: str | None,
     expiry_date: date | None,
+    *,
+    expiry_cleared: bool = False,
 ) -> bool:
     """Whether a quantity booked against this line must first be dated.
 
@@ -110,7 +112,13 @@ def _needs_lot_expiry(
     """
     return (
         doc_line is not None
-        and tracking_for(doc_line, doc_line.done_quantity, batch_number, expiry_date)[1]
+        and tracking_for(
+            doc_line,
+            doc_line.done_quantity,
+            batch_number,
+            expiry_date,
+            expiry_cleared=expiry_cleared,
+        )[1]
         is None
         and core_api.stock.resolve_removal_strategy(template) == 'FEFO'
     )
@@ -220,14 +228,26 @@ async def _ask_about_booking_async(
     batch_number: str | None,
     expiry_date: date | None,
     rejected_expiry_date: date | None,
+    *,
+    expiry_cleared: bool = False,
 ) -> ScanAnswer | None:
     """What has to be answered before goods are booked under a lot and date."""
-    if _needs_lot_expiry(doc_line, template, batch_number, expiry_date):
+    if _needs_lot_expiry(
+        doc_line,
+        template,
+        batch_number,
+        expiry_date,
+        expiry_cleared=expiry_cleared,
+    ):
         return _needs_lot_expiry_answer(line)
     if rejected_expiry_date is not None:
         return None
     batch, expiry = tracking_for(
-        doc_line, doc_line.done_quantity, batch_number, expiry_date
+        doc_line,
+        doc_line.done_quantity,
+        batch_number,
+        expiry_date,
+        expiry_cleared=expiry_cleared,
     )
     name = doc_line.serial_number or batch
     template_id = _line_template_id(doc_line)
@@ -345,6 +365,7 @@ async def short_receive_async(
         if parts is not None
         else expiry_named and expiry_date is None
     )
+    expiry_cleared = expiry_named and expiry_date is None and parts is None
     if parts is not None:
         parts = merged(parts)
         if sum((part.quantity for part in parts), Decimal('0')) != quantity:
@@ -384,6 +405,7 @@ async def short_receive_async(
                 batch_number,
                 expiry_date,
                 rejected_expiry_date,
+                expiry_cleared=expiry_cleared,
             )
             if parts is None
             else await _ask_about_parts_async(
@@ -413,6 +435,7 @@ async def short_receive_async(
                 batch_number,
                 expiry_date,
                 rejected_expiry_date,
+                expiry_cleared=expiry_cleared,
             )
         else:
             for part in parts:
@@ -619,6 +642,7 @@ async def scan_receive_async(
             batch_number,
             expiry_date,
             rejected_expiry_date,
+            expiry_cleared=expiry_named and expiry_date is None,
         )
         if question is not None:
             return question
@@ -657,6 +681,7 @@ async def scan_receive_async(
             batch_number,
             expiry_date,
             rejected_expiry_date,
+            expiry_cleared=expiry_named and expiry_date is None,
         )
         if expiry_named and expiry_date is None:
             mark_expiry_cleared(doc_line)

@@ -116,20 +116,36 @@ async def product_search(
 async def read_gs1_code(
     code: Annotated[ScannedCode, Query(max_length=500)],
     current_user: UserContextDTO = Depends(get_current_user_context),
+    db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> ScannedGoods | None:
     """What a supplier's GS1 code says: the GTIN to look the product up by
-    and the lot and date for its row. ``null`` for any other code. Only the
-    text of the code is read."""
-    require_org(current_user)
+    and the lot and date for its row. ``null`` for any other code. The code's
+    lot is flagged when the product already holds it on record."""
+    org_id = require_org(current_user)
     gs1 = parse_gs1(code)
     if gs1 is None:
         return None
+    lot_known = False
+    if gs1.lot:
+        # The same ranked match the receiving card looks the product up by:
+        # exact barcode first, then the other ways a code can name it.
+        templates = await core_api.product_templates.search_ranked_async(
+            db, org_id, gs1.product_code, limit=1
+        )
+        if templates:
+            lot_known = (
+                await core_api.stock.get_lot_by_name_async(
+                    db, org_id, templates[0].id, gs1.lot
+                )
+                is not None
+            )
     return ScannedGoods(
         product_code=gs1.product_code,
         batch_number=gs1.lot,
         expiry_date=gs1.lot_date,
         carton=gs1.is_carton,
         lot_unclear=gs1.lot_unclear,
+        lot_known=lot_known,
     )
 
 

@@ -425,6 +425,80 @@ def test_a_cleared_date_is_saved_as_no_date(
     assert (doc_line.batch_number, doc_line.expiry_date) == ('B-9', None)
 
 
+def test_a_cleared_date_on_the_receipt_is_saved_as_no_date(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    doc_org: Organization,
+    doc_partner: Partner,
+    doc_target_location: StorageLocation,
+    h: ModuleTestHelper,
+) -> None:
+    template = _card(db_session, h, doc_org, 730)
+    named = _today() + timedelta(days=45)
+    doc_id = _confirmed_receipt(
+        client,
+        doc_auth_headers,
+        doc_partner,
+        doc_target_location,
+        template,
+        batch_number='PAPER-1',
+        expiry_date=named.isoformat(),
+    )
+    start = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/start',
+        headers=doc_auth_headers,
+    )
+    assert start.status_code == status.HTTP_201_CREATED, start.text
+    session = start.json()
+    line = session['lines'][0]
+    assert (line['batch_number'], line['expiry_date']) == (
+        'PAPER-1',
+        named.isoformat(),
+    )
+
+    booked = client.post(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}/short-receive',
+        headers=doc_auth_headers,
+        json={
+            'line_id': str(line['id']),
+            'received_quantity': '4',
+            'batch_number': 'PAPER-1',
+            'expiry_date': None,
+        },
+    )
+    assert booked.status_code == status.HTTP_200_OK, booked.text
+    assert booked.json()['status'] == 'short_receive_confirmed'
+    reread = client.get(
+        f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}',
+        headers=doc_auth_headers,
+    )
+    assert reread.status_code == status.HTTP_200_OK, reread.text
+    assert reread.json()['lines'][0]['expiry_date'] is None
+    assert reread.json()['lines'][0]['proposed_expiry_date'] is None
+
+    complete = client.patch(
+        f'/api/v1/warehouse/documents/{doc_id}/complete', headers=doc_auth_headers
+    )
+    assert complete.status_code == status.HTTP_200_OK, complete.text
+    db_session.expire_all()
+    record = db_session.scalars(
+        select(Item).where(
+            Item.organization_id == doc_org.id,
+            Item.template_id == template.id,
+            Item.is_deleted.is_(False),
+        )
+    ).one()
+    assert record.expiry_date is None
+    lot = db_session.get(StockLot, record.lot_id)
+    assert lot is not None
+    assert (lot.name, lot.expiry_date) == ('PAPER-1', None)
+    doc_line = db_session.scalars(
+        select(DocumentLine).where(DocumentLine.document_id == UUID(doc_id))
+    ).one()
+    assert (doc_line.batch_number, doc_line.expiry_date) == ('PAPER-1', None)
+
+
 def test_a_known_lot_does_not_take_the_suggested_date(
     client: TestClient,
     db_session: Session,

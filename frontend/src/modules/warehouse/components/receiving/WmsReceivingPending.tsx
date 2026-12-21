@@ -407,9 +407,7 @@ export default function WmsReceivingPending({
       uom_symbol: matched.provisional.uom_symbol ?? null,
       lot_name: lotName,
       expiry_date: expiry,
-      // Before the receipt exists there is no session to ask which lots are
-      // on record, so a named lot never carries a new-lot suggestion.
-      lot_known: Boolean(lotName),
+      lot_known: Boolean(lotName && found.lot?.lotKnown),
       lot_unclear: unclear,
       message: "",
       session_complete: false,

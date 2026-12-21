@@ -2109,8 +2109,9 @@ describe("the lot and expiry fields on a phone card", () => {
     });
   });
 
-  it("drops the proposed date when the worker names a lot on the card", async () => {
-    const bodies = serveStarted(suggestedExpiry());
+  it("keeps the proposed date when the worker names a new lot on the card", async () => {
+    const proposed = suggestedExpiry();
+    const bodies = serveStarted(proposed);
     const user = userEvent.setup();
 
     render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
@@ -2121,12 +2122,15 @@ describe("the lot and expiry fields on a phone card", () => {
 
     expect(
       within(card).getByRole("combobox", { name: "Expiry date" }),
-    ).toHaveTextContent("No date");
+    ).toHaveTextContent(formatDate(proposed));
+    expect(
+      within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toMatchObject({
       batch_number: "B-7",
-      expiry_date: null,
+      expiry_date: proposed,
     });
   });
 

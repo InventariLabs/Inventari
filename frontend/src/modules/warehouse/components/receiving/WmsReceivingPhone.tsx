@@ -256,14 +256,7 @@ function CodeLotFields({
         placeholder={t("receiving.lotExpiry.lotPlaceholder")}
         maxLength={100}
         onChange={(event) => {
-          const lot = event.target.value;
-          onChange({
-            ...read,
-            lot,
-            // A suggestion belongs to an unnamed new lot: naming one here
-            // must not send the suggestion as a date the delivery stated.
-            ...(read.suggested ? { expiry: "", suggested: false } : {}),
-          });
+          onChange({ ...read, lot: event.target.value });
         }}
       />
       <DateInput

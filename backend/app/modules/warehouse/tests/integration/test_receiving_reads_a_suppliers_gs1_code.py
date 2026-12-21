@@ -273,11 +273,37 @@ def test_the_receive_screen_reads_what_a_code_says(
         'expiry_date': _expiry().isoformat(),
         'carton': False,
         'lot_unclear': False,
+        'lot_known': False,
     }
     assert read(GTIN13) is None
     carton = read(f'010{GTIN13}10ABC12317261231')
     assert (carton['batch_number'], carton['lot_unclear']) == (None, True)
     assert read(f'01{CARTON}')['carton'] is True
+
+
+def test_the_receive_screen_reads_whether_a_gs1_lot_is_on_record(
+    client: TestClient,
+    db_session: Session,
+    doc_auth_headers: dict[str, str],
+    product: ProductTemplate,
+) -> None:
+    db_session.add(
+        StockLot(
+            organization_id=product.organization_id,
+            product_template_id=product.id,
+            name='LOT-7',
+            expiry_date=_expiry(),
+        )
+    )
+    db_session.commit()
+
+    resp = client.get(
+        '/api/v1/warehouse/product-search/gs1',
+        params={'code': _dated(DIGITAL_LINK)},
+        headers=doc_auth_headers,
+    )
+    assert resp.status_code == status.HTTP_200_OK, resp.text
+    assert resp.json()['lot_known'] is True
 
 
 @pytest.mark.parametrize(

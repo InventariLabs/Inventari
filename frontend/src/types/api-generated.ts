@@ -11956,8 +11956,8 @@ export interface paths {
         /**
          * Read Gs1 Code
          * @description What a supplier's GS1 code says: the GTIN to look the product up by
-         *     and the lot and date for its row. ``null`` for any other code. Only the
-         *     text of the code is read.
+         *     and the lot and date for its row. ``null`` for any other code. The code's
+         *     lot is flagged when the product already holds it on record.
          */
         get: operations["read_gs1_code_api_v1_warehouse_product_search_gs1_get"];
         put?: never;
@@ -31740,6 +31740,11 @@ export interface components {
              * @default false
              */
             lot_unclear: boolean;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
         };
         /**
          * ScopePreview

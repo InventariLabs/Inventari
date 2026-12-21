@@ -280,6 +280,107 @@ describe("WmsReceivingPending", () => {
     );
   });
 
+  it("keeps the suggested date for a scanned new lot on the first count", async () => {
+    const proposed = "2028-12-20";
+    state.proposed = proposed;
+    const newLot = {
+      code: "9506000134352",
+      product: {
+        product_template_id: "tpl-rice",
+        name: "Rice",
+        sku: null,
+        barcode: "9506000134352",
+        uom_id: "uom-1",
+        uom_symbol: "pcs",
+        is_stub: false,
+      },
+      lot: { batchNumber: "LOT-7", expiryDate: "", lotKnown: false },
+      carton: false,
+    };
+    state.scan.mockResolvedValueOnce(newLot);
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+    await user.type(field, "9506000134352{Enter}");
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText("Lot")).toHaveValue("LOT-7"),
+    );
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate(proposed));
+    expect(
+      within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: { tracking?: { batch_number?: string; expiry_date?: string } };
+    };
+    expect(stored.action.tracking).toEqual(
+      expect.objectContaining({
+        batch_number: "LOT-7",
+        expiry_date: proposed,
+      }),
+    );
+  });
+
+  it("drops the suggested date for a scanned lot already on record", async () => {
+    const proposed = "2028-12-20";
+    state.proposed = proposed;
+    state.scan.mockResolvedValue({
+      code: "9506000134352",
+      product: {
+        product_template_id: "tpl-rice",
+        name: "Rice",
+        sku: null,
+        barcode: "9506000134352",
+        uom_id: "uom-1",
+        uom_symbol: "pcs",
+        is_stub: false,
+      },
+      lot: { batchNumber: "LOT-7", expiryDate: "", lotKnown: true },
+      carton: false,
+    });
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+    await user.type(field, "9506000134352{Enter}");
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText("Lot")).toHaveValue("LOT-7"),
+    );
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent("No date");
+    expect(
+      within(card).queryByText(/suggested from the product's shelf life/i),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: {
+        tracking?: { batch_number?: string; expiry_date?: string | null };
+      };
+    };
+    expect(stored.action.tracking).toEqual(
+      expect.objectContaining({
+        batch_number: "LOT-7",
+        expiry_date: null,
+      }),
+    );
+  });
+
   it("asks for the shelf label before the first count and carries it to the session", async () => {
     state.profile.confirm_shelf_by_scan = true;
     const user = userEvent.setup();

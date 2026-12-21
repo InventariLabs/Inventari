@@ -44723,7 +44723,7 @@
           "Warehouse"
         ],
         "summary": "Read Gs1 Code",
-        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. Only the\ntext of the code is read.",
+        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. The code's\nlot is flagged when the product already holds it on record.",
         "operationId": "read_gs1_code_api_v1_warehouse_product_search_gs1_get",
         "security": [
           {
@@ -101972,6 +101972,11 @@
           "lot_unclear": {
             "type": "boolean",
             "title": "Lot Unclear",
+            "default": false
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
             "default": false
           }
         },
