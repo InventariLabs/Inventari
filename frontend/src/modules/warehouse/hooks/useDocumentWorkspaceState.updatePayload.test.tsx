@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
+import { documentLine } from "@/test/factories/documents";
 import { useDocumentWorkspaceState } from "./useDocumentWorkspaceState";
 import type { WarehouseDocument } from "../types";
 
@@ -62,15 +63,15 @@ describe("useDocumentWorkspaceState — the update payload", () => {
     const held = (quantity: string) =>
       draft({
         lines: [
-          {
+          documentLine({
             product_template_id: "tpl-1",
             name: "Rice",
             quantity,
             held_quantity: "2.000",
             discrepancy_code: "QUALITY_HOLD",
-          },
+          }),
         ],
-      } as unknown as Partial<WarehouseDocument>);
+      });
 
     expect(
       render(held("10.000")).result.current.toUpdatePayload().lines?.[0],

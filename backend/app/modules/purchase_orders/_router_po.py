@@ -153,8 +153,10 @@ def register_po_routes(router: APIRouter) -> None:  # noqa: C901 - route registr
             raise NotFoundException('purchase_order', get_current_lang())
         answer = PurchaseOrderSchema.model_validate(po)
         held = await held_on_arrival(db, org_id, po)
-        for line in answer.lines:
-            line.quantity_held = held.get(line.id, Decimal('0'))
+        answer.lines = [
+            line.model_copy(update={'quantity_held': held.get(line.id, Decimal('0'))})
+            for line in answer.lines
+        ]
         return answer
 
     @router.patch('/{po_id}', response_model=PurchaseOrderSchema)

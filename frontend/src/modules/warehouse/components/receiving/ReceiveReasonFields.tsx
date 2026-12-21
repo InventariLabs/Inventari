@@ -1,10 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
+import { DISCREPANCY_CODE_LABEL_KEYS } from "@/modules/warehouse/discrepancyCodes";
+import type { DocumentDiscrepancyCode } from "@/modules/warehouse/types";
 
 interface Props {
   label: string;
-  choices: readonly string[];
+  choices: readonly DocumentDiscrepancyCode[];
   code: string;
   /** The reason is for goods held back, not only for a gap in the count. */
   holds: boolean;
@@ -35,7 +37,7 @@ export default function ReceiveReasonFields({
       >
         {choices.map((choice) => (
           <option key={choice} value={choice}>
-            {t(`detail.discrepancyCodes.${choice}`)}
+            {t(DISCREPANCY_CODE_LABEL_KEYS[choice])}
           </option>
         ))}
       </NativeSelect>

@@ -20,6 +20,7 @@ from app.modules.warehouse.tests.integration import (
     test_received_damage_is_quarantined as quarantined,
 )
 from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
     confirm_document,
     create_document,
 )
@@ -60,17 +61,6 @@ def _draft(
     )
 
 
-def _complete_as_planned(
-    client: TestClient, headers: dict[str, str], doc_id: str
-) -> None:
-    resp = client.patch(
-        f'/api/v1/warehouse/documents/{doc_id}/complete',
-        headers=headers,
-        json={'complete_as_planned': True},
-    )
-    assert resp.status_code == 200, resp.text
-
-
 class TestTheDraftStatesWhatIsHeld:
     def test_posting_the_saved_draft_quarantines_that_part(
         self,
@@ -96,7 +86,7 @@ class TestTheDraftStatesWhatIsHeld:
         assert stored['discrepancy_code'] == 'QUALITY_HOLD'
 
         confirm_document(client, doc_auth_headers, draft['id'])
-        _complete_as_planned(client, doc_auth_headers, draft['id'])
+        complete_document(client, doc_auth_headers, draft['id'])
 
         booked = _line_of(client, doc_auth_headers, draft['id'])
         assert Decimal(booked['done_quantity']) == 10
