@@ -3,10 +3,14 @@ import { act, renderHook } from "@testing-library/react";
 import { useBulkSelect } from "./useBulkSelect";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
 
-function makeDoc(id: string, status: string): WarehouseDocumentRow {
+function makeDoc(
+  id: string,
+  status: string,
+  number = "DRAFT-3CB4B1BD5F1C",
+): WarehouseDocumentRow {
   return {
     id,
-    number: `IN/${id}`,
+    number,
     type: "IN",
     status: status as WarehouseDocumentRow["status"],
     partner_id: null,
@@ -190,6 +194,41 @@ describe("useBulkSelect", () => {
     expect(onSuccess).toHaveBeenCalledWith(2);
     expect(result.current.selectedIds.size).toBe(0);
     expect(result.current.bulkDeleteOpen).toBe(false);
+  });
+
+  it("leaves a numbered draft out of the drafts it may delete", async () => {
+    const mutate = vi.fn((_id, opts) => opts?.onSuccess?.());
+    const onSuccess = vi.fn();
+    const docs = [
+      makeDoc("1", "DRAFT"),
+      makeDoc("2", "DRAFT", "IN/2026/007"),
+      makeDoc("3", "DRAFT"),
+    ];
+    const { result } = renderHook(() =>
+      useBulkSelect({
+        documents: docs,
+        deleteMutation: { mutate },
+        confirmMutation: emptyDelete,
+        onSuccess,
+      }),
+    );
+    act(() => {
+      docs.forEach((d) => result.current.toggleSelect(d.id));
+    });
+    expect(result.current.selectedDrafts.map((d) => d.id)).toEqual([
+      "1",
+      "2",
+      "3",
+    ]);
+    expect(result.current.selectedDeletableDrafts.map((d) => d.id)).toEqual([
+      "1",
+      "3",
+    ]);
+    await act(async () => {
+      await result.current.handleBulkDelete();
+    });
+    expect(mutate.mock.calls.map((c) => c[0])).toEqual(["1", "3"]);
+    expect(onSuccess).toHaveBeenCalledWith(2);
   });
 
   it("handleBulkConfirm confirms the drafts and names each refusal", async () => {

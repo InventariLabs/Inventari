@@ -26,7 +26,7 @@ function resolvingMutation(data: Partial<WarehouseDocument>) {
   return {
     mutate: vi.fn(
       (
-        _id: string,
+        _input: string | { id: string; reason?: string },
         opts?: {
           onSuccess?: (data?: WarehouseDocument) => void;
           onError?: (err: unknown) => void;

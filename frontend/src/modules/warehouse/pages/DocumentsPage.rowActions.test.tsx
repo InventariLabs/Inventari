@@ -65,6 +65,7 @@ vi.mock("@/modules/warehouse/hooks/useDocumentBulkActions", () => ({
   useDocumentBulkActions: () => ({
     selectedIds: new Set<string>(),
     selectedDrafts: [],
+    selectedDeletableDrafts: [],
     toggleSelect: vi.fn(),
     toggleSelectAll: vi.fn(),
     clearSelection: m.clearSelection,
@@ -136,7 +137,11 @@ function refusal(detail: string): AxiosError {
 }
 
 const draft = documentRow(
-  warehouseDocument({ id: "doc-1", number: "PZ/1", status: "DRAFT" }),
+  warehouseDocument({
+    id: "doc-1",
+    number: "DRAFT-3CB4B1BD5F1C",
+    status: "DRAFT",
+  }),
 );
 
 function givenList(over: Record<string, unknown> = {}) {
@@ -240,6 +245,25 @@ describe("DocumentsPage — what a row asks for", () => {
     );
     expect(m.cancel).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("sends the reason typed for cancelling", async () => {
+    givenList();
+    const user = userEvent.setup();
+    render(<DocumentsPage />);
+    press("row-doc-1", "onRequestAction", "cancel", draft);
+    const dialog = await screen.findByRole("alertdialog");
+    await user.type(
+      within(dialog).getByLabelText("Reason (optional)"),
+      "Duplicate entry",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Cancel document" }),
+    );
+    expect(m.cancel).toHaveBeenCalledWith(
+      { id: "doc-1", reason: "Duplicate entry" },
+      expect.any(Object),
+    );
   });
 
   it("reads the whole document before opening the edit form, and closes it", () => {

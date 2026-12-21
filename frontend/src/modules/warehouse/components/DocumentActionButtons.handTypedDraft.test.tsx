@@ -40,6 +40,7 @@ const baseProps = {
   isConfirmed: false,
   docStatus: "DRAFT",
   docType: "IN",
+  number: "DRAFT-3CB4B1BD5F1C",
   createdBy: "user-1",
   isApplyCorrectionPending: false,
   isCompletePending: false,
@@ -66,6 +67,11 @@ describe("DocumentActionButtons on the author's hand-typed drafts", () => {
   it("offers a member Delete on their own receipt draft", () => {
     render(<DocumentActionButtons {...baseProps} />);
     expect(screen.getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("does not offer Delete on a numbered draft its author typed", () => {
+    render(<DocumentActionButtons {...baseProps} number="IN/2026/0007" />);
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
   it("does not offer Delete on a backorder the application raised in their name", () => {

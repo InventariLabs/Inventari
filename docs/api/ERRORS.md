@@ -380,6 +380,7 @@ apart.
 | `DOCUMENT_CORRECTION_SIGN_MISMATCH` | A correction must keep the sign of the expected difference: {quantity} against {expected}. |
 | `DOCUMENT_CORRECTION_TYPE_NOT_CORRECTABLE` | Documents of this type cannot be corrected |
 | `DOCUMENT_CORRECTION_WOULD_GO_NEGATIVE` | The correction would take {item} below zero: current {current}, change {delta}, result {result}. |
+| `DOCUMENT_DELETE_NUMBERED` | A document that already has a number cannot be deleted — cancel it instead |
 | `DOCUMENT_DELETE_STATUS` | Only DRAFT documents can be deleted |
 | `DOCUMENT_DELIVERY_LINES_REFERENCE_ITEMS` | Delivery document lines must reference existing items |
 | `DOCUMENT_DONE_QUANTITY_ABOVE_EXPECTED` | The done quantity {quantity} exceeds the expected quantity (max {expected}). |

@@ -27,6 +27,7 @@ import {
   undoLabelKey,
 } from "@/modules/warehouse/types";
 import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
+import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -116,6 +117,7 @@ function PlanMenu({
 
 interface DraftActionsProps {
   isCorrection: boolean;
+  isNumbered: boolean;
   canManage: boolean;
   canDeleteDraft: boolean;
   docType: string;
@@ -141,6 +143,7 @@ interface DraftActionsProps {
  */
 function DraftActions({
   isCorrection,
+  isNumbered,
   canManage,
   canDeleteDraft,
   docType,
@@ -168,6 +171,16 @@ function DraftActions({
         >
           {t("warehouse:actions.applyCorrection")}
         </Button>
+        {canManage && isNumbered && (
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<XCircle size={14} />}
+            onClick={onCancel}
+          >
+            {t("warehouse:actions.cancelDocument")}
+          </Button>
+        )}
         {canDeleteDraft && (
           <Button
             variant="ghostDanger"
@@ -358,8 +371,11 @@ export function managerOnlyNoteKey(
   docType: string,
   docStatus: string,
   canDeleteDraft: boolean,
+  number?: string,
   canCancelOwnEmptyReceipt = false,
 ): string | null {
+  if (docStatus === "DRAFT" && isNumberedDocument({ number }))
+    return "warehouse:actions.numberedDraftCannotBeDeleted";
   const isCorrection = docType === "CORRECTION";
   if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
@@ -435,6 +451,8 @@ interface DocumentActionButtonsProps {
   isConfirmed: boolean;
   docStatus: string;
   docType: string;
+  /** The document's number: one already issued cannot be deleted. */
+  number?: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
   /** An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they
@@ -502,6 +520,7 @@ export function DocumentActionButtons({
   isConfirmed,
   docStatus,
   docType,
+  number,
   createdBy,
   isOwnEmptyReceipt,
   backorderId,
@@ -567,11 +586,13 @@ export function DocumentActionButtons({
   // §7, "gate on a permission, never on a role name").
   const canManage = useCanManage("warehouse");
   const canDeleteDraft = useCanDeleteDraft({
+    number,
     createdBy,
     backorderId,
     createdByModule,
     stockAlreadyApplied,
   });
+  const isNumbered = isNumberedDocument({ number });
   // Cancelling a document that has already been confirmed is what releases
   // the stock it reserved, and the API does it for anyone holding
   // warehouse:manage. The screen offered it on a draft only, so a document
@@ -614,6 +635,7 @@ export function DocumentActionButtons({
       {canWrite && isDraft && (
         <DraftActions
           isCorrection={isCorrection}
+          isNumbered={isNumbered}
           canManage={canManage}
           canDeleteDraft={canDeleteDraft}
           docType={docType}

@@ -1218,7 +1218,7 @@ Saving creates a **Draft**. A draft carries a temporary identifier
 
 | Status | Meaning |
 |---|---|
-| **Draft** | Can be edited, deleted or cancelled. |
+| **Draft** | Can be edited, cancelled or — until it has a number — deleted. |
 | **Waiting for approval** | Waiting for an approver (10.7). An outgoing document already **reserves** its stock here, as it does when confirmed. |
 | **Confirmed** | Accepted. Outgoing documents now **reserve** their stock. |
 | **Completed** | Executed; the stock has moved. |
@@ -1235,7 +1235,10 @@ written from **Documents** or left half done.
 stock for outgoing lines — and reserves the stock it will take. With a zone as
 the source, this is also where each line gets its shelf (10.2). A document an
 approver rejects goes back to a draft and lets its shelves go, so the next
-**Confirm** chooses again from the stock as it is then.
+**Confirm** chooses again from the stock as it is then. It keeps the number it
+was given; if it is no longer wanted, cancel it instead of deleting it.
+Cancelling asks for an optional reason, kept in the audit log with who
+cancelled it and when.
 
 **Receive stock** (receipts), **Write off stock** (scrap) or **Pick items**
 (everything else) opens the execution panel. Enter what was actually received or picked per line: **+1**,
@@ -1583,8 +1586,9 @@ reason.
   when the draft is **confirmed**; year and month come from the scheduled date
   the document stands on then, so a draft that was never confirmed uses no
   number. A number is never handed out again: a document an approver
-  rejected goes back to draft keeping its number, and if that draft is then
-  deleted, the number stays skipped. Each prefix counts on its own: when a format starts writing a
+  rejected goes back to draft keeping its number, and that numbered draft
+  cannot be deleted — cancel it instead, and the number stays on record as
+  cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
   at 001. Numbers already issued are never rewritten.
@@ -1736,8 +1740,11 @@ authority accepts, which is for the business and its adviser to settle.
 
 **What cannot be changed, and from when.**
 
-- A **draft** is a plan. It can be edited, and deleted — a deletion is
-  written to the audit log with the document's number.
+- A **draft** that carries only its temporary identifier is a plan. It can be
+  edited, and deleted — a deletion is written to the audit log with the
+  document's identifier. A draft sent back by a rejection already carries its
+  number: it can be edited again, but not deleted; cancel it and the number
+  stays on record as cancelled.
 - From **Confirm** on, a document is a record: its lines, quantities, prices,
   partner and dates can no longer be edited, and it can no longer be deleted.
   A confirmed or waiting document can be **cancelled**; a **completed** one
@@ -1819,8 +1826,9 @@ counter kept for the number's prefix, the format with the sequence left out
 type and year; a format with `{MONTH}` in it counts per month, and one with
 neither counts in one run for the type. Drafts that were never confirmed use
 no number, but a number once handed out is not given back: a document
-rejected by an approver returns to draft with its number, and deleting that
-draft leaves the number skipped. A number is unique within the organization and is never
+rejected by an approver returns to draft with its number, and that numbered
+draft cannot be deleted — cancel it, and the number stays on record as
+cancelled. A number is unique within the organization and is never
 reused or rewritten. A cancelled document keeps its number. The format can be
 changed for future documents; earlier ones keep what they were issued under,
 and a new prefix starts its own count.

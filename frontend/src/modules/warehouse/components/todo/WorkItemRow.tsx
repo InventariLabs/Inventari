@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import type { WorkItem } from "@/modules/warehouse/types";
 import { formatDate, todayIso } from "@/utils/formatters";
+import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
 import {
   actionLabel,
   workItemNumber,
@@ -175,6 +176,9 @@ function DraftDiscard({
 }) {
   const { t } = useTranslation("warehouse");
   if (!canWrite || item.kind !== "draft" || !onDiscard) return null;
+  // A draft that already carries the register's number is not discarded:
+  // it is cancelled on its own page so the number stays on record.
+  if (isNumberedDocument({ number: item.number })) return null;
   return (
     <>
       <span

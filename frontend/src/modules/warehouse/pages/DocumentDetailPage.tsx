@@ -577,6 +577,7 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
   const canWrite = useCanWrite("warehouse");
   const canManage = useCanManage("warehouse");
   const canDeleteDraft = useCanDeleteDraft({
+    number: doc.number,
     createdBy: doc.created_by,
     backorderId: doc.backorder_id,
     createdByModule: doc.created_by_module,
@@ -587,6 +588,7 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
     doc.type,
     doc.status,
     canDeleteDraft,
+    doc.number,
     mayCancelOwnEmptyReceipt(doc, userId),
   );
   if (!canWrite || canManage || !key) return null;

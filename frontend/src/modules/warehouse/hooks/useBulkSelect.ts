@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
+import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
 
 export interface BulkRefusal {
   doc: WarehouseDocumentRow;
@@ -66,6 +67,9 @@ export function useBulkSelect({
 
   const selectedDocs = documents.filter((d) => selectedIds.has(d.id));
   const selectedDrafts = selectedDocs.filter((d) => d.status === "DRAFT");
+  const selectedDeletableDrafts = selectedDrafts.filter(
+    (d) => !isNumberedDocument(d),
+  );
   // A printout exists only once a document is confirmed — the same two
   // statuses the server prints.
   const selectedPrintable = selectedDocs.filter(
@@ -127,7 +131,7 @@ export function useBulkSelect({
     let success = 0;
     let failed = 0;
     let firstError: unknown = null;
-    for (const doc of selectedDrafts) {
+    for (const doc of selectedDeletableDrafts) {
       try {
         await new Promise<void>((resolve, reject) => {
           deleteMutation.mutate(doc.id, {
@@ -152,6 +156,7 @@ export function useBulkSelect({
     selectedIds,
     selectedDocs,
     selectedDrafts,
+    selectedDeletableDrafts,
     selectedPrintable,
     bulkConfirmOpen,
     isBulkConfirming,

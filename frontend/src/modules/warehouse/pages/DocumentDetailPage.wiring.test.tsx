@@ -649,13 +649,26 @@ describe("DocumentDetailPage — a member is told what only a manager can do", (
   });
 
   it("says who can delete their own draft correction", () => {
-    givenDocument({ type: "CORRECTION", status: "DRAFT" });
+    givenDocument({
+      type: "CORRECTION",
+      status: "DRAFT",
+      number: "DRAFT-3CB4B1BD5F1C",
+    });
     renderPage();
 
     expect(
       screen.getByText(
         /Only the person who wrote this draft or someone who manages documents can delete it/,
       ),
+    ).toBeVisible();
+  });
+
+  it("says a numbered draft cannot be deleted, only cancelled", () => {
+    givenDocument({ type: "IN", status: "DRAFT", number: "IN/2026/0007" });
+    renderPage();
+
+    expect(
+      screen.getByText(/already has its number, so it cannot be deleted/),
     ).toBeVisible();
   });
 

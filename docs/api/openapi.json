@@ -40013,6 +40013,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DocumentCancel"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -60695,6 +60712,25 @@
         ],
         "title": "DocumentApprovalRequirement",
         "description": "Whether confirming this document would send it to the approval queue.\n\nThe answer to the one rule (``document_gate.document_needs_approval_async``),\npublished so a screen about to confirm the document can name the\nconsequence instead of recomputing the rule from a workflow list and a\nprofile."
+      },
+      "DocumentCancel": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "title": "DocumentCancel",
+        "description": "Why a document is being withdrawn; recorded in the audit trail."
       },
       "DocumentComplete": {
         "properties": {

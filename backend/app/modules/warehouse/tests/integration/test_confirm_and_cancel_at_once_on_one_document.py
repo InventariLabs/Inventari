@@ -42,6 +42,7 @@ from app.models.stock_reservation import StockReservation
 from app.models.storage_location import StorageLocation
 from app.modules.warehouse import _document_workflow_crud as crud
 from app.modules.warehouse import _document_workflow_transitions as transitions
+from app.modules.warehouse.document_numbering_service import temporary_number
 from app.modules.warehouse.document_profile_service import get_or_create_profile
 from app.modules.warehouse.models import Document, DocumentLine, DocumentStatus
 from app.modules.warehouse.schemas import DocumentComplete, DocumentUpdate
@@ -118,7 +119,11 @@ async def _dispatch(
     doc = Document(
         organization_id=shelf.org_id,
         type='OUT',
-        number=f'OUT/T/{uuid.uuid4().hex[:6]}',
+        number=(
+            temporary_number()
+            if status is DocumentStatus.DRAFT
+            else f'OUT/T/{uuid.uuid4().hex[:6]}'
+        ),
         status=status.value,
         source_location_id=shelf.shelf_id,
         created_by=shelf.user_id,

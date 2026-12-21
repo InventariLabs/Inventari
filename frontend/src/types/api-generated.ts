@@ -17390,6 +17390,14 @@ export interface components {
             /** Undecidable Stage */
             undecidable_stage?: string | null;
         };
+        /**
+         * DocumentCancel
+         * @description Why a document is being withdrawn; recorded in the audit trail.
+         */
+        DocumentCancel: {
+            /** Reason */
+            reason?: string | null;
+        };
         /** DocumentComplete */
         DocumentComplete: {
             /** Lines */
@@ -57842,7 +57850,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DocumentCancel"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

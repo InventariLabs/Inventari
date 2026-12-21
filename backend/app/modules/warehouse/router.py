@@ -69,6 +69,7 @@ from .pre_post_checks import DocumentHeldError, works_as_confirmed_async
 from .schemas import (
     ApprovalDecisionSnapshot,
     ApprovalSnapshot,
+    DocumentCancel,
     DocumentComplete,
     DocumentCreate,
     DocumentLineTargetUpdate,
@@ -750,6 +751,7 @@ async def complete_document(
 @map_service_errors
 async def cancel_document(
     doc_id: UUID,
+    data: DocumentCancel | None = None,
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
@@ -761,6 +763,7 @@ async def cancel_document(
                 org_id,
                 doc_id,
                 current_user.id,
+                reason=data.reason if data else None,
                 may_manage=current_user.has_permission('warehouse:manage'),
             )
         )

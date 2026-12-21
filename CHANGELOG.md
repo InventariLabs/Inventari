@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A document that already carries a number stays on record when it goes back
+  to draft: it can no longer be deleted, so the register keeps no unexplained
+  gap. Cancel it instead — the dialog takes an optional reason, recorded in
+  the audit log — while an unnumbered draft is discarded as before.
+
 - Creating a partner asks for its type instead of starting on Supplier, so a
   new customer is not saved as a supplier and lost from the order's client
   list. The customer picker in Sales and order links says which partners it

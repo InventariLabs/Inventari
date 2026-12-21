@@ -285,6 +285,12 @@ class DocumentLineExecution(BaseModel):
     rejected_expiry_date: date | None = None
 
 
+class DocumentCancel(BaseModel):
+    """Why a document is being withdrawn; recorded in the audit trail."""
+
+    reason: str | None = Field(default=None, max_length=500)
+
+
 class DocumentComplete(BaseModel):
     # Empty when only the confirmation or the shipment below travels (a
     # correction has no per-line quantities): the lines are then read as with

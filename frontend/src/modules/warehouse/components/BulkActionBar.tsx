@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 interface BulkActionBarProps {
   selectedCount: number;
   draftCount: number;
+  /** Selected drafts that may still be deleted; numbered ones are not. */
+  deletableDraftCount: number;
   /** Ticked confirmed dispatches, in the order the list shows them, which is
    *  the order the session picks. */
   pickableIds: string[];
@@ -37,6 +39,7 @@ interface BulkActionBarProps {
 export function BulkActionBar({
   selectedCount,
   draftCount,
+  deletableDraftCount,
   pickableIds,
   isDeleting,
   printableCount,
@@ -126,7 +129,7 @@ export function BulkActionBar({
             {t("warehouse:bulk.pickSelected", { count: pickableIds.length })}
           </Button>
         )}
-        {canWrite && draftCount > 0 && (
+        {canWrite && deletableDraftCount > 0 && (
           <Button
             variant="ghost"
             size="sm"
@@ -136,7 +139,7 @@ export function BulkActionBar({
             isLoading={isDeleting}
             className="text-red-600 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
           >
-            {t("warehouse:bulk.deleteDrafts", { count: draftCount })}
+            {t("warehouse:bulk.deleteDrafts", { count: deletableDraftCount })}
           </Button>
         )}
       </div>
