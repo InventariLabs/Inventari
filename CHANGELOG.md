@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Document numbering in Configuration now follows the type labels: a blank
+  label field shows the short code its number really uses instead of a
+  translated word, and the example and issued numbers use the labels the
+  profile names. A change to the format or a label that would change a type's
+  prefix warns before saving that the next numbers start a new series at 0001
+  while issued numbers keep their old form, and applying a preset says the
+  same in its confirmation.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
