@@ -216,6 +216,7 @@
     "step2Title": "O que há dentro deste local?",
     "step2Desc": "ex.: Prateleira A, Doca 3, Armário 1",
     "step2Placeholder": "ex.: Prateleira A",
+    "suggestionsLabel": "Sugestões",
     "step3Title": "Como controlar os produtos aqui?",
     "done": "Concluir",
     "next": "Avançar",

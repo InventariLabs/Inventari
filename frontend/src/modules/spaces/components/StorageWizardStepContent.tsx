@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { LocationCombobox } from "@/module-sdk";
+import { ChoiceGroup, LocationCombobox } from "@/module-sdk";
 import { Textarea } from "@/components/ui/Textarea";
 import FieldBuilder, {
   type FieldBuilderCommit,
@@ -165,21 +165,15 @@ export function StepContent({
         </div>
 
         {filteredParentSuggestions.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {filteredParentSuggestions.map((s) => (
-              <Button
-                key={s}
-                variant={
-                  parentName === s && !parentId ? "secondary" : "outline"
-                }
-                aria-pressed={parentName === s && !parentId}
-                size="sm"
-                onClick={() => onParentChip(s)}
-              >
-                {s}
-              </Button>
-            ))}
-          </div>
+          <ChoiceGroup
+            label={t("locations:onboarding.suggestionsLabel")}
+            options={filteredParentSuggestions.map((s) => ({
+              id: s,
+              label: s,
+            }))}
+            value={parentId ? "" : parentName}
+            onChange={onParentChip}
+          />
         )}
       </div>
     );
@@ -205,19 +199,14 @@ export function StepContent({
             {t("locations:onboarding.sameNameAtTop")}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          {locationSuggestions.map((s) => (
-            <Button
-              key={s}
-              variant={locationName === s ? "secondary" : "outline"}
-              aria-pressed={locationName === s}
-              size="sm"
-              onClick={() => onLocationChip(s)}
-            >
-              {s}
-            </Button>
-          ))}
-        </div>
+        {locationSuggestions.length > 0 && (
+          <ChoiceGroup
+            label={t("locations:onboarding.suggestionsLabel")}
+            options={locationSuggestions.map((s) => ({ id: s, label: s }))}
+            value={locationName}
+            onChange={onLocationChip}
+          />
+        )}
 
         {/* Tracking-fields preview — always shown when a name is typed */}
         {locationName.trim() && (

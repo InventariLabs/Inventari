@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The add-location wizard and the new-location sheet present their suggested
+  names as a single-choice list with the chosen suggestion marked, so it is
+  clear that tapping another suggestion replaces the name in the field instead
+  of adding a second place.
+
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
   gap. Cancel it instead — the dialog takes an optional reason, recorded in

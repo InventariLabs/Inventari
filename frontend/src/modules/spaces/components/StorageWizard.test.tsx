@@ -523,11 +523,11 @@ describe("StorageWizard - step 2 suggestions follow the parent", () => {
     );
     // Step 2 opens straight away with a preselected parent.
     expect(
-      await screen.findByRole("button", { name: "Shelf" }),
+      await screen.findByRole("radio", { name: "Shelf" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Drawer" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Fridge" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Freezer" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "Drawer" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Fridge" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Freezer" })).toBeNull();
   });
 
   it("keeps a name already typed when a chip is pressed", async () => {
@@ -548,7 +548,7 @@ describe("StorageWizard - step 2 suggestions follow the parent", () => {
       />,
       { wrapper: createWrapper() },
     );
-    const chip = await screen.findByRole("button", { name: "Shelf" });
+    const chip = await screen.findByRole("radio", { name: "Shelf" });
     const field = screen.getByRole("textbox");
     await userEvent.type(field, "Shelf A");
 
@@ -576,9 +576,9 @@ describe("StorageWizard - step 2 suggestions follow the parent", () => {
     );
     // A root holds places — appliances and furniture — not their drawers.
     expect(
-      await screen.findByRole("button", { name: "Fridge" }),
+      await screen.findByRole("radio", { name: "Fridge" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Drawer" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Drawer" })).toBeNull();
   });
 
   it("offers compartments under a non-root of a plain type", async () => {
@@ -606,9 +606,9 @@ describe("StorageWizard - step 2 suggestions follow the parent", () => {
       { wrapper: createWrapper() },
     );
     expect(
-      await screen.findByRole("button", { name: "Drawer" }),
+      await screen.findByRole("radio", { name: "Drawer" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Fridge" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Fridge" })).toBeNull();
   });
 
   it("does not offer a name a sibling already carries", async () => {
@@ -637,11 +637,51 @@ describe("StorageWizard - step 2 suggestions follow the parent", () => {
     );
     // "Shelf" is taken by a sibling; "Drawer" is not.
     expect(
-      await screen.findByRole("button", { name: "Drawer" }),
+      await screen.findByRole("radio", { name: "Drawer" }),
     ).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Shelf" })).toBeNull(),
+      expect(screen.queryByRole("radio", { name: "Shelf" })).toBeNull(),
     );
+  });
+
+  it("offers the place suggestions one at a time and marks the chosen one", async () => {
+    serve([
+      makeStorageSummary({
+        id: "home",
+        name: "Home",
+        parent_id: null,
+        full_path: "Home",
+      }),
+    ]);
+    render(
+      <StorageWizard
+        isOpen={true}
+        onClose={vi.fn()}
+        preselectedParentId="home"
+      />,
+      { wrapper: createWrapper() },
+    );
+    const field = screen.getByRole("textbox");
+    expect(
+      await screen.findByRole("radiogroup", { name: "Suggestions" }),
+    ).toBeInTheDocument();
+    const radio = (name: string) => screen.getByRole("radio", { name });
+
+    await userEvent.click(radio("Fridge"));
+    expect(field).toHaveValue("Fridge");
+    expect(radio("Fridge")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Freezer")).toHaveAttribute("aria-checked", "false");
+
+    await userEvent.click(radio("Freezer"));
+    expect(field).toHaveValue("Freezer");
+    expect(radio("Fridge")).toHaveAttribute("aria-checked", "false");
+    expect(radio("Freezer")).toHaveAttribute("aria-checked", "true");
+
+    await userEvent.click(radio("Medicine cabinet"));
+    expect(field).toHaveValue("Medicine cabinet");
+    expect(radio("Freezer")).toHaveAttribute("aria-checked", "false");
+    expect(radio("Medicine cabinet")).toHaveAttribute("aria-checked", "true");
+    expect(radio("Medicine cabinet")).toHaveClass("bg-primary-50");
   });
 });
 
@@ -688,9 +728,9 @@ describe("StorageWizard - building a location through all three steps", () => {
   it("takes a suggested zone and a suggested place, and creates exactly that chain", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("button", { name: "Pantry" }));
+    await user.click(await screen.findByRole("radio", { name: "Pantry" }));
     // Pressing a zone chip moves on to naming the place inside it.
-    await user.click(await screen.findByRole("button", { name: "Fridge" }));
+    await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     expect(lastCall()[0]).toMatchObject({
@@ -702,21 +742,45 @@ describe("StorageWizard - building a location through all three steps", () => {
     const user = await openWizard();
 
     await user.type(screen.getByRole("textbox"), "Main hall");
-    await user.click(screen.getByRole("button", { name: "Pantry" }));
+    await user.click(screen.getByRole("radio", { name: "Pantry" }));
     await user.click(await screen.findByRole("button", { name: "Back" }));
 
     expect(await screen.findByRole("textbox")).toHaveValue("Main hall");
   });
 
+  it("offers the zone suggestions one at a time and marks the one carried forward", async () => {
+    const user = await openWizard();
+    const group = await screen.findByRole("radiogroup", {
+      name: "Suggestions",
+    });
+
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pantry" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Pantry" }));
+    await user.click(await screen.findByRole("button", { name: "Back" }));
+
+    expect(
+      await screen.findByRole("radio", { name: "Pantry" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("radio", { name: "Kitchen" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
   it("goes back from the second step to the first and forgets the place name typed there", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("button", { name: "Pantry" }));
+    await user.click(await screen.findByRole("radio", { name: "Pantry" }));
     await user.type(await screen.findByPlaceholderText(/e\.g\./i), "Top shelf");
     await user.click(screen.getByRole("button", { name: "Back" }));
 
     expect(
-      await screen.findByRole("button", { name: "Garage" }),
+      await screen.findByRole("radio", { name: "Garage" }),
     ).toBeInTheDocument();
     expect(createHierarchyMutate).not.toHaveBeenCalled();
   });
@@ -728,8 +792,8 @@ describe("StorageWizard - building a location through all three steps", () => {
     ];
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
-    await user.click(await screen.findByRole("button", { name: "Fridge" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
 
     // A type seeds the tracked fields; one more is switched on by hand and
@@ -757,15 +821,15 @@ describe("StorageWizard - building a location through all three steps", () => {
   it("walks back from the third step to the second", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
-    await user.click(await screen.findByRole("button", { name: "Fridge" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
     expect(await screen.findByLabelText("Location type")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
 
     expect(
-      await screen.findByRole("button", { name: "Freezer" }),
+      await screen.findByRole("radio", { name: "Freezer" }),
     ).toBeInTheDocument();
   });
 
@@ -773,7 +837,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() => lastCall()[1].onSuccess());
 
@@ -785,7 +849,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() =>
       lastCall()[1].onError(
@@ -805,7 +869,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() =>
       lastCall()[1].onError(
@@ -827,8 +891,8 @@ describe("StorageWizard - building a location through all three steps", () => {
     typeQuery.error = new Error("down");
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("button", { name: "Garage" }));
-    await user.click(await screen.findByRole("button", { name: "Fridge" }));
+    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
     await user.click(await screen.findByRole("button", { name: "Try again" }));
 

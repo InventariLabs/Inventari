@@ -78,8 +78,8 @@ describe("StorageWizard — what Done creates", () => {
     const onClose = renderWizard();
 
     await settled();
-    fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Fridge" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Kitchen" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
@@ -137,8 +137,8 @@ describe("StorageWizard — what Done creates", () => {
     const onClose = renderWizard();
 
     await settled();
-    fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Fridge" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Kitchen" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
 
     await waitFor(() =>
@@ -154,7 +154,7 @@ describe("StorageWizard — what Done creates", () => {
     renderWizard();
 
     await settled();
-    fireEvent.click(await screen.findByRole("button", { name: "Kitchen" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Kitchen" }));
     const second = await screen.findByRole("textbox", {
       name: "e.g. Shelf A, Bay 3, Cabinet 1",
     });
