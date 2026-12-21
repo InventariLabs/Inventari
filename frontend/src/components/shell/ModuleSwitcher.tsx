@@ -82,7 +82,7 @@ export function ModuleSwitcher({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex min-w-0 max-w-full items-center gap-1 md:gap-1.5 rounded-lg px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
+        className="flex min-w-0 max-w-full items-center gap-0.5 sm:gap-1 md:gap-1.5 rounded-lg px-1 sm:px-1.5 py-1.5 min-h-11 md:py-1 md:min-h-0 md:mx-1 text-sm font-semibold text-on hover:bg-surface-raised transition-colors"
       >
         {/* The icon yields its room to the name on a phone; above `sm`
             there is space for both. */}
