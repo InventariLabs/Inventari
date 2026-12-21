@@ -160,7 +160,6 @@
     "customerLabel": "Kunde",
     "chooseCustomer": "Kunde wählen",
     "searchCustomer": "Kunden suchen",
-    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
     "enablePartnersLink": "Partner aktivieren",
     "promised": "Zugesagter Termin",

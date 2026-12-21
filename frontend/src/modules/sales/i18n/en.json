@@ -160,7 +160,6 @@
     "customerLabel": "Customer",
     "chooseCustomer": "Choose a customer",
     "searchCustomer": "Search customers",
-    "noCustomer": "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
     "enablePartnersNotice": "The Partners module is switched off, so there are no customers to choose.",
     "enablePartnersLink": "Enable Partners",
     "promised": "Delivery date",

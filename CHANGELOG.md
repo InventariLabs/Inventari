@@ -12,6 +12,13 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Added
+
+- A new customer can be added where one is picked: on a new sales order, on a
+  customer's prices and in the order link dialog, for an account that may add
+  partners. The new partner starts as a customer and is chosen in the field.
+  Before anything is typed, an empty list says there are no customers yet.
+
 ### Fixed
 
 - Taking a product off stock now offers Undo beside the confirmation. The

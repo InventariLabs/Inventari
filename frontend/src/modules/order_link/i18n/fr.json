@@ -213,7 +213,6 @@
     },
     "noMatch": "Aucun lien ne correspond",
     "noMatchHint": "Modifiez la recherche ou l'état.",
-    "noCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "empty": "Aucun client n'a encore de lien",
     "emptyHint": "Émettez un lien et le client commande lui-même à ses prix ; vous confirmez chaque commande.",
     "footnote": "Un lien s'envoie, se remplace et se désactive sur la fiche du client, dans l'onglet « Lien de commande ». Ici, vous les voyez tous.",

@@ -165,5 +165,9 @@
     "value": "Wartość",
     "total": "Wartość razem"
   },
-  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres."
+  "inlineCreateSuccessAddress": "Partner „{{name}}” został utworzony. Przed wystawieniem dokumentu z adresem uzupełnij adres.",
+  "picker": {
+    "noCustomersYet": "Nie ma jeszcze klientów — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
+    "noSuchCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient."
+  }
 }

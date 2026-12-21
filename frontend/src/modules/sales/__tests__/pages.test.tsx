@@ -1013,6 +1013,74 @@ describe("a new order", () => {
     ).toBeInTheDocument();
   });
 
+  it("adds a new customer from the picker and writes the order for them", async () => {
+    signInWith(["sales:read", "sales:write", "partners:write"]);
+    const added: unknown[] = [];
+    server.use(
+      http.get("*/partners", () => HttpResponse.json(onePage([]))),
+      http.get(`/api/v1/sales/partners/${PARTNER_ID}/terms`, () =>
+        HttpResponse.json({ payment_terms_days: null, delivery_address: null }),
+      ),
+      http.get(`*/partners/${PARTNER_ID}`, () =>
+        HttpResponse.json({ ...DELIKATESY, type: "CUSTOMER" }),
+      ),
+      http.post("*/partners", async ({ request }) => {
+        added.push(await request.json());
+        return HttpResponse.json(
+          { ...DELIKATESY, type: "CUSTOMER" },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    const field = await screen.findByRole("combobox", { name: "Customer" });
+    await user.click(field);
+    expect(
+      await screen.findByText(
+        "No customers yet — only active partners of type Customer or Supplier & Customer appear in this list.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add customer" }));
+    await user.type(
+      screen.getByRole("textbox", { name: "Name" }),
+      DELIKATESY.name,
+    );
+    await user.click(screen.getByTestId("partner-inline-create-submit"));
+
+    await waitFor(() => expect(field).toHaveTextContent(DELIKATESY.name));
+    expect(added).toEqual([
+      {
+        name: DELIKATESY.name,
+        type: "CUSTOMER",
+        tax_id: null,
+        is_consumer: false,
+      },
+    ]);
+    expect(
+      screen.queryByRole("textbox", { name: "Name" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers no new customer to who may not add partners", async () => {
+    server.use(http.get("*/partners", () => HttpResponse.json(onePage([]))));
+    const user = renderPage(
+      <NewOrderPage />,
+      "/sales/orders/new",
+      "/sales/orders/new",
+    );
+
+    await user.click(await screen.findByRole("combobox", { name: "Customer" }));
+    expect(await screen.findByText(/No customers yet/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add customer" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names the Partners module instead of an empty customer list when it is off", async () => {
     withModules("sales", "warehouse");
     renderPage(<NewOrderPage />, "/sales/orders/new", "/sales/orders/new");
