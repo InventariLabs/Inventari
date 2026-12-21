@@ -181,9 +181,9 @@ def register_crud_routes(router: APIRouter) -> None:  # noqa: C901 - route regis
             )
             .limit(1)
         )
-        detail = RecipeDetail.model_validate(recipe)
-        detail.picking_open = open_session is not None
-        return detail
+        return RecipeDetail.model_validate(recipe).model_copy(
+            update={'picking_open': open_session is not None}
+        )
 
     @router.post(
         '/{recipe_id}/duplicate',

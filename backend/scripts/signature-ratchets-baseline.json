@@ -585,7 +585,7 @@
   "backend/app/modules/warehouse/_replenishment_move.py": 2,
   "backend/app/modules/warehouse/_router_capacity.py": 4,
   "backend/app/modules/warehouse/_schemas_profile.py": 1,
-  "backend/app/modules/warehouse/_stock_executor_helpers.py": 3,
+  "backend/app/modules/warehouse/_stock_executor_helpers.py": 2,
   "backend/app/modules/warehouse/_template_transfer.py": 1,
   "backend/app/modules/warehouse/_wms_session_ops.py": 2,
   "backend/app/modules/warehouse/document_correction_service.py": 4,
