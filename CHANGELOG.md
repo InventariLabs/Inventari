@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Order link page: orders that wait for confirmation now stand above the
+  order form. Each can be changed: the form opens with its quantities, day and
+  notes, and sending it writes the new order and withdraws the old one in one
+  step, unless the seller answered first. A second order sent beside a waiting
+  one says so before it goes, and the seller's notification and e-mail name the
+  order a new one replaces.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

@@ -66,7 +66,17 @@
       "availability": "Availability",
       "quantity": "Quantity",
       "grossValue": "Gross value"
-    }
+    },
+    "changingTitle": "Changing order {{number}}",
+    "changingBody": "The changed order gets a new number and replaces this one. Until you send it, order {{number}} stays as it is.",
+    "keepAsWas": "Keep the order as it was",
+    "notWaitingTitle": "Order {{number}} cannot be changed",
+    "notWaitingBody": "It is not waiting for confirmation any more. What you filled in can still go out, as a new order.",
+    "sendSeparately": "Continue as a new order",
+    "leftOut": "Left out, because it is not on offer now: {{names}}.",
+    "changeDayPassed": "{{day}} cannot be chosen any more. Pick another day.",
+    "alsoWaiting": "Still waiting for confirmation: {{orders}}. What you send now comes on top of it. To change a waiting order instead, press “Change order” next to it.",
+    "sendChange": "Send the changed order"
   },
   "sent": {
     "title": "We have your order {{number}}",
@@ -82,7 +92,8 @@
     "nothingReserved": "Until then nothing is reserved.",
     "receiptMailed": "We have also e-mailed you that the order arrived.",
     "yourOrder": "Your order",
-    "another": "Send another order"
+    "another": "Send another order",
+    "replaces": "It replaces order {{number}}, which is now withdrawn."
   },
   "orders": {
     "title": "Your orders",
@@ -96,7 +107,6 @@
     "withdrawQuestion": "Withdraw this order?",
     "withdrawYes": "Yes, withdraw",
     "keep": "Keep it",
-    "canWithdraw": "You can withdraw it while it waits for confirmation.",
     "states": {
       "waiting": "Waiting for confirmation",
       "confirmed": "Confirmed",
@@ -120,7 +130,10 @@
       "day": "Day",
       "state": "State",
       "value": "Value"
-    }
+    },
+    "change": "Change order",
+    "canChange": "You can change or withdraw it while it waits for confirmation.",
+    "other": "Other orders"
   },
   "dead": {
     "unknownHeader": "Orders",

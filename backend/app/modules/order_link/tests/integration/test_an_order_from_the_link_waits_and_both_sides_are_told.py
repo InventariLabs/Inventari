@@ -719,6 +719,7 @@ class TestPublicAnswersListTheirFields:
             'lines',
         }
         assert set(content['orders'][0]['lines'][0]) == {
+            'product_id',
             'name',
             'unit',
             'quantity',
