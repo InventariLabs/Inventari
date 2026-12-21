@@ -274,6 +274,61 @@ interface WebhookFormProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+/** The events a subscription may pick, with what the catalogue has to say. */
+function EventTypesField({
+  selectedCount,
+  describedBy,
+  catalogue,
+  children,
+}: {
+  selectedCount: number;
+  /** The note saying the choice is still missing, while it is. */
+  describedBy?: string;
+  catalogue: {
+    failed: boolean;
+    error: unknown;
+    empty: boolean;
+    onRetry: () => void;
+  };
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation("webhooks");
+  const labelId = useId();
+  return (
+    <div className="space-y-1.5">
+      <p id={labelId} className={FIELD_LABEL_CLASS}>
+        {t("form.eventTypes")}
+        <RequiredStar />
+        {selectedCount > 0 && (
+          <span className="ml-2 normal-case text-on-primary">
+            {t("form.eventsSelected", { count: selectedCount })}
+          </span>
+        )}
+      </p>
+      <div
+        role="group"
+        aria-labelledby={labelId}
+        aria-describedby={describedBy}
+        className="border border-border rounded-lg p-3 space-y-1"
+      >
+        {/* "No event types" and "the list did not arrive" send the reader
+            different places: the first to an administrator, the second back
+            to this button. */}
+        {catalogue.failed ? (
+          <QueryFailure error={catalogue.error} onRetry={catalogue.onRetry} />
+        ) : (
+          catalogue.empty && (
+            <p className="text-sm text-on-muted">
+              {t("form.eventTypesPlaceholder")}
+            </p>
+          )
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export default function WebhookForm({
   webhook,
   onSave,
@@ -284,7 +339,6 @@ export default function WebhookForm({
   const { t } = useTranslation(["webhooks", "common"]);
 
   const isEdit = !!webhook;
-  const eventsLabelId = useId();
   const activeLabelId = useId();
   const missingId = useId();
 
@@ -374,6 +428,7 @@ export default function WebhookForm({
   // Name and address are the browser's to refuse on submit; an empty choice of
   // events keeps the button off, so it is the one said beside it.
   const missing = selectedEvents.length === 0 ? [t("form.eventTypes")] : [];
+  const missingDescribedBy = missing.length > 0 ? missingId : undefined;
 
   const { ready: readyEvents, needModule: needModuleEvents } =
     splitByModule(availableEvents);
@@ -479,47 +534,22 @@ export default function WebhookForm({
           onChange={(id) => setHttpMethod(id as "POST" | "PUT")}
         />
 
-        {/* Event types */}
-        <div className="space-y-1.5">
-          <p id={eventsLabelId} className={FIELD_LABEL_CLASS}>
-            {t("form.eventTypes")}
-            <RequiredStar />
-            {selectedEvents.length > 0 && (
-              <span className="ml-2 normal-case text-on-primary">
-                {t("form.eventsSelected", { count: selectedEvents.length })}
-              </span>
-            )}
-          </p>
-          <div
-            role="group"
-            aria-labelledby={eventsLabelId}
-            aria-describedby={missing.length > 0 ? missingId : undefined}
-            className="border border-border rounded-lg p-3 space-y-1"
-          >
-            {/* "No event types" and "the list did not arrive" send the
-                reader different places: the first to an administrator, the
-                second back to this button. */}
-            {eventsFailed ? (
-              <QueryFailure
-                error={eventsError}
-                onRetry={() => refetchEvents()}
-              />
-            ) : (
-              availableEvents.length === 0 && (
-                <p className="text-sm text-on-muted">
-                  {t("form.eventTypesPlaceholder")}
-                </p>
-              )
-            )}
-            <WithdrawnEvents events={withdrawnEvents} onToggle={toggleEvent} />
-            {readyEvents.map(eventRow)}
-            {/* Events of modules this organization has not enabled would fire
-                nothing; they stay subscribable, but apart from the ones that do. */}
-            <NeedModuleEvents>
-              {needModuleEvents.map(eventRow)}
-            </NeedModuleEvents>
-          </div>
-        </div>
+        <EventTypesField
+          selectedCount={selectedEvents.length}
+          describedBy={missingDescribedBy}
+          catalogue={{
+            failed: eventsFailed,
+            error: eventsError,
+            empty: availableEvents.length === 0,
+            onRetry: () => refetchEvents(),
+          }}
+        >
+          <WithdrawnEvents events={withdrawnEvents} onToggle={toggleEvent} />
+          {readyEvents.map(eventRow)}
+          {/* Events of modules this organization has not enabled would fire
+              nothing; they stay subscribable, but apart from the ones that do. */}
+          <NeedModuleEvents>{needModuleEvents.map(eventRow)}</NeedModuleEvents>
+        </EventTypesField>
 
         {/* Retries + Timeout */}
         <div className="field-row grid grid-cols-2 gap-4">
@@ -597,7 +627,7 @@ export default function WebhookForm({
             type="submit"
             variant="primary"
             isLoading={isSaving}
-            aria-describedby={missing.length > 0 ? missingId : undefined}
+            aria-describedby={missingDescribedBy}
             disabled={missing.length > 0}
           >
             {t("common:form.save")}

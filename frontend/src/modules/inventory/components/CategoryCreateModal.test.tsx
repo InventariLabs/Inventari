@@ -95,16 +95,6 @@ describe("CategoryCreateModal", () => {
     await act(async () => finishRefetch());
     expect(onSuccess).toHaveBeenCalledWith(created);
   });
-});
-
-describe("CategoryCreateModal as a form of the app", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(useCreateCategory).mockReturnValue({
-      mutate,
-      isPending: false,
-    } as unknown as ReturnType<typeof useCreateCategory>);
-  });
 
   it("marks the name, says it is missing and offers a way out", async () => {
     const user = userEvent.setup();

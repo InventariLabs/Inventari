@@ -210,7 +210,7 @@ export function Withdraw({
             <Button
               type="button"
               variant="ghostDanger"
-              className="border border-red-200 dark:border-red-900/40"
+              className="border border-red-200"
               isLoading={withdraw.isPending}
               onClick={() => withdraw.mutate(order.id)}
             >
