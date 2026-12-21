@@ -307,7 +307,7 @@ function LineHeldBack({
   const quantity = Math.min(line.held.quantity, Number(line.quantity));
   const reason = t(DISCREPANCY_CODE_LABEL_KEYS[line.held.code]);
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
+    <div className="flex flex-wrap items-center gap-2 text-xs text-on-warning">
       <span>
         {`${label}: ${formatQuantityValue(quantity)} · ${reason}`}
         {line.held.reason && ` · ${line.held.reason}`}
