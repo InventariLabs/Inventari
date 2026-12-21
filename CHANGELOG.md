@@ -1436,6 +1436,10 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
+  a visitor reaches without the app shell, with the product name, the language
+  choice and the privacy link.
+
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock
   and completes the goods issue, leaving whatever is still missing owed.
