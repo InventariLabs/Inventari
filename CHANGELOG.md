@@ -18,7 +18,8 @@ says what the release does rather than what changed since them.
   open cost layers move with the corrected price, keeping any freight already
   on them, so stock value, its valuation rate, a recipe's "from stock" price
   and the costs of batches made from it follow the correction instead of
-  keeping the old figure; what already left stock keeps the cost it left at.
+  keeping the old figure; another record of the same product keeps its own
+  value, and what already left stock keeps the cost it left at.
   Bulk edits and imports that change the price do the same, the product form
   says so, and clearing the price leaves stock value alone.
 

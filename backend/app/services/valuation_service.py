@@ -20,7 +20,18 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Date, Select, distinct, func, literal, select
+from sqlalchemy import (
+    Date,
+    Select,
+    and_,
+    column,
+    distinct,
+    func,
+    literal,
+    or_,
+    select,
+    table,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import DocumentLineCostDTO
@@ -218,6 +229,51 @@ def _open_layers(
     )
 
 
+#: The warehouse's document lines, reached through a layer's ``document_line_id``.
+#: Core cannot import the module's model; a receipt posted by a delivery belongs
+#: to the record its line landed on, and this read needs only that link.
+_DOCUMENT_LINES = table(
+    'document_lines',
+    column('id'),
+    column('item_id'),
+)
+
+
+def _open_layers_of_record(
+    organization_id: UUID,
+    product_template_id: UUID,
+    item_id: UUID,
+) -> Select[tuple[StockValuationLayer]]:
+    """The open receipt layers on one record's stock, locked.
+
+    A record's own receipt carries its ``item_id``. A delivery document posts
+    a layer under its line instead, and the line names the record the goods
+    landed on. Other records of the same product keep their own layers.
+    """
+    return (
+        select(StockValuationLayer)
+        .outerjoin(
+            _DOCUMENT_LINES,
+            _DOCUMENT_LINES.c.id == StockValuationLayer.document_line_id,
+        )
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.product_template_id == product_template_id,
+            StockValuationLayer.remaining_qty > 0,
+            StockValuationLayer.direction == 'IN',
+            or_(
+                StockValuationLayer.item_id == item_id,
+                and_(
+                    StockValuationLayer.item_id.is_(None),
+                    _DOCUMENT_LINES.c.item_id == item_id,
+                ),
+            ),
+        )
+        .order_by(StockValuationLayer.id)
+        .with_for_update(of=[StockValuationLayer])
+    )
+
+
 def _drain_order(
     queue: list[StockValuationLayer],
     reverses_line_id: UUID | None,
@@ -266,6 +322,7 @@ class ValuationService:
         extra_unit_cost: Decimal = Decimal('0'),
         unpriced_stays_unknown: bool = False,
         internal: bool = False,
+        item_id: UUID | None = None,
     ) -> StockValuationLayer | None:
         """Async: record receipt by template_id (Public API helper).
 
@@ -273,6 +330,10 @@ class ValuationService:
         (``organization_id IS NULL``) stay usable, anything else must
         belong to ``organization_id``. Without this the method happily
         valued another organization's template.
+
+        *item_id* names the record whose stock this receipt holds, so a later
+        correction of that record's purchase price reaches its layer and no
+        sibling record's of the same product.
         """
         template = await _template_for_organization(
             db, organization_id, product_template_id
@@ -292,6 +353,7 @@ class ValuationService:
             extra_unit_cost=extra_unit_cost,
             unpriced_stays_unknown=unpriced_stays_unknown,
             internal=internal,
+            item_id=item_id,
         )
 
     @staticmethod
@@ -338,6 +400,7 @@ class ValuationService:
         extra_unit_cost: Decimal = Decimal('0'),
         unpriced_stays_unknown: bool = False,
         internal: bool = False,
+        item_id: UUID | None = None,
     ) -> StockValuationLayer | None:
         """Post a receipt layer. ``unit_cost=None`` means nobody named a price.
 
@@ -476,7 +539,9 @@ class ValuationService:
             # outflow value can take this layer back off that record's total.
             reason=(reversed_outflow.reason if reversed_outflow is not None else None),
             item_id=(
-                reversed_outflow.item_id if reversed_outflow is not None else None
+                reversed_outflow.item_id
+                if reversed_outflow is not None and reversed_outflow.item_id is not None
+                else item_id
             ),
             currency=currency,
             cost_basis=cost_basis,
@@ -575,25 +640,28 @@ class ValuationService:
         db: AsyncSession,
         organization_id: UUID,
         product_template_id: UUID,
+        item_id: UUID,
         old_price: Decimal | None,
         new_price: Decimal,
         *,
         currency: str | None = None,
     ) -> Decimal:
-        """Move every open receipt layer of a product by a purchase-price change.
+        """Move the open receipt layers of one record by a purchase-price change.
 
-        A record's purchase price is the rate its stock was priced at; a
-        correction afterwards moves the product's open layers by the same
+        A record's purchase price is the rate its own stock was priced at; a
+        correction afterwards moves that record's open layers by the same
         difference, so stock value and every estimate read from the layers
         (recipes, batches, production) follow the correction while freight
-        or other cost already added to a layer stays on it. A layer opened
-        when the record had no price — *old_price* is None — takes
-        *new_price* itself. The units that already left keep what their
-        outgoing layer took, and the change is dated from now, the way a
-        cost added after the receipt is (``add_value_to_layer_async``): a
-        report about an earlier instant reads the layer as it was, and the
-        layer remembers the first cost it replaced. Layers priced in another
-        currency are left alone — there is no rate to convert into.
+        or other cost already added to a layer stays on it. Other records of
+        the same product — two purchases at different prices — keep their
+        own layers and their own value. A layer opened when the record had no
+        price — *old_price* is None — takes *new_price* itself. The units
+        that already left keep what their outgoing layer took, and the change
+        is dated from now, the way a cost added after the receipt is
+        (``add_value_to_layer_async``): a report about an earlier instant
+        reads the layer as it was, and the layer remembers the first cost it
+        replaced. Layers priced in another currency are left alone — there
+        is no rate to convert into.
 
         Answers the value placed on the open layers: positive when the
         price was raised, negative when lowered.
@@ -613,7 +681,11 @@ class ValuationService:
         target_currency = currency or house
         layers = list(
             (
-                await db.scalars(_open_layers(organization_id, [product_template_id]))
+                await db.scalars(
+                    _open_layers_of_record(
+                        organization_id, product_template_id, item_id
+                    )
+                )
             ).all()
         )
         now = datetime.now(UTC)

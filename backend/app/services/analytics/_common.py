@@ -550,7 +550,7 @@ async def stock_value_async(
     posts a layer at what it cost, and the remaining quantity times that cost
     is the value still on the shelf. ``Item.purchase_price`` cannot answer
     this — it is a field on a form, and a correction on a record moves that
-    product's open layers through the ledger rather than summing prices
+    record's open layers through the ledger rather than summing prices
     nobody received goods at.
 
     *excluded* counts the rows left out because their currency is neither the

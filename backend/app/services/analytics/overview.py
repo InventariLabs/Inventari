@@ -173,7 +173,7 @@ async def get_overview_async(db: AsyncSession, organization_id: UUID) -> Overvie
     # What the stock is worth comes from the cost ledger where the
     # organization keeps one. It is not `quantity * purchase_price`:
     # `purchase_price` is a field on a form, while the ledger holds what
-    # each receipt cost. Correcting the price restates the product's open
+    # each receipt cost. Correcting the price restates the record's open
     # layers from that moment, so the figure follows the stock on hand
     # without rewriting what earlier reports read.
     (

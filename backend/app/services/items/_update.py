@@ -270,13 +270,14 @@ async def restate_stock_cost_for_price_change_async(
     *,
     organization_id: UUID | None,
 ) -> None:
-    """Carry a corrected purchase price to the stock the product still holds.
+    """Carry a corrected purchase price to the stock its own record holds.
 
     A priced arrival opens a cost layer at the record's price; changing that
-    price afterwards moves the product's open layers by the difference so
+    price afterwards moves that record's open layers by the difference so
     stock value and every estimate read from the layers (recipes, batches,
     production) follow the correction, while any freight or other cost
-    already on a layer stays. A layer opened when the record had no price
+    already on a layer stays and other records of the same product keep
+    their own value. A layer opened when the record had no price
     takes the new price itself. What already left stock keeps its cost in
     the outgoing layer, and the change is dated now, so a report about an
     earlier instant reads the layer as it was. Clearing the price restates
@@ -293,6 +294,7 @@ async def restate_stock_cost_for_price_change_async(
         db,
         organization_id,
         item.template_id,
+        item.id,
         Decimal(old_price) if old_price is not None else None,
         Decimal(new_price),
         currency=item.currency,
