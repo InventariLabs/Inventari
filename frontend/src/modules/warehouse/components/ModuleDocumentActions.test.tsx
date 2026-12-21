@@ -6,6 +6,7 @@ import { moduleRegistry } from "@/lib/moduleRegistry";
 import { ReadableError } from "@/lib/errors";
 import type { DocumentView } from "@/lib/moduleRegistry";
 import { documentLine, warehouseDocument } from "@/test/factories/documents";
+import { tFor } from "@/test/mocks/i18n";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 import {
   DocumentHeaderActions,
@@ -193,7 +194,7 @@ describe("DocumentHeaderActions with an open scan session", () => {
         onReturn={noop}
         onDownloadPdf={noop}
         onStartReceiving={noop}
-        t={(key) => key}
+        t={tFor("warehouse")}
       />,
     );
   };
@@ -204,12 +205,10 @@ describe("DocumentHeaderActions with an open scan session", () => {
     renderRow();
 
     expect(
-      screen.getByRole("button", { name: "warehouse:actions.executeReceive" }),
+      screen.getByRole("button", { name: "Receive stock" }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("button", {
-        name: "warehouse:receiving.start_receiving",
-      }),
+      screen.getByRole("button", { name: "Scan receiving" }),
     ).toBeEnabled();
   });
 
@@ -218,9 +217,7 @@ describe("DocumentHeaderActions with an open scan session", () => {
 
     renderRow();
 
-    expect(
-      screen.getByRole("button", { name: "warehouse:actions.executeReceive" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Receive stock" })).toBeEnabled();
   });
 });
 
