@@ -22,7 +22,7 @@ from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import ItemConsumeRequest, ItemDiscardRequest, ItemMove
 from app.services.audit_service import audit_value, log_action_async
 
-from ._consumed_place import file_under_consumed_async
+from ._consumed_place import clear_emptied_from, file_under_consumed_async
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from .history import log_history_async
 
@@ -241,6 +241,8 @@ async def move_item(
 
     await lock_shelf_change_async(db, [item], move_data.to_location_id)
     item.storage_location_id = move_data.to_location_id
+    if target_storage.usage == LocationUsage.INTERNAL:
+        clear_emptied_from(item)
     # A move may change how long the goods keep — into a freezer, say — and
     # then names the new date. The record's own date is the one it changes.
     expiry_before = item.expiry_date

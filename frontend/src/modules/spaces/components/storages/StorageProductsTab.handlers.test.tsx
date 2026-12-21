@@ -166,7 +166,12 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     expect(bodies).toEqual([
       { id: "i-flour", body: expect.objectContaining({ quantity: 1 }) },
     ]);
-    expect(toast.success).toHaveBeenCalledWith("Removed 1 kg — 2 kg left");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Removed 1 kg — 2 kg left",
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Undo" }),
+      }),
+    );
   });
 
   it("announces a finished product instead of a remainder when the last unit goes", async () => {
@@ -184,7 +189,12 @@ describe("StorageProductsTab — removing and deleting a product", () => {
     );
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(toast.success).toHaveBeenCalledWith("Success");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Product has been used up",
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Undo" }),
+      }),
+    );
   });
 
   it("shows the server's reason when a unit cannot be removed", async () => {

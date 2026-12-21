@@ -313,7 +313,9 @@ describe("the screens a session ending changes", () => {
     render();
     for (const number of ["WZ/1", "WZ/2"]) {
       const covered = await screen.findByRole("region", { name: number });
-      expect(within(covered).getByText(/Lines 0\/1 done/)).toBeInTheDocument();
+      expect(
+        within(covered).getByText(/Lines handled 0\/1/),
+      ).toBeInTheDocument();
     }
 
     for (const button of await screen.findAllByRole("button", {
@@ -327,7 +329,7 @@ describe("the screens a session ending changes", () => {
       const covered = screen.getByRole("region", { name: number });
       await waitFor(() =>
         expect(
-          within(covered).getByText(/Lines 1\/1 done/),
+          within(covered).getByText(/Lines handled 1\/1/),
         ).toBeInTheDocument(),
       );
       // The dispatch's own state is read again after the count is.

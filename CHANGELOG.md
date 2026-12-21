@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Taking a product off stock now offers Undo beside the confirmation. The
+  quantity comes back as a correction, and a record that was used up returns
+  to where it stood. A used-up product keeps showing that last location,
+  offers Bring back instead of asking the reader to pick it again,
+  and a move of a record holding nothing no longer says it moves 0 pieces.
+  The archive points to Show used up, and its rows and restore question name
+  the quantity and location that come back.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
@@ -36,6 +43,14 @@ says what the release does rather than what changed since them.
   names as a single-choice list with the chosen suggestion marked, so it is
   clear that tapping another suggestion replaces the name in the field instead
   of adding a second place.
+- Join links without their code open the same "link not found" card as dead
+  links, with one name for the invitation link and wording that asks whoever
+  sent the invitation rather than "your organization". Someone signed in to
+  the wrong account sees which account it is — its address wrapping inside
+  the card on a phone — and can go back to the app or sign out to accept the
+  invitation; an invitation's registration locks the
+  invited address and says why, and signing in from an invitation shows it
+  and keeps it on the way back to registration.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
@@ -165,6 +180,19 @@ says what the release does rather than what changed since them.
   say how many records are hidden, a stock take report shows when it was
   counted, and a warehouse document whose units mix products names the product
   behind the one quantity it prints.
+- A warehouse document summary now says how many lines were handled and names
+  the exceptions beside the count, in the receipt summary, the receiving
+  summary and the documents list, instead of counting only full, clean lines
+  as done. The Polish shortage code reads “Niedobór”, and a short line shows
+  the missing quantity beside what arrived.
+- A receipt, the receiving summary and the documents list now total a unit that
+  several products share, with the number of products beside the figure
+  (“32/32 pcs. (2 products)”), instead of leaving the unit out.
+- A phone receipt's completion sheet lists each line's received and expected
+  quantity with what is missing, counts only full lines as received in full,
+  links the backorder draft and says the receipt is completed. While a scan
+  session is open, the manual receive form is disabled until the session is
+  continued, completed or discarded.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.
@@ -1478,6 +1506,10 @@ says what the release does rather than what changed since them.
   in the walk for every location.
 
 ### Added
+
+- For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
+  a visitor reaches without the app shell, with the product name, the language
+  choice and the privacy link.
 
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock

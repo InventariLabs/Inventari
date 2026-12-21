@@ -1149,8 +1149,11 @@ describe("WmsReceivingView on a phone", () => {
     expect(skips).toBe(0);
     expect(completed).toBe(true);
     expect(
+      screen.getByText("1 of 3 lines received in full."),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText(
-        "1 of 3 lines arrived and are in stock. What did not come stays expected on the order.",
+        "The receipt is completed. What did not come stays expected on the order.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -1266,7 +1269,14 @@ describe("WmsReceivingView on a phone", () => {
    * document at once, and says what became of what did not arrive.
    */
   async function finishShortPhoneSession(
-    short: Array<{ id: string; fromOrder: boolean; code: string }>,
+    short: Array<{
+      id: string;
+      fromOrder: boolean;
+      code: string;
+      name?: string;
+      received?: number;
+      expected?: number;
+    }>,
     backorder?: { id: string; number: string },
   ) {
     serveDocument();
@@ -1276,9 +1286,14 @@ describe("WmsReceivingView on a phone", () => {
         HttpResponse.json(
           session(
             short.map((sk) =>
-              line(sk.id, sk.id, {
-                status: "short",
+              line(sk.id, sk.name ?? sk.id, {
+                status:
+                  (sk.received ?? 0) >= (sk.expected ?? 10)
+                    ? "received"
+                    : "short",
                 from_order: sk.fromOrder,
+                received_quantity: sk.received ?? 0,
+                expected_quantity: sk.expected ?? 10,
               }),
             ),
           ),
@@ -1403,8 +1418,11 @@ describe("WmsReceivingView on a phone", () => {
       { id: "plums", fromOrder: false, code: "OTHER" },
     ]);
     expect(
-      await screen.findByText(
-        "0 of 1 lines arrived and are in stock. What did not come is closed: nothing is left expected.",
+      await screen.findByText("0 of 1 lines received in full."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The receipt is completed. What did not come is closed: nothing is left expected.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/stays expected/)).not.toBeInTheDocument();
@@ -1416,10 +1434,17 @@ describe("WmsReceivingView on a phone", () => {
       { id: "bo-1", number: "PZ/2026/016" },
     );
     expect(
-      await screen.findByText(
-        "0 of 1 lines arrived and are in stock. What did not come waits on backorder PZ/2026/016.",
+      await screen.findByText("0 of 1 lines received in full."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The receipt is completed\. What did not come waits on backorder:/,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "PZ/2026/016" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/bo-1",
+    );
   });
 
   it("names a backorder still in draft by its kind, not by its raw identifier", async () => {
@@ -1428,9 +1453,63 @@ describe("WmsReceivingView on a phone", () => {
       { id: "bo-1", number: "DRAFT-7FFC907ABBAB" },
     );
     expect(
-      await screen.findByText(/waits on backorder .+ – draft BBAB\.$/),
-    ).toBeInTheDocument();
+      await screen.findByRole("link", { name: /– draft BBAB$/ }),
+    ).toHaveAttribute("href", "/warehouse/documents/bo-1");
     expect(screen.queryByText(/DRAFT-/)).not.toBeInTheDocument();
+  });
+
+  it("lists what arrived and what is missing, linking the backorder draft", async () => {
+    await finishShortPhoneSession(
+      [
+        {
+          id: "milk",
+          name: "UHT Milk 3.2%",
+          fromOrder: false,
+          code: "SHORTAGE",
+          received: 8,
+          expected: 10,
+        },
+        {
+          id: "yoghurt",
+          name: "Natural Yoghurt 400g",
+          fromOrder: false,
+          code: "DAMAGE",
+          received: 5,
+          expected: 6,
+        },
+        {
+          id: "butter",
+          name: "Butter Extra 82%",
+          fromOrder: false,
+          code: "OTHER",
+          received: 4,
+          expected: 4,
+        },
+      ],
+      { id: "bo-1", number: "DRAFT-7FFC907ABBAB" },
+    );
+    expect(
+      await screen.findByText("1 of 3 lines received in full."),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/8\/10 pcs\./)).toHaveTextContent(
+      /2 pcs\. fewer than expected\./,
+    );
+    expect(screen.getByText(/5\/6 pcs\./)).toHaveTextContent(
+      /1 pcs\. fewer than expected\./,
+    );
+    expect(screen.getByText(/4\/4 pcs\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /The receipt is completed\. What did not come waits on backorder:/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /– draft BBAB$/ })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/bo-1",
+    );
+    expect(
+      screen.queryByText(/lines arrived and are in stock/),
+    ).not.toBeInTheDocument();
   });
 
   it("does not attribute one line's backorder to a line that was closed", async () => {
@@ -1443,7 +1522,7 @@ describe("WmsReceivingView on a phone", () => {
     );
     expect(
       await screen.findByText(
-        "0 of 2 lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
+        "The receipt is completed. Part of what did not come is still expected, the rest is closed: the document shows which.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/waits on backorder/)).not.toBeInTheDocument();
@@ -1459,9 +1538,13 @@ describe("WmsReceivingView on a phone", () => {
     );
     expect(
       await screen.findByText(
-        "0 of 2 lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder PZ/2026/016.",
+        /The receipt is completed\. What did not come is still expected: part on the order, part on backorder:/,
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "PZ/2026/016" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/bo-1",
+    );
     expect(screen.queryByText(/is closed/)).not.toBeInTheDocument();
   });
 });

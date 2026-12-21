@@ -685,7 +685,12 @@ describe("ScanPage", () => {
     await userEvent.click(consumeButton);
 
     await waitFor(() => {
-      expect(itemsApi.consume).toHaveBeenCalledWith("item-first", 1);
+      expect(itemsApi.consume).toHaveBeenCalledWith(
+        "item-first",
+        1,
+        "USED",
+        undefined,
+      );
     });
   });
 
@@ -741,7 +746,12 @@ describe("ScanPage", () => {
     await userEvent.click(consumeButton);
 
     await waitFor(() => {
-      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-opened", 1);
+      expect(itemsApi.consume).toHaveBeenCalledWith(
+        "item-2-opened",
+        1,
+        "USED",
+        undefined,
+      );
     });
   });
 
@@ -796,7 +806,12 @@ describe("ScanPage", () => {
     await userEvent.click(consumeButton);
 
     await waitFor(() => {
-      expect(itemsApi.consume).toHaveBeenCalledWith("item-2-sealed", 1);
+      expect(itemsApi.consume).toHaveBeenCalledWith(
+        "item-2-sealed",
+        1,
+        "USED",
+        undefined,
+      );
     });
   });
 
@@ -849,7 +864,12 @@ describe("ScanPage", () => {
     await userEvent.click(consumeButton);
 
     await waitFor(() => {
-      expect(itemsApi.consume).toHaveBeenCalledWith("item-z-older", 1);
+      expect(itemsApi.consume).toHaveBeenCalledWith(
+        "item-z-older",
+        1,
+        "USED",
+        undefined,
+      );
     });
   });
 

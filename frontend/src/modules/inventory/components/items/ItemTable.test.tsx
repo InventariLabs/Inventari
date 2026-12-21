@@ -31,6 +31,7 @@ const baseProps = {
   onItemClick: vi.fn(),
   onConsume: vi.fn(),
   onAddOne: vi.fn(),
+  onBringBack: vi.fn(),
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onSetThreshold: vi.fn(),
@@ -850,6 +851,42 @@ describe("ItemTable — the storage cell is one click target", () => {
       expect(screen.getByText("Consumed")).toBeInTheDocument();
       expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
       expect(screen.queryByText("Unknown")).not.toBeInTheDocument();
+    });
+
+    it("names the shelf the record left and offers the way back to it", async () => {
+      const onBringBack = vi.fn();
+      render(
+        <ItemTable
+          {...baseProps}
+          onBringBack={onBringBack}
+          storages={[
+            makeStorageSummary({ id: "site-1", name: "Main Warehouse" }),
+            makeStorageSummary({
+              id: "consumed-1",
+              name: "Consumed (Virtual)",
+              usage: "customer",
+            }),
+          ]}
+          items={[
+            makeItem("1", {
+              quantity: "0",
+              location_id: "consumed-1",
+              metadata: { emptied_from: "site-1" },
+            }),
+          ]}
+        />,
+      );
+
+      expect(screen.getByText("Consumed")).toBeInTheDocument();
+      expect(
+        screen.getByText("Previously: Main Warehouse"),
+      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: "Bring back Item 1 to its location",
+        }),
+      );
+      expect(onBringBack).toHaveBeenCalledWith("1");
     });
 
     it("names a thrown-away record as a loss, not as consumed", () => {

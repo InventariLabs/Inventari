@@ -243,7 +243,47 @@ describe("MoveItemModal — one question, one answer", () => {
       ),
     );
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Choose a new location for Butter."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 pcs/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^move$/i })).toBeDisabled();
+  });
+
+  it("moves a record holding nothing without naming zero pieces", async () => {
+    let sent: Record<string, unknown> | null = null;
+    server.use(
+      http.patch("/api/v1/items/item-1/move", async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(item);
+      }),
+    );
+    const user = userEvent.setup();
+    renderModal(
+      buildItem({
+        id: "item-1",
+        name: "Butter",
+        quantity: "0",
+        location_id: "loc-home",
+      }),
+    );
+
+    expect(
+      await screen.findByText("Choose a new location for Butter."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/All of it moves/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/0 pcs/i)).not.toBeInTheDocument();
+
+    const trigger = (await screen.findByText("Home Shelf")).closest(
+      "button",
+    ) as HTMLButtonElement;
+    await user.click(trigger);
+    await user.click(await screen.findByText("Garage"));
+    await user.click(screen.getByRole("button", { name: /^move$/i }));
+
+    await waitFor(() => expect(sent).not.toBeNull());
+    expect(sent).toMatchObject({ to_location_id: "loc-garage" });
+    expect(toast.success).toHaveBeenCalledWith("Moved Butter");
   });
 
   it("asks with the searchable picker, not a bare select", async () => {
