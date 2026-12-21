@@ -21,6 +21,7 @@ from app.core.contracts import (
 )
 from app.i18n import Language
 from app.i18n.service import get_current_lang, get_error_message
+from app.modules.shopping_lists.models import ShoppingListItem
 
 if TYPE_CHECKING:
     from app.modules.shopping_lists.models import ShoppingList
@@ -193,7 +194,6 @@ class ShoppingListsAPI:
         ``db.refresh(item, ['category'])`` answered only the relationship.
         """
         from app.core.exceptions import ServiceRejectionError
-        from app.modules.shopping_lists.models import ShoppingListItem
 
         await self._writable_list_or_refuse_async(db, list_id, org_id)
 
@@ -297,8 +297,6 @@ class ShoppingListsAPI:
         describe the need the line was made from, which differs from the
         quantity it asks for. Returns whether the line was raised.
         """
-        from app.modules.shopping_lists.models import ShoppingListItem
-
         await self._writable_list_or_refuse_async(db, list_id, org_id)
 
         stored = _stored_quantity(quantity)
@@ -318,6 +316,81 @@ class ShoppingListsAPI:
             item.notes = notes
         if note_data is not None:
             item.note_data = note_data
+        await db.flush()
+        return True
+
+    async def set_item_quantity_async(
+        self,
+        db: AsyncSession,
+        list_id: UUID,
+        item_id: UUID,
+        quantity: Decimal,
+        org_id: UUID,
+        *,
+        notes: str | None = None,
+        note_data: dict[str, object] | None = None,
+    ) -> bool:
+        """Async: set an open line of a list of *org_id* to *quantity*.
+
+        For a caller that keeps a recipe's line equal to what is short now:
+        the quantity may grow or shrink. A line already ticked off is bought
+        and is left alone. The same door guard as ``add_items_async``: the
+        stored value is quantized and a zero or an overflow is refused with
+        the same keys, and so is a list that is completed or archived
+        (``shopping_list_not_writable``).
+
+        ``notes`` and ``note_data`` replace the line's own when given: they
+        describe the need the line now stands for. Returns whether an open
+        line was set.
+        """
+        await self._writable_list_or_refuse_async(db, list_id, org_id)
+
+        stored = _stored_quantity(quantity)
+        item = await db.scalar(
+            select(ShoppingListItem)
+            .where(
+                ShoppingListItem.id == item_id,
+                ShoppingListItem.shopping_list_id == list_id,
+                ShoppingListItem.is_purchased.is_(False),
+            )
+            .with_for_update(of=ShoppingListItem)
+        )
+        if item is None:
+            return False
+        item.quantity = stored
+        if notes is not None:
+            item.notes = notes
+        if note_data is not None:
+            item.note_data = note_data
+        await db.flush()
+        return True
+
+    async def delete_open_item_async(
+        self,
+        db: AsyncSession,
+        list_id: UUID,
+        item_id: UUID,
+        org_id: UUID,
+    ) -> bool:
+        """Async: remove an open line of a list of *org_id*.
+
+        A line already ticked off is bought history and is left alone. The
+        list must be open to writes, through the same guard as the other
+        write doors. Returns whether a line was removed.
+        """
+        await self._writable_list_or_refuse_async(db, list_id, org_id)
+        item = await db.scalar(
+            select(ShoppingListItem)
+            .where(
+                ShoppingListItem.id == item_id,
+                ShoppingListItem.shopping_list_id == list_id,
+                ShoppingListItem.is_purchased.is_(False),
+            )
+            .with_for_update(of=ShoppingListItem)
+        )
+        if item is None:
+            return False
+        await db.delete(item)
         await db.flush()
         return True
 
@@ -426,8 +499,6 @@ class ShoppingListsAPI:
         org_id: UUID,
     ) -> list[ShoppingListItemDTO]:
         """Async: return all items of a shopping list (checked and unchecked)."""
-        from app.modules.shopping_lists.models import ShoppingListItem
-
         await self._own_list_or_404_async(db, list_id, org_id)
 
         result = await db.scalars(

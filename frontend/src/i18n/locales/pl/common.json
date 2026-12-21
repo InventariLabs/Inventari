@@ -1792,6 +1792,21 @@
     "toast": "To już jest na innej otwartej liście: {{where}}",
     "onList": "{{names}} na liście „{{list}}”"
   },
+  "shoppingWrite": {
+    "added_one": "Dodano {{count}} pozycję",
+    "added_few": "Dodano {{count}} pozycje",
+    "added_many": "Dodano {{count}} pozycji",
+    "added_other": "Dodano {{count}} pozycji",
+    "changed_one": "zmieniono {{count}} pozycję",
+    "changed_few": "zmieniono {{count}} pozycje",
+    "changed_many": "zmieniono {{count}} pozycji",
+    "changed_other": "zmieniono {{count}} pozycji",
+    "removed_one": "usunięto {{count}} pozycję",
+    "removed_few": "usunięto {{count}} pozycje",
+    "removed_many": "usunięto {{count}} pozycji",
+    "removed_other": "usunięto {{count}} pozycji",
+    "withList": "{{text}} na liście „{{list}}”"
+  },
   "onHand": {
     "inStock": "Na stanie: {{quantity}}",
     "over": "Więcej, niż jest na stanie ({{quantity}})"

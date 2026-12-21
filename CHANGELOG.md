@@ -24,6 +24,11 @@ says what the release does rather than what changed since them.
   and the Prices screen names that currency beside the net price before one is
   entered. An explicitly chosen currency stays as chosen.
 
+- Shopping lists: sending a recipe again replaces what it put on the list with
+  what is short now. Fewer portions lower its amounts and drop lines the shelf
+  covers, more portions add new lines and raise the rest, and the notice names
+  how many lines were added, changed and removed instead of counting changed
+  lines as added.
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer

@@ -13480,10 +13480,20 @@ export interface components {
             /** Added Count */
             added_count: number;
             /**
+             * Changed Count
+             * @default 0
+             */
+            changed_count: number;
+            /**
              * Raised Count
              * @default 0
              */
             raised_count: number;
+            /**
+             * Removed Count
+             * @default 0
+             */
+            removed_count: number;
             /** List Name */
             list_name?: string | null;
             /**
