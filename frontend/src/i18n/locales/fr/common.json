@@ -1698,12 +1698,12 @@
     "onList": "{{names}} sur « {{list}} »"
   },
   "shoppingWrite": {
-    "added_one": "{{count}} article ajouté",
-    "added_other": "{{count}} articles ajoutés",
-    "changed_one": "{{count}} article modifié",
-    "changed_other": "{{count}} articles modifiés",
-    "removed_one": "{{count}} article retiré",
-    "removed_other": "{{count}} articles retirés",
+    "added_one": "{{count}} ligne ajoutée",
+    "added_other": "{{count}} lignes ajoutées",
+    "changed_one": "{{count}} ligne modifiée",
+    "changed_other": "{{count}} lignes modifiées",
+    "removed_one": "{{count}} ligne retirée",
+    "removed_other": "{{count}} lignes retirées",
     "withList": "{{text}} sur la liste « {{list}} »"
   },
   "onHand": {
