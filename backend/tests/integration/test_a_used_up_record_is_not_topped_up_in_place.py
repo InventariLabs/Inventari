@@ -191,6 +191,25 @@ class TestAUsedUpRecordIsNotToppedUpInPlace:
         assert place.id == test_storage_location.id
         assert not (item.meta_data or {}).get('emptied_from')
 
+    async def test_bulk_editing_the_location_of_a_used_up_record_forgets_the_last_shelf(
+        self, client, auth_headers, test_storage_location, db_session
+    ):
+        item_id = _used_up(client, auth_headers, test_storage_location)
+
+        response = client.patch(
+            '/api/v1/items/bulk',
+            headers=auth_headers,
+            json={
+                'item_ids': [item_id],
+                'update_data': {'location_id': str(test_storage_location.id)},
+            },
+        )
+
+        assert response.status_code == 200, response.text
+        item, place = _stored(db_session, item_id)
+        assert place.id == test_storage_location.id
+        assert not (item.meta_data or {}).get('emptied_from')
+
     def test_moving_a_used_up_record_to_a_shelf_forgets_the_empty_shelf(
         self, client, auth_headers, test_storage_location, db_session
     ):

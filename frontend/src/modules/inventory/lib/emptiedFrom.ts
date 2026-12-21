@@ -1,3 +1,4 @@
+import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
 import type { Item, StorageLocationSummary } from "@/types";
 import { getStorageLocationPath } from "@/utils/helpers";
 
@@ -20,9 +21,10 @@ export function emptiedFromId(
 
 /** The path of the shelf a used-up record stood on, when it is known. */
 export function emptiedFromPath(
-  item: Pick<Item, "metadata">,
+  item: Pick<Item, "metadata" | "location_id">,
   storages: readonly StorageLocationSummary[] | undefined,
 ): string | null {
+  if (!isInVirtualPlace(item.location_id, storages)) return null;
   const id = emptiedFromId(item);
   if (!id || !storages) return null;
   const shelf = storages.find((place) => place.id === id);
