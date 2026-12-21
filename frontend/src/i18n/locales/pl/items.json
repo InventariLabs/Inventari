@@ -212,7 +212,7 @@
     "foundedCategories_other": "Utworzono {{count}} kategorii",
     "labelMatch": {
       "label": "Wiersze o stanie, który już tu jest",
-      "hint": "Wiersz wskazuje istniejący stan kodem etykiety, SKU albo kodem kreskowym, a gdy żadnego nie ma — nazwą i marką.",
+      "hint": "Wiersz wskazuje istniejący stan identyfikatorem rekordu, kodem etykiety, SKU albo kodem kreskowym, a gdy żadnego nie ma — nazwą i marką.",
       "modes": {
         "add": "Dodaj mimo to",
         "skip": "Zostaw bez zmian",
@@ -223,7 +223,7 @@
         "skip": "Wiersz wskazujący istniejący stan jest pomijany. Pozostałe są dodawane.",
         "overwrite": "Wiersz wskazujący istniejący stan nadpisuje swoimi kolumnami ten zapis, a kolumną ilości ustawia jego stan ruchem korekty magazynowej."
       },
-      "noCodesInFile": "Żaden wiersz nie ma kodu etykiety, SKU ani kodu kreskowego, więc wiersze dopasują się do istniejącego stanu tylko po nazwie i marce; wiersz bez dopasowania zostanie dodany, tak samo jak w trybie dodawania.",
+      "noCodesInFile": "Żaden wiersz nie ma identyfikatora rekordu, kodu etykiety, SKU ani kodu kreskowego, więc wiersze dopasują się do istniejącego stanu tylko po nazwie i marce.",
       "rowsInStock_one": "Wiersz tego pliku wskazujący istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilość jeszcze raz.",
       "rowsInStock_few": "Wiersze tego pliku wskazujące istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilości jeszcze raz.",
       "rowsInStock_many": "Wiersze tego pliku wskazujące istniejący stan: {{count}} z {{total}}. Import w tym trybie doda ilości jeszcze raz.",

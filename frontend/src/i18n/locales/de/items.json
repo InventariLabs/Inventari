@@ -197,7 +197,7 @@
     "foundedCategories_other": "{{count}} Kategorien angelegt",
     "labelMatch": {
       "label": "Zeilen zu Bestand, der schon da ist",
-      "hint": "Eine Zeile benennt vorhandenen Bestand über Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
+      "hint": "Eine Zeile benennt vorhandenen Bestand über Datensatz-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
       "modes": {
         "add": "Trotzdem anlegen",
         "skip": "Unverändert lassen",
@@ -208,7 +208,7 @@
         "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt.",
         "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
       },
-      "noCodesInFile": "Keine einzige Zeile enthält Etikettencode, SKU oder Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen; eine Zeile ohne Treffer wird hinzugefügt, genau wie beim Hinzufügen.",
+      "noCodesInFile": "Keine einzige Zeile enthält eine Datensatz-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
       "rowsInStock_one": "Vorhandener Bestand in {{count}} von {{total}} Zeile dieser Datei. Der Import in diesem Modus bucht die Menge erneut hinzu.",
       "rowsInStock_other": "Vorhandener Bestand in {{count}} von {{total}} Zeilen dieser Datei. Der Import in diesem Modus bucht die Mengen erneut hinzu."
     },

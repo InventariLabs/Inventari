@@ -149,7 +149,7 @@ function categoriesNeedingUncarriableFields(
 const LABEL_MATCH_MODES: LabelMatchMode[] = ["add", "skip", "overwrite"];
 
 /** The columns a row can name stock already here by. */
-const MATCH_COLUMNS = ["label_code", "sku", "barcode"] as const;
+const MATCH_COLUMNS = ["record_id", "label_code", "sku", "barcode"] as const;
 
 export default function ImportModal({ onClose }: Props) {
   const { t } = useTranslation(["common", "items", "inventory"]);

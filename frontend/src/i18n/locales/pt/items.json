@@ -197,7 +197,7 @@
     "foundedCategories_other": "{{count}} categorias criadas",
     "labelMatch": {
       "label": "Linhas sobre estoque que já está aqui",
-      "hint": "Uma linha identifica estoque já registrado pelo código da etiqueta, pelo SKU ou pelo código de barras ou, se não tiver nenhum, pelo nome e pela marca.",
+      "hint": "Uma linha identifica estoque já registrado pelo ID do registro, pelo código da etiqueta, pelo SKU ou pelo código de barras ou, se não tiver nenhum, pelo nome e pela marca.",
       "modes": {
         "add": "Adicionar mesmo assim",
         "skip": "Deixar como está",
@@ -208,7 +208,7 @@
         "skip": "Uma linha que identifica estoque já registrado é deixada como está. As demais são adicionadas.",
         "overwrite": "Uma linha que identifica estoque já registrado grava suas colunas nesse registro, inclusive a coluna de quantidade como movimento de correção."
       },
-      "noCodesInFile": "Nenhuma linha tem código de etiqueta, SKU ou código de barras, então as linhas só localizam estoque já registrado por nome e marca; uma linha sem correspondência é adicionada, como no modo de adicionar.",
+      "noCodesInFile": "Nenhuma linha tem ID do registro, código de etiqueta, SKU ou código de barras, então as linhas só localizam estoque já registrado por nome e marca.",
       "rowsInStock_one": "{{count}} de {{total}} linhas deste arquivo identifica um produto que já está em estoque. Importá-la neste modo soma a quantidade de novo.",
       "rowsInStock_many": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo.",
       "rowsInStock_other": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo."

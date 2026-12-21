@@ -522,8 +522,11 @@ describe("ImportModal (products)", () => {
     // The mapper suggests by header name, so Label Code lands on label_code.
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      await screen.findByText(/not a single row carries a label code/i),
+      await screen.findByText(/not a single row carries a record id/i),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/exactly as in the add mode/i),
+    ).not.toBeInTheDocument();
     unmount();
 
     // The same preview — empty in its five rows — with the codes starting
@@ -546,8 +549,33 @@ describe("ImportModal (products)", () => {
     await screen.findByText(/File analyzed/);
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      screen.queryByText(/not a single row carries a label code/i),
+      screen.queryByText(/not a single row carries a record id/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not warn about missing codes on an export that names every record by its Record ID", async () => {
+    // An unedited export without printed labels: the Label Code column is
+    // mapped but empty, yet every row carries its Record ID, so rows match
+    // stock already here by that identifier.
+    analyzeImport.mockResolvedValue({
+      headers: ["Record ID", "Name", "Quantity", "Label Code"],
+      preview_rows: [],
+      total_rows: 3,
+      filled_counts: {
+        "Record ID": 3,
+        Name: 3,
+        Quantity: 3,
+        "Label Code": 0,
+      },
+    });
+    await reachMappingStep();
+
+    expect(
+      screen.queryByText(/not a single row carries a record id/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/names stock already here by its Record ID/i),
+    ).toBeInTheDocument();
   });
 
   it("hands the file, the mapping and the create-missing choice to the import", async () => {
