@@ -80,6 +80,9 @@ class MealPlanEntrySchema(BaseModel):
     order: int
     is_completed: bool = False
     picking_session_id: UUID | None = None
+    #: A picking session is still open for this meal: stock may already be
+    #: partly taken.
+    picking_open: bool = False
 
 
 class RecipePlannedMeal(BaseModel):

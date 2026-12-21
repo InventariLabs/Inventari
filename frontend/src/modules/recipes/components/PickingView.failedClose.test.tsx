@@ -133,6 +133,8 @@ describe("PickingView — a refused close keeps the sheet", () => {
       }),
     );
 
+    // What was taken is shown first; closing it is what closes the sheet.
+    await user.click(await screen.findByText("Close"));
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true, "sess-1"));
     expect(toast.success).toHaveBeenCalledOnce();
   });

@@ -62,6 +62,7 @@ function entry(id: string, date: string): MealPlanEntry {
     order: 0,
     is_completed: false,
     picking_session_id: null,
+    picking_open: false,
   };
 }
 

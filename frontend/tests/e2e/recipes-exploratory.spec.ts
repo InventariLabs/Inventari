@@ -967,21 +967,15 @@ test.describe("Recipes — follow-ups", () => {
     });
     cleanupRecipeIds.push(recipe.id);
 
-    // Seed a completed cooking session via the picking API
-    const authHeaders = { Authorization: `Bearer ${token}` };
-    const startResp = await request.post(
-      `/api/v1/recipes/${recipe.id}/picking/start`,
-      { headers: authHeaders, data: { servings: 2 } },
+    // Seed a finished cook: a history entry without a walk to the shelf.
+    const recordResp = await request.post(
+      `/api/v1/recipes/${recipe.id}/history`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { servings: 2 },
+      },
     );
-    expect(startResp.ok()).toBeTruthy();
-    const { picking_session_id: sessionId } = (await startResp.json()) as {
-      picking_session_id: string;
-    };
-    const completeResp = await request.post(
-      `/api/v1/recipes/${recipe.id}/picking/${sessionId}/complete`,
-      { headers: authHeaders },
-    );
-    expect(completeResp.ok()).toBeTruthy();
+    expect(recordResp.ok()).toBeTruthy();
 
     await page.goto(`/recipes/${recipe.id}`);
     await page

@@ -133,6 +133,7 @@ function basePlan(): MealPlan {
         order: 0,
         is_completed: false,
         picking_session_id: null,
+        picking_open: false,
       },
       {
         id: "e2",
@@ -146,6 +147,7 @@ function basePlan(): MealPlan {
         order: 1,
         is_completed: false,
         picking_session_id: null,
+        picking_open: false,
       },
       {
         id: "e3",
@@ -159,6 +161,7 @@ function basePlan(): MealPlan {
         order: 0,
         is_completed: false,
         picking_session_id: null,
+        picking_open: false,
       },
       {
         id: "e4",
@@ -172,6 +175,7 @@ function basePlan(): MealPlan {
         order: 0,
         is_completed: false,
         picking_session_id: null,
+        picking_open: false,
       },
     ],
     daily_nutrition_summary: nutritionDays.current,

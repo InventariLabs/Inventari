@@ -21,6 +21,13 @@ says what the release does rather than what changed since them.
   and a move of a record holding nothing no longer says it moves 0 pieces.
   The archive points to Show used up, and its rows and restore question name
   the quantity and location that come back.
+- Finishing a picking says what it does. One that took nothing from stock is
+  no longer recorded as a cook: the warning says so, the planned meal stays to
+  be cooked and no rating is asked for. A finished one first lists what was
+  taken and what was not. A picking left halfway is marked on the recipe and
+  on its meal in the planner, where it can be resumed, and the week view marks
+  today. An integration that completes a picking with nothing taken now gets
+  `cancelled` back instead of `completed`.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
