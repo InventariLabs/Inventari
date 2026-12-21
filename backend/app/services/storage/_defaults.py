@@ -347,10 +347,10 @@ async def _seed_location_async(
     return loc
 
 
-async def _has_an_ordinary_location_async(
-    db: AsyncSession, organization_id: str
-) -> bool:
-    """Whether the organization has somewhere ordinary to put a product.
+async def list_ordinary_locations_async(
+    db: AsyncSession, organization_id: str | UUID
+) -> list[StorageLocation]:
+    """The places a product form offers, ordered so a pick is repeatable.
 
     Ordinary is what the product form offers every organization: a real
     location (not a virtual counterpart), not archived, owned by no module,
@@ -360,16 +360,32 @@ async def _has_an_ordinary_location_async(
     from app.services.storage._queries import not_archived_condition
 
     rows = (
-        await db.execute(
-            select(StorageLocation.settings).where(
+        await db.scalars(
+            select(StorageLocation)
+            .where(
                 StorageLocation.organization_id == organization_id,
                 StorageLocation.usage == LocationUsage.INTERNAL,
                 StorageLocation.context_tag.is_(None),
                 not_archived_condition(),
             )
+            .order_by(StorageLocation.name, StorageLocation.id)
         )
-    ).scalars()
-    return any(
-        ((settings or {}).get('seed') or {}).get('code') != QUARANTINE_LOCATION_CODE
-        for settings in rows
-    )
+    ).all()
+    ordinary: list[StorageLocation] = []
+    for row in rows:
+        seed = (row.settings or {}).get('seed') or {}
+        if seed.get('code') != QUARANTINE_LOCATION_CODE:
+            ordinary.append(row)
+    return ordinary
+
+
+async def _has_an_ordinary_location_async(
+    db: AsyncSession, organization_id: str
+) -> bool:
+    """Whether the organization has somewhere ordinary to put a product.
+
+    Ordinary is what the product form offers every organization: a real
+    location (not a virtual counterpart), not archived, owned by no module,
+    and not the quarantine shelf a damaged receipt lands on.
+    """
+    return bool(await list_ordinary_locations_async(db, organization_id))
