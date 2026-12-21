@@ -27,6 +27,17 @@ from app.services._product_template_writes import PLACEHOLDER_SKU_PREFIX
 
 from ._import_products import read_reference
 
+
+def _brands_agree(record_brand: str | None, row_brand: str | None) -> bool:
+    """Whether a record's brand and a row's brand name one product.
+
+    A brand either side leaves empty agrees with any: a row fills the gap or
+    leaves the product's brand as it stands. Two different brands name two
+    products, so a code-less row does not overwrite the other brand's stock.
+    """
+    return not row_brand or not record_brand or record_brand == row_brand
+
+
 #: A mapping key naming a column that holds the quantity at one location
 #: ("stock_at:Shop"), for a sheet with a quantity column per location.
 STOCK_AT_PREFIX = 'stock_at:'
@@ -78,6 +89,9 @@ class StockRecord:
     quantity: Decimal
     sku: str | None
     brand: str | None
+    name: str | None
+    template_barcode: str | None
+    record_barcode: str | None
 
 
 @dataclass
@@ -119,6 +133,7 @@ class ExistingStock:
             )
             .outerjoin(ProductTemplate, ProductTemplate.id == Item.template_id)
             .where(Item.organization_id == org_id, Item.is_deleted.is_(False))
+            .order_by(Item.id)
         )
         for (
             item_id,
@@ -139,6 +154,9 @@ class ExistingStock:
                 quantity or Decimal('0'),
                 sku,
                 product_brand if product_name else brand,
+                product_name or name,
+                product_barcode,
+                barcode,
             )
             if label:
                 stock.by_label[label.strip().lower()].append(record)
@@ -156,21 +174,42 @@ class ExistingStock:
         return self.by_label.get(row.label_code.strip().lower(), [])
 
     def named_by_code(self, row: RowIdentity) -> list[StockRecord]:
-        """The records the row's Label Code names, else its SKU, else its barcode."""
+        """The records the row's Label Code names, else its SKU, else its barcode.
+
+        A barcode carried by the product's catalogue row names its records;
+        one worn by a record itself names that record only when the row speaks
+        of the same product. A row of another product may not take a code a
+        live record already wears: it names no record here and the create door
+        answers the collision with its own refusal.
+        """
         if found := self.named_by_label(row):
             return found
         if row.sku and row.sku in self.by_sku:
             return self.by_sku[row.sku]
         if row.barcode:
-            return self.by_barcode.get(row.barcode, [])
+            return [
+                record
+                for record in self.by_barcode.get(row.barcode, [])
+                if self._barcode_names_record(row, record)
+            ]
         return []
+
+    @staticmethod
+    def _barcode_names_record(row: RowIdentity, record: StockRecord) -> bool:
+        if record.template_barcode == row.barcode:
+            return True
+        if record.record_barcode != row.barcode or not row.name:
+            return False
+        return record.name == row.name and _brands_agree(record.brand, row.brand)
 
     def joined_by(self, row: RowIdentity) -> list[StockRecord]:
         """The records of the product a row of the sheet names.
 
         By a code, else by name and brand, as the import itself matches; a
         product carrying another SKU than the row's is a variant, not this one.
-        A repeat warning counts them before an add-mode import runs.
+        A row with another brand than the product of that name names a product
+        of its own. Skip and overwrite rows speak for these records, and a
+        repeat warning counts them before an add-mode import runs.
         """
         found = self.named_by_code(row)
         if found or not row.name:
@@ -178,28 +217,13 @@ class ExistingStock:
         return [
             record
             for record in self.by_name.get(row.name, [])
-            if (not row.brand or record.brand == row.brand)
+            if _brands_agree(record.brand, row.brand)
             and (
                 not row.sku
                 or not record.sku
                 or record.sku.startswith(PLACEHOLDER_SKU_PREFIX)
             )
         ]
-
-    def named_by_row(self, row: RowIdentity) -> list[StockRecord]:
-        """The records a skip or overwrite row speaks for.
-
-        A code names its product first; without one, a row whose product was
-        renamed on its brand still names the one product carrying its name,
-        so an edited brand reaches that record instead of founding a twin.
-        """
-        found = self.joined_by(row)
-        if found or not row.name or row.label_code or row.sku or row.barcode:
-            return found
-        candidates = self.by_name.get(row.name, [])
-        if len({record.brand for record in candidates}) == 1:
-            return candidates
-        return []
 
 
 async def count_rows_in_stock_async(

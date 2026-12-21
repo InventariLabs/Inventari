@@ -700,12 +700,20 @@ class _ImportContext:
     # rolls back its INSERTs, not these in-memory maps — a stale id would
     # FK-fail every later row reusing the same name.
     row_categories: list[str] = field(default_factory=list)
+    #: Records of the store already claimed by a row of this sheet, so two
+    #: rows about one product update a record each instead of both the same.
+    claimed_records: set[UUID] = field(default_factory=set)
+    #: What the row in progress claimed; a refused row releases its claim.
+    row_claimed: list[UUID] = field(default_factory=list)
 
     def begin_row(self) -> None:
         self.locations.row_founded.clear()
         self.row_categories.clear()
+        self.row_claimed.clear()
 
     def discard_row(self) -> None:
+        for item_id in self.row_claimed:
+            self.claimed_records.discard(item_id)
         self.locations.discard_row()
         for key in self.row_categories:
             self.category_cache.pop(key, None)
@@ -759,33 +767,63 @@ async def _record_to_overwrite(
     name: str,
     *,
     labelled: bool,
-) -> UUID:
-    """The one record of those the row names that it is written onto.
+) -> UUID | None:
+    """The one unclaimed record of those the row names that it is written onto.
 
     The location the row names says which records of the product are meant,
-    and an empty one among them is set aside; a row that still cannot tell
-    them apart is refused. A SKU or a barcode naming a location where the
-    product has no record is refused too: Overwrite neither moves a record
-    there nor adds one. A Label Code names one physical record, so a labelled
-    one goes where the row says.
+    and a sheet may hold several rows about one product: each row claims a
+    record of its own, in the order the records were read, so two batches on
+    one shelf are written one each instead of both onto the same one. A row
+    that finds every record of its product already claimed by an earlier row
+    returns ``None``: the row is another state and becomes a new record. A
+    row that names no location and fits several unclaimed records across
+    shelves is refused. A SKU or a barcode naming a location where the product
+    has no record is refused too: Overwrite neither moves a record there nor
+    adds one. A Label Code names one physical record, so a labelled one goes
+    where the row says.
     """
-    records = [record for record in found if record.quantity > 0] or found
+    unclaimed = [
+        record for record in found if record.item_id not in ctx.claimed_records
+    ]
+    chosen: StockRecord | None = None
     if cells := _location_cells(ctx, row):
         location_id = await ctx.locations.resolve(cells)
         here = [record for record in found if record.location_id == location_id]
         if here:
-            records = [record for record in here if record.quantity > 0] or here
+            here_unclaimed = [
+                record for record in here if record.item_id not in ctx.claimed_records
+            ]
+            if here_unclaimed:
+                chosen = here_unclaimed[0]
         elif not labelled:
             raise ServiceRejectionError(
                 'import_overwrite_other_location',
                 name=name,
                 location=join_location_path(text for _, text in cells),
             )
-    if len(records) != 1:
-        raise ServiceRejectionError(
-            'import_overwrite_several_records', name=name, count=len(found)
-        )
-    return records[0].item_id
+        elif unclaimed:
+            chosen = unclaimed[0]
+    else:
+        if not unclaimed:
+            return None
+        stocked = [record for record in unclaimed if record.quantity > 0]
+        if len(stocked) == 1:
+            chosen = stocked[0]
+        elif len(stocked) > 1:
+            raise ServiceRejectionError(
+                'import_overwrite_several_records', name=name, count=len(found)
+            )
+        elif len(unclaimed) == 1:
+            chosen = unclaimed[0]
+        else:
+            raise ServiceRejectionError(
+                'import_overwrite_several_records', name=name, count=len(found)
+            )
+    if chosen is None:
+        return None
+    ctx.claimed_records.add(chosen.item_id)
+    ctx.row_claimed.append(chosen.item_id)
+    return chosen.item_id
 
 
 async def _overwrite_existing(
@@ -889,18 +927,29 @@ async def _import_one_row(
     identity = await row_identity(ctx.db, ctx.user.organization_id, ctx.mapping, row)
     name = identity.name
     assert name is not None
-    if ctx.on_label_match != 'add' and (found := ctx.existing.named_by_row(identity)):
+    found = ctx.existing.joined_by(identity) if ctx.on_label_match != 'add' else []
+    if found:
         labelled = bool(ctx.existing.named_by_label(identity))
         if ctx.on_label_match == 'overwrite':
             record_id = await _record_to_overwrite(
                 ctx, row, found, name, labelled=labelled
             )
-            return await _overwrite_existing(ctx, row, record_id, name, identity.sku)
-        shelves = (
-            [] if labelled else await _shelves_new_to(ctx, _shelves(ctx, row), found)
-        )
-        if not shelves:
-            return _RowResult(outcome='skipped')
+            if record_id is not None:
+                return await _overwrite_existing(
+                    ctx, row, record_id, name, identity.sku
+                )
+            # Every record this row names is already written by an earlier
+            # row of the sheet: this row is another state of the product and
+            # joins it as a new record through the create path.
+            shelves = _shelves(ctx, row)
+        else:
+            shelves = (
+                []
+                if labelled
+                else await _shelves_new_to(ctx, _shelves(ctx, row), found)
+            )
+            if not shelves:
+                return _RowResult(outcome='skipped')
     else:
         shelves = _shelves(ctx, row)
 

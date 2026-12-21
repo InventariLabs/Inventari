@@ -906,19 +906,41 @@ describe("ImportModal (products)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("warns when the update mode has no column to match on", async () => {
+  it("does not warn about a missing code column on a plain Name and Quantity sheet", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity"],
       preview_rows: [],
-      total_rows: 0,
-      filled_counts: {},
+      total_rows: 3,
+      filled_counts: { Name: 3, Quantity: 3 },
     });
     await reachMappingStep();
 
+    expect(
+      screen.queryByText(/Map the label code, SKU or barcode column/),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Leave alone" }));
 
     expect(
-      screen.getByText(/Map the label code, SKU or barcode column/),
+      screen.queryByText(/Map the label code, SKU or barcode column/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("counts one repeated row out of the whole file in the repeat warning", async () => {
+    analyzeImport.mockResolvedValue({
+      headers: ["Name", "Quantity"],
+      preview_rows: [],
+      total_rows: 10,
+      filled_counts: { Name: 10, Quantity: 10 },
+    });
+    checkImport.mockResolvedValue({ rows: 10, rows_in_stock: 1 });
+    await reachMappingStep();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(
+        "1 of 10 rows of this file names a product already in stock. Importing it in this mode adds the quantity again.",
+      ),
     ).toBeInTheDocument();
   });
 

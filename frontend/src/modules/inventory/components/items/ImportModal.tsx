@@ -386,14 +386,6 @@ export default function ImportModal({ onClose }: Props) {
               />
             )}
             {onLabelMatch !== "add" &&
-              !MATCH_COLUMNS.some((key) => mapping[key]) && (
-                /* Without such a column there is nothing to match on, so
-                   every row would quietly be added again. */
-                <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
-                  {t("items:import.labelMatch.needsColumn")}
-                </p>
-              )}
-            {onLabelMatch !== "add" &&
               MATCH_COLUMNS.some((key) => mapping[key]) &&
               !MATCH_COLUMNS.some((key) => filledCounts[mapping[key]] > 0) && (
                 /* A column is mapped but not one row of the whole file

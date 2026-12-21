@@ -426,10 +426,13 @@ alert** and a **Sublocation**.
   row's location says which of its records is meant. Where the product has no
   record at that location, **Leave alone** adds the row there, so a corrected
   sheet can be uploaded whole, and **Overwrite** refuses the row and names the
-  location. A row that cannot say which of several records it means is refused
-  by **Overwrite**. In a file with a quantity column per location, **Leave
-  alone** adds the filled cells of the locations where a product named by SKU
-  or barcode has no record and leaves the others, and **Overwrite** writes no
+  location. Several rows about one product write one record each, in the order
+  the sheet lists them, and a row beyond the records already here becomes a
+  new record of that product; a row that names no location and fits several
+  records across shelves is refused by **Overwrite**. In a file with a quantity
+  column per location, **Leave alone** adds the filled cells of the locations
+  where a product named by SKU or barcode has no record and leaves the others,
+  and **Overwrite** writes no
   stock into any location: it writes the other columns onto the product's
   record. In **Add anyway** mode, a file with any row that finds stock already
   here says how many of its rows will add their quantities again before it is

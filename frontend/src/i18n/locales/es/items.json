@@ -207,9 +207,8 @@
         "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden.",
         "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro, incluida la columna de cantidad como movimiento de corrección."
       },
-      "needsColumn": "Asigna primero la columna de código de etiqueta, SKU o código de barras; si no, las filas solo pueden coincidir por nombre y marca y puede añadirse un producto nuevo donde se esperaba el stock existente.",
       "noCodesInFile": "Ninguna fila lleva código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca; una fila sin coincidencia se añade, igual que en el modo de añadir.",
-      "rowsInStock_one": "La fila {{count}} de {{total}} de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
+      "rowsInStock_one": "{{count}} de {{total}} filas de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
       "rowsInStock_many": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
       "rowsInStock_other": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
     },

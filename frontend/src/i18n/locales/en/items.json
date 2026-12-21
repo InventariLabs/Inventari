@@ -207,9 +207,8 @@
         "skip": "A row naming stock already here is left alone. Any other row is added.",
         "overwrite": "A row naming stock already here writes its columns onto that record, including the quantity column as a stock correction movement."
       },
-      "needsColumn": "Map the label code, SKU or barcode column first, otherwise rows can only be matched by name and brand and a new product can be added where stock already here was meant.",
       "noCodesInFile": "Not a single row carries a label code, SKU or barcode, so rows match stock already here only by name and brand; a row that matches nothing is added, exactly as in the add mode.",
-      "rowsInStock_one": "The {{count}} row of this file names a product already in stock. Importing it in this mode adds the quantity again.",
+      "rowsInStock_one": "{{count}} of {{total}} rows of this file names a product already in stock. Importing it in this mode adds the quantity again.",
       "rowsInStock_other": "{{count}} of {{total}} rows of this file name products already in stock. Importing them in this mode adds the quantities again."
     },
     "matchedUpdated_one": "{{count}} product updated",

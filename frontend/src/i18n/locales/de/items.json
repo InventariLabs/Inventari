@@ -207,7 +207,6 @@
         "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt.",
         "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
       },
-      "needsColumn": "Ordnen Sie zuerst die Spalte mit Etikettencode, SKU oder Barcode zu, sonst lässt sich eine Zeile nur über Name und Marke zuordnen, und statt des vorhandenen Bestands kann ein neues Produkt entstehen.",
       "noCodesInFile": "Keine einzige Zeile enthält Etikettencode, SKU oder Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen; eine Zeile ohne Treffer wird hinzugefügt, genau wie beim Hinzufügen.",
       "rowsInStock_one": "Vorhandener Bestand in {{count}} von {{total}} Zeile dieser Datei. Der Import in diesem Modus bucht die Menge erneut hinzu.",
       "rowsInStock_other": "Vorhandener Bestand in {{count}} von {{total}} Zeilen dieser Datei. Der Import in diesem Modus bucht die Mengen erneut hinzu."

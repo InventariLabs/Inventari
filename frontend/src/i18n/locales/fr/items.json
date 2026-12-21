@@ -207,9 +207,8 @@
         "skip": "Une ligne désignant un stock déjà présent est laissée de côté. Les autres sont ajoutées.",
         "overwrite": "Une ligne désignant un stock déjà présent écrit ses colonnes sur cet enregistrement, y compris la colonne quantité via un mouvement de correction."
       },
-      "needsColumn": "Associez d’abord la colonne code d’étiquette, SKU ou code-barres, sinon une ligne ne peut être rapprochée que par son nom et sa marque et un nouveau produit peut être ajouté au lieu du stock existant.",
       "noCodesInFile": "Aucune ligne ne porte de code d’étiquette, de SKU ni de code-barres : les lignes ne retrouvent le stock présent que par leur nom et leur marque ; une ligne sans correspondance est ajoutée, comme dans le mode ajout.",
-      "rowsInStock_one": "La ligne {{count}} sur {{total}} de ce fichier désigne un produit déjà en stock. L’importer dans ce mode ajoute à nouveau la quantité.",
+      "rowsInStock_one": "{{count}} ligne sur {{total}} de ce fichier désigne un produit déjà en stock. L’importer dans ce mode ajoute à nouveau la quantité.",
       "rowsInStock_many": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités.",
       "rowsInStock_other": "{{count}} lignes sur {{total}} de ce fichier désignent des produits déjà en stock. Les importer dans ce mode ajoute à nouveau les quantités."
     },
