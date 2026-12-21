@@ -3,7 +3,7 @@
   "note": "Field names the backend declares for audit snapshots — literal snapshot keys, the schema/model intersections its payload-driven writers declare via AUDIT_PAYLOAD_SCHEMA, and the literal key sets of the journal_config_change funnel; \"target-types\" is the value set of AuditTargetType; \"values\" are the field:value pairs a writer that journals before/after can show. Refresh with make sync-audit-fields; do not edit by hand.",
   "declarations-read": 11,
   "uncovered-writer-files": [],
-  "key-count": 305,
+  "key-count": 309,
   "keys": [
     "act",
     "address",
@@ -57,6 +57,7 @@
     "cost",
     "cost_added",
     "cost_kind",
+    "cost_layers_split",
     "cost_removed",
     "counted_items",
     "counted_quantity",
@@ -133,6 +134,7 @@
     "is_deleted",
     "item_id",
     "items_count",
+    "kept_quantity",
     "key_prefix",
     "kind",
     "label",
@@ -224,6 +226,7 @@
     "registration",
     "rejected_expiry_date",
     "released_reservation",
+    "remainder_item_id",
     "reminders_sent",
     "removal_strategy",
     "requester_scope",
@@ -309,6 +312,7 @@
     "website",
     "weight_uom_id",
     "weight_value",
+    "whole_quantity",
     "yield_loss_pct"
   ],
   "target-types": [

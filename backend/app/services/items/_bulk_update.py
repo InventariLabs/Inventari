@@ -375,6 +375,7 @@ async def _update_one_async(
         item,
         old_values.get('purchase_price'),
         data.get('purchase_price'),
+        held=old_quantity,
         organization_id=user.organization_id,
     )
     if 'quantity' in data:

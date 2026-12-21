@@ -8392,11 +8392,6 @@
               "required": true
             },
             {
-              "kind": "POSITIONAL_OR_KEYWORD",
-              "name": "old_price",
-              "required": false
-            },
-            {
               "kind": "KEYWORD_ONLY",
               "name": "user",
               "required": true

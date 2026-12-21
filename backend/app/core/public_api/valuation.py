@@ -179,7 +179,6 @@ class CoreValuationAPI:
         remainder_item_id: UUID,
         kept_quantity: Decimal,
         whole_quantity: Decimal,
-        old_price: Decimal | None = None,
         *,
         user: UserContextDTO,
     ) -> bool:
@@ -200,7 +199,6 @@ class CoreValuationAPI:
             remainder_item_id,
             kept_quantity,
             whole_quantity,
-            old_price,
         )
         if split:
             await core_api.audit_log.log_action_async(

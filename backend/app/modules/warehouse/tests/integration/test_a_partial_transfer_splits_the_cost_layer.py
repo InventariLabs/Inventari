@@ -15,7 +15,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
@@ -36,6 +36,8 @@ def _receive_and_split_3_of_10(
     source_location_id: UUID,
     target_location_id: UUID,
     db: Session,
+    *,
+    layer_names_its_record: bool = True,
 ) -> tuple[str, str, str]:
     quantity = '10'
     response = client.post(
@@ -52,6 +54,13 @@ def _receive_and_split_3_of_10(
     received: dict[str, Any] = response.json()
     original_id = str(received['id'])
     template_id = str(received['template_id'])
+    if not layer_names_its_record:
+        db.execute(
+            update(StockValuationLayer)
+            .where(StockValuationLayer.product_template_id == UUID(template_id))
+            .values(item_id=None)
+        )
+        db.commit()
 
     created = create_document(
         client,
@@ -97,12 +106,14 @@ def _footer_value(client: TestClient, headers: dict[str, str]) -> float:
     return float(response.json()['total_value'])
 
 
+@pytest.mark.parametrize('layer_names_its_record', [True, False])
 def test_correcting_the_remainder_restates_only_its_seven_units(
     client: TestClient,
     doc_auth_headers: dict[str, str],
     doc_source_location: Any,
     doc_target_location: Any,
     db_session: Session,
+    layer_names_its_record: bool,
 ) -> None:
     original_id, remainder_id, template_id = _receive_and_split_3_of_10(
         client,
@@ -110,6 +121,7 @@ def test_correcting_the_remainder_restates_only_its_seven_units(
         doc_source_location.id,
         doc_target_location.id,
         db_session,
+        layer_names_its_record=layer_names_its_record,
     )
     layers = _layers(db_session, template_id)
     assert layers[original_id].remaining_qty == 3

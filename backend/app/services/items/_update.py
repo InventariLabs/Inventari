@@ -181,6 +181,7 @@ async def update_item(
         item,
         old_values.get('purchase_price'),
         update_data.get('purchase_price'),
+        held=old_quantity,
         organization_id=user.organization_id,
     )
     await _handle_quantity_change(db, item, update_data, old_values, user)
@@ -268,6 +269,7 @@ async def restate_stock_cost_for_price_change_async(
     old_price: Decimal | None,
     new_price: Decimal | None,
     *,
+    held: Decimal | None,
     organization_id: UUID | None,
 ) -> None:
     """Carry a corrected purchase price to the stock its own record holds.
@@ -282,6 +284,9 @@ async def restate_stock_cost_for_price_change_async(
     the outgoing layer, and the change is dated now, so a report about an
     earlier instant reads the layer as it was. Clearing the price restates
     nothing: a receipt's cost does not become zero because the form did.
+
+    *held* is the quantity before the edit: one that changes price and
+    quantity together posts the quantity afterwards.
     """
     if (
         organization_id is None
@@ -297,6 +302,7 @@ async def restate_stock_cost_for_price_change_async(
         item.id,
         Decimal(old_price) if old_price is not None else None,
         Decimal(new_price),
+        held=held or Decimal('0'),
         currency=item.currency,
     )
 

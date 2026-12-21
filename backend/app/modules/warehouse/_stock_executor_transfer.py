@@ -145,7 +145,6 @@ async def _split_record_for_partial_line(
             remainder_item.id,
             executed_quantity,
             record_quantity,
-            item.purchase_price,
             user=UserContextDTO(id=user_id, organization_id=doc.organization_id),
         )
     return remainder_location, record_posts

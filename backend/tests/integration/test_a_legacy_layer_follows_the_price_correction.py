@@ -205,6 +205,68 @@ async def test_an_old_layer_at_another_records_price_is_left_alone(
     assert cheap.template_id == dear_template.id
 
 
+async def test_two_records_at_one_price_each_restate_their_own_share(
+    real_async_db_session: AsyncSession,
+    async_test_household: Organization,
+    async_test_user: User,
+    async_test_storage_location: StorageLocation,
+) -> None:
+    db = real_async_db_session
+    org = async_test_household
+    org.currency = 'USD'
+    template, first = await _priced_stock(
+        db, org, async_test_user, async_test_storage_location, '0.16', quantity='10'
+    )
+    # One layer of ten units behind two records of three and seven, both at
+    # the layer's price, and nothing on the layer naming either.
+    (layer,) = await _layers(db, template)
+    layer.item_id = None
+    first.quantity = Decimal('3')
+    second = Item(
+        organization_id=org.id,
+        storage_location_id=async_test_storage_location.id,
+        name=template.name,
+        template_id=template.id,
+        uom_id=first.uom_id,
+        quantity=Decimal('7'),
+        purchase_price=Decimal('0.16'),
+        currency='USD',
+    )
+    db.add(second)
+    await db.flush()
+
+    # A quantity raised in the same edit is new stock, not a larger claim.
+    await core_api.items.update_async(
+        db,
+        org.id,
+        first.id,
+        ItemUpdateDTO(purchase_price=Decimal('160'), quantity=Decimal('5')),
+        _user_context(async_test_user),
+    )
+    await db.flush()
+    held = [
+        (layer.item_id, layer.remaining_qty, layer.unit_cost, layer.total_value)
+        for layer in await _layers(db, template)
+    ]
+    assert (None, Decimal('7'), Decimal('0.16'), Decimal('1.12')) in held
+    assert (first.id, Decimal('3'), Decimal('160'), Decimal('480.00')) in held
+
+    await core_api.items.update_async(
+        db,
+        org.id,
+        second.id,
+        ItemUpdateDTO(purchase_price=Decimal('100')),
+        _user_context(async_test_user),
+    )
+    await db.flush()
+    held = [
+        (layer.item_id, layer.remaining_qty, layer.unit_cost, layer.total_value)
+        for layer in await _layers(db, template)
+    ]
+    assert (second.id, Decimal('7'), Decimal('100'), Decimal('700.00')) in held
+    assert (first.id, Decimal('3'), Decimal('160'), Decimal('480.00')) in held
+
+
 async def test_a_receipt_posted_with_its_record_follows_the_price_correction(
     real_async_db_session: AsyncSession,
     async_test_household: Organization,
