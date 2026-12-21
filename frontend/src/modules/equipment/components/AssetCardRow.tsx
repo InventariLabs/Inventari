@@ -127,7 +127,7 @@ export const AssetCardRow = memo(function AssetCardRow({
               words. For an asset checked out to a place the list reports
               that place as its location, so the place is said once. */}
           {(locationName || person) && (
-            <div className="mt-1 text-xs text-on-muted truncate">
+            <div className="row-name mt-1 text-xs text-on-muted">
               {locationName && <span>{locationName}</span>}
               {locationName && person && <span aria-hidden="true"> · </span>}
               {person && (

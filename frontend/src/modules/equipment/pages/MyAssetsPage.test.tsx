@@ -120,6 +120,13 @@ describe("MyAssetsPage", () => {
     expect(screen.queryByText("Old Phone")).not.toBeInTheDocument();
   });
 
+  it("shows the whole name of a held asset, however long", async () => {
+    renderPage();
+    const name = await screen.findByRole("heading", { name: "ThinkPad T14" });
+    expect(name).toHaveClass("row-name");
+    expect(name).not.toHaveClass("line-clamp-2");
+  });
+
   it("prints the handed-out, due and warranty dates of a card in one form", async () => {
     server.use(
       http.get("/api/v1/equipment/my-assets", () =>
