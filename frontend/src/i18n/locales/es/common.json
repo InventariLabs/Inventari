@@ -1696,12 +1696,12 @@
     "onList": "{{names}} en «{{list}}»"
   },
   "shoppingWrite": {
-    "added_one": "{{count}} artículo añadido",
-    "added_other": "{{count}} artículos añadidos",
-    "changed_one": "{{count}} artículo cambiado",
-    "changed_other": "{{count}} artículos cambiados",
-    "removed_one": "{{count}} artículo eliminado",
-    "removed_other": "{{count}} artículos eliminados",
+    "added_one": "{{count}} producto añadido",
+    "added_other": "{{count}} productos añadidos",
+    "changed_one": "{{count}} producto cambiado",
+    "changed_other": "{{count}} productos cambiados",
+    "removed_one": "{{count}} producto eliminado",
+    "removed_other": "{{count}} productos eliminados",
     "withList": "{{text}} en la lista «{{list}}»"
   },
   "onHand": {
