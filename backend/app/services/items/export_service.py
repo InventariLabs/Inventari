@@ -300,6 +300,7 @@ _SYSTEM_COLS = [
     'Barcode',
     'Serial Number',
     'Label Code',
+    'Record ID',
 ]
 
 #: The column naming what the weight column counts in: ``kg`` or ``l``.
@@ -333,6 +334,11 @@ _LABEL_CODE_NOTE = (
     'in update mode, names the product this row is about; '
     'otherwise ignored, and a new product gets its own code'
 )
+_RECORD_ID_NOTE = (
+    'names the stock record this row is about, even after its name, brand '
+    'or location is edited; a row whose id is unknown falls back to the '
+    'other matching columns'
+)
 
 
 def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
@@ -346,6 +352,14 @@ def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
                     'Column': column,
                     'On import': 'read in update mode',
                     'Note': _LABEL_CODE_NOTE,
+                }
+            )
+        elif column == 'Record ID':
+            rows.append(
+                {
+                    'Column': column,
+                    'On import': 'read in update mode',
+                    'Note': _RECORD_ID_NOTE,
                 }
             )
         elif column in read_back:
@@ -371,16 +385,16 @@ def _read_me(columns: list[str], price_header: str) -> pd.DataFrame:
             'Column': '',
             'On import': '',
             'Note': 'Import overwrites matching records by default: a row '
-            'naming a product by its label code, SKU or barcode, or by its '
-            'name and brand when it carries none, writes its columns onto '
-            'that record — the quantity column as a stock correction '
-            'movement. Leave alone skips matched rows; Add anyway adds every '
-            'row, and the screen warns how many rows will add stock already '
-            'here. A row that matches nothing becomes a new product, and a '
-            'row a product already has records claimed for becomes a new '
-            'record of that product. A row whose serial number is already on '
-            'a record is refused, and so is one whose barcode is worn by a '
-            'live record of a different product.',
+            'naming a record by its Record ID, label code, SKU or barcode, '
+            'or a product by name and brand when it carries none, writes its '
+            'columns onto that record — the quantity column as a stock '
+            'correction movement. Leave alone skips matched rows; Add anyway '
+            'adds every row, and the screen warns how many rows will add '
+            'stock already here. A row that matches nothing becomes a new '
+            'product, and a row a product already has records claimed for '
+            'becomes a new record of that product. A row whose serial number '
+            'is already on a record is refused, and so is one whose barcode '
+            'is worn by a live record of a different product.',
         }
     )
     return pd.DataFrame(rows, columns=['Column', 'On import', 'Note'])
@@ -585,6 +599,7 @@ def _sheet(
                 'Barcode': _code_of(item),
                 'Serial Number': item.serial_number,
                 'Label Code': item.label_code,
+                'Record ID': str(item.id),
             }
 
             for key, label in exported_keys.items():

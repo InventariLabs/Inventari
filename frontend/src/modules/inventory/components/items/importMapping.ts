@@ -24,6 +24,7 @@ const EMPTY_MAPPING: ImportMapping = {
   sku: "",
   description: "",
   min_quantity: "",
+  record_id: "",
 };
 
 /** Header shapes per field, tried in this order. Exact words come before
@@ -53,6 +54,10 @@ const RULES: {
   },
   // Before barcode: both are codes, and only this one identifies a product
   // the app already has.
+  {
+    field: "record_id",
+    exact: ["record id", "record_id", "item id", "identyfikator rekordu"],
+  },
   { field: "label_code", exact: ["label code", "kod etykiety"] },
   {
     field: "sku",

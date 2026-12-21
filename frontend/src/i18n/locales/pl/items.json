@@ -179,6 +179,7 @@
       "purchasePrice": "Cena zakupu za jednostkę",
       "serialNumber": "Numer seryjny",
       "labelCode": "Kod etykiety",
+      "recordId": "Identyfikator rekordu",
       "sku": "SKU",
       "sublocation": "Miejsce podrzędne",
       "stockAlert": "Alert stanu",

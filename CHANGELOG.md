@@ -18,10 +18,13 @@ says what the release does rather than what changed since them.
   their quantities a second time. Product import opens in Overwrite, which
   writes the row's columns — the quantity column as a stock correction
   movement — onto the matching record, and matches a row carrying no code by
-  its name and brand. A sheet that lists a product on several rows writes one
-  record per row, and a row beyond the records already here becomes a new
-  record of that product. The Add anyway mode warns how many rows will add
-  their quantities again whenever any row does, and an import reuses
+  its name and brand. The export writes every record's Record ID, so a row
+  whose brand or other columns were edited still reaches its own record; a
+  lone row that fits several records without such an id is refused rather than
+  overwriting an arbitrary one. A sheet that lists a product on several rows
+  writes one record per row, and a row beyond the records already here becomes
+  a new record of that product. The Add anyway mode warns how many rows will
+  add their quantities again whenever any row does, and an import reuses
   categories visible across the installation instead of founding a duplicate.
   **Breaking** for API clients of `POST /items/import`: an omitted
   `on_label_match` now overwrites matching records rather than adding new

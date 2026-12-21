@@ -140,8 +140,8 @@ async def import_items(
 ) -> Any:
     """Imports items based on mapping.
 
-    ``on_label_match`` says what a row does when its Label Code, SKU or
-    barcode — or, without one, its name and brand — names stock the
+    ``on_label_match`` says what a row does when its Record ID, Label Code,
+    SKU or barcode — or, without one, its name and brand — names stock the
     organization already has: overwrite that record (the default), skip the
     row, or add it anyway. Overwrite also sets the quantity column through a
     stock correction movement.

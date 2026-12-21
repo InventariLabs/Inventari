@@ -49,8 +49,8 @@ if TYPE_CHECKING:
 
 logger = get_logger(__name__)
 
-#: What a row does when its Label Code, SKU or barcode names stock the
-#: organization already has, or — when it names no code — its name and brand
+#: What a row does when its Record ID, Label Code, SKU or barcode names stock
+#: the organization already has, or — when it names none — its name and brand
 #: name stock already here. 'overwrite' writes the row's columns onto the
 #: record it names; 'skip' leaves what is there alone; 'add' adds the row
 #: whatever it names.
@@ -102,10 +102,11 @@ async def import_items(
     commits the batch there, a request commits the import with its response.
 
     ``on_label_match`` decides what happens to a row naming stock the
-    organization had before the upload — by Label Code (the code the export
-    sheet carries), else by SKU, else by barcode, else by name and brand: the
-    record is written onto ('overwrite', the default), left alone ('skip') or
-    the row is added anyway ('add'). A row that names none of it is added.
+    organization had before the upload — by Record ID (the export's record
+    identifier), else Label Code, else SKU, else barcode, else name and
+    brand: the record is written onto ('overwrite', the default), left alone
+    ('skip') or the row is added anyway ('add'). A row that names none of it
+    is added.
 
     A sheet with no quantity column adds products without stock, unless
     ``count_as_one`` asks for a record of one per row. ``location_slash``
@@ -130,6 +131,8 @@ async def import_items(
         if on_label_match != 'add'
         else ExistingStock(),
     )
+    if on_label_match == 'overwrite':
+        await _plan_overwrite(ctx, df)
 
     imported = 0
     joined_existing = 0
@@ -705,8 +708,16 @@ class _ImportContext:
     claimed_records: set[UUID] = field(default_factory=set)
     #: What the row in progress claimed; a refused row releases its claim.
     row_claimed: list[UUID] = field(default_factory=list)
+    #: Row identities read once before an overwrite import, by row number.
+    identities: dict[int, RowIdentity] = field(default_factory=dict)
+    #: How many rows of the sheet name the same records of a product.
+    product_row_counts: dict[tuple[UUID, ...], int] = field(default_factory=dict)
+    #: Records a labelled or Record-ID row claims before unlabelled rows pair.
+    reserved_records: dict[UUID, int] = field(default_factory=dict)
+    current_row: int = 0
 
-    def begin_row(self) -> None:
+    def begin_row(self, row_num: int = 0) -> None:
+        self.current_row = row_num
         self.locations.row_founded.clear()
         self.row_categories.clear()
         self.row_claimed.clear()
@@ -714,12 +725,15 @@ class _ImportContext:
     def discard_row(self) -> None:
         for item_id in self.row_claimed:
             self.claimed_records.discard(item_id)
+        for record_id, owner in list(self.reserved_records.items()):
+            if owner == self.current_row:
+                del self.reserved_records[record_id]
         self.locations.discard_row()
         for key in self.row_categories:
             self.category_cache.pop(key, None)
         if self.row_categories:
             del self.created_categories[-len(self.row_categories) :]
-        self.begin_row()
+        self.begin_row(self.current_row)
 
 
 class _RowResult:
@@ -743,6 +757,34 @@ class _RowResult:
         self.joined_existing = joined_existing
 
 
+async def _plan_overwrite(ctx: _ImportContext, df: pd.DataFrame) -> None:
+    """Read each row's identity once and note what its overwrite will meet.
+
+    A sheet listing one product on several rows pairs them by position, so
+    each product counts its rows. A row carrying a Label Code or the export's
+    Record ID names one physical record: it claims that record before any
+    unlabelled row of the sheet pairs by position.
+    """
+    for index, row in df.iterrows():
+        row_num = int(index) + 1
+        try:
+            identity = await row_identity(
+                ctx.db, ctx.user.organization_id, ctx.mapping, row
+            )
+        except ServiceRejectionError:  # the row itself will refuse later
+            continue
+        ctx.identities[row_num] = identity
+        found = ctx.existing.joined_by(identity)
+        if found:
+            key = tuple(record.item_id for record in found)
+            ctx.product_row_counts[key] = ctx.product_row_counts.get(key, 0) + 1
+        exact = ctx.existing.named_by_record_id(
+            identity
+        ) or ctx.existing.named_by_label(identity)
+        if len(exact) == 1:
+            ctx.reserved_records.setdefault(exact[0].item_id, row_num)
+
+
 async def _shelves_new_to(
     ctx: _ImportContext, shelves: list[_Shelf], found: list[StockRecord]
 ) -> list[_Shelf]:
@@ -760,30 +802,82 @@ async def _shelves_new_to(
     ]
 
 
+def _candidates_for_row(
+    ctx: _ImportContext, row: pd.Series, candidates: list[StockRecord]
+) -> list[StockRecord]:
+    """The records of those the row names that its own cells can tell apart.
+
+    An empty (used-up) record is set aside while a stocked one stands beside
+    it, as a count corrects the shelf's stock rather than the empty slot. When
+    still several records fit, the row's expiry date picks the batch it names.
+    """
+    if len(candidates) <= 1:
+        return candidates
+    stocked = [record for record in candidates if record.quantity > 0]
+    preferred = stocked or candidates
+    expiry = _parse_date_cell(row, ctx.mapping, 'expiry_date', ctx.sheet)
+    if expiry is not None:
+        matching = [record for record in preferred if record.expiry_date == expiry]
+        if matching:
+            preferred = matching
+    return preferred
+
+
+def _choose_record(
+    ctx: _ImportContext,
+    row: pd.Series,
+    candidates: list[StockRecord],
+    found: list[StockRecord],
+    name: str,
+    *,
+    pairs_by_position: bool,
+) -> StockRecord | None:
+    """One record the row writes onto, or a refusal when it cannot say which.
+
+    A full sheet listing the product on as many rows as it has records pairs
+    them by position in the product's id order; a lone row facing records it
+    cannot tell apart is refused instead of overwriting an arbitrary one.
+    """
+    narrowed = _candidates_for_row(ctx, row, candidates)
+    if not narrowed:
+        return None
+    if len(narrowed) == 1 or pairs_by_position:
+        return narrowed[0]
+    raise ServiceRejectionError(
+        'import_overwrite_several_records', name=name, count=len(found)
+    )
+
+
 async def _record_to_overwrite(
     ctx: _ImportContext,
     row: pd.Series,
     found: list[StockRecord],
     name: str,
     *,
-    labelled: bool,
+    identified: bool,
+    row_num: int,
 ) -> UUID | None:
     """The one unclaimed record of those the row names that it is written onto.
 
     The location the row names says which records of the product are meant,
     and a sheet may hold several rows about one product: each row claims a
-    record of its own, in the order the records were read, so two batches on
-    one shelf are written one each instead of both onto the same one. A row
+    record of its own, in the order the records were written, so two batches
+    on one shelf are written one each instead of both onto the same one. A row
     that finds every record of its product already claimed by an earlier row
     returns ``None``: the row is another state and becomes a new record. A
     row that names no location and fits several unclaimed records across
     shelves is refused. A SKU or a barcode naming a location where the product
     has no record is refused too: Overwrite neither moves a record there nor
-    adds one. A Label Code names one physical record, so a labelled one goes
-    where the row says.
+    adds one. A Label Code or the export's Record ID names one physical record,
+    so an identified row claims it wherever the sheet puts it, and its record
+    stays reserved for it while unlabelled rows of the same sheet pair by
+    position.
     """
     unclaimed = [
-        record for record in found if record.item_id not in ctx.claimed_records
+        record
+        for record in found
+        if record.item_id not in ctx.claimed_records
+        and ctx.reserved_records.get(record.item_id, row_num) == row_num
     ]
     chosen: StockRecord | None = None
     if cells := _location_cells(ctx, row):
@@ -791,11 +885,20 @@ async def _record_to_overwrite(
         here = [record for record in found if record.location_id == location_id]
         if here:
             here_unclaimed = [
-                record for record in here if record.item_id not in ctx.claimed_records
+                record for record in unclaimed if record.location_id == location_id
             ]
             if here_unclaimed:
-                chosen = here_unclaimed[0]
-        elif not labelled:
+                key = tuple(record.item_id for record in found)
+                chosen = _choose_record(
+                    ctx,
+                    row,
+                    here_unclaimed,
+                    found,
+                    name,
+                    pairs_by_position=identified
+                    or ctx.product_row_counts.get(key, 1) >= len(found),
+                )
+        elif not identified:
             raise ServiceRejectionError(
                 'import_overwrite_other_location',
                 name=name,
@@ -806,19 +909,9 @@ async def _record_to_overwrite(
     else:
         if not unclaimed:
             return None
-        stocked = [record for record in unclaimed if record.quantity > 0]
-        if len(stocked) == 1:
-            chosen = stocked[0]
-        elif len(stocked) > 1:
-            raise ServiceRejectionError(
-                'import_overwrite_several_records', name=name, count=len(found)
-            )
-        elif len(unclaimed) == 1:
-            chosen = unclaimed[0]
-        else:
-            raise ServiceRejectionError(
-                'import_overwrite_several_records', name=name, count=len(found)
-            )
+        chosen = _choose_record(
+            ctx, row, unclaimed, found, name, pairs_by_position=False
+        )
     if chosen is None:
         return None
     ctx.claimed_records.add(chosen.item_id)
@@ -891,7 +984,7 @@ async def _process_import_row(
     # Data rows from 1, the header not counted — the way the preview above
     # the result numbers them, so "row 3" names the same row on both screens.
     row_num = index + 1
-    ctx.begin_row()
+    ctx.begin_row(row_num)
     try:
         # Wrap the whole row in a savepoint (pattern: _bulk_update.py).
         # A failure after the item was flushed rolls the flushed row back: left
@@ -924,15 +1017,22 @@ async def _import_one_row(
             ),
         )
 
-    identity = await row_identity(ctx.db, ctx.user.organization_id, ctx.mapping, row)
+    identity = ctx.identities.get(row_num)
+    if identity is None:
+        identity = await row_identity(
+            ctx.db, ctx.user.organization_id, ctx.mapping, row
+        )
     name = identity.name
     assert name is not None
     found = ctx.existing.joined_by(identity) if ctx.on_label_match != 'add' else []
     if found:
-        labelled = bool(ctx.existing.named_by_label(identity))
+        identified = bool(
+            ctx.existing.named_by_record_id(identity)
+            or ctx.existing.named_by_label(identity)
+        )
         if ctx.on_label_match == 'overwrite':
             record_id = await _record_to_overwrite(
-                ctx, row, found, name, labelled=labelled
+                ctx, row, found, name, identified=identified, row_num=row_num
             )
             if record_id is not None:
                 return await _overwrite_existing(
@@ -945,7 +1045,7 @@ async def _import_one_row(
         else:
             shelves = (
                 []
-                if labelled
+                if identified
                 else await _shelves_new_to(ctx, _shelves(ctx, row), found)
             )
             if not shelves:

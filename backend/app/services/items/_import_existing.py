@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -53,6 +54,8 @@ class RowIdentity:
     barcode: str | None
     brand: str | None
     label_code: str | None
+    #: The record id the export writes; names one record even after edits.
+    record_id: str | None = None
 
 
 async def row_identity(
@@ -79,6 +82,7 @@ async def row_identity(
         barcode=normalize_barcode(barcode) if barcode else None,
         brand=text('brand'),
         label_code=text('label_code'),
+        record_id=text('record_id'),
     )
 
 
@@ -92,6 +96,7 @@ class StockRecord:
     name: str | None
     template_barcode: str | None
     record_barcode: str | None
+    expiry_date: date | None = None
 
 
 @dataclass
@@ -110,6 +115,7 @@ class ExistingStock:
     by_name: dict[str, list[StockRecord]] = field(
         default_factory=lambda: defaultdict(list)
     )
+    by_record: dict[str, StockRecord] = field(default_factory=dict)
 
     @classmethod
     async def load(cls, db: AsyncSession, org_id: UUID | None) -> ExistingStock:
@@ -126,6 +132,7 @@ class ExistingStock:
                 Item.barcode,
                 Item.name,
                 Item.brand,
+                Item.expiry_date,
                 ProductTemplate.sku,
                 ProductTemplate.barcode,
                 ProductTemplate.name,
@@ -143,6 +150,7 @@ class ExistingStock:
             barcode,
             name,
             brand,
+            expiry_date,
             sku,
             product_barcode,
             product_name,
@@ -157,7 +165,9 @@ class ExistingStock:
                 product_name or name,
                 product_barcode,
                 barcode,
+                expiry_date,
             )
+            stock.by_record[str(item_id).lower()] = record
             if label:
                 stock.by_label[label.strip().lower()].append(record)
             if sku:
@@ -167,6 +177,13 @@ class ExistingStock:
             stock.by_name[product_name or name].append(record)
         return stock
 
+    def named_by_record_id(self, row: RowIdentity) -> list[StockRecord]:
+        """The record the export's Record ID names, wherever it stands."""
+        if not row.record_id:
+            return []
+        record = self.by_record.get(row.record_id.strip().lower())
+        return [record] if record is not None else []
+
     def named_by_label(self, row: RowIdentity) -> list[StockRecord]:
         """The record the row's Label Code names: one object, wherever it stands."""
         if not row.label_code:
@@ -174,7 +191,7 @@ class ExistingStock:
         return self.by_label.get(row.label_code.strip().lower(), [])
 
     def named_by_code(self, row: RowIdentity) -> list[StockRecord]:
-        """The records the row's Label Code names, else its SKU, else its barcode.
+        """The records the row's Record ID, Label Code, SKU or barcode names.
 
         A barcode carried by the product's catalogue row names its records;
         one worn by a record itself names that record only when the row speaks
@@ -182,6 +199,8 @@ class ExistingStock:
         live record already wears: it names no record here and the create door
         answers the collision with its own refusal.
         """
+        if found := self.named_by_record_id(row):
+            return found
         if found := self.named_by_label(row):
             return found
         if row.sku and row.sku in self.by_sku:
@@ -205,11 +224,12 @@ class ExistingStock:
     def joined_by(self, row: RowIdentity) -> list[StockRecord]:
         """The records of the product a row of the sheet names.
 
-        By a code, else by name and brand, as the import itself matches; a
-        product carrying another SKU than the row's is a variant, not this one.
-        A row with another brand than the product of that name names a product
-        of its own. Skip and overwrite rows speak for these records, and a
-        repeat warning counts them before an add-mode import runs.
+        By a Record ID or code, else by name and brand, as the import itself
+        matches; a product carrying another SKU than the row's is a variant,
+        not this one. A row with another brand than the product of that name
+        names a product of its own. Skip and overwrite rows speak for these
+        records, and a repeat warning counts them before an add-mode import
+        runs.
         """
         found = self.named_by_code(row)
         if found or not row.name:

@@ -76,7 +76,14 @@ const MAPPING_FIELDS: {
     labelKey: "items:import.fields.stockAlert",
     number: true,
   },
-  { key: "description", labelKey: "items:import.fields.description" },
+  {
+    key: "description",
+    labelKey: "items:import.fields.description",
+  },
+  {
+    key: "record_id",
+    labelKey: "items:import.fields.recordId",
+  },
   { key: "label_code", labelKey: "items:import.fields.labelCode" },
 ];
 
