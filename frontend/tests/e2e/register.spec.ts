@@ -169,7 +169,9 @@ test.describe("Registration & Org Joining — flow", () => {
     // The sign-in page keeps the invitation visible and keeps its code on
     // the way back to creating the invited account.
     await expect(
-      page.getByText(/Sign in to accept your invitation to|zaloguj się, aby przyjąć zaproszenie/i),
+      page.getByText(
+        /Sign in to accept your invitation to|zaloguj się, aby przyjąć zaproszenie/i,
+      ),
     ).toBeVisible({ timeout: 10000 });
     await expect(
       page.getByRole("link", { name: /create new account|utwórz nowe konto/i }),
