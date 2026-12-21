@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Text on a phone is no longer cut off, squeezed or out of reach. Names of
+  categories, places, assets and holders wrap in full, launcher tiles show
+  their whole description, figures keep their units, and tables, dialogs and
+  card headings fit the screen. Sales and Rentals reach their views from the
+  bottom bar instead of a second row of tabs, a tab strip scrolls to the open
+  tab, and a document layout preview can be opened at paper size. On a wide
+  screen, long location paths, movement dates and names read in full too.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
