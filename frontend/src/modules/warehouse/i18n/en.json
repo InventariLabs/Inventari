@@ -669,7 +669,9 @@
     "plannedReceiving": "→ {{location}} · receiving area, put away later",
     "approvalCheckFailed": "Could not check whether this document needs approval.",
     "corrected": "Corrected",
-    "correctedChange": "Change: {{change}}"
+    "correctedChange": "Change: {{change}}",
+    "changeProductsCount_one": "{{count}} product",
+    "changeProductsCount_other": "{{count}} products"
   },
   "value": {
     "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",

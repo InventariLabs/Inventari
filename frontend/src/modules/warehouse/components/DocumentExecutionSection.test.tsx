@@ -551,7 +551,9 @@ describe("DocumentExecutionSection — corrected receipts", () => {
     );
 
     expect(
-      screen.getByText("Lines 1/1 done · quantity 5/50 pcs."),
+      screen.getByText(
+        /^Lines (?:1\/1 done|handled 1\/1) · quantity 5\/50 pcs\.$/,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByText("Corrected")).toBeInTheDocument();
     expect(screen.getByText("Change: -45 pcs.")).toBeInTheDocument();

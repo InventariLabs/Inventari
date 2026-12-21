@@ -178,6 +178,23 @@ function formatPairs(
     .join(" · ");
 }
 
+/**
+ * Where a unit mixes products, a change says whose it is: the product's name,
+ * or how many products the unit adds up — never a bare figure that reads as
+ * one product's own.
+ */
+function changeOwner(
+  t: TranslateFn,
+  group: UnitQuantities,
+  partial: boolean,
+): string {
+  if (!partial) return "";
+  if (group.unit !== null && group.productCount > 1) {
+    return ` (${t("detail.changeProductsCount", { count: group.productCount })})`;
+  }
+  return group.productName ? ` (${group.productName})` : "";
+}
+
 /** One signed corrected change per unit, e.g. "−45 pcs." or "+2 kg". */
 function formatChanges(
   t: TranslateFn,
@@ -188,7 +205,7 @@ function formatChanges(
     .filter((group) => group.change !== 0)
     .map(
       (group) =>
-        `${group.change > 0 ? "+" : ""}${formatQuantity(group.change)}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
+        `${group.change > 0 ? "+" : ""}${formatQuantity(group.change)}${unitSuffix(t, group.unit)}${changeOwner(t, group, partial)}`,
     )
     .join(" · ");
 }
@@ -304,11 +321,7 @@ function correctedSummary(
   }
   return {
     hasCorrections: true,
-    changeText: formatChanges(
-      t,
-      printableGroups(groups),
-      mixesProducts(groups),
-    ),
+    changeText: formatChanges(t, groups, mixesProducts(groups)),
   };
 }
 

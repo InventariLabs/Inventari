@@ -745,7 +745,11 @@
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
     "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji.",
     "corrected": "Skorygowano",
-    "correctedChange": "Zmiana: {{change}}"
+    "correctedChange": "Zmiana: {{change}}",
+    "changeProductsCount_one": "{{count}} produkt",
+    "changeProductsCount_few": "{{count}} produkty",
+    "changeProductsCount_many": "{{count}} produktów",
+    "changeProductsCount_other": "{{count}} produktu"
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",

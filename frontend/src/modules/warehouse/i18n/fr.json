@@ -669,7 +669,9 @@
     "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard",
     "approvalCheckFailed": "Impossible de vérifier si ce document doit être approuvé.",
     "corrected": "Corrigé",
-    "correctedChange": "Écart : {{change}}"
+    "correctedChange": "Écart : {{change}}",
+    "changeProductsCount_one": "{{count}} produit",
+    "changeProductsCount_other": "{{count}} produits"
   },
   "value": {
     "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",

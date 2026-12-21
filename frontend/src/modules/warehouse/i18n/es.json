@@ -669,7 +669,9 @@
     "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
     "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación.",
     "corrected": "Corregido",
-    "correctedChange": "Cambio: {{change}}"
+    "correctedChange": "Cambio: {{change}}",
+    "changeProductsCount_one": "{{count}} producto",
+    "changeProductsCount_other": "{{count}} productos"
   },
   "value": {
     "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",

@@ -669,7 +669,9 @@
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
     "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht.",
     "corrected": "Korrigiert",
-    "correctedChange": "Änderung: {{change}}"
+    "correctedChange": "Änderung: {{change}}",
+    "changeProductsCount_one": "{{count}} Produkt",
+    "changeProductsCount_other": "{{count}} Produkte"
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
