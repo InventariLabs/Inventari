@@ -392,6 +392,13 @@ class DocumentLineSchema(BaseModel):
     #: draft holds it until it is applied or deleted, so the correction
     #: window can say why it offers less than the line executed.
     returnable_held_by: LineRestatementSchema | None = None
+    #: What completed corrections have added to or taken off this line, in the
+    #: line's unit. The stored ``done_quantity`` stays what was first booked;
+    #: this is the change applied since. None outside a completed detail read.
+    correction_delta: Decimal | None = None
+    #: ``done_quantity`` restated by completed corrections — what the line
+    #: stands at now. None outside a completed detail read.
+    corrected_quantity: Decimal | None = None
     uom_id: UUID | None
     uom: UomInfoDTO | None
     batch_number: str | None
@@ -920,11 +927,21 @@ class ReturnCreate(BaseModel):
         return self
 
 
-class DocumentSummaryLine(BaseModel):
-    """One line of a correction as a link row prints its quantity."""
+class CorrectionLineSummary(BaseModel):
+    """One line of a correction, as the corrected document's list names it."""
 
+    #: The original line's own number, not the correction line's position.
+    line_number: int
     name: str | None = None
+    #: The correction line's signed quantity, as filed.
     quantity: Decimal
+    #: The same signed change applied to the original line.
+    quantity_delta: Decimal
+    #: The original line's quantity after this correction; None while the
+    #: correction has not been applied.
+    resulting_quantity: Decimal | None = None
+    uom_symbol: str | None = None
+    #: The unit the change is stated in, with its rounding step.
     uom: UomInfoDTO | None = None
 
     model_config = ConfigDict(from_attributes=True)
@@ -941,9 +958,9 @@ class DocumentSummary(BaseModel):
     #: Why the correction was raised — the picker that demanded it owes the
     #: reader the answer on every screen that names the correction.
     reason_code: str | None = None
-    #: What the correction changed, line by line — the quantity a reader
-    #: needs to tell what the original's figures are after it.
-    lines: list[DocumentSummaryLine] = Field(default_factory=list)
+    #: What each correction line changed, and what the original line stood at
+    #: once a completed correction applied it.
+    lines: list[CorrectionLineSummary] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
 

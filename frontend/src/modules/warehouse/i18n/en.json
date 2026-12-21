@@ -286,7 +286,11 @@
     "undoReceiveMessage": "This writes a reversing correction that takes the received goods out of stock again, and leaves both documents in the history. Continue?",
     "undoMoveMessage": "This writes a reversing correction that moves the goods back where they came from, and leaves both documents in the history. Continue?",
     "undoConfirm": "Undo",
-    "undoKeep": "Keep document"
+    "undoKeep": "Keep document",
+    "applyCorrectionTitle": "Apply this correction?",
+    "applyCorrectionMessage": "This correction changes the stock now and cannot be undone. Continue?",
+    "applyCorrectionConfirm": "Apply correction",
+    "applyCorrectionKeep": "Don't apply"
   },
   "import": {
     "title": "Import lines",
@@ -666,7 +670,11 @@
     "executionSummaryLines": "Lines {{doneLines}}/{{totalLines}} done",
     "backToList": "Back to list",
     "plannedReceiving": "→ {{location}} · receiving area, put away later",
-    "approvalCheckFailed": "Could not check whether this document needs approval."
+    "approvalCheckFailed": "Could not check whether this document needs approval.",
+    "corrected": "Corrected",
+    "correctedChange": "Change: {{change}}",
+    "changeProductsCount_one": "{{count}} product",
+    "changeProductsCount_other": "{{count}} products"
   },
   "value": {
     "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
@@ -829,7 +837,9 @@
     "created": "Correction {{number}} created",
     "createButton": "Create correction ({{count}} lines)",
     "createButton_one": "Create correction (1 line)",
-    "createButton_other": "Create correction ({{count}} lines)"
+    "createButton_other": "Create correction ({{count}} lines)",
+    "actualQuantity": "Actual quantity",
+    "afterCorrection": "After correction: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Write-offs"

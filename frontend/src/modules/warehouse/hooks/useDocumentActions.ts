@@ -26,7 +26,13 @@ import { useReceiptExpiryQuestion } from "./useReceiptExpiryQuestion";
 
 /** Which irreversible step the detail page's confirm dialog is asking about. */
 export type ConfirmAction =
-  "confirm" | "cancel" | "delete" | "postNow" | "undo" | null;
+  | "confirm"
+  | "cancel"
+  | "delete"
+  | "postNow"
+  | "undo"
+  | "applyCorrection"
+  | null;
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -403,6 +409,68 @@ export function useDocumentActions({
     [expiryQuestion, handlePostNowRefused],
   );
 
+  const confirmMutate = confirmMutation.mutate;
+  const completeMutate = completeMutation.mutate;
+
+  // the backend reports a missing correction item with a stable code
+  // and the product name — translate client-side instead of echoing the
+  // server's English sentence verbatim.
+  const showCorrectionCompleteError = useCallback(
+    (err: unknown) => {
+      if (extractApiErrorCode(err) === "CORRECTION_ITEM_MISSING") {
+        const product = extractApiErrorField(err, "product") ?? "";
+        toast.error(t("errors.correctionItemMissing", { product }));
+        return;
+      }
+      // a correction carries no execution payload, so the retry carries
+      // only the confirmation
+      if (extractApiErrorCode(err) === "RECORD_UNIT_MISMATCH") {
+        setUnitMismatch({
+          product: extractApiErrorField(err, "product") ?? "",
+          templateUnit: extractApiErrorField(err, "template_unit") ?? "",
+          chosenUnit: extractApiErrorField(err, "chosen_unit") ?? "",
+          payload: {},
+        });
+        return;
+      }
+      toast.error(extractApiError(err, t("errors.completeFailed")));
+    },
+    [t],
+  );
+
+  const runApplyCorrection = useCallback(() => {
+    if (!docId) return;
+    const completeCorrection = () =>
+      completeMutate(
+        { id: docId },
+        {
+          onSuccess: () => toast.success(t("toast.correctionApplied")),
+          onError: showCorrectionCompleteError,
+        },
+      );
+    // a failed first attempt leaves the correction CONFIRMED — retry
+    // must re-run the completion only, not confirm again.
+    if (docStatus === "CONFIRMED") {
+      completeCorrection();
+      return;
+    }
+    confirmMutate(docId, {
+      onSuccess: completeCorrection,
+      onError: (err) =>
+        toast.error(extractApiError(err, t("errors.confirmFailed"))),
+    });
+    // Depend on the stable ``mutate`` function references, not the
+    // mutation result objects — those are recreated every render and
+    // would make this callback unstable for consumers' effect deps.
+  }, [
+    docId,
+    docStatus,
+    confirmMutate,
+    completeMutate,
+    showCorrectionCompleteError,
+    t,
+  ]);
+
   const handleAction = useCallback(
     (reason?: string) => {
       if (!confirmAction || !docId) return;
@@ -411,6 +479,13 @@ export function useDocumentActions({
       if (confirmAction === "undo") {
         setConfirmAction(null);
         runUndo(docId);
+        return;
+      }
+      // Applying a correction books stock, so it asks first as posting a
+      // document does; accepting the question runs confirm-then-complete.
+      if (confirmAction === "applyCorrection") {
+        setConfirmAction(null);
+        runApplyCorrection();
         return;
       }
       if (confirmAction === "postNow") {
@@ -481,39 +556,11 @@ export function useDocumentActions({
       reportPostNow,
       handlePostNowError,
       runUndo,
+      runApplyCorrection,
       toastConfirmRefusal,
       navigate,
       t,
     ],
-  );
-
-  const confirmMutate = confirmMutation.mutate;
-  const completeMutate = completeMutation.mutate;
-
-  // the backend reports a missing correction item with a stable code
-  // and the product name — translate client-side instead of echoing the
-  // server's English sentence verbatim.
-  const showCorrectionCompleteError = useCallback(
-    (err: unknown) => {
-      if (extractApiErrorCode(err) === "CORRECTION_ITEM_MISSING") {
-        const product = extractApiErrorField(err, "product") ?? "";
-        toast.error(t("errors.correctionItemMissing", { product }));
-        return;
-      }
-      // a correction carries no execution payload, so the retry carries
-      // only the confirmation
-      if (extractApiErrorCode(err) === "RECORD_UNIT_MISMATCH") {
-        setUnitMismatch({
-          product: extractApiErrorField(err, "product") ?? "",
-          templateUnit: extractApiErrorField(err, "template_unit") ?? "",
-          chosenUnit: extractApiErrorField(err, "chosen_unit") ?? "",
-          payload: {},
-        });
-        return;
-      }
-      toast.error(extractApiError(err, t("errors.completeFailed")));
-    },
-    [t],
   );
 
   const dismissUnitMismatch = useCallback(() => setUnitMismatch(null), []);
@@ -540,38 +587,11 @@ export function useDocumentActions({
     handleCompletionError,
   ]);
 
+  // The Apply correction button asks before it books the stock, the same
+  // question posting a receipt asks; handleAction runs the accepted answer.
   const handleApplyCorrection = useCallback(() => {
-    if (!docId) return;
-    const completeCorrection = () =>
-      completeMutate(
-        { id: docId },
-        {
-          onSuccess: () => toast.success(t("toast.correctionApplied")),
-          onError: showCorrectionCompleteError,
-        },
-      );
-    // a failed first attempt leaves the correction CONFIRMED — retry
-    // must re-run the completion only, not confirm again.
-    if (docStatus === "CONFIRMED") {
-      completeCorrection();
-      return;
-    }
-    confirmMutate(docId, {
-      onSuccess: completeCorrection,
-      onError: (err) =>
-        toast.error(extractApiError(err, t("errors.confirmFailed"))),
-    });
-    // Depend on the stable ``mutate`` function references, not the
-    // mutation result objects — those are recreated every render and
-    // would make this callback unstable for consumers' effect deps.
-  }, [
-    docId,
-    docStatus,
-    confirmMutate,
-    completeMutate,
-    showCorrectionCompleteError,
-    t,
-  ]);
+    setConfirmAction("applyCorrection");
+  }, []);
 
   const handleComplete = useCallback(
     (data: DocumentCompletePayload) => {

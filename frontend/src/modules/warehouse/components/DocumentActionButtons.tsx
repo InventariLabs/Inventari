@@ -12,6 +12,7 @@ import {
   Send,
   PackageCheck,
   Undo2,
+  RotateCcw,
 } from "lucide-react";
 import {
   executionBlocked,
@@ -22,6 +23,7 @@ import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
+  canCorrectDocument,
   cancelReleasesStock,
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
@@ -337,6 +339,45 @@ function offersUndo(
   );
 }
 
+/** The way to fix a completed document's quantity, kept out of the row's own
+ * render so the frozen complexity baseline does not grow. */
+function NewCorrectionButton({
+  canWrite,
+  docStatus,
+  docType,
+  stockAlreadyApplied,
+  onNewCorrection,
+  t,
+}: {
+  canWrite: boolean;
+  docStatus: string;
+  docType: string;
+  stockAlreadyApplied?: boolean;
+  onNewCorrection?: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  if (!canWrite || !onNewCorrection) return null;
+  if (
+    !canCorrectDocument({
+      status: docStatus,
+      type: docType,
+      stock_already_applied: stockAlreadyApplied,
+    })
+  ) {
+    return null;
+  }
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      leftIcon={<RotateCcw size={14} />}
+      onClick={onNewCorrection}
+    >
+      {t("warehouse:corrections.new")}
+    </Button>
+  );
+}
+
 /** Whether the row offers a return: a document the server takes one of, and
  * not one Undo has already put back in full, which has nothing left to send.
  * A record-only document moved no stock itself, so the server refuses its
@@ -507,6 +548,8 @@ interface DocumentActionButtonsProps {
   onDelete: () => void;
   onExecute: () => void;
   onReturn: () => void;
+  /** Open the correction form from the action row a completed document shows. */
+  onNewCorrection?: () => void;
   onUndo?: () => void;
   onDownloadPdf: () => void;
   onStartPicking?: () => void;
@@ -551,6 +594,7 @@ export function DocumentActionButtons({
   onDelete,
   onExecute,
   onReturn,
+  onNewCorrection,
   onUndo,
   onDownloadPdf,
   onStartPicking,
@@ -688,6 +732,14 @@ export function DocumentActionButtons({
           {t(undoLabelKey(docType))}
         </Button>
       )}
+      <NewCorrectionButton
+        canWrite={canWrite}
+        docStatus={docStatus}
+        docType={docType}
+        stockAlreadyApplied={stockAlreadyApplied}
+        onNewCorrection={onNewCorrection}
+        t={t}
+      />
       {canWrite && isCompleted && canReturn && (
         <Button
           variant="outline"

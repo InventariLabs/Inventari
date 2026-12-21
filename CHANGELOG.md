@@ -27,6 +27,12 @@ says what the release does rather than what changed since them.
   gap. Cancel it instead — the dialog takes an optional reason, recorded in
   the audit log — while an unnumbered draft is discarded as before.
 
+- Warehouse corrections: “New correction” sits in a completed document's action
+  bar; the correction form asks for the real quantity and shows the change it
+  means; applying a correction asks for confirmation before stock moves; and a
+  corrected document shows the quantity it now stands at, the change applied
+  and a corrected mark, with each correction row naming its change and
+  resulting quantity.
 - Creating a partner asks for its type instead of starting on Supplier, so a
   new customer is not saved as a supplier and lost from the order's client
   list. The customer picker in Sales and order links says which partners it

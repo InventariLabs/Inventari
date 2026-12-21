@@ -316,7 +316,11 @@
     "undoReceiveMessage": "Powstanie korekta odwracająca przyjęcie: przyjęty towar zejdzie ze stanu, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoMoveMessage": "Powstanie korekta odwracająca przeniesienie: towar wróci tam, skąd go zabrano, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoConfirm": "Cofnij",
-    "undoKeep": "Zostaw dokument"
+    "undoKeep": "Zostaw dokument",
+    "applyCorrectionTitle": "Zastosować korektę?",
+    "applyCorrectionMessage": "Ta korekta od razu zmieni stan magazynowy i nie można jej cofnąć. Kontynuować?",
+    "applyCorrectionConfirm": "Zastosuj korektę",
+    "applyCorrectionKeep": "Nie stosuj"
   },
   "import": {
     "title": "Importuj pozycje",
@@ -742,7 +746,13 @@
     "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
-    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
+    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji.",
+    "corrected": "Skorygowano",
+    "correctedChange": "Zmiana: {{change}}",
+    "changeProductsCount_one": "{{count}} produkt",
+    "changeProductsCount_few": "{{count}} produkty",
+    "changeProductsCount_many": "{{count}} produktów",
+    "changeProductsCount_other": "{{count}} produktu"
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
@@ -913,7 +923,9 @@
     "createButton_one": "Utwórz korektę (1 pozycja)",
     "createButton_few": "Utwórz korektę ({{count}} pozycje)",
     "createButton_many": "Utwórz korektę ({{count}} pozycji)",
-    "createButton_other": "Utwórz korektę ({{count}} pozycji)"
+    "createButton_other": "Utwórz korektę ({{count}} pozycji)",
+    "actualQuantity": "Rzeczywista ilość",
+    "afterCorrection": "Po korekcie: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Odpisy"

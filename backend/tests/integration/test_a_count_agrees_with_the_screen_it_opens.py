@@ -367,12 +367,21 @@ def test_the_cook_chips_count_recipes_whose_page_says_the_same(
     The two chips split one answer of the availability list at a full match;
     a recipe they place has to read the same on the page it opens. The
     suite's seed leaves nothing ready, so one recipe is written from a record
-    on the shelf and the first chip has a recipe to count.
+    on the shelf and the first chip has a recipe to count. The record is one
+    still fit to cook with: a record past its expiry date counts as missing,
+    so a recipe built on one would be nearly there instead of ready.
     """
+    today = date.today()
     record = next(
         item
         for item in read('/items', limit=50)['items']
-        if item['template_id'] and item['uom_id'] and float(item['quantity']) >= 2
+        if item['template_id']
+        and item['uom_id']
+        and float(item['quantity']) >= 2
+        and (
+            item['effective_expiry_date'] is None
+            or date.fromisoformat(item['effective_expiry_date']) >= today
+        )
     )
     written = client.post(
         '/api/v1/recipes',
