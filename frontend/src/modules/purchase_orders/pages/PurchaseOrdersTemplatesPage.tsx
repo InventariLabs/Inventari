@@ -100,7 +100,6 @@ export default function PurchaseOrdersTemplatesPage() {
 
   useEffect(() => {
     setHeader({
-      backTo: "/purchase-orders",
       title: t("templates.title"),
       subtitle: t("templates.subtitle"),
       // at zero records the two CTAs belong to the empty state, not a

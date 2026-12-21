@@ -28,6 +28,14 @@ class WmsReceiveLotPart(BaseModel):
     rejected_expiry_date: date | None = None
 
 
+class WmsReceiveLotPartRequest(WmsReceiveLotPart):
+    """One lot's share of a count sent to the server."""
+
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
+
+
 class WmsReceiveLineOut(BaseModel):
     id: UUID
     document_line_id: UUID
@@ -58,6 +66,12 @@ class WmsReceiveLineOut(BaseModel):
     #: first screen. Receiving more than it is the true count, so the card
     #: must not warn "more than expected".
     expected_is_count: bool = False
+    #: The lot and date the document line itself names, and the date its
+    #: product card's sealed days propose when it names none. The floor card
+    #: starts from them, so what will be booked is in front of the worker.
+    batch_number: str | None = None
+    expiry_date: date | None = None
+    proposed_expiry_date: date | None = None
 
     #: Where this line's goods are going, and who decided — the same fields a
     #: document line carries, filled by the same planner. The office screen
@@ -113,6 +127,9 @@ class WmsReceiveScanRequest(BaseModel):
     #: or date than the line holds opens a part of its own.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
     #: Sent with the answer to ``lot_expiry_conflict``, as on a part.
     rejected_expiry_date: date | None = None
 
@@ -136,6 +153,9 @@ class WmsReceiveScanResponse(BaseModel):
     lot_name: str | None = None
     expiry_date: date | None = None
     known_expiry_date: date | None = None
+    #: The scanned code's lot is already on record for this product, so its
+    #: own date applies and the product card's suggestion is not offered.
+    lot_known: bool = False
     #: The GTIN a GS1 code names the product by: what an unknown one is added
     #: under, and what the confirmed scan is sent again with.
     code: str | None = None
@@ -169,10 +189,13 @@ class WmsReceiveShortRequest(BaseModel):
     #: arrived under them.
     batch_number: str | None = Field(default=None, max_length=100)
     expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot;
+    #: a lot already on record ignores it and keeps its own date.
+    expiry_suggested: bool = False
     rejected_expiry_date: date | None = None
     #: The whole count by lot, replacing what was recorded of the line so far.
     #: The quantities add up to ``received_quantity``.
-    parts: list[WmsReceiveLotPart] | None = Field(
+    parts: list[WmsReceiveLotPartRequest] | None = Field(
         default=None, min_length=1, max_length=50
     )
 

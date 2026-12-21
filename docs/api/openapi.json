@@ -8851,7 +8851,7 @@
           "Items"
         ],
         "summary": "Import Items",
-        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Label Code names a\nproduct the organization already has: add it anyway (the default, and\nwhat the import always did), skip the row, or overwrite the product.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
+        "description": "Imports items based on mapping.\n\n``on_label_match`` says what a row does when its Record ID, Label Code,\nSKU or barcode \u2014 or, without one, its name and brand \u2014 names stock the\norganization already has: overwrite that record (the default), skip the\nrow, or add it anyway. Overwrite also sets the quantity column through a\nstock correction movement.\n\nA sheet whose mapping names no quantity column (nor a ``stock_at:<place>``\ncolumn per location) adds products without stock; ``count_as_one`` asks\nfor a record of one per row instead. ``location_slash`` says whether a\n\"/\" in a location cell divides the levels of a path or belongs to the name.\n\nA sheet of more than ``INLINE_ROW_LIMIT`` rows takes minutes, longer than\na browser or a proxy waits, so it is answered at once with ``202`` and a\njob (:class:`ItemImportJobResponse`) that is read at\n``GET /items/import/jobs/{id}``. A shorter one is imported inside the\nrequest and answered with its result.",
         "operationId": "import_items_api_v1_items_import_post",
         "requestBody": {
           "content": {
@@ -44801,7 +44801,7 @@
           "Warehouse"
         ],
         "summary": "Read Gs1 Code",
-        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. Only the\ntext of the code is read.",
+        "description": "What a supplier's GS1 code says: the GTIN to look the product up by\nand the lot and date for its row. ``null`` for any other code. The code's\nlot is flagged when the product already holds it on record.",
         "operationId": "read_gs1_code_api_v1_warehouse_product_search_gs1_get",
         "security": [
           {
@@ -54980,7 +54980,7 @@
               "overwrite"
             ],
             "title": "On Label Match",
-            "default": "add"
+            "default": "overwrite"
           },
           "location_slash": {
             "type": "string",
@@ -59362,6 +59362,73 @@
         "title": "CorrectionLineCreate",
         "description": "Delta for a single line in a correction document."
       },
+      "CorrectionLineSummary": {
+        "properties": {
+          "line_number": {
+            "type": "integer",
+            "title": "Line Number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quantity": {
+            "type": "string",
+            "title": "Quantity"
+          },
+          "quantity_delta": {
+            "type": "string",
+            "title": "Quantity Delta"
+          },
+          "resulting_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resulting Quantity"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
+          },
+          "uom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UomInfoDTO"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_number",
+          "quantity",
+          "quantity_delta"
+        ],
+        "title": "CorrectionLineSummary",
+        "description": "One line of a correction, as the corrected document's list names it."
+      },
       "CorrectionReasonCode": {
         "type": "string",
         "enum": [
@@ -61734,6 +61801,28 @@
                 "type": "null"
               }
             ]
+          },
+          "correction_delta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Delta"
+          },
+          "corrected_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected Quantity"
           },
           "uom_id": {
             "anyOf": [
@@ -64422,7 +64511,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/DocumentSummaryLine"
+              "$ref": "#/components/schemas/CorrectionLineSummary"
             },
             "type": "array",
             "title": "Lines"
@@ -64438,41 +64527,6 @@
         ],
         "title": "DocumentSummary",
         "description": "Minimal document summary used in correction references."
-      },
-      "DocumentSummaryLine": {
-        "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "quantity": {
-            "type": "string",
-            "title": "Quantity"
-          },
-          "uom": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/UomInfoDTO"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "DocumentSummaryLine",
-        "description": "One line of a correction as a link row prints its quantity."
       },
       "DocumentTemplateSchema": {
         "properties": {
@@ -95671,6 +95725,18 @@
               }
             ],
             "title": "Target Location Id"
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
           }
         },
         "type": "object",
@@ -95779,6 +95845,18 @@
               }
             ],
             "title": "Planned Shelf Fill"
+          },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
           }
         },
         "type": "object",
@@ -102347,6 +102425,11 @@
           "lot_unclear": {
             "type": "boolean",
             "title": "Lot Unclear",
+            "default": false
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
             "default": false
           }
         },
@@ -113375,7 +113458,7 @@
           },
           "parts": {
             "items": {
-              "$ref": "#/components/schemas/WmsReceiveLotPart-Output"
+              "$ref": "#/components/schemas/WmsReceiveLotPart"
             },
             "type": "array",
             "title": "Parts",
@@ -113426,6 +113509,41 @@
             "type": "boolean",
             "title": "Expected Is Count",
             "default": false
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
           },
           "planned_location_id": {
             "anyOf": [
@@ -113611,65 +113729,7 @@
         ],
         "title": "WmsReceiveLineOut"
       },
-      "WmsReceiveLotPart-Input": {
-        "properties": {
-          "batch_number": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 100
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Batch Number"
-          },
-          "expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expiry Date"
-          },
-          "quantity": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Quantity"
-          },
-          "rejected_expiry_date": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rejected Expiry Date"
-          }
-        },
-        "type": "object",
-        "required": [
-          "quantity"
-        ],
-        "title": "WmsReceiveLotPart",
-        "description": "One lot's share of what arrived on a line."
-      },
-      "WmsReceiveLotPart-Output": {
+      "WmsReceiveLotPart": {
         "properties": {
           "batch_number": {
             "anyOf": [
@@ -113718,6 +113778,69 @@
         ],
         "title": "WmsReceiveLotPart",
         "description": "One lot's share of what arrived on a line."
+      },
+      "WmsReceiveLotPartRequest": {
+        "properties": {
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
+          },
+          "expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expiry Date"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "rejected_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantity"
+        ],
+        "title": "WmsReceiveLotPartRequest",
+        "description": "One lot's share of a count sent to the server."
       },
       "WmsReceiveScanRequest": {
         "properties": {
@@ -113773,6 +113896,11 @@
               }
             ],
             "title": "Expiry Date"
+          },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
           },
           "rejected_expiry_date": {
             "anyOf": [
@@ -113897,6 +114025,11 @@
               }
             ],
             "title": "Known Expiry Date"
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
+            "default": false
           },
           "code": {
             "anyOf": [
@@ -114116,6 +114249,11 @@
             ],
             "title": "Expiry Date"
           },
+          "expiry_suggested": {
+            "type": "boolean",
+            "title": "Expiry Suggested",
+            "default": false
+          },
           "rejected_expiry_date": {
             "anyOf": [
               {
@@ -114132,7 +114270,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/WmsReceiveLotPart-Input"
+                  "$ref": "#/components/schemas/WmsReceiveLotPartRequest"
                 },
                 "type": "array",
                 "maxItems": 50,

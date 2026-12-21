@@ -17,6 +17,7 @@ from . import document_types as dt
 from ._document_current import attach_current_figures_async
 from ._document_day import zone_name
 from ._line_reversals import (
+    applied_correction_deltas_async,
     correctable_quantities_async,
     stock_the_document_posted_was_used_async,
 )
@@ -311,6 +312,11 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
     if doc.status != DocumentStatus.COMPLETED.value:
         return
     left = await correctable_quantities_async(db, org_id, doc, doc.lines)
+    applied = (
+        await applied_correction_deltas_async(db, org_id, doc.lines)
+        if dt.normalize(doc.type) != dt.CORRECTION
+        else {}
+    )
     for line in doc.lines:
         ceiling = left[line.id]
         line.returnable_quantity = max(ceiling.quantity, Decimal(0))  # type: ignore[attr-defined]
@@ -326,6 +332,9 @@ async def _attach_returnable(db: AsyncSession, org_id: UUID, doc: Document) -> N
             if holder is not None
             else None
         )
+        delta = applied.get(line.id, Decimal('0'))
+        line.correction_delta = delta  # type: ignore[attr-defined]
+        line.corrected_quantity = line.done_quantity + delta  # type: ignore[attr-defined]
 
 
 async def _attach_stock_used_since(

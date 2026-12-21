@@ -12,7 +12,7 @@ import StockValueMovementPage from "./StockValueMovementPage";
 const mocks = vi.hoisted(() => ({
   asked: [] as Record<string, unknown>[],
   enabled: [] as boolean[],
-  showValue: true,
+  showValue: true as boolean | undefined,
   downloadBlob: vi.fn(),
   state: {
     data: undefined as unknown,
@@ -63,7 +63,7 @@ vi.mock("@/modules/inventory/hooks/useStockValueMovement", () => ({
 }));
 
 vi.mock("@/modules/shared/hooks/useShowInventoryValue", () => ({
-  useShowInventoryValue: () => mocks.showValue,
+  useInventoryValueVisibility: () => mocks.showValue,
 }));
 
 vi.mock("@/modules/inventory/api/stockValueMovement", () => ({
@@ -144,16 +144,26 @@ describe("StockValueMovementPage", () => {
     expect(screen.getByText("Dispatched")).toBeInTheDocument();
   });
 
-  it("prints no figure, asks for none and offers no file where the profile hides the value", () => {
+  it("says where the switch is and offers no dates or file where the profile hides the value", () => {
     mocks.showValue = false;
     renderPage();
 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
-    expect(screen.getByRole("note")).toHaveTextContent(
-      /does not show what the stock is worth/,
-    );
+    expect(screen.getByRole("note")).toHaveTextContent(/Show inventory value/);
     expect(mocks.enabled.every((enabled) => !enabled)).toBe(true);
-    expect(screen.getByRole("button", { name: /export/i })).toBeDisabled();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /export/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows neither a statement nor the refusal while the answer is on its way", () => {
+    mocks.showValue = undefined;
+    renderPage();
+
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(mocks.enabled.every((enabled) => !enabled)).toBe(true);
   });
 
   it("reads the period as opening, movements and closing", () => {

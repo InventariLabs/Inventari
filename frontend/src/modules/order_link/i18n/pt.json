@@ -216,7 +216,7 @@
     "noCustomer": "Nenhum cliente assim — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente.",
     "empty": "Ainda nenhum cliente tem ligação",
     "emptyHint": "Emita uma ligação e o cliente encomenda sozinho aos seus preços; você confirma cada encomenda.",
-    "footnote": "Uma ligação é emitida, enviada, substituída e desativada na página do cliente, no separador «Ligação de encomendas». Aqui vê todas de uma vez.",
+    "footnote": "Uma ligação é enviada, substituída e desativada na página do cliente, no separador «Ligação de encomendas». Aqui vê todas de uma vez.",
     "columns": {
       "customer": "Cliente",
       "state": "Estado",
@@ -226,7 +226,7 @@
     "open": "Abrir",
     "openOne": "Abrir {{name}}",
     "pickCustomer": "Escolha um cliente",
-    "pickHint": "A ligação é emitida na página do cliente, no separador «Ligação de encomendas».",
+    "pickHint": "A ligação emitida é copiada para a área de transferência. Enviá-la por e-mail, substituí-la e desativá-la faz-se na página do cliente, no separador «Ligação de encomendas».",
     "pickContinue": "Abrir o cliente"
   },
   "settings": {

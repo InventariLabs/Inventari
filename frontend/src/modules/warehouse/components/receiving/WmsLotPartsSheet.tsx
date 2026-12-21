@@ -40,6 +40,8 @@ interface LotRow {
   lot: string;
   expiry: string;
   quantity: number | null;
+  /** The date is still the product card's suggestion for a new lot. */
+  suggested: boolean;
   /** An answer already given about this lot's date, kept with it. */
   rejected: string | null;
 }
@@ -50,6 +52,7 @@ function blankRow(quantity: number | null = null): LotRow {
     lot: "",
     expiry: "",
     quantity,
+    suggested: false,
     rejected: null,
   };
 }
@@ -58,9 +61,12 @@ function blankRow(quantity: number | null = null): LotRow {
 function withLot(rows: LotRow[], read: WmsReceiveTracking): LotRow[] {
   const lot = read.batch_number ?? "";
   const expiry = read.expiry_date ?? "";
+  const suggested = Boolean(read.expiry_suggested && expiry);
   if (rows.some((row) => row.lot === lot && row.expiry === expiry)) return rows;
   const empty = rows.findIndex((row) => !row.lot && !row.expiry);
-  return rows.map((row, at) => (at === empty ? { ...row, lot, expiry } : row));
+  return rows.map((row, at) =>
+    at === empty ? { ...row, lot, expiry, suggested } : row,
+  );
 }
 
 /** The lots the line already holds, and one more to fill in. */
@@ -70,6 +76,7 @@ function startingRows(line: WmsReceiveLine, quantity: number): LotRow[] {
     lot: part.batch_number ?? "",
     expiry: part.expiry_date ?? "",
     quantity: Number(part.quantity),
+    suggested: false,
     rejected: part.rejected_expiry_date ?? null,
   }));
   if (held.length > 1) return held;
@@ -119,6 +126,7 @@ export default function WmsLotPartsSheet({
       rows.map((row) => ({
         batch_number: row.lot.trim() || null,
         expiry_date: row.expiry || null,
+        ...(row.suggested && row.expiry ? { expiry_suggested: true } : {}),
         quantity: String(row.quantity),
         rejected_expiry_date: row.rejected,
       })),
@@ -167,7 +175,11 @@ export default function WmsLotPartsSheet({
                 label={t("receiving.lotExpiry.expiry")}
                 value={row.expiry}
                 onChange={(expiry) =>
-                  change(row.key, { expiry, rejected: null })
+                  change(row.key, {
+                    expiry,
+                    suggested: false,
+                    rejected: null,
+                  })
                 }
                 presets={["plus1Week", "plus1Month", "plus6Months"]}
               />

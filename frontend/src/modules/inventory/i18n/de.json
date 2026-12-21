@@ -299,7 +299,7 @@
     "caption": "Bestandswert von {{organization}} vom {{from}} bis {{to}}",
     "completeFrom": "Das Bewegungsjournal beginnt am {{date}}. Davor ist nichts bekannt — und nicht null.",
     "noValueSource": "Es wird keine Kostenhistorie geführt, daher gibt es keinen Wert, den man nennen könnte. Die Aufstellung entsteht aus der Kostenhistorie der Zu- und Abgänge.",
-    "valueHidden": "Der Arbeitsbereich zeigt den Bestandswert nicht an, daher gibt es hier keine Aufstellung.",
+    "valueHidden": "Bestandswerte sind hier ausgeblendet. Aktivieren Sie „Inventarwert anzeigen“ in den Einstellungen der Statistiken, um diese Aufstellung zu lesen.",
     "cannotAnswer": "Für diesen Zeitraum gibt es keine Antwort.",
     "excludedCurrency_one": "{{count}} Bewegung ausgelassen: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
     "excludedCurrency_other": "{{count}} Bewegungen ausgelassen: in {{currencies}} bepreist, nicht in der Währung der Organisation ({{currency}}).",
@@ -320,6 +320,8 @@
       "other_issues": "Sonstige Abgänge (Zählfehlbestände, Korrekturen)",
       "work_in_progress_change": "Veränderung laufender Produktion",
       "other_changes": "Sonstige Änderungen (nachträgliche Kosten, Rundung)"
-    }
+    },
+    "openStatsSettings": "Einstellungen der Statistiken öffnen",
+    "askAdministrator": "Die Administration Ihrer Organisation kann das aktivieren."
   }
 }

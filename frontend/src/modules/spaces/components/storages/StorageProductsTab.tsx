@@ -216,6 +216,7 @@ export function StorageProductsTab({
         key={deletingItem?.id ?? "no-delete"}
         open={deletingItem !== null}
         itemName={deletingItem?.name ?? ""}
+        itemId={deletingItem?.id}
         isEquipment={deletingItem !== null && isEquipmentRecord(deletingItem)}
         onConfirm={async (reason, notes) => {
           // Awaited, so a refused delete leaves the dialog standing with the

@@ -46,6 +46,9 @@ class ScannedGoods(BaseModel):
     carton: bool = False
     #: The code carried a lot that cannot be read off it.
     lot_unclear: bool = False
+    #: The lot the code names is already on record for its product, so its
+    #: own date applies and a new lot's shelf-life suggestion is not offered.
+    lot_known: bool = False
 
 
 class ProductSearchResult(BaseModel):

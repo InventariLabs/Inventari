@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
+import { extractApiErrorCode } from "@/lib/errors";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import {
   DELETION_REASONS,
@@ -11,6 +13,8 @@ import {
 interface DeleteReasonDialogProps {
   open: boolean;
   itemName: string;
+  /** The one record asked about; left out when the dialog asks for a batch. */
+  itemId?: string;
   /** Equipment is disposed of in the asset's words, not deleted as a product. */
   isEquipment?: boolean;
   /** Replaces the single-record title when the dialog asks for a batch. */
@@ -28,6 +32,7 @@ interface DeleteReasonDialogProps {
 export function DeleteReasonDialog({
   open,
   itemName,
+  itemId,
   isEquipment = false,
   title,
   message,
@@ -40,6 +45,17 @@ export function DeleteReasonDialog({
   // the answer that cannot be counted.
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
+  // The refusal says to return the asset on its page; this leads there.
+  const [checkedOut, setCheckedOut] = useState(false);
+
+  const confirm = () => {
+    const done = onConfirm(reason, notes);
+    if (!(done instanceof Promise)) return done;
+    return done.catch((error: unknown) => {
+      setCheckedOut(extractApiErrorCode(error) === "EQUIPMENT_ASSIGNED");
+      throw error;
+    });
+  };
 
   return (
     <ConfirmDialog
@@ -66,7 +82,7 @@ export function DeleteReasonDialog({
       cancelLabel={t("common:actions.cancel")}
       variant="danger"
       confirmDisabled={reason === ""}
-      onConfirm={() => onConfirm(reason, notes)}
+      onConfirm={confirm}
       errorFallback={t(
         isEquipment
           ? "items:messages.disposeFailed"
@@ -105,6 +121,14 @@ export function DeleteReasonDialog({
             placeholder={t("items:deletionNotesPlaceholder")}
           />
         </div>
+        {checkedOut && itemId && (
+          <Link
+            to={`/equipment/${itemId}`}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-on-primary underline md:min-h-6"
+          >
+            {t("items:actions.openAssetPage")}
+          </Link>
+        )}
       </div>
     </ConfirmDialog>
   );

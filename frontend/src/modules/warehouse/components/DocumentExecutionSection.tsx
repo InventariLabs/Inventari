@@ -16,6 +16,8 @@ import { groupLinesByUnit } from "@/lib/unitQuantities";
 import {
   getDocumentLineStatus,
   isRaisedTypedCount,
+  lineCorrectionDelta,
+  lineExecutedQuantity,
 } from "@/modules/warehouse/lineStatus";
 import { correctionStockSign } from "@/modules/warehouse/types";
 import { formatQuantityLocale } from "@/utils/formatters";
@@ -43,6 +45,7 @@ interface UnitQuantities {
   productName: string | null;
   planned: number;
   executed: number;
+  change: number;
   added: number;
   removed: number;
 }
@@ -76,6 +79,7 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
     (group) => {
       let planned = 0;
       let executed = 0;
+      let change = 0;
       let added = 0;
       let removed = 0;
       for (const line of group.lines) {
@@ -85,10 +89,9 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
         const stockPlanned = stockSign * linePlanned;
         if (stockPlanned > 0) added += stockPlanned;
         if (stockPlanned < 0) removed += Math.abs(stockPlanned);
-        const fallbackDoneQuantity =
-          document.status === "COMPLETED" ? linePlanned : 0;
-        const lineExecuted = Number(line.done_quantity ?? fallbackDoneQuantity);
+        const lineExecuted = lineExecutedQuantity(line, document.status);
         executed += lineExecuted;
+        change += lineCorrectionDelta(line);
         // A count somebody typed on the receive sheet and then raised was
         // never a plan: what came in is the whole of it.
         planned += isRaisedTypedCount(line, lineExecuted, linePlanned)
@@ -109,6 +112,7 @@ function buildUnitQuantities(document: WarehouseDocument): UnitQuantities[] {
         productName: productCount === 1 ? (group.lines[0].name ?? null) : null,
         planned,
         executed,
+        change,
         added,
         removed,
       };
@@ -170,6 +174,38 @@ function formatPairs(
     .map(
       (group) =>
         `${formatQuantity(group.executed)}/${formatQuantity(group.planned)}${unitSuffix(t, group.unit)}${whose(group, partial)}`,
+    )
+    .join(" · ");
+}
+
+/**
+ * Where a unit mixes products, a change says whose it is: the product's name,
+ * or how many products the unit adds up — never a bare figure that reads as
+ * one product's own.
+ */
+function changeOwner(
+  t: TranslateFn,
+  group: UnitQuantities,
+  partial: boolean,
+): string {
+  if (!partial) return "";
+  if (group.unit !== null && group.productCount > 1) {
+    return ` (${t("detail.changeProductsCount", { count: group.productCount })})`;
+  }
+  return group.productName ? ` (${group.productName})` : "";
+}
+
+/** One signed corrected change per unit, e.g. "−45 pcs." or "+2 kg". */
+function formatChanges(
+  t: TranslateFn,
+  groups: UnitQuantities[],
+  partial = false,
+): string {
+  return groups
+    .filter((group) => group.change !== 0)
+    .map(
+      (group) =>
+        `${group.change > 0 ? "+" : ""}${formatQuantity(group.change)}${unitSuffix(t, group.unit)}${changeOwner(t, group, partial)}`,
     )
     .join(" · ");
 }
@@ -272,6 +308,67 @@ function buildSummaryText(
       });
 }
 
+/** What completed corrections changed in a document's summary, if anything. */
+function correctedSummary(
+  document: WarehouseDocument,
+  isCorrection: boolean,
+  groups: UnitQuantities[],
+  t: TranslateFn,
+): { hasCorrections: boolean; changeText: string } {
+  if (isCorrection) return { hasCorrections: false, changeText: "" };
+  if (!document.lines.some((line) => lineCorrectionDelta(line) !== 0)) {
+    return { hasCorrections: false, changeText: "" };
+  }
+  return {
+    hasCorrections: true,
+    changeText: formatChanges(t, groups, mixesProducts(groups)),
+  };
+}
+
+/** The badges over the summary: exceptions, a corrected mark, or done count. */
+function SummaryBadges({
+  isExecutionPhase,
+  exceptionCount,
+  hasCorrections,
+  needsAttention,
+  doneCount,
+}: {
+  isExecutionPhase: boolean;
+  exceptionCount: number;
+  hasCorrections: boolean;
+  needsAttention: boolean;
+  doneCount: number;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (!isExecutionPhase) return null;
+  return (
+    <>
+      {exceptionCount > 0 && (
+        <Badge variant="warning">
+          {t("detail.summaryExceptions", { count: exceptionCount })}
+        </Badge>
+      )}
+      {hasCorrections && <Badge variant="info">{t("detail.corrected")}</Badge>}
+      {!needsAttention && !hasCorrections && (
+        <Badge variant="success">
+          {t("detail.summaryDone", { count: doneCount })}
+        </Badge>
+      )}
+    </>
+  );
+}
+
+/** The line saying what completed corrections changed on the receipt. */
+function CorrectedChangeNote({ changeText }: { changeText: string }) {
+  const { t } = useTranslation("warehouse");
+  if (!changeText) return null;
+  return (
+    <p className="text-xs text-on-secondary">
+      {t("detail.correctedChange", { change: changeText })}
+    </p>
+  );
+}
+
 export function DocumentExecutionSection({
   document,
   isCorrection,
@@ -295,6 +392,15 @@ export function DocumentExecutionSection({
   const removedQty = unitQuantities.reduce(
     (total, group) => total + group.removed,
     0,
+  );
+  // A completed correction restates the line without rewriting its booked
+  // done quantity; the summary counts what the line stands at now and says a
+  // correction changed it.
+  const { hasCorrections, changeText } = correctedSummary(
+    document,
+    isCorrection,
+    unitQuantities,
+    t,
   );
 
   const lineStatuses = document.lines.map((line) =>
@@ -432,16 +538,13 @@ export function DocumentExecutionSection({
                 ? t("detail.summaryTitle")
                 : t("detail.snapshotTitle")}
             </p>
-            {isExecutionPhase && exceptionCount > 0 && (
-              <Badge variant="warning">
-                {t("detail.summaryExceptions", { count: exceptionCount })}
-              </Badge>
-            )}
-            {isExecutionPhase && !needsAttention && (
-              <Badge variant="success">
-                {t("detail.summaryDone", { count: doneCount })}
-              </Badge>
-            )}
+            <SummaryBadges
+              isExecutionPhase={isExecutionPhase}
+              exceptionCount={exceptionCount}
+              hasCorrections={hasCorrections}
+              needsAttention={needsAttention}
+              doneCount={doneCount}
+            />
           </div>
           <div className="flex items-center gap-3">
             {!isCancelled && summaryText && (
@@ -465,6 +568,7 @@ export function DocumentExecutionSection({
                 </div>
               )}
           </div>
+          <CorrectedChangeNote changeText={changeText} />
           {/* The instruction strip belongs to the phase where closing is
               a click away. A COMPLETED document's only actions are PDF and
               Duplicate, so "ready to close" here was an instruction with

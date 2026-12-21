@@ -217,7 +217,7 @@ export function useImportItems() {
       mapping,
       createLocations = true,
       createCategories = true,
-      onLabelMatch = "add",
+      onLabelMatch = "overwrite",
       locationSlash = "path",
       countAsOne = false,
       onProgress,

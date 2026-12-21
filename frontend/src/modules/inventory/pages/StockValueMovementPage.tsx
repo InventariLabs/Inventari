@@ -12,6 +12,7 @@
  * that sentence is printed where the table would be.
  */
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FileDown, Info } from "lucide-react";
 import { toast } from "sonner";
@@ -21,7 +22,8 @@ import { DateInput } from "@/components/ui/DateInput";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { QueryError } from "@/components/ui/QueryResult";
 import { useFilteredList } from "@/hooks/useFilteredList";
-import { useShowInventoryValue } from "@/modules/shared/hooks/useShowInventoryValue";
+import { useInventoryValueVisibility } from "@/modules/shared/hooks/useShowInventoryValue";
+import { useHasPermission } from "@/hooks/useHasPermission";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useMoney } from "@/hooks/useMoney";
 import { extractApiError, isServerRefusal } from "@/lib/errors";
@@ -55,9 +57,11 @@ export default function StockValueMovementPage() {
   const { t } = useTranslation(["inventory", "common"]);
   const { setHeader } = useModulePageHeader();
   const money = useMoney();
-  // The statement is nothing but value: where the profile withholds the
-  // figure the screen says so instead of printing it, and offers no file.
-  const showInventoryValue = useShowInventoryValue();
+  // The statement is nothing but value: where the organization withholds the
+  // figure the screen says so instead of printing it, and offers no period to
+  // pick and no file.
+  const visibility = useInventoryValueVisibility();
+  const showInventoryValue = visibility === true;
 
   // The period lives in the address, so a refresh keeps the statement and a
   // copied link opens the same one. It opens on the current month.
@@ -117,6 +121,9 @@ export default function StockValueMovementPage() {
     }
   };
 
+  if (visibility === undefined) return <LoadingSpinner />;
+  if (!visibility) return <ValueHidden />;
+
   return (
     <div className="space-y-6">
       <Card className="p-4">
@@ -139,11 +146,7 @@ export default function StockValueMovementPage() {
               variant="outline"
               leftIcon={<FileDown size={16} />}
               onClick={() => void download()}
-              disabled={
-                !showInventoryValue ||
-                !statement ||
-                statement.value_source == null
-              }
+              disabled={!statement || statement.value_source == null}
             >
               {t("common:actions.export")}
             </Button>
@@ -151,16 +154,7 @@ export default function StockValueMovementPage() {
         </div>
       </Card>
 
-      {!showInventoryValue ? (
-        <Card className="p-4">
-          <div className="flex items-start gap-2 text-on-secondary" role="note">
-            <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <p className="text-sm">
-              {t("inventory:valueMovement.valueHidden")}
-            </p>
-          </div>
-        </Card>
-      ) : isLoading ? (
+      {isLoading ? (
         <LoadingSpinner />
       ) : isError && !isServerRefusal(error) ? (
         <QueryError error={error} onRetry={() => void refetch()} />
@@ -182,6 +176,32 @@ export default function StockValueMovementPage() {
         <Statement statement={statement} money={money} />
       ) : null}
     </div>
+  );
+}
+
+/** Why there is no statement, and where the switch that hides it lives. */
+function ValueHidden() {
+  const { t } = useTranslation(["inventory", "common"]);
+  const isAdmin = useHasPermission("admin:access");
+  return (
+    <Card className="p-4">
+      <div className="flex items-start gap-2 text-on-secondary" role="note">
+        <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <div className="space-y-2 text-sm">
+          <p>{t("inventory:valueMovement.valueHidden")}</p>
+          {isAdmin ? (
+            <Link
+              to="/settings/modules/stats"
+              className="inline-flex min-h-11 items-center font-medium text-on-primary underline md:min-h-6"
+            >
+              {t("inventory:valueMovement.openStatsSettings")}
+            </Link>
+          ) : (
+            <p>{t("inventory:valueMovement.askAdministrator")}</p>
+          )}
+        </div>
+      </div>
+    </Card>
   );
 }
 

@@ -140,7 +140,8 @@
     "addOneUnitFor": "Añadir {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Eliminar {{name}}",
-    "bringBackFor": "Devolver {{name}} a su ubicación"
+    "bringBackFor": "Devolver {{name}} a su ubicación",
+    "openAssetPage": "Abrir la página del activo"
   },
   "import": {
     "pleaseWait": "Espere mientras procesamos sus productos.",
@@ -170,6 +171,7 @@
       "purchasePrice": "Precio de compra por unidad",
       "serialNumber": "Número de serie",
       "labelCode": "Código de etiqueta",
+      "recordId": "ID del registro",
       "sku": "SKU",
       "sublocation": "Sububicación",
       "stockAlert": "Alerta de stock",
@@ -198,7 +200,7 @@
     "foundedCategories_other": "{{count}} categorías creadas",
     "labelMatch": {
       "label": "Filas sobre existencias que ya están aquí",
-      "hint": "Una fila identifica existencias ya registradas por su código de etiqueta, su SKU o su código de barras.",
+      "hint": "Una fila identifica existencias ya registradas por su ID del registro, su código de etiqueta, su SKU o su código de barras o, si no tiene ninguno, por su nombre y su marca.",
       "modes": {
         "add": "Añadir igualmente",
         "skip": "Dejar sin cambios",
@@ -207,13 +209,12 @@
       "notes": {
         "add": "Se añaden todas las filas, así que las existencias actuales aumentan.",
         "skip": "Una fila que identifica existencias ya registradas se deja como está. Las demás se añaden.",
-        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro. La cantidad nunca se sobrescribe: las existencias cambian con una recepción o un recuento."
+        "overwrite": "Una fila que identifica existencias ya registradas escribe sus columnas en ese registro, incluida la columna de cantidad como movimiento de corrección."
       },
-      "needsColumn": "Asigna primero la columna de código de etiqueta, SKU o código de barras; si no, no hay con qué comparar y se añaden todas las filas.",
-      "noCodesInFile": "Ninguna fila lleva código de etiqueta, SKU ni código de barras, así que se añadirán todas, igual que en el modo de añadir.",
-      "allInStock_one": "La {{count}} fila de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
-      "allInStock_many": "Las {{count}} filas de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
-      "allInStock_other": "Las {{count}} filas de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
+      "noCodesInFile": "Ninguna fila lleva ID del registro, código de etiqueta, SKU ni código de barras, así que las filas solo coinciden con existencias registradas por nombre y marca.",
+      "rowsInStock_one": "{{count}} de {{total}} filas de este archivo nombra un producto que ya tiene existencias. Importarla en este modo vuelve a sumar la cantidad.",
+      "rowsInStock_many": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades.",
+      "rowsInStock_other": "{{count}} filas de {{total}} de este archivo nombran productos que ya tienen existencias. Importarlas en este modo vuelve a sumar las cantidades."
     },
     "matchedUpdated_one": "{{count}} producto actualizado",
     "matchedUpdated_other": "{{count}} productos actualizados",

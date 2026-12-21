@@ -140,7 +140,8 @@
     "addOneUnitFor": "{{amount}} zu {{name}} hinzufügen",
     "editFor": "{{name}} bearbeiten",
     "deleteFor": "{{name}} löschen",
-    "bringBackFor": "{{name}} an den Lagerort zurückbringen"
+    "bringBackFor": "{{name}} an den Lagerort zurückbringen",
+    "openAssetPage": "Seite des Geräts öffnen"
   },
   "import": {
     "pleaseWait": "Bitte warten Sie, während Ihre Produkte verarbeitet werden.",
@@ -170,6 +171,7 @@
       "purchasePrice": "Einkaufspreis pro Einheit",
       "serialNumber": "Seriennummer",
       "labelCode": "Etikettencode",
+      "recordId": "Datensatz-ID",
       "sku": "SKU",
       "sublocation": "Unterort",
       "stockAlert": "Bestandsalarm",
@@ -198,7 +200,7 @@
     "foundedCategories_other": "{{count}} Kategorien angelegt",
     "labelMatch": {
       "label": "Zeilen zu Bestand, der schon da ist",
-      "hint": "Eine Zeile benennt vorhandenen Bestand über Etikettencode, SKU oder Barcode.",
+      "hint": "Eine Zeile benennt vorhandenen Bestand über Datensatz-ID, Etikettencode, SKU oder Barcode oder, ohne einen davon, über ihren Namen und ihre Marke.",
       "modes": {
         "add": "Trotzdem anlegen",
         "skip": "Unverändert lassen",
@@ -207,12 +209,11 @@
       "notes": {
         "add": "Jede Zeile wird hinzugefügt, vorhandener Bestand wächst also.",
         "skip": "Eine Zeile, die vorhandenen Bestand benennt, bleibt außen vor. Alle anderen werden hinzugefügt.",
-        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz. Die Menge wird nie überschrieben – Bestand ändert sich durch Wareneingang oder Zählung."
+        "overwrite": "Eine Zeile, die vorhandenen Bestand benennt, schreibt ihre Spalten auf diesen Datensatz, einschließlich der Mengenspalte als Bestandskorrektur."
       },
-      "needsColumn": "Ordnen Sie zuerst die Spalte mit Etikettencode, SKU oder Barcode zu, sonst gibt es nichts zum Abgleichen und jede Zeile wird hinzugefügt.",
-      "noCodesInFile": "Keine einzige Zeile enthält Etikettencode, SKU oder Barcode, daher wird jede Zeile hinzugefügt, genau wie beim Hinzufügen.",
-      "allInStock_one": "Die {{count}} Zeile dieser Datei benennt ein Produkt, das bereits auf Lager ist. Der Import in diesem Modus bucht die Menge erneut hinzu.",
-      "allInStock_other": "Alle {{count}} Zeilen dieser Datei benennen Produkte, die bereits auf Lager sind. Der Import in diesem Modus bucht die Mengen erneut hinzu."
+      "noCodesInFile": "Keine einzige Zeile enthält eine Datensatz-ID, einen Etikettencode, eine SKU oder einen Barcode, daher werden Zeilen nur über Name und Marke mit vorhandenem Bestand abgeglichen.",
+      "rowsInStock_one": "Vorhandener Bestand in {{count}} von {{total}} Zeile dieser Datei. Der Import in diesem Modus bucht die Menge erneut hinzu.",
+      "rowsInStock_other": "Vorhandener Bestand in {{count}} von {{total}} Zeilen dieser Datei. Der Import in diesem Modus bucht die Mengen erneut hinzu."
     },
     "matchedUpdated_one": "{{count}} Produkt aktualisiert",
     "matchedUpdated_other": "{{count}} Produkte aktualisiert",

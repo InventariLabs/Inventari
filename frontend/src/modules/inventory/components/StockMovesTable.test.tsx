@@ -64,6 +64,27 @@ describe("the SOURCE column names the source, not only its kind", () => {
     expect(link?.className).toContain("md:min-h-8");
   });
 
+  it("leads from the product's name to where it stands", () => {
+    registerAnswer.data = {};
+    renderWithProviders(
+      <StockMovesTable moves={[move({ product_template_id: "p-1" })]} />,
+    );
+
+    expect(screen.getByRole("link", { name: "Rye flour" })).toHaveAttribute(
+      "href",
+      "/inventory/stock?template=p-1",
+    );
+  });
+
+  it("shows a source with a page as a link, not as a status label", () => {
+    registerAnswer.data = { "doc-1": "PZ/2026/001" };
+    renderWithProviders(<StockMovesTable moves={[move({})]} />);
+
+    expect(
+      screen.getByRole("link", { name: "Document PZ/2026/001" }),
+    ).toHaveClass("text-on-primary");
+  });
+
   it("keeps the kind word when the register has not answered", () => {
     registerAnswer.data = {};
     renderWithProviders(<StockMovesTable moves={[move({})]} />);

@@ -79,23 +79,29 @@ export class RegistryQueries {
     );
   }
 
-  /** The enabled modules' contributions to one slot, in priority order. */
+  /**
+   * The enabled modules' contributions to one slot, in priority order. Module
+   * chunks register in whatever order they load, so equal priorities are
+   * settled by the module's name.
+   */
   getSlotContributions(
     slotName: string,
     enabledModules: string[],
   ): SlotContribution[] {
-    const contributions: SlotContribution[] = [];
+    const contributions: Array<SlotContribution & { moduleName: string }> = [];
     this.modules.forEach((module) => {
       if (enabledModules.includes(module.name) && module.slots) {
         module.slots.forEach((s) => {
           if (s.slot === slotName) {
-            contributions.push(s);
+            contributions.push({ ...s, moduleName: module.name });
           }
         });
       }
     });
     return contributions.sort(
-      (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
+      (a, b) =>
+        (a.priority ?? 100) - (b.priority ?? 100) ||
+        a.moduleName.localeCompare(b.moduleName),
     );
   }
 

@@ -5,7 +5,9 @@ import type { ModuleNavItem } from "./moduleInterfaces";
  * The navigation item whose tab a pathname belongs to.
  *
  * A tab owns its own path and every screen below it, so the deepest matching
- * item wins. A screen whose address sits outside the section it belongs to —
+ * item wins. An item shown on neither the desktop nor the phone only names its
+ * page for the shell, so a tab that claims that page lights instead of it. A
+ * screen whose address sits outside the section it belongs to —
  * an asset's card at `/equipment/:id`, its edit form, and the add form at
  * `/equipment/add` while the list is `/equipment/assets` — names its tab in
  * `matchPaths`. Anything else under the module belongs to
@@ -19,7 +21,12 @@ export function findActiveNavItem(
   basePath?: string,
 ): ModuleNavItem | undefined {
   const exact = items.find((item) => pathname === item.path);
-  if (exact) return exact;
+  if (
+    exact &&
+    (exact.showOnDesktop !== false || exact.showOnMobile !== false)
+  ) {
+    return exact;
+  }
 
   // A section's own screens win over a pattern another tab declares: a
   // detail page can sit under a tab's prefix while a sibling tab names the
@@ -37,6 +44,7 @@ export function findActiveNavItem(
     ),
   );
   if (declared) return declared;
+  if (exact) return exact;
 
   if (basePath && pathname.startsWith(basePath + "/")) {
     return items.find((item) => item.path === basePath);

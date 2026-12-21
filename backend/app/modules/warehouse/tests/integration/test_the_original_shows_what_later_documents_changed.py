@@ -6,6 +6,7 @@ figures and status later documents left behind and name those documents.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from io import BytesIO
 from typing import Any
 
@@ -538,6 +539,8 @@ class TestTheOriginalAfterAnUndo:
         line = current['lines'][0]
         assert line['done_quantity'] == '5.000', line
         assert line['line_status'] == 'DONE', line
+        assert Decimal(str(line['correction_delta'])) == Decimal('0'), line
+        assert Decimal(str(line['corrected_quantity'])) == Decimal('5'), line
         assert line['line_gross'] == '20.00', line
         assert current['total_gross'] == '20.00', current
         assert current['reversed_by_number'] == reversal_number, current

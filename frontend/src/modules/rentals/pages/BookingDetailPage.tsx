@@ -72,11 +72,7 @@ export default function BookingDetailPage() {
   }
   if (!booking.data) {
     return (
-      <RecordNotFound
-        title={t("detail.notFound")}
-        backTo="/rentals"
-        backLabel={t("title")}
-      />
+      <RecordNotFound title={t("detail.notFound")} backTo="/rentals/bookings" />
     );
   }
   const data = booking.data;

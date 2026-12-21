@@ -286,7 +286,11 @@
     "undoMoveMessage": "Isto gera uma correção de estorno que leva a mercadoria de volta para onde estava e mantém os dois documentos no histórico. Continuar?",
     "undoConfirm": "Desfazer",
     "undoKeep": "Manter documento",
-    "postNowRecordOnlyMessage": "O estoque já foi alterado na etapa que este documento registra. Isto apenas mantém o registro — o estoque não muda. Continuar?"
+    "postNowRecordOnlyMessage": "O estoque já foi alterado na etapa que este documento registra. Isto apenas mantém o registro — o estoque não muda. Continuar?",
+    "applyCorrectionTitle": "Aplicar esta correção?",
+    "applyCorrectionMessage": "Esta correção altera o estoque agora e não pode ser desfeita. Continuar?",
+    "applyCorrectionConfirm": "Aplicar correção",
+    "applyCorrectionKeep": "Não aplicar"
   },
   "import": {
     "title": "Importar linhas",
@@ -666,7 +670,11 @@
     "executionSummaryLines": "Linhas {{doneLines}}/{{totalLines}} concluídas",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
-    "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação."
+    "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação.",
+    "corrected": "Corrigido",
+    "correctedChange": "Alteração: {{change}}",
+    "changeProductsCount_one": "{{count}} produto",
+    "changeProductsCount_other": "{{count}} produtos"
   },
   "value": {
     "unpricedLines": "As linhas sem preço não têm valor e esse estoque não tem custo registrado.",
@@ -829,7 +837,9 @@
     "created": "Correção {{number}} criada",
     "createButton": "Criar correção ({{count}} linhas)",
     "createButton_one": "Criar correção (1 linha)",
-    "createButton_other": "Criar correção ({{count}} linhas)"
+    "createButton_other": "Criar correção ({{count}} linhas)",
+    "actualQuantity": "Quantidade real",
+    "afterCorrection": "Após a correção: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Baixas"
@@ -1242,8 +1252,9 @@
         "fullest_other": "{{name}} — o mais cheio entre {{count}} produtos com limite"
       },
       "empty": {
-        "title": "Nada dentro deste local",
-        "description": "Escolha outro local ou adicione locais em Estoque."
+        "title": "Ainda não há locais",
+        "description": "Adicione locais em Estoque e depois defina aqui a ordem de percurso e os códigos.",
+        "cta": "Adicionar locais"
       },
       "emptyNoShelf": "Este local ainda não tem locais dentro dele.",
       "noMatchIn": "Nenhum local em {{location}} corresponde a \"{{query}}\".",
@@ -1421,7 +1432,8 @@
       "doneMissingClosed": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou foi encerrado: nada mais é esperado.",
       "doneMissingMixed": "{{received}} de {{total}} linhas chegaram e estão em estoque. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
       "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}.",
-      "fromCode": "Lido do código. Confira com a embalagem."
+      "fromCode": "Lido do código. Confira com a embalagem.",
+      "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",

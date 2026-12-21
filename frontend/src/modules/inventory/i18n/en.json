@@ -299,7 +299,7 @@
     "caption": "Stock value of {{organization}} from {{from}} to {{to}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
     "noValueSource": "No cost history is kept, so there is no value to state. The statement is built from the cost history of what came in and went out.",
-    "valueHidden": "The workspace mode does not show what the stock is worth, so there is no statement to read here.",
+    "valueHidden": "Stock values are hidden here. Turn on “Show inventory value” in the Statistics settings to read this statement.",
     "cannotAnswer": "This period cannot be answered for.",
     "excludedCurrency_one": "{{count}} movement left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "excludedCurrency_other": "{{count}} movements left out: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
@@ -320,6 +320,8 @@
       "other_issues": "Other issues (count shortages, corrections)",
       "work_in_progress_change": "Change in production under way",
       "other_changes": "Other changes (costs added after receipt, rounding)"
-    }
+    },
+    "openStatsSettings": "Open Statistics settings",
+    "askAdministrator": "An administrator of your organization can turn it on."
   }
 }

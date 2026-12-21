@@ -211,6 +211,7 @@ export default function RecipeDetailPage() {
     return (
       <RecordNotFound
         title={t("bomDetail.notFound")}
+        pageTitle={t("catalog.title")}
         backTo="/maker"
         backLabel={t("bomDetail.back")}
       />

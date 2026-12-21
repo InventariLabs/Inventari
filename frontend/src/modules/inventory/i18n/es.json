@@ -299,7 +299,7 @@
     "caption": "Valor de las existencias de {{organization}} del {{from}} al {{to}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
     "noValueSource": "No se lleva historial de costes, así que no hay valor que indicar. El estado se construye con el historial de costes de lo que entró y salió.",
-    "valueHidden": "El modo de espacio de trabajo no muestra el valor del stock, así que aquí no hay estado que leer.",
+    "valueHidden": "Los valores del stock están ocultos aquí. Activa «Mostrar valor del inventario» en los ajustes de Estadísticas para leer este estado.",
     "cannotAnswer": "No se puede responder para este periodo.",
     "excludedCurrency_one": "{{count}} movimiento excluido: valorado en {{currencies}}, no en la moneda de la organización ({{currency}}).",
     "excludedCurrency_other": "{{count}} movimientos excluidos: valorados en {{currencies}}, no en la moneda de la organización ({{currency}}).",
@@ -320,6 +320,8 @@
       "other_issues": "Otras salidas (faltantes de inventario, correcciones)",
       "work_in_progress_change": "Variación de la producción en curso",
       "other_changes": "Otros cambios (costes añadidos tras la recepción, redondeos)"
-    }
+    },
+    "openStatsSettings": "Abrir los ajustes de Estadísticas",
+    "askAdministrator": "La administración de tu organización puede activarlo."
   }
 }

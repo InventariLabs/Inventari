@@ -804,7 +804,8 @@
     "print": "Imprimir",
     "failed": "No se pudo leer el registro del lote.",
     "costBasis": "Los ingredientes se valoran a lo que se pagó por las existencias de donde salieron, las más antiguas primero.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Abrir el lote"
   },
   "attachments": {
     "title": "Fotos y archivos",

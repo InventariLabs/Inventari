@@ -140,7 +140,8 @@
     "addOneUnitFor": "Adicionar {{amount}} a {{name}}",
     "editFor": "Editar {{name}}",
     "deleteFor": "Excluir {{name}}",
-    "bringBackFor": "Devolver {{name}} ao local"
+    "bringBackFor": "Devolver {{name}} ao local",
+    "openAssetPage": "Abrir a página do equipamento"
   },
   "import": {
     "pleaseWait": "Aguarde enquanto processamos seus produtos.",
@@ -170,6 +171,7 @@
       "purchasePrice": "Preço de compra por unidade",
       "serialNumber": "Número de série",
       "labelCode": "Código da etiqueta",
+      "recordId": "ID do registro",
       "sku": "SKU",
       "sublocation": "Sublocalização",
       "stockAlert": "Alerta de estoque",
@@ -198,7 +200,7 @@
     "foundedCategories_other": "{{count}} categorias criadas",
     "labelMatch": {
       "label": "Linhas sobre estoque que já está aqui",
-      "hint": "Uma linha identifica estoque já registrado pelo código da etiqueta, pelo SKU ou pelo código de barras.",
+      "hint": "Uma linha identifica estoque já registrado pelo ID do registro, pelo código da etiqueta, pelo SKU ou pelo código de barras ou, se não tiver nenhum, pelo nome e pela marca.",
       "modes": {
         "add": "Adicionar mesmo assim",
         "skip": "Deixar como está",
@@ -207,13 +209,12 @@
       "notes": {
         "add": "Todas as linhas são adicionadas, então o estoque atual aumenta.",
         "skip": "Uma linha que identifica estoque já registrado é deixada como está. As demais são adicionadas.",
-        "overwrite": "Uma linha que identifica estoque já registrado grava suas colunas nesse registro. A quantidade nunca é sobrescrita: o estoque muda por um recebimento ou uma contagem."
+        "overwrite": "Uma linha que identifica estoque já registrado grava suas colunas nesse registro, inclusive a coluna de quantidade como movimento de correção."
       },
-      "needsColumn": "Mapeie primeiro a coluna de código da etiqueta, SKU ou código de barras; caso contrário não há com o que comparar e todas as linhas são adicionadas.",
-      "noCodesInFile": "Nenhuma linha tem código de etiqueta, SKU ou código de barras, então todas serão adicionadas, como no modo de adicionar.",
-      "allInStock_one": "A {{count}} linha deste arquivo identifica um produto que já está em estoque. Importá-la neste modo soma a quantidade de novo.",
-      "allInStock_many": "As {{count}} linhas deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo.",
-      "allInStock_other": "As {{count}} linhas deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo."
+      "noCodesInFile": "Nenhuma linha tem ID do registro, código de etiqueta, SKU ou código de barras, então as linhas só localizam estoque já registrado por nome e marca.",
+      "rowsInStock_one": "{{count}} de {{total}} linhas deste arquivo identifica um produto que já está em estoque. Importá-la neste modo soma a quantidade de novo.",
+      "rowsInStock_many": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo.",
+      "rowsInStock_other": "{{count}} linhas de {{total}} deste arquivo identificam produtos que já estão em estoque. Importá-las neste modo soma as quantidades de novo."
     },
     "matchedUpdated_one": "{{count}} produto atualizado",
     "matchedUpdated_other": "{{count}} produtos atualizados",

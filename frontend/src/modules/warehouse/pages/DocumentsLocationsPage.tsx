@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   keepPreviousData,
@@ -10,7 +11,8 @@ import {
 import { Printer, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
@@ -420,6 +422,8 @@ export default function DocumentsLocationsPage() {
   const canWriteStorages = useCanWrite("locations");
   const queryClient = useQueryClient();
   const { confirm, confirmDialogProps } = useConfirm();
+  // The places are edited on a screen the spaces module serves.
+  const hasPlacesScreen = useEnabledModulesOptional().includes("spaces");
 
   const {
     data: firstTopLevel,
@@ -608,6 +612,13 @@ export default function DocumentsLocationsPage() {
         <EmptyState
           title={t("putaway.locations.empty.title")}
           description={t("putaway.locations.empty.description")}
+          primaryAction={
+            hasPlacesScreen ? (
+              <Link to="/inventory/locations" className={buttonVariants()}>
+                {t("putaway.locations.empty.cta")}
+              </Link>
+            ) : undefined
+          }
         />
       </div>
     );

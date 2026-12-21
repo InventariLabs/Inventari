@@ -8,6 +8,7 @@ import { DocumentLineExtra } from "@/modules/warehouse/components/DocumentLineEx
 import { DocumentDetailLineCards } from "@/modules/warehouse/components/DocumentDetailLineCards";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
+import { LineProductName } from "@/modules/warehouse/components/LineProductName";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import {
   documentHasExecution,
@@ -15,13 +16,19 @@ import {
   isRaisedTypedCount,
   getDocumentLineStatus,
   getDocumentLineStatusVariant,
+  lineCorrectionDelta,
+  lineExecutedQuantity,
   linePrintsPlannedValue,
   shortfallOnLot,
 } from "@/modules/warehouse/lineStatus";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
-import { CorrectionDirection, CorrectionQuantity } from "./CorrectionQuantity";
+import {
+  CorrectionDirection,
+  CorrectionQuantity,
+  OriginalLineChange,
+} from "./CorrectionQuantity";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
 import { formatDate, formatDecimalQty, formatMoney } from "@/utils/formatters";
 import { useAdjustmentLinePlaces } from "@/modules/warehouse/hooks/useAdjustmentLinePlaces";
@@ -159,13 +166,13 @@ export function DocumentDetailLinesCard({
                     const expectedQuantity = Number(
                       line.expected_quantity ?? line.quantity,
                     );
-                    const doneQuantity = Number(
-                      line.done_quantity ??
-                        (document.status === "DRAFT" ||
-                        document.status === "CANCELLED"
-                          ? 0
-                          : expectedQuantity),
+                    // What the line stands at now: completed corrections
+                    // restate what was first booked without rewriting it.
+                    const doneQuantity = lineExecutedQuantity(
+                      line,
+                      document.status,
                     );
+                    const correctionDelta = lineCorrectionDelta(line);
                     const lineStatus = getDocumentLineStatus(
                       line,
                       document.status,
@@ -263,6 +270,13 @@ export function DocumentDetailLinesCard({
                                   {executionSummary}
                                 </span>
                               )}
+                              {correctionDelta !== 0 && (
+                                <OriginalLineChange
+                                  delta={correctionDelta}
+                                  uomSymbol={line.uom?.symbol}
+                                  formatQuantity={formatQuantity}
+                                />
+                              )}
                               {/* Only while execution is genuinely part-done. An
                               empty track under every number in a read-only
                               table reads as an underlined input field, and a
@@ -318,11 +332,19 @@ export function DocumentDetailLinesCard({
                         )}
                         {documentShowsLineStatus(document) && (
                           <td className="px-4 py-3">
-                            <Badge
-                              variant={getDocumentLineStatusVariant(lineStatus)}
-                            >
-                              {t(`detail.lineStatuses.${lineStatus}`)}
-                            </Badge>
+                            {correctionDelta !== 0 ? (
+                              <Badge variant="info">
+                                {t("detail.corrected")}
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant={getDocumentLineStatusVariant(
+                                  lineStatus,
+                                )}
+                              >
+                                {t(`detail.lineStatuses.${lineStatus}`)}
+                              </Badge>
+                            )}
                           </td>
                         )}
                         <td className="px-4 py-3 text-on-secondary hidden sm:table-cell">
@@ -374,7 +396,12 @@ function LineNameCell({
   const { t } = useTranslation("warehouse");
   return (
     <>
-      <div className="font-medium text-on">{line.name ?? "—"}</div>
+      <div className="font-medium text-on">
+        <LineProductName
+          name={line.name}
+          templateId={line.product_template_id}
+        />
+      </div>
       {place && (
         <div className="mt-1 text-xs text-on-secondary">
           {t("detail.lineLocation", { location: place })}

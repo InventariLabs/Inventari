@@ -286,7 +286,11 @@
     "undoReceiveMessage": "This writes a reversing correction that takes the received goods out of stock again, and leaves both documents in the history. Continue?",
     "undoMoveMessage": "This writes a reversing correction that moves the goods back where they came from, and leaves both documents in the history. Continue?",
     "undoConfirm": "Undo",
-    "undoKeep": "Keep document"
+    "undoKeep": "Keep document",
+    "applyCorrectionTitle": "Apply this correction?",
+    "applyCorrectionMessage": "This correction changes the stock now and cannot be undone. Continue?",
+    "applyCorrectionConfirm": "Apply correction",
+    "applyCorrectionKeep": "Don't apply"
   },
   "import": {
     "title": "Import lines",
@@ -666,7 +670,11 @@
     "executionSummaryLines": "Lines {{doneLines}}/{{totalLines}} done",
     "backToList": "Back to list",
     "plannedReceiving": "→ {{location}} · receiving area, put away later",
-    "approvalCheckFailed": "Could not check whether this document needs approval."
+    "approvalCheckFailed": "Could not check whether this document needs approval.",
+    "corrected": "Corrected",
+    "correctedChange": "Change: {{change}}",
+    "changeProductsCount_one": "{{count}} product",
+    "changeProductsCount_other": "{{count}} products"
   },
   "value": {
     "unpricedLines": "Lines with no price have no value, and that stock has no recorded cost.",
@@ -829,7 +837,9 @@
     "created": "Correction {{number}} created",
     "createButton": "Create correction ({{count}} lines)",
     "createButton_one": "Create correction (1 line)",
-    "createButton_other": "Create correction ({{count}} lines)"
+    "createButton_other": "Create correction ({{count}} lines)",
+    "actualQuantity": "Actual quantity",
+    "afterCorrection": "After correction: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Write-offs"
@@ -1242,8 +1252,9 @@
         "fullest_other": "{{name}} — the fullest of {{count}} limited products"
       },
       "empty": {
-        "title": "Nothing inside this location",
-        "description": "Pick another location or add locations in Inventory."
+        "title": "No locations yet",
+        "description": "Add locations in Inventory, then set their walk order and codes here.",
+        "cta": "Add locations"
       },
       "emptyNoShelf": "This location has no locations inside yet.",
       "noMatchIn": "No location in {{location}} matches \"{{query}}\".",
@@ -1421,7 +1432,8 @@
       "doneMissingClosed": "{{received}} of {{total}} lines arrived and are in stock. What did not come is closed: nothing is left expected.",
       "doneMissingMixed": "{{received}} of {{total}} lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
       "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}.",
-      "fromCode": "Read from the code. Check against the pack."
+      "fromCode": "Read from the code. Check against the pack.",
+      "suggestedDate": "Suggested from the product's shelf life. Change it to match the pack."
     },
     "start_receiving": "Scan receiving",
     "title": "Receive stock",

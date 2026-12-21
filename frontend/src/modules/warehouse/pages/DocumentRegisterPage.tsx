@@ -25,6 +25,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useFilteredList, useQueuedSearchParams } from "@/module-sdk";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
 import {
@@ -550,6 +551,24 @@ function GroupMoney({
   );
 }
 
+/** The URL param naming the groups the reader has open, one entry each. */
+const OPEN_KEY = "open";
+
+/** Whether a group is open, and the switch; the address remembers it. */
+function useOpenGroup(key: string) {
+  const [params, writeParams] = useQueuedSearchParams();
+  const toggle = () =>
+    writeParams((next) => {
+      const held = next.getAll(OPEN_KEY);
+      next.delete(OPEN_KEY);
+      const rest = held.includes(key)
+        ? held.filter((other) => other !== key)
+        : [...held, key];
+      for (const each of rest) next.append(OPEN_KEY, each);
+    });
+  return [params.getAll(OPEN_KEY).includes(key), toggle] as const;
+}
+
 /**
  * One group as a collapsed card (mobile) — sums in the header, rows paged
  * under them once the reader opens it.
@@ -560,7 +579,7 @@ function GroupRow({
   window: windowParams,
   shipping,
 }: GroupRowProps) {
-  const [open, setOpen] = useState(false);
+  const [open, toggleOpen] = useOpenGroup(group.key);
   const [page, setPage] = useState(0);
   const { t, i18n } = useTranslation("warehouse");
   // group totals are signed with the currency of the documents
@@ -606,7 +625,7 @@ function GroupRow({
         // As tall as its name needs: a path takes a second line on a phone.
         size="content"
         data-testid={`register-group-${group.key}`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggleOpen}
         className="w-full flex flex-col items-start gap-1 px-4 py-3 bg-surface-raised hover:bg-surface-card transition-colors text-left sm:flex-row sm:items-center sm:justify-between sm:gap-3"
       >
         <div className="flex items-center gap-3 min-w-0 max-w-full">
@@ -861,7 +880,7 @@ function GroupTableBody({
   shipping,
 }: GroupRowProps) {
   const { t, i18n } = useTranslation("warehouse");
-  const [open, setOpen] = useState(false);
+  const [open, toggleOpen] = useOpenGroup(group.key);
   const [page, setPage] = useState(0);
 
   const groupBuckets = valuedBuckets(group.totals_by_currency);
@@ -914,7 +933,7 @@ function GroupTableBody({
           <button
             type="button"
             data-testid={`register-group-${group.key}`}
-            onClick={() => setOpen((v) => !v)}
+            onClick={toggleOpen}
             className="flex items-center gap-3 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-expanded={open}
           >
@@ -1157,10 +1176,22 @@ export default function DocumentRegisterPage() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const lang = i18n.language?.substring(0, 2) ?? "en";
 
-  const [dateFrom, setDateFrom] = useState(() => firstOfMonth());
-  const [dateTo, setDateTo] = useState(() => todayIso());
-  const [typeFilter, setTypeFilter] = useState<string>("ALL");
-  const [groupBy, setGroupBy] = useState<GroupByOption>("type");
+  // The window, the type and the grouping live in the address, so Back from a
+  // document finds the register as it was left.
+  const [today] = useState(todayIso);
+  const [monthStart] = useState(firstOfMonth);
+  const filters = useFilteredList({
+    from: { default: monthStart },
+    to: { default: today },
+    type: { default: "ALL" },
+    group: { default: "type" },
+  });
+  const dateFrom = String(filters.values.from);
+  const dateTo = String(filters.values.to);
+  const typeFilter = String(filters.values.type);
+  const groupBy =
+    GROUP_BY_OPTIONS.find((option) => option === filters.values.group) ??
+    "type";
 
   const { setHeader } = useModulePageHeader();
 
@@ -1226,7 +1257,7 @@ export default function DocumentRegisterPage() {
             <DateInput
               label={t("register.dateFrom")}
               value={dateFrom}
-              onChange={(e) => setDateFrom(e)}
+              onChange={(e) => filters.setFilter("from", e)}
               wrapperClassName="w-36"
               className="text-sm"
             />
@@ -1234,7 +1265,7 @@ export default function DocumentRegisterPage() {
             <DateInput
               label={t("register.dateTo")}
               value={dateTo}
-              onChange={(e) => setDateTo(e)}
+              onChange={(e) => filters.setFilter("to", e)}
               wrapperClassName="w-36"
               className="text-sm"
             />
@@ -1253,7 +1284,7 @@ export default function DocumentRegisterPage() {
                   variant={typeFilter === t_opt ? "default" : "outline"}
                   aria-pressed={typeFilter === t_opt}
                   size="sm"
-                  onClick={() => setTypeFilter(t_opt)}
+                  onClick={() => filters.setFilter("type", t_opt)}
                   className={cn(
                     // One control height with the date fields beside them on
                     // a desktop, where `sm` alone is a 32 px chip.
@@ -1283,7 +1314,7 @@ export default function DocumentRegisterPage() {
                   variant={groupBy === opt ? "default" : "outline"}
                   aria-pressed={groupBy === opt}
                   size="sm"
-                  onClick={() => setGroupBy(opt)}
+                  onClick={() => filters.setFilter("group", opt)}
                   className={cn(
                     "px-2.5 md:h-10 rounded-md font-medium transition-colors",
                     groupBy === opt && "border border-primary-600",

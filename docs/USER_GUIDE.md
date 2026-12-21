@@ -416,22 +416,30 @@ alert** and a **Sublocation**.
 - A unit is read by its symbol, by common spellings such as `Units`, `ea` or
   `each`, and by the name the app gives it in any of its languages.
 - **Rows about stock already here** decides what happens to a row that names
-  stock you had before the upload, by its Label Code, else its SKU, else its
-  barcode: **Add anyway** adds it again, **Leave alone** skips it, and
-  **Overwrite** writes its columns onto that record. Quantity is never
-  overwritten. A Label Code names one record wherever it stands: **Leave
-  alone** leaves it where it is, and **Overwrite** moves it to the location the
-  row names. A SKU or a barcode names a product, and the row's location says
-  which of its records is meant. Where the product has no record at that
-  location, **Leave alone** adds the row there, so a corrected sheet can be
-  uploaded whole, and **Overwrite** refuses the row and names the location. A
-  row that cannot say which of several records it means is refused by
-  **Overwrite**. In a file with a quantity column per location, **Leave
-  alone** adds the filled cells of the locations where a product named by SKU
-  or barcode has no record and leaves the others, and **Overwrite** writes no
+  stock you had before the upload, by its Record ID (the export writes one for
+  every record), else its Label Code, else its SKU, else its barcode, else —
+  when the row carries none of them — its name and brand:
+  **Overwrite** (the default) writes its columns onto that record, including
+  the quantity column as a stock correction movement; **Leave alone** skips
+  it; and **Add anyway** adds it again. A Record ID or Label Code names one
+  record wherever it stands: **Leave alone** leaves it where it is, and
+  **Overwrite** moves it to the location the row names. A SKU or a barcode names a product, and the
+  row's location says which of its records is meant. Where the product has no
+  record at that location, **Leave alone** adds the row there, so a corrected
+  sheet can be uploaded whole, and **Overwrite** refuses the row and names the
+  location. Several rows about one product write one record each, in the order
+  the sheet lists them, and a row beyond the records already here becomes a
+  new record of that product; a lone row facing several records it cannot tell
+  apart, or one that names no location and fits several records across
+  shelves, is refused by **Overwrite**; its expiry date picks the batch where
+  it names one. In a file with a quantity
+  column per location, **Leave alone** adds the filled cells of the locations
+  where a product named by SKU or barcode has no record and leaves the others,
+  and **Overwrite** writes no
   stock into any location: it writes the other columns onto the product's
-  record. In **Add anyway** mode, a file whose every row finds stock already
-  here says so before it is imported.
+  record. In **Add anyway** mode, a file with any row that finds stock already
+  here says how many of its rows will add their quantities again before it is
+  imported.
 - The result counts every refused row and lists the first few.
   **Download refused rows** gives all of them back in the format you uploaded,
   with your columns and the reason beside each: correct them and upload that

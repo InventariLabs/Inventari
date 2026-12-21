@@ -48,6 +48,7 @@ export function ItemsPageDialogs({
         key={deleteReasonItem?.id ?? "no-delete"}
         open={deleteReasonItem !== null}
         itemName={deleteReasonItem?.name ?? ""}
+        itemId={deleteReasonItem?.id}
         isEquipment={
           deleteReasonItem !== null && isEquipmentRecord(deleteReasonItem)
         }

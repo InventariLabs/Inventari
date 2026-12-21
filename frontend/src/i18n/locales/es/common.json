@@ -175,7 +175,8 @@
       "demoNotice": "Esta es la demo pública: la aplicación no envía correos reales. Cada mensaje se captura en la bandeja de entrada de la demo, que el reinicio nocturno vacía.",
       "demoInboxLink": "Abrir la bandeja de entrada de la demo",
       "saved": "Configuración del servidor de correo guardada",
-      "loadFailed": "No se pudo cargar la configuración del servidor de correo."
+      "loadFailed": "No se pudo cargar la configuración del servidor de correo.",
+      "pageSubtitle": "El servidor por el que salen las invitaciones y las notificaciones."
     },
     "organization": {
       "currency": "Moneda de la organización",
@@ -1366,7 +1367,7 @@
     "filterAvailable": "Disponible",
     "filterNav": "Filtrar módulos",
     "needsApiKey": "Necesita una clave de API",
-    "needsApiKeyHint": "Habla con un servicio externo; nada funciona hasta que se guarde una clave en los ajustes del módulo.",
+    "needsApiKeyHint": "Habla con un servicio externo; nada funciona hasta que se guarde una clave en Configuración → Conexiones de IA.",
     "noResults": "No se encontraron módulos",
     "noScreens": "Solo en segundo plano",
     "noScreensHint": "Funciona en segundo plano: no aporta páginas propias, así que no aparecerá nada en el menú.",
@@ -1521,7 +1522,8 @@
     "goToSettings": "Ve a la configuración para habilitarlo.",
     "askAdmin": "Pida a la administración de su organización que lo habilite.",
     "openAppStore": "Abrir Módulos",
-    "dashboard": "Panel"
+    "dashboard": "Panel",
+    "recordDescription": "Puede que se haya eliminado o que el enlace sea incorrecto."
   },
   "analytics": {
     "patterns": {
@@ -1677,7 +1679,6 @@
     "historyOnly": "Solo queda su historial de existencias, así que no se modifica aquí.",
     "openList": "Buscarlo en la lista de productos",
     "edit": "Editar el producto {{name}}",
-    "detailsTitle": "Detalles del producto",
     "loadFailed": "No se pudo cargar el producto.",
     "loadFailedStock": "No se pudo cargar el stock del producto."
   },

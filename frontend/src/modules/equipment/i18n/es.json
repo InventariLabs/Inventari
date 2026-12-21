@@ -162,7 +162,8 @@
     "returned": "Devuelto",
     "active": "Activo",
     "checkout_failed": "No se pudo entregar el activo",
-    "checkin_failed": "No se pudo recibir el activo"
+    "checkin_failed": "No se pudo recibir el activo",
+    "open_asset": "Abrir el activo"
   },
   "maintenance": {
     "add_log": "Agregar entrada",

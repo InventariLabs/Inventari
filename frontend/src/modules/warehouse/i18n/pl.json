@@ -316,7 +316,11 @@
     "undoReceiveMessage": "Powstanie korekta odwracająca przyjęcie: przyjęty towar zejdzie ze stanu, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoMoveMessage": "Powstanie korekta odwracająca przeniesienie: towar wróci tam, skąd go zabrano, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoConfirm": "Cofnij",
-    "undoKeep": "Zostaw dokument"
+    "undoKeep": "Zostaw dokument",
+    "applyCorrectionTitle": "Zastosować korektę?",
+    "applyCorrectionMessage": "Ta korekta od razu zmieni stan magazynowy i nie można jej cofnąć. Kontynuować?",
+    "applyCorrectionConfirm": "Zastosuj korektę",
+    "applyCorrectionKeep": "Nie stosuj"
   },
   "import": {
     "title": "Importuj pozycje",
@@ -742,7 +746,13 @@
     "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
-    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
+    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji.",
+    "corrected": "Skorygowano",
+    "correctedChange": "Zmiana: {{change}}",
+    "changeProductsCount_one": "{{count}} produkt",
+    "changeProductsCount_few": "{{count}} produkty",
+    "changeProductsCount_many": "{{count}} produktów",
+    "changeProductsCount_other": "{{count}} produktu"
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
@@ -913,7 +923,9 @@
     "createButton_one": "Utwórz korektę (1 pozycja)",
     "createButton_few": "Utwórz korektę ({{count}} pozycje)",
     "createButton_many": "Utwórz korektę ({{count}} pozycji)",
-    "createButton_other": "Utwórz korektę ({{count}} pozycji)"
+    "createButton_other": "Utwórz korektę ({{count}} pozycji)",
+    "actualQuantity": "Rzeczywista ilość",
+    "afterCorrection": "Po korekcie: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Odpisy"
@@ -1346,8 +1358,9 @@
         "fullest_other": "{{name}} — najpełniejszy z {{count}} limitowanych produktów"
       },
       "empty": {
-        "title": "Nic w tym miejscu",
-        "description": "Wybierz inne miejsce lub dodaj miejsca w module Inwentarz."
+        "title": "Nie ma jeszcze miejsc",
+        "description": "Dodaj miejsca w module Inwentarz, a potem ustaw tutaj ich kolejność obchodu i kody.",
+        "cta": "Dodaj miejsca"
       },
       "emptyNoShelf": "W tym miejscu nie ma jeszcze innych miejsc.",
       "noMatchIn": "Żadne miejsce w {{location}} nie pasuje do „{{query}}”.",
@@ -1545,7 +1558,8 @@
       "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
       "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
       "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
-      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
+      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",

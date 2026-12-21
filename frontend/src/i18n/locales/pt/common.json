@@ -175,7 +175,8 @@
       "demoNotice": "Esta é a demonstração pública — o app não envia e-mails de verdade. Todas as mensagens ficam na caixa de entrada da demonstração, que é esvaziada na redefinição noturna.",
       "demoInboxLink": "Abrir a caixa de entrada da demonstração",
       "saved": "Configurações do servidor de e-mail salvas",
-      "loadFailed": "Não foi possível carregar as definições do servidor de correio."
+      "loadFailed": "Não foi possível carregar as definições do servidor de correio.",
+      "pageSubtitle": "O servidor pelo qual saem os convites e as notificações."
     },
     "organization": {
       "currency": "Moeda da organização",
@@ -1370,7 +1371,7 @@
     "filterAvailable": "Disponíveis",
     "filterNav": "Filtrar módulos",
     "needsApiKey": "Precisa de uma chave de API",
-    "needsApiKeyHint": "Conversa com um serviço externo; nada funciona até que uma chave seja salva nas configurações do módulo.",
+    "needsApiKeyHint": "Conversa com um serviço externo; nada funciona até que uma chave seja salva em Configurações → Conexões de IA.",
     "noResults": "Nenhum módulo encontrado",
     "noScreens": "Só em segundo plano",
     "noScreensHint": "Funciona em segundo plano — não traz páginas próprias, então nada aparecerá no menu de aplicativos.",
@@ -1523,7 +1524,8 @@
     "goToSettings": "Vá às Configurações para ativá-lo.",
     "askAdmin": "Peça a um administrador da sua organização que o ative.",
     "openAppStore": "Abrir Módulos",
-    "dashboard": "Painel"
+    "dashboard": "Painel",
+    "recordDescription": "Talvez o registro tenha sido excluído, ou o link esteja errado."
   },
   "analytics": {
     "patterns": {
@@ -1679,7 +1681,6 @@
     "historyOnly": "Resta apenas o histórico de stock, por isso não é alterado aqui.",
     "openList": "Procurá-lo na lista de produtos",
     "edit": "Editar o produto {{name}}",
-    "detailsTitle": "Detalhes do produto",
     "loadFailed": "Não foi possível carregar o produto.",
     "loadFailedStock": "Não foi possível carregar o stock do produto."
   },

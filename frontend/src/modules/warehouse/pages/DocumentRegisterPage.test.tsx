@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@/test/utils";
+import { renderRouted as render, screen, waitFor, within } from "@/test/utils";
 import {
   PageHeaderContext,
   type PageHeaderData,
