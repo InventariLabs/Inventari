@@ -105,7 +105,7 @@ export function RecipeCard({
         {hasStock && (
           <div className="text-on-muted">
             {t("catalog.stock")}:{" "}
-            <span className="text-on font-medium tabular-nums">
+            <span className="text-on font-medium tabular-nums whitespace-nowrap">
               {formatQuantityLocalized(
                 t,
                 recipe.stock_qty,
