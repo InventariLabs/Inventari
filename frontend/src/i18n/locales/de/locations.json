@@ -181,6 +181,7 @@
     "step2Title": "Was gibt es in diesem Lagerort?",
     "step2Desc": "z. B. Regal A, Bucht 3, Schrank 1",
     "step2Placeholder": "z. B. Regal A",
+    "suggestionsLabel": "Vorschläge",
     "step3Title": "Wie sollen Produkte hier verfolgt werden?",
     "done": "Fertig",
     "next": "Weiter",

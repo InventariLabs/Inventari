@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { StorageLocation } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { LocationCombobox } from "@/module-sdk";
+import { ChoiceGroup, LocationCombobox } from "@/module-sdk";
 import {
   Sheet,
   SheetActions,
@@ -124,20 +124,12 @@ export function NewLocationSheet({
           placeholder={t("locations:addNew.namePlaceholder")}
         />
         {suggestions.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {suggestions.map((s) => (
-              <Button
-                key={s}
-                type="button"
-                variant={name === s ? "secondary" : "outline"}
-                aria-pressed={name === s}
-                size="sm"
-                onClick={() => setName(nameAfterChip(name, s, suggestions))}
-              >
-                {s}
-              </Button>
-            ))}
-          </div>
+          <ChoiceGroup
+            label={t("locations:onboarding.suggestionsLabel")}
+            options={suggestions.map((s) => ({ id: s, label: s }))}
+            value={name}
+            onChange={(id) => setName(nameAfterChip(name, id, suggestions))}
+          />
         )}
         {(offer.total ?? 0) > 0 && (
           <LocationCombobox

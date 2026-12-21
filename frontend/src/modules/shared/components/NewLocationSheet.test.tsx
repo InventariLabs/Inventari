@@ -102,6 +102,24 @@ describe("NewLocationSheet", () => {
     expect(screen.getByLabelText(/^name$/i)).toHaveValue("Cold room");
   });
 
+  it("offers the name suggestions one at a time and marks the chosen one", async () => {
+    mockServer();
+    renderSheet({});
+    const field = screen.getByLabelText(/^name$/i);
+    const kitchen = await screen.findByRole("radio", { name: "Kitchen" });
+    const pantry = screen.getByRole("radio", { name: "Pantry" });
+
+    await userEvent.click(kitchen);
+    expect(field).toHaveValue("Kitchen");
+    expect(kitchen).toHaveAttribute("aria-checked", "true");
+
+    await userEvent.click(pantry);
+    expect(field).toHaveValue("Pantry");
+    expect(kitchen).toHaveAttribute("aria-checked", "false");
+    expect(pantry).toHaveAttribute("aria-checked", "true");
+    expect(pantry).toHaveClass("bg-primary-50");
+  });
+
   // Opened from an empty picker, the sheet renders inside the product form;
   // none of its buttons may submit that form.
   it("submits no form it is rendered inside", async () => {
