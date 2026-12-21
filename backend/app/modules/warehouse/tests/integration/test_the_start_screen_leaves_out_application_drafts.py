@@ -22,6 +22,7 @@ from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.product_template import ProductTemplate
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.document_numbering_service import temporary_number
 from app.modules.warehouse.models import Document, DocumentStatus
 from app.modules.warehouse.tests.integration._documents import (
     complete_document,
@@ -211,7 +212,7 @@ class TestApplicationDraftsStayOffMyStartScreen:
         draft = Document(
             organization_id=doc_org.id,
             type='IN',
-            number='DRAFT-MODULE',
+            number=temporary_number(),
             status=DocumentStatus.DRAFT.value,
             partner_id=doc_partner.id,
             target_location_id=doc_target_location.id,
