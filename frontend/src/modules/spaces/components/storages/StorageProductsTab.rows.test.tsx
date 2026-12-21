@@ -178,6 +178,9 @@ describe("a location's products with the locations inside", () => {
     await vi.waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         "Removed 1 pcs. — 40 pcs. left",
+        expect.objectContaining({
+          action: expect.objectContaining({ label: "Undo" }),
+        }),
       ),
     );
   });

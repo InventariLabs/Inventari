@@ -48,6 +48,7 @@ export function useReceiptPlan(
           quantity: typedDecimal(line.quantity),
           uom_id: line.uomId,
           target_location_id: line.targetLocationId,
+          batch_number: line.batchNumber.trim() || null,
         },
       });
     }

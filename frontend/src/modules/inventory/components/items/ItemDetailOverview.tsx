@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useFreeLabel } from "@/modules/inventory/hooks/useFreeLabel";
 import ItemUseBy, { isOpenedRecord } from "./ItemUseBy";
+import ExpiryChip from "./ExpiryChip";
 import { effectiveExpiry } from "@/utils/effectiveExpiry";
 import {
   categoryLabel,
@@ -40,6 +41,7 @@ import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { emptiedFromPath } from "@/modules/inventory/lib/emptiedFrom";
 import { isContinuousUomCategory } from "@/modules/shared/hooks/useUoms";
 
 interface ItemDetailOverviewProps {
@@ -179,16 +181,32 @@ function RecordLocation({
   storage,
   shelfLocation,
   virtualUsage,
+  previousPlace,
 }: {
   storage: StorageLocationSummary | undefined;
   shelfLocation: string | null | undefined;
   virtualUsage: string | null;
+  previousPlace: string | null;
 }) {
   const { t } = useTranslation(["items", "locations"]);
   const atPartner = useAtPartnerName();
   // A record emptied by a disposal reads "Inventory loss", not "Consumed":
   // the place's own role is the only witness of what emptied it.
-  if (virtualUsage) return <>{virtualUsageLabel(t, virtualUsage)}</>;
+  if (virtualUsage) {
+    return (
+      <span className="flex flex-col gap-0.5">
+        <span>{virtualUsageLabel(t, virtualUsage)}</span>
+        {previousPlace && (
+          <span
+            data-testid="item-previous-location"
+            className="text-xs text-on-secondary"
+          >
+            {t("items:detail.previousPlace", { lastLocation: previousPlace })}
+          </span>
+        )}
+      </span>
+    );
+  }
   if (!storage) return null;
   const path = getStorageLocationPath(storage, shelfLocation);
   return (
@@ -321,6 +339,9 @@ export default function ItemDetailOverview({
     storage && isVirtualUsage(storage.usage) ? (storage.usage ?? null) : null;
   const inVirtualStorage =
     virtualUsage !== null && (toAmount(item.quantity) ?? 0) <= 0;
+  const previousPlace = inVirtualStorage
+    ? emptiedFromPath(item, storages)
+    : null;
 
   return (
     <Card className="p-6">
@@ -336,6 +357,7 @@ export default function ItemDetailOverview({
             storage={storage}
             shelfLocation={item.shelf_location}
             virtualUsage={virtualUsage}
+            previousPlace={previousPlace}
           />
         </Field>
         <Field label={t("items:itemShelfLocation")}>
@@ -364,9 +386,11 @@ export default function ItemDetailOverview({
           {removalStrategyText(t, item)}
         </Field>
         <WeightField item={item} counted={!quantityIsMeasure} />
-        <Field label={t("items:itemExpiryDate")}>
-          {effectiveExpiry(item) ? formatDate(effectiveExpiry(item)) : null}
-        </Field>
+        {effectiveExpiry(item) ? (
+          <Field label={t("items:itemExpiryDate")}>
+            <ExpiryChip item={item} />
+          </Field>
+        ) : null}
         <Field label={t("items:detail.useBy")}>
           {isOpenedRecord(item) ? <ItemUseBy item={item} /> : null}
         </Field>
@@ -380,9 +404,14 @@ export default function ItemDetailOverview({
         <Field label={t("items:detail.description")}>{item.description}</Field>
         {inVirtualStorage && virtualUsage && (
           <div className="sm:col-span-2 rounded-xl bg-surface-inset px-4 py-3 text-sm text-on-secondary">
-            {t("items:detail.virtualStorageHint", {
-              location: virtualUsageLabel(t, virtualUsage),
-            })}
+            {previousPlace
+              ? t("items:detail.virtualStorageHintUsedUp", {
+                  location: virtualUsageLabel(t, virtualUsage),
+                  lastLocation: previousPlace,
+                })
+              : t("items:detail.virtualStorageHint", {
+                  location: virtualUsageLabel(t, virtualUsage),
+                })}
           </div>
         )}
       </dl>

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { addDays, format } from "date-fns";
 import { server } from "@/test/mocks/server";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { QueryWrapper } from "@/test/queryWrapper";
@@ -97,6 +98,15 @@ describe("ItemDetailOverview — where the record is", () => {
     // The Add action appears only once the record stands on a shelf again.
     expect(hint).toHaveTextContent(/after that you can add/i);
     expect(hint).not.toHaveTextContent(/"Add"/);
+  });
+
+  it("keeps the shelf a used-up record left, and says the way back", () => {
+    const usedUp = item({ metadata: { emptied_from: "loc-1" } });
+    renderOverview({ item: usedUp, storages: [shelf, consumed] });
+
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Previously: Cold Storage")).toBeInTheDocument();
+    expect(screen.getByText(/returns it to Cold Storage/i)).toBeInTheDocument();
   });
 
   it("names a thrown-away record as a loss, not as something consumed", () => {
@@ -527,5 +537,70 @@ describe("ItemDetailOverview — a product held in several records", () => {
     // product lies in every location.
     expect(screen.queryByText("Where it lies")).toBeNull();
     expect(screen.queryByText("In every location")).toBeNull();
+  });
+});
+
+describe("ItemDetailOverview — marking an expiry date", () => {
+  const day = (offset: number) =>
+    format(addDays(new Date(), offset), "yyyy-MM-dd");
+
+  it("marks a past expiry date as expired, as the list does", () => {
+    renderOverview({
+      item: item({ expiry_date: day(-10), location_id: "loc-1" }),
+      storages: [shelf],
+    });
+
+    const badge = screen.getByTestId("item-expiry");
+    expect(badge).toHaveAttribute("data-expiry-state", "expired");
+    expect(badge.closest("div")).toHaveTextContent("Expiry date");
+  });
+
+  it("marks a date within a week as expiring soon", () => {
+    renderOverview({
+      item: item({ expiry_date: day(3), location_id: "loc-1" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByTestId("item-expiry")).toHaveAttribute(
+      "data-expiry-state",
+      "expiring",
+    );
+  });
+
+  it("leaves a date further out unmarked", () => {
+    renderOverview({
+      item: item({ expiry_date: day(30), location_id: "loc-1" }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByTestId("item-expiry")).toHaveAttribute(
+      "data-expiry-state",
+      "ok",
+    );
+  });
+
+  it("judges the date that counts when an opened package has an earlier use-by", () => {
+    renderOverview({
+      item: item({
+        expiry_date: day(30),
+        effective_expiry_date: day(-2),
+        location_id: "loc-1",
+      }),
+      storages: [shelf],
+    });
+
+    expect(screen.getByTestId("item-expiry")).toHaveAttribute(
+      "data-expiry-state",
+      "expired",
+    );
+  });
+
+  it("leaves out the row when the record has no expiry date", () => {
+    renderOverview({
+      item: item({ expiry_date: null, location_id: "loc-1" }),
+      storages: [shelf],
+    });
+
+    expect(screen.queryByText("Expiry date")).toBeNull();
   });
 });

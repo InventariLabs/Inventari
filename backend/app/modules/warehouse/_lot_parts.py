@@ -33,6 +33,25 @@ from .models import Document, DocumentLine
 _NAMESPACE = 'warehouse'
 _LOTS = 'lots'
 _REJECTED = 'rejected_expiry_date'
+_NO_EXPIRY = 'no_expiry'
+
+
+def expiry_cleared(line: DocumentLine) -> bool:
+    """Whether a count on this line deliberately stated no expiry date.
+
+    A line with no date otherwise takes the one its product card proposes
+    when it is posted; a worker who clears the date means it stays empty.
+    """
+    return bool(_own_record(line).get(_NO_EXPIRY))
+
+
+def mark_expiry_cleared(line: DocumentLine) -> None:
+    """Remember that a no-date booking on this line was deliberate."""
+    own = _own_record(line)
+    if own.get(_NO_EXPIRY):
+        return
+    own[_NO_EXPIRY] = True
+    _store(line, own)
 
 
 @dataclass(frozen=True)
@@ -45,6 +64,9 @@ class LotPart:
     #: Set when a person was asked which date is right for the lot: the one
     #: they turned down. ``expiry_date`` is the one they chose.
     rejected_expiry_date: date | None = None
+    #: ``expiry_date`` is only the product card's suggestion for a new lot,
+    #: not a date the delivery stated; a lot already on record ignores it.
+    expiry_suggested: bool = False
 
 
 def _day(raw: str | None) -> date | None:
@@ -142,6 +164,7 @@ def merged(parts: Sequence[LotPart]) -> list[LotPart]:
                 quantity=known.quantity + part.quantity,
                 rejected_expiry_date=part.rejected_expiry_date
                 or known.rejected_expiry_date,
+                expiry_suggested=known.expiry_suggested and part.expiry_suggested,
             )
         )
     return list(result.values())
@@ -189,6 +212,8 @@ def tracking_for(
     received: Decimal,
     batch: str | None,
     expiry: date | None,
+    *,
+    expiry_cleared: bool = False,
 ) -> tuple[str | None, date | None]:
     """The lot and date the next goods booked on the line arrive under.
 
@@ -197,8 +222,14 @@ def tracking_for(
     the ones held open a part of their own. On a line that holds nothing yet,
     what the paperwork says fills in what the goods leave out, unless the two
     disagree: then the goods are what arrived, and only what they say counts.
+    *expiry_cleared* says the goods deliberately stated no date, which the
+    receipt's own date must not override.
     """
     parts = parts_of(line, received)
+    if expiry_cleared:
+        if batch is None and parts:
+            return parts[-1].batch_number, None
+        return batch or line.batch_number, None
     if parts:
         if batch is None and expiry is None:
             return parts[-1].batch_number, parts[-1].expiry_date
@@ -221,6 +252,8 @@ def book_parts(
     batch: str | None,
     expiry: date | None,
     rejected: date | None = None,
+    *,
+    expiry_cleared: bool = False,
 ) -> None:
     """Record that the line went from *received* to *total*, under that lot.
 
@@ -231,7 +264,9 @@ def book_parts(
         forget_parts(line)
         return
     parts = parts_of(line, received)
-    tracking = tracking_for(line, received, batch, expiry)
+    tracking = tracking_for(
+        line, received, batch, expiry, expiry_cleared=expiry_cleared
+    )
     added = total - received
     at = next(
         (

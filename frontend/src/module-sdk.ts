@@ -116,6 +116,9 @@ export {
   PageHeaderContext,
   useModulePageHeader,
 } from "@/hooks/useModulePageHeader";
+// The shared layout of a page a visitor reaches without the app shell: its
+// branding, language switcher and footer, for a module's public-flow screen.
+export { AuthLayout } from "@/pages/AuthLayout";
 // A page that draws its own heading names the tab after it: `<page> · Inventari`.
 export { useDocumentTitle } from "@/hooks/useDocumentTitle";
 // A record page puts its record into "Recently visited".

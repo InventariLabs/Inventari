@@ -16,6 +16,7 @@ import * as documentHooks from "@/modules/warehouse/hooks/useDocuments";
 import * as documentApprovalHooks from "@/modules/warehouse/hooks/useDocumentApproval";
 import * as profileHooks from "@/modules/warehouse/hooks/useDocumentProfile";
 import * as scanSessionHooks from "@/modules/warehouse/hooks/useDocumentScanSession";
+import type { DocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import * as partnerHooks from "@/modules/partners/hooks/usePartners";
 import { serveLocations } from "@/test/serveLocations";
 import { SAME_NAMED_SHELVES } from "@/test/factories/sameNamedShelves";
@@ -202,10 +203,10 @@ function ShellWrapper({ children }: { children: ReactNode }) {
   );
 }
 
-function pageTree(client: QueryClient) {
+function pageTree(client: QueryClient, path = "/warehouse/documents/doc-1") {
   return (
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/warehouse/documents/doc-1"]}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route
             path="/warehouse/documents/:id"
@@ -221,13 +222,13 @@ function pageTree(client: QueryClient) {
   );
 }
 
-async function renderWithRoute() {
+async function renderWithRoute(path?: string) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   let view!: ReturnType<typeof render>;
   await act(async () => {
-    view = render(pageTree(client));
+    view = render(pageTree(client, path));
   });
   return { view, client };
 }
@@ -337,6 +338,13 @@ function showDocument(
   );
 }
 
+/** The session the page's scan notice reads, shaped once for every test. */
+function showScanSession(data: DocumentScanSession | undefined) {
+  vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
+    data,
+  } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+}
+
 /** The note save the page calls on blur, shaped once for every test. */
 function showUpdateDocument(mutate: ReturnType<typeof vi.fn>) {
   vi.mocked(documentHooks.useUpdateDocument).mockReturnValue({
@@ -378,9 +386,7 @@ describe("DocumentDetailPage", () => {
     vi.mocked(profileHooks.useDocumentProfile).mockReturnValue({
       data: undefined,
     } as unknown as ReturnType<typeof profileHooks.useDocumentProfile>);
-    vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-      data: undefined,
-    } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
+    showScanSession(undefined);
     showDocument(buildDocument());
     vi.mocked(partnerHooks.usePartners).mockReturnValue({
       data: {
@@ -827,24 +833,24 @@ describe("DocumentDetailPage", () => {
   it("says on the page how far an open scanning session got, and offers to continue or discard it", async () => {
     // The session a closed sheet left behind is named up front, not only in the
     // refusal at the last click, by which time the reader has filled in a form over it.
-    vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-      data: {
-        kind: "receiving",
-        id: "session-1",
-        status: "active",
-        started_at: "2026-10-11T08:00:00Z",
-        assigned_to: "user-1",
-        doneLines: 1,
-        totalLines: 2,
-      },
-    } as unknown as ReturnType<typeof scanSessionHooks.useDocumentScanSession>);
-    vi.mocked(documentHooks.useDocument).mockReturnValue({
-      data: buildDocument({
+    showScanSession({
+      kind: "receiving",
+      id: "session-1",
+      status: "active",
+      started_at: "2026-10-11T08:00:00Z",
+      assigned_to: "user-1",
+      doneLines: 1,
+      totalLines: 2,
+      skippedLines: 0,
+      nothingCounted: false,
+      shortLines: [],
+    });
+    showDocument(
+      buildDocument({
         status: "CONFIRMED",
         confirmed_at: "2026-04-01T11:00:00Z",
       }),
-      isLoading: false,
-    } as unknown as ReturnType<typeof documentHooks.useDocument>);
+    );
 
     await renderWithRoute();
 
@@ -859,6 +865,84 @@ describe("DocumentDetailPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("counts a handled exception in the summary, matching the session banner, and blocks the manual form", async () => {
+    showScanSession({
+      kind: "receiving",
+      id: "session-1",
+      status: "paused",
+      started_at: "2026-10-11T08:00:00Z",
+      assigned_to: "user-1",
+      doneLines: 1,
+      totalLines: 3,
+      skippedLines: 0,
+      nothingCounted: false,
+      shortLines: [],
+    });
+    const pcs = { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" };
+    showDocument(
+      buildDocument({
+        type: "IN",
+        number: "IN/2026/007",
+        status: "CONFIRMED",
+        confirmed_at: "2026-04-01T11:00:00Z",
+        lines: [
+          documentLine({
+            id: "line-1",
+            document_id: "doc-1",
+            item_id: "item-milk",
+            product_template_id: "item-milk",
+            name: "UHT Milk 3.2%",
+            quantity: "10",
+            expected_quantity: "10",
+            done_quantity: "7",
+            discrepancy_code: "SHORTAGE",
+            uom: pcs,
+            line_number: 1,
+          }),
+          documentLine({
+            id: "line-2",
+            document_id: "doc-1",
+            item_id: "item-yoghurt",
+            product_template_id: "item-yoghurt",
+            name: "Natural Yoghurt 400g",
+            quantity: "6",
+            expected_quantity: "6",
+            done_quantity: "0",
+            uom: pcs,
+            line_number: 2,
+          }),
+          documentLine({
+            id: "line-3",
+            document_id: "doc-1",
+            item_id: "item-butter",
+            product_template_id: "item-butter",
+            name: "Butter Extra 82%",
+            quantity: "4",
+            expected_quantity: "4",
+            done_quantity: "0",
+            uom: pcs,
+            line_number: 3,
+          }),
+        ],
+      }),
+    );
+
+    await renderWithRoute("/warehouse/documents/doc-1#execute");
+
+    expect(screen.getByTestId("open-scan-session-notice")).toHaveTextContent(
+      "lines received: 1/3",
+    );
+    expect(
+      screen.getByText(/Lines handled 1\/3 · Exception: 1/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Receive stock" }),
+    ).toBeDisabled();
+    expect(
+      screen.queryByRole("heading", { name: "Receive stock" }),
+    ).not.toBeInTheDocument();
+  });
+
   it.each([
     ["receiving", "IN"],
     ["picking", "INT"],
@@ -867,25 +951,25 @@ describe("DocumentDetailPage", () => {
     async (kind, type) => {
       // Leaving the summary by the back arrow or a closed tab leaves every line done
       // and nothing booked, so the page says so and offers a way to finish it.
-      vi.mocked(scanSessionHooks.useDocumentScanSession).mockReturnValue({
-        data: {
-          kind,
-          id: "session-1",
-          status: "finished",
-          started_at: "2026-10-11T08:00:00Z",
-          assigned_to: "user-1",
-        },
-      } as unknown as ReturnType<
-        typeof scanSessionHooks.useDocumentScanSession
-      >);
-      vi.mocked(documentHooks.useDocument).mockReturnValue({
-        data: buildDocument({
+      showScanSession({
+        kind,
+        id: "session-1",
+        status: "finished",
+        started_at: "2026-10-11T08:00:00Z",
+        assigned_to: "user-1",
+        doneLines: 0,
+        totalLines: 1,
+        skippedLines: 0,
+        nothingCounted: false,
+        shortLines: [],
+      });
+      showDocument(
+        buildDocument({
           type,
           status: "CONFIRMED",
           confirmed_at: "2026-04-01T11:00:00Z",
         }),
-        isLoading: false,
-      } as unknown as ReturnType<typeof documentHooks.useDocument>);
+      );
 
       await renderWithRoute();
 
@@ -976,7 +1060,7 @@ describe("DocumentDetailPage", () => {
     // the headline names both counts, because the tiles beside it
     // count lines and the progress counts the summed quantity.
     expect(
-      screen.getByText("Lines 1/2 done · quantity 5/7"),
+      screen.getByText("Lines handled 2/2 · Exception: 1 · quantity 5/7"),
     ).toBeInTheDocument();
   });
 
@@ -1526,10 +1610,10 @@ describe("DocumentDetailPage", () => {
     // renders both variants, so the sentence shows up twice.
     expect(screen.getAllByText("Done 5 / planned 8")).toHaveLength(2);
     expect(
-      screen.getByText("Lines 0/1 done · quantity 5/8"),
+      screen.getByText("Lines handled 1/1 · Exception: 1 · quantity 5/8"),
     ).toBeInTheDocument();
     expect(
-      screen.getAllByText("Shortage: Supplier short shipped 3 pcs"),
+      screen.getAllByText("Shortage: 3 · Supplier short shipped 3 pcs"),
     ).toHaveLength(2);
   });
 
@@ -1685,7 +1769,7 @@ describe("DocumentDetailPage", () => {
 
       // The execution section's headline, then the line's own table cell.
       expect(
-        screen.getByText("Pozycje 0/1 · Ilość 1,5/2,5"),
+        screen.getByText("Pozycje obsłużone 0/1 · Ilość 1,5/2,5"),
       ).toBeInTheDocument();
       // The table row and the phone card both carry the line's quantity —
       // what came in, with the plan in the sentence beside it.

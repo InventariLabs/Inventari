@@ -51,6 +51,7 @@ import { documentConfirmedAt } from "@/modules/warehouse/components/documentConf
 import { DocumentStatusTimeline } from "@/modules/warehouse/components/DocumentStatusTimeline";
 import DocumentDetailModals from "@/modules/warehouse/components/DocumentDetailModals";
 import { DocumentScanSessionNotice } from "@/modules/warehouse/components/DocumentScanSessionNotice";
+import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentScanSession";
 import { useDocumentPartnerOptions } from "@/modules/warehouse/hooks/useDocumentPartnerOptions";
 import { useDocumentByPath } from "@/modules/warehouse/hooks/useDocumentPlaces";
 import {
@@ -668,6 +669,21 @@ function formatQuantity(value: number): string {
   return formatQuantityLocale(String(value), 3);
 }
 
+/**
+ * Whether an unfinished scan session holds the document open. An open session
+ * owns the lines until it is continued, completed or discarded; the manual
+ * form waits for that.
+ */
+function useOpenScanSession(doc: WarehouseDocument | undefined): boolean {
+  const { data: session } = useDocumentScanSession(doc?.id ?? "", {
+    enabled:
+      !!doc &&
+      (doc.status === "CONFIRMED" || doc.status === "PENDING_APPROVAL"),
+    confirmedAt: doc?.confirmed_at ?? null,
+  });
+  return session?.status === "active" || session?.status === "paused";
+}
+
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { t } = useTranslation("warehouse");
@@ -713,6 +729,7 @@ export default function DocumentDetailPage() {
   const { data: documentProfile } = useDocumentProfile();
   const status = doc ? workingStatus(doc) : undefined;
   const gate = useApprovalGate(status, approvalRequirement, approval);
+  const scanSessionOpen = useOpenScanSession(doc);
   // One read of the three facts the sentence is built from — see
   // `confirmFacts`, kept out of the render so this stays a render.
   const facts = confirmFacts(
@@ -865,6 +882,7 @@ export default function DocumentDetailPage() {
     return (
       <RecordNotFound
         title={t("detail.notFound")}
+        pageTitle={t("title")}
         backTo="/warehouse"
         backLabel={t("detail.backToList")}
       />
@@ -1001,7 +1019,13 @@ export default function DocumentDetailPage() {
         />
       </Card>
 
-      {executionPanelVisible(isConfirmed, door.panelOpen, gate, doc.type) && (
+      {executionPanelVisible(
+        isConfirmed,
+        door.panelOpen,
+        gate,
+        doc.type,
+        scanSessionOpen,
+      ) && (
         <DocumentExecutionPanel
           document={doc}
           isPending={completeDocument.isPending}

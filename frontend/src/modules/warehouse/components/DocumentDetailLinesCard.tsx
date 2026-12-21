@@ -8,6 +8,7 @@ import { DocumentLineExtra } from "@/modules/warehouse/components/DocumentLineEx
 import { DocumentDetailLineCards } from "@/modules/warehouse/components/DocumentDetailLineCards";
 import { landedElsewhere } from "@/modules/warehouse/landedLocation";
 import { LineTargetPicker } from "@/modules/warehouse/components/LineTargetPicker";
+import { LineProductName } from "@/modules/warehouse/components/LineProductName";
 import { PlannedPutawayLine } from "./PlannedPutawayLine";
 import {
   documentHasExecution,
@@ -19,6 +20,7 @@ import {
   lineExecutedQuantity,
   linePrintsPlannedValue,
   shortfallOnLot,
+  shortageQuantitySummary,
 } from "@/modules/warehouse/lineStatus";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { useShowDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
@@ -214,6 +216,14 @@ export function DocumentDetailLinesCard({
                     const discrepancyLabel = line.discrepancy_code
                       ? t(`detail.discrepancyCodes.${line.discrepancy_code}`)
                       : null;
+                    const shortageSummary = shortageQuantitySummary(
+                      t,
+                      line,
+                      doneQuantity,
+                      expectedQuantity,
+                      document.status,
+                      formatQuantity,
+                    );
                     const valueIsPlanned = linePrintsPlannedValue(
                       document,
                       line,
@@ -233,6 +243,7 @@ export function DocumentDetailLinesCard({
                             line={line}
                             place={placeOf(line)}
                             discrepancyLabel={discrepancyLabel}
+                            shortageSummary={shortageSummary}
                             targetChangePending={targetChangePending}
                             onLineTargetChange={onLineTargetChange}
                           />
@@ -373,6 +384,8 @@ interface LineNameCellProps {
   /** The shelf an adjustment's line corrects. */
   place: string | null;
   discrepancyLabel: string | null;
+  /** What a short line received and still misses, when it declared a shortage. */
+  shortageSummary: string | null;
   targetChangePending?: boolean;
   onLineTargetChange?: (lineId: string, target: string | null) => void;
 }
@@ -389,13 +402,19 @@ function LineNameCell({
   line,
   place,
   discrepancyLabel,
+  shortageSummary,
   targetChangePending,
   onLineTargetChange,
 }: LineNameCellProps) {
   const { t } = useTranslation("warehouse");
   return (
     <>
-      <div className="font-medium text-on">{line.name ?? "—"}</div>
+      <div className="font-medium text-on">
+        <LineProductName
+          name={line.name}
+          templateId={line.product_template_id}
+        />
+      </div>
       {place && (
         <div className="mt-1 text-xs text-on-secondary">
           {t("detail.lineLocation", { location: place })}
@@ -427,16 +446,17 @@ function LineNameCell({
           {line.notes}
         </div>
       )}
-      {(discrepancyLabel || line.discrepancy_reason) && (
+      {(shortageSummary || discrepancyLabel || line.discrepancy_reason) && (
         <div className="mt-1 text-xs text-amber-700 whitespace-pre-wrap">
-          {line.discrepancy_reason
-            ? t("detail.discrepancySummaryWithNote", {
-                code: discrepancyLabel,
-                reason: line.discrepancy_reason,
-              })
-            : t("detail.discrepancySummaryCodeOnly", {
-                code: discrepancyLabel,
-              })}
+          {shortageSummary ??
+            (line.discrepancy_reason
+              ? t("detail.discrepancySummaryWithNote", {
+                  code: discrepancyLabel,
+                  reason: line.discrepancy_reason,
+                })
+              : t("detail.discrepancySummaryCodeOnly", {
+                  code: discrepancyLabel,
+                }))}
         </div>
       )}
       {Number(line.held_quantity ?? 0) > 0 && (

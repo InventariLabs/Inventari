@@ -13,6 +13,9 @@
  *
  * Only a known prefix followed by an id counts: "stock_take:week 4" typed by
  * a person stays their text.
+ *
+ * A sales order writes its own number instead, and names itself in the
+ * document's module data: the number stays as written and leads to the order.
  */
 
 import { useEnabledModulesOptional } from "@/contexts/ModulesContext";
@@ -71,19 +74,38 @@ function sourceOf(reference: string): ReferenceSource | null {
   return source && UUID.test(id) ? source(id) : null;
 }
 
+/** The sales order whose number the reference is, when one wrote it. */
+function salesOrderOf(
+  reference: string,
+  metaData: Record<string, Record<string, unknown>> | null | undefined,
+): string | null {
+  const sales = metaData?.sales;
+  const id = sales?.order_id;
+  if (typeof id !== "string" || !UUID.test(id)) return null;
+  return sales?.number === reference ? `/sales/orders/${id}` : null;
+}
+
 /**
  * How to read a document's reference on this organization: another module's
  * reference as words, with its page only while that module is on; anything
  * else as typed. Shared by the document page and the register row, so the
  * two never name one reference two ways.
  */
-export function useDocumentReference(): (reference: string) => ReadReference {
+export function useDocumentReference(): (
+  reference: string,
+  metaData?: Record<string, Record<string, unknown>> | null,
+) => ReadReference {
   // The words need no module; the page is an addition, offered only while
   // the module that serves it is on.
   const enabledModules = useEnabledModulesOptional();
-  return (reference) => {
+  return (reference, metaData) => {
     const source = sourceOf(reference);
-    if (!source) return { labelKey: null, text: reference, path: null };
+    if (!source) {
+      const order = enabledModules.includes("sales")
+        ? salesOrderOf(reference, metaData)
+        : null;
+      return { labelKey: null, text: reference, path: order };
+    }
     return {
       labelKey: source.labelKey,
       text: reference,

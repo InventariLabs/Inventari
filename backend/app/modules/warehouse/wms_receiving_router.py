@@ -18,13 +18,15 @@ from app.core.module_sdk import PaginatedResponse
 from app.core.modules import require_module
 from app.core.public_api import core_api
 
-from ._lot_parts import LotPart, parts_of
+from ._lot_parts import LotPart, expiry_cleared, parts_of
 from ._over_receipt import asking_the_holder
 from ._receipt_planning import (
     SOURCE_DOCUMENT,
     attach_receipt_plans,
     floor_shelf_offer_async,
 )
+from ._stock_executor_receipt import proposed_expiry_async
+from ._wms_line_utils import _line_template_id
 from ._wms_session_access import (
     _get_owned_session_for_document_async,
     _get_session_for_document_async,
@@ -85,6 +87,8 @@ _STORED_TO_RECEIVING_STATUS: dict[str, ReceiveLineStatus] = {
 _PLAN_FIELDS = (
     'held_quantity',
     'discrepancy_code',
+    'batch_number',
+    'expiry_date',
     'target_location_id',
     'planned_location_id',
     'planned_location_name',
@@ -129,6 +133,15 @@ async def _receipt_plans(
             if part.batch_number or part.expiry_date
         ]
         plan['expected_is_count'] = line.expected_is_count
+        template_id = _line_template_id(line)
+        if (
+            line.expiry_date is None
+            and template_id is not None
+            and not expiry_cleared(line)
+        ):
+            plan['proposed_expiry_date'] = await proposed_expiry_async(
+                db, doc, template_id, line.serial_number or line.batch_number
+            )
         if plan['planned_source'] != SOURCE_DOCUMENT or doc.target_location_id is None:
             continue
         offer = await floor_shelf_offer_async(
@@ -267,6 +280,8 @@ async def scan_receiving(
                 quantity=data.quantity,
                 batch_number=data.batch_number,
                 expiry_date=data.expiry_date,
+                expiry_named='expiry_date' in data.model_fields_set,
+                expiry_suggested=data.expiry_suggested,
                 rejected_expiry_date=data.rejected_expiry_date,
                 may_exceed_over_receipt=may_exceed and confirm_surplus,
                 identify=data.identify,
@@ -309,6 +324,8 @@ async def short_receive(
             data.received_quantity,
             batch_number=data.batch_number,
             expiry_date=data.expiry_date,
+            expiry_named='expiry_date' in data.model_fields_set,
+            expiry_suggested=data.expiry_suggested,
             rejected_expiry_date=data.rejected_expiry_date,
             parts=None
             if data.parts is None

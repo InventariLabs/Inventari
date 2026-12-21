@@ -757,6 +757,9 @@ class DocumentListRowSchema(BaseModel):
     #: no discrepancy code. The list shows this instead of a quantity sum when
     #: several products share one unit.
     done_line_count: int
+    #: The lines handled: finished in full or closed with a discrepancy code.
+    #: Pending and partly executed lines still await work.
+    handled_line_count: int
     unit_progress: list[DocumentUnitProgressSchema]
     first_lines: list[DocumentListLineSchema]
     module_lines: list[DocumentModuleLineSchema]

@@ -259,7 +259,8 @@
     "undoMove": "Отменить перемещение",
     "correct": "Исправить",
     "viewReversal": "Открыть документ отмены",
-    "undoScrap": "Отменить списание"
+    "undoScrap": "Отменить списание",
+    "scanSessionActiveHint": "По этому документу идёт сессия сканирования — продолжите её или отбросьте сканы, прежде чем открывать ручную форму."
   },
   "confirmDialog": {
     "confirmTitle": "Подтвердить документ",
@@ -701,8 +702,14 @@
     "summaryRemaining_few": "Требуют внимания ещё {{count}} строки. Исключения: {{exceptions}}.",
     "summaryRemaining_many": "Требуют внимания ещё {{count}} строк. Исключения: {{exceptions}}.",
     "summaryRemaining_other": "Требуют внимания ещё {{count}} строки. Исключения: {{exceptions}}.",
-    "executionSummaryDetailed": "Строк выполнено {{doneLines}}/{{totalLines}} · количество {{doneUnits}}/{{plannedUnits}}",
-    "executionSummaryDetailedPerUnit": "Строк выполнено {{doneLines}}/{{totalLines}} · количество {{progress}}",
+    "executionSummaryDetailed": "{{lineSummary}} · количество {{doneUnits}}/{{plannedUnits}}",
+    "executionSummaryDetailedPerUnit": "{{lineSummary}} · количество {{progress}}",
+    "shortageQuantity": "Нехватка: {{quantity}}{{unit}}",
+    "shortageQuantityWithNote": "Нехватка: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} продукт",
+    "productsCount_few": "{{count}} продукта",
+    "productsCount_many": "{{count}} продуктов",
+    "productsCount_other": "{{count}} продукта",
     "backToList": "Назад к списку",
     "plannedReceiving": "→ {{location}} · зона приёмки, разместить позже"
   },
@@ -1280,8 +1287,9 @@
         "fullest_other": "{{name}} — самое заполненное из ограниченных товаров: {{count}}"
       },
       "empty": {
-        "title": "В этом месте хранения ничего нет",
-        "description": "Выберите другое место хранения или добавьте места в модуле «Складской учёт»."
+        "title": "Мест хранения пока нет",
+        "description": "Добавьте места в модуле «Складской учёт», а затем задайте здесь порядок обхода и коды.",
+        "cta": "Добавить места"
       },
       "emptyNoShelf": "В этом месте хранения пока нет вложенных мест.",
       "showMore": "Показать ещё",
@@ -1462,11 +1470,12 @@
       "restKeep": "Продолжить приёмку",
       "allCounted": "Все строки учтены.",
       "posting": "Размещение товаров в запасах…",
-      "doneMissing": "Поступило и размещено в запасах строк: {{received}} из {{total}}. Непоступившее количество останется ожидаемым в заказе.",
-      "doneMissingBackorder": "Поступило и размещено в запасах строк: {{received}} из {{total}}. Непоступившее количество ожидает дозаказа {{number}}.",
-      "doneMissingClosed": "Поступило и размещено в запасах строк: {{received}} из {{total}}. Непоступивший остаток закрыт — ожидаемых количеств не осталось.",
-      "doneMissingMixed": "Поступило и размещено в запасах строк: {{received}} из {{total}}. Часть непоступившего количества всё ещё ожидается, остальное закрыто — подробности указаны в документе.",
-      "doneMissingTwoPlaces": "Поступило и размещено в запасах строк: {{received}} из {{total}}. Непоступившее количество всё ещё ожидается: часть по заказу, часть в дозаказе {{number}}."
+      "doneMissing": "Поступление завершено. Непоступившее количество останется ожидаемым в заказе.",
+      "doneMissingBackorder": "Поступление завершено. Непоступившее количество ожидает дозаказа:",
+      "doneMissingClosed": "Поступление завершено. Непоступивший остаток закрыт — ожидаемых количеств не осталось.",
+      "doneMissingMixed": "Поступление завершено. Часть непоступившего количества всё ещё ожидается, остальное закрыто — подробности указаны в документе.",
+      "doneMissingTwoPlaces": "Поступление завершено. Непоступившее количество всё ещё ожидается: часть по заказу, часть в дозаказе:",
+      "receivedInFull": "Полностью получено строк: {{complete}} из {{total}}."
     },
     "start_receiving": "Приёмка сканированием",
     "title": "Принять товары",

@@ -175,7 +175,8 @@
       "demoNotice": "This is the public demo — the app sends no real email. Every message is caught in the demo inbox, which the nightly reset empties.",
       "demoInboxLink": "Open the demo inbox",
       "saved": "Mail server settings saved",
-      "loadFailed": "Could not load the mail server settings."
+      "loadFailed": "Could not load the mail server settings.",
+      "pageSubtitle": "The server that invitations and notifications are sent through."
     },
     "organization": {
       "currency": "Organization currency",
@@ -193,9 +194,9 @@
       "joining": "Joining organization…",
       "linkNotFound": "Link Not Found",
       "linkNotFoundDesc": "This invitation link is invalid or has already expired.",
-      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
+      "linkNotFoundNext": "Ask whoever sent you the invitation for a fresh link.",
       "linkOtherAddress": "This link is for another address",
-      "linkOtherAddressDesc": "You are signed in with an account whose email is not the one this invitation was written for. Sign out, then open the link again with the invited address.",
+      "linkOtherAddressDesc": "You are signed in as {{email}}. This invitation was written for a different address. Sign out to accept it as the invited person.",
       "moduleData": {
         "title": "Module data in general lists",
         "description": "Data a module keeps on its own — equipment, for instance — stays out of the general product and location lists. Turn this on to see everything in one list; it is also the only way to reach data left behind by a module that was switched off.",
@@ -1171,7 +1172,6 @@
   "messages": {
     "loading": "Loading…",
     "error": "An error occurred",
-    "success": "Success",
     "confirmDelete": "Are you sure you want to delete this entry?",
     "saved": "Saved"
   },
@@ -1367,7 +1367,7 @@
     "filterAvailable": "Available",
     "filterNav": "Filter modules",
     "needsApiKey": "Needs an API key",
-    "needsApiKeyHint": "Talks to an outside service; nothing works until a key is saved in the module settings.",
+    "needsApiKeyHint": "Talks to an outside service; nothing works until a key is saved under Settings → AI connections.",
     "noResults": "No modules found",
     "noScreens": "Background only",
     "noScreensHint": "Works in the background — it brings no pages of its own, so nothing will appear in the launcher.",
@@ -1520,7 +1520,8 @@
     "goToSettings": "Go to Settings to enable it.",
     "askAdmin": "Ask an administrator of your organization to enable it.",
     "openAppStore": "Open Modules",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "recordDescription": "It may have been deleted, or the link is wrong."
   },
   "analytics": {
     "patterns": {
@@ -1675,7 +1676,6 @@
     "historyOnly": "Only its stock history remains, so it is not changed here.",
     "openList": "Find it on the Products list",
     "edit": "Edit product {{name}}",
-    "detailsTitle": "Product details",
     "loadFailed": "Could not load the product.",
     "loadFailedStock": "Could not load the product's stock."
   },

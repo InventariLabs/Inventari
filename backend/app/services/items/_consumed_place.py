@@ -10,7 +10,7 @@ stands there returns to the shelf it left through
 counts no stock is a record no screen shows.
 
 The shelf it left is kept on the record (``meta_data['emptied_from']``) for
-that return.
+that return, and shown to the reader as the product's last place.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import ServiceRejectionError
 from app.models.item import Item
 from app.models.storage_location import LocationUsage, StorageLocation
 
@@ -62,30 +63,58 @@ async def file_under_consumed_async(
     return shelf
 
 
-async def bring_back_from_consumed_async(db: AsyncSession, item: Item) -> None:
-    """Return a record that stands in the Consumed place to the shelf it left.
+def clear_emptied_from(item: Item) -> None:
+    """Forget the last shelf once the record stands on a real one again."""
+    meta = dict(item.meta_data or {})
+    if EMPTIED_FROM in meta:
+        meta.pop(EMPTIED_FROM)
+        item.meta_data = meta or None
 
-    A no-op for a record on a real shelf, and for one whose shelf is not
-    known (filed there before the shelf was kept) or is gone.
-    """
+
+async def bring_back_shelf_async(
+    db: AsyncSession, item: Item
+) -> StorageLocation | None:
+    """The real shelf a virtual-place record returns to, when it is known."""
     place = await db.get(StorageLocation, item.storage_location_id)
     if place is None or place.usage not in (
         LocationUsage.CUSTOMER,
         LocationUsage.INVENTORY,
     ):
-        return
+        return None
     meta: dict[str, Any] = dict(item.meta_data or {})
     shelf_id = meta.get(EMPTIED_FROM)
     if not shelf_id:
-        return
+        return None
     shelf = await db.get(StorageLocation, UUID(str(shelf_id)))
     if (
         shelf is None
         or shelf.organization_id != item.organization_id
         or shelf.usage != LocationUsage.INTERNAL
     ):
-        return
+        return None
+    return shelf
+
+
+async def bring_back_from_consumed_async(db: AsyncSession, item: Item) -> bool:
+    """Return a record that stands in the Consumed place to the shelf it left.
+
+    A no-op for a record on a real shelf, and for one whose shelf is not
+    known (filed there before the shelf was kept) or is gone. Returns whether
+    the record now stands on its shelf.
+    """
+    shelf = await bring_back_shelf_async(db, item)
+    if shelf is None:
+        return False
     await lock_shelf_change_async(db, [item], shelf.id)
     item.storage_location_id = shelf.id
-    meta.pop(EMPTIED_FROM)
-    item.meta_data = meta or None
+    clear_emptied_from(item)
+    return True
+
+
+async def refuse_a_raise_in_virtual_place_async(db: AsyncSession, item: Item) -> None:
+    """Refuse a raise that would leave positive stock in a virtual place."""
+    place = await db.get(StorageLocation, item.storage_location_id)
+    if place is not None and place.usage != LocationUsage.INTERNAL:
+        raise ServiceRejectionError(
+            'item_quantity_raise_in_virtual_location', location=place.name
+        )

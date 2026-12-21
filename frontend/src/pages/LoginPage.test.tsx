@@ -8,7 +8,14 @@ import {
 import { StrictMode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AxiosError, AxiosHeaders } from "axios";
-import { BrowserRouter, MemoryRouter, Route, Routes } from "react-router-dom";
+import {
+  BrowserRouter,
+  MemoryRouter,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import LoginPage from "./LoginPage";
 import { useAuthStore } from "../store/authStore";
@@ -172,6 +179,55 @@ describe("LoginPage", () => {
     });
   });
 
+  it("leaves one history entry behind, so the first Back leaves the page asked for", async () => {
+    useAuthStore.setState({
+      isAuthenticated: false,
+      login: vi.fn<AuthState["login"]>(async () => {
+        useAuthStore.setState({ isAuthenticated: true });
+      }),
+    });
+    let at = "";
+    let goBack!: () => void;
+    function Probe() {
+      at = useLocation().pathname;
+      const navigate = useNavigate();
+      goBack = () => navigate(-1);
+      return null;
+    }
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            "/elsewhere",
+            { pathname: "/login", state: { from: "/labels/scan/ABC" } },
+          ]}
+          initialIndex={1}
+        >
+          <Probe />
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.change(await screen.findByLabelText(/Email/i), {
+      target: { value: "test@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/Password/i), {
+      target: { value: "password" },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Sign in/i }));
+    });
+    await waitFor(() => expect(at).toBe("/labels/scan/ABC"));
+    act(() => goBack());
+
+    expect(at).toBe("/elsewhere");
+    useAuthStore.setState({ isAuthenticated: false });
+  });
+
   it("confirms the sign-in in the language the account switched the screen to", async () => {
     const { default: i18n } = await import("i18next");
     await i18n.changeLanguage("en");
@@ -272,6 +328,48 @@ describe("LoginPage", () => {
     expect(
       await screen.findByRole("link", { name: /request access/i }),
     ).toHaveAttribute("href", "/register");
+  });
+
+  it("shows the invitation opened from a join link and keeps it on the way back to registration", async () => {
+    server.use(
+      http.get("*/public/invitation/*", () =>
+        HttpResponse.json({
+          valid: true,
+          organization_name: "Acme Foods",
+          inviter_name: "Ada Admin",
+          role: "user",
+          invited_email: "nowa@example.com",
+        }),
+      ),
+    );
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: "/login", state: { from: "/join?code=ABC%20123" } },
+          ]}
+        >
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/register"
+              element={<p data-testid="register-landing" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText(
+        "Sign in to accept your invitation to Acme Foods.",
+      ),
+    ).toBeInTheDocument();
+    // The link back to registration keeps the invitation, and says it creates
+    // an account instead of asking for access to an organization of one's own.
+    const register = screen.getByRole("link", { name: "Create new account" });
+    expect(register).toHaveAttribute("href", "/register?invite=ABC%20123");
+    expect(screen.queryByRole("link", { name: /request access/i })).toBeNull();
   });
 
   it("links to the privacy page from its footer", async () => {

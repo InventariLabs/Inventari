@@ -5,10 +5,7 @@ import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { queryKeys } from "@/hooks/queries/keys";
 import { server } from "@/test/mocks/server";
-import {
-  useConsumeItemFromStorage,
-  useDeleteItemFromStorage,
-} from "./useStorageItemMutations";
+import { useDeleteItemFromStorage } from "./useStorageItemMutations";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -57,25 +54,6 @@ describe("location product writes refresh what they changed", () => {
     expect(invalidate).toHaveBeenCalledWith({
       queryKey: queryKeys.items.archived,
     });
-    expect(invalidate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        queryKey: queryKeys.items.storageItems("loc-1"),
-      }),
-    );
-  });
-
-  it("a consume refreshes the location's list", async () => {
-    server.use(
-      http.patch("/api/v1/items/item-1/consume", () =>
-        HttpResponse.json({ id: "item-1", quantity: "2" }),
-      ),
-    );
-    const { invalidate, wrapper } = clientAndWrapper();
-    const { result } = renderHook(() => useConsumeItemFromStorage("loc-1"), {
-      wrapper,
-    });
-
-    await act(() => result.current.mutateAsync({ itemId: "item-1" }));
     expect(invalidate).toHaveBeenCalledWith(
       expect.objectContaining({
         queryKey: queryKeys.items.storageItems("loc-1"),

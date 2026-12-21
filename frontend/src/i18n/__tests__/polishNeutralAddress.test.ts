@@ -51,12 +51,12 @@ describe("Polish catalogues", () => {
   it("do not repeat the word organization around the default organization name", () => {
     expect(plLauncher.launcher.createdOrganization).not.toMatch(/organizacj/i);
     expect(plLauncher.launcher.joinedOrganization).not.toMatch(/organizacj/i);
-    // The invitation page embeds the name in a sentence of its own.
-    expect(plAuth.inviteContext).not.toMatch(/organizacj/i);
-    expect(plAuth.inviteContextNoInviter).not.toMatch(/organizacj/i);
-    // The inviter is the subject and the name sits in quotes of its own, so
-    // a name that itself holds a colon still reads as one name.
+    // The invitation page says what the person is joining; the quoted name
+    // follows "do organizacji", and the inviter is the subject.
+    expect(plAuth.inviteContext).toContain("do organizacji „{{organization}}”");
+    expect(plAuth.inviteContextNoInviter).toContain(
+      "do organizacji „{{organization}}”",
+    );
     expect(plAuth.inviteContext).toMatch(/^\{\{inviter\}\} zaprasza Cię/);
-    expect(plAuth.inviteContext).toContain("„{{organization}}”");
   });
 });

@@ -23,7 +23,8 @@ export function isVirtualUsage(usage: string | null | undefined): boolean {
 /**
  * Whether a record stands in a virtual location. Using up the last unit files
  * it there: the place's name says nothing to a reader, and a unit added there
- * is refused, because stock is not counted. The way back is Move.
+ * is refused, because stock is not counted. The way back is bringing it back
+ * to the shelf it left, or moving it.
  */
 export function isInVirtualPlace(
   locationId: string | null | undefined,

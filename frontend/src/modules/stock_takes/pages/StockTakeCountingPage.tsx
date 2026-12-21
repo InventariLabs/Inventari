@@ -269,7 +269,6 @@ export default function StockTakeCountingPage() {
       <RecordNotFound
         title={t("stock_takes:notFound")}
         backTo="/inventory/stock-takes"
-        backLabel={t("common:actions.back")}
       />
     );
   }

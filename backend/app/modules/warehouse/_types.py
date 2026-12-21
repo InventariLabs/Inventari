@@ -26,6 +26,7 @@ class ScanAnswer(TypedDict):
     planned_lot_name: str | None
     expiry_date: date | None
     known_expiry_date: date | None
+    lot_known: bool
     shelf: str | None
     shelf_id: str | None
     code: str | None

@@ -245,7 +245,8 @@
     "correct": "Corrigir",
     "viewReversal": "Ver estorno",
     "undoScrap": "Desfazer baixa",
-    "postNowRecordOnly": "Registrar — o estoque já foi alterado"
+    "postNowRecordOnly": "Registrar — o estoque já foi alterado",
+    "scanSessionActiveHint": "Há uma sessão de digitalização em andamento neste documento — continue-a ou descarte as digitalizações antes de usar o formulário manual."
   },
   "confirmDialog": {
     "confirmTitle": "Confirmar documento",
@@ -665,9 +666,13 @@
     "summaryRemaining": "{{count}} linha ainda precisa de atenção. Exceções: {{exceptions}}.",
     "summaryRemaining_one": "{{count}} linha ainda precisa de atenção. Exceções: {{exceptions}}.",
     "summaryRemaining_other": "{{count}} linhas ainda precisam de atenção. Exceções: {{exceptions}}.",
-    "executionSummaryDetailed": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{doneUnits}}/{{plannedUnits}}",
-    "executionSummaryDetailedPerUnit": "Linhas {{doneLines}}/{{totalLines}} concluídas · Quantidade {{progress}}",
-    "executionSummaryLines": "Linhas {{doneLines}}/{{totalLines}} concluídas",
+    "executionSummaryDetailed": "{{lineSummary}} · Quantidade {{doneUnits}}/{{plannedUnits}}",
+    "executionSummaryDetailedPerUnit": "{{lineSummary}} · Quantidade {{progress}}",
+    "executionSummaryLines": "Linhas tratadas {{handledLines}}/{{totalLines}}",
+    "shortageQuantity": "Falta: {{quantity}}{{unit}}",
+    "shortageQuantityWithNote": "Falta: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} produto",
+    "productsCount_other": "{{count}} produtos",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
     "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação.",
@@ -1252,8 +1257,9 @@
         "fullest_other": "{{name}} — o mais cheio entre {{count}} produtos com limite"
       },
       "empty": {
-        "title": "Nada dentro deste local",
-        "description": "Escolha outro local ou adicione locais em Estoque."
+        "title": "Ainda não há locais",
+        "description": "Adicione locais em Estoque e depois defina aqui a ordem de percurso e os códigos.",
+        "cta": "Adicionar locais"
       },
       "emptyNoShelf": "Este local ainda não tem locais dentro dele.",
       "noMatchIn": "Nenhum local em {{location}} corresponde a \"{{query}}\".",
@@ -1426,12 +1432,14 @@
       "restKeep": "Continuar recebendo",
       "allCounted": "Todas as linhas foram contadas.",
       "posting": "Colocando as mercadorias em estoque…",
-      "doneMissing": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou continua esperado no pedido.",
-      "doneMissingBackorder": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou aguarda no pedido pendente {{number}}.",
-      "doneMissingClosed": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou foi encerrado: nada mais é esperado.",
-      "doneMissingMixed": "{{received}} de {{total}} linhas chegaram e estão em estoque. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}.",
-      "fromCode": "Lido do código. Confira com a embalagem."
+      "doneMissing": "O recebimento está concluído. O que não chegou continua esperado no pedido.",
+      "doneMissingBackorder": "O recebimento está concluído. O que não chegou aguarda no pedido pendente:",
+      "doneMissingClosed": "O recebimento está concluído. O que não chegou foi encerrado: nada mais é esperado.",
+      "doneMissingMixed": "O recebimento está concluído. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
+      "doneMissingTwoPlaces": "O recebimento está concluído. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente:",
+      "fromCode": "Lido do código. Confira com a embalagem.",
+      "receivedInFull": "{{complete}} de {{total}} linhas recebidas por completo.",
+      "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",

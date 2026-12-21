@@ -77,7 +77,6 @@ export default function ReorderRulesPage() {
 
   useEffect(() => {
     setHeader({
-      backTo: "/purchase-orders",
       title: t("reorderRules.pageTitle"),
       subtitle: t("reorderRules.pageSubtitle"),
       actions: canWrite ? headerActions : undefined,

@@ -178,6 +178,7 @@ export default function ShoppingListDetailPage() {
     return (
       <RecordNotFound
         title={t("detail.listNotFound")}
+        pageTitle={t("title")}
         backTo="/shopping-lists"
         backLabel={t("detail.backToLists")}
       />

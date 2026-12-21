@@ -155,8 +155,11 @@ test.describe("Receiving on a phone", () => {
       dialog.getByRole("heading", { name: "Received 2 lines" }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
+      dialog.getByText("1 of 2 lines received in full."),
+    ).toBeVisible();
+    await expect(
       dialog.getByText(
-        "2 of 2 lines arrived and are in stock. What did not come stays expected on the order.",
+        "The receipt is completed. What did not come stays expected on the order.",
       ),
     ).toBeVisible();
 
@@ -302,8 +305,11 @@ test.describe("Receiving on a phone", () => {
       dialog.getByRole("heading", { name: "Received 1 line" }),
     ).toBeVisible({ timeout: 15000 });
     await expect(
+      dialog.getByText("1 of 2 lines received in full."),
+    ).toBeVisible();
+    await expect(
       dialog.getByText(
-        "1 of 2 lines arrived and are in stock. What did not come stays expected on the order.",
+        "The receipt is completed. What did not come stays expected on the order.",
       ),
     ).toBeVisible();
 

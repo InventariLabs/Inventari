@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import type { Item } from "@/types";
 import ItemActionsSheet from "./ItemActionsSheet";
+import { makeStorageSummary } from "@/test/factories/storage";
 
 /**
  * The sheet behind a row's ⋮. Safest actions first, Delete below a divider and
@@ -194,6 +195,37 @@ describe("ItemActionsSheet", () => {
 });
 
 describe("ItemActionsSheet — a used-up record", () => {
+  it("offers the way back to the shelf it left when it is known", async () => {
+    const user = userEvent.setup();
+    const onBringBack = vi.fn();
+    const props = baseProps();
+    render(
+      <ItemActionsSheet
+        {...props}
+        onBringBack={onBringBack}
+        item={
+          {
+            ...item,
+            quantity: "0",
+            location_id: "consumed",
+            metadata: { emptied_from: "shelf-home" },
+          } as Item
+        }
+        storages={[
+          makeStorageSummary({
+            id: "consumed",
+            name: "Consumed (Virtual)",
+            usage: "customer",
+          }),
+        ]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Bring back" }));
+    expect(onBringBack).toHaveBeenCalledWith("item-1");
+    expect(props.onClose).toHaveBeenCalled();
+  });
+
   it("offers no unit the server would refuse, and keeps Move", () => {
     render(
       <ItemActionsSheet

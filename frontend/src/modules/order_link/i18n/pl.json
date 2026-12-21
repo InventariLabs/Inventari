@@ -218,7 +218,7 @@
     "noCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
     "empty": "Żaden klient nie ma jeszcze linku",
     "emptyHint": "Wydaj link, a klient sam złoży zamówienie po swoich cenach; każde potwierdzasz.",
-    "footnote": "Link wydajesz, wysyłasz, wymieniasz i wyłączasz na stronie klienta, w zakładce „Link do zamówień”. Tutaj widać wszystkie naraz.",
+    "footnote": "Link wysyłasz, wymieniasz i wyłączasz na stronie klienta, w zakładce „Link do zamówień”. Tutaj widać wszystkie naraz.",
     "columns": {
       "customer": "Klient",
       "state": "Stan",
@@ -228,7 +228,7 @@
     "open": "Otwórz",
     "openOne": "Otwórz: {{name}}",
     "pickCustomer": "Wybierz klienta",
-    "pickHint": "Link wydaje się na stronie klienta, w zakładce „Link do zamówień”.",
+    "pickHint": "Wydany link trafia do schowka. Wysyłka e-mailem, wymiana i wyłączenie są na stronie klienta, w zakładce „Link do zamówień”.",
     "pickContinue": "Otwórz klienta"
   },
   "settings": {

@@ -187,6 +187,7 @@
     "step2Title": "Que contient cet emplacement ?",
     "step2Desc": "ex. Étagère A, Baie 3, Armoire 1",
     "step2Placeholder": "ex. Étagère A",
+    "suggestionsLabel": "Suggestions",
     "step3Title": "Comment suivre les produits ici ?",
     "done": "Terminé",
     "next": "Suivant",

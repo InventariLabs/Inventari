@@ -174,14 +174,15 @@ describe("ProductDefinitionSheet", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("offers a close button and calls the read-only view product details", async () => {
+  it("names the product in the read-only view and says how much is in stock", async () => {
     serve({ hasRecords: true, totalQuantity: "2" });
     const onClose = vi.fn();
     render(<ProductDefinitionSheet templateId="water" onClose={onClose} />);
 
     expect(
-      await screen.findByRole("heading", { name: "Product details" }),
+      await screen.findByRole("heading", { name: "Water" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("In stock: 2 l")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledOnce();
   });

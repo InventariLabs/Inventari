@@ -359,18 +359,14 @@ export default function PickupPage() {
         error={booking.error}
         message={t("errors.loadBookingFailed")}
         onRetry={() => void booking.refetch()}
-        backTo="/rentals"
-        backLabel={t("title")}
+        backTo="/rentals/bookings"
+        backLabel={t("common:actions.backToList")}
       />
     );
   }
   if (!booking.data) {
     return (
-      <RecordNotFound
-        title={t("detail.notFound")}
-        backTo="/rentals"
-        backLabel={t("title")}
-      />
+      <RecordNotFound title={t("detail.notFound")} backTo="/rentals/bookings" />
     );
   }
   const data = booking.data;

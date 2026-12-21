@@ -245,7 +245,8 @@
     "undoMove": "Umbuchung rückgängig machen",
     "correct": "Korrigieren",
     "viewReversal": "Korrektur ansehen",
-    "undoScrap": "Abschreibung rückgängig machen"
+    "undoScrap": "Abschreibung rückgängig machen",
+    "scanSessionActiveHint": "Für dieses Dokument läuft eine Scan-Sitzung — setzen Sie sie fort oder verwerfen Sie die Scans, bevor Sie das manuelle Formular öffnen."
   },
   "confirmDialog": {
     "confirmTitle": "Dokument bestätigen",
@@ -665,9 +666,13 @@
     "summaryRemaining": "{{count}} Position benötigt noch Aufmerksamkeit. Abweichungen: {{exceptions}}.",
     "summaryRemaining_one": "{{count}} Position benötigt noch Aufmerksamkeit. Abweichungen: {{exceptions}}.",
     "summaryRemaining_other": "{{count}} Positionen benötigen noch Aufmerksamkeit. Abweichungen: {{exceptions}}.",
-    "executionSummaryDetailed": "Positionen {{doneLines}}/{{totalLines}} · Menge {{doneUnits}}/{{plannedUnits}}",
-    "executionSummaryDetailedPerUnit": "Positionen {{doneLines}}/{{totalLines}} · Menge {{progress}}",
-    "executionSummaryLines": "Positionen {{doneLines}}/{{totalLines}}",
+    "executionSummaryDetailed": "{{lineSummary}} · Menge {{doneUnits}}/{{plannedUnits}}",
+    "executionSummaryDetailedPerUnit": "{{lineSummary}} · Menge {{progress}}",
+    "executionSummaryLines": "Positionen bearbeitet {{handledLines}}/{{totalLines}}",
+    "shortageQuantity": "Fehlmenge: {{quantity}}{{unit}}",
+    "shortageQuantityWithNote": "Fehlmenge: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} Produkt",
+    "productsCount_other": "{{count}} Produkte",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
     "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht.",
@@ -1252,8 +1257,9 @@
         "fullest_other": "{{name}} — das vollste von {{count}} begrenzten Produkten"
       },
       "empty": {
-        "title": "Nichts in diesem Lagerort",
-        "description": "Wählen Sie einen anderen Lagerort oder legen Sie Lagerorte im Inventar an."
+        "title": "Noch keine Lagerorte",
+        "description": "Legen Sie Lagerorte im Inventar an und bestimmen Sie dann hier Laufreihenfolge und Codes.",
+        "cta": "Lagerorte anlegen"
       },
       "emptyNoShelf": "In diesem Lagerort gibt es noch keine weiteren Lagerorte.",
       "noMatchIn": "Kein Lagerort in {{location}} passt zu „{{query}}“.",
@@ -1426,12 +1432,14 @@
       "restKeep": "Weiter annehmen",
       "allCounted": "Alle Positionen sind gezählt.",
       "posting": "Die Ware wird eingebucht…",
-      "doneMissing": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, bleibt in der Bestellung erwartet.",
-      "doneMissingBackorder": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wartet auf die Restlieferung {{number}}.",
-      "doneMissingClosed": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
-      "doneMissingMixed": "{{received}} von {{total}} Positionen sind im Bestand. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
-      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}.",
-      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen."
+      "doneMissing": "Der Wareneingang ist abgeschlossen. Was nicht kam, bleibt in der Bestellung erwartet.",
+      "doneMissingBackorder": "Der Wareneingang ist abgeschlossen. Was nicht kam, wartet auf die Restlieferung:",
+      "doneMissingClosed": "Der Wareneingang ist abgeschlossen. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
+      "doneMissingMixed": "Der Wareneingang ist abgeschlossen. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
+      "doneMissingTwoPlaces": "Der Wareneingang ist abgeschlossen. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung:",
+      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
+      "receivedInFull": "{{complete}} von {{total}} Positionen vollständig erhalten.",
+      "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",

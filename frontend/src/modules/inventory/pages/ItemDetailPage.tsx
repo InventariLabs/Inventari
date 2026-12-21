@@ -80,6 +80,7 @@ export default function ItemDetailPage() {
       return (
         <RecordNotFound
           icon={Archive}
+          pageTitle={t("items:detail.pageTitle")}
           title={
             archived
               ? t("items:detail.inArchiveNamed", { name: archived.name })
@@ -94,6 +95,7 @@ export default function ItemDetailPage() {
     return (
       <RecordNotFound
         title={t("items:detail.notFound")}
+        pageTitle={t("items:detail.pageTitle")}
         backTo="/inventory/items"
         backLabel={t("items:detail.backToList")}
       />

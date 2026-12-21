@@ -175,7 +175,8 @@
       "demoNotice": "Dies ist die öffentliche Demo — die App versendet keine echten E-Mails. Jede Nachricht wird im Demo-Posteingang aufgefangen, den der nächtliche Reset leert.",
       "demoInboxLink": "Demo-Posteingang öffnen",
       "saved": "Einstellungen des E-Mail-Servers gespeichert",
-      "loadFailed": "Die Einstellungen des Mailservers konnten nicht geladen werden."
+      "loadFailed": "Die Einstellungen des Mailservers konnten nicht geladen werden.",
+      "pageSubtitle": "Der Server, über den Einladungen und Benachrichtigungen verschickt werden."
     },
     "organization": {
       "currency": "Organisationswährung",
@@ -192,10 +193,10 @@
       "memberRemoved": "Mitglied entfernt",
       "joining": "Organisation beitreten…",
       "linkNotFound": "Link nicht gefunden",
-      "linkNotFoundDesc": "Dieser Einladungs-Link ist ungültig oder bereits abgelaufen.",
-      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link — sie verwaltet Ihre Organisation.",
+      "linkNotFoundDesc": "Dieser Einladungslink ist ungültig oder bereits abgelaufen.",
+      "linkNotFoundNext": "Bitten Sie die Person, die Ihnen die Einladung geschickt hat, um einen neuen Link.",
       "linkOtherAddress": "Dieser Link gilt für eine andere Adresse",
-      "linkOtherAddressDesc": "Sie sind mit einem Konto angemeldet, dessen E-Mail-Adresse nicht die ist, für die diese Einladung ausgestellt wurde. Melden Sie sich ab und öffnen Sie den Link erneut mit der eingeladenen Adresse.",
+      "linkOtherAddressDesc": "Sie sind als {{email}} angemeldet. Diese Einladung wurde für eine andere Adresse ausgestellt. Melden Sie sich ab, um sie als eingeladene Person anzunehmen.",
       "moduleData": {
         "title": "Moduldaten in allgemeinen Listen",
         "description": "Daten, die ein Modul für sich führt — etwa Geräte — erscheinen nicht in den allgemeinen Produkt- und Ortslisten. Einschalten, um alles in einer Liste zu sehen; nur so kommt man auch an Daten eines abgeschalteten Moduls.",
@@ -1171,7 +1172,6 @@
   "messages": {
     "loading": "Wird geladen …",
     "error": "Ein Fehler ist aufgetreten",
-    "success": "Erfolg",
     "confirmDelete": "Sind Sie sicher, dass Sie diesen Eintrag löschen möchten?",
     "saved": "Gespeichert"
   },
@@ -1367,7 +1367,7 @@
     "filterAvailable": "Verfügbar",
     "filterNav": "Module filtern",
     "needsApiKey": "Braucht einen API-Schlüssel",
-    "needsApiKeyHint": "Spricht mit einem externen Dienst; nichts funktioniert, bevor ein Schlüssel in den Moduleinstellungen liegt.",
+    "needsApiKeyHint": "Spricht mit einem externen Dienst; nichts funktioniert, bevor unter Einstellungen → KI-Verbindungen ein Schlüssel gespeichert ist.",
     "noResults": "Keine Module gefunden",
     "noScreens": "Nur im Hintergrund",
     "noScreensHint": "Arbeitet im Hintergrund — das Modul bringt keine eigenen Seiten mit, im Menü erscheint also nichts.",
@@ -1520,7 +1520,8 @@
     "goToSettings": "Gehen Sie zu den Einstellungen, um es zu aktivieren.",
     "askAdmin": "Bitten Sie die Administration Ihrer Organisation, es zu aktivieren.",
     "openAppStore": "Module öffnen",
-    "dashboard": "Dashboard"
+    "dashboard": "Dashboard",
+    "recordDescription": "Vielleicht wurde der Eintrag gelöscht, oder der Link ist falsch."
   },
   "analytics": {
     "patterns": {
@@ -1675,7 +1676,6 @@
     "historyOnly": "Es bleibt nur die Bestandshistorie, daher wird es hier nicht geändert.",
     "openList": "In der Produktliste suchen",
     "edit": "Produkt {{name}} bearbeiten",
-    "detailsTitle": "Produktdetails",
     "loadFailed": "Das Produkt konnte nicht geladen werden.",
     "loadFailedStock": "Der Bestand des Produkts konnte nicht geladen werden."
   },

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { extractApiError } from "@/lib/errors";
 import { toast } from "sonner";
-import { DeleteReasonDialog } from "@/modules/inventory/moduleApi";
+import {
+  DeleteReasonDialog,
+  useStockExit,
+} from "@/modules/inventory/moduleApi";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { PackageOpen } from "lucide-react";
 import { Checkbox } from "@/components/ui/Checkbox";
@@ -10,21 +12,12 @@ import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import StorageItemsSection from "@/modules/spaces/components/StorageItemsSection";
-import {
-  useConsumeItemFromStorage,
-  useDeleteItemFromStorage,
-} from "@/modules/spaces/hooks/useStorageItemMutations";
+import { useDeleteItemFromStorage } from "@/modules/spaces/hooks/useStorageItemMutations";
 import { useStorageItems } from "@/modules/shared/hooks/useStorages";
 import { useAllCategories } from "@/modules/shared/hooks/useCategories";
 import { useLocationsInside } from "@/modules/spaces/hooks/useLocationsInside";
-import { toAmount } from "@/utils/formatters";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import type { Item, StorageLocation, StorageLocationSummary } from "@/types";
 import StorageItemModals from "./StorageItemModals";
-
-/** A consume answer is finished when the record left or nothing remains. */
-const consumeFinished = (updatedItem: Item): boolean =>
-  updatedItem.is_deleted || (toAmount(updatedItem.quantity) ?? 0) <= 0;
 
 interface StorageProductsTabProps {
   storage: StorageLocation;
@@ -142,49 +135,11 @@ export function StorageProductsTab({
 
   const deleteItemMutation = useDeleteItemFromStorage(storage.id);
 
-  const consumeItemMutation = useConsumeItemFromStorage(storage.id);
+  const stockExit = useStockExit();
   const consumeMutation = {
-    mutate: (itemId: string) =>
-      consumeItemMutation.mutate(
-        { itemId, quantity: 1 },
-        {
-          onSuccess: (updatedItem) => {
-            if (consumeFinished(updatedItem)) {
-              toast.success(
-                t("common:messages.success", {
-                  defaultValue: "Item consumed!",
-                }),
-              );
-            } else {
-              // What was taken and what remains are two numbers; the old
-              // message put the remainder where the amount taken belongs.
-              toast.success(
-                t("items:quickActions.consumedSuccessRemaining", {
-                  removed: formatQuantityLocalized(
-                    t,
-                    1,
-                    updatedItem.uom?.symbol,
-                    updatedItem.uom?.rounding,
-                  ),
-                  remaining: formatQuantityLocalized(
-                    t,
-                    updatedItem.quantity,
-                    updatedItem.uom?.symbol,
-                    updatedItem.uom?.rounding,
-                  ),
-                }),
-              );
-            }
-          },
-          onError: (error: unknown) => {
-            toast.error(
-              extractApiError(error, t("items:quickActions.consumeFailed")),
-            );
-          },
-        },
-      ),
-    isPending: consumeItemMutation.isPending,
-    variables: consumeItemMutation.variables,
+    mutate: (itemId: string) => stockExit.mutate(itemId, 1, "USED"),
+    isPending: stockExit.isPending,
+    variables: stockExit.variables,
   };
 
   if (isLoading) {
@@ -261,6 +216,7 @@ export function StorageProductsTab({
         key={deletingItem?.id ?? "no-delete"}
         open={deletingItem !== null}
         itemName={deletingItem?.name ?? ""}
+        itemId={deletingItem?.id}
         isEquipment={deletingItem !== null && isEquipmentRecord(deletingItem)}
         onConfirm={async (reason, notes) => {
           // Awaited, so a refused delete leaves the dialog standing with the

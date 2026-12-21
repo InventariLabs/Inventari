@@ -23,6 +23,43 @@ says what the release does rather than what changed since them.
   the line already holds, and creating or editing a receipt stores
   `held_quantity` and refuses one that cannot be. A document waiting for
   approval because none of its lines has a price now says so.
+- Taking a product off stock now offers Undo beside the confirmation. The
+  quantity comes back as a correction, and a record that was used up returns
+  to where it stood. A used-up product keeps showing that last location,
+  offers Bring back instead of asking the reader to pick it again,
+  and a move of a record holding nothing no longer says it moves 0 pieces.
+  The archive points to Show used up, and its rows and restore question name
+  the quantity and location that come back.
+- Screens lead on instead of stopping. A record that is not there keeps its
+  heading and back arrow and says why; an unknown label code offers the label
+  pool, an unfinished batch's record offers the batch, a warehouse without
+  locations offers to add them, and a refused disposal of a checked-out asset
+  links to the asset, whose product page now says who holds it. Product names
+  in movements and document lines, a sales order's number on its issue, and a
+  task's sentence for a reader without its button are links.
+- Navigation keeps its place. The warehouse's office screens keep their tab
+  underlined, the purchasing tabs have no back arrow, partner tabs stay in one
+  order, one Back leaves the page asked for before sign-in, and the document
+  register returns with its dates, type and open groups.
+- The order link dialog issues and copies the link for a customer who has
+  none. The value movement statement says which setting hides it, the email
+  settings open where no mail server is set up, and the photo recognition card
+  points to Settings → AI connections for its key.
+- A product's detail page marks an expiry date that has passed as expired and
+  one within a week as expiring soon, with the same coloured badge the product
+  list shows, instead of plain text.
+- The add-location wizard and the new-location sheet present their suggested
+  names as a single-choice list with the chosen suggestion marked, so it is
+  clear that tapping another suggestion replaces the name in the field instead
+  of adding a second place.
+- Join links without their code open the same "link not found" card as dead
+  links, with one name for the invitation link and wording that asks whoever
+  sent the invitation rather than "your organization". Someone signed in to
+  the wrong account sees which account it is — its address wrapping inside
+  the card on a phone — and can go back to the app or sign out to accept the
+  invitation; an invitation's registration locks the
+  invited address and says why, and signing in from an invitation shows it
+  and keeps it on the way back to registration.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
@@ -104,6 +141,13 @@ says what the release does rather than what changed since them.
   whose quarantined goods were written off — batchless or by batch — no
   longer says they wait in quarantine. Returns and Undo leave the filed
   figures of the original as they were.
+- Phone receiving: each item's card now shows the lot and expiry date for one
+  batch without opening “Several lots”, with the date the product card
+  proposes already filled in so it can be changed before the receipt is
+  booked. The lot and date shown are the ones saved to the document and the
+  stock, instead of a date calculated at posting that nobody saw: clearing
+  the date saves none, and a lot already on record keeps its own date rather
+  than the shelf-life suggestion, whether it was scanned or typed.
 - Too long a text no longer ends in “An error occurred”. Text fields stop at
   what the server accepts and say when a limit is reached, search boxes
   included, and the API refuses a long workflow, shopping list or location
@@ -145,6 +189,19 @@ says what the release does rather than what changed since them.
   say how many records are hidden, a stock take report shows when it was
   counted, and a warehouse document whose units mix products names the product
   behind the one quantity it prints.
+- A warehouse document summary now says how many lines were handled and names
+  the exceptions beside the count, in the receipt summary, the receiving
+  summary and the documents list, instead of counting only full, clean lines
+  as done. The Polish shortage code reads “Niedobór”, and a short line shows
+  the missing quantity beside what arrived.
+- A receipt, the receiving summary and the documents list now total a unit that
+  several products share, with the number of products beside the figure
+  (“32/32 pcs. (2 products)”), instead of leaving the unit out.
+- A phone receipt's completion sheet lists each line's received and expected
+  quantity with what is missing, counts only full lines as received in full,
+  links the backorder draft and says the receipt is completed. While a scan
+  session is open, the manual receive form is disabled until the session is
+  continued, completed or discarded.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.
@@ -1458,6 +1515,10 @@ says what the release does rather than what changed since them.
   in the walk for every location.
 
 ### Added
+
+- For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
+  a visitor reaches without the app shell, with the product name, the language
+  choice and the privacy link.
 
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock

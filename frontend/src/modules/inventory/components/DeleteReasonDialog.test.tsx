@@ -3,6 +3,9 @@
  * name what is deleted the same way.
  */
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/locales/en/items.json";
 import { DeleteReasonDialog } from "./DeleteReasonDialog";
@@ -85,5 +88,44 @@ describe("DeleteReasonDialog", () => {
       expect(sentence).not.toMatch(/\bproducts?\b/i);
       expect(sentence).not.toMatch(/\bitems?\b/i);
     }
+  });
+
+  it.each([
+    ["EQUIPMENT_ASSIGNED", 1],
+    ["SOMETHING_ELSE", 0],
+  ])("leads to the asset's page after a %s refusal", async (code, links) => {
+    const refusal = new AxiosError("refused", "ERR_BAD_REQUEST");
+    refusal.response = {
+      status: 409,
+      statusText: "",
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: { detail: { code, message: "Refused." } },
+    };
+    const onConfirm = vi.fn(() => Promise.reject(refusal));
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <DeleteReasonDialog
+          open
+          itemId="asset-1"
+          itemName="Drill"
+          onConfirm={onConfirm}
+          onCancel={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    await user.selectOptions(screen.getByRole("combobox"), "DAMAGED");
+    await user.click(screen.getByRole("button", { name: en.actions.delete }));
+    await screen.findByRole("alert");
+
+    const found = screen.queryAllByRole("link", {
+      name: en.actions.openAssetPage,
+    });
+    expect(found).toHaveLength(links);
+    found.forEach((link) =>
+      expect(link).toHaveAttribute("href", "/equipment/asset-1"),
+    );
   });
 });

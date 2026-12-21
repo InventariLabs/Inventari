@@ -59,6 +59,7 @@ interface ItemsContentProps {
   onItemClick: (item: Item) => void;
   onConsume: (id: string) => void;
   onAddOne: (id: string) => void;
+  onBringBack: (id: string) => void;
   onEdit: (id: string) => void;
   /** Asks for confirmation first — the row menu and the actions sheet. */
   onDelete: (id: string) => void;
@@ -101,6 +102,7 @@ export default function ItemsContent({
   onItemClick,
   onConsume,
   onAddOne,
+  onBringBack,
   onEdit,
   onDelete,
   onSwipeExit,
@@ -203,6 +205,7 @@ export default function ItemsContent({
             onItemClick={onItemClick}
             onConsume={onConsume}
             onAddOne={onAddOne}
+            onBringBack={onBringBack}
             onEdit={onEdit}
             onDelete={onDelete}
             consumingId={consumingId}
@@ -295,6 +298,7 @@ export default function ItemsContent({
         onClose={() => setActionsItem(null)}
         onConsume={onConsume}
         onAddOne={onAddOne}
+        onBringBack={onBringBack}
         onEdit={(item) => onEdit(item.id)}
         onMove={setMovingItem}
         onSetThreshold={onSetThreshold}

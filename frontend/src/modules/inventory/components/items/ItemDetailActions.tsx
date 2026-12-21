@@ -115,6 +115,7 @@ export function ItemDetailActions({
         key={String(deleteDialog.open)}
         open={deleteDialog.open}
         itemName={item.name}
+        itemId={item.id}
         isEquipment={deleteDialog.isEquipment}
         onConfirm={deleteDialog.onConfirm}
         onCancel={deleteDialog.onCancel}

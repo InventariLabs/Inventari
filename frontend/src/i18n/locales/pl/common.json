@@ -177,7 +177,8 @@
       "demoNotice": "To publiczne demo — aplikacja nie wysyła prawdziwych e-maili. Każda wiadomość trafia do skrzynki demo, którą nocny reset opróżnia.",
       "demoInboxLink": "Otwórz skrzynkę demo",
       "saved": "Zapisano ustawienia serwera poczty",
-      "loadFailed": "Nie udało się wczytać ustawień serwera poczty."
+      "loadFailed": "Nie udało się wczytać ustawień serwera poczty.",
+      "pageSubtitle": "Serwer, przez który wychodzą zaproszenia i powiadomienia."
     },
     "organization": {
       "currency": "Waluta organizacji",
@@ -194,10 +195,10 @@
       "memberRemoved": "Użytkownik usunięty",
       "joining": "Dołączanie do organizacji…",
       "linkNotFound": "Nie znaleziono linku",
-      "linkNotFoundDesc": "Ten link zapraszający jest nieprawidłowy lub już wygasł.",
-      "linkNotFoundNext": "Poproś o nowy link osobę, która wysłała Ci zaproszenie — tę, która zarządza Twoją organizacją.",
+      "linkNotFoundDesc": "Ten link zaproszenia jest nieprawidłowy lub już wygasł.",
+      "linkNotFoundNext": "Poproś o nowy link osobę, która wysłała Ci zaproszenie.",
       "linkOtherAddress": "Ten link jest dla innego adresu",
-      "linkOtherAddressDesc": "Ta sesja dotyczy konta, którego adres e-mail nie jest tym, na który wystawiono to zaproszenie. Wyloguj się i otwórz link ponownie jako zaproszona osoba.",
+      "linkOtherAddressDesc": "Zalogowano jako {{email}}. To zaproszenie wystawiono na inny adres. Wyloguj się, aby przyjąć je jako zaproszona osoba.",
       "moduleData": {
         "title": "Dane modułów na ogólnych listach",
         "description": "Dane, które moduł prowadzi na własnym koncie — na przykład sprzęt — nie trafiają na ogólne listy produktów i miejsc. Włącz, żeby widzieć wszystko na jednej liście; to też jedyna droga do danych po module, który został wyłączony.",
@@ -1175,7 +1176,6 @@
   "messages": {
     "loading": "Ładowanie…",
     "error": "Wystąpił błąd",
-    "success": "Sukces",
     "confirmDelete": "Czy na pewno chcesz usunąć ten element?",
     "saved": "Zapisano"
   },
@@ -1443,7 +1443,7 @@
     "filterAvailable": "Dostępne",
     "filterNav": "Filtruj moduły",
     "needsApiKey": "Wymaga klucza API",
-    "needsApiKeyHint": "Rozmawia z usługą zewnętrzną; nic nie zadziała, dopóki klucz nie trafi do ustawień modułu.",
+    "needsApiKeyHint": "Rozmawia z usługą zewnętrzną; nic nie zadziała, dopóki nie zapiszesz klucza w: Ustawienia → Połączenia AI.",
     "noResults": "Nie znaleziono modułów",
     "noScreens": "Tylko w tle",
     "noScreensHint": "Działa w tle — nie wnosi własnych stron, więc nic nie pojawi się w menu.",
@@ -1608,7 +1608,8 @@
     "goToSettings": "Przejdź do ustawień, aby go włączyć.",
     "askAdmin": "Poproś administratora organizacji o jego włączenie.",
     "openAppStore": "Otwórz Moduły",
-    "dashboard": "Pulpit"
+    "dashboard": "Pulpit",
+    "recordDescription": "Być może usunięto ten wpis albo adres jest błędny."
   },
   "analytics": {
     "patterns": {
@@ -1771,7 +1772,6 @@
     "historyOnly": "Została po nim tylko historia magazynowa, więc nie zmienia się go tutaj.",
     "openList": "Znajdź go na liście produktów",
     "edit": "Edytuj produkt {{name}}",
-    "detailsTitle": "Szczegóły produktu",
     "loadFailed": "Nie udało się wczytać produktu.",
     "loadFailedStock": "Nie udało się wczytać stanu produktu."
   },

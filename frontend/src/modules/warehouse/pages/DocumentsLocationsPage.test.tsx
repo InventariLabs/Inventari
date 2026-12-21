@@ -354,6 +354,16 @@ describe("DocumentsLocationsPage — the shelves of one warehouse", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("leads to the screen that adds places where there are none yet", async () => {
+    serveOverview({ tree: [] });
+    render(<DocumentsLocationsPage />);
+
+    expect(
+      await screen.findByRole("link", { name: "Add locations" }),
+    ).toHaveAttribute("href", "/inventory/locations");
+    expect(screen.getByText("No locations yet")).toBeInTheDocument();
+  });
+
   it("does not call a scanned archived shelf missing", async () => {
     serveOverview();
     let scanned = false;

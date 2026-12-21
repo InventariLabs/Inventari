@@ -124,7 +124,8 @@
     "consume1unitFor": "Списать {{amount}} товара «{{name}}»",
     "addOneUnitFor": "Добавить {{amount}} к товару «{{name}}»",
     "editFor": "Изменить: {{name}}",
-    "deleteFor": "Удалить: {{name}}"
+    "deleteFor": "Удалить: {{name}}",
+    "openAssetPage": "Открыть страницу актива"
   },
   "import": {
     "pleaseWait": "Подождите, пока мы обработаем товары.",

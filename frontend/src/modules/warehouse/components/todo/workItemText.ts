@@ -86,6 +86,24 @@ export function workItemTarget(item: WorkItem): string {
   }
 }
 
+/** The screen that shows the record a task is about, for a reader the task
+ * offers no button: null for a task with no record of its own to open. */
+export function workItemRecord(item: WorkItem): string | null {
+  const id = item.source_id;
+  switch (item.source_kind) {
+    case "document":
+      return `/warehouse/documents/${id}`;
+    case "purchase_order":
+      return `/purchase-orders/${id}`;
+    case "sales_order":
+      return `/sales/orders/${id}`;
+    case "production_order":
+      return `/maker/production/${id}`;
+    default:
+      return null;
+  }
+}
+
 /** The document a task is about, in the words a document is called elsewhere:
  * a draft has no number yet, and its raw identifier reads as an error. */
 export function workItemNumber(t: TranslateFn, item: WorkItem): string {

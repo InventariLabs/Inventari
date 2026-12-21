@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import JoinOrganizationPage from "./JoinOrganizationPage";
 import { logger } from "@/utils/logger";
 import { useAuthStore } from "@/store/authStore";
+import type { AuthState } from "@/store/authStore";
 import { server } from "@/test/mocks/server";
 import { http, HttpResponse } from "msw";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ function renderJoin(initialPath: string) {
             path="/register"
             element={<div data-testid="register-landing" />}
           />
+          <Route path="/login" element={<div data-testid="login-landing" />} />
           <Route path="/" element={<div>home-stub</div>} />
         </Routes>
       </MemoryRouter>
@@ -55,13 +57,18 @@ describe("JoinOrganizationPage", () => {
   });
 
   it("shows the written message instead of the silent login redirect when the link carries no code", () => {
-    // No code at all is a malformed link, and the page answers it with a
-    // message: a redirect home would end signed-out readers on /login with no
-    // word about the link they came by.
+    // No code at all is a malformed link, and the page answers it with the
+    // same broken-link card a dead code gets: the card names the problem, not
+    // the generic error heading with a house icon, and it offers the way on.
     renderJoin("/join");
 
+    expect(screen.getByText("Link Not Found")).toBeInTheDocument();
     expect(screen.getByText(INVALID_LINK)).toBeVisible();
+    expect(screen.queryByText("An error occurred")).not.toBeInTheDocument();
     expect(screen.queryByText("home-stub")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Go to login" }),
+    ).toBeInTheDocument();
   });
 
   it("keeps a link that carries a live code out of the invalid-link card", async () => {
@@ -125,16 +132,14 @@ describe("JoinOrganizationPage", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("Link Not Found")).toBeInTheDocument();
-    // Who issues the new link is named with the refusal, as on the public
-    // attestation page.
+    // Who issues the new link is named as whoever sent the invitation, not
+    // as "your organization" before the visitor belongs to one.
     expect(
-      screen.getByText(
-        "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
-      ),
+      screen.getByText("Ask whoever sent you the invitation for a fresh link."),
     ).toBeInTheDocument();
   });
 
-  it("offers the way home from a dead invitation", async () => {
+  it("offers the sign-in form from a dead invitation to a signed-out visitor", async () => {
     server.use(
       http.get("/public/invitation/DEADCODE", () =>
         HttpResponse.json(
@@ -147,8 +152,46 @@ describe("JoinOrganizationPage", () => {
     renderJoin("/join/DEADCODE");
 
     expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Go to login" }));
+    expect(screen.getByTestId("login-landing")).toBeInTheDocument();
+  });
+
+  it("offers the way back to the app from a dead invitation when signed in", async () => {
+    useAuthStore.setState({ isAuthenticated: true, isLoading: false });
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    server.use(
+      http.post("/api/v1/organizations/join", () =>
+        HttpResponse.json(
+          { detail: "Organization not found" },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    renderJoin("/join?code=DEADCODE");
+
+    expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText("home-stub")).toBeInTheDocument();
+  });
+
+  it("keeps the product shell and the language choice on a broken link", async () => {
+    server.use(
+      http.get("/public/invitation/DEADCODE", () =>
+        HttpResponse.json(
+          { detail: "Invalid organization invitation" },
+          { status: 404 },
+        ),
+      ),
+    );
+
+    renderJoin("/join/DEADCODE");
+
+    expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
+    expect(screen.getAllByText("Inventari").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: /Language/ }),
+    ).toBeInTheDocument();
   });
 
   it("keeps a live path-form link working: on to registration with the code", async () => {
@@ -200,9 +243,7 @@ describe("JoinOrganizationPage", () => {
 
     expect(await screen.findByText("Link Not Found")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Ask whoever sent you the invitation for a fresh link — the person who manages your organization.",
-      ),
+      screen.getByText("Ask whoever sent you the invitation for a fresh link."),
     ).toBeInTheDocument();
     // The refusal is final: nothing behind the card asks again, or the
     // endpoint's rate limit locks the reader out for an hour. A join effect
@@ -213,8 +254,11 @@ describe("JoinOrganizationPage", () => {
     expect(joinAttempts).toBe(1);
   });
 
-  it("tells a signed-in stranger the live link is for another address and offers to sign out", async () => {
+  it("tells a signed-in stranger the live link is for another address and offers both ways out", async () => {
     useAuthStore.setState({ isAuthenticated: true, isLoading: false });
+    useAuthStore.setState({
+      user: { email: "admin@example.com" } as AuthState["user"],
+    });
     vi.spyOn(logger, "error").mockImplementation(() => {});
     const logout = vi.fn().mockResolvedValue(undefined);
     useAuthStore.setState({ logout });
@@ -239,8 +283,21 @@ describe("JoinOrganizationPage", () => {
       await screen.findByText("This link is for another address"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Link Not Found")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "You are signed in as admin@example.com. This invitation was written for a different address. Sign out to accept it as the invited person.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Inventari").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("button", { name: /Language/ }),
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(logout).toHaveBeenCalled();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Back to the app" }),
+    );
+    expect(screen.getByText("home-stub")).toBeInTheDocument();
   });
 
   it("answers a failed join with one message and a retry, not the bare title twice", async () => {

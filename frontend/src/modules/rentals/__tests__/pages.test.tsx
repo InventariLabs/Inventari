@@ -441,6 +441,27 @@ describe("rentals screens", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("leads from a booking that is not there back to the bookings", async () => {
+    server.use(
+      http.get(
+        "/api/v1/rentals/bookings/:id",
+        () => new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    renderPage(
+      <BookingDetailPage />,
+      `/rentals/bookings/${BOOKING_ID}`,
+      "/rentals/bookings/:id",
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Back to the list" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Rentals" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("a viewer is offered no Hand out on the booking detail page", async () => {
     signInWith(["rentals:read"]);
     renderPage(
@@ -2412,10 +2433,9 @@ describe("Pickup — a failed booking read", () => {
     expect(
       within(alert).getByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Rentals" })).toHaveAttribute(
-      "href",
-      "/rentals",
-    );
+    expect(
+      screen.getByRole("link", { name: "Back to the list" }),
+    ).toHaveAttribute("href", "/rentals/bookings");
   });
 });
 

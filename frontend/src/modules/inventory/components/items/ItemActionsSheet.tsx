@@ -1,11 +1,21 @@
 import { useTranslation } from "react-i18next";
-import { Bell, CircleMinus, Edit2, Move, Plus, Trash2 } from "lucide-react";
+import {
+  Bell,
+  CircleMinus,
+  Edit2,
+  Move,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import Button from "@/components/ui/Button";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { isInVirtualPlace } from "@/modules/shared/lib/storageUsage";
+import { toAmount } from "@/utils/formatters";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import type { Item, StorageLocationSummary } from "@/types";
 import { oneUnitOf } from "../../hooks/useAddOneUnit";
+import { emptiedFromId } from "../../lib/emptiedFrom";
 import { removeTriggerWords } from "../../lib/removeAmount";
 
 interface ItemActionsSheetProps {
@@ -15,6 +25,7 @@ interface ItemActionsSheetProps {
   /** The row's stock actions, spelled out for the finger a tooltip never reaches. */
   onConsume: (itemId: string) => void;
   onAddOne: (itemId: string) => void;
+  onBringBack?: (itemId: string) => void;
   onEdit: (item: Item) => void;
   onMove: (item: Item) => void;
   onSetThreshold: (item: Item) => void;
@@ -49,6 +60,7 @@ export default function ItemActionsSheet({
   onClose,
   onConsume,
   onAddOne,
+  onBringBack,
   onEdit,
   onMove,
   onSetThreshold,
@@ -61,10 +73,16 @@ export default function ItemActionsSheet({
   const oneUnit = oneUnitOf(t, item);
   // An asset, or a record a serial number names as one unit, takes no second
   // unit; the row's + is hidden for the same two reasons.
+  const inVirtualPlace = isInVirtualPlace(item.location_id, storages);
   const noAddedUnit =
-    isInVirtualPlace(item.location_id, storages) ||
-    isEquipmentRecord(item) ||
-    Boolean(item.serial_number);
+    inVirtualPlace || isEquipmentRecord(item) || Boolean(item.serial_number);
+  const canBringBack =
+    canWrite &&
+    Boolean(onBringBack) &&
+    inVirtualPlace &&
+    (toAmount(item.quantity) ?? 0) <= 0 &&
+    emptiedFromId(item) !== null &&
+    !isEquipmentRecord(item);
   return (
     <Sheet open={open} onClose={onClose} aria-label={item.name}>
       {/* The name in aria-label is read to a screen reader; the reader
@@ -87,6 +105,19 @@ export default function ItemActionsSheet({
             >
               {removeTriggerWords(t, item).label}
             </Button>
+            {canBringBack && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start"
+                leftIcon={<RotateCcw size={16} />}
+                onClick={() => {
+                  onClose();
+                  onBringBack?.(item.id);
+                }}
+              >
+                {t("items:quickActions.bringBack")}
+              </Button>
+            )}
             {!noAddedUnit && (
               <Button
                 variant="ghost"

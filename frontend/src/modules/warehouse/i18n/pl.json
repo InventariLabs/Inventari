@@ -275,7 +275,8 @@
     "undoMove": "Cofnij przeniesienie",
     "correct": "Popraw",
     "viewReversal": "Zobacz korektę",
-    "undoScrap": "Cofnij złomowanie"
+    "undoScrap": "Cofnij złomowanie",
+    "scanSessionActiveHint": "Trwa sesja skanowania tego dokumentu — kontynuuj ją albo odrzuć skany, zanim otworzysz formularz ręczny."
   },
   "confirmDialog": {
     "confirmTitle": "Potwierdź dokument",
@@ -707,7 +708,7 @@
       "EXCEPTION": "Wyjątek"
     },
     "discrepancyCodes": {
-      "SHORTAGE": "Brak ilości",
+      "SHORTAGE": "Niedobór",
       "DAMAGE": "Uszkodzenie",
       "QUALITY_HOLD": "Blokada jakościowa",
       "COUNT_VARIANCE": "Różnica inwentaryzacyjna",
@@ -741,9 +742,15 @@
     "summaryRemaining_few": "{{count}} pozycje nadal wymagają uwagi. Wyjątki: {{exceptions}}.",
     "summaryRemaining_many": "{{count}} pozycji nadal wymaga uwagi. Wyjątki: {{exceptions}}.",
     "summaryRemaining_other": "{{count}} pozycji nadal wymaga uwagi. Wyjątki: {{exceptions}}.",
-    "executionSummaryDetailed": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{doneUnits}}/{{plannedUnits}}",
-    "executionSummaryDetailedPerUnit": "Pozycje {{doneLines}}/{{totalLines}} · Ilość {{progress}}",
-    "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
+    "executionSummaryDetailed": "{{lineSummary}} · Ilość {{doneUnits}}/{{plannedUnits}}",
+    "executionSummaryDetailedPerUnit": "{{lineSummary}} · Ilość {{progress}}",
+    "executionSummaryLines": "Pozycje obsłużone {{handledLines}}/{{totalLines}}",
+    "shortageQuantity": "Niedobór: {{quantity}}{{unit}}",
+    "shortageQuantityWithNote": "Niedobór: {{quantity}}{{unit}} · {{reason}}",
+    "productsCount_one": "{{count}} produkt",
+    "productsCount_few": "{{count}} produkty",
+    "productsCount_many": "{{count}} produktów",
+    "productsCount_other": "{{count}} produktu",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
     "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji.",
@@ -1358,8 +1365,9 @@
         "fullest_other": "{{name}} — najpełniejszy z {{count}} limitowanych produktów"
       },
       "empty": {
-        "title": "Nic w tym miejscu",
-        "description": "Wybierz inne miejsce lub dodaj miejsca w module Inwentarz."
+        "title": "Nie ma jeszcze miejsc",
+        "description": "Dodaj miejsca w module Inwentarz, a potem ustaw tutaj ich kolejność obchodu i kody.",
+        "cta": "Dodaj miejsca"
       },
       "emptyNoShelf": "W tym miejscu nie ma jeszcze innych miejsc.",
       "noMatchIn": "Żadne miejsce w {{location}} nie pasuje do „{{query}}”.",
@@ -1552,12 +1560,14 @@
       "restKeep": "Przyjmuj dalej",
       "allCounted": "Wszystkie pozycje są policzone.",
       "posting": "Przyjmuję towar na stan…",
-      "doneMissing": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, zostaje jako oczekiwane w zamówieniu.",
-      "doneMissingBackorder": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, czeka w dostawie uzupełniającej {{number}}.",
-      "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
-      "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
-      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
-      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem."
+      "doneMissing": "Przyjęcie jest zakończone. To, co nie przyjechało, zostaje jako oczekiwane w zamówieniu.",
+      "doneMissingBackorder": "Przyjęcie jest zakończone. To, co nie przyjechało, czeka w dostawie uzupełniającej:",
+      "doneMissingClosed": "Przyjęcie jest zakończone. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
+      "doneMissingMixed": "Przyjęcie jest zakończone. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
+      "doneMissingTwoPlaces": "Przyjęcie jest zakończone. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej:",
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
+      "receivedInFull": "{{complete}} z {{total}} pozycji w pełnej ilości.",
+      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",

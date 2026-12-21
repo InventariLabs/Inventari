@@ -104,6 +104,18 @@ function usePickedAndAtPacking(doc: WarehouseDocument): boolean {
 }
 
 /**
+ * Whether an unfinished scan session holds the document open: its line
+ * answers are the document's own, so the manual form would fight the scans.
+ */
+function useOpenScanSession(doc: WarehouseDocument, enabled: boolean): boolean {
+  const { data: session } = useDocumentScanSession(doc.id, {
+    enabled,
+    confirmedAt: doc.confirmed_at ?? null,
+  });
+  return session?.status === "active" || session?.status === "paused";
+}
+
+/**
  * A document page's action row: the warehouse's own actions, read off the
  * document's state, then what enabled modules add after them. The state is
  * the one the document is worked in (`workingStatus`): one parked for a
@@ -114,6 +126,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
   const canStartPicking = isConfirmed && isPickedBeforePosting(doc.type);
   const picked = usePickedAndAtPacking(doc);
   const userId = useAuthStore((state) => state.user?.id);
+  const scanSessionOpen = useOpenScanSession(doc, isConfirmed);
   return (
     <div className="flex gap-2 flex-wrap">
       <DocumentActionButtons
@@ -130,6 +143,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         isReversed={!!doc.reversed_by_id}
         canStartPicking={canStartPicking}
         pickingDone={picked}
+        scanSessionOpen={scanSessionOpen}
         canStartReceiving={
           isConfirmed && ["IN", "INTERNAL_IN"].includes(doc.type)
         }

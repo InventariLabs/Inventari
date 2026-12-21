@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { Button } from "@/components/ui/Button";
 import { Sheet, SheetBody, SheetHeader } from "@/components/ui/Sheet";
 import { extractApiError } from "@/lib/errors";
+import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityValue } from "@/utils/formatters";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { PostedActionResult } from "@/modules/warehouse/components/actions/PostedActionResult";
+import { isRaisedTypedCount } from "@/modules/warehouse/lineStatus";
 import { useCompleteDocument } from "@/modules/warehouse/hooks/useDocuments";
 import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
@@ -25,6 +28,55 @@ interface Props {
   onClose: () => void;
   /** Called as the completion is sent. */
   onPosted: () => void;
+}
+
+/** Every line's received and expected figure, with the shortfall named. */
+function ReceivedLineBreakdown({ lines }: { lines: WmsReceiveLine[] }) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <ul className="space-y-1">
+      {lines.map((ln) => {
+        const missing =
+          Number(ln.expected_quantity) - Number(ln.received_quantity);
+        const raised = isRaisedTypedCount(
+          ln,
+          ln.received_quantity,
+          ln.expected_quantity,
+        );
+        const unit = unitLabel(t, ln.uom_symbol);
+        const received = formatQuantityValue(ln.received_quantity);
+        const expected = formatQuantityValue(ln.expected_quantity);
+        const amount = raised
+          ? [received, unit].filter(Boolean).join(" ")
+          : `${received}/${expected}${unit ? ` ${unit}` : ""}`;
+        return (
+          <li
+            key={ln.id}
+            className="flex flex-wrap items-baseline justify-between gap-x-3"
+          >
+            <span className="min-w-0 font-medium text-on [overflow-wrap:anywhere]">
+              {ln.product_name ?? "—"}
+            </span>
+            <span className="shrink-0 text-on-secondary">
+              {amount}
+              {missing > 0 && (
+                <>
+                  {" · "}
+                  {t("receiving.phone.shortOfExpected", {
+                    quantity: formatQuantityLocalized(
+                      t,
+                      missing,
+                      ln.uom_symbol,
+                    ),
+                  })}
+                </>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 /**
@@ -65,6 +117,9 @@ export default function WmsReceivingPhoneDone({
   // saved answer asks for it (Shortage, Damaged, Quality hold), and the rest
   // ("Not coming") is closed. One sentence per outcome; when the lines ended
   // differently, none of those sentences is true of all of them.
+  const completeCount = lines.filter(
+    (ln) => ln.received_quantity >= ln.expected_quantity,
+  ).length;
   const missingDetails = (posted: WarehouseDocument) => {
     const total = lines.length;
     const codeOf = new Map(
@@ -81,28 +136,49 @@ export default function WmsReceivingPhoneDone({
           : "closed";
       }),
     );
-    if (outcomes.has("closed") && outcomes.size > 1)
-      return t("receiving.phone.doneMissingMixed", { received, total });
-    const backorder = documentTitle(t, {
-      number: posted.generated_backorder_number ?? "",
-      type: posted.type,
-    });
-    if (outcomes.size > 1)
-      // Order and backorder: nothing is closed, it is expected in two places.
-      return t("receiving.phone.doneMissingTwoPlaces", {
-        received,
-        total,
-        number: backorder,
-      });
-    if (outcomes.has("order"))
-      return t("receiving.phone.doneMissing", { received, total });
-    if (outcomes.has("backorder"))
-      return t("receiving.phone.doneMissingBackorder", {
-        received,
-        total,
-        number: backorder,
-      });
-    return t("receiving.phone.doneMissingClosed", { received, total });
+    const backorder = posted.generated_backorder_id ? (
+      <Link
+        to={`/warehouse/documents/${posted.generated_backorder_id}`}
+        className="font-semibold text-on-primary hover:underline"
+      >
+        {documentTitle(t, {
+          number: posted.generated_backorder_number ?? "",
+          type: posted.type,
+        })}
+      </Link>
+    ) : null;
+    let conclusion;
+    if (outcomes.has("closed") && outcomes.size > 1) {
+      conclusion = t("receiving.phone.doneMissingMixed");
+    } else if (outcomes.size > 1) {
+      conclusion = (
+        <>
+          {t("receiving.phone.doneMissingTwoPlaces")} {backorder}.
+        </>
+      );
+    } else if (outcomes.has("order")) {
+      conclusion = t("receiving.phone.doneMissing");
+    } else if (outcomes.has("backorder")) {
+      conclusion = (
+        <>
+          {t("receiving.phone.doneMissingBackorder")} {backorder}.
+        </>
+      );
+    } else {
+      conclusion = t("receiving.phone.doneMissingClosed");
+    }
+    return (
+      <div className="space-y-2">
+        <p>
+          {t("receiving.phone.receivedInFull", {
+            complete: completeCount,
+            total,
+          })}
+        </p>
+        <ReceivedLineBreakdown lines={lines} />
+        <p>{conclusion}</p>
+      </div>
+    );
   };
 
   return (
