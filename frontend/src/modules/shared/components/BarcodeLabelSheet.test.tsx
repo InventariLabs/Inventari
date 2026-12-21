@@ -140,7 +140,7 @@ describe("BarcodeLabelSheet — shelf labels", () => {
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The preview could not be rendered.");
     expect(
-      screen.getByRole("button", { name: /Download 1 label/i }),
+      screen.getByRole("button", { name: "Download labels" }),
     ).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

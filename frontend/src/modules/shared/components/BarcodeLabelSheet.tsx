@@ -182,7 +182,10 @@ export function BarcodeLabelSheet({
     fieldNames,
   );
   const resolvedWidth = resolvedWidthFor(options, preview.width);
-  const printable = (count - preview.withoutCode) * options.copies;
+  // A refused preview has no file behind it, so there is no label to count.
+  const printable = preview.error
+    ? 0
+    : (count - preview.withoutCode) * options.copies;
   // Spelled out, not built: the i18n gate reads the keys a file names.
   let title = t("labels:productLabel.title");
   let previewAlt = t("labels:productLabel.previewAlt");
@@ -401,7 +404,7 @@ export function BarcodeLabelSheet({
           <Button
             onClick={download}
             isLoading={downloading}
-            disabled={Boolean(preview.error) || printable <= 0}
+            disabled={printable <= 0}
             leftIcon={<Download size={16} />}
           >
             {downloadWord(t, printable)}
