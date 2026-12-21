@@ -142,6 +142,9 @@ class WmsReceiveScanResponse(BaseModel):
     lot_name: str | None = None
     expiry_date: date | None = None
     known_expiry_date: date | None = None
+    #: The scanned code's lot is already on record for this product, so its
+    #: own date applies and the product card's suggestion is not offered.
+    lot_known: bool = False
     #: The GTIN a GS1 code names the product by: what an unknown one is added
     #: under, and what the confirmed scan is sent again with.
     code: str | None = None

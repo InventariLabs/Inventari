@@ -29313,6 +29313,8 @@ export interface components {
             uom_id?: string | null;
             /** Target Location Id */
             target_location_id?: string | null;
+            /** Batch Number */
+            batch_number?: string | null;
         };
         /**
          * PutawayPreviewLineOut
@@ -29346,6 +29348,8 @@ export interface components {
             planned_capacity_max?: string | null;
             /** Planned Shelf Fill */
             planned_shelf_fill?: number | null;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
         };
         /**
          * PutawayPreviewRequest
@@ -36051,6 +36055,11 @@ export interface components {
             expiry_date?: string | null;
             /** Known Expiry Date */
             known_expiry_date?: string | null;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
             /** Code */
             code?: string | null;
             /**

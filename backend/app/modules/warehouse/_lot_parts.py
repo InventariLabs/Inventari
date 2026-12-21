@@ -33,6 +33,25 @@ from .models import Document, DocumentLine
 _NAMESPACE = 'warehouse'
 _LOTS = 'lots'
 _REJECTED = 'rejected_expiry_date'
+_NO_EXPIRY = 'no_expiry'
+
+
+def expiry_cleared(line: DocumentLine) -> bool:
+    """Whether a count on this line deliberately stated no expiry date.
+
+    A line with no date otherwise takes the one its product card proposes
+    when it is posted; a worker who clears the date means it stays empty.
+    """
+    return bool(_own_record(line).get(_NO_EXPIRY))
+
+
+def mark_expiry_cleared(line: DocumentLine) -> None:
+    """Remember that a no-date booking on this line was deliberate."""
+    own = _own_record(line)
+    if own.get(_NO_EXPIRY):
+        return
+    own[_NO_EXPIRY] = True
+    _store(line, own)
 
 
 @dataclass(frozen=True)

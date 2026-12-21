@@ -28,6 +28,7 @@ from ._lot_parts import (
     LotPart,
     book_parts,
     lot_name_of,
+    mark_expiry_cleared,
     merged,
     parts_of,
     record_parts,
@@ -319,6 +320,7 @@ async def short_receive_async(
     *,
     batch_number: str | None = None,
     expiry_date: date | None = None,
+    expiry_named: bool = False,
     rejected_expiry_date: date | None = None,
     parts: list[LotPart] | None = None,
     **confirm: Unpack[ShortReceiveDetail],
@@ -334,8 +336,15 @@ async def short_receive_async(
 
     *parts* states the whole count lot by lot and replaces what the line
     held; without it, what the count adds arrived under *batch_number* and
-    *expiry_date*. *confirm* is passed on to ``confirm_short_receive_async``.
+    *expiry_date*. *expiry_named* says the call included the date field,
+    so a null date is a deliberate no-date rather than silence. *confirm* is
+    passed on to ``confirm_short_receive_async``.
     """
+    cleared = (
+        any(part.expiry_date is None for part in parts)
+        if parts is not None
+        else expiry_named and expiry_date is None
+    )
     if parts is not None:
         parts = merged(parts)
         if sum((part.quantity for part in parts), Decimal('0')) != quantity:
@@ -415,6 +424,8 @@ async def short_receive_async(
                     part.rejected_expiry_date,
                 )
             record_parts(doc_line, parts)
+        if cleared and quantity > 0:
+            mark_expiry_cleared(doc_line)
         refuse_held_goods_over_several_lots(
             doc_line.held_quantity, len(parts_of(doc_line, quantity))
         )
@@ -475,6 +486,7 @@ async def scan_receive_async(
     *,
     batch_number: str | None = None,
     expiry_date: date | None = None,
+    expiry_named: bool = False,
     rejected_expiry_date: date | None = None,
     may_exceed_over_receipt: bool = False,
     identify: bool = False,
@@ -552,7 +564,16 @@ async def scan_receive_async(
     if identify:
         # The phone's card counts; this scan only brings the card up. The
         # shelf and the lot are asked when the count is confirmed, through
-        # the short-receive door, which asks both the way a scan does.
+        # the short-receive door, which asks both the way a scan does. A lot
+        # already on record keeps its own date, so its card must not be
+        # offered the product card's suggestion for a new one.
+        lot = gs1.lot if gs1 else None
+        lot_known = bool(
+            lot
+            and template is not None
+            and await core_api.stock.get_lot_by_name_async(db, org_id, template.id, lot)
+            is not None
+        )
         return scan_response(
             RECEIVING,
             'identified',
@@ -561,9 +582,10 @@ async def scan_receive_async(
             quantity=float(matched_line.picked_quantity),
             expected_quantity=float(matched_line.expected_quantity),
             uom_symbol=matched_line.uom_symbol,
-            lot_name=gs1.lot if gs1 else None,
+            lot_name=lot,
             expiry_date=gs1.lot_date if gs1 else None,
             lot_unclear=bool(gs1 and gs1.lot_unclear),
+            lot_known=lot_known,
         )
 
     refusal = await refuse_unconfirmed_shelf_async(
@@ -636,6 +658,8 @@ async def scan_receive_async(
             expiry_date,
             rejected_expiry_date,
         )
+        if expiry_named and expiry_date is None:
+            mark_expiry_cleared(doc_line)
         refuse_held_goods_over_several_lots(
             doc_line.held_quantity, len(parts_of(doc_line, total))
         )

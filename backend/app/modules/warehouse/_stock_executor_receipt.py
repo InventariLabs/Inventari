@@ -22,6 +22,7 @@ from app.core.money import quantise, quantise_or_none
 from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
 
+from ._lot_parts import expiry_cleared
 from ._receipt_planning import ReceiptLocationPlanner
 from ._stock_executor_helpers import (
     _adopt_card_async,
@@ -57,8 +58,11 @@ async def _template_for_new_row(
     return template
 
 
-async def proposed_expiry_async(
-    db: AsyncSession, doc: Document, template_id: UUID, lot_named: str | None
+async def proposed_expiry_for_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    template_id: UUID,
+    lot_named: str | None,
 ) -> date | None:
     """The date goods that arrive today keep to, by their card's sealed days.
 
@@ -68,21 +72,28 @@ async def proposed_expiry_async(
     the document says what the goods were received with, and the record
     can be given another one afterwards like any date.
     """
-    card = await core_api.product_templates.get_async(
-        db, doc.organization_id, template_id
-    )
+    card = await core_api.product_templates.get_async(db, organization_id, template_id)
     if card is None or not card.shelf_life_days:
         return None
     if lot_named and (
         await core_api.stock.get_lot_by_name_async(
-            db, doc.organization_id, template_id, lot_named
+            db, organization_id, template_id, lot_named
         )
         is not None
     ):
         return None
     return keeps_until(
         card.shelf_life_days,
-        await core_api.organizations.today_async(db, doc.organization_id),
+        await core_api.organizations.today_async(db, organization_id),
+    )
+
+
+async def proposed_expiry_async(
+    db: AsyncSession, doc: Document, template_id: UUID, lot_named: str | None
+) -> date | None:
+    """The date a receipt line's card proposes, for the document's org."""
+    return await proposed_expiry_for_async(
+        db, doc.organization_id, template_id, lot_named
     )
 
 
@@ -610,7 +621,7 @@ async def _receive_item(
         )
 
     lot_named = line.serial_number or line.batch_number
-    if line.expiry_date is None:
+    if line.expiry_date is None and not expiry_cleared(line):
         line.expiry_date = await proposed_expiry_async(
             db, doc, stock_template_id, lot_named
         )

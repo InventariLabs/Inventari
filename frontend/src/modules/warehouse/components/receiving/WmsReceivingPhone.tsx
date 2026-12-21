@@ -125,15 +125,22 @@ interface CodeLot {
   fromCode?: boolean;
   /** The date the scanned code itself carried. */
   codeExpiry?: string | null;
+  /** The date is still the product card's suggestion for a new lot. */
+  suggested?: boolean;
 }
 
-/** What travels with the count: only what the fields still say. */
+/** What travels with the count: only what the fields still say.
+ *
+ *  A card with fields shows them even empty, and an empty expiry there is a
+ *  deliberate no-date: it is sent as null so posting does not fill the
+ *  product card's suggestion back in. A line in several lots has no fields
+ *  and sends no tracking unless a scan filled them. */
 function trackingOf(read: CodeLot | undefined): WmsReceiveTracking | undefined {
-  const lot = read?.lot.trim();
-  if (!lot && !read?.expiry) return undefined;
+  if (!read) return undefined;
+  const lot = read.lot.trim();
   return {
     ...(lot && { batch_number: lot }),
-    ...(read?.expiry && { expiry_date: read.expiry }),
+    expiry_date: read.expiry || null,
   };
 }
 
@@ -147,10 +154,10 @@ function startingLot(line: WmsReceiveLine): CodeLot | undefined {
   if (part) {
     return { lot: part.batch_number ?? "", expiry: part.expiry_date ?? "" };
   }
-  return {
-    lot: line.batch_number ?? "",
-    expiry: line.expiry_date ?? line.proposed_expiry_date ?? "",
-  };
+  const lot = line.batch_number ?? "";
+  if (line.expiry_date) return { lot, expiry: line.expiry_date };
+  const proposed = line.proposed_expiry_date ?? "";
+  return { lot, expiry: proposed, suggested: Boolean(proposed) };
 }
 
 /** The lot and date a card holds: what was set on it, else its starting one. */
@@ -162,15 +169,24 @@ function cardLot(
 }
 
 /** The date for scanned goods whose code carried none: the card's own, unless
- *  the code names another lot than that date belongs to. */
-function undatedCodeExpiry(
+ *  the code names another lot than that date belongs to, or a lot already on
+ *  record, whose own date applies rather than a new lot's suggestion. */
+function undatedCodeRead(
   line: WmsReceiveLine | undefined,
   lot: string | null | undefined,
-): string {
-  if (!line) return "";
+  lotKnown: boolean,
+): { expiry: string; suggested: boolean } {
+  if (!line) return { expiry: "", suggested: false };
   const held = startingLot(line);
-  if (held && (!lot || !held.lot || lot === held.lot)) return held.expiry;
-  return line.proposed_expiry_date ?? "";
+  if (held && held.lot && lot === held.lot) {
+    return { expiry: held.expiry, suggested: Boolean(held.suggested) };
+  }
+  if (lotKnown) return { expiry: "", suggested: false };
+  if (held && (!lot || !held.lot)) {
+    return { expiry: held.expiry, suggested: Boolean(held.suggested) };
+  }
+  const proposed = line.proposed_expiry_date ?? "";
+  return { expiry: proposed, suggested: Boolean(proposed) };
 }
 
 /** The lot and date of each line a scan or the worker set. Kept, like the
@@ -192,9 +208,13 @@ function useCodeLots(sessionId: string) {
     if (!result?.line_id || result.status !== "identified") return;
     if (!result.lot_name && !result.expiry_date && !result.lot_unclear) return;
     const line = lines.find((ln) => ln.id === result.line_id);
+    const read = result.expiry_date
+      ? { expiry: result.expiry_date, suggested: false }
+      : undatedCodeRead(line, result.lot_name, Boolean(result.lot_known));
     fill(result.line_id, {
       lot: result.lot_name ?? "",
-      expiry: result.expiry_date || undatedCodeExpiry(line, result.lot_name),
+      expiry: read.expiry,
+      suggested: read.suggested,
       unclear: result.lot_unclear,
       fromCode: true,
       codeExpiry: result.expiry_date,
@@ -207,18 +227,13 @@ function useCodeLots(sessionId: string) {
  *  confirmed. */
 function CodeLotFields({
   read,
-  suggestedExpiry,
   onChange,
 }: {
   read: CodeLot;
-  suggestedExpiry?: string | null;
   onChange: (read: CodeLot) => void;
 }) {
   const { t } = useTranslation("warehouse");
-  const showingSuggestion =
-    Boolean(read.expiry) &&
-    read.expiry === suggestedExpiry &&
-    read.expiry !== read.codeExpiry;
+  const showingSuggestion = Boolean(read.suggested && read.expiry);
   return (
     <div className="space-y-2">
       {read.unclear && !read.lot ? (
@@ -240,13 +255,22 @@ function CodeLotFields({
         value={read.lot}
         placeholder={t("receiving.lotExpiry.lotPlaceholder")}
         maxLength={100}
-        onChange={(event) => onChange({ ...read, lot: event.target.value })}
+        onChange={(event) => {
+          const lot = event.target.value;
+          onChange({
+            ...read,
+            lot,
+            // A suggestion belongs to an unnamed new lot: naming one here
+            // must not send the suggestion as a date the delivery stated.
+            ...(read.suggested ? { expiry: "", suggested: false } : {}),
+          });
+        }}
       />
       <DateInput
         label={t("receiving.lotExpiry.expiry")}
         value={read.expiry}
         presets={["plus1Week", "plus1Month", "plus6Months"]}
-        onChange={(expiry) => onChange({ ...read, expiry })}
+        onChange={(expiry) => onChange({ ...read, expiry, suggested: false })}
       />
     </div>
   );
@@ -842,7 +866,6 @@ export default function WmsReceivingPhone({
               {read && (
                 <CodeLotFields
                   read={read}
-                  suggestedExpiry={line.proposed_expiry_date}
                   onChange={(next) => codeLots.fill(line.id, next)}
                 />
               )}

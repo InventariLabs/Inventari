@@ -25,7 +25,8 @@ export type WmsReceiveLotPartInput =
 /** The lot and date that travel with a booking. */
 export interface WmsReceiveTracking {
   batch_number?: string;
-  expiry_date?: string;
+  /** Null is a stated no-date: posting keeps it empty instead of proposing. */
+  expiry_date?: string | null;
   /** The date turned down when the lot was on record with another one. */
   rejected_expiry_date?: string;
 }
@@ -71,6 +72,8 @@ export interface WmsReceiveScanResult {
   /** With a lot date conflict: the date stated, and the one on record. */
   expiry_date?: string | null;
   known_expiry_date?: string | null;
+  /** The scanned code's lot is already on record for this product. */
+  lot_known?: boolean;
   message: string;
   session_complete: boolean;
 }

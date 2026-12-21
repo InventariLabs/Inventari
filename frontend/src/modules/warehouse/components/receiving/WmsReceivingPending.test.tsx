@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import { formatDate } from "@/utils/formatters";
 
 const state = vi.hoisted(() => ({
   create: vi.fn(),
@@ -10,6 +11,7 @@ const state = vi.hoisted(() => ({
   assign: vi.fn(),
   refusalToast: vi.fn(),
   scan: vi.fn(),
+  proposed: null as string | null,
   profile: { confirm_shelf_by_scan: false },
   choices: [
     {
@@ -85,6 +87,7 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
           planned_capacity_used: null,
           planned_capacity_max: null,
           planned_shelf_fill: null,
+          proposed_expiry_date: state.proposed,
         },
       ],
       [
@@ -100,6 +103,7 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
           planned_capacity_used: null,
           planned_capacity_max: null,
           planned_shelf_fill: null,
+          proposed_expiry_date: null,
         },
       ],
     ]),
@@ -192,13 +196,14 @@ beforeEach(() => {
   state.confirm.mockReset().mockResolvedValue({ id: "doc-9" });
   state.assign.mockReset();
   state.refusalToast.mockReset();
-  state.profile.confirm_shelf_by_scan = false;
   state.scan.mockReset().mockImplementation(async (code: string) => ({
     code,
     product: null,
     lot: undefined,
     carton: false,
   }));
+  state.proposed = null;
+  state.profile.confirm_shelf_by_scan = false;
   toast.show.mockReset();
   toast.success.mockReset();
   toast.error.mockReset();
@@ -243,6 +248,33 @@ describe("WmsReceivingPending", () => {
     ) as { action: { lineIndex: number; quantity: number; code: string } };
     expect(stored.action).toEqual(
       expect.objectContaining({ lineIndex: 0, quantity: 3, code: "" }),
+    );
+  });
+
+  it("shows the date the product card proposes for the first count and sends it", async () => {
+    state.proposed = "2028-12-20";
+    const user = userEvent.setup();
+    renderPending();
+    const card = await screen.findByRole("region", { name: "Rice" });
+
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent(formatDate("2028-12-20"));
+    expect(
+      within(card).getByText(/suggested from the product's shelf life/i),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    const stored = JSON.parse(
+      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
+    ) as {
+      action: { tracking?: { expiry_date?: string } };
+    };
+    expect(stored.action.tracking).toEqual(
+      expect.objectContaining({ expiry_date: "2028-12-20" }),
     );
   });
 

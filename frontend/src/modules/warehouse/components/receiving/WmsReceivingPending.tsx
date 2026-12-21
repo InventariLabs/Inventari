@@ -119,6 +119,9 @@ export default function WmsReceivingPending({
           received_quantity: 0,
           product_name: line.name,
           lot_name: line.batchNumber || null,
+          batch_number: line.batchNumber || null,
+          expiry_date: line.expiryDate || null,
+          proposed_expiry_date: planned?.proposed_expiry_date ?? null,
           parts: [],
           expected_quantity: typedAmount(line.quantity),
           uom_symbol: line.uomSymbol,
@@ -404,6 +407,9 @@ export default function WmsReceivingPending({
       uom_symbol: matched.provisional.uom_symbol ?? null,
       lot_name: lotName,
       expiry_date: expiry,
+      // Before the receipt exists there is no session to ask which lots are
+      // on record, so a named lot never carries a new-lot suggestion.
+      lot_known: Boolean(lotName),
       lot_unclear: unclear,
       message: "",
       session_complete: false,

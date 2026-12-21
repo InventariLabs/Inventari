@@ -2062,6 +2062,95 @@ describe("the lot and expiry fields on a phone card", () => {
     expect(bodies[0]).not.toHaveProperty("batch_number");
   });
 
+  it("drops the proposed date when a scanned lot is already on record", async () => {
+    const proposed = suggestedExpiry();
+    const bodies = serveStarted(proposed);
+    server.use(
+      http.post(`${BASE}/session-1/scan`, () =>
+        HttpResponse.json({
+          status: "identified",
+          line_id: "paste",
+          product_name: "Thermal paste 4 g",
+          lot_name: "B-7",
+          expiry_date: null,
+          lot_known: true,
+          received_quantity: 0,
+          expected_quantity: 10,
+          session_complete: false,
+        }),
+      ),
+    );
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    scanIntoField(
+      "0109506000134352",
+      screen.getByRole("textbox", { name: "Scan any product" }),
+    );
+
+    await waitFor(() =>
+      expect(within(card).getByLabelText("Lot")).toHaveValue("B-7"),
+    );
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent("No date");
+    expect(
+      within(card).queryByText(/suggested from the product's shelf life/i),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: /Correct, finish/ }),
+    );
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      batch_number: "B-7",
+      expiry_date: null,
+    });
+  });
+
+  it("drops the proposed date when the worker names a lot on the card", async () => {
+    const bodies = serveStarted(suggestedExpiry());
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    await user.type(within(card).getByLabelText("Lot"), "B-7");
+
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent("No date");
+    await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({
+      batch_number: "B-7",
+      expiry_date: null,
+    });
+  });
+
+  it("sends no expiry date when the worker clears the suggested one", async () => {
+    const bodies = serveStarted(suggestedExpiry());
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", {
+      name: "Thermal paste 4 g",
+    });
+    await user.click(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+
+    expect(
+      within(card).getByRole("combobox", { name: "Expiry date" }),
+    ).toHaveTextContent("No date");
+    await user.click(screen.getByRole("button", { name: /Correct, finish/ }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ expiry_date: null });
+  });
+
   it("sends the lot and the date changed on the card", async () => {
     const bodies = serveStarted();
     const user = userEvent.setup();

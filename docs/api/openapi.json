@@ -95280,6 +95280,18 @@
               }
             ],
             "title": "Target Location Id"
+          },
+          "batch_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Number"
           }
         },
         "type": "object",
@@ -95388,6 +95400,18 @@
               }
             ],
             "title": "Planned Shelf Fill"
+          },
+          "proposed_expiry_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Expiry Date"
           }
         },
         "type": "object",
@@ -113495,6 +113519,11 @@
               }
             ],
             "title": "Known Expiry Date"
+          },
+          "lot_known": {
+            "type": "boolean",
+            "title": "Lot Known",
+            "default": false
           },
           "code": {
             "anyOf": [
