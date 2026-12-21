@@ -13,6 +13,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/mocks/server";
 import { onePage } from "@/test/mocks/page";
 import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFormShared";
+import { formatDate } from "@/utils/formatters";
 import { PhoneLineByLine } from "./PhoneLineByLine";
 
 // The phone's line names the warehouse record, which may be an opened
@@ -70,6 +71,7 @@ vi.mock("@/hooks/useScanCamera", () => ({
 function renderEntry(
   lines: ReceiptDraftLine[] = [],
   onAdd: (line: ReceiptDraftLine) => void = vi.fn(),
+  onChangeQuantity: (key: string, quantity: number) => void = vi.fn(),
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -83,6 +85,7 @@ function renderEntry(
       lineErrors={{}}
       onAdd={onAdd}
       onRemove={vi.fn()}
+      onChangeQuantity={onChangeQuantity}
     />,
     {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -263,6 +266,64 @@ describe("PhoneLineByLine", () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = original;
     }
+  });
+
+  it("lets a listed line's quantity be cut down with a stepper", async () => {
+    const onChangeQuantity = vi.fn();
+    renderEntry(
+      [
+        {
+          _key: "line-1",
+          name: "Gouda Cheese",
+          quantity: 50,
+          uom_id: null,
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          unit_price: "",
+          tax_rate: "",
+        },
+      ],
+      vi.fn(),
+      onChangeQuantity,
+    );
+
+    const field = screen.getByRole("spinbutton", {
+      name: /Gouda Cheese/,
+    });
+    fireEvent.change(field, { target: { value: "32" } });
+
+    expect(onChangeQuantity).toHaveBeenCalledWith("line-1", 32);
+    expect(
+      screen.getByRole("button", { name: /Decrease Gouda Cheese/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Increase Gouda Cheese/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the batch and date on a listed line so duplicate products differ", async () => {
+    const expiry = new Date(Date.now() + 30 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    renderEntry([
+      {
+        _key: "line-1",
+        name: "Gouda Cheese",
+        quantity: 50,
+        uom_id: null,
+        batch_number: "L-2601",
+        expiry_date: expiry,
+        notes: "",
+        unit_price: "",
+        tax_rate: "",
+      },
+    ]);
+
+    expect(await screen.findByText(/L-2601/)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(`Expiry date: ${formatDate(expiry)}`)),
+    ).toBeInTheDocument();
   });
 
   it("names the unit beside a listed line's quantity", async () => {

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import joinedload
 from app.core.barcode import is_carton_gtin
 from app.core.contracts import UserContextDTO
 from app.core.label_codes import LABEL_CODE_PATTERN
-from app.core.open_package import is_marked_open, opened_at
+from app.core.open_package import opened_at
 from app.models.item import Item
 from app.models.label_pool import LabelPool
 from app.models.product_template import ProductTemplate
@@ -21,7 +22,10 @@ from app.models.storage_location import LocationUsage, StorageLocation
 from app.schemas.item import Item as ItemSchema
 from app.schemas.label_pool import LabelScanResponse
 from app.services._product_template_reads import template_by_code_query
-from app.services._stock_quant_query import list_quants_async
+from app.services._stock_quant_query import (
+    list_quants_async,
+    reserved_per_record,
+)
 from app.services.stock_strategy import resolve_removal_strategy
 from app.services.storage_query_service import location_paths_async
 
@@ -373,59 +377,23 @@ class BarcodeScanProvider:
         return {
             'paths': await location_paths_async(db, org_id, list(locations.values())),
             'lots': lot_names,
-            'reserved': BarcodeScanProvider._reserved_per_record(
-                items,
-                {
-                    (q.storage_location_id, q.lot_id, q.owner_id): float(
-                        q.reserved_quantity
-                    )
-                    for q in quants
-                },
-                strategy,
-            ),
+            'reserved': {
+                record_id: float(part)
+                for record_id, part in reserved_per_record(
+                    items,
+                    {
+                        (
+                            q.storage_location_id,
+                            q.product_template_id,
+                            q.lot_id,
+                            q.owner_id,
+                        ): Decimal(str(q.reserved_quantity))
+                        for q in quants
+                    },
+                    lambda _item: strategy,
+                ).items()
+            },
         }
-
-    @staticmethod
-    def _reserved_per_record(
-        items: list[Item], held: dict[tuple[Any, ...], float], strategy: str
-    ) -> dict[UUID, float]:
-        """Split each group's hold across its records, the way a draw leaves it.
-
-        The reservation rows name a (shelf, batch, owner) group, not a
-        record, and a group holds several records whenever a receipt did not
-        top one up. A draw takes the group's free part from the first record
-        in removal order on — an opened pack first, then its strategy's order
-        — so the hold sits on the last ones: the parts sum to the hold and
-        none goes beyond its record's quantity.
-        """
-        if strategy == 'FEFO':
-            # Undated stock leaves after dated stock, like the draw's order.
-            def order(i: Item) -> tuple[Any, ...]:
-                day = i.effective_expiry_date
-                return (
-                    not is_marked_open(i.meta_data),
-                    day is None,
-                    day,
-                    i.created_at,
-                    i.id,
-                )
-        else:
-
-            def order(i: Item) -> tuple[Any, ...]:
-                return (
-                    not is_marked_open(i.meta_data),
-                    i.created_at,
-                    i.id,
-                )
-
-        left = dict(held)
-        reserved: dict[UUID, float] = {}
-        for item in sorted(items, key=order, reverse=True):
-            grain = (item.storage_location_id, item.lot_id, item.owner_id)
-            part = min(float(item.quantity), left.get(grain, 0.0))
-            left[grain] = left.get(grain, 0.0) - part
-            reserved[item.id] = part
-        return reserved
 
     @staticmethod
     def _stock_row(item: Item, places: dict[str, Any]) -> dict[str, Any]:

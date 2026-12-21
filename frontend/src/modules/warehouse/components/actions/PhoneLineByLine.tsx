@@ -20,6 +20,7 @@ import {
 import { onHandOf, OnHandNote } from "@/modules/shared/components/OnHandNote";
 import { useDocumentScanner } from "@/modules/warehouse/hooks/useDocumentScanner";
 import { useProductSearch } from "@/modules/warehouse/hooks/useProductSearch";
+import { LineQuantityStepper } from "@/modules/warehouse/components/LineQuantityStepper";
 import { formatDate } from "@/utils/formatters";
 
 /** The product on the card, with the search row that knew where it stands. */
@@ -45,6 +46,7 @@ interface PhoneLineByLineProps {
   onLocationScanned?: (locationId: string, name: string) => void;
   onAdd: (line: ReceiptDraftLine) => void;
   onRemove: (key: string) => void;
+  onChangeQuantity: (key: string, quantity: number) => void;
 }
 
 function candidateFrom(
@@ -215,6 +217,7 @@ export function PhoneLineByLine({
   onLocationScanned,
   onAdd,
   onRemove,
+  onChangeQuantity,
 }: PhoneLineByLineProps) {
   const { t } = useTranslation(["warehouse", "common"]);
   const { data: uoms } = useFlatUoms();
@@ -400,12 +403,20 @@ export function PhoneLineByLine({
           <ul className="divide-y divide-border">
             {lines.map((line) => {
               const error = lineErrors[line._key];
+              const lotAndExpiry = [
+                line.batch_number &&
+                  `${t("lines.batchNumber")}: ${line.batch_number}`,
+                line.expiry_date &&
+                  `${t("lines.expiryDate")}: ${formatDate(line.expiry_date)}`,
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <li
                   key={line._key}
-                  className="flex items-center justify-between gap-3 px-4 py-3"
+                  className="flex items-start justify-between gap-3 px-4 py-3"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <p className="row-name text-sm font-medium text-on">
                       {line.name}
                     </p>
@@ -418,10 +429,32 @@ export function PhoneLineByLine({
                         ),
                       })}
                     </p>
+                    {lotAndExpiry && (
+                      <p className="text-xs text-on-secondary">
+                        {lotAndExpiry}
+                      </p>
+                    )}
                     <OnHandNote
                       onHand={line.onHand}
                       quantity={Number(line.quantity)}
                       uomId={line.uom_id}
+                    />
+                    <LineQuantityStepper
+                      value={Number(line.quantity)}
+                      onChange={(next) => {
+                        if (next !== null) onChangeQuantity(line._key, next);
+                      }}
+                      uomId={line.uom_id}
+                      label={t("action.phone.lineQuantityLabel", {
+                        name: line.name,
+                      })}
+                      decreaseLabel={t("action.phone.lineDecrease", {
+                        name: line.name,
+                      })}
+                      increaseLabel={t("action.phone.lineIncrease", {
+                        name: line.name,
+                      })}
+                      allowOpenRemainder
                     />
                     {(error?.name || error?.quantity) && (
                       <p className="text-xs text-on-danger">

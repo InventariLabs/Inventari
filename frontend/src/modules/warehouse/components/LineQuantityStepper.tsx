@@ -20,6 +20,11 @@ interface Props {
   uomId?: string | null;
   /** Names the field, and the two buttons through it. */
   label: string;
+  /** Names the two step buttons themselves, where several steppers stand on one screen. */
+  decreaseLabel?: string;
+  increaseLabel?: string;
+  /** A list may hold the remainder of an opened package, below one piece. */
+  allowOpenRemainder?: boolean;
   /** The unit's name inside the field, where nothing beside it says one. */
   unit?: string;
   /** Tone applied to the number, decided by the caller's own arithmetic. */
@@ -57,6 +62,9 @@ export function LineQuantityStepper({
   max,
   uomId,
   label,
+  decreaseLabel,
+  increaseLabel,
+  allowOpenRemainder = false,
   unit,
   className,
   error,
@@ -89,7 +97,7 @@ export function LineQuantityStepper({
         className="shrink-0"
         onClick={() => onChange(byStep(-1))}
         disabled={min !== undefined && value <= min}
-        aria-label={t("common:actions.decrease")}
+        aria-label={decreaseLabel ?? t("common:actions.decrease")}
       >
         <Minus size={16} />
       </Button>
@@ -102,6 +110,7 @@ export function LineQuantityStepper({
         aria-label={label}
         suffix={unit}
         error={error}
+        allowOpenRemainder={allowOpenRemainder}
         className={`text-center ${className ?? ""}`}
         // The unit is drawn at the field's right edge, so a field with one
         // fills the space between the buttons. Without one the field is
@@ -115,7 +124,7 @@ export function LineQuantityStepper({
         className="shrink-0"
         onClick={() => onChange(byStep(1))}
         disabled={max !== undefined && value >= max}
-        aria-label={t("common:actions.increase")}
+        aria-label={increaseLabel ?? t("common:actions.increase")}
       >
         <Plus size={16} />
       </Button>

@@ -18717,6 +18717,10 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
             /** Production Order Number */
             production_order_number?: string | null;
             /**
@@ -20578,6 +20582,10 @@ export interface components {
             effective_expiry_date?: string | null;
             /** Lot Name */
             lot_name?: string | null;
+            /** Reserved Quantity */
+            reserved_quantity?: string | null;
+            /** Available Quantity */
+            available_quantity?: string | null;
             /** Production Order Number */
             production_order_number?: string | null;
             /**
@@ -43996,6 +44004,8 @@ export interface operations {
                 include_inside?: boolean;
                 /** @description Leave out the records of a vertical module, the way the general lists do, so the place's count and its list agree. */
                 exclude_module_contexts?: boolean;
+                /** @description Also say, on each record, how much of it other documents reserve and how much of it can still be taken. */
+                include_availability?: boolean;
                 limit?: number;
                 offset?: number;
             };

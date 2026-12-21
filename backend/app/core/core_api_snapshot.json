@@ -3307,6 +3307,11 @@
               "kind": "KEYWORD_ONLY",
               "name": "claimed_tags",
               "required": false
+            },
+            {
+              "kind": "KEYWORD_ONLY",
+              "name": "with_availability",
+              "required": false
             }
           ]
         },

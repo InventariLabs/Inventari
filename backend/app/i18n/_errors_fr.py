@@ -877,6 +877,7 @@ ERRORS_FR: ErrorMessages = {
     'po_import_not_draft': 'Les lignes ne peuvent être importées que dans un bon de commande au statut brouillon',
     'document_insufficient_stock': '« {product} » : stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants',
     'document_insufficient_stock_expired': '« {product} » : stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants — le stock périmé ne peut pas être sorti',
+    'document_insufficient_stock_reserved': "« {product} » : stock insuffisant pour confirmer : {available} sur {needed} disponibles, {missing} manquants — {reserved} réservés pour d'autres documents",
     'document_zone_split_needs_stock_unit': "La ligne de « {item_name} » est saisie dans une unité autre que l'unité de stock du produit et ne peut pas être répartie sur plusieurs emplacements ; saisissez-la dans l'unité de stock ou prélevez-la sur un seul emplacement",
     'document_record_stands_elsewhere': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} » — visez « {record_shelf} » ou déplacez d'abord l'enregistrement",
     'document_record_on_a_module_place': "L'enregistrement « {item_name} » est sur « {record_shelf} », mais le document prend sur « {document_shelf} ». Un document d'entrepôt ne peut pas prendre sur « {record_shelf} » — choisissez un emplacement d'entrepôt pour le document et déplacez-y d'abord l'enregistrement",

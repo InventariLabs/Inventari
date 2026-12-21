@@ -14,8 +14,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.core.scan_providers import BarcodeScanProvider
 from app.models.item import Item
+from app.services._stock_quant_query import reserved_per_record
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
@@ -56,11 +56,9 @@ def test_the_hold_sits_on_the_sealed_record_a_draw_takes_last(
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
         opened=False,
     )
-    held = {(_LOCATION, None, None): 2.0}
+    held = {(_LOCATION, None, None, None): Decimal('2')}
 
-    reserved = BarcodeScanProvider._reserved_per_record(
-        [sealed, opened], held, strategy
-    )
+    reserved = reserved_per_record([sealed, opened], held, lambda _item: strategy)
 
-    assert reserved[opened.id] == 0.0
-    assert reserved[sealed.id] == 2.0
+    assert reserved[opened.id] == Decimal('0')
+    assert reserved[sealed.id] == Decimal('2')
