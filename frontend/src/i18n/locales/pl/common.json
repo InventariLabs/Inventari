@@ -121,7 +121,9 @@
     "export": "Eksportuj szablon",
     "import": "Importuj szablon",
     "imported": "Zaimportowano szablon „{{name}}”.",
-    "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny."
+    "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny.",
+    "preview_full_size": "Pokaż w pełnym rozmiarze",
+    "preview_fit_width": "Dopasuj do szerokości"
   },
   "navigation": {
     "allModules": "Wszystkie moduły",
