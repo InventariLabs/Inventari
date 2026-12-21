@@ -993,6 +993,11 @@ export default function DocumentDetailPage() {
           completedAt={doc.completed_at}
           cancelledAt={doc.cancelled_at ?? null}
           approval={doc.approval}
+          statusHistory={doc.status_history}
+          createdByName={doc.created_by_name}
+          confirmedByName={doc.confirmed_by_name}
+          completedByName={doc.completed_by_name}
+          cancelledByName={doc.cancelled_by_name}
           formatDate={formatDateTime}
           isCorrection={isCorrection}
         />

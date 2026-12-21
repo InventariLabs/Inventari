@@ -51,7 +51,8 @@
     "CONFIRMED": "Bestätigt",
     "confirmedAfterApproval": "Bestätigt (nach Genehmigung)",
     "COMPLETED": "Abgeschlossen",
-    "CANCELLED": "Storniert"
+    "CANCELLED": "Storniert",
+    "REJECTED": "Abgelehnt"
   },
   "fields": {
     "partner": "Partner",

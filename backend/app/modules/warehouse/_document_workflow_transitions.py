@@ -18,6 +18,7 @@ from app.i18n.service import (
 
 from . import document_types as dt
 from ._document_rework_service import rework_to_draft_after_reject  # noqa: F401
+from ._document_status_history import record_status_change
 from ._document_workflow_crud import (
     _apply_execution_quantities,
     _build_partner_snapshot,
@@ -460,10 +461,11 @@ async def confirm_document(
         may_exceed_over_receipt=may_exceed_over_receipt,
     )
 
+    confirmed_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
     doc.complete_on_approval = complete_on_approval
     doc.confirmed_by = user_id
-    doc.confirmed_at = datetime.now(UTC)
+    doc.confirmed_at = confirmed_at
 
     if holder is not None:
         # The stamp stays with the hand that confirmed the document and sent
@@ -475,6 +477,14 @@ async def confirm_document(
         # document.confirmed rides the same transaction as the status flip;
         # a held document announces it when it is released.
         await _emit_document_confirmed(db, org_id, doc)
+    record_status_change(
+        db,
+        doc,
+        doc.status,
+        old_status=DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=confirmed_at,
+    )
 
     # Nothing to hold when the stock is already gone: reserving it again would
     # refuse a document whose goods have been used up.
@@ -600,9 +610,19 @@ async def _post_the_stock_of(
     # threshold as goods that never came.
     recompute_document_values(doc, executed=True)
 
+    previous_status = doc.status
+    completed_at = datetime.now(UTC)
     doc.status = DocumentStatus.COMPLETED.value
     doc.completed_by = user_id
-    doc.completed_at = datetime.now(UTC)
+    doc.completed_at = completed_at
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.COMPLETED.value,
+        old_status=previous_status,
+        changed_by=user_id,
+        changed_at=completed_at,
+    )
 
     backorder = await maybe_create_backorder(db, doc, org_id, user_id)
 
@@ -785,9 +805,18 @@ async def cancel_document(
     # ask anybody to decide on a document that is gone.
     await notify_withdrawn_async(db, org_id, doc_id, user_id)
 
+    cancelled_at = datetime.now(UTC)
     doc.status = DocumentStatus.CANCELLED.value
     doc.cancelled_by = user_id
-    doc.cancelled_at = datetime.now(UTC)
+    doc.cancelled_at = cancelled_at
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.CANCELLED.value,
+        old_status=previous_status,
+        changed_by=user_id,
+        changed_at=cancelled_at,
+    )
 
     # Confirming and executing were logged; cancelling was not — so a
     # withdrawal left the organization log silent and, with no
@@ -865,7 +894,12 @@ def _held_by(doc: Document, module: str) -> bool:
 
 
 async def hold_document(
-    db: AsyncSession, org_id: UUID, doc_id: UUID, module: str
+    db: AsyncSession,
+    org_id: UUID,
+    doc_id: UUID,
+    module: str,
+    *,
+    user_id: UUID | None = None,
 ) -> bool:
     """Park a confirmed document for ``module``, outside a confirmation.
 
@@ -882,8 +916,17 @@ async def hold_document(
     # The confirmation stands: asking for a sign-off on top of a confirmed
     # document does not un-confirm it, and the person who confirmed it keeps
     # the place the card names them at.
+    held_at = datetime.now(UTC)
     doc.status = DocumentStatus.PENDING_APPROVAL.value
     doc.held_by = module
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.PENDING_APPROVAL.value,
+        old_status=DocumentStatus.CONFIRMED.value,
+        changed_by=user_id,
+        changed_at=held_at,
+    )
     await db.flush()
     return True
 
@@ -893,6 +936,8 @@ async def release_after_approval_withdrawn(
     org_id: UUID,
     doc_id: UUID,
     module: str,
+    *,
+    user_id: UUID | None = None,
 ) -> Document:
     """Take a document back out of PENDING_APPROVAL when nothing is pending.
 
@@ -910,10 +955,19 @@ async def release_after_approval_withdrawn(
     if not _held_by(doc, module):
         return doc
 
+    released_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
     doc.held_by = None
     # The confirmation the document carried before the request stands:
     # withdrawing takes back the question, not the act that asked it.
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.CONFIRMED.value,
+        old_status=DocumentStatus.PENDING_APPROVAL.value,
+        changed_by=user_id,
+        changed_at=released_at,
+    )
     await db.flush()
     await db.refresh(doc, attribute_names=['lines'])
     return doc
@@ -940,6 +994,7 @@ async def confirm_after_approval(
     if not _held_by(doc, module):
         return doc
 
+    confirmed_at = datetime.now(UTC)
     doc.status = DocumentStatus.CONFIRMED.value
     doc.held_by = None
     # The approval does not overwrite the confirmation: the stamp names the
@@ -947,8 +1002,16 @@ async def confirm_after_approval(
     # approved it. Rows written before the stamp survived the approval kept
     # only the approver, so an unstamped row is stamped here as it was then.
     if doc.confirmed_by is None and user_id is not None:
-        doc.confirmed_at = datetime.now(UTC)
+        doc.confirmed_at = confirmed_at
         doc.confirmed_by = user_id
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.CONFIRMED.value,
+        old_status=DocumentStatus.PENDING_APPROVAL.value,
+        changed_by=user_id,
+        changed_at=confirmed_at,
+    )
     # The approval's request and decision are journaled by the approvals
     # module; this status change is the document's own, so the log carries
     # it here — the rung the ladder climbed, with who stood on it.

@@ -20,7 +20,12 @@ function doc(status: DocumentStatus, extra: Record<string, unknown> = {}) {
 
 function trace(
   status: string,
-  decided: { status: string; decided_at: string | null }[] = [],
+  decided: {
+    status: string;
+    decided_at: string | null;
+    decided_by_name?: string | null;
+    decided_by?: string | null;
+  }[] = [],
   createdAt = "2026-09-26T16:50:05Z",
 ) {
   return {
@@ -29,6 +34,7 @@ function trace(
     current_stage: 1,
     total_stages: 1,
     created_at: createdAt,
+    created_by_name: "Rita Requester",
     decisions: decided,
   };
 }
@@ -41,12 +47,6 @@ const currentRung = () => {
   return current.textContent ?? "";
 };
 
-// The ladder was built from the current status with
-// ['DRAFT', 'CONFIRMED', 'COMPLETED'] hardcoded — a document waiting for
-// its approval showed a dated "Confirmed" rung and nothing current, and
-// once approved, the rung kept the submission date instead of the
-// decision's. A ladder is a history: the rungs come from what the
-// document went through (the approval trace), not from where it stands.
 describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () => {
   it("marks the approval rung current while the document waits (not Confirmed)", () => {
     render(
@@ -60,43 +60,71 @@ describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () 
     expect(currentRung()).not.toContain("status.CONFIRMED");
   });
 
-  it("keeps the approval rung after the decision, with the decision date", () => {
+  it("dates the submission and the approval with their own moments and hands", () => {
     render(
       <DocumentStatusTimeline
-        {...doc("CONFIRMED", { confirmedAt: "2026-09-26T16:50:00Z" })}
-        approval={trace("APPROVED", [
-          { status: "APPROVED", decided_at: "2026-09-26T17:51:38Z" },
-        ])}
+        {...doc("CONFIRMED", {
+          confirmedAt: "2026-09-26T16:50:00Z",
+          confirmedByName: "QA Many User",
+        })}
+        approval={trace(
+          "APPROVED",
+          [
+            {
+              status: "APPROVED",
+              decided_at: "2026-09-26T17:51:38Z",
+              decided_by: "u-approver",
+              decided_by_name: "QA Many Admin",
+            },
+          ],
+          "2026-09-26T16:50:00Z",
+        )}
         formatDate={(d) => d ?? "—"}
       />,
     );
-    const approvalRung = rungs().find((l) =>
+    const pendingRung = rungs().find((l) =>
       l.includes("status.PENDING_APPROVAL"),
     );
-    expect(approvalRung).toBeDefined();
-    // The decision's time, not the submission's: 16:50 asked, 17:51:38
-    // decided — the rung that says "approved" is dated by the answer.
-    expect(approvalRung).toContain("2026-09-26T17:51:38Z");
-    expect(approvalRung).not.toContain("16:50");
+    const confirmedRung = rungs().find((l) => l.includes("status.CONFIRMED"));
+    expect(pendingRung).toBeDefined();
+    expect(pendingRung).toContain("2026-09-26T16:50:00Z");
+    expect(pendingRung).toContain("QA Many User");
+    expect(pendingRung).not.toContain("17:51:38");
+    expect(confirmedRung).toBeDefined();
+    expect(confirmedRung).toContain("2026-09-26T17:51:38Z");
+    expect(confirmedRung).toContain("QA Many Admin");
   });
 
-  it("keeps the rung with the decision date on a completed document", () => {
-    // History, not the current status: the document moved on to COMPLETED,
-    // and the approval it passed through stays on the ladder.
+  it("keeps the rungs with their own dates on a completed document", () => {
     render(
       <DocumentStatusTimeline
-        {...doc("COMPLETED", { completedAt: "2026-09-27T09:00:00Z" })}
-        approval={trace("APPROVED", [
-          { status: "APPROVED", decided_at: "2026-09-26T17:51:38Z" },
-        ])}
+        {...doc("COMPLETED", {
+          completedAt: "2026-09-27T09:00:00Z",
+          completedByName: "QA Many Admin",
+        })}
+        approval={trace(
+          "APPROVED",
+          [
+            {
+              status: "APPROVED",
+              decided_at: "2026-09-26T17:51:38Z",
+              decided_by_name: "QA Many Admin",
+            },
+          ],
+          "2026-09-26T16:50:00Z",
+        )}
         formatDate={(d) => d ?? "—"}
       />,
     );
-    const approvalRung = rungs().find((l) =>
+    const labels = rungs();
+    const approvalRung = labels.find((l) =>
       l.includes("status.PENDING_APPROVAL"),
     );
-    expect(approvalRung).toBeDefined();
-    expect(approvalRung).toContain("2026-09-26T17:51:38Z");
+    const confirmedRung = labels.find((l) => l.includes("status.CONFIRMED"));
+    const completedRung = labels.find((l) => l.includes("status.COMPLETED"));
+    expect(approvalRung).toContain("2026-09-26T16:50:00Z");
+    expect(confirmedRung).toContain("2026-09-26T17:51:38Z");
+    expect(completedRung).toContain("2026-09-27T09:00:00Z");
   });
 
   it("leaves the rung off a document that never asked for approval", () => {
@@ -112,12 +140,102 @@ describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () 
     );
   });
 
+  it("shows the submission, rejection date and rejecter on a rejected document", () => {
+    render(
+      <DocumentStatusTimeline
+        {...doc("DRAFT", { confirmedAt: null })}
+        approval={trace(
+          "REJECTED",
+          [
+            {
+              status: "REJECTED",
+              decided_at: "2026-09-26T16:29:00Z",
+              decided_by: "u-admin",
+              decided_by_name: "QA Many Admin",
+            },
+          ],
+          "2026-09-26T16:27:00Z",
+        )}
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+    const labels = rungs();
+    const pendingRung = labels.find((l) =>
+      l.includes("status.PENDING_APPROVAL"),
+    );
+    const rejectedRung = labels.find((l) => l.includes("status.REJECTED"));
+    expect(pendingRung).toContain("2026-09-26T16:27:00Z");
+    expect(pendingRung).toContain("Rita Requester");
+    expect(pendingRung).not.toContain("—");
+    expect(rejectedRung).toContain("2026-09-26T16:29:00Z");
+    expect(rejectedRung).toContain("QA Many Admin");
+    expect(currentRung()).toContain("status.REJECTED");
+  });
+
+  it("keeps the rejection date on a draft reworked and confirmed again", () => {
+    render(
+      <DocumentStatusTimeline
+        {...doc("CONFIRMED", {
+          confirmedAt: "2026-09-26T18:00:00Z",
+          confirmedByName: "QA Many User",
+        })}
+        approval={trace(
+          "REJECTED",
+          [
+            {
+              status: "REJECTED",
+              decided_at: "2026-09-26T16:29:00Z",
+              decided_by_name: "QA Many Admin",
+            },
+          ],
+          "2026-09-26T16:27:00Z",
+        )}
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+    const labels = rungs();
+    const rejectedRung = labels.find((l) => l.includes("status.REJECTED"));
+    expect(rejectedRung).toContain("2026-09-26T16:29:00Z");
+    expect(rejectedRung).toContain("QA Many Admin");
+    const confirmedRung = labels.find((l) => l.includes("status.CONFIRMED"));
+    expect(confirmedRung).toContain("2026-09-26T18:00:00Z");
+    expect(confirmedRung).toContain("QA Many User");
+  });
+
+  it("keeps the confirmation and dates the cancellation on a cancelled document", () => {
+    render(
+      <DocumentStatusTimeline
+        {...doc("CANCELLED", {
+          createdAt: "2026-09-28T14:20:00Z",
+          confirmedAt: "2026-09-28T14:25:00Z",
+          confirmedByName: "QA Many User",
+          cancelledAt: "2026-09-28T14:53:47Z",
+          cancelledByName: "QA Many Admin",
+        })}
+        approval={null}
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+    const labels = rungs();
+    const confirmedRung = labels.find((l) => l.includes("status.CONFIRMED"));
+    const cancelledRung = labels.find((l) => l.includes("status.CANCELLED"));
+    expect(confirmedRung).toBeDefined();
+    expect(confirmedRung).toContain("2026-09-28T14:25:00Z");
+    expect(confirmedRung).toContain("QA Many User");
+    expect(cancelledRung).toContain("2026-09-28T14:53:47Z");
+    expect(cancelledRung).toContain("QA Many Admin");
+  });
+
   it("dates the cancelled rung and keeps the approval it passed", () => {
     render(
       <DocumentStatusTimeline
         {...doc("CANCELLED", { cancelledAt: "2026-09-28T14:53:47Z" })}
         approval={trace("APPROVED", [
-          { status: "APPROVED", decided_at: "2026-09-26T17:51:38Z" },
+          {
+            status: "APPROVED",
+            decided_at: "2026-09-26T17:51:38Z",
+            decided_by_name: "QA Many Admin",
+          },
         ])}
         formatDate={(d) => d ?? "—"}
       />,
@@ -126,8 +244,67 @@ describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () 
     expect(labels.some((l) => l.includes("status.PENDING_APPROVAL"))).toBe(
       true,
     );
+    expect(labels.some((l) => l.includes("status.CONFIRMED"))).toBe(true);
     const cancelledRung = labels.find((l) => l.includes("status.CANCELLED"));
     expect(cancelledRung).toContain("2026-09-28T14:53:47Z");
+  });
+
+  it("shows every recorded step, with each step's own time and actor", () => {
+    render(
+      <DocumentStatusTimeline
+        {...doc("CONFIRMED")}
+        approval={null}
+        statusHistory={[
+          {
+            status: "DRAFT",
+            changed_at: "2026-09-26T16:25:00Z",
+            changed_by_name: "QA Many User",
+          },
+          {
+            status: "PENDING_APPROVAL",
+            changed_at: "2026-09-26T16:25:00Z",
+            changed_by_name: "QA Many User",
+          },
+          {
+            status: "CONFIRMED",
+            changed_at: "2026-09-26T16:29:00Z",
+            changed_by_name: "QA Many Admin",
+          },
+          {
+            status: "REJECTED",
+            changed_at: "2026-09-26T16:31:00Z",
+            changed_by_name: "QA Many Admin",
+          },
+          {
+            status: "PENDING_APPROVAL",
+            changed_at: "2026-09-26T16:33:00Z",
+            changed_by_name: "QA Many User",
+          },
+          {
+            status: "CONFIRMED",
+            changed_at: "2026-09-26T16:34:00Z",
+            changed_by_name: "QA Many Admin",
+          },
+        ]}
+        formatDate={(d) => d ?? "—"}
+      />,
+    );
+    const labels = rungs();
+    expect(labels).toHaveLength(7);
+    expect(labels[0]).toContain("status.DRAFT");
+    expect(labels[1]).toContain("status.PENDING_APPROVAL");
+    expect(labels[2]).toContain("status.CONFIRMED");
+    expect(labels[3]).toContain("status.REJECTED");
+    expect(labels[4]).toContain("status.PENDING_APPROVAL");
+    expect(labels[5]).toContain("status.CONFIRMED");
+    expect(labels[6]).toContain("status.COMPLETED");
+    expect(labels[1]).toContain("2026-09-26T16:25:00Z");
+    expect(labels[1]).toContain("QA Many User");
+    expect(labels[2]).toContain("2026-09-26T16:29:00Z");
+    expect(labels[2]).toContain("QA Many Admin");
+    expect(labels[3]).toContain("2026-09-26T16:31:00Z");
+    expect(labels[4]).toContain("2026-09-26T16:33:00Z");
+    expect(currentRung()).toContain("status.CONFIRMED");
   });
 
   it("dates no rung the document has not reached (pending, rejected)", () => {
@@ -144,16 +321,14 @@ describe("DocumentStatusTimeline — the ladder keeps the rungs it climbed", () 
 
     render(
       <DocumentStatusTimeline
-        {...doc("DRAFT", { confirmedAt: "2026-09-26T16:50:00Z" })}
+        {...doc("DRAFT", { confirmedAt: null })}
         approval={trace("REJECTED")}
         formatDate={(d) => d ?? "—"}
       />,
     );
-    const upcoming = rungs().filter(
-      (l) =>
-        l.includes("status.PENDING_APPROVAL") || l.includes("status.CONFIRMED"),
+    const confirmedUpcoming = rungs().find((l) =>
+      l.includes("status.CONFIRMED"),
     );
-    expect(upcoming).toHaveLength(2);
-    for (const rung of upcoming) expect(rung).not.toMatch(/2026-09-26T16:5/);
+    expect(confirmedUpcoming).toBeUndefined();
   });
 });

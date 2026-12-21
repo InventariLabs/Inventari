@@ -16,6 +16,7 @@ from app.core.public_api import core_api
 from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
+from ._document_status_history import record_status_change
 from ._line_reversals import reversible_quantities_async, reversible_quantity_async
 from ._types import ReturnedLine
 from .document_numbering_service import temporary_number
@@ -228,6 +229,13 @@ async def create_return(
 
     db.add(return_doc)
     await db.flush()
+    record_status_change(
+        db,
+        return_doc,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=return_doc.created_at,
+    )
 
     # The pointer to the receipt/transfer this return reverses. Screens and
     # the printout name the original from it, in the reader's own language —

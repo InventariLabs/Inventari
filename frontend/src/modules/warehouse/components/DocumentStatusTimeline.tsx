@@ -4,9 +4,19 @@ import {
   type StatusTimelineStep,
 } from "@/components/ui/StatusTimeline";
 import {
-  approvalDate,
+  documentApprover,
   type DocumentApprovalTrace,
+  type DocumentConfirmation,
 } from "@/modules/warehouse/components/documentConfirmation";
+
+interface DocumentStatusHistoryEntry {
+  id?: string | null;
+  status: string;
+  old_status?: string | null;
+  changed_at: string | null;
+  changed_by?: string | null;
+  changed_by_name?: string | null;
+}
 
 interface DocumentStatusTimelineProps {
   status: string;
@@ -16,101 +26,284 @@ interface DocumentStatusTimelineProps {
   cancelledAt?: string | null;
   /** The document's approval request, whatever became of it, or null. */
   approval?: DocumentApprovalTrace | null;
+  /** The recorded steps, each with its own moment and actor. */
+  statusHistory?: DocumentStatusHistoryEntry[] | null;
+  createdByName?: string | null;
+  confirmedByName?: string | null;
+  completedByName?: string | null;
+  cancelledByName?: string | null;
   formatDate: (dateStr: string | null) => string;
   isCorrection?: boolean;
 }
 
-/**
- * Where a document stands: Draft → Confirmed → Completed, with the
- * approval rung shown for every document that went through one.
- *
- * The rungs come from what the document went through, not from where it
- * is now. Built from the current status, the ladder showed a dated
- * "Confirmed" rung while the document waited for its approval and
- * dropped the approval the moment the decision came in — so the one card
- * that could show a document had been approved stopped showing it
- * exactly when that became a fact about the past. A ladder is a history;
- * a history that forgets is a badge with extra dots.
- */
-function buildTimelineSteps(
-  status: string,
-  createdAt: string | null,
-  confirmedAt: string | null,
-  completedAt: string | null,
-  cancelledAt: string | null,
+interface TimelineMoment {
+  key: string;
+  status: string;
+  date: string | null;
+  actor: string | null;
+}
+
+interface TimelineNames {
+  createdByName?: string | null;
+  confirmedByName?: string | null;
+  completedByName?: string | null;
+  cancelledByName?: string | null;
+}
+
+interface TimelineFallbackContext extends TimelineNames {
+  status: string;
+  createdAt: string | null;
+  confirmedAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  approval: DocumentApprovalTrace | null | undefined;
+  isCorrection?: boolean;
+}
+
+function lastRejection(
   approval: DocumentApprovalTrace | null | undefined,
-  isCorrection?: boolean,
-): Omit<StatusTimelineStep, "label">[] {
-  // A request the document raised — including one already decided.
-  // `CANCELLED` is a withdrawn request: the document never passed
-  // through that rung.
-  const wentThroughApproval =
-    status === "PENDING_APPROVAL" ||
-    (approval != null && approval.status !== "CANCELLED");
+): DocumentConfirmation | null {
+  const rejected = (approval?.decisions ?? [])
+    .filter((decision) => decision.status === "REJECTED" && decision.decided_at)
+    .sort((a, b) =>
+      (a.decided_at as string) < (b.decided_at as string) ? -1 : 1,
+    );
+  const last = rejected[rejected.length - 1];
+  if (!last) return null;
+  return {
+    at: last.decided_at ?? null,
+    by: last.decided_by ?? null,
+    byName: last.decided_by_name ?? null,
+  };
+}
 
-  if (status === "CANCELLED") {
-    return [
-      { key: "DRAFT", date: createdAt, state: "complete" },
-      ...(wentThroughApproval && approval
-        ? [
-            {
-              key: "PENDING_APPROVAL",
-              date: approvalDate(approval),
-              state: "complete" as const,
-            },
-          ]
-        : []),
-      { key: "CANCELLED", date: cancelledAt, state: "current" },
-    ];
-  }
-
-  // Corrections skip the CONFIRMED step — they go DRAFT → COMPLETED ("Applied")
-  if (isCorrection) {
-    return [
-      {
-        key: "DRAFT",
-        date: createdAt,
-        state: status === "DRAFT" ? "current" : "complete",
-      },
-      {
-        key: "COMPLETED",
-        date: completedAt,
-        state: status === "COMPLETED" ? "current" : "upcoming",
-      },
-    ];
-  }
-
-  const orderedStatuses: string[] = wentThroughApproval
-    ? ["DRAFT", "PENDING_APPROVAL", "CONFIRMED", "COMPLETED"]
-    : ["DRAFT", "CONFIRMED", "COMPLETED"];
-  const currentIndex = orderedStatuses.indexOf(status);
-  const dateFor = (step: string): string | null =>
-    step === "DRAFT"
-      ? createdAt
-      : step === "PENDING_APPROVAL"
-        ? approval
-          ? approvalDate(approval)
-          : null
-        : step === "CONFIRMED"
-          ? confirmedAt
-          : completedAt;
-
-  // A rung the document has not reached carries no date: a rejected
-  // draft or a document still waiting for its approval has nothing to
-  // date there, whatever stamps the record holds.
-  return orderedStatuses.map((step, index) => {
-    const state =
-      index < currentIndex
-        ? ("complete" as const)
-        : index === currentIndex
-          ? ("current" as const)
-          : ("upcoming" as const);
+function confirmationMoment(
+  context: TimelineFallbackContext,
+): TimelineMoment | null {
+  const approver = documentApprover({ approval: context.approval });
+  if (approver && (approver.at || approver.byName)) {
     return {
-      key: step,
-      date: state === "upcoming" ? null : dateFor(step),
-      state,
+      key: "confirmed",
+      status: "CONFIRMED",
+      date: approver.at ?? context.confirmedAt,
+      actor: approver.byName ?? context.confirmedByName ?? null,
     };
-  });
+  }
+  if (context.confirmedAt || context.confirmedByName) {
+    return {
+      key: "confirmed",
+      status: "CONFIRMED",
+      date: context.confirmedAt,
+      actor: context.confirmedByName ?? null,
+    };
+  }
+  return null;
+}
+
+function draftMoment(context: TimelineFallbackContext): TimelineMoment {
+  return {
+    key: "draft",
+    status: "DRAFT",
+    date: context.createdAt,
+    actor: context.createdByName ?? null,
+  };
+}
+
+function pendingMoment(
+  context: TimelineFallbackContext,
+): TimelineMoment | null {
+  const wentThroughApproval =
+    context.status === "PENDING_APPROVAL" ||
+    (context.approval != null && context.approval.status !== "CANCELLED");
+  if (!wentThroughApproval) return null;
+  return {
+    key: "pending",
+    status: "PENDING_APPROVAL",
+    date: context.approval?.created_at ?? context.confirmedAt ?? null,
+    actor: context.confirmedByName ?? context.approval?.created_by_name ?? null,
+  };
+}
+
+function rejectedMoment(
+  approval: DocumentApprovalTrace | null | undefined,
+): TimelineMoment {
+  const rejection = lastRejection(approval);
+  return {
+    key: "rejected",
+    status: "REJECTED",
+    date: rejection?.at ?? null,
+    actor: rejection?.byName ?? null,
+  };
+}
+
+function completedMoment(context: TimelineFallbackContext): TimelineMoment {
+  return {
+    key: "completed",
+    status: "COMPLETED",
+    date: context.completedAt,
+    actor: context.completedByName ?? null,
+  };
+}
+
+function cancelledMoment(context: TimelineFallbackContext): TimelineMoment {
+  return {
+    key: "cancelled",
+    status: "CANCELLED",
+    date: context.cancelledAt,
+    actor: context.cancelledByName ?? null,
+  };
+}
+
+function actorForStatus(
+  status: string,
+  names: TimelineNames,
+  approver: DocumentConfirmation | null,
+  rejection: DocumentConfirmation | null,
+  approval: DocumentApprovalTrace | null | undefined,
+): string | null {
+  switch (status) {
+    case "DRAFT":
+      return names.createdByName ?? null;
+    case "PENDING_APPROVAL":
+      return names.confirmedByName ?? approval?.created_by_name ?? null;
+    case "CONFIRMED":
+      return approver?.byName ?? names.confirmedByName ?? null;
+    case "COMPLETED":
+      return names.completedByName ?? null;
+    case "CANCELLED":
+      return names.cancelledByName ?? null;
+    case "REJECTED":
+      return rejection?.byName ?? null;
+    default:
+      return null;
+  }
+}
+
+function fallbackMoments(context: TimelineFallbackContext): TimelineMoment[] {
+  const moments = [draftMoment(context)];
+
+  if (context.isCorrection) {
+    if (context.status === "COMPLETED" || context.completedAt) {
+      moments.push(completedMoment(context));
+    }
+    return moments;
+  }
+
+  const pending = pendingMoment(context);
+  if (context.status === "DRAFT" && context.approval?.status === "REJECTED") {
+    if (pending) moments.push(pending);
+    moments.push(rejectedMoment(context.approval));
+    return moments;
+  }
+  if (pending) moments.push(pending);
+  if (context.approval?.status === "REJECTED") {
+    moments.push(rejectedMoment(context.approval));
+  }
+
+  if (context.status === "CANCELLED") {
+    const confirmed = confirmationMoment(context);
+    if (confirmed) moments.push(confirmed);
+    moments.push(cancelledMoment(context));
+    return moments;
+  }
+
+  if (context.status === "CONFIRMED" || context.status === "COMPLETED") {
+    const confirmed = confirmationMoment(context);
+    if (confirmed) moments.push(confirmed);
+  }
+  if (context.status === "COMPLETED") moments.push(completedMoment(context));
+  return moments;
+}
+
+function historyMoments(
+  history: DocumentStatusHistoryEntry[],
+  context: TimelineFallbackContext,
+): TimelineMoment[] {
+  const approver = documentApprover({ approval: context.approval });
+  const rejection = lastRejection(context.approval);
+  const sorted = [...history].sort((a, b) =>
+    (a.changed_at ?? "") < (b.changed_at ?? "") ? -1 : 1,
+  );
+  const moments: TimelineMoment[] = sorted.map((entry, index) => ({
+    key: entry.id ?? `${entry.status}-${index}`,
+    status: entry.status,
+    date: entry.changed_at,
+    actor:
+      entry.changed_by_name ??
+      actorForStatus(
+        entry.status,
+        context,
+        approver,
+        rejection,
+        context.approval,
+      ),
+  }));
+  if (!moments.some((moment) => moment.status === "DRAFT")) {
+    moments.unshift({
+      key: "draft",
+      status: "DRAFT",
+      date: context.createdAt,
+      actor: context.createdByName ?? null,
+    });
+  }
+  return moments;
+}
+
+function upcomingStatuses(
+  status: string,
+  isCorrection: boolean | undefined,
+  lastStatus: string,
+): string[] {
+  if (isCorrection) return status === "DRAFT" ? ["COMPLETED"] : [];
+  if (status === "DRAFT") {
+    return lastStatus === "REJECTED" ? [] : ["CONFIRMED", "COMPLETED"];
+  }
+  if (status === "PENDING_APPROVAL") return ["CONFIRMED", "COMPLETED"];
+  if (status === "CONFIRMED") return ["COMPLETED"];
+  return [];
+}
+
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  DRAFT: "status.DRAFT",
+  PENDING_APPROVAL: "status.PENDING_APPROVAL",
+  CONFIRMED: "status.CONFIRMED",
+  COMPLETED: "status.COMPLETED",
+  CANCELLED: "status.CANCELLED",
+  REJECTED: "status.REJECTED",
+};
+
+/** The recorded steps in order, then the rungs still ahead of the document. */
+function buildTimelineSteps(
+  context: TimelineFallbackContext,
+  history: DocumentStatusHistoryEntry[] | null | undefined,
+): (Omit<StatusTimelineStep, "label"> & { status: string })[] {
+  const moments =
+    history && history.length > 0
+      ? historyMoments(history, context)
+      : fallbackMoments(context);
+  const actual = moments.map((moment, index) => ({
+    key: moment.key,
+    status: moment.status,
+    date: moment.date,
+    actor: moment.actor,
+    state:
+      index === moments.length - 1
+        ? ("current" as const)
+        : ("complete" as const),
+  }));
+  const lastStatus = moments[moments.length - 1]?.status ?? context.status;
+  return [
+    ...actual,
+    ...upcomingStatuses(context.status, context.isCorrection, lastStatus).map(
+      (status, index) => ({
+        key: `upcoming-${status}-${index}`,
+        status,
+        date: null,
+        actor: null,
+        state: "upcoming" as const,
+      }),
+    ),
+  ];
 }
 
 export function DocumentStatusTimeline({
@@ -120,29 +313,39 @@ export function DocumentStatusTimeline({
   completedAt,
   cancelledAt,
   approval,
+  statusHistory,
+  createdByName,
+  confirmedByName,
+  completedByName,
+  cancelledByName,
   formatDate,
   isCorrection,
 }: DocumentStatusTimelineProps) {
   const { t } = useTranslation("warehouse");
-  // The drawing moved to the shared StatusTimeline so purchase orders could
-  // have the same axis; the steps and their vocabulary stay here.
-  const steps = buildTimelineSteps(
+  const context: TimelineFallbackContext = {
     status,
     createdAt,
     confirmedAt,
     completedAt,
-    cancelledAt ?? null,
+    cancelledAt: cancelledAt ?? null,
     approval,
     isCorrection,
-  );
-
+    createdByName,
+    confirmedByName,
+    completedByName,
+    cancelledByName,
+  };
+  const steps = buildTimelineSteps(context, statusHistory).map((step) => ({
+    key: step.key,
+    date: step.date,
+    actor: step.actor,
+    state: step.state,
+    label: t(STATUS_LABEL_KEYS[step.status] ?? step.status),
+  }));
   return (
     <StatusTimeline
       title={t("detail.statusProgress")}
-      steps={steps.map((step) => ({
-        ...step,
-        label: t(`status.${step.key}`),
-      }))}
+      steps={steps}
       formatDate={formatDate}
     />
   );
