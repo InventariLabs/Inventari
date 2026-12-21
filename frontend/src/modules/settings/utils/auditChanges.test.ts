@@ -1038,7 +1038,7 @@ describe("the changed-fields list on a journal line", () => {
     const changes = auditChanges(
       {
         before: { meta_data: { equipment: { warranty_until: null } } },
-        after: { meta_data: { equipment: { warranty_until: "2027-01-05" } } },
+        after: { meta_data: { equipment: { warranty_until: "2025-01-05" } } },
         fields: ["meta_data"],
       },
       "UPDATE",
