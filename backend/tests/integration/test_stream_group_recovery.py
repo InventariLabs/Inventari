@@ -47,8 +47,6 @@ class _RedisProxy:
     ``start`` opens the listening socket; ``stop`` closes it and drops every
     open connection, so clients meet a refused connection until the next
     ``start``. ``delay`` keeps each new connection unanswered for that long.
-    ``upstream_bytes`` counts what Redis sent back, so a test can wait for the
-    subscription reply after a reconnect.
     """
 
     def __init__(self, upstream_url: str, *, delay: float = 0.0) -> None:
@@ -58,7 +56,6 @@ class _RedisProxy:
         self._delay = delay
         self.local_port = self._reserve_port()
         self.url = f'redis://127.0.0.1:{self.local_port}'
-        self.upstream_bytes = 0
         self._server: asyncio.AbstractServer | None = None
         self._connections: list[asyncio.StreamWriter] = []
         self._handlers: set[asyncio.Task[None]] = set()
@@ -117,8 +114,8 @@ class _RedisProxy:
                 return
             self._connections.extend((writer, upstream_writer))
             await asyncio.gather(
-                self._pipe(reader, upstream_writer, count=False),
-                self._pipe(upstream_reader, writer, count=True),
+                self._pipe(reader, upstream_writer),
+                self._pipe(upstream_reader, writer),
             )
         except (asyncio.CancelledError, ConnectionError, OSError):
             pass
@@ -130,19 +127,13 @@ class _RedisProxy:
                 self._handlers.discard(task)
 
     async def _pipe(
-        self,
-        reader: asyncio.StreamReader,
-        writer: asyncio.StreamWriter,
-        *,
-        count: bool,
+        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter
     ) -> None:
         try:
             while True:
                 data = await reader.read(65536)
                 if not data:
                     break
-                if count:
-                    self.upstream_bytes += len(data)
                 writer.write(data)
                 await writer.drain()
         except (ConnectionError, OSError):
@@ -211,6 +202,24 @@ class _FakeWS:
 
     async def close(self) -> None:
         pass
+
+
+async def _publish_until_received(
+    client: aioredis.Redis, user_id: str, ws: _FakeWS, payload: dict
+) -> None:
+    """Publish ``payload`` again and again until the socket has it.
+
+    Pub/Sub keeps nothing for a subscriber that is not there yet, and a shared
+    Redis cannot say whether this hub is among the subscribers it counts.
+    """
+    channel = f'{websocket_module.USER_CHANNEL_PREFIX}{user_id}'
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 8.0
+    while payload not in ws.received:
+        if loop.time() >= deadline:
+            raise AssertionError('the notification never reached the socket')
+        await client.publish(channel, json.dumps(payload))
+        await asyncio.sleep(0.05)
 
 
 async def _stop_listener(task: asyncio.Task) -> None:
@@ -550,6 +559,7 @@ class TestNotificationListenerRecovers:
         fake = _FakeWS()
         user_id = f'user-{uuid.uuid4().hex}'
         monkeypatch.setattr(websocket_module.settings, 'REDIS_URL', proxy.url)
+        monkeypatch.setattr(websocket_module, 'LISTEN_RETRY_PAUSE_SECONDS', 0.05)
         listener: asyncio.Task | None = None
         try:
             await local_hub.connect_redis()
@@ -559,13 +569,9 @@ class TestNotificationListenerRecovers:
             assert not listener.done()
 
             await proxy.start()
-            await _wait_until(lambda: proxy.upstream_bytes > 0, timeout=8)
-            await redis_client.publish(
-                f'{websocket_module.USER_CHANNEL_PREFIX}{user_id}',
-                json.dumps({'kind': 'notification'}),
+            await _publish_until_received(
+                redis_client, user_id, fake, {'kind': 'notification'}
             )
-            await _wait_until(lambda: len(fake.received) == 1, timeout=5)
-            assert fake.received == [{'kind': 'notification'}]
             await _stop_listener(listener)
             listener = None
         finally:
@@ -584,29 +590,24 @@ class TestNotificationListenerRecovers:
         fake = _FakeWS()
         user_id = f'user-{uuid.uuid4().hex}'
         monkeypatch.setattr(websocket_module.settings, 'REDIS_URL', proxy.url)
+        monkeypatch.setattr(websocket_module, 'LISTEN_RETRY_PAUSE_SECONDS', 0.05)
         listener: asyncio.Task | None = None
         try:
             await local_hub.connect_redis()
             await local_hub.connect(fake, user_id)  # type: ignore[arg-type]
             listener = asyncio.create_task(local_hub.listen_redis())
-            await _wait_until(lambda: proxy.upstream_bytes > 0, timeout=8)
-
-            channel = f'{websocket_module.USER_CHANNEL_PREFIX}{user_id}'
-            await redis_client.publish(channel, json.dumps({'kind': 'before'}))
-            await _wait_until(lambda: len(fake.received) == 1, timeout=5)
-
-            bytes_before_restart = proxy.upstream_bytes
-            await proxy.stop()
-            await asyncio.sleep(1.1)
-            assert not listener.done()
-            await proxy.start()
-            await _wait_until(
-                lambda: proxy.upstream_bytes > bytes_before_restart, timeout=8
+            await _publish_until_received(
+                redis_client, user_id, fake, {'kind': 'before'}
             )
 
-            await redis_client.publish(channel, json.dumps({'kind': 'after'}))
-            await _wait_until(lambda: len(fake.received) == 2, timeout=5)
-            assert fake.received[-1] == {'kind': 'after'}
+            await proxy.stop()
+            await asyncio.sleep(0.2)
+            assert not listener.done()
+            await proxy.start()
+
+            await _publish_until_received(
+                redis_client, user_id, fake, {'kind': 'after'}
+            )
             await _stop_listener(listener)
             listener = None
         finally:
@@ -622,6 +623,7 @@ class TestNotificationListenerRecovers:
         proxy = _RedisProxy(REDIS_URL)
         local_hub = NotificationHub()
         monkeypatch.setattr(websocket_module.settings, 'REDIS_URL', proxy.url)
+        monkeypatch.setattr(websocket_module, 'LISTEN_RETRY_PAUSE_SECONDS', 0.05)
         try:
             await local_hub.connect_redis()
             with caplog.at_level(logging.ERROR):
