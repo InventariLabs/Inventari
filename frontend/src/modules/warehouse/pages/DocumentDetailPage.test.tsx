@@ -1761,8 +1761,8 @@ describe("DocumentDetailPage", () => {
     const { view, client } = await renderWithRoute();
 
     fireEvent.click(screen.getByRole("button", { name: "New correction" }));
-    fireEvent.change(screen.getByLabelText("Change"), {
-      target: { value: "-2" },
+    fireEvent.change(screen.getByLabelText("Actual quantity"), {
+      target: { value: "2" },
     });
     fireEvent.change(screen.getByTestId("correction-reason-code"), {
       target: { value: "WRONG_QUANTITY" },
@@ -1780,7 +1780,7 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "Create correction" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Change")).toHaveValue(-2);
+    expect(screen.getByLabelText("Actual quantity")).toHaveValue(2);
     expect(screen.getByTestId("correction-reason-code")).toHaveValue(
       "WRONG_QUANTITY",
     );

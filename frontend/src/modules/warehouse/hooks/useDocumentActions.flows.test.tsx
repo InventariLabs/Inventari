@@ -281,6 +281,29 @@ describe("useDocumentActions — what a completion leaves behind", () => {
     expect(toastAction(vi.mocked(toast.success))).toBeUndefined();
   });
 
+  it("asks before applying a correction, and the answer applies it", () => {
+    const { m, utils } = setup({
+      doc: warehouseDocument({
+        id: "doc-1",
+        status: "DRAFT",
+        type: "CORRECTION",
+      }),
+    });
+    act(() => utils.result.current.handleApplyCorrection());
+    expect(utils.result.current.confirmAction).toBe("applyCorrection");
+    expect(m.confirm).not.toHaveBeenCalled();
+    expect(m.complete).not.toHaveBeenCalled();
+
+    act(() => utils.result.current.handleAction());
+    expect(utils.result.current.confirmAction).toBeNull();
+    expect(m.confirm).toHaveBeenCalledWith("doc-1", expect.any(Object));
+    act(() => m.confirm.mock.calls[0][1].onSuccess());
+    expect(m.complete).toHaveBeenCalledWith(
+      { id: "doc-1" },
+      expect.any(Object),
+    );
+  });
+
   it("confirms a correction before completing it, and says when confirming fails", () => {
     const { m, utils } = setup({
       doc: warehouseDocument({
@@ -290,6 +313,7 @@ describe("useDocumentActions — what a completion leaves behind", () => {
       }),
     });
     act(() => utils.result.current.handleApplyCorrection());
+    act(() => utils.result.current.handleAction());
     act(() => m.confirm.mock.calls[0][1].onError(refusal("Locked period")));
     expect(toast.error).toHaveBeenCalledWith("Locked period");
     expect(m.complete).not.toHaveBeenCalled();
@@ -304,6 +328,12 @@ describe("useDocumentActions — what a completion leaves behind", () => {
       }),
     });
     act(() => utils.result.current.handleApplyCorrection());
+    act(() => utils.result.current.handleAction());
+    expect(m.confirm).not.toHaveBeenCalled();
+    expect(m.complete).toHaveBeenCalledWith(
+      { id: "doc-1" },
+      expect.any(Object),
+    );
     act(() => m.complete.mock.calls[0][1].onSuccess());
     expect(toast.success).toHaveBeenCalledTimes(1);
   });

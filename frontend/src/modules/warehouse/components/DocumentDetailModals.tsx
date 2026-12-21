@@ -16,6 +16,7 @@ import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPac
 import { leavesWithCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { PACKING_HASH } from "@/modules/warehouse/components/packing/packingHash";
 import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
+import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 /** The question the execution screen answers when a completion stops on a
@@ -40,7 +41,7 @@ interface DocumentDetailModalsProps {
   receivingOpen: boolean;
   onReceivingClose: (completed?: boolean) => void;
   onReceivingRequestApproval?: () => void | Promise<void>;
-  confirmAction: "confirm" | "cancel" | "delete" | "postNow" | "undo" | null;
+  confirmAction: ConfirmAction;
   confirmTitle: string;
   /** The one-step action only sends the document to the approval queue. */
   postNowSendsForApproval?: boolean;
@@ -146,7 +147,12 @@ export default function DocumentDetailModals({
                 confirm: t("confirmDialog.undoConfirm"),
                 keep: t("confirmDialog.undoKeep"),
               }
-            : null;
+            : confirmAction === "applyCorrection"
+              ? {
+                  confirm: t("confirmDialog.applyCorrectionConfirm"),
+                  keep: t("confirmDialog.applyCorrectionKeep"),
+                }
+              : null;
   // A write-off is not "posting a document": the question names the act.
   const writesOff =
     confirmAction === "postNow" &&

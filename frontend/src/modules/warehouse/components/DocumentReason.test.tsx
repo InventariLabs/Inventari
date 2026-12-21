@@ -205,9 +205,7 @@ describe("DocumentCorrectionsSection", () => {
         <DocumentCorrectionsSection
           corrections={corrections}
           documentType="IN"
-          onNewCorrection={() => {}}
           correctionsTitle="Corrections"
-          correctionsNewText="New correction"
           correctionsNoneText="No corrections"
           formatReason={(code) =>
             t(`warehouse:reasons.correction.codes.${code}`)
@@ -225,25 +223,22 @@ describe("DocumentCorrectionsSection", () => {
   it.each([
     ["SCRAP", true],
     ["ADJUSTMENT", false],
-  ])("offers a new correction on a completed %s: %s", (type, offered) => {
-    // A scrap is corrected like a delivery. An adjustment is refused by the
-    // API — its lines are already differences — so the button would only
-    // open a form that cannot be saved.
+  ])("shows the corrections card on a completed %s: %s", (type, shown) => {
+    // An adjustment is refused by the API — its lines are already
+    // differences — so the card would only sit over an impossible form.
     render(
       <MemoryRouter>
         <DocumentCorrectionsSection
           corrections={[]}
           documentType={type}
-          onNewCorrection={() => {}}
           correctionsTitle="Corrections"
-          correctionsNewText="New correction"
           correctionsNoneText="No corrections"
           formatReason={(code) => code}
           formatDate={() => "2026-09-01"}
         />
       </MemoryRouter>,
     );
-    expect(screen.queryByText("New correction") !== null).toBe(offered);
+    expect(screen.queryByText("Corrections") !== null).toBe(shown);
   });
 
   it.each([
