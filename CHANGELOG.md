@@ -29,6 +29,9 @@ says what the release does rather than what changed since them.
   none. The value movement statement says which setting hides it, the email
   settings open where no mail server is set up, and the photo recognition card
   points to Settings → AI connections for its key.
+- A product's detail page marks an expiry date that has passed as expired and
+  one within a week as expiring soon, with the same coloured badge the product
+  list shows, instead of plain text.
 
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained

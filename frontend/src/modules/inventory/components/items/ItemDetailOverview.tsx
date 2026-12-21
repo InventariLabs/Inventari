@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useFreeLabel } from "@/modules/inventory/hooks/useFreeLabel";
 import ItemUseBy, { isOpenedRecord } from "./ItemUseBy";
+import ExpiryChip from "./ExpiryChip";
 import { effectiveExpiry } from "@/utils/effectiveExpiry";
 import {
   categoryLabel,
@@ -364,9 +365,11 @@ export default function ItemDetailOverview({
           {removalStrategyText(t, item)}
         </Field>
         <WeightField item={item} counted={!quantityIsMeasure} />
-        <Field label={t("items:itemExpiryDate")}>
-          {effectiveExpiry(item) ? formatDate(effectiveExpiry(item)) : null}
-        </Field>
+        {effectiveExpiry(item) ? (
+          <Field label={t("items:itemExpiryDate")}>
+            <ExpiryChip item={item} />
+          </Field>
+        ) : null}
         <Field label={t("items:detail.useBy")}>
           {isOpenedRecord(item) ? <ItemUseBy item={item} /> : null}
         </Field>
