@@ -14,8 +14,7 @@ import { useDocumentNumbers } from "@/modules/inventory/hooks/useDocumentNumbers
 import { useMoveSourceLink } from "@/modules/inventory/moveSourceLink";
 import { useRelocationReading } from "@/modules/inventory/moveRelocation";
 import { readMoveRoute } from "@/modules/inventory/moveRoute";
-import { formatDateTime } from "@/utils/helpers";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate, formatDateTime } from "@/utils/helpers";
 import {
   moveQuantityText,
   moveSourceKind,
@@ -139,7 +138,7 @@ export function StockMoveCards({
                   move.lot_name,
                   move.expiry_date
                     ? t("inventory:moves.expires", {
-                        date: formatDateMedium(move.expiry_date),
+                        date: formatDate(move.expiry_date),
                       })
                     : null,
                   move.user_name,

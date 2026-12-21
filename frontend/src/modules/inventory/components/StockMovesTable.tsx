@@ -11,8 +11,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Table, Th } from "@/module-sdk";
-import { formatDateTime } from "@/utils/helpers";
-import { formatDateMedium } from "@/utils/formatters";
+import { formatDate, formatDateTime } from "@/utils/helpers";
 import {
   moveQuantityText,
   moveSourceKind,
@@ -158,7 +157,7 @@ export function StockMovesTable({
                     {move.expiry_date && (
                       <span className="block text-xs text-on-muted">
                         {t("inventory:moves.expires", {
-                          date: formatDateMedium(move.expiry_date),
+                          date: formatDate(move.expiry_date),
                         })}
                       </span>
                     )}
@@ -195,7 +194,7 @@ export function StockMovesTable({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 text-on-secondary">
+                  <td className="px-4 py-2.5 text-on-secondary whitespace-nowrap">
                     {move.user_name ?? "—"}
                   </td>
                 </tr>
