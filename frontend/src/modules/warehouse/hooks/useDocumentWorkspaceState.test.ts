@@ -133,6 +133,15 @@ describe("useDocumentWorkspaceState", () => {
       expect(result.current.requiresTarget).toBe(false);
       expect(result.current.requiresPartner).toBe(false);
     });
+
+    it("scrap requires the source place and no partner or target", () => {
+      const { result } = renderHook(() =>
+        useDocumentWorkspaceState({ initialType: "SCRAP" }),
+      );
+      expect(result.current.requiresSource).toBe(true);
+      expect(result.current.requiresTarget).toBe(false);
+      expect(result.current.requiresPartner).toBe(false);
+    });
   });
 
   describe("line operations", () => {

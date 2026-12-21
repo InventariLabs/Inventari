@@ -769,6 +769,8 @@
     "totalTax": "Razem VAT",
     "totalGross": "Razem brutto",
     "scrapCost": "Koszt odpisu",
+    "scrapLineCost": "{{quantity}} po {{unitCost}} za jednostkę",
+    "scrapCostBasis": "Wartość liczona z warstw kosztu, z których zdjęto towar, od najstarszej (FIFO) — nie z ceny przyjęcia stojącego na tej półce.",
     "byRateTitle": "VAT według stawek",
     "byRateRate": "Stawka",
     "otherCurrency": "Kwoty w {{currencies}} zostają w walucie zapisanej na dokumencie. Nie są przeliczane na {{currency}}, walutę organizacji."

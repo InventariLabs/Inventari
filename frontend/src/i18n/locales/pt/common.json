@@ -1708,7 +1708,9 @@
   },
   "onHand": {
     "inStock": "Em stock: {{quantity}}",
-    "over": "Mais do que há em stock ({{quantity}})"
+    "inStockAt": "Em stock em {{location}}: {{quantity}}",
+    "over": "Mais do que há em stock ({{quantity}})",
+    "overAt": "Mais do que há em stock em {{location}} ({{quantity}})"
   },
   "markdown": {
     "bold": "Negrito",

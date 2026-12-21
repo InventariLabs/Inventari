@@ -689,6 +689,8 @@
     "totalTax": "Total taxes",
     "totalGross": "Total brut",
     "scrapCost": "Coût de la mise au rebut",
+    "scrapLineCost": "{{quantity}} à {{unitCost}} l'unité",
+    "scrapCostBasis": "Valorisé d'après les couches de coût dont la marchandise a été retirée, les plus anciennes d'abord (FIFO) — pas d'après le prix d'une réception pour cette étagère.",
     "byRateTitle": "TVA par taux",
     "byRateRate": "Taux",
     "otherCurrency": "Les montants en {{currencies}} restent dans la devise inscrite sur le document. Ils ne sont pas convertis en {{currency}}, la devise de l'organisation."

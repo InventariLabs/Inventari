@@ -1703,7 +1703,9 @@
   },
   "onHand": {
     "inStock": "Auf Lager: {{quantity}}",
-    "over": "Mehr als die {{quantity}} auf Lager"
+    "inStockAt": "Auf Lager in {{location}}: {{quantity}}",
+    "over": "Mehr als die {{quantity}} auf Lager",
+    "overAt": "Mehr als die {{quantity}} auf Lager in {{location}}"
   },
   "markdown": {
     "bold": "Fett",

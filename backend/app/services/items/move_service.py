@@ -91,16 +91,28 @@ async def _reduce_quantity(
 
     # The action is the reason, and this is the only place that knows it:
     # further down, the ledger sees a quantity going away and nothing else.
-    # The hand travels with it — a movement without its author reads as "—"
-    # in the journal while every other door signs its rows.
+    # Accidental damage carries its own layer reason so the savings advice
+    # leaves it out; the movement still says the generic disposal.
+    outflow_reason = (
+        'DAMAGED'
+        if action == ItemAction.DISPOSED and reason == 'DAMAGED'
+        else action.value
+    )
+    if reason == 'OTHER':
+        stated_reason = 'OTHER'
+    elif outflow_reason != action.value:
+        stated_reason = action.value
+    else:
+        stated_reason = None
     old_q = await _apply_async(
         db,
         item,
         item.quantity - quantity,
-        outflow_reason=action.value,
+        outflow_reason=outflow_reason,
         # "Other" is costed under the action, but the register must not
-        # claim the goods were used.
-        stated_reason='OTHER' if reason == 'OTHER' else None,
+        # claim the goods were used; damage keeps the generic disposal on
+        # the movement while its layer says what it is.
+        stated_reason=stated_reason,
         user_id=user.id,
     )
 

@@ -689,6 +689,8 @@
     "totalTax": "Total de impostos",
     "totalGross": "Total bruto",
     "scrapCost": "Custo da baixa",
+    "scrapLineCost": "{{quantity}} a {{unitCost}} por unidade",
+    "scrapCostBasis": "Valorizado pelas camadas de custo de onde a mercadoria saiu, as mais antigas primeiro (FIFO) — não pelo preço de uma receção para essa prateleira.",
     "byRateTitle": "Imposto por alíquota",
     "byRateRate": "Alíquota",
     "otherCurrency": "Os valores em {{currencies}} ficam na moeda registrada no documento. Não são convertidos para {{currency}}, a moeda da organização."

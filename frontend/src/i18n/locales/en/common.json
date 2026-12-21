@@ -1703,7 +1703,9 @@
   },
   "onHand": {
     "inStock": "In stock: {{quantity}}",
-    "over": "More than the {{quantity}} in stock"
+    "inStockAt": "In stock at {{location}}: {{quantity}}",
+    "over": "More than the {{quantity}} in stock",
+    "overAt": "More than the {{quantity}} in stock at {{location}}"
   },
   "markdown": {
     "bold": "Bold",

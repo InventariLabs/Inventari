@@ -9,6 +9,8 @@ export interface OnHand {
   quantity: number;
   uom_id: string | null;
   uom_symbol: string | null;
+  /** The shelf the picked row stands on, when the hit named one. */
+  location_name?: string | null;
 }
 
 /** The figure a search hit carries; none for a hit from the catalogue. */
@@ -16,12 +18,14 @@ export function onHandOf(hit: {
   available_quantity?: number | string | null;
   uom_id?: string | null;
   uom_symbol?: string | null;
+  location_name?: string | null;
 }): OnHand | undefined {
   if (hit.available_quantity == null) return undefined;
   return {
     quantity: Number(hit.available_quantity),
     uom_id: hit.uom_id ?? null,
     uom_symbol: hit.uom_symbol ?? null,
+    ...(hit.location_name ? { location_name: hit.location_name } : {}),
   };
 }
 
@@ -61,6 +65,14 @@ export function OnHandNote({
       : factorOf(uomId) / factorOf(onHand.uom_id);
   const over = quantity * ratio - onHand.quantity > 1e-9;
   const stock = formatQuantityLocalized(t, onHand.quantity, onHand.uom_symbol);
+  const location = onHand.location_name?.trim();
+  const message = over
+    ? location
+      ? t("onHand.overAt", { quantity: stock, location })
+      : t("onHand.over", { quantity: stock })
+    : location
+      ? t("onHand.inStockAt", { quantity: stock, location })
+      : t("onHand.inStock", { quantity: stock });
   return (
     <span
       role={over ? "status" : undefined}
@@ -69,9 +81,7 @@ export function OnHandNote({
         over ? "font-medium text-on-warning" : "text-on-secondary",
       )}
     >
-      {over
-        ? t("onHand.over", { quantity: stock })
-        : t("onHand.inStock", { quantity: stock })}
+      {message}
     </span>
   );
 }

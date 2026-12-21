@@ -127,3 +127,46 @@ class TestDisposedGoodsReachTheWasteReport:
         )
         assert entry is not None
         assert entry.action == 'DISPOSE'
+
+    def test_damaged_stock_counts_as_waste_but_earns_no_savings_suggestion(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_storage_location,
+    ) -> None:
+        item_id = _buy(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Broken jar',
+            quantity='4',
+            price='6.50',
+        )
+
+        _discard(client, auth_headers, item_id, '4', reason='DAMAGED')
+
+        summary = _get(client, auth_headers, '/api/v1/stats/cost-analysis')
+        assert summary['total_wasted'] == pytest.approx(26.0, abs=0.01)
+        assert summary['savings_opportunities'] == []
+
+    def test_expired_stock_still_earns_a_savings_suggestion(
+        self,
+        client: TestClient,
+        auth_headers: dict[str, str],
+        test_storage_location,
+    ) -> None:
+        item_id = _buy(
+            client,
+            auth_headers,
+            test_storage_location.id,
+            name='Forgotten yoghurt',
+            quantity='4',
+            price='6.50',
+        )
+
+        _discard(client, auth_headers, item_id, '4', reason='EXPIRED')
+
+        summary = _get(client, auth_headers, '/api/v1/stats/cost-analysis')
+        rows = summary['savings_opportunities']
+        assert [row['product_name'] for row in rows] == ['Forgotten yoghurt']
+        assert rows[0]['wasted_amount'] == pytest.approx(26.0, abs=0.01)

@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Write-offs ask which place the goods leave from, the picked line shows
+  where that stock stands, and the write-off states how its cost was
+  reached: the value of the cost layers the goods were taken from, oldest
+  first (FIFO), rather than the price on a receipt for the same shelf. A
+  damaged write-off still counts as waste but no longer earns a
+  smaller-packs or planning suggestion.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

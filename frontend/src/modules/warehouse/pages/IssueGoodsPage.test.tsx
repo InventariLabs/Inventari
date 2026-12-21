@@ -366,7 +366,7 @@ describe("IssueGoodsPage", () => {
     expect(posted()).toMatchObject({ source_location_id: "shelf-a" });
   });
 
-  it("writes off damaged goods as a scrap that names neither a customer nor a source", async () => {
+  it("writes off damaged goods as a scrap that names the source place and no customer", async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -392,10 +392,10 @@ describe("IssueGoodsPage", () => {
     expect(payload).toMatchObject({
       type: "SCRAP",
       reason_code: "EXPIRED",
+      source_location_id: "wh",
       lines: [{ item_id: "rec-1" }],
     });
     expect(payload.partner_id).toBeUndefined();
-    expect(payload.source_location_id).toBeUndefined();
   });
 
   it("asks why before it writes goods off", async () => {
@@ -663,12 +663,14 @@ describe("IssueGoodsPage", () => {
 
     await pickRice(user);
 
-    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
+    expect(
+      screen.getByText("In stock at Shelf A: 12 pcs."),
+    ).toBeInTheDocument();
     const quantity = screen.getByLabelText(/^Quantity/);
     await user.clear(quantity);
     await user.type(quantity, "500");
     expect(
-      screen.getByText("More than the 12 pcs. in stock"),
+      screen.getByText("More than the 12 pcs. in stock at Shelf A"),
     ).toBeInTheDocument();
   });
 
@@ -767,7 +769,9 @@ describe("IssueGoodsPage", () => {
 
     expect(screen.getByText("1 product on the list")).toBeInTheDocument();
     expect(screen.getByText("Quantity: 3")).toBeInTheDocument();
-    expect(screen.getByText("In stock: 12 pcs.")).toBeInTheDocument();
+    expect(
+      screen.getByText("In stock at Shelf A: 12 pcs."),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Issue for use" }));
 
     expect(posted()).toMatchObject({

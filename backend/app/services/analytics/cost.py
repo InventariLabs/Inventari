@@ -28,9 +28,10 @@ from app.core.module_ownership import (
     outside_module_products,
 )
 from app.models import Category, Item, ItemHistory
-from app.models.item_history import DISPOSAL_ACTIONS
+from app.models.item_history import DISPOSAL_ACTIONS, ItemAction
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.services.analytics._outflow_value import (
+    outflow_value_by_item_async,
     wasted_value_by_item_async,
     window_is_valued_async,
 )
@@ -178,7 +179,9 @@ async def _compute_wasted_by_product_async(
     the ledger's outgoing half existed, and records with no product template.
 
     Returns (total_wasted, wasted_by_product) where wasted_by_product maps
-    product name → {name, category_id, category, category_code, wasted_amount}.
+    product name → {name, category_id, category, category_code, wasted_amount,
+    avoidable_amount}. The total includes accidental damage; the advice reads
+    the avoidable part alone, which is what planning could change.
     """
     # Trusts the filter: a row here says only which records had a disposal,
     # and what each one is worth comes from the ledger's disposal layers — a
@@ -205,6 +208,13 @@ async def _compute_wasted_by_product_async(
     )
     discarded_history = discarded_result.all()
     wasted_value = await wasted_value_by_item_async(db, organization_id, date_from)
+    avoidable_value = await outflow_value_by_item_async(
+        db,
+        organization_id,
+        date_from,
+        (ItemAction.DISPOSED.value,),
+        hidden_tags,
+    )
 
     total_wasted = Decimal('0')
     wasted_by_product: dict[str, dict[str, Any]] = {}
@@ -219,6 +229,7 @@ async def _compute_wasted_by_product_async(
                 'category': record.category_name or UNCATEGORIZED,
                 'category_code': record.category_code,
                 'wasted_amount': Decimal('0'),
+                'avoidable_amount': Decimal('0'),
             },
         )
         # Once per record: the ledger already summed that record's outflows
@@ -228,6 +239,9 @@ async def _compute_wasted_by_product_async(
             counted.add(record.item_id)
             value = wasted_value.get(record.item_id, Decimal('0'))
             wasted_by_product[name]['wasted_amount'] += value
+            wasted_by_product[name]['avoidable_amount'] += avoidable_value.get(
+                record.item_id, Decimal('0')
+            )
             total_wasted += value
     return total_wasted, wasted_by_product
 
@@ -345,20 +359,29 @@ async def _compute_category_costs_async(
 def _build_savings_opportunities(
     wasted_by_product: dict[str, dict[str, Any]],
 ) -> list[SavingsOpportunityDTO]:
-    """Top-5 products with waste, each paired with a planning suggestion."""
+    """Top-5 products with avoidable waste, each paired with a planning suggestion.
+
+    Accidental damage is a loss in the waste total, but it is not something
+    smaller packs or better planning could prevent; only the rest earns a tip.
+    """
+
+    def avoidable(data: dict[str, Any]) -> Decimal:
+        value = data.get('avoidable_amount', data['wasted_amount'])
+        return value if isinstance(value, Decimal) else Decimal(str(value))
+
     return [
         SavingsOpportunityDTO(
             product_name=name,
             category_name=data['category'],
             category_code=data['category_code'],
-            wasted_amount=rounded(data['wasted_amount']),
+            wasted_amount=rounded(avoidable(data)),
             suggestion=f'Consider smaller packaging or better shopping planning for {name}',
         )
         for name, data in sorted(
             wasted_by_product.items(),
-            key=lambda x: (-x[1]['wasted_amount'], x[0].casefold(), x[0]),
+            key=lambda x: (-avoidable(x[1]), x[0].casefold(), x[0]),
         )[:5]
-        if data['wasted_amount'] > 0
+        if avoidable(data) > 0
     ]
 
 

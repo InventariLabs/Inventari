@@ -284,7 +284,10 @@ export function useDocumentWorkspaceState({
   const { metaData, setMetaData } = useDocumentMetaData(document);
 
   const requiresSource =
-    docType === "OUT" || docType === "INT" || docType === "INTERNAL_OUT";
+    docType === "OUT" ||
+    docType === "INT" ||
+    docType === "INTERNAL_OUT" ||
+    docType === "SCRAP";
   const requiresTarget =
     docType === "IN" || docType === "INT" || docType === "INTERNAL_IN";
   const requiresPartner =

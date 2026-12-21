@@ -23,11 +23,14 @@ __all__ = [
 ]
 
 
-# Canonical action groupings for queries: what the reports count as a use and
-# what they count as a disposal. The names outlive any one query so a report
-# cannot drift into counting half the story.
+#: Canonical action groupings for queries: what the reports count as a use and
+#: what they count as a disposal. The names outlive any one query so a report
+#: cannot drift into counting half the story. ``DAMAGED`` is a disposal
+#: reason a layer may carry besides the generic ``DISPOSED``: the totals
+#: count both, while advice that asks what planning could avoid leaves
+#: accidental damage out by reading the generic one alone.
 CONSUMPTION_ACTIONS: tuple[str, ...] = (ItemAction.USED.value,)
-DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value,)
+DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value, 'DAMAGED')
 
 #: What a deletion's reason says happened to the goods. A reason that is not
 #: here (lost, retired, test data, other, none) is neither a use nor a disposal.
