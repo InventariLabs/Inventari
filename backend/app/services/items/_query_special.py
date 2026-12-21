@@ -198,10 +198,9 @@ async def get_archived_items_async(
     ) -> list[Item]:
         rows = await db.scalars(
             select(Item)
-            .options(joinedload(Item.category))
+            .options(joinedload(Item.category), joinedload(Item.uom))
             .options(
                 noload(Item.storage_location),
-                noload(Item.uom),
                 noload(Item.template),
             )
             .where(*conditions, *extra)
@@ -220,15 +219,15 @@ async def get_archived_items_async(
     return page, int(total or 0)
 
 
-async def get_deletion_notes_async(
+async def get_deletion_details_async(
     db: AsyncSession, item_ids: list[UUID]
-) -> dict[UUID, str]:
-    """The note typed into the delete dialog, per archived product.
+) -> dict[UUID, dict[str, Any]]:
+    """The latest deletion entry per archived product: its note and quantity.
 
-    The note is written once, into the ``DELETED`` history entry; a product
+    ``delete_item`` writes both into the ``DELETED`` history entry; a product
     deleted, restored and deleted again has several, and the latest one is
-    the deletion the archive is showing. A product deleted without a note
-    has no key in the result.
+    the deletion the archive is showing. The quantity is what restoring
+    brings back, not the zero the archived row holds now.
     """
     if not item_ids:
         return {}
@@ -238,16 +237,12 @@ async def get_deletion_notes_async(
             ItemHistory.item_id.in_(item_ids),
             ItemHistory.action == ItemAction.DELETED.value,
         )
-        .order_by(ItemHistory.created_at.asc())
+        .order_by(ItemHistory.created_at.desc())
     )
-    notes: dict[UUID, str] = {}
+    details: dict[UUID, dict[str, Any]] = {}
     for item_id, changes in rows:
-        note = (changes or {}).get('notes')
-        if note:
-            notes[item_id] = note
-        else:
-            notes.pop(item_id, None)
-    return notes
+        details.setdefault(item_id, changes or {})
+    return details
 
 
 def get_product_template_or_404(

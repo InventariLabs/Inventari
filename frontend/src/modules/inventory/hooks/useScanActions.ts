@@ -7,13 +7,12 @@ import { api } from "@/module-sdk";
 import { invalidation } from "@/lib/api/invalidation";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { formatQuantityLocalized } from "@/lib/i18nHelpers";
+import { useStockExit } from "./useStockExit";
 
 export function useScanConsume() {
-  const { t } = useTranslation("labels");
-
-  return useAppMutation(
-    ({
+  const stockExit = useStockExit();
+  return {
+    mutateAsync: ({
       itemId,
       quantity,
       reason,
@@ -23,24 +22,9 @@ export function useScanConsume() {
       quantity: number;
       reason?: string;
       notes?: string;
-    }) =>
-      reason === undefined
-        ? itemsApi.consume(itemId, quantity)
-        : itemsApi.consume(itemId, quantity, reason, notes),
-    (qc, updatedItem, { quantity }) => {
-      invalidation.items(qc);
-      toast.success(
-        t("items:quickActions.consumedSuccess", {
-          removed: formatQuantityLocalized(
-            t,
-            quantity,
-            updatedItem.uom?.symbol,
-            updatedItem.uom?.rounding,
-          ),
-        }),
-      );
-    },
-  );
+    }) => stockExit.mutateAsync(itemId, quantity, reason ?? "USED", notes),
+    isPending: stockExit.isPending,
+  };
 }
 
 /**

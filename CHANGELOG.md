@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Taking a product off stock now offers Undo beside the confirmation. The
+  quantity comes back as a correction, and a record that was used up returns
+  to the shelf it stood on. A used-up product keeps showing that last shelf,
+  offers Bring back to shelf instead of asking the reader to pick it again,
+  and a move of a record holding nothing no longer says it moves 0 pieces.
+  The archive points to Show used up, and its rows and restore question name
+  the quantity and place that come back.
+
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
   gap. Cancel it instead — the dialog takes an optional reason, recorded in

@@ -14079,6 +14079,8 @@ export interface components {
              * Format: uuid
              */
             location_id: string;
+            /** Shelf Location */
+            shelf_location?: string | null;
             /** Category Id */
             category_id?: string | null;
             /**
@@ -14086,6 +14088,8 @@ export interface components {
              * @default 0
              */
             quantity: string;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
             /** Purchase Price */
             purchase_price?: string | null;
             /** Currency */

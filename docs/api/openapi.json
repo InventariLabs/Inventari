@@ -51498,6 +51498,17 @@
             "format": "uuid",
             "title": "Location Id"
           },
+          "shelf_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Location"
+          },
           "category_id": {
             "anyOf": [
               {
@@ -51514,6 +51525,17 @@
             "type": "string",
             "title": "Quantity",
             "default": "0"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
           },
           "purchase_price": {
             "anyOf": [

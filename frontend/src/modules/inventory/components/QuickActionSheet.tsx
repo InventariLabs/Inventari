@@ -1,5 +1,12 @@
 import { useLocationsById } from "@/module-sdk";
-import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
+import {
+  isVirtualUsage,
+  virtualUsageLabel,
+} from "@/modules/shared/lib/storageUsage";
+import {
+  emptiedFromId,
+  emptiedFromPath,
+} from "@/modules/inventory/lib/emptiedFrom";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { formatQuantityLocalized } from "@/lib/i18nHelpers";
@@ -39,16 +46,20 @@ export default function QuickActionSheet({
   onViewDetails,
   onMove,
 }: Props) {
-  const { t } = useTranslation(["labels", "common", "items"]);
+  const { t } = useTranslation(["labels", "common", "items", "locations"]);
   const navigate = useNavigate();
   // The grid above comes from a hook that asks the same question, but this
   // button was written beside it without one: a reader's shortcut offered
   // "Edit" and opened the full form, which the API then refused at Save.
   const canWrite = useCanWrite("items");
-  const { byId: places } = useLocationsById([item.location_id]);
+  const { byId: places } = useLocationsById([
+    item.location_id,
+    emptiedFromId(item) ?? "",
+  ]);
+  const storage = places.get(item.location_id);
   const { actions, vocabularyNote, deleteDialog, consumeDialog } =
     useItemQuickActions(item, {
-      inVirtualPlace: isVirtualUsage(places.get(item.location_id)?.usage),
+      inVirtualPlace: isVirtualUsage(storage?.usage),
       onDone: onClose,
       onMove: () => {
         if (onMove) onMove();
@@ -56,7 +67,14 @@ export default function QuickActionSheet({
       },
     });
 
-  const shelf = places.get(item.location_id)?.name;
+  const shelf = storage
+    ? isVirtualUsage(storage.usage)
+      ? virtualUsageLabel(t, storage.usage ?? "")
+      : storage.name
+    : undefined;
+  const previousPlace = isVirtualUsage(storage?.usage)
+    ? emptiedFromPath(item, [...places.values()])
+    : null;
   const expiry = effectiveExpiry(item);
   const expired = isExpired(expiry);
   const expiringSoon = isExpiringSoon(expiry);
@@ -112,6 +130,11 @@ export default function QuickActionSheet({
             <div className="px-3 py-1 bg-surface-raised text-on-secondary rounded-full text-xs font-medium flex items-center gap-1.5">
               <MapPin size={12} />
               {shelf}
+            </div>
+          )}
+          {previousPlace && (
+            <div className="px-3 py-1 bg-surface-raised text-on-secondary rounded-full text-xs font-medium flex items-center gap-1.5">
+              {t("items:detail.previousPlace", { place: previousPlace })}
             </div>
           )}
           {item.barcode && (

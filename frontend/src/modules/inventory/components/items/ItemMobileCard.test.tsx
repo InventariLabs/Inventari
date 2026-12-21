@@ -649,6 +649,28 @@ describe("ItemMobileCard — a used-up record", () => {
     expect(screen.getByText("Consumed")).toBeInTheDocument();
     expect(screen.queryByText("Consumed (Virtual)")).not.toBeInTheDocument();
   });
+
+  it("names the shelf the record left before it was emptied", () => {
+    render(
+      <ItemMobileCard
+        item={makeItem({
+          quantity: "0",
+          location_id: "consumed",
+          metadata: { emptied_from: "pantry" },
+        } as Partial<Item>)}
+        {...baseProps()}
+        storages={
+          [
+            { id: "pantry", name: "Pantry", usage: "internal" },
+            { id: "consumed", name: "Consumed (Virtual)", usage: "customer" },
+          ] as never
+        }
+      />,
+    );
+
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Previously: Pantry")).toBeInTheDocument();
+  });
 });
 
 describe("ItemMobileCard — the places are still on their way", () => {

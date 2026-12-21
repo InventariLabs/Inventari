@@ -99,6 +99,15 @@ describe("ItemDetailOverview — where the record is", () => {
     expect(hint).not.toHaveTextContent(/"Add"/);
   });
 
+  it("keeps the shelf a used-up record left, and says the way back", () => {
+    const usedUp = item({ metadata: { emptied_from: "loc-1" } });
+    renderOverview({ item: usedUp, storages: [shelf, consumed] });
+
+    expect(screen.getByText("Consumed")).toBeInTheDocument();
+    expect(screen.getByText("Previously: Cold Storage")).toBeInTheDocument();
+    expect(screen.getByText(/returns it to Cold Storage/i)).toBeInTheDocument();
+  });
+
   it("names a thrown-away record as a loss, not as something consumed", () => {
     const loss = makeStorageSummary({
       id: "loc-loss",

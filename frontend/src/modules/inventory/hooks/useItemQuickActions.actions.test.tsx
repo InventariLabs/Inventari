@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   consumeMutateAsync: vi.fn(),
   discardMutateAsync: vi.fn(),
   quantityMutate: vi.fn(),
+  moveMutate: vi.fn(),
   deleteMutateAsync: vi.fn(),
 }));
 
@@ -42,6 +43,11 @@ vi.mock("./useItemMutations", () => ({
   useAddItemQuantity: () => ({
     mutate: mocks.quantityMutate,
     isPending: false,
+  }),
+  useMoveItem: () => ({
+    mutate: mocks.moveMutate,
+    isPending: false,
+    variables: null,
   }),
   useDeleteItem: () => ({
     mutateAsync: mocks.deleteMutateAsync,
@@ -215,6 +221,9 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
     });
     expect(toast.success).toHaveBeenLastCalledWith(
       "Removed 1 pcs. — 1 pcs. left",
+      expect.objectContaining({
+        action: expect.objectContaining({ label: "Undo" }),
+      }),
     );
     expect(onDone).toHaveBeenCalledTimes(2);
   });
@@ -361,6 +370,29 @@ describe("useItemQuickActions — offers, results and the delete dialog", () => 
 
       expect(action("add_one")).toBeUndefined();
       expect(action("move")).toBeDefined();
+    });
+
+    it("offers bringing a used-up record back to the shelf it left", () => {
+      const { action, onDone } = render(
+        item({
+          quantity: "0",
+          metadata: { emptied_from: "shelf-1" },
+        }),
+        { inVirtualPlace: true },
+      );
+
+      const bring = action("bring_back");
+      expect(bring).toBeDefined();
+      expect(bring?.label).toBe("Bring back to shelf");
+      act(() => bring!.onClick());
+
+      expect(mocks.moveMutate).toHaveBeenCalledWith(
+        { itemId: "item-1", storageLocationId: "shelf-1" },
+        expect.any(Object),
+      );
+      lastOptions(mocks.moveMutate).onSuccess?.({});
+      expect(toast.success).toHaveBeenCalledWith("Rice is back on the shelf");
+      expect(onDone).toHaveBeenCalled();
     });
 
     it("offers the unit on a real shelf, even at zero", () => {

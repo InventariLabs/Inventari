@@ -1171,7 +1171,6 @@
   "messages": {
     "loading": "Wird geladen …",
     "error": "Ein Fehler ist aufgetreten",
-    "success": "Erfolg",
     "confirmDelete": "Sind Sie sicher, dass Sie diesen Eintrag löschen möchten?",
     "saved": "Gespeichert"
   },

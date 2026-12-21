@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useNavigate } from "react-router-dom";
@@ -27,8 +27,11 @@ import { useCanWrite } from "@/hooks/useCanWrite";
 import { useFilteredList } from "@/hooks/useFilteredList";
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useShowModuleData } from "@/modules/settings/hooks/useOrganization";
-import { formatDate } from "@/utils/helpers";
+import { useLocationsById } from "@/module-sdk";
+import { formatDate, getStorageLocationPath } from "@/utils/helpers";
+import { formatQuantityLocalized } from "@/lib/i18nHelpers";
 import { cn } from "@/lib/utils";
+import type { ArchivedItem } from "@/types";
 
 const PAGE_SIZE = 50;
 
@@ -87,17 +90,26 @@ function ArchivedNameCell({
   note,
   reason,
   deletedAt,
+  quantityText,
+  placeText,
 }: {
   name: string;
   note?: string | null;
   reason?: string | null;
   deletedAt?: string | null;
+  quantityText: string;
+  placeText: string;
 }) {
   const { t } = useTranslation("items");
   return (
     <>
       <span className="text-sm font-semibold text-on [overflow-wrap:anywhere] block sm:truncate">
         {name}
+      </span>
+      <span className="mt-0.5 block text-xs text-on-secondary sm:hidden">
+        <span className="font-medium">{t("table.quantity")}:</span>{" "}
+        {quantityText} ·{" "}
+        <span className="font-medium">{t("table.location")}:</span> {placeText}
       </span>
       {note && (
         <span className="mt-0.5 block text-xs text-on-secondary [overflow-wrap:anywhere]">
@@ -171,6 +183,25 @@ export default function ArchivedItemsPage() {
   );
   const items = archivedQuery.data?.items ?? [];
   const total = pagination.total;
+  const { byId: places, isLoading: placesLoading } = useLocationsById(
+    items.map((item) => item.location_id),
+  );
+  const locationList = useMemo(() => [...places.values()], [places]);
+  const placeText = (item: ArchivedItem) => {
+    if (!item.location_id) return "—";
+    const storage = places.get(item.location_id);
+    if (!storage) return placesLoading ? "" : t("items:unknown");
+    return (
+      getStorageLocationPath(
+        storage,
+        item.shelf_location ?? undefined,
+        undefined,
+        locationList,
+      ) || "—"
+    );
+  };
+  const quantityText = (item: ArchivedItem) =>
+    formatQuantityLocalized(t, item.quantity, item.uom_symbol);
   const restoreMutation = useRestoreItem();
   const purgeMutation = usePurgeItem();
   // The organization's policy and this account's rights are two questions
@@ -237,9 +268,27 @@ export default function ArchivedItemsPage() {
             onChange: f.setSearchInput,
             placeholder: t("items:archivedSearchPlaceholder"),
           }}
+          primaryAction={
+            <Button
+              variant="link"
+              onClick={() => navigate("/inventory/items?filter=used-up")}
+            >
+              {t("items:showUsedUp")}
+            </Button>
+          }
         />
       ) : (
-        <ListControlBar primaryTabs={archiveTabs} />
+        <ListControlBar
+          primaryTabs={archiveTabs}
+          primaryAction={
+            <Button
+              variant="link"
+              onClick={() => navigate("/inventory/items?filter=used-up")}
+            >
+              {t("items:showUsedUp")}
+            </Button>
+          }
+        />
       )}
       {showActions && <PurgeOffHint />}
       <QueryResult
@@ -306,6 +355,8 @@ export default function ArchivedItemsPage() {
                   <tr>
                     <Th>{t("items:table.product")}</Th>
                     <Th className={wideOnly}>{t("items:table.category")}</Th>
+                    <Th className={wideOnly}>{t("items:table.quantity")}</Th>
+                    <Th className={wideOnly}>{t("items:table.location")}</Th>
                     <Th className={wideOnly}>
                       {t("items:archivedReasonLabel")}
                     </Th>
@@ -326,6 +377,8 @@ export default function ArchivedItemsPage() {
                           note={item.deletion_notes}
                           reason={item.deletion_reason}
                           deletedAt={item.deleted_at}
+                          quantityText={quantityText(item)}
+                          placeText={placeText(item)}
                         />
                       </td>
                       <td
@@ -338,6 +391,20 @@ export default function ArchivedItemsPage() {
                               item.category.name,
                             )
                           : "—"}
+                      </td>
+                      <td
+                        className={cn(
+                          bodyCell,
+                          "text-on-secondary tabular-nums",
+                          wideOnly,
+                        )}
+                      >
+                        {quantityText(item)}
+                      </td>
+                      <td
+                        className={cn(bodyCell, "text-on-secondary", wideOnly)}
+                      >
+                        {placeText(item)}
                       </td>
                       <td className={cn(bodyCell, wideOnly)}>
                         <ArchivedReason reason={item.deletion_reason} />
@@ -421,7 +488,15 @@ export default function ArchivedItemsPage() {
       <ConfirmDialog
         open={restoreTarget !== null}
         title={t("items:confirmRestore")}
-        message={restoreItem ? restoreItem.name : ""}
+        message={
+          restoreItem
+            ? t("items:confirmRestoreDetails", {
+                name: restoreItem.name,
+                quantity: quantityText(restoreItem),
+                place: placeText(restoreItem),
+              })
+            : ""
+        }
         confirmLabel={t("items:restoreItem")}
         cancelLabel={t("common:actions.cancel")}
         variant="default"

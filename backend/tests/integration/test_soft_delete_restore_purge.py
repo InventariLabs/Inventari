@@ -114,6 +114,7 @@ class TestSoftDelete:
             category_id=test_category.id,
             name='To archive',
             quantity=1,
+            shelf_location='Top shelf',
         )
         db_session.add(item)
         db_session.commit()
@@ -133,6 +134,9 @@ class TestSoftDelete:
         archived = next(i for i in data if i['id'] == str(item.id))
         assert archived['is_deleted'] is True
         assert archived['deletion_reason'] == 'DAMAGED'
+        assert Decimal(archived['quantity']) == Decimal('1')
+        assert archived['shelf_location'] == 'Top shelf'
+        assert archived['uom_symbol'] == 'pcs'
 
     def test_archive_list_carries_the_note_given_when_deleting(
         self,

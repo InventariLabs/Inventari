@@ -1171,7 +1171,6 @@
   "messages": {
     "loading": "Carregando…",
     "error": "Ocorreu um erro",
-    "success": "Sucesso",
     "confirmDelete": "Tem certeza de que deseja excluir este registro?",
     "saved": "Salvo"
   },

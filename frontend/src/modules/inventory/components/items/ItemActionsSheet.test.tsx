@@ -194,6 +194,37 @@ describe("ItemActionsSheet", () => {
 });
 
 describe("ItemActionsSheet — a used-up record", () => {
+  it("offers the way back to the shelf it left when it is known", async () => {
+    const user = userEvent.setup();
+    const onBringBack = vi.fn();
+    const props = baseProps();
+    render(
+      <ItemActionsSheet
+        {...props}
+        onBringBack={onBringBack}
+        item={
+          {
+            ...item,
+            quantity: "0",
+            location_id: "consumed",
+            metadata: { emptied_from: "shelf-home" },
+          } as Item
+        }
+        storages={
+          [
+            { id: "consumed", name: "Consumed (Virtual)", usage: "customer" },
+          ] as never
+        }
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Bring back to shelf" }),
+    );
+    expect(onBringBack).toHaveBeenCalledWith("item-1");
+    expect(props.onClose).toHaveBeenCalled();
+  });
+
   it("offers no unit the server would refuse, and keeps Move", () => {
     render(
       <ItemActionsSheet

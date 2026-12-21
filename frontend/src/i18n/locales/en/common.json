@@ -1171,7 +1171,6 @@
   "messages": {
     "loading": "Loading…",
     "error": "An error occurred",
-    "success": "Success",
     "confirmDelete": "Are you sure you want to delete this entry?",
     "saved": "Saved"
   },

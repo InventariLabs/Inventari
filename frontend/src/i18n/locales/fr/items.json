@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Raison de la suppression définitive",
   "purgeReasonPlaceholder": "ex. Nettoyage des données de test",
   "confirmRestore": "Restaurer ce produit ?",
+  "confirmRestoreDetails": "{{name}} — {{quantity}}, emplacement : {{place}}",
   "itemRestored": "Produit restauré",
   "itemPurged": "Produit supprimé définitivement",
   "noArchivedItems": "Aucun produit archivé",
@@ -138,7 +139,8 @@
     "consumeFor": "Retirer une partie de {{name}}",
     "addOneUnitFor": "Ajouter {{amount}} à {{name}}",
     "editFor": "Modifier {{name}}",
-    "deleteFor": "Supprimer {{name}}"
+    "deleteFor": "Supprimer {{name}}",
+    "bringBackFor": "Remettre {{name}} sur son étagère"
   },
   "import": {
     "pleaseWait": "Veuillez patienter pendant que nous traitons vos produits.",
@@ -583,7 +585,9 @@
     "removalStrategy": "Ordre de sortie",
     "batch": "Lot",
     "productionBatch": "Lot de production",
-    "productionCost": "Coût de production"
+    "productionCost": "Coût de production",
+    "previousPlace": "Auparavant : {{place}}",
+    "virtualStorageHintUsedUp": "{{location}} : le système a classé cet enregistrement ici lorsque son stock a été épuisé — il ne compte plus dans le stock. « Remettre sur l'étagère » le remet à {{place}} ; vous pourrez ensuite ajouter la quantité."
   },
   "threshold": {
     "title": "Alerte de stock minimum",
@@ -603,7 +607,6 @@
     "addOne": "Ajouter {{amount}}",
     "move": "Déplacer",
     "delete": "Supprimer",
-    "consumedSuccess": "Retiré : {{removed}}",
     "finishedWithReason": "Produit retiré du stock — motif : {{reason}}.",
     "consumedSuccessWithReason": "Noté ({{reason}}) : {{removed}} retiré — il en reste {{remaining}}",
     "movePrompt": "Choisissez un nouvel emplacement pour {{name}}. La totalité est déplacée : {{quantity}}",
@@ -618,7 +621,14 @@
     "discardFailed": "Échec du retrait du stock",
     "recordLeftList": "L'enregistrement a quitté la liste des produits.",
     "openRecord": "Ouvrir l'enregistrement",
-    "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé."
+    "equipmentNote": "Cet enregistrement est retourné et éliminé plutôt que consommé et supprimé.",
+    "consumeUndone": "Retrait annulé — {{remaining}} en stock",
+    "undoConsumeFailed": "Impossible d'annuler le retrait",
+    "bringBack": "Remettre sur l'étagère",
+    "broughtBack": "{{name}} est de retour sur l'étagère",
+    "bringBackFailed": "Impossible de remettre le produit sur son étagère",
+    "movePromptEmpty": "Choisissez un nouvel emplacement pour {{name}}.",
+    "moveSuccessEmpty": "{{name}} déplacé"
   },
   "noArchivedItemsDescRestoreOnly": "Les produits supprimés arrivent ici et peuvent être restaurés.",
   "noArchivedItemsDescViewOnly": "Les produits supprimés apparaissent ici. Ce compte peut seulement les consulter.",
