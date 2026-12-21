@@ -91,7 +91,7 @@ describe("DocumentExecutionSection — the summary names what it counted", () =>
     );
 
     expect(
-      screen.getByText("Lines 0/1 done · quantity 0/5"),
+      screen.getByText("Lines handled 0/1 · quantity 0/5"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Units 0\/5/)).toBeNull();
   });
@@ -114,7 +114,7 @@ describe("DocumentExecutionSection — the summary names what it counted", () =>
     );
 
     expect(
-      screen.getByText("Lines 0/1 done · quantity 3/5 pcs."),
+      screen.getByText("Lines handled 0/1 · quantity 3/5 pcs."),
     ).toBeInTheDocument();
   });
 
@@ -140,7 +140,7 @@ describe("DocumentExecutionSection — the summary names what it counted", () =>
     );
 
     expect(
-      screen.getByText("Lines 2/2 done · quantity 6/6"),
+      screen.getByText("Lines handled 2/2 · quantity 6/6"),
     ).toBeInTheDocument();
   });
 
@@ -209,7 +209,7 @@ describe("DocumentExecutionSection — the summary names what it counted", () =>
     expect(screen.queryByText(/56\.5\/62\.5/)).toBeNull();
     expect(
       screen.getByText(
-        "Lines 1/3 done · quantity 18/20 pcs. · 12.5/12.5 kg · 26/30 pack",
+        "Lines handled 1/3 · quantity 18/20 pcs. · 12.5/12.5 kg · 26/30 pack",
       ),
     ).toBeInTheDocument();
     expect(container.querySelector(".bg-accent-600")).toBeNull();
@@ -254,14 +254,14 @@ describe("DocumentExecutionSection — the summary names what it counted", () =>
   });
 });
 
-describe("DocumentExecutionSection — a unit that mixes products has no figure", () => {
+describe("DocumentExecutionSection — a unit that mixes products says how many", () => {
   const pcs = { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" };
   const kg = { id: "u-kg", symbol: "kg", name: "kilograms", rounding: "1" };
 
-  it("names the finished positions instead of adding Jogurt and Ser", () => {
-    // Two products counted in pieces share no measure of their own, so the
-    // card names the finished positions instead of adding them; each
-    // product's own quantity stays on the line list.
+  it("totals Jogurt and Ser with the number of products beside the sum", () => {
+    // Two products counted in pieces share no measure of their own, so their
+    // total says it adds up two products; each product's own quantity stays
+    // on the line list.
     const { container } = render(
       <DocumentExecutionSection
         document={document_([
@@ -288,9 +288,9 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
       />,
     );
 
-    expect(screen.queryByText(/6\/10/)).toBeNull();
-    expect(screen.queryByText(/pcs\./)).toBeNull();
-    expect(screen.getByText("Lines 1/2 done")).toBeInTheDocument();
+    expect(
+      screen.getByText("Lines handled 1/2 · quantity 6/10 pcs. (2 products)"),
+    ).toBeInTheDocument();
     // A bar over a sum of two products measures nothing either.
     expect(container.querySelector(".bg-accent-600")).toBeNull();
   });
@@ -326,13 +326,13 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     );
 
     expect(
-      screen.getByText("Lines 1/2 done · quantity 8/10 pcs."),
+      screen.getByText("Lines handled 1/2 · quantity 8/10 pcs."),
     ).toBeInTheDocument();
   });
 
   it("keeps the pair of a unit that still holds one product", () => {
-    // A unit mixing products keeps no figure; the kilogram unit beside it is
-    // one product's own measure and keeps its pair.
+    // A unit mixing products says how many; the kilogram unit beside it is
+    // one product's own measure and names it.
     render(
       <DocumentExecutionSection
         document={document_([
@@ -369,9 +369,10 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     );
 
     expect(
-      screen.getByText("Lines 2/3 done · quantity 5/5 kg (Flour)"),
+      screen.getByText(
+        "Lines handled 2/3 · quantity 6/10 pcs. (2 products) · 5/5 kg (Flour)",
+      ),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/pcs\./)).toBeNull();
   });
 
   it("drops a draft's planned quantity when a unit mixes products", () => {
@@ -410,10 +411,14 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     expect(snapshot.getByText("Line items")).toBeInTheDocument();
     expect(snapshot.getByText("2")).toBeInTheDocument();
     expect(snapshot.queryByText("Planned qty")).toBeNull();
-    expect(screen.queryByText(/pcs\./)).toBeNull();
+    // The sentence beside the tiles still totals the unit, with its product
+    // count, so the pieces are not missing from the document.
+    expect(
+      screen.getByText("Done: 0/10 pcs. (2 products)"),
+    ).toBeInTheDocument();
   });
 
-  it("drops a correction's added and removed totals when a unit mixes products", () => {
+  it("keeps a correction's added and removed totals out of the tiles when a unit mixes products", () => {
     const correction = render(
       <DocumentExecutionSection
         document={correction_(
@@ -448,15 +453,21 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
     );
     expect(snapshot.queryByText("Added")).toBeNull();
     expect(snapshot.queryByText("Removed")).toBeNull();
-    expect(screen.queryByText(/\+7/)).toBeNull();
+    // The sentence beside the tiles keeps both totals. A correction's figure
+    // says what changed, not how many products a unit's progress adds up, so
+    // it carries no product-count label; that label belongs beside a unit's
+    // total in the progress summary.
+    expect(
+      screen.getByText("Correction: +7 pcs. / −0 pcs."),
+    ).toBeInTheDocument();
     // A correction has no done lines: a negative delta satisfies "done"
     // backwards, so the card prints no line-status sentence at all.
-    expect(screen.queryByText(/Lines \d+\/\d+ done/)).toBeNull();
+    expect(screen.queryByText(/Lines/)).toBeNull();
 
     correction.unmount();
 
     // A receipt still names its finished positions: there a line's status is
-    // the work somebody did.
+    // the work somebody did, and its pieces are totalled beside them.
     render(
       <DocumentExecutionSection
         document={document_([
@@ -482,7 +493,49 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
         isCorrection={false}
       />,
     );
-    expect(screen.getByText("Lines 2/2 done")).toBeInTheDocument();
+    expect(
+      screen.getByText("Lines handled 2/2 · quantity 7/7 pcs. (2 products)"),
+    ).toBeInTheDocument();
+  });
+
+  it("labels a correction's added and removed figures without the unit's product count", () => {
+    // A correction changing −1 Jogurt and +2 Serek in the same unit read
+    // "Korekta: +2 szt. (2 produkty) / −1 szt. (2 produkty)": each figure is
+    // one product's change, while the product count belongs beside a unit's
+    // total progress. The sentence keeps the unit and drops the wrong count.
+    render(
+      <DocumentExecutionSection
+        document={correction_(
+          [
+            line({
+              id: "l1",
+              item_id: "item-jogurt",
+              name: "Jogurt",
+              expected_quantity: "-1",
+              quantity: "-1",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+            line({
+              id: "l2",
+              item_id: "item-ser",
+              name: "Ser",
+              expected_quantity: "2",
+              quantity: "2",
+              done_quantity: "0",
+              uom: pcs,
+            }),
+          ],
+          "IN",
+        )}
+        isCorrection
+      />,
+    );
+
+    expect(
+      screen.getByText("Correction: +2 pcs. / −1 pcs."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/2 products/)).toBeNull();
   });
 
   it("counts no done lines on a draft correction with negative deltas", () => {
@@ -520,7 +573,7 @@ describe("DocumentExecutionSection — a unit that mixes products has no figure"
       />,
     );
 
-    expect(screen.queryByText(/Lines \d+\/\d+/)).toBeNull();
+    expect(screen.queryByText(/Lines/)).toBeNull();
     const snapshot = within(
       screen.getByTestId("document-operational-snapshot"),
     );
@@ -617,6 +670,70 @@ describe("DocumentExecutionSection — a correction reads the direction stock mo
   });
 });
 
+describe("DocumentExecutionSection — lines closed with a discrepancy are handled", () => {
+  it("counts short and damaged lines as handled and names the exceptions beside them", () => {
+    const pcs = { id: "u-pcs", symbol: "pcs", name: "pieces", rounding: "1" };
+    const kg = {
+      id: "u-kg",
+      symbol: "kg",
+      name: "kilograms",
+      rounding: "0.001",
+    };
+    render(
+      <DocumentExecutionSection
+        document={document_(
+          [
+            line({
+              id: "l1",
+              item_id: "item-milk",
+              name: "UHT Milk 3.2%",
+              expected_quantity: "12",
+              quantity: "12",
+              done_quantity: "9",
+              discrepancy_code: "SHORTAGE",
+              line_status: "EXCEPTION",
+              uom: pcs,
+            }),
+            line({
+              id: "l2",
+              item_id: "item-coffee",
+              name: "Ground Coffee",
+              expected_quantity: "20",
+              quantity: "20",
+              done_quantity: "20",
+              discrepancy_code: "DAMAGE",
+              line_status: "EXCEPTION",
+              held_quantity: "2",
+              uom: pcs,
+            }),
+            line({
+              id: "l3",
+              item_id: "item-strawberries",
+              name: "Strawberries",
+              expected_quantity: "5.5",
+              quantity: "5.5",
+              done_quantity: "5.5",
+              line_status: "DONE",
+              uom: kg,
+            }),
+          ],
+          "COMPLETED",
+        )}
+        isCorrection={false}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "Lines handled 3/3 · Exceptions: 2 · quantity 29/32 pcs. (2 products) · 5.5/5.5 kg (Strawberries)",
+      ),
+    ).toBeInTheDocument();
+    // The tiles keep the status categories, which still add up to the lines.
+    expect(snapshotValue("Exception")).toBe("2");
+    expect(snapshotValue("Done")).toBe("1");
+  });
+});
+
 describe("DocumentExecutionSection — the snapshot grid fills its card", () => {
   it("uses three columns for a correction's three tiles", () => {
     render(
@@ -658,7 +775,7 @@ describe("DocumentExecutionSection — the card gutter", () => {
       />,
     );
 
-    const summary = screen.getByText("Lines 0/1 done · quantity 0/5");
+    const summary = screen.getByText("Lines handled 0/1 · quantity 0/5");
     const card = summary.closest("div.rounded-xl");
     expect(card?.className).toContain("p-4");
     expect(card?.className).toContain("sm:p-6");

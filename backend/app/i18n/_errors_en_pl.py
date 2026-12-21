@@ -1612,7 +1612,7 @@ ERRORS_EN_PL: dict[str, ErrorMessages] = {
         'wms_pick_document_in_own_session': 'Dokument {number} jest już kompletowany w Twojej własnej sesji, więc sesja kompletacji nie została rozpoczęta.',
         'wms_line_document_closed': 'Dokument {number} ma status „{status}”, więc jego linii w tej sesji nie można już zmieniać.',
         'wms_short_below_scanned': 'Ilość końcowa nie może być mniejsza niż zeskanowana ilość ({scanned}); aby zapisać mniej, zaznacz, że liczba zastępuje skany.',
-        'wms_short_pick_needs_outcome': 'Linia zebrana z niedoborem wymaga powodu: „Brak ilości” zostawia resztę na zaległość, każdy inny powód zamyka różnicę.',
+        'wms_short_pick_needs_outcome': 'Linia zebrana z niedoborem wymaga powodu: „Niedobór” zostawia resztę na zaległość, każdy inny powód zamyka różnicę.',
         'wms_session_not_found': 'Nie znaleziono aktywnej sesji. Być może została już zakończona albo anulowana.',
         'wms_line_not_found': 'Nie znaleziono linii sesji.',
         'wms_line_not_pending': 'Nie znaleziono linii sesji albo nie jest już oczekująca.',

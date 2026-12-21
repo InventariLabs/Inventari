@@ -165,6 +165,19 @@ says what the release does rather than what changed since them.
   say how many records are hidden, a stock take report shows when it was
   counted, and a warehouse document whose units mix products names the product
   behind the one quantity it prints.
+- A warehouse document summary now says how many lines were handled and names
+  the exceptions beside the count, in the receipt summary, the receiving
+  summary and the documents list, instead of counting only full, clean lines
+  as done. The Polish shortage code reads “Niedobór”, and a short line shows
+  the missing quantity beside what arrived.
+- A receipt, the receiving summary and the documents list now total a unit that
+  several products share, with the number of products beside the figure
+  (“32/32 pcs. (2 products)”), instead of leaving the unit out.
+- A phone receipt's completion sheet lists each line's received and expected
+  quantity with what is missing, counts only full lines as received in full,
+  links the backorder draft and says the receipt is completed. While a scan
+  session is open, the manual receive form is disabled until the session is
+  continued, completed or discarded.
 - A sales line with nothing held is no longer marked "Partly reserved" because
   part of it has shipped.
 - Phones show the sales report's note that amounts are net.

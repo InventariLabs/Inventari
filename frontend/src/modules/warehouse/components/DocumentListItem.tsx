@@ -31,6 +31,10 @@ import { useCanManage } from "@/hooks/useCanWrite";
 import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
+import {
+  figureOwner,
+  handledLinesSummary,
+} from "@/modules/warehouse/lineStatus";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import type { TranslateFn } from "@/types/i18n";
 import { useListsDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
@@ -148,19 +152,21 @@ function buildExecutionProgress(
  *
  * A unit's summed quantity is one product's own measure only while the unit
  * holds one product: two batches of the same product are still eight pieces
- * of it. When several products share a unit their sum is a figure about no
- * product ("80/76 pcs." for two products of 40), so that unit names the
- * finished positions instead; a unit that still holds one product keeps its
- * pair. Each product's own quantity stays on the document's line list.
+ * of it. When several products share a unit the pair says how many products
+ * it adds up ("80/76 pcs. (2 products)"), and beside them a single product's
+ * pair names it. Each product's own quantity stays on the document's line
+ * list.
  */
 function ExecutionProgress({
   groups,
   lineCount,
   doneLineCount,
+  handledLineCount,
 }: {
   groups: ExecutionUnitProgress[];
   lineCount: number;
   doneLineCount: number;
+  handledLineCount: number;
 }) {
   const { t } = useTranslation("warehouse");
   const withUnit = (figure: string, group: ExecutionUnitProgress) => {
@@ -175,19 +181,19 @@ function ExecutionProgress({
 
   const mixed = groups.some((group) => group.productCount > 1);
   if (mixed) {
-    const label = t("detail.executionSummaryLines", {
-      doneLines: doneLineCount,
-      totalLines: lineCount,
-    });
+    const label = handledLinesSummary(
+      t,
+      handledLineCount,
+      lineCount,
+      handledLineCount - doneLineCount,
+    );
     const progress = groups
-      .filter((group) => group.productCount <= 1)
       // One unit's figure beside a count of lines reads as the whole
-      // document's unless it says which product it measures.
-      .map((group) =>
-        group.productName
-          ? `${pairOf(group)} (${group.productName})`
-          : pairOf(group),
-      )
+      // document's unless it says whose it is.
+      .map((group) => {
+        const owner = figureOwner(t, group.productCount, group.productName);
+        return owner ? `${pairOf(group)} (${owner})` : pairOf(group);
+      })
       .join(" · ");
     return (
       <div className="mt-1 text-[10px] text-on-muted tabular-nums">
@@ -601,6 +607,7 @@ const DocumentListItem = memo(function DocumentListItem({
               groups={execution}
               lineCount={linesCount}
               doneLineCount={doc.done_line_count}
+              handledLineCount={doc.handled_line_count}
             />
           )}
         </div>
