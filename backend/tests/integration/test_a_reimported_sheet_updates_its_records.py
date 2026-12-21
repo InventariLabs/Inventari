@@ -7,7 +7,7 @@ matched by its name and brand, and a category visible across the
 installation is reused rather than copied.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pandas as pd
@@ -20,6 +20,8 @@ from app.models.category import Category
 from app.models.item import Item
 from app.models.stock_move import StockMove, StockMoveReferenceType
 from app.services.items._import import import_items
+
+pytestmark = pytest.mark.usefixtures('frozen_clock')
 
 _MAPPING = {
     'name': 'Name',
@@ -46,7 +48,7 @@ def _row(**extra: object) -> dict:
         'SKU': '',
         'Quantity': '20',
         'Brand': 'Old brand',
-        'Expiry': '2030-01-01',
+        'Expiry': (date.today() + timedelta(days=365)).isoformat(),
         **extra,
     }
 
@@ -97,6 +99,7 @@ class TestAReimportedSheetUpdatesItsRecords:
         await db.commit()
         assert (first['imported'], first['updated']) == (1, 0), first
 
+        expiry = date.today() + timedelta(days=400)
         edited = await import_items(
             db,
             _csv(
@@ -106,7 +109,7 @@ class TestAReimportedSheetUpdatesItsRecords:
                         SKU='CO-1',
                         Quantity='25',
                         Brand='New brand',
-                        Expiry='2030-02-02',
+                        Expiry=expiry.isoformat(),
                     )
                 ]
             ),
@@ -122,7 +125,7 @@ class TestAReimportedSheetUpdatesItsRecords:
         [item] = await _records(db, async_test_user.organization_id, 'Cocoa powder')
         assert item.quantity == Decimal('25.000')
         assert item.brand == 'New brand'
-        assert item.expiry_date == date(2030, 2, 2)
+        assert item.expiry_date == expiry
 
         moves = await _corrective_moves(db, async_test_user.organization_id)
         assert [(move.quantity, move.to_location_id) for move in moves] == [
@@ -140,7 +143,7 @@ class TestAReimportedSheetUpdatesItsRecords:
                         SKU='CO-1',
                         Quantity='25',
                         Brand='New brand',
-                        Expiry='2030-02-02',
+                        Expiry=expiry.isoformat(),
                     )
                 ]
             ),
