@@ -14,6 +14,16 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Forms mark their required fields, and a button that waits says what for:
+  completing a batch, recording a return, standing orders, templates,
+  webhooks, putaway rules, categories, collections and the password change.
+  Saving an empty equipment form marks every field that failed, and a member
+  who cannot cancel or undo a batch reads whom to ask.
+- Dialogs and rows that broke apart hold together: the recipe's ingredient
+  rows, order and standing-order lines on a phone, the invitation row under an
+  error, long amounts in the warehouse history, template placeholders, and the
+  new production recipe, which now uses the page's full width. The customer's
+  withdraw question shows its two answers as buttons.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without

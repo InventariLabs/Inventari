@@ -328,3 +328,19 @@ describe("ConfirmDialog — unmounted while closing", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe("ConfirmDialog with fields still to fill", () => {
+  it("names them and ties the line to the confirm button", () => {
+    render(
+      <ConfirmDialog
+        {...baseProps}
+        confirmLabel="Finish"
+        confirmDisabled
+        missing={["How much came out"]}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Finish" }),
+    ).toHaveAccessibleDescription("Fill in: How much came out.");
+  });
+});

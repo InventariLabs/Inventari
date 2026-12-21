@@ -14,7 +14,7 @@ import {
   SheetFooter,
   SheetHeader,
 } from "@/components/ui/Sheet";
-import { FIELD_LABEL_CLASS } from "@/components/ui/fieldLabel";
+import { FIELD_LABEL_CLASS, RequiredStar } from "@/components/ui/fieldLabel";
 import {
   extractApiError,
   extractApiErrorField,
@@ -25,6 +25,7 @@ import {
   copyTextOrExplain,
   DiscardDraftDialog,
   useDiscardGuard,
+  MissingFieldsNote,
 } from "@/module-sdk";
 import { QueryFailure } from "@/components/ui/QueryResult";
 import type {
@@ -285,6 +286,7 @@ export default function WebhookForm({
   const isEdit = !!webhook;
   const eventsLabelId = useId();
   const activeLabelId = useId();
+  const missingId = useId();
 
   const [name, setName] = useState(webhook?.name ?? "");
   const [url, setUrl] = useState(webhook?.url ?? "");
@@ -368,6 +370,10 @@ export default function WebhookForm({
       prev.includes(value) ? prev.filter((e) => e !== value) : [...prev, value],
     );
   };
+
+  // Name and address are the browser's to refuse on submit; an empty choice of
+  // events keeps the button off, so it is the one said beside it.
+  const missing = selectedEvents.length === 0 ? [t("form.eventTypes")] : [];
 
   const { ready: readyEvents, needModule: needModuleEvents } =
     splitByModule(availableEvents);
@@ -477,6 +483,7 @@ export default function WebhookForm({
         <div className="space-y-1.5">
           <p id={eventsLabelId} className={FIELD_LABEL_CLASS}>
             {t("form.eventTypes")}
+            <RequiredStar />
             {selectedEvents.length > 0 && (
               <span className="ml-2 normal-case text-on-primary">
                 {t("form.eventsSelected", { count: selectedEvents.length })}
@@ -486,6 +493,7 @@ export default function WebhookForm({
           <div
             role="group"
             aria-labelledby={eventsLabelId}
+            aria-describedby={missing.length > 0 ? missingId : undefined}
             className="border border-border rounded-lg p-3 space-y-1"
           >
             {/* "No event types" and "the list did not arrive" send the
@@ -580,6 +588,7 @@ export default function WebhookForm({
       )}
 
       <SheetFooter>
+        <MissingFieldsNote id={missingId} fields={missing} className="mb-2" />
         <SheetActions>
           <Button type="button" variant="outline" onClick={onCancel}>
             {t("common:form.cancel")}
@@ -588,7 +597,8 @@ export default function WebhookForm({
             type="submit"
             variant="primary"
             isLoading={isSaving}
-            disabled={selectedEvents.length === 0}
+            aria-describedby={missing.length > 0 ? missingId : undefined}
+            disabled={missing.length > 0}
           >
             {t("common:form.save")}
           </Button>

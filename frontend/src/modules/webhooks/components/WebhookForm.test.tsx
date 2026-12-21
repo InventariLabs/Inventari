@@ -550,3 +550,25 @@ describe("WebhookForm — the signing secret need not be invented", () => {
     );
   });
 });
+
+describe("WebhookForm — what Save is waiting for", () => {
+  it("marks the event types required and names what is missing", async () => {
+    renderForm();
+    const box = await screen.findByRole("checkbox");
+    const save = screen.getByRole("button", { name: /save/i });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(/^Fill in: .*event types/i);
+    expect(screen.getByText(/^event types$/i)).toHaveTextContent("*");
+
+    fireEvent.change(screen.getByLabelText(/^name/i), {
+      target: { value: "Home Assistant" },
+    });
+    fireEvent.change(screen.getByLabelText(/target url/i), {
+      target: { value: "https://example.test/in" },
+    });
+    fireEvent.click(box);
+
+    expect(save).toBeEnabled();
+    expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+  });
+});

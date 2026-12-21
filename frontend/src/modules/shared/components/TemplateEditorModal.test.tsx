@@ -562,3 +562,38 @@ describe("TemplateEditorModal — leaving with unsaved edits", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe("TemplateEditorModal's required fields", () => {
+  it("marks them and says which are still empty", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/warehouse/templates/placeholders", () =>
+        HttpResponse.json(mockPlaceholders),
+      ),
+    );
+    render(
+      <TemplateEditorModal
+        module="warehouse"
+        documentTypes={documentTypes}
+        placeholderDescriptions={[]}
+        onClose={vi.fn()}
+      />,
+      { wrapper: createWrapper() },
+    );
+
+    const name = screen.getByRole("textbox", { name: /^Name/ });
+    const body = screen.getByRole("textbox", { name: /HTML/i });
+    expect(name).toHaveAttribute("aria-required", "true");
+    expect(body).toHaveAttribute("aria-required", "true");
+
+    const create = screen.getByRole("button", { name: "Create template" });
+    expect(create).toBeDisabled();
+    expect(create).toHaveAccessibleDescription(/^Fill in: .+, .+\.$/);
+
+    await user.type(name, "Delivery note");
+    await user.type(body, "<p>x</p>");
+
+    expect(create).toBeEnabled();
+    expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+  });
+});

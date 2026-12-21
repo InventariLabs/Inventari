@@ -84,6 +84,17 @@ describe("closing a run asks what it needs", () => {
     expect(completeButton()).toBeEnabled();
   });
 
+  it("marks how much came out as required and names it while empty", () => {
+    openDialog();
+
+    const qty = screen.getByTestId("maker-complete-actual-qty-input");
+    expect(qty).toHaveAttribute("aria-required", "true");
+    expect(completeButton()).toHaveAccessibleDescription(/^Fill in: /);
+
+    fireEvent.change(qty, { target: { value: "9.5" } });
+    expect(screen.queryByText(/^Fill in:/)).not.toBeInTheDocument();
+  });
+
   it("ends the planned hint once when the unit abbreviation ends in a dot", () => {
     openDialog({
       ...order,

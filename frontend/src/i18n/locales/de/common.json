@@ -80,7 +80,8 @@
     "discardTitle": "Eingaben verwerfen?",
     "discardMessage": "Alles, was Sie in dieses Formular eingegeben haben, geht verloren. Das lässt sich nicht rückgängig machen.",
     "discardConfirm": "Verwerfen",
-    "discardCancel": "Weiter bearbeiten"
+    "discardCancel": "Weiter bearbeiten",
+    "fillIn": "Noch ausfüllen: {{fields}}."
   },
   "templates": {
     "add": "Vorlage hinzufügen",
@@ -119,7 +120,8 @@
     "export": "Vorlage exportieren",
     "import": "Vorlage importieren",
     "imported": "Vorlage „{{name}}“ importiert.",
-    "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung."
+    "preview_unavailable": "Die Vorschau konnte wegen eines Serverproblems nicht erstellt werden. Das Layout selbst ist möglicherweise in Ordnung.",
+    "noneTitle": "Noch keine Vorlagen"
   },
   "navigation": {
     "allModules": "Alle Module",
@@ -1156,7 +1158,6 @@
         "title": "Passwort",
         "hint": "Nach der Änderung melden Sie sich mit dem neuen Passwort erneut an. Alle anderen Geräte werden ebenfalls abgemeldet.",
         "current": "Aktuelles Passwort",
-        "currentRequired": "Geben Sie Ihr aktuelles Passwort ein.",
         "currentWrong": "Das aktuelle Passwort ist nicht korrekt.",
         "submit": "Passwort ändern",
         "demoLocked": "Dies ist die öffentliche Demo, daher lässt sich das Passwort hier nicht ändern. Die Demo wird jede Nacht gelöscht."
@@ -1538,7 +1539,7 @@
   },
   "import": {
     "title": "Produkte importieren",
-    "genericFormat": "Generisches XLSX/CSV",
+    "genericFormat": "XLSX/CSV-Datei",
     "genericFormatHint": "Beliebige Tabelle hochladen",
     "noteTitle": "Wichtiger Hinweis",
     "noteBody": "Achten Sie darauf, dass die Datei eine Kopfzeile hat. Spalten werden nach Möglichkeit automatisch zugeordnet und lassen sich im nächsten Schritt anpassen.",

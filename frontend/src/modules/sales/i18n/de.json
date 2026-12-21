@@ -653,7 +653,8 @@
       "OTHER": "Sonstiges"
     },
     "notes": "Notiz",
-    "save": "Rücksendung erfassen"
+    "save": "Rücksendung erfassen",
+    "missingQuantity": "eine zurückgegebene Menge"
   },
   "standing": {
     "title": "Daueraufträge",
@@ -681,7 +682,8 @@
     "everyDays_one": "jeden Tag",
     "everyDays_other": "alle {{count}} Tage",
     "everyWeeks_one": "jede Woche",
-    "everyWeeks_other": "alle {{count}} Wochen"
+    "everyWeeks_other": "alle {{count}} Wochen",
+    "missingLines": "alle Bestellpositionen"
   },
   "incoming": {
     "sent": "{{who}} · gesendet {{when}}",

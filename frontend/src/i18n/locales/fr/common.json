@@ -80,7 +80,8 @@
     "discardTitle": "Abandonner la saisie ?",
     "discardMessage": "Tout ce que vous avez saisi dans ce formulaire sera perdu. Cette action est irréversible.",
     "discardConfirm": "Abandonner",
-    "discardCancel": "Continuer à modifier"
+    "discardCancel": "Continuer à modifier",
+    "fillIn": "À renseigner : {{fields}}."
   },
   "templates": {
     "add": "Ajouter un modèle",
@@ -119,7 +120,8 @@
     "export": "Exporter le modèle",
     "import": "Importer un modèle",
     "imported": "Modèle « {{name}} » importé.",
-    "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte."
+    "preview_unavailable": "L'aperçu n'a pas pu être généré à cause d'un problème de serveur. La mise en page elle-même est peut-être correcte.",
+    "noneTitle": "Aucun modèle pour l'instant"
   },
   "navigation": {
     "allModules": "Tous les modules",
@@ -1156,7 +1158,6 @@
         "title": "Mot de passe",
         "hint": "Après le changement, vous vous reconnectez avec le nouveau mot de passe. Tous les autres appareils sont aussi déconnectés.",
         "current": "Mot de passe actuel",
-        "currentRequired": "Saisissez votre mot de passe actuel.",
         "currentWrong": "Le mot de passe actuel est incorrect.",
         "submit": "Changer le mot de passe",
         "demoLocked": "Ceci est la démo publique : le mot de passe ne peut donc pas être modifié ici. La démo est effacée chaque nuit."
@@ -1540,7 +1541,7 @@
   },
   "import": {
     "title": "Importer des produits",
-    "genericFormat": "XLSX/CSV générique",
+    "genericFormat": "Fichier XLSX/CSV",
     "genericFormatHint": "Importez n'importe quel tableur",
     "noteTitle": "Remarque importante",
     "noteBody": "Vérifiez que le fichier comporte une ligne d'en-tête. Les colonnes sont associées automatiquement lorsque c'est possible et vous pourrez les ajuster à l'étape suivante.",

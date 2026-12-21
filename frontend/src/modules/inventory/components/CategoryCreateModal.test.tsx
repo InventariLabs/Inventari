@@ -96,3 +96,30 @@ describe("CategoryCreateModal", () => {
     expect(onSuccess).toHaveBeenCalledWith(created);
   });
 });
+
+describe("CategoryCreateModal as a form of the app", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useCreateCategory).mockReturnValue({
+      mutate,
+      isPending: false,
+    } as unknown as ReturnType<typeof useCreateCategory>);
+  });
+
+  it("marks the name, says it is missing and offers a way out", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<CategoryCreateModal onClose={onClose} onSuccess={vi.fn()} />);
+
+    expect(screen.getByRole("textbox")).toHaveAttribute(
+      "aria-required",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: /Create/i }),
+    ).toHaveAccessibleDescription(/^Fill in: /);
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

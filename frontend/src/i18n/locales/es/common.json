@@ -80,7 +80,8 @@
     "discardTitle": "¿Descartar lo introducido?",
     "discardMessage": "Todo lo que introdujo en este formulario se perderá. Esta acción no se puede deshacer.",
     "discardConfirm": "Descartar",
-    "discardCancel": "Seguir editando"
+    "discardCancel": "Seguir editando",
+    "fillIn": "Falta completar: {{fields}}."
   },
   "templates": {
     "add": "Agregar plantilla",
@@ -119,7 +120,8 @@
     "export": "Exportar plantilla",
     "import": "Importar plantilla",
     "imported": "Plantilla «{{name}}» importada.",
-    "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien."
+    "preview_unavailable": "No se pudo generar la vista previa por un problema del servidor. El diseño en sí puede estar bien.",
+    "noneTitle": "Todavía no hay plantillas"
   },
   "navigation": {
     "allModules": "Todos los módulos",
@@ -1156,7 +1158,6 @@
         "title": "Contraseña",
         "hint": "Tras el cambio vuelves a iniciar sesión con la nueva contraseña. También se cierra la sesión en todos los demás dispositivos.",
         "current": "Contraseña actual",
-        "currentRequired": "Escribe tu contraseña actual.",
         "currentWrong": "La contraseña actual no es correcta.",
         "submit": "Cambiar contraseña",
         "demoLocked": "Esta es la demo pública, así que la contraseña no se puede cambiar aquí. La demo se borra cada noche."
@@ -1540,7 +1541,7 @@
   },
   "import": {
     "title": "Importar productos",
-    "genericFormat": "XLSX/CSV genérico",
+    "genericFormat": "Archivo XLSX/CSV",
     "genericFormatHint": "Sube cualquier hoja de cálculo",
     "noteTitle": "Nota importante",
     "noteBody": "Asegúrate de que el archivo tenga una fila de encabezado. Las columnas se asocian automáticamente cuando es posible y podrás ajustarlas en el siguiente paso.",

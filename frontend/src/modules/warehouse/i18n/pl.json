@@ -1246,15 +1246,16 @@
       "active": "Aktywna"
     },
     "placeholders": {
-      "product_template": "Opcjonalnie — wybierz produkt",
-      "category": "Opcjonalnie — wybierz kategorię",
-      "context_tag": "Opcjonalnie — wybierz grupę kategorii",
-      "location_type": "Opcjonalnie — wybierz typ",
+      "product_template": "Wybierz produkt",
+      "category": "Wybierz kategorię",
+      "context_tag": "Wybierz grupę kategorii",
+      "location_type": "Wybierz typ",
       "target_location": "Wybierz miejsce docelowe"
     },
     "match": {
+      "missing": "co najmniej jeden warunek dopasowania",
       "section": "Warunki dopasowania",
-      "any_hint": "Reguła obowiązuje, gdy spełniony jest którykolwiek z warunków; nie muszą być spełnione wszystkie.",
+      "any_hint": "Wypełnij co najmniej jeden. Reguła obowiązuje, gdy spełniony jest którykolwiek z warunków; nie muszą być spełnione wszystkie.",
       "summary_prefix": "Ta reguła zadziała, gdy:",
       "or": "lub",
       "specificity": "Gdy pasuje więcej niż jeden warunek, wygrywa najbardziej szczegółowy: {{winner}}."
@@ -1296,8 +1297,6 @@
       "moreShelves_other": "+{{count}} kolejnych miejsc, gdy zabraknie miejsca"
     },
     "errors": {
-      "target_required": "Miejsce docelowe jest wymagane",
-      "match_key_required": "Wymagany jest co najmniej jeden warunek dopasowania",
       "priority_invalid": "Priorytet musi być liczbą nieujemną",
       "save_failed": "Nie udało się zapisać reguły rozmieszczania"
     },

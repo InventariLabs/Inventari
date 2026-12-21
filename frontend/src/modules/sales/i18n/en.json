@@ -653,7 +653,8 @@
       "OTHER": "Other"
     },
     "notes": "Note",
-    "save": "Record the return"
+    "save": "Record the return",
+    "missingQuantity": "a returned quantity"
   },
   "standing": {
     "title": "Standing orders",
@@ -681,7 +682,8 @@
     "everyDays_one": "every day",
     "everyDays_other": "every {{count}} days",
     "everyWeeks_one": "every week",
-    "everyWeeks_other": "every {{count}} weeks"
+    "everyWeeks_other": "every {{count}} weeks",
+    "missingLines": "every order line"
   },
   "incoming": {
     "sent": "{{who}} · sent {{when}}",

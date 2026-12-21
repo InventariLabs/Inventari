@@ -87,6 +87,11 @@ export function CompleteRunDialog({
         run.used.blocked ||
         (heldBatch !== null && acknowledged !== effectiveLot)
       }
+      missing={
+        Number(run.actualQty) > 0
+          ? []
+          : [t("detail.completeConfirm.actualQtyLabel")]
+      }
       errorFallback={t("detail.completeFailed")}
       onConfirm={run.complete}
       onCancel={() => {
@@ -107,6 +112,7 @@ export function CompleteRunDialog({
           <div className="space-y-2">
             <Input
               label={t("detail.completeConfirm.actualQtyLabel")}
+              aria-required
               suffix={unitLabel(t, order.output_uom_symbol) || undefined}
               inputMode="decimal"
               value={run.actualQtyText}

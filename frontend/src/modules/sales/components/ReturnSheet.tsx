@@ -65,6 +65,12 @@ export function ReturnSheet({
     reason !== "" &&
     (reason !== "OTHER" || notes.trim() !== "");
 
+  const missing = [
+    typed.length === 0 && t("return.missingQuantity"),
+    reason === "" && t("return.reasonLabel"),
+    reason === "OTHER" && notes.trim() === "" && t("return.notes"),
+  ].filter((field) => typeof field === "string");
+
   const save = () => {
     if (!valid) return;
     send.mutate(
@@ -125,6 +131,7 @@ export function ReturnSheet({
           ))}
           <NativeSelect
             label={t("return.reasonLabel")}
+            aria-required
             value={reason}
             onChange={(event) =>
               setReason(event.target.value as ReturnReason | "")
@@ -139,6 +146,7 @@ export function ReturnSheet({
           </NativeSelect>
           <Textarea
             label={t("return.notes")}
+            aria-required={reason === "OTHER" || undefined}
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
           />
@@ -149,6 +157,7 @@ export function ReturnSheet({
           cancelText={t("common.cancel")}
           submitText={t("return.save")}
           submitDisabled={!valid}
+          missing={missing}
           onCancel={onClose}
           onSubmit={save}
         />

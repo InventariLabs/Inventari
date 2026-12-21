@@ -1152,15 +1152,16 @@
       "active": "Aktiv"
     },
     "placeholders": {
-      "product_template": "Optional — Produkt wählen",
-      "category": "Optional — Kategorie wählen",
-      "context_tag": "Optional — Kategoriegruppe wählen",
-      "location_type": "Optional — Typ wählen",
+      "product_template": "Produkt wählen",
+      "category": "Kategorie wählen",
+      "context_tag": "Kategoriegruppe wählen",
+      "location_type": "Typ wählen",
       "target_location": "Ziel-Lagerort wählen"
     },
     "match": {
+      "missing": "mindestens eine Bedingung",
       "section": "Übereinstimmungsbedingungen",
-      "any_hint": "Die Regel gilt, wenn eine der Bedingungen zutrifft; es müssen nicht alle zutreffen.",
+      "any_hint": "Mindestens eine ausfüllen. Die Regel gilt, wenn eine der Bedingungen zutrifft; es müssen nicht alle zutreffen.",
       "summary_prefix": "Diese Regel greift, wenn:",
       "or": "oder",
       "specificity": "Treffen mehrere zu, gewinnt die spezifischste: {{winner}}."
@@ -1200,8 +1201,6 @@
       "moreShelves_other": "+{{count}} weitere Orte, wenn er voll ist"
     },
     "errors": {
-      "target_required": "Ziel-Lagerort ist erforderlich",
-      "match_key_required": "Mindestens eine Bedingung ist erforderlich",
       "priority_invalid": "Priorität muss eine nicht-negative Zahl sein",
       "save_failed": "Einlagerungsregel konnte nicht gespeichert werden"
     },

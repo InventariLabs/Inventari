@@ -80,7 +80,8 @@
     "discardTitle": "Odrzucić wpisane dane?",
     "discardMessage": "Wszystko, co wpisano w tym formularzu, zostanie utracone. Tej operacji nie można cofnąć.",
     "discardConfirm": "Odrzuć",
-    "discardCancel": "Wróć do edycji"
+    "discardCancel": "Wróć do edycji",
+    "fillIn": "Uzupełnij: {{fields}}."
   },
   "templates": {
     "add": "Dodaj szablon",
@@ -121,7 +122,8 @@
     "export": "Eksportuj szablon",
     "import": "Importuj szablon",
     "imported": "Zaimportowano szablon „{{name}}”.",
-    "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny."
+    "preview_unavailable": "Nie udało się wygenerować podglądu z powodu błędu serwera. Sam układ może być poprawny.",
+    "noneTitle": "Nie ma jeszcze szablonów"
   },
   "navigation": {
     "allModules": "Wszystkie moduły",
@@ -1160,7 +1162,6 @@
         "title": "Hasło",
         "hint": "Po zmianie zalogujesz się ponownie nowym hasłem. Pozostałe urządzenia też zostaną wylogowane.",
         "current": "Obecne hasło",
-        "currentRequired": "Wpisz obecne hasło.",
         "currentWrong": "Obecne hasło jest nieprawidłowe.",
         "submit": "Zmień hasło",
         "demoLocked": "To publiczne demo, więc hasła nie można tu zmienić. Demo jest czyszczone co noc."
@@ -1626,7 +1627,7 @@
   },
   "import": {
     "title": "Importuj produkty",
-    "genericFormat": "Ogólny XLSX/CSV",
+    "genericFormat": "Plik XLSX/CSV",
     "genericFormatHint": "Wgraj dowolny arkusz",
     "noteTitle": "Ważna uwaga",
     "noteBody": "Upewnij się, że plik ma wiersz nagłówka. Kolumny zostaną dopasowane automatycznie tam, gdzie to możliwe — w kolejnym kroku możesz je poprawić.",

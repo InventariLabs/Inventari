@@ -1,6 +1,7 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isMarkedInvalid } from "./isMarkedInvalid";
 import { RequiredStar } from "./fieldLabel";
 
 export interface NativeSelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
@@ -47,6 +48,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
     // the message carries an id, the select points at it and says it is
     // invalid.
     const errorId = `${selectId}-error`;
+    const invalid = isMarkedInvalid(error, ariaInvalid);
     const describedByIds =
       [error ? errorId : null, description ? descriptionId : null, describedBy]
         .filter(Boolean)
@@ -76,7 +78,7 @@ const NativeSelect = React.forwardRef<HTMLSelectElement, NativeSelectProps>(
             "transition-all duration-200",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             "dark:[color-scheme:dark]",
-            error &&
+            invalid &&
               "border-red-500 focus:ring-red-500/20 focus:border-red-500",
             className,
           )}

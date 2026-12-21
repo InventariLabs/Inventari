@@ -232,6 +232,16 @@ describe("the order lines editor", () => {
     ).toBe(fields);
   });
 
+  it("keeps every part of a line under the product on a phone", () => {
+    withModules("sales");
+    render(<Harness />);
+
+    // Quantity, price and discount fill the column the product stands in,
+    // not the one holding the line's number.
+    const fields = screen.getByLabelText("Quantity").closest(".grid");
+    expect(fields).toHaveClass("col-span-2", "col-start-2");
+  });
+
   it("asks for a typed price when the order is in another currency", async () => {
     let asked: string | null = null;
     server.use(

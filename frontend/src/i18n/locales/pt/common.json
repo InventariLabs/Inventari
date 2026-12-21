@@ -80,7 +80,8 @@
     "discardTitle": "Descartar o que você preencheu?",
     "discardMessage": "Tudo o que você preencheu neste formulário será perdido. Isso não pode ser desfeito.",
     "discardConfirm": "Descartar",
-    "discardCancel": "Continuar editando"
+    "discardCancel": "Continuar editando",
+    "fillIn": "Falta preencher: {{fields}}."
   },
   "templates": {
     "add": "Adicionar modelo",
@@ -119,7 +120,8 @@
     "export": "Exportar modelo",
     "import": "Importar modelo",
     "imported": "\"{{name}}\" importado.",
-    "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto."
+    "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
+    "noneTitle": "Ainda não há modelos"
   },
   "navigation": {
     "allModules": "Todos os módulos",
@@ -1156,7 +1158,6 @@
         "title": "Senha",
         "hint": "Depois da alteração, você entra novamente com a nova senha. Todos os outros dispositivos também são desconectados.",
         "current": "Senha atual",
-        "currentRequired": "Informe sua senha atual.",
         "currentWrong": "A senha atual não está correta.",
         "submit": "Alterar senha",
         "demoLocked": "Esta é a demonstração pública, então a senha não pode ser alterada aqui. A demonstração é apagada toda noite."
@@ -1542,7 +1543,7 @@
   },
   "import": {
     "title": "Importar produtos",
-    "genericFormat": "XLSX/CSV genérico",
+    "genericFormat": "Arquivo XLSX/CSV",
     "genericFormatHint": "Envie qualquer planilha",
     "noteTitle": "Observação importante",
     "noteBody": "Verifique se o arquivo tem uma linha de cabeçalho. As colunas são associadas automaticamente quando possível, e você pode ajustá-las na próxima etapa.",

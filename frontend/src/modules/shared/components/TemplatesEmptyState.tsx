@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Eye, FileText, Download, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -29,10 +30,16 @@ export function TemplatesEmptyState({
   previewLabel,
   readOnly = false,
 }: TemplatesEmptyStateProps) {
+  const { t } = useTranslation("common");
   return (
     <Card className="p-8 text-center">
       <FileText size={40} className="mx-auto mb-3 text-on-muted" />
-      <p className="text-sm text-on-muted mb-4">{emptyMessage}</p>
+      <h2 className="text-lg font-semibold leading-tight text-on">
+        {t("templates.noneTitle")}
+      </h2>
+      <p className="mx-auto mb-4 mt-2 max-w-md text-sm text-on-muted">
+        {emptyMessage}
+      </p>
       <div className="flex flex-col sm:flex-row justify-center items-stretch sm:items-center gap-2">
         {onPreview && (
           <Button
