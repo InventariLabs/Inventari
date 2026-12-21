@@ -14,7 +14,7 @@ from collections import defaultdict
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import and_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import LotStatus
@@ -22,6 +22,7 @@ from app.core.money import quantise
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._line_reversals import applied_corrections_async
 from .document_value_service import compute_line_gross, compute_line_tax
 from .models import (
     Document,
@@ -67,47 +68,6 @@ def _line_status(code: str | None, done: Decimal, expected: Decimal) -> str:
     if done > 0:
         return DocumentLineStatus.PARTIAL.value
     return DocumentLineStatus.PENDING.value
-
-
-async def _restatement_deltas_async(
-    db: AsyncSession, org_id: UUID, doc_id: UUID, line_ids: list[UUID]
-) -> tuple[dict[UUID, Decimal], dict[UUID, Document]]:
-    """What completed corrections took off or added to each line.
-
-    Only a ``corrects`` correction restates the original's figures. A return
-    is its own document and an Undo reversal stores a ``reverses`` relation
-    instead; neither makes the filed figures of the original wrong, so both
-    stay out of the restatement.
-    """
-    deltas: dict[UUID, Decimal] = defaultdict(Decimal)
-    corrections: dict[UUID, Document] = {}
-    correction_rows = (
-        await db.execute(
-            select(DocumentLine.corrects_line_id, DocumentLine.done_quantity, Document)
-            .join(Document, Document.id == DocumentLine.document_id)
-            .join(
-                DocumentRelation,
-                and_(
-                    DocumentRelation.source_document_id == Document.id,
-                    DocumentRelation.target_document_id == doc_id,
-                    DocumentRelation.relation_type == 'corrects',
-                ),
-            )
-            .where(
-                Document.organization_id == org_id,
-                Document.corrects_document_id == doc_id,
-                Document.status == DocumentStatus.COMPLETED.value,
-                DocumentLine.corrects_line_id.in_(line_ids),
-            )
-            .order_by(Document.created_at, Document.id)
-        )
-    ).all()
-    for line_id, delta, correction in correction_rows:
-        if line_id is None:
-            continue
-        deltas[line_id] += delta or Decimal('0')
-        corrections[correction.id] = correction
-    return deltas, corrections
 
 
 async def _write_offs_async(
@@ -350,8 +310,7 @@ async def attach_current_figures_async(
     lines = list(doc.lines)
     if not lines:
         return
-    line_ids = [line.id for line in lines]
-    deltas, corrections = await _restatement_deltas_async(db, org_id, doc.id, line_ids)
+    deltas, corrections = await applied_corrections_async(db, org_id, lines)
     write_offs = await _write_offs_async(db, org_id, doc.id)
     disposed = await _write_off_disposals_async(db, org_id, write_offs)
     held_now = await _held_now_async(db, org_id, doc, lines)

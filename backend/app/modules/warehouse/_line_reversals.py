@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import StockMoveReferenceType
@@ -83,36 +83,72 @@ async def reversible_quantities_async(
     }
 
 
+async def applied_corrections_async(
+    db: AsyncSession, organization_id: UUID, original_lines: Sequence[DocumentLine]
+) -> tuple[dict[UUID, Decimal], dict[UUID, Document]]:
+    """The completed corrections that restated each line, and their changes.
+
+    A completed correction restates a line only through the ``corrects``
+    relation it stores to the original. A draft, a correction waiting for
+    approval, a cancelled one, a return and an Undo reversal (stored with
+    ``reverses``) leave the filed figures as they were, so all of them stay
+    out. Returns the signed change per original line and the correction
+    documents that carried it, in the order they were written.
+    """
+    ids = [line.id for line in original_lines]
+    deltas: dict[UUID, Decimal] = {}
+    corrections: dict[UUID, Document] = {}
+    for start in range(0, len(ids), 5000):
+        rows = (
+            await db.execute(
+                select(
+                    DocumentLine.corrects_line_id,
+                    DocumentLine.done_quantity,
+                    Document,
+                )
+                .join(Document, Document.id == DocumentLine.document_id)
+                .join(
+                    DocumentRelation,
+                    and_(
+                        DocumentRelation.source_document_id == Document.id,
+                        DocumentRelation.target_document_id
+                        == Document.corrects_document_id,
+                        DocumentRelation.relation_type == 'corrects',
+                    ),
+                )
+                .where(
+                    DocumentLine.corrects_line_id.in_(ids[start : start + 5000]),
+                    Document.organization_id == organization_id,
+                    Document.type == DocumentType.CORRECTION.value,
+                    Document.status == DocumentStatus.COMPLETED.value,
+                )
+                .order_by(Document.created_at, Document.id)
+            )
+        ).all()
+        for line_id, delta, correction in rows:
+            if line_id is None:
+                continue
+            deltas[line_id] = deltas.get(line_id, Decimal('0')) + (
+                delta or Decimal('0')
+            )
+            corrections[correction.id] = correction
+    return deltas, corrections
+
+
 async def applied_correction_deltas_async(
     db: AsyncSession, organization_id: UUID, original_lines: Sequence[DocumentLine]
 ) -> dict[UUID, Decimal]:
     """What completed corrections have added to or taken off each line.
 
     The stored ``done_quantity`` stays what the line first booked. Only a
-    completed correction has moved stock and restated the line, so a draft, a
-    correction waiting for approval or a cancelled one is left out — the
-    screen shows the receipt as it still stands until the correction is
-    applied.
+    completed correction related by ``corrects`` has moved stock and restated
+    the line; a draft, a correction waiting for approval, a cancelled one and
+    an Undo reversal (stored with ``reverses``) leave the filed figures as
+    they were, so the screen shows the receipt as it still stands until a
+    correction is applied.
     """
-    ids = [line.id for line in original_lines]
-    net: dict[UUID, Decimal] = {}
-    for start in range(0, len(ids), 5000):
-        rows = await db.execute(
-            select(
-                DocumentLine.corrects_line_id,
-                func.coalesce(func.sum(DocumentLine.quantity), 0),
-            )
-            .join(Document, Document.id == DocumentLine.document_id)
-            .where(
-                DocumentLine.corrects_line_id.in_(ids[start : start + 5000]),
-                Document.organization_id == organization_id,
-                Document.type == DocumentType.CORRECTION.value,
-                Document.status == DocumentStatus.COMPLETED.value,
-            )
-            .group_by(DocumentLine.corrects_line_id)
-        )
-        net.update({row[0]: Decimal(str(row[1])) for row in rows.all()})
-    return {line.id: net.get(line.id, Decimal('0')) for line in original_lines}
+    deltas, _ = await applied_corrections_async(db, organization_id, original_lines)
+    return {line.id: deltas.get(line.id, Decimal('0')) for line in original_lines}
 
 
 @dataclass(frozen=True)
