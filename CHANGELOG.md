@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Receive goods names a supplier's draft purchase order instead of saying no
+  order is waiting, and offers to open or confirm it. An order waiting for
+  approval is named too and opens from there.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

@@ -16,6 +16,7 @@ import type { TFunction } from "i18next";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { TypedSlot } from "@/components/Slot";
 import type {
@@ -32,9 +33,11 @@ import { useModules } from "@/contexts/ModulesContext";
 import { usePartnerPicker } from "@/hooks/usePartnerPicker";
 import { partnerRoleOfType, type PartnerRole } from "@/hooks/partnerRoles";
 import {
+  useConfirmDraftPurchaseOrder,
   useOpenPurchaseOrders,
   useOrderSupplier,
   type OpenPurchaseOrderLine,
+  type UnconfirmedPurchaseOrder,
 } from "@/hooks/useOpenPurchaseOrders";
 import { useLocationOffer } from "@/module-sdk";
 import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
@@ -1298,6 +1301,7 @@ export default function ReceiveGoodsPage() {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
   const canWrite = useCanWrite("warehouse");
+  const canConfirmOrders = useCanWrite("purchase_orders");
   const partnersEnabled = useModules().isModuleEnabled("partners");
 
   // A receipt puts goods down: it is offered what may hold stock, never a
@@ -1334,6 +1338,8 @@ export default function ReceiveGoodsPage() {
   const answers = useRowAnswers(lines, setPostError, showPrices);
   const [importOpen, setImportOpen] = useState(false);
   const [result, setResult] = useState<PostedReceipt | null>(null);
+  const [draftToConfirm, setDraftToConfirm] =
+    useState<UnconfirmedPurchaseOrder | null>(null);
   // What the last paste could not put on the sheet. Kept until the next
   // paste, so the reader sees the rows the catalogue refused.
   const [refused, setRefused] = useState<RefusedPaste | null>(null);
@@ -1363,6 +1369,7 @@ export default function ReceiveGoodsPage() {
     source === "supplier",
   );
   const { orders, chosenOrder, setChosenOrderId, forgetOrder } = delivery;
+  const unconfirmedOrders = orders.unconfirmedOrders ?? [];
   const holdsWork = useSheetGuard({
     lines,
     externalReference,
@@ -1394,6 +1401,7 @@ export default function ReceiveGoodsPage() {
   const currency = useSheetCurrency(lines, chosenOrder);
   const postNew = usePostNewDocument();
   const createDraft = useCreateDocument();
+  const confirmDraftOrder = useConfirmDraftPurchaseOrder();
   const changeTarget = useCallback((next: string) => {
     setTargetLocationId(next);
   }, []);
@@ -1617,6 +1625,10 @@ export default function ReceiveGoodsPage() {
           chosenLineCount={chosenOrder?.lines.length ?? 0}
           orderOptions={orderOptions(orders.orders)}
           onOrderChange={setChosenOrderId}
+          unconfirmedOrders={unconfirmedOrders}
+          canConfirmOrders={canConfirmOrders}
+          onOpenOrder={(id) => navigate(`/purchase-orders/${id}`)}
+          onConfirmOrder={setDraftToConfirm}
         />
       </Card>
 
@@ -1701,6 +1713,32 @@ export default function ReceiveGoodsPage() {
 
       {surplusDialog}
       {lotDates.dialog}
+      {draftToConfirm && (
+        <ConfirmDialog
+          open
+          title={t("receive.unconfirmedOrders.confirmTitle", {
+            number: draftToConfirm.number,
+          })}
+          message={t("receive.unconfirmedOrders.confirmMessage")}
+          errorFallback={t("receive.unconfirmedOrders.confirmFailed")}
+          onConfirm={async () => {
+            const confirmed = await confirmDraftOrder.mutateAsync(
+              draftToConfirm.id,
+            );
+            toast.success(
+              confirmed.status === "PENDING_APPROVAL"
+                ? t("receive.unconfirmedOrders.sentForApproval", {
+                    number: draftToConfirm.number,
+                  })
+                : t("receive.unconfirmedOrders.confirmed", {
+                    number: draftToConfirm.number,
+                  }),
+            );
+            setDraftToConfirm(null);
+          }}
+          onCancel={() => setDraftToConfirm(null)}
+        />
+      )}
 
       <PhoneReceivingSheet
         open={phoneSheet}

@@ -2271,6 +2271,17 @@
     "orderAwaits_one": "{{number}} expects {{count}} line.",
     "orderAwaits_other": "{{number}} expects {{count}} lines.",
     "noOrderWaiting": "No order from this supplier is waiting.",
+    "unconfirmedOrders": {
+      "draft": "{{number}} is still a draft order. Open it, or confirm it to receive against it.",
+      "pendingApproval": "{{number}} is waiting for approval. It can be received once approved.",
+      "open": "Open {{number}}",
+      "confirm": "Confirm {{number}}",
+      "confirmTitle": "Confirm order {{number}}?",
+      "confirmMessage": "Receiving opens once the order is confirmed. If it needs approval, it first goes to the approval queue. You can still cancel it afterwards.",
+      "confirmed": "Order {{number}} confirmed.",
+      "sentForApproval": "Order {{number}} was sent for approval. Receiving opens once it is approved.",
+      "confirmFailed": "Could not confirm the order."
+    },
     "orderSelect": "Order to receive",
     "orderOption_one": "{{number}} · {{count}} line",
     "orderOption_other": "{{number}} · {{count}} lines",

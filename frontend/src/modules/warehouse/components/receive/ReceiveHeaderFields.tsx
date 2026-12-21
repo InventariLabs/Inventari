@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/Button";
 import { ChoiceGroup } from "@/components/ui/ChoiceGroup";
 import { InlineQueryError } from "@/components/ui/QueryResult";
 import { Input } from "@/components/ui/Input";
@@ -9,6 +10,7 @@ import { SearchableCombobox } from "@/components/ui/SearchableCombobox";
 import { LocationCombobox } from "@/module-sdk";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { PartnerOption } from "@/hooks/usePartnerPicker";
+import type { UnconfirmedPurchaseOrder } from "@/hooks/useOpenPurchaseOrders";
 import type { LocationPickerEmptyReason } from "@/modules/shared/lib/locationPickerOffer";
 import {
   partnerTypesFor,
@@ -73,6 +75,12 @@ interface Props {
   chosenLineCount: number;
   orderOptions: Array<{ id: string; number: string; lineCount: number }>;
   onOrderChange: (id: string) => void;
+
+  /** The supplier's draft and approval-waiting orders, not receivable yet. */
+  unconfirmedOrders: UnconfirmedPurchaseOrder[];
+  canConfirmOrders: boolean;
+  onOpenOrder: (id: string) => void;
+  onConfirmOrder: (order: UnconfirmedPurchaseOrder) => void;
 }
 
 const PartnerCreateLayer = lazy(
@@ -136,6 +144,79 @@ function PartnerField({
   );
 }
 
+/** Whether the supplier's only orders are not open for receiving yet. */
+function showsUnconfirmedOrders(args: {
+  source: ReceiveSource;
+  partnerId: string;
+  ordersLoading: boolean;
+  chosenOrderNumber: string | null;
+  unconfirmedOrders: UnconfirmedPurchaseOrder[];
+}): boolean {
+  return (
+    args.source === "supplier" &&
+    Boolean(args.partnerId) &&
+    !args.ordersLoading &&
+    !args.chosenOrderNumber &&
+    args.unconfirmedOrders.length > 0
+  );
+}
+
+/** Draft and approval-waiting orders named in place of the waiting note. */
+function UnconfirmedOrdersNotice({
+  orders,
+  canConfirm,
+  onOpen,
+  onConfirm,
+}: {
+  orders: UnconfirmedPurchaseOrder[];
+  canConfirm: boolean;
+  onOpen: (id: string) => void;
+  onConfirm: (order: UnconfirmedPurchaseOrder) => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <div
+      role="status"
+      className="space-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-on-warning"
+    >
+      {orders.map((order) => (
+        <div
+          key={order.id}
+          className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        >
+          <p>
+            {order.status === "DRAFT"
+              ? t("receive.unconfirmedOrders.draft", { number: order.number })
+              : t("receive.unconfirmedOrders.pendingApproval", {
+                  number: order.number,
+                })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onOpen(order.id)}
+            >
+              {t("receive.unconfirmedOrders.open", { number: order.number })}
+            </Button>
+            {order.status === "DRAFT" && canConfirm && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onConfirm(order)}
+              >
+                {t("receive.unconfirmedOrders.confirm", {
+                  number: order.number,
+                })}
+              </Button>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Where the goods come from and where they go, with the order note. */
 export function ReceiveHeaderFields({
   source,
@@ -166,6 +247,10 @@ export function ReceiveHeaderFields({
   chosenLineCount,
   orderOptions,
   onOrderChange,
+  unconfirmedOrders,
+  canConfirmOrders,
+  onOpenOrder,
+  onConfirmOrder,
 }: Props) {
   const { t } = useTranslation("warehouse");
   // The form for a partner who does not exist yet stands under the whole row
@@ -178,6 +263,14 @@ export function ReceiveHeaderFields({
   // leads the screen, because the reader came for that delivery.
   const [searchParams] = useSearchParams();
   const openedFromOrder = Boolean(searchParams.get("order"));
+
+  const showsUnconfirmed = showsUnconfirmedOrders({
+    source,
+    partnerId,
+    ordersLoading,
+    chosenOrderNumber,
+    unconfirmedOrders,
+  });
 
   const orderNote = (() => {
     // Only a supplier's delivery can be waiting on a purchase order.
@@ -195,8 +288,11 @@ export function ReceiveHeaderFields({
         ? t("receive.orderAwaits", args)
         : t("receive.orderExpected", args);
     }
+    if (showsUnconfirmed) return null;
     return t("receive.noOrderWaiting");
   })();
+
+  const hasOrderBlock = Boolean(orderNote) || showsUnconfirmed;
 
   const orderNoteBlock = (
     <>
@@ -231,12 +327,20 @@ export function ReceiveHeaderFields({
           )}
         </div>
       )}
+      {showsUnconfirmed && (
+        <UnconfirmedOrdersNotice
+          orders={unconfirmedOrders}
+          canConfirm={canConfirmOrders}
+          onOpen={onOpenOrder}
+          onConfirm={onConfirmOrder}
+        />
+      )}
     </>
   );
 
   return (
     <div className="space-y-4">
-      {openedFromOrder && orderNote && orderNoteBlock}
+      {openedFromOrder && hasOrderBlock && orderNoteBlock}
       <ChoiceGroup
         label={t("receive.source.label")}
         options={sourceOptions(t)}
@@ -315,7 +419,7 @@ export function ReceiveHeaderFields({
       {partnersError != null && (
         <InlineQueryError error={partnersError} onRetry={onRetryPartners} />
       )}
-      {!(openedFromOrder && orderNote) && orderNoteBlock}
+      {!(openedFromOrder && hasOrderBlock) && orderNoteBlock}
       {ordersError != null && (
         <InlineQueryError error={ordersError} onRetry={onRetryOrders} />
       )}
