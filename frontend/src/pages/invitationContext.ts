@@ -5,7 +5,7 @@ import type { InvitationCheck } from "@/lib/api/organizations";
  * The invitation sentence, without a second pair of quotation marks around a
  * name that carries its own: the two closing ones would end up side by side.
  */
-export function quotedOnce(sentence: string, name: string): string {
+function quotedOnce(sentence: string, name: string): string {
   if (!/[„“”"«»]/.test(name)) return sentence;
   return sentence.replace(`„${name}”`, () => name);
 }
