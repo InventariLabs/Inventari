@@ -117,7 +117,7 @@ export const documentsReceivingApi = {
     discrepancyCode?: string,
     discrepancyReason?: string,
     replaceScans = false,
-    heldQuantity = 0,
+    heldQuantity?: number,
     tracking?: WmsReceiveCountTracking,
     confirmSurplus = false,
   ): Promise<WmsReceiveScanResult> => {

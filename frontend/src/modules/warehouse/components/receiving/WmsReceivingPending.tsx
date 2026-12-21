@@ -21,9 +21,12 @@ import type {
   WmsReceiveSession,
   WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
-import type { DocumentCreate } from "@/modules/warehouse/types";
+import type {
+  DocumentCreate,
+  DocumentDiscrepancyCode,
+} from "@/modules/warehouse/types";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
-import { typedAmount } from "../receive/receiveDraft";
+import { isHeld, typedAmount } from "../receive/receiveDraft";
 import { findScannedProduct } from "../receive/findScannedProduct";
 import WmsReceivingPhone from "./WmsReceivingPhone";
 import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
@@ -55,6 +58,35 @@ function shelfCaption(choice: LocationChoice | undefined): string {
   const name = choice?.name ?? "";
   if (code && name && code !== name) return `${code} · ${name}`;
   return code || name || (choice?.path ?? "");
+}
+
+/**
+ * The receipt with what the first count said about held goods written on its
+ * line. The count itself waits for the receiving session, which a receipt held
+ * for approval does not open: the held part is then on the document already.
+ */
+function withHeldAnswer(
+  payload: DocumentCreate,
+  lineIndex: number,
+  heldQuantity: number | undefined,
+  code: string,
+): DocumentCreate {
+  if (heldQuantity === undefined) return payload;
+  return {
+    ...payload,
+    lines: payload.lines.map((line, index) => {
+      if (index !== lineIndex) return line;
+      const { held_quantity: _held, discrepancy_code: _code, ...rest } = line;
+      const held = Math.min(heldQuantity, Number(line.expected_quantity));
+      return held > 0
+        ? {
+            ...rest,
+            held_quantity: held,
+            discrepancy_code: code as DocumentDiscrepancyCode,
+          }
+        : rest;
+    }),
+  };
 }
 
 /**
@@ -122,8 +154,8 @@ export default function WmsReceivingPending({
           parts: [],
           expected_quantity: typedAmount(line.quantity),
           uom_symbol: line.uomSymbol,
-          held_quantity: 0,
-          discrepancy_code: null,
+          held_quantity: typedAmount(line.heldQuantity) || 0,
+          discrepancy_code: isHeld(line) ? line.heldCode : null,
           from_order: line.sourcePoLineId !== null,
           expected_is_count: line.sourcePoLineId === null,
           ...(planned && {
@@ -190,7 +222,7 @@ export default function WmsReceivingPending({
     code: string,
     reason: string | undefined,
     replaceScans: boolean,
-    heldQuantity: number,
+    heldQuantity: number | undefined,
     tracking?: WmsReceiveCountTracking,
   ) => {
     if (inFlight.current) return;
@@ -221,7 +253,12 @@ export default function WmsReceivingPending({
     let document;
     try {
       document = await createDraft.mutateAsync({
-        data: buildPayload(targets),
+        data: withHeldAnswer(
+          buildPayload(targets),
+          lineIndex,
+          heldQuantity,
+          code,
+        ),
       });
     } catch (failure) {
       setError(extractApiError(failure, t("receive.errors.saveFailed")));
@@ -455,8 +492,16 @@ export default function WmsReceivingPending({
         targetChangePending={false}
         onTargetChange={targetChange}
         onScan={handleScan}
-        onConfirm={(line, quantity, tracking) =>
-          firstCount(line.id, quantity, "", undefined, false, 0, tracking)
+        onConfirm={(line, quantity, tracking, answer) =>
+          firstCount(
+            line.id,
+            quantity,
+            answer?.code ?? "",
+            answer?.reason,
+            false,
+            undefined,
+            tracking,
+          )
         }
         onFinishWithoutRest={() => {
           toast(t("receiving.toast.nothing_received"));
@@ -486,7 +531,7 @@ export default function WmsReceivingPending({
               code,
               reason,
               replaceScans ?? false,
-              heldQty ?? 0,
+              heldQty,
               tracking,
             );
           }}
@@ -503,7 +548,9 @@ export default function WmsReceivingPending({
           onConfirm={(total, parts) => {
             const lineId = splitting.line.id;
             setSplitting(null);
-            void firstCount(lineId, total, "", undefined, true, 0, { parts });
+            void firstCount(lineId, total, "", undefined, true, undefined, {
+              parts,
+            });
           }}
           onCancel={() => setSplitting(null)}
         />

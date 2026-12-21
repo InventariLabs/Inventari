@@ -93693,6 +93693,17 @@
             "type": "string",
             "title": "Quantity Received"
           },
+          "quantity_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Held"
+          },
           "unit_price": {
             "anyOf": [
               {

@@ -385,6 +385,7 @@
   },
   "overdue": "Po terminie",
   "overdueHint": "Termin {{date}} minął, a zamówienie nie jest w pełni przyjęte",
+  "receivedHeld": "Przy przyjęciu uszkodzone lub wstrzymane: {{quantity}} {{unit}}",
   "receivedProgress": "Przyjęto {{received}} z {{ordered}}",
   "receivedProgressPerUnit": "Przyjęto: {{progress}}",
   "backToList": "Wróć do zamówień",

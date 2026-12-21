@@ -205,7 +205,7 @@ export function useWmsReceiving(documentId: string) {
       code?: string,
       reason?: string,
       replaceScans = false,
-      heldQuantity = 0,
+      heldQuantity?: number,
       tracking?: WmsReceiveCountTracking,
       confirmSurplus = false,
     ): Promise<WmsReceiveScanResult | null> => {
@@ -259,6 +259,13 @@ export function useWmsReceiving(documentId: string) {
         const lineStatus: WmsReceiveLine["status"] = isFullReceive
           ? "received"
           : "short";
+        // A count that says nothing about held goods keeps what the line
+        // holds, as far as the count reaches: what the server does.
+        const held =
+          heldQuantity ??
+          Math.min(Number(line?.held_quantity ?? 0), receivedQty);
+        const heldCode =
+          heldQuantity === undefined ? line?.discrepancy_code : code;
         setState({
           phase: result.session_complete ? "completed" : "active",
           session: live,
@@ -268,10 +275,10 @@ export function useWmsReceiving(documentId: string) {
                   ...ln,
                   status: lineStatus,
                   received_quantity: receivedQty,
-                  held_quantity: heldQuantity,
+                  held_quantity: held,
                   // The reason travels with the quantity it explains.
-                  discrepancy_code: (heldQuantity > 0
-                    ? (code ?? null)
+                  discrepancy_code: (held > 0
+                    ? (heldCode ?? null)
                     : null) as WmsReceiveLine["discrepancy_code"],
                 }
               : ln,

@@ -43,6 +43,7 @@ def _make_line_data(
     data.expiry_date = expiry_date
     data.notes = notes
     data.source_po_line_id = source_po_line_id
+    data.held_quantity = None
     return data
 
 

@@ -28779,6 +28779,8 @@ export interface components {
             quantity_ordered: string;
             /** Quantity Received */
             quantity_received: string;
+            /** Quantity Held */
+            quantity_held?: string | null;
             /** Unit Price */
             unit_price: string | null;
             /** Uom Id */

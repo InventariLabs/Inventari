@@ -40,6 +40,8 @@ import {
   LotPartsNote,
   PlannedShelfReason,
 } from "./WmsReceiveLineRow";
+import ReceiveReasonFields from "./ReceiveReasonFields";
+import { gapCodes } from "@/modules/warehouse/discrepancyCodes";
 
 interface Props {
   /** The receipt behind the session; undefined while the first count has
@@ -66,6 +68,8 @@ interface Props {
     line: WmsReceiveLine,
     quantity: number,
     tracking?: WmsReceiveTracking,
+    /** Why the count is short, when the card asked. */
+    answer?: GapAnswer,
   ) => Promise<void>;
   /** Close every line not yet confirmed with what arrived of it. */
   onFinishWithoutRest: () => void;
@@ -85,6 +89,86 @@ interface Props {
   ) => void;
   onComplete: () => void;
   onClose: () => void;
+}
+
+/** Why a count came up short, as the card's two fields hold it. */
+interface GapAnswer {
+  code: string;
+  reason?: string;
+}
+
+/**
+ * The reason for a count that came up short: asked on the card, and picked for
+ * each line. Kept, like the counts, across Back and resume in this tab.
+ *
+ * A count typed on the receive sheet is not a promise, and a line that already
+ * holds goods back carries that reason: neither is asked.
+ */
+function useGapReason(
+  sessionId: string,
+  line: WmsReceiveLine | null,
+  quantity: number,
+) {
+  const key = `wms-receiving-reasons:${sessionId}`;
+  const [reasons, setReasons] = useState<Record<string, GapAnswer>>(() =>
+    readSessionJson<Record<string, GapAnswer>>(key, {}),
+  );
+  useEffect(() => {
+    writeSessionJson(key, reasons);
+  }, [key, reasons]);
+  // "Other" names nothing on its own: the line whose note is still owed.
+  const [noteOwedBy, setNoteOwedBy] = useState<string | null>(null);
+
+  const asked =
+    line !== null &&
+    !line.expected_is_count &&
+    quantity < line.expected_quantity &&
+    !(Number(line.held_quantity) > 0);
+  const gap = asked ? (reasons[line.id] ?? { code: "SHORTAGE" }) : null;
+  const noteMissing = gap?.code === "OTHER" && !gap.reason?.trim();
+
+  return {
+    gap,
+    noteOwed: noteMissing && noteOwedBy === line?.id,
+    change: (next: GapAnswer) => {
+      if (line) setReasons((prev) => ({ ...prev, [line.id]: next }));
+    },
+    /** What travels with the count; `false` while the note is still owed. */
+    take: (): GapAnswer | undefined | false => {
+      if (noteMissing) {
+        setNoteOwedBy(line?.id ?? null);
+        return false;
+      }
+      return gap
+        ? { code: gap.code, reason: gap.reason?.trim() || undefined }
+        : undefined;
+    },
+  };
+}
+
+/** The card's reason fields, shown while the count leaves a gap to name. */
+function GapReasonFields({
+  reason,
+}: {
+  reason: ReturnType<typeof useGapReason>;
+}) {
+  const { t } = useTranslation("warehouse");
+  const { gap } = reason;
+  if (!gap) return null;
+  return (
+    <ReceiveReasonFields
+      label={t("receiving.short.discrepancy")}
+      choices={gapCodes(false)}
+      code={gap.code}
+      holds={false}
+      note={gap.reason ?? ""}
+      noteError={
+        reason.noteOwed ? t("receiving.short.noteRequired") : undefined
+      }
+      onCodeChange={(code) => reason.change({ ...gap, code })}
+      onNoteChange={(note) => reason.change({ ...gap, reason: note })}
+    />
+  );
 }
 
 /**
@@ -678,6 +762,12 @@ export default function WmsReceivingPhone({
   };
 
   const note = line ? differenceNote(t, line, quantity) : null;
+  const reason = useGapReason(session.id, line, quantity);
+  const confirm = () => {
+    const answer = reason.take();
+    if (answer === false) return;
+    void book((ln, count, tracking) => onConfirm(ln, count, tracking, answer));
+  };
 
   return (
     <Sheet
@@ -796,6 +886,8 @@ export default function WmsReceivingPhone({
                 }
               />
               {note && <p className="text-sm text-on-warning">{note}</p>}
+              <GapReasonFields reason={reason} />
+              <HeldBackNote line={line} />
               <Button
                 variant="ghost"
                 className="w-full"
@@ -869,11 +961,7 @@ export default function WmsReceivingPhone({
       <SheetFooter>
         <SheetActions>
           {line ? (
-            <Button
-              size="lg"
-              isLoading={isLoading}
-              onClick={() => void book(onConfirm)}
-            >
+            <Button size="lg" isLoading={isLoading} onClick={confirm}>
               {isLast ? t("receiving.phone.finish") : t("receiving.phone.next")}
             </Button>
           ) : (

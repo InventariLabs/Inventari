@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import InstrumentedAttribute, selectinload
 
 from app.core.contracts import (
     CountDifferenceDTO,
@@ -1360,13 +1360,43 @@ class WarehouseAPI:
         that brought 10 kg counts 10000 against a line written in grams.
         """
 
+        return await self._received_on_order_lines_async(
+            db, org_id, po_line_ids, DocumentLine.done_quantity
+        )
+
+    async def get_held_received_quantities_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Async: ``{po_line_id: held_on_arrival}`` for completed receipts only.
+
+        The part of what arrived that the receipt held back as damaged or on a
+        quality hold, in the order line's own unit. It stays a fact of the
+        delivery after the goods leave quarantine.
+        """
+
+        return await self._received_on_order_lines_async(
+            db, org_id, po_line_ids, DocumentLine.held_quantity
+        )
+
+    async def _received_on_order_lines_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+        column: InstrumentedAttribute[Decimal],
+    ) -> dict[UUID, Decimal]:
+        """*column* of the completed receipt lines, summed per order line."""
+
         if not po_line_ids:
             return {}
 
         result = await db.execute(
             select(
                 DocumentLine.source_po_line_id,
-                DocumentLine.done_quantity,
+                column,
                 DocumentLine.product_template_id,
                 DocumentLine.uom_id,
             )
@@ -1381,14 +1411,14 @@ class WarehouseAPI:
         order_units = await order_line_units_async(db, org_id, po_line_ids)
 
         totals: dict[UUID, Decimal] = {}
-        for po_line_id, done_qty, template_id, uom_id in rows:
+        for po_line_id, stated, template_id, uom_id in rows:
             # Held goods are delivered goods: the order stops waiting for
             # them and the quarantine decides what happens to them.
             quantity = await quantity_in_unit_async(
                 db,
                 org_id,
                 template_id,
-                done_qty or Decimal('0'),
+                stated or Decimal('0'),
                 uom_id,
                 order_units.get(po_line_id),
             )

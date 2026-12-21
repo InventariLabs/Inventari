@@ -25,3 +25,10 @@ export const PICK_SHORTAGE_CODES: DocumentDiscrepancyCode[] = [
   "QUALITY_HOLD",
   "OTHER",
 ];
+
+/** The reasons a count that differs from its figure can have: a line that
+ *  came up short was not over-delivered, and the other way round. */
+export function gapCodes(isOver: boolean): DocumentDiscrepancyCode[] {
+  const never: DocumentDiscrepancyCode = isOver ? "SHORTAGE" : "SURPLUS";
+  return DOCUMENT_DISCREPANCY_CODES.filter((code) => code !== never);
+}

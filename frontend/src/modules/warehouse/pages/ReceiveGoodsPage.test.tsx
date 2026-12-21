@@ -2116,6 +2116,33 @@ describe("ReceiveGoodsPage", () => {
     expect(state.postNew.mock.calls[2][0].key).not.toBe(firstKey);
   });
 
+  it("saves a delivery with damaged goods as a draft that keeps them", async () => {
+    state.createDraft.mockResolvedValue({ id: "doc-9", status: "DRAFT" });
+    const user = userEvent.setup();
+    renderPage();
+    await user.selectOptions(screen.getByLabelText("From"), "partner-1");
+    await screen.findByText("Jasmine Rice");
+    await user.click(
+      screen.getByRole("button", { name: "Damaged or on hold" }),
+    );
+    await user.type(
+      screen.getByRole("textbox", {
+        name: "Damaged or on hold: Jasmine Rice",
+      }),
+      "2",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Finish later" }));
+
+    await waitFor(() => expect(state.createDraft).toHaveBeenCalledTimes(1));
+    expect(state.createDraft.mock.calls[0][0].data.lines[0]).toEqual(
+      expect.objectContaining({
+        held_quantity: "2",
+        discrepancy_code: "DAMAGE",
+      }),
+    );
+  });
+
   it("names a draft save as a press too, apart from the post of the same sheet", async () => {
     const user = userEvent.setup();
     renderPage();

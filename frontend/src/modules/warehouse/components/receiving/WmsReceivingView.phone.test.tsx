@@ -351,6 +351,86 @@ describe("WmsReceivingView on a phone", () => {
     ).toBeInTheDocument();
   });
 
+  it("asks why a count is short on the card and sends the picked reason", async () => {
+    serveDocument();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.post(`${BASE}/start`, () => HttpResponse.json(reopened())),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 9,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    expect(within(card).queryByRole("combobox")).not.toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Decrease" }));
+    const reason = within(card).getByRole("combobox", { name: "Discrepancy" });
+    expect(reason).toHaveValue("SHORTAGE");
+    await user.selectOptions(reason, "DAMAGE");
+    await user.click(screen.getByRole("button", { name: "Correct, next" }));
+
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).toMatchObject({
+      received_quantity: 9,
+      discrepancy_code: "DAMAGE",
+    });
+  });
+
+  it("leaves the held part of a saved draft to the server on a plain count", async () => {
+    serveDocument();
+    let body: Record<string, unknown> | null = null;
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(
+          session([
+            line("plums", "Damson Plums", {
+              held_quantity: 2,
+              discrepancy_code: "QUALITY_HOLD",
+            }),
+          ]),
+        ),
+      ),
+      http.post(`${BASE}/session-1/short-receive`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: 10,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    expect(within(card).getByText(/Quality hold/)).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Correct, finish receiving" }),
+    );
+
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).not.toHaveProperty("held_quantity");
+    // Still said once the card has moved on.
+    expect(await screen.findByText(/Quality hold/)).toBeInTheDocument();
+  });
+
   it("records part of the count as damaged, with the reason, from the card", async () => {
     serveDocument();
     let body: Record<string, unknown> | null = null;

@@ -58,6 +58,33 @@ describe("useDocumentWorkspaceState — the update payload", () => {
     );
   });
 
+  it("sends back what a saved receipt holds, never more than the line", () => {
+    const held = (quantity: string) =>
+      draft({
+        lines: [
+          {
+            product_template_id: "tpl-1",
+            name: "Rice",
+            quantity,
+            held_quantity: "2.000",
+            discrepancy_code: "QUALITY_HOLD",
+          },
+        ],
+      } as unknown as Partial<WarehouseDocument>);
+
+    expect(
+      render(held("10.000")).result.current.toUpdatePayload().lines?.[0],
+    ).toEqual(
+      expect.objectContaining({
+        held_quantity: 2,
+        discrepancy_code: "QUALITY_HOLD",
+      }),
+    );
+    expect(
+      render(held("1.000")).result.current.toUpdatePayload().lines?.[0],
+    ).toEqual(expect.objectContaining({ held_quantity: 1 }));
+  });
+
   it("keeps the values the user did not touch", () => {
     const { result } = render(draft({}));
 

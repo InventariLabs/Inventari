@@ -14,6 +14,15 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Receiving damaged goods: a receipt with a damaged or held quantity can be
+  saved as a draft, which keeps it until the goods are booked. The phone calls
+  it by the same name as the desktop and asks for its reason, asks why a count
+  is short of the order, and offers no surplus reason for a shortage. A
+  purchase order says how much of what it received arrived damaged or on hold.
+  In the API, a receiving count that leaves `held_quantity` out now keeps what
+  the line already holds, and creating or editing a receipt stores
+  `held_quantity` and refuses one that cannot be.
+
 - A document that already carries a number stays on record when it goes back
   to draft: it can no longer be deleted, so the register keeps no unexplained
   gap. Cancel it instead — the dialog takes an optional reason, recorded in

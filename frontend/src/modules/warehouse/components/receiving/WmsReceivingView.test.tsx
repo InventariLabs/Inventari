@@ -1496,7 +1496,7 @@ describe("WmsReceivingView", () => {
       "5",
     );
     const held = screen.getByRole("spinbutton", {
-      name: "Quarantined (damaged or quality hold)",
+      name: "Damaged or on hold",
     });
     await user.clear(held);
     await user.type(held, "2");

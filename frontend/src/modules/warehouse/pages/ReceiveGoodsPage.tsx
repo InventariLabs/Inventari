@@ -71,7 +71,6 @@ import {
   draftLineView,
   draftProblems,
   draftTotals,
-  isHeld,
   partnerTypesFor,
   RECEIVE_SOURCE_TYPE,
   shortDelivery,
@@ -834,7 +833,6 @@ function usePhoneSheetStart(args: {
   submitting: { current: boolean };
   budgetProblems: () => Refusal[];
   showProblems: (refusals: Refusal[]) => void;
-  holdsGoods: boolean;
   clearRefusals: () => void;
   runBeforeSubmit: () => Promise<void>;
   onRefused: (error: unknown) => boolean;
@@ -847,10 +845,6 @@ function usePhoneSheetStart(args: {
     const refusals = args.budgetProblems();
     if (refusals.length > 0) {
       args.showProblems(refusals);
-      return;
-    }
-    if (args.holdsGoods) {
-      args.onError(args.t("receive.errors.heldNeedsPost"));
       return;
     }
     args.clearRefusals();
@@ -911,8 +905,6 @@ function useSheetPresses(args: {
   totals: { quantity: string | null; unit: string | null };
   order: { id: string; number: string } | null;
   shortCount: number;
-  /** A row says part of what arrived is held back; only a post can record it. */
-  holdsGoods: boolean;
   onPosted: (receipt: PostedReceipt) => void;
   onPostError: (message: string, code?: string | null) => void;
   /** Take a refusal the rows answer themselves; false if the sheet has to. */
@@ -937,7 +929,6 @@ function useSheetPresses(args: {
     totals,
     order,
     shortCount,
-    holdsGoods,
     onPosted,
     onPostError,
     onRowRefusal,
@@ -1014,12 +1005,6 @@ function useSheetPresses(args: {
         showProblems(refusals);
         return;
       }
-      // A draft keeps the count that arrived, not what was set aside from it:
-      // saving would turn quarantined goods into ordinary stock without a word.
-      if (holdsGoods) {
-        onPostError(t("receive.errors.heldNeedsPost"));
-        return;
-      }
       clearRefusals();
       submitting.current = true;
       try {
@@ -1047,7 +1032,6 @@ function useSheetPresses(args: {
       budgetProblems,
       canWrite,
       clearRefusals,
-      holdsGoods,
       navigate,
       onPostError,
       onRowRefusal,
@@ -1509,7 +1493,6 @@ export default function ReceiveGoodsPage() {
     totals,
     order: chosenOrder,
     shortCount: short.count,
-    holdsGoods: lines.some(isHeld),
     onPosted: setResult,
     onPostError: setPostError,
     onRowRefusal: answers.onRefused,
@@ -1533,7 +1516,6 @@ export default function ReceiveGoodsPage() {
     submitting,
     budgetProblems,
     showProblems,
-    holdsGoods: lines.some(isHeld),
     clearRefusals,
     runBeforeSubmit: extensions.runBeforeSubmit,
     onRefused: answers.onRefused,

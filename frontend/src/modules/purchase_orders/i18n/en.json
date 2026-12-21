@@ -369,6 +369,7 @@
   },
   "overdue": "Overdue",
   "overdueHint": "Scheduled for {{date}} and not fully received yet",
+  "receivedHeld": "Damaged or on hold on arrival: {{quantity}} {{unit}}",
   "receivedProgress": "Received {{received}} of {{ordered}}",
   "receivedProgressPerUnit": "Received: {{progress}}",
   "backToList": "Back to orders",

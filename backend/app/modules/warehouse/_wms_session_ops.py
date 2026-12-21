@@ -230,6 +230,45 @@ def _refuse_a_shortfall_nobody_chose(
         raise ServiceRejectionError('wms_short_pick_needs_outcome')
 
 
+def _held_answer(
+    direction: WmsDirection,
+    doc_line: DocumentLine | None,
+    quantity: Decimal,
+    held_quantity: Decimal | None,
+    discrepancy_code: str | None,
+    discrepancy_reason: str | None,
+) -> tuple[Decimal, str | None, str | None]:
+    """How much of a count is held back, and under which reason.
+
+    A count that says nothing about held goods keeps what the line already
+    holds, as far as the count reaches, and its reason. One that does is held
+    to the rules a completion applies.
+    """
+    if held_quantity is None:
+        if direction.kind != RECEIVING.kind or doc_line is None:
+            return Decimal('0'), discrepancy_code, discrepancy_reason
+        held_quantity = min(doc_line.held_quantity or Decimal('0'), quantity)
+        if held_quantity and discrepancy_code not in QUARANTINE_CODES:
+            discrepancy_code = doc_line.discrepancy_code
+            discrepancy_reason = doc_line.discrepancy_reason
+    if held_quantity < 0:
+        raise ServiceRejectionError(
+            'document_held_quantity_negative', quantity=held_quantity
+        )
+    if held_quantity > quantity:
+        raise ServiceRejectionError(
+            'document_held_quantity_above_received',
+            quantity=held_quantity,
+            received=quantity,
+        )
+    if held_quantity:
+        if direction.kind != RECEIVING.kind:
+            raise ServiceRejectionError('document_held_quantity_needs_receipt')
+        if discrepancy_code not in QUARANTINE_CODES:
+            raise ServiceRejectionError('document_held_quantity_needs_code')
+    return held_quantity, discrepancy_code, discrepancy_reason
+
+
 async def confirm_short_async(
     db: AsyncSession,
     direction: WmsDirection,
@@ -242,7 +281,7 @@ async def confirm_short_async(
     may_exceed_over_receipt: bool | None = None,
     *,
     replace_scans: bool = False,
-    held_quantity: Decimal = Decimal('0'),
+    held_quantity: Decimal | None = None,
 ) -> WmsPickLine:
     """Confirm a line with the final quantity that was actually handled.
 
@@ -301,26 +340,19 @@ async def confirm_short_async(
             'wms_short_below_scanned', scanned=line.picked_quantity
         )
 
-    if held_quantity < 0:
-        raise ServiceRejectionError(
-            'document_held_quantity_negative', quantity=held_quantity
-        )
-    if held_quantity > quantity:
-        raise ServiceRejectionError(
-            'document_held_quantity_above_received',
-            quantity=held_quantity,
-            received=quantity,
-        )
-    if held_quantity:
-        if direction.kind != RECEIVING.kind:
-            raise ServiceRejectionError('document_held_quantity_needs_receipt')
-        if discrepancy_code not in QUARANTINE_CODES:
-            raise ServiceRejectionError('document_held_quantity_needs_code')
-
     doc_line = await db.scalar(
         select(DocumentLine).where(
             DocumentLine.id == line.document_line_id,
         )
+    )
+
+    held_quantity, discrepancy_code, discrepancy_reason = _held_answer(
+        direction,
+        doc_line,
+        quantity,
+        held_quantity,
+        discrepancy_code,
+        discrepancy_reason,
     )
 
     _refuse_a_shortfall_nobody_chose(direction, line, quantity, discrepancy_code)
