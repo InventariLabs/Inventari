@@ -147,3 +147,43 @@ describe("MealPlanCalendar on a desktop", () => {
     expect(grid?.className).toContain("p-0.5");
   });
 });
+
+describe("MealPlanCalendar today", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  beforeEach(() => {
+    // The plan below runs 2026-08-14 to 2026-08-15.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 7, 15, 12));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it.each([
+    ["a phone", true],
+    ["a desktop", false],
+  ])("names today and only today on %s", async (_screen, narrow) => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: narrow && query.includes("max-width"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    await withLanguage("en", () => {
+      const { container } = renderCalendar();
+
+      const marked = container.querySelectorAll('[aria-current="date"]');
+      expect(marked).toHaveLength(1);
+      expect(marked[0]).toHaveTextContent("Today");
+      expect(marked[0]).toHaveTextContent("15 Aug");
+    });
+  });
+});

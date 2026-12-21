@@ -155,11 +155,12 @@ describe("PickingView — complete flow", () => {
     };
     mockHook.completeSession.mockResolvedValue(true);
 
-    render(
+    const view = () => (
       <QueryWrapper>
         <PickingView {...defaultProps} onClose={onClose} />
-      </QueryWrapper>,
+      </QueryWrapper>
     );
+    const { rerender } = render(view());
 
     // Footer "Complete" button opens the confirm dialog…
     await user.click(
@@ -176,6 +177,10 @@ describe("PickingView — complete flow", () => {
     );
 
     expect(mockHook.completeSession).toHaveBeenCalledOnce();
+
+    mockHook.state = { phase: "complete", sessionId: "sess-1", items: [] };
+    rerender(view());
+    await user.click(screen.getByText("Close"));
     expect(onClose).toHaveBeenCalledWith(true, "sess-1");
   });
 });

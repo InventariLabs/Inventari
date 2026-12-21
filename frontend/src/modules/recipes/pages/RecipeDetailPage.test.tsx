@@ -195,6 +195,24 @@ describe("RecipeDetailPage", () => {
     });
   });
 
+  it("says beside the title that a picking is unfinished", async () => {
+    server.use(
+      http.get("/api/v1/recipes/:id", () =>
+        HttpResponse.json({
+          id: "00000000-0000-4000-8000-000000000001",
+          name: "Pasta Carbonara",
+          servings: 2,
+          ingredients: [],
+          picking_open: true,
+        }),
+      ),
+    );
+
+    render(<RecipeDetailPage />, { wrapper: createWrapper() });
+
+    expect(await screen.findByText("Picking unfinished")).toBeInTheDocument();
+  });
+
   it("spaces the right-hand sections away from each other", async () => {
     render(<RecipeDetailPage />, { wrapper: createWrapper() });
     await screen.findByText("Pasta Carbonara");

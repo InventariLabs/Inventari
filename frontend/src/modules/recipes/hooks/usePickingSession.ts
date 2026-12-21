@@ -52,7 +52,9 @@ type PickingState =
     }
   /** `items` is the checklist as it stood when the session closed. */
   | { phase: "complete"; sessionId: string; items: PickingItem[] }
-  | { phase: "cancelled" };
+  /** `nothingTaken`: finishing found nothing off the shelf, so the server
+   *  dropped the session instead of recording a cook. */
+  | { phase: "cancelled"; nothingTaken?: boolean };
 
 /** Scan outcomes that took nothing off the shelf. */
 const REFUSALS = ["unit_mismatch", "not_in_recipe", "already_picked"] as const;
@@ -238,6 +240,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         );
         setRefusals({});
         setState({ phase: "active", session, items: session.items_to_pick });
+        invalidation.pickingSession(queryClient, recipeId);
         // Handed back to the caller because a resumed session is not the one
         // the reader asked for: it carries its own servings and its own
         // half-finished checklist, and the sheet has to say so.
@@ -249,7 +252,7 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
         setIsLoading(false);
       }
     },
-    [recipeId, mealPlanEntryId],
+    [recipeId, mealPlanEntryId, queryClient],
   );
 
   // Ending a session is the backend's business, not the sheet's own state alone.
@@ -502,16 +505,20 @@ export function usePickingSession(recipeId: string, mealPlanEntryId?: string) {
     if (state.phase !== "active") return false;
     setIsLoading(true);
     try {
-      await recipesApi.completePicking(
+      const { status } = await recipesApi.completePicking(
         recipeId,
         state.session.picking_session_id,
       );
       invalidateStock();
-      setState({
-        phase: "complete",
-        sessionId: state.session.picking_session_id,
-        items: state.items,
-      });
+      setState(
+        status === "cancelled"
+          ? { phase: "cancelled", nothingTaken: true }
+          : {
+              phase: "complete",
+              sessionId: state.session.picking_session_id,
+              items: state.items,
+            },
+      );
       return true;
     } catch (e: unknown) {
       setError(extractApiError(e, fallback.complete()));

@@ -1,5 +1,12 @@
 import { Fragment, useEffect, useState } from "react";
-import { format, addDays, parseISO, isBefore, startOfToday } from "date-fns";
+import {
+  format,
+  addDays,
+  parseISO,
+  isBefore,
+  isSameDay,
+  startOfToday,
+} from "date-fns";
 import { DndContext, type DragEndEvent } from "@dnd-kit/core";
 import { MealPlanScroller } from "./MealPlanScroller";
 import { MealPlanCell } from "./MealPlanCell";
@@ -11,6 +18,7 @@ import type {
 import { dateFnsLocale } from "@/modules/recipes/dateFnsLocale";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useDndA11y, useDndSensors } from "@/lib/dndA11y";
+import { cn } from "@/lib/utils";
 
 interface MealPlanCalendarProps {
   plan: MealPlan;
@@ -59,6 +67,9 @@ export function MealPlanCalendar({
   const isNarrow = useMediaQuery("(max-width: 767px)");
   const days = getDaysInRange(plan.start_date, plan.end_date);
   const today = startOfToday();
+  // Today is named as well as tinted: the tint alone says nothing to a reader
+  // who cannot see it, or does not know what it stands for.
+  const todayLabel = t("common:datePresets.today");
   const activeSlots = SLOT_ORDER.filter((s) => plan.enabled_slots.includes(s));
 
   const entriesBySlotAndDate = new Map<string, MealPlanEntry[]>();
@@ -148,15 +159,27 @@ export function MealPlanCalendar({
           {days.map((day) => {
             const dateStr = format(day, "yyyy-MM-dd");
             const isPast = isBefore(day, today);
+            const isToday = isSameDay(day, today);
             return (
               <section key={dateStr} className="space-y-2">
-                <h3 className="flex items-baseline gap-2 border-b border-border pb-1">
+                <h3
+                  aria-current={isToday ? "date" : undefined}
+                  className={cn(
+                    "flex items-baseline gap-2 border-b border-border pb-1",
+                    isToday && "border-primary-500 bg-primary-50 px-2",
+                  )}
+                >
                   <span className="text-xs font-medium uppercase text-on-muted">
                     {format(day, "EEE", { locale: dateFnsLocale() })}
                   </span>
                   <span className="text-sm font-semibold text-on">
                     {format(day, "d MMM", { locale: dateFnsLocale() })}
                   </span>
+                  {isToday && (
+                    <span className="ml-auto text-xs font-semibold text-on-primary">
+                      {todayLabel}
+                    </span>
+                  )}
                 </h3>
                 {activeSlots.map((slot) => {
                   const slotLabel = t(
@@ -214,16 +237,33 @@ export function MealPlanCalendar({
           }}
         >
           <div className="sticky left-0 z-10 bg-surface shadow-[1px_0_0_0_rgb(var(--border-default))]" />
-          {days.map((day) => (
-            <div key={day.toISOString()} className="text-center pb-1">
-              <p className="text-xs font-medium text-on-muted">
-                {format(day, "EEE", { locale: dateFnsLocale() })}
-              </p>
-              <p className="text-sm font-semibold">
-                {format(day, "d MMM", { locale: dateFnsLocale() })}
-              </p>
-            </div>
-          ))}
+          {days.map((day) => {
+            const isToday = isSameDay(day, today);
+            return (
+              <div
+                key={day.toISOString()}
+                aria-current={isToday ? "date" : undefined}
+                className={cn(
+                  "text-center pb-1",
+                  isToday && "rounded-t-lg bg-primary-50",
+                )}
+              >
+                <p
+                  className={cn(
+                    "text-xs font-medium",
+                    isToday ? "text-on-primary" : "text-on-muted",
+                  )}
+                >
+                  {isToday
+                    ? todayLabel
+                    : format(day, "EEE", { locale: dateFnsLocale() })}
+                </p>
+                <p className="text-sm font-semibold">
+                  {format(day, "d MMM", { locale: dateFnsLocale() })}
+                </p>
+              </div>
+            );
+          })}
 
           {activeSlots.map((slot) => {
             const slotLabel = t(`meal_planner.slots.${slot.toLowerCase()}`);
