@@ -1485,6 +1485,10 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For module authors: `FormSheetFooter` and `ConfirmDialog` take a `missing`
+  list of field labels and say beside the waiting button what is still to be
+  filled in, and `@/module-sdk` exports `MissingFieldsNote` for a form that
+  draws its own buttons.
 - Orders can be handed over from the order page itself: one action takes
   what is on the shelf, or what the order's goods issue holds, out of stock
   and completes the goods issue, leaving whatever is still missing owed.
