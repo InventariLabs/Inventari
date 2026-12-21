@@ -19,6 +19,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
+from app.models.audit_log import AuditLog
 from app.models.item import Item
 from app.models.stock_valuation_layer import StockValuationLayer
 from app.modules.warehouse.tests.integration._documents import (
@@ -174,3 +175,40 @@ def test_correcting_the_moved_three_units_leaves_the_remainder_at_its_price(
     assert layers[remainder_id].unit_cost == Decimal('0.16')
     assert layers[remainder_id].total_value == Decimal('1.12')
     assert _footer_value(client, doc_auth_headers) == pytest.approx(481.12)
+
+
+def test_the_audit_entry_names_the_split_in_quantities_with_their_unit(
+    client: TestClient,
+    doc_auth_headers: dict[str, str],
+    doc_source_location: Any,
+    doc_target_location: Any,
+    db_session: Session,
+) -> None:
+    original_id, remainder_id, _ = _receive_and_split_3_of_10(
+        client,
+        doc_auth_headers,
+        doc_source_location.id,
+        doc_target_location.id,
+        db_session,
+    )
+
+    entries = db_session.scalars(
+        select(AuditLog).where(AuditLog.target_id == UUID(original_id))
+    ).all()
+    snapshots = [
+        entry.snapshot
+        for entry in entries
+        if entry.snapshot and 'cost_layers_split' in entry.snapshot
+    ]
+    assert len(snapshots) == 1
+    snapshot = snapshots[0]
+    original = db_session.get_one(Item, UUID(original_id))
+    remainder = db_session.get_one(Item, UUID(remainder_id))
+    assert original.uom is not None
+    assert snapshot['name'] == original.name
+    assert snapshot['cost_layers_split'] is True
+    assert Decimal(snapshot['kept_quantity']) == 3
+    assert Decimal(snapshot['whole_quantity']) == 10
+    assert snapshot['quantity_unit'] == original.uom.symbol
+    assert snapshot['remainder_item_id'] == remainder_id
+    assert snapshot['remainder_item_name'] == remainder.name

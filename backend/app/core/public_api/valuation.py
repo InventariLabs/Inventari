@@ -201,6 +201,10 @@ class CoreValuationAPI:
             whole_quantity,
         )
         if split:
+            record = await core_api.items.get_async(db, organization_id, item_id)
+            remainder = await core_api.items.get_async(
+                db, organization_id, remainder_item_id
+            )
             await core_api.audit_log.log_action_async(
                 db,
                 organization_id=organization_id,
@@ -209,11 +213,13 @@ class CoreValuationAPI:
                 target_type=AuditTargetType.ITEM,
                 target_id=item_id,
                 snapshot={
-                    'cost_layers_split': {
-                        'kept_quantity': kept_quantity,
-                        'whole_quantity': whole_quantity,
-                        'remainder_item_id': str(remainder_item_id),
-                    }
+                    'name': record.name if record else None,
+                    'cost_layers_split': True,
+                    'kept_quantity': kept_quantity,
+                    'whole_quantity': whole_quantity,
+                    'quantity_unit': record.uom_symbol if record else None,
+                    'remainder_item_id': str(remainder_item_id),
+                    'remainder_item_name': remainder.name if remainder else None,
                 },
                 reason='document_execution',
             )

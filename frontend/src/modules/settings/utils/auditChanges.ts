@@ -324,6 +324,8 @@ const QUANTITY_FIELDS: ReadonlySet<string> = new Set([
   "quantity",
   "planned_qty",
   "qty_per_batch",
+  "kept_quantity",
+  "whole_quantity",
 ]);
 
 /**

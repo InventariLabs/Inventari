@@ -448,7 +448,7 @@
         "cost_removed": "Usunięty koszt",
         "cost_layers_split": "Podzielony koszt zapasu",
         "kept_quantity": "Ilość w tym rekordzie",
-        "whole_quantity": "Ilość przed podziałem",
+        "whole_quantity": "Ilość sprzed podziału",
         "remainder_item_id": "Rekord z resztą",
         "counted_items": "Policzone pozycje",
         "created_at": "Utworzono",
