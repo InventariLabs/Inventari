@@ -1419,8 +1419,7 @@
       "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
       "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
-      "fromCode": "Leído del código. Compruébalo con el envase."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",

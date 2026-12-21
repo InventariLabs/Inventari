@@ -1419,8 +1419,7 @@
       "doneMissingBackorder": "{{received}} of {{total}} lines arrived and are in stock. What did not come waits on backorder {{number}}.",
       "doneMissingClosed": "{{received}} of {{total}} lines arrived and are in stock. What did not come is closed: nothing is left expected.",
       "doneMissingMixed": "{{received}} of {{total}} lines arrived and are in stock. Part of what did not come is still expected, the rest is closed: the document shows which.",
-      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}.",
-      "fromCode": "Read from the code. Check against the pack."
+      "doneMissingTwoPlaces": "{{received}} of {{total}} lines arrived and are in stock. What did not come is still expected: part on the order, part on backorder {{number}}."
     },
     "start_receiving": "Scan receiving",
     "title": "Receive stock",

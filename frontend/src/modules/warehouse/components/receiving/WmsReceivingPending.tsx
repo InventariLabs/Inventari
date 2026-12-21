@@ -98,7 +98,9 @@ export default function WmsReceivingPending({
   const receipt = useRef<Promise<string | null> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [held, setHeld] = useState<HeldAsk | null>(null);
-  const [splitting, setSplitting] = useState<HeldAsk | null>(null);
+  const [splitting, setSplitting] = useState<Omit<HeldAsk, "tracking"> | null>(
+    null,
+  );
   const [carton, setCarton] = useState<WmsReceiveScanResult | null>(null);
 
   const effectiveLines = useMemo(
@@ -426,9 +428,6 @@ export default function WmsReceivingPending({
       received_quantity: 0,
       expected_quantity: matched.provisional.expected_quantity,
       uom_symbol: matched.provisional.uom_symbol ?? null,
-      lot_name: lotName,
-      expiry_date: expiry,
-      lot_unclear: unclear,
       message: "",
       session_complete: false,
     };
@@ -513,19 +512,15 @@ export default function WmsReceivingPending({
         targetChangePending={false}
         onTargetChange={targetChange}
         onScan={handleScan}
-        onConfirm={(line, quantity, tracking) =>
-          firstCount(line.id, quantity, "", undefined, false, 0, tracking)
+        onConfirm={(line, quantity) =>
+          firstCount(line.id, quantity, "", undefined, false, 0)
         }
         onFinishWithoutRest={() => {
           toast(t("receiving.toast.nothing_received"));
           onClose();
         }}
-        onReportHeld={(line, quantity, tracking) =>
-          setHeld({ line, quantity, tracking })
-        }
-        onSplitLots={(line, quantity, tracking) =>
-          setSplitting({ line, quantity, tracking })
-        }
+        onReportHeld={(line, quantity) => setHeld({ line, quantity })}
+        onSplitLots={(line, quantity) => setSplitting({ line, quantity })}
         onComplete={() => undefined}
         onClose={onClose}
       />
@@ -555,7 +550,6 @@ export default function WmsReceivingPending({
         <WmsLotPartsSheet
           line={splitting.line}
           initialQuantity={splitting.quantity}
-          initialLot={splitting.tracking}
           isLoading={submitting}
           serverError={error}
           onConfirm={(total, parts) => {

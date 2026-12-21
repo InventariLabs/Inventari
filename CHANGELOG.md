@@ -45,7 +45,14 @@ says what the release does rather than what changed since them.
   names the month. Adding or removing it is recorded in the audit log as a
   change to the receipt's cost with the day it belongs to, not as creating or
   deleting the receipt.
-- Phone receiving counts one piece for every scan and saves it as it happens, so scanning the same code again adds another and leaving the session keeps what was scanned. Each line’s count starts at zero instead of the expected amount, the session header names the document and lists every expected line, and a scan the screen refuses — including a code no product carries — stays beside the scan field instead of vanishing as a toast. A receiving scan request always counts what it reads; the count-nothing identification flag is gone.
+- Phone receiving counts one piece for every scan and saves it as it
+  happens, so scanning the same code again adds another and leaving the
+  session keeps what was scanned. Each line’s count starts at zero instead
+  of the expected amount, the session header names the document and lists
+  every expected line, and a scan the screen refuses — including a code no
+  product carries — stays beside the scan field instead of vanishing as a
+  toast. A receiving scan request always counts what it reads; the
+  count-nothing identification flag is gone.
 - Phone receiving: opening “Receive one product at a time” and going back no
   longer leaves a confirmed, numbered receipt with nothing counted that the
   order reads as in transit. The receipt is created and confirmed only when

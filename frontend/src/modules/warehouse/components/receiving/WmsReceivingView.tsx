@@ -592,7 +592,6 @@ export default function WmsReceivingView({
   const [splitting, setSplitting] = useState<{
     line: WmsReceiveLine;
     quantity: number;
-    tracking?: WmsReceiveTracking;
   } | null>(null);
 
   // Which lots a line is in is read from the server: the rows here only keep
@@ -642,8 +641,12 @@ export default function WmsReceivingView({
     if (result?.status === "received") refreshLots(result.line_id, tracking);
     // On a phone the refusal is said beside the scan field and stays there;
     // a toast over the title is gone before the worker looks up from the
-    // viewfinder.
-    if (isPhone && receivingRefusal(t, result, barcode)) return result;
+    // viewfinder. A scan sent again with an answer is not read by that
+    // field, so its refusal is a toast.
+    const answered = tracking !== undefined || confirmSurplus;
+    if (isPhone && !answered && receivingRefusal(t, result, barcode)) {
+      return result;
+    }
     announceScanResult(t, result, barcode);
     return result;
   };
@@ -890,7 +893,7 @@ export default function WmsReceivingView({
           onScan={(barcode) => handleScan(barcode, 1)}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
-          onConfirm={(line, qty, tracking) =>
+          onConfirm={(line, qty) =>
             handleShortReceiveConfirm(
               line.id,
               qty,
@@ -898,7 +901,6 @@ export default function WmsReceivingView({
               undefined,
               qty < line.received_quantity,
               0,
-              tracking,
             )
           }
           onFinishWithoutRest={() =>
@@ -907,9 +909,7 @@ export default function WmsReceivingView({
               : finishWithoutRest())
           }
           onReportHeld={heldFromCard.open}
-          onSplitLots={(line, quantity, tracking) =>
-            setSplitting({ line, quantity, tracking })
-          }
+          onSplitLots={(line, quantity) => setSplitting({ line, quantity })}
           onComplete={handleComplete}
           onClose={handleClose}
         />
@@ -945,7 +945,6 @@ export default function WmsReceivingView({
         <WmsLotPartsSheet
           line={splitting.line}
           initialQuantity={splitting.quantity}
-          initialLot={splitting.tracking}
           isLoading={isLoading}
           serverError={sessionError}
           // Both sheets share one layer: hidden under the question it
