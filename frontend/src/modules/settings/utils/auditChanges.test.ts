@@ -2373,7 +2373,7 @@ describe("a quantity and a typed price in the journal", () => {
       },
       "UPDATE",
       undefined,
-      namespacedT({ common: enCommon }) as never,
+      namespacedT({ common: enCommon }),
       "item",
     );
 
