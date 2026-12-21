@@ -96,6 +96,9 @@ test.describe("camera", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
+    await session(page)
+      .getByRole("button", { name: "Correct, finish receiving" })
+      .click();
     await expect(page).toHaveURL(/\/warehouse\/documents\/[^/]+#receive/);
     expect(await receiptLines(page, seed.token)).toMatchObject([
       {

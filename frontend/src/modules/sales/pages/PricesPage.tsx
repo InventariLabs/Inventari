@@ -29,6 +29,7 @@ import {
   useModulePageHeader,
   useModules,
   usePartnerPicker,
+  useOrganizationCurrency,
 } from "@/module-sdk";
 
 import { Disclosure } from "@/modules/shared/components/Disclosure";
@@ -308,6 +309,8 @@ function PriceTable(props: PriceListProps) {
   const { lines, currency, scope, partnerId, withMargin, editable } = props;
   const { t } = useTranslation("sales");
   const money = useMoney();
+  const orgCurrency = useOrganizationCurrency();
+  const shownCurrency = currency ?? orgCurrency;
   return (
     <TableOrCards
       table={
@@ -316,7 +319,14 @@ function PriceTable(props: PriceListProps) {
             <thead>
               <tr>
                 <Th>{t("lines.product")}</Th>
-                <Th className="text-right">{t("prices.net")}</Th>
+                <Th className="text-right">
+                  <span>{t("prices.net")}</span>
+                  {shownCurrency ? (
+                    <span className="ml-1 text-on-muted">
+                      ({shownCurrency})
+                    </span>
+                  ) : null}
+                </Th>
                 <Th>{t("prices.source")}</Th>
                 <Th className="text-right">{t("prices.vat")}</Th>
                 {withMargin ? (
@@ -404,6 +414,8 @@ function PriceCards({
 }: PriceListProps) {
   const { t } = useTranslation("sales");
   const money = useMoney();
+  const orgCurrency = useOrganizationCurrency();
+  const shownCurrency = currency ?? orgCurrency;
   return (
     <ul className="divide-y divide-border text-sm">
       {lines.map((line) => (
@@ -433,7 +445,10 @@ function PriceCards({
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
             <div>
               <dt className="text-[10px] font-medium uppercase tracking-wide text-on-muted">
-                {t("prices.net")}
+                <span>{t("prices.net")}</span>
+                {shownCurrency ? (
+                  <span className="ml-1">({shownCurrency})</span>
+                ) : null}
               </dt>
               <dd className="mt-0.5 text-sm text-on tabular-nums">
                 {editable ? (

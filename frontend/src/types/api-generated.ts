@@ -13497,10 +13497,20 @@ export interface components {
             /** Added Count */
             added_count: number;
             /**
+             * Changed Count
+             * @default 0
+             */
+            changed_count: number;
+            /**
              * Raised Count
              * @default 0
              */
             raised_count: number;
+            /**
+             * Removed Count
+             * @default 0
+             */
+            removed_count: number;
             /** List Name */
             list_name?: string | null;
             /**
@@ -18075,6 +18085,27 @@ export interface components {
             } | null;
         };
         /**
+         * DocumentReference
+         * @description A later document that changed what this one did, named for a link.
+         */
+        DocumentReference: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Reason Code */
+            reason_code?: string | null;
+        };
+        /**
          * DocumentRowListResponse
          * @description A page of the documents list, one summed row per document.
          */
@@ -18180,6 +18211,10 @@ export interface components {
              * @default false
              */
             stock_used_since: boolean;
+            /** Corrections */
+            corrections?: components["schemas"]["DocumentReference"][];
+            /** Write Offs */
+            write_offs?: components["schemas"]["DocumentReference"][];
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**
@@ -18321,6 +18356,19 @@ export interface components {
             created_at: string;
             /** Reason Code */
             reason_code?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["DocumentSummaryLine"][];
+        };
+        /**
+         * DocumentSummaryLine
+         * @description One line of a correction as a link row prints its quantity.
+         */
+        DocumentSummaryLine: {
+            /** Name */
+            name?: string | null;
+            /** Quantity */
+            quantity: string;
+            uom?: components["schemas"]["UomInfoDTO"] | null;
         };
         /** DocumentTemplateSchema */
         DocumentTemplateSchema: {
@@ -23725,8 +23773,6 @@ export interface components {
         Organization: {
             /** Name */
             name: string;
-            /** Currency */
-            currency: string;
             /** Timezone */
             timezone: string;
             /**
@@ -23743,6 +23789,8 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by?: string | null;
+            /** Currency */
+            currency: string;
             /** Settings */
             settings?: {
                 [key: string]: unknown;
@@ -23791,10 +23839,12 @@ export interface components {
         OrganizationCreate: {
             /** Name */
             name: string;
-            /** Currency */
-            currency?: string;
             /** Timezone */
             timezone?: string;
+            /** Currency */
+            currency?: string | null;
+            /** Country */
+            country?: string | null;
             /** Settings */
             settings?: {
                 [key: string]: unknown;
@@ -24316,6 +24366,8 @@ export interface components {
         PageLastOrder: {
             /** Number */
             number: string;
+            /** Note */
+            note: string | null;
             /** Lines */
             lines: components["schemas"]["PageLastLine"][];
         };
@@ -29095,6 +29147,10 @@ export interface components {
              * @default false
              */
             stock_used_since: boolean;
+            /** Corrections */
+            corrections?: components["schemas"]["DocumentReference"][];
+            /** Write Offs */
+            write_offs?: components["schemas"]["DocumentReference"][];
             /** Lines */
             lines: components["schemas"]["DocumentLineSchema"][];
             /**

@@ -25,7 +25,28 @@ from app.core.contracts import AuditAction, AuditTargetType
 from app.core.public_api import core_api
 
 from .extra_costs_service import assert_currency
+from .inventory_period_service import check_period_not_closed_async
 from .models import Document, DocumentCostVariance
+
+
+async def _log_cost_change_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    doc: Document,
+    *,
+    user_id: UUID | None,
+    snapshot: dict[str, object],
+) -> None:
+    """One journal row for the receipt's cost change."""
+    await core_api.audit_log.log_action_async(
+        db,
+        organization_id=organization_id,
+        user_id=user_id,
+        action=AuditAction.UPDATE,
+        target_type=AuditTargetType.DOCUMENT,
+        target_id=doc.id,
+        snapshot=snapshot,
+    )
 
 
 async def add_async(
@@ -40,6 +61,7 @@ async def add_async(
     occurred_on: date,
     user_id: UUID | None,
 ) -> DocumentCostVariance:
+    await check_period_not_closed_async(db, organization_id, occurred_on)
     assert_currency(doc, currency)
     variance = DocumentCostVariance(
         organization_id=organization_id,
@@ -53,20 +75,19 @@ async def add_async(
     )
     db.add(variance)
     await db.flush()
-    await core_api.audit_log.log_action_async(
+    await _log_cost_change_async(
         db,
-        organization_id=organization_id,
+        organization_id,
+        doc,
         user_id=user_id,
-        action=AuditAction.CREATE,
-        target_type=AuditTargetType.DOCUMENT,
-        target_id=doc.id,
         snapshot={
             'number': doc.number,
+            'cost_added': str(amount),
+            'occurred_on': occurred_on.isoformat(),
             'cost_kind': kind,
             'amount': str(amount),
             'currency': currency or doc.currency,
             'reason': reason,
-            'occurred_on': occurred_on.isoformat(),
         },
     )
     return variance
@@ -89,15 +110,16 @@ async def delete_async(
     )
     if variance is None:
         return False
-    await core_api.audit_log.log_action_async(
+    await check_period_not_closed_async(db, organization_id, variance.occurred_on)
+    await _log_cost_change_async(
         db,
-        organization_id=organization_id,
+        organization_id,
+        doc,
         user_id=user_id,
-        action=AuditAction.HARD_DELETE,
-        target_type=AuditTargetType.DOCUMENT,
-        target_id=doc.id,
         snapshot={
             'number': doc.number,
+            'cost_removed': str(variance.amount),
+            'occurred_on': variance.occurred_on.isoformat(),
             'cost_kind': variance.kind,
             'amount': str(variance.amount),
             'currency': variance.currency or doc.currency,

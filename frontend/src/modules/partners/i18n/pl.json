@@ -73,6 +73,7 @@
   },
   "form": {
     "createTitle": "Nowy partner",
+    "chooseType": "Wybierz typ",
     "editTitle": "Edytuj partnera",
     "namePlaceholder": "np. Hurtownia ABC",
     "fullNamePlaceholder": "np. Jan Kowalski",
@@ -109,6 +110,7 @@
     "saveFailed": "Nie udało się zapisać partnera",
     "createFailed": "Nie udało się utworzyć partnera",
     "invalidEmail": "Podaj adres e-mail, na przykład imie@example.com.",
+    "typeRequired": "Wybierz typ partnera.",
     "invalidWebsite": "Podaj adres strony, na przykład https://example.com."
   },
   "inlineCreateHint": "Szybkie tworzenie partnera",

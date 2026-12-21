@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO, LotStatus, StockLotDTO, StorageDTO
@@ -15,6 +15,7 @@ from app.core.exceptions import AppException, ServiceRejectionError
 from app.core.module_scope import get_claimed_context_tags
 from app.core.public_api import core_api
 
+from . import document_types as dt
 from ._wms_line_utils import _line_template_id
 from .models import Document, DocumentLine, DocumentRelation, DocumentStatus
 
@@ -337,8 +338,6 @@ def _is_a_release_door(doc: Document) -> bool:
     disposes of goods that will never be used. Ordinary dispatch, internal
     issue and picking are the doors the hold keeps shut.
     """
-    from . import document_types as dt
-
     return dt.is_transfer(doc.type) or dt.is_scrap(doc.type)
 
 
@@ -393,6 +392,59 @@ async def _receipt_holds_at_async(
     )
 
 
+async def _link_a_batch_write_off_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    lot_id: UUID,
+) -> None:
+    """Name the receipt whose quarantined batch a write-off disposed of.
+
+    A batch-tracked receipt line holds its goods by its lot's quarantined
+    status, so a write-off leaves no released reservation row behind. The
+    receipt line that named this batch is still the one that waited on it;
+    the relation records the write-off against that original.
+    """
+    lot = await core_api.stock.get_lot_async(db, doc.organization_id, lot_id)
+    if lot is None or lot.status != LotStatus.QUARANTINED:
+        return
+    rows = (
+        (
+            await db.execute(
+                select(Document.id)
+                .join(DocumentLine, DocumentLine.document_id == Document.id)
+                .where(
+                    Document.organization_id == doc.organization_id,
+                    Document.status == DocumentStatus.COMPLETED.value,
+                    DocumentLine.product_template_id == template_id,
+                    DocumentLine.held_quantity > Decimal('0'),
+                    or_(
+                        DocumentLine.batch_number == lot.name,
+                        DocumentLine.serial_number == lot.name,
+                    ),
+                )
+                .order_by(Document.id)
+                .with_for_update(of=Document)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    linked: set[UUID] = getattr(doc, '_released_receipt_ids', set())
+    for receipt_id in dict.fromkeys(rows):
+        if receipt_id == doc.id or receipt_id in linked:
+            continue
+        db.add(
+            DocumentRelation(
+                source_document_id=doc.id,
+                target_document_id=receipt_id,
+                relation_type='writes_off',
+            )
+        )
+        linked.add(receipt_id)
+    doc._released_receipt_ids = linked  # type: ignore[attr-defined]
+
+
 async def _release_the_quarantine_hold_async(
     db: AsyncSession,
     doc: Document,
@@ -415,20 +467,31 @@ async def _release_the_quarantine_hold_async(
     the same shelf's free stock keeps its reservation; ``release_unbacked``
     is asked for the receipt documents alone.
 
-    *lot_id* names the batch the door is confined to. A receipt hold is
-    always on batchless goods, so a door taking a named batch releases
-    nothing here.
+    *lot_id* names the batch the door is confined to. A batch is held by
+    its lot status rather than by a reservation row, so a write-off taking
+    a quarantined batch names the receipt that waited on it instead.
     """
-    if shelf_id is None or lot_id is not None:
+    if shelf_id is None:
         return
     if not _is_a_release_door(doc):
+        return
+    if lot_id is not None:
+        if dt.is_scrap(doc.type):
+            await _link_a_batch_write_off_async(db, doc, template_id, lot_id)
         return
     receipt_ids = await _receipt_hold_document_ids_async(
         db, doc.organization_id, template_id
     )
     if not receipt_ids:
         return
-    await core_api.stock.release_unbacked_async(
+    held_before: dict[UUID, Decimal] = {}
+    if dt.is_scrap(doc.type):
+        for receipt_id in receipt_ids:
+            rows = await core_api.stock.list_document_reservations_async(
+                db, doc.organization_id, receipt_id
+            )
+            held_before[receipt_id] = sum((row.quantity for row in rows), Decimal('0'))
+    released = await core_api.stock.release_unbacked_async(
         db,
         doc.organization_id,
         template_id,
@@ -436,6 +499,30 @@ async def _release_the_quarantine_hold_async(
         quantity,
         document_ids=receipt_ids,
     )
+    if not dt.is_scrap(doc.type) or released <= 0:
+        return
+    # A write-off that disposed of a receipt's quarantined goods becomes a
+    # fact the receipt can name: its detail and printout link to the write-off
+    # instead of still saying the goods wait in quarantine.
+    linked: set[UUID] = getattr(doc, '_released_receipt_ids', set())
+    for receipt_id in receipt_ids:
+        if receipt_id in linked:
+            continue
+        rows = await core_api.stock.list_document_reservations_async(
+            db, doc.organization_id, receipt_id
+        )
+        if sum((row.quantity for row in rows), Decimal('0')) < held_before.get(
+            receipt_id, Decimal('0')
+        ):
+            db.add(
+                DocumentRelation(
+                    source_document_id=doc.id,
+                    target_document_id=receipt_id,
+                    relation_type='writes_off',
+                )
+            )
+            linked.add(receipt_id)
+    doc._released_receipt_ids = linked  # type: ignore[attr-defined]
 
 
 def _executed_quantity(line: DocumentLine) -> Decimal:

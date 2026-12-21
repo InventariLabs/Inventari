@@ -32,6 +32,7 @@ import { DocumentShipmentCard } from "@/modules/warehouse/components/shipping/Do
 import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
+import { useAuthStore } from "@/store/authStore";
 import {
   formatDate,
   formatDateTime,
@@ -57,7 +58,9 @@ import {
   mayBePlanned,
   UNDOABLE_DOCUMENT_TYPES,
   holdsGoodsBack,
+  mayCancelOwnEmptyReceipt,
   postedNothing,
+  type DocumentReference,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 import {
@@ -579,9 +582,64 @@ function ManagerOnlyNote({ doc }: { doc: WarehouseDocument }) {
     createdByModule: doc.created_by_module,
     stockAlreadyApplied: doc.stock_already_applied,
   });
-  const key = managerOnlyNoteKey(doc.type, doc.status, canDeleteDraft);
+  const userId = useAuthStore((state) => state.user?.id);
+  const key = managerOnlyNoteKey(
+    doc.type,
+    doc.status,
+    canDeleteDraft,
+    mayCancelOwnEmptyReceipt(doc, userId),
+  );
   if (!canWrite || canManage || !key) return null;
   return <p className="text-sm text-on-muted">{t(key)}</p>;
+}
+
+/** The write-offs that disposed of goods a document held in quarantine,
+ *  linked back to the document whose hold they settled. */
+function DocumentWriteOffsSection({
+  writeOffs,
+  title,
+  formatReason,
+  formatDate,
+}: {
+  writeOffs: DocumentReference[] | undefined;
+  title: string;
+  formatReason: (code: string) => string;
+  formatDate: (dateStr: string | null) => string;
+}) {
+  if (!writeOffs || writeOffs.length === 0) return null;
+  return (
+    <Card className="p-4 sm:p-6 space-y-3">
+      <h2 className="font-medium text-on">{title}</h2>
+      <div className="space-y-2">
+        {writeOffs.map((writeOff) => (
+          <div
+            key={writeOff.id}
+            className="flex flex-wrap sm:flex-nowrap items-start sm:items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-surface-raised px-3 py-2"
+          >
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+              <Link
+                to={`/warehouse/documents/${writeOff.id}`}
+                className="text-xs font-mono font-medium text-on-primary hover:underline shrink-0"
+              >
+                {writeOff.number}
+              </Link>
+              {writeOff.created_at && (
+                <span className="text-xs text-on-secondary shrink-0">
+                  {formatDate(writeOff.created_at)}
+                </span>
+              )}
+              {writeOff.reason_code && (
+                <span className="text-xs text-on-secondary">
+                  {formatReason(writeOff.reason_code)}
+                </span>
+              )}
+            </div>
+            <DocumentStatusBadge status={writeOff.status} />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
 }
 
 /** The notes that say why an action is missing or disabled. */
@@ -988,6 +1046,13 @@ export default function DocumentDetailPage() {
           formatDate={formatDateTime}
         />
       )}
+
+      <DocumentWriteOffsSection
+        writeOffs={doc.write_offs}
+        title={t("writeOffs.sectionTitle")}
+        formatReason={(code) => makeTDynamic(t)(`reasons.scrap.codes.${code}`)}
+        formatDate={formatDateTime}
+      />
 
       <DocumentDetailModals
         doc={doc}

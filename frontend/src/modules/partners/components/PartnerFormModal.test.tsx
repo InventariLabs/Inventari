@@ -28,6 +28,11 @@ describe("PartnerFormModal native validation", () => {
 
   function renderForm() {
     render(<PartnerFormModal onClose={vi.fn()} />);
+    // Everything but the field under test is valid, including the type a new
+    // partner must now be given.
+    fireEvent.change(screen.getByLabelText(/^Type/i), {
+      target: { value: "CUSTOMER" },
+    });
     return {
       name: screen.getByLabelText(/Name/i),
       email: screen.getByLabelText(/Email/i),
@@ -116,6 +121,9 @@ describe("PartnerFormModal private person", () => {
 
     fireEvent.change(screen.getByLabelText(/Name/i), {
       target: { value: "Jan Kowalski" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Type/i), {
+      target: { value: "CUSTOMER" },
     });
     fireEvent.click(screen.getByLabelText("Private person (consumer)"));
     fireEvent.click(screen.getByRole("button", { name: /Create|Save/i }));

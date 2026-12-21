@@ -620,6 +620,8 @@ class CustomerOrder(BaseModel):
 class CustomerLastLine(BaseModel):
     #: The order the line is read from.
     order_number: str
+    #: The note the customer sent with that order; none for an order without one.
+    note: str | None
     product_template_id: UUID
     name: str
     quantity: Qty

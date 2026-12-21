@@ -241,7 +241,11 @@ describe("the order links screen", () => {
     );
 
     expect(
-      await screen.findByText("No such customer", {}, { timeout: 3000 }),
+      await screen.findByText(
+        "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
+        {},
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("No link matches")).not.toBeInTheDocument();
   });

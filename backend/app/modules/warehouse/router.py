@@ -19,7 +19,6 @@ from app.core.deps import (
     get_async_db,
     get_current_user_context,
     require_org,
-    require_permission,
     require_read_write,
 )
 from app.core.exceptions import (
@@ -751,14 +750,19 @@ async def complete_document(
 @map_service_errors
 async def cancel_document(
     doc_id: UUID,
-    _: None = require_permission('warehouse:manage'),
     current_user: UserContextDTO = Depends(get_current_user_context),
     db: AsyncSession = Depends(get_async_db, scope='function'),
     org_id: UUID = Depends(require_org),
 ) -> DocumentSchema:
     try:
         return DocumentSchema.model_validate(
-            await services.cancel_document(db, org_id, doc_id, current_user.id)
+            await services.cancel_document(
+                db,
+                org_id,
+                doc_id,
+                current_user.id,
+                may_manage=current_user.has_permission('warehouse:manage'),
+            )
         )
     except WmsSessionActiveError as exc:
         raise ConflictException('WMS_SESSION_ACTIVE', str(exc)) from exc

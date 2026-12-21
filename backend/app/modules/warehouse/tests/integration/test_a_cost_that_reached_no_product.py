@@ -321,3 +321,70 @@ class TestTheRefusalOffersTheChoice:
         detail = response.json()['detail']
         message = detail['message'] if isinstance(detail, dict) else detail
         assert 'variance' in message.lower()
+
+
+class TestAClosedMonth:
+    def test_a_cost_dated_in_a_closed_month_is_refused(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        doc_id = _posted_receipt(
+            client, doc_auth_headers, doc_target_location, doc_partner, doc_template
+        )
+        today = date.today()
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=doc_auth_headers,
+        )
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+        on = today.replace(day=1).isoformat()
+
+        response = _variance(client, doc_auth_headers, doc_id, occurred_on=on)
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'PERIOD_CLOSED'
+        assert 'reopen' in detail['message'].lower()
+        listing = client.get(
+            '/api/v1/warehouse/cost-variances', headers=doc_auth_headers
+        ).json()
+        assert listing['items'] == []
+
+    def test_a_cost_dated_in_a_closed_month_cannot_be_removed(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+    ) -> None:
+        doc_id = _posted_receipt(
+            client, doc_auth_headers, doc_target_location, doc_partner, doc_template
+        )
+        today = date.today()
+        on = today.replace(day=1).isoformat()
+        added = _variance(client, doc_auth_headers, doc_id, occurred_on=on)
+        assert added.status_code == status.HTTP_201_CREATED, added.text
+        variance_id = added.json()['variances'][0]['id']
+        closed = client.post(
+            f'/api/v1/warehouse/periods/{today.year}/{today.month}/close',
+            headers=doc_auth_headers,
+        )
+        assert closed.status_code == status.HTTP_200_OK, closed.text
+
+        response = client.delete(
+            f'/api/v1/warehouse/documents/{doc_id}/cost-variances/{variance_id}',
+            headers=doc_auth_headers,
+        )
+
+        assert response.status_code == status.HTTP_409_CONFLICT, response.text
+        detail = response.json()['detail']
+        assert detail['code'] == 'PERIOD_CLOSED'
+        listing = client.get(
+            '/api/v1/warehouse/cost-variances', headers=doc_auth_headers
+        ).json()
+        assert len(listing['items']) == 1

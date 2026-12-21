@@ -8,6 +8,7 @@ import { DocumentActionButtons } from "@/modules/warehouse/components/DocumentAc
 import { workingStatus } from "@/modules/warehouse/components/documentApprovalGate";
 import { queryKeys } from "@/hooks/queries/keys";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useAuthStore } from "@/store/authStore";
 import { extractApiError } from "@/lib/errors";
 import {
   toDocumentView,
@@ -17,6 +18,7 @@ import { useDocumentScanSession } from "@/modules/warehouse/hooks/useDocumentSca
 import { usePackingStepShown } from "@/modules/warehouse/components/packing/DocumentPackingStep";
 import {
   isPickedBeforePosting,
+  mayCancelOwnEmptyReceipt,
   type WarehouseDocument,
 } from "@/modules/warehouse/types";
 
@@ -111,6 +113,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
   const isConfirmed = workingStatus(doc) === "CONFIRMED";
   const canStartPicking = isConfirmed && isPickedBeforePosting(doc.type);
   const picked = usePickedAndAtPacking(doc);
+  const userId = useAuthStore((state) => state.user?.id);
   return (
     <div className="flex gap-2 flex-wrap">
       <DocumentActionButtons
@@ -119,6 +122,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         docStatus={workingStatus(doc)}
         docType={doc.type}
         createdBy={doc.created_by}
+        isOwnEmptyReceipt={mayCancelOwnEmptyReceipt(doc, userId)}
         backorderId={doc.backorder_id}
         createdByModule={doc.created_by_module}
         stockAlreadyApplied={doc.stock_already_applied}

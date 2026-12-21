@@ -404,6 +404,35 @@ describe("DocumentDetailPage", () => {
     ]);
   });
 
+  it("links a written-off quarantine hold to the write-off that settled it", async () => {
+    showDocument(
+      buildDocument({
+        type: "IN",
+        status: "COMPLETED",
+        write_offs: [
+          {
+            id: "scrap-1",
+            number: "SCR/2026/001",
+            type: "SCRAP",
+            status: "COMPLETED",
+            created_at: "2026-09-01T16:36:00Z",
+            reason_code: "DAMAGED",
+          },
+        ],
+      }),
+    );
+
+    await renderWithRoute();
+
+    expect(
+      screen.getByRole("heading", { name: "Write-offs" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "SCR/2026/001" })).toHaveAttribute(
+      "href",
+      "/warehouse/documents/scrap-1",
+    );
+  });
+
   it("shows the missing partner tax ID as a warning with a link to the partner", async () => {
     showDocument(
       buildDocument({
