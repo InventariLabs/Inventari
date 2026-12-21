@@ -2605,6 +2605,15 @@ describe("sales screens for an account that cannot write", () => {
     expect(screen.queryByText(/check the quantities/i)).not.toBeInTheDocument();
   });
 
+  it("wraps the guide's code at spaces, inside a word only when it must", () => {
+    renderPage(<GuidePage />);
+    for (const block of document.querySelectorAll("pre")) {
+      expect(block).toHaveClass("[overflow-wrap:anywhere]");
+      expect(block).not.toHaveClass("break-all");
+    }
+    expect(document.querySelectorAll("pre").length).toBeGreaterThan(0);
+  });
+
   it("says the guide is view only", () => {
     renderPage(<GuidePage />);
 

@@ -24,10 +24,12 @@ describe("sales navigation", () => {
     ).toEqual([["/sales/report", "sales:margin"]]);
   });
 
-  it("leaves a phone's bottom bar to the pages' own row of views", () => {
-    expect(
-      items.filter((item) => item.showOnMobile !== false).map((i) => i.path),
-    ).toEqual(["/sales"]);
+  it("shows three views in a phone's bottom bar and the rest under More", () => {
+    const onPhone = items.filter((item) => item.showOnMobile !== false);
+    expect(onPhone).toHaveLength(items.length);
+    expect(onPhone.filter((item) => item.mobileBar).map((i) => i.path)).toEqual(
+      ["/sales", "/sales/orders", "/sales/prices"],
+    );
   });
 
   it("adds a tab to the partner page for those who may read sales", () => {

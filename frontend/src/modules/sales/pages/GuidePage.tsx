@@ -186,7 +186,7 @@ export default function GuidePage() {
           {FLOW.map((step) => (
             <li key={step.id}>
               {t(step.labelKey)}
-              <pre className="mb-0 mt-1 whitespace-pre-wrap break-all rounded-lg bg-surface-raised p-2 text-xs text-on">
+              <pre className="mb-0 mt-1 whitespace-pre-wrap rounded-lg bg-surface-raised p-2 text-xs text-on [overflow-wrap:anywhere]">
                 <code>{step.sample}</code>
               </pre>
             </li>
