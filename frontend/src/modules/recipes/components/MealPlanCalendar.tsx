@@ -176,7 +176,7 @@ export function MealPlanCalendar({
                     {format(day, "d MMM", { locale: dateFnsLocale() })}
                   </span>
                   {isToday && (
-                    <span className="ml-auto text-xs font-semibold text-on-primary">
+                    <span className="ml-auto text-xs font-medium text-on-primary">
                       {todayLabel}
                     </span>
                   )}
