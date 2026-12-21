@@ -36,6 +36,7 @@ import ScanRefusal from "../ScanRefusal";
 import { readSessionJson, writeSessionJson } from "@/lib/localStorage";
 import { buzzRefusal } from "../refusalBuzz";
 import { receivingRefusal } from "./announceScanResult";
+import { takePendingScans } from "./pendingFirstCount";
 import {
   HeldBackNote,
   LotPartsNote,
@@ -88,31 +89,15 @@ interface Props {
   onClose: () => void;
 }
 
-/** What the card shows after a scan answered for a line. A saved scan is
- *  the server's total; a receipt that does not exist yet adds a local piece. */
-function countAfterScan(
-  prev: Record<string, number>,
-  result: WmsReceiveScanResult,
-  matched: WmsReceiveLine | undefined,
+/** A saved scan is the server's total: a count typed before it is dropped. */
+function withoutCount(
+  counts: Record<string, number>,
+  lineId: string,
 ): Record<string, number> {
-  const lineId = result.line_id;
-  if (!lineId) return prev;
-  if (result.status === "received") {
-    if (!(lineId in prev)) return prev;
-    const next = { ...prev };
-    delete next[lineId];
-    return next;
-  }
-  if (result.status !== "identified") return prev;
-  return {
-    ...prev,
-    [lineId]: (prev[lineId] ?? matched?.received_quantity ?? 0) + 1,
-  };
-}
-
-/** Whether the scan recorded a piece, here or on the server. */
-function scanCounted(result: WmsReceiveScanResult): boolean {
-  return result.status === "received" || result.status === "identified";
+  if (!(lineId in counts)) return counts;
+  const next = { ...counts };
+  delete next[lineId];
+  return next;
 }
 
 /** Every line the delivery expects, in its order, with what is counted. */
@@ -127,7 +112,11 @@ function ExpectedLines({
 }) {
   const { t } = useTranslation("warehouse");
   return (
-    <ul aria-label={t("receiving.phone.lines")} className="space-y-0.5 pt-0.5">
+    // A long delivery scrolls here, so it never pushes the scan field away.
+    <ul
+      aria-label={t("receiving.phone.lines")}
+      className="max-h-[20dvh] space-y-0.5 overflow-y-auto pt-0.5"
+    >
       {lines.map((ln) => {
         const counted = counts[ln.id] ?? ln.received_quantity;
         return (
@@ -892,15 +881,23 @@ export default function WmsReceivingPhone({
         latest.current.lines.some((ln) => ln.id === result.line_id)
       ) {
         const lineId = result.line_id;
-        const matched = latest.current.lines.find((ln) => ln.id === lineId);
-        setCounts((prev) => countAfterScan(prev, result, matched));
         setChosenId(lineId);
         // Only a scan that recorded something marks the line as scanned: a
         // refused one says why beside the field and counts nothing.
-        if (scanCounted(result)) setScannedId(lineId);
+        if (result.status === "received") {
+          setCounts((prev) => withoutCount(prev, lineId));
+          setScannedId(lineId);
+        }
       }
     });
   };
+
+  // The scans that opened this receipt, before it had a session to take them.
+  const send = useRef(scanProduct);
+  send.current = scanProduct;
+  useEffect(() => {
+    if (documentId) takePendingScans(documentId).forEach(send.current);
+  }, [documentId]);
 
   // What was read before the worker pressed Back is sent first.
   const leave = () => {

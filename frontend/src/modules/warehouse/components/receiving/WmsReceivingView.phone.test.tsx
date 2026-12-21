@@ -12,7 +12,10 @@ import type {
   WmsReceiveSession,
 } from "@/modules/warehouse/api/documents_receiving";
 import { gate, nextTurn, settle, turns } from "@/test/time";
-import { rememberPendingFirstCount } from "./pendingFirstCount";
+import {
+  rememberPendingFirstCount,
+  rememberPendingScan,
+} from "./pendingFirstCount";
 
 vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -745,6 +748,46 @@ describe("WmsReceivingView on a phone", () => {
     expect(
       within(screen.getByRole("list", { name: "Lines" })).getByRole("listitem"),
     ).toHaveTextContent("2/6 pcs.");
+  });
+
+  it("sends the scans that opened the receipt, once and in order", async () => {
+    serveDocument();
+    const scanned: string[] = [];
+    server.use(
+      http.post(`${BASE}/start`, () =>
+        HttpResponse.json(session([line("plums", "Damson Plums")])),
+      ),
+      http.post(`${BASE}/session-1/scan`, async ({ request }) => {
+        scanned.push(((await request.json()) as { barcode: string }).barcode);
+        return HttpResponse.json({
+          status: "received",
+          line_id: "plums",
+          product_name: "Damson Plums",
+          received_quantity: scanned.length,
+          expected_quantity: 10,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        });
+      }),
+    );
+    rememberPendingScan(DOC, "FIRST");
+    rememberPendingScan(DOC, "SECOND");
+
+    const first = render(
+      <WmsReceivingView documentId={DOC} onClose={vi.fn()} />,
+    );
+    const card = await screen.findByRole("region", { name: "Damson Plums" });
+    await waitFor(() =>
+      expect(within(card).getByRole("spinbutton")).toHaveValue(2),
+    );
+    expect(within(card).getByText("Scanned")).toBeInTheDocument();
+
+    first.unmount();
+    render(<WmsReceivingView documentId={DOC} onClose={vi.fn()} />);
+    await screen.findByRole("region", { name: "Damson Plums" });
+    await settle();
+    expect(scanned).toEqual(["FIRST", "SECOND"]);
   });
 
   it("keeps the card after a scan that does not fill the line, until the count is confirmed", async () => {

@@ -109,6 +109,12 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
   }),
 }));
 
+// A product code is not a location label.
+vi.mock("@/module-sdk", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  labelsApi: { scan: () => Promise.reject(new Error("not a label")) },
+}));
+
 vi.mock("./useLineLocations", () => ({
   useLineLocations: () => ({
     choices: state.choices,
@@ -284,7 +290,7 @@ describe("WmsReceivingPending", () => {
     );
   });
 
-  it("names the line a scanned product belongs to, and says when none does", async () => {
+  it("says when a scanned product is on no line, and makes no receipt", async () => {
     state.scan.mockImplementation(async (code: string) =>
       code === "sugar"
         ? {
@@ -324,66 +330,90 @@ describe("WmsReceivingPending", () => {
     await screen.findByRole("region", { name: "Rice" });
     const field = screen.getByRole("textbox", { name: "Scan any product" });
 
-    await user.type(field, "sugar{Enter}");
-    expect(
-      await screen.findByRole("region", { name: "Sugar" }),
-    ).toBeInTheDocument();
-    expect(state.create).not.toHaveBeenCalled();
-
-    await user.type(
-      screen.getByRole("textbox", { name: "Scan any product" }),
-      "unknown{Enter}",
-    );
+    await user.type(field, "unknown{Enter}");
     expect(
       await screen.findByText(/Other is not on this delivery/),
     ).toBeInTheDocument();
     expect(state.create).not.toHaveBeenCalled();
   });
 
-  it("adds a piece for each scan to the card it matched, before a receipt exists", async () => {
-    state.scan.mockResolvedValue({
-      code: "sugar",
-      product: {
-        product_template_id: "tpl-sugar",
-        name: "Sugar",
-        sku: null,
-        barcode: "sugar",
-        uom_id: "uom-1",
-        uom_symbol: "pcs",
-        is_stub: false,
-      },
-      lot: undefined,
-      carton: false,
+  const sugarRead = {
+    code: "sugar",
+    product: {
+      product_template_id: "tpl-sugar",
+      name: "Sugar",
+      sku: null,
+      barcode: "sugar",
+      uom_id: "uom-1",
+      uom_symbol: "pcs",
+      is_stub: false,
+    },
+    lot: undefined,
+    carton: false,
+  };
+  const withSugar = () => [
+    draft(),
+    draft({ key: "line-2", productTemplateId: "tpl-sugar", name: "Sugar" }),
+  ];
+  const keptScans = () =>
+    (
+      JSON.parse(
+        sessionStorage.getItem("wms-receiving-first-scans:doc-9") ?? "null",
+      ) as { codes: string[] } | null
+    )?.codes;
+
+  it("saves the first scan of an expected product and every scan read while the receipt is made", async () => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    let made: (value: { id: string }) => void = () => undefined;
+    state.create.mockReturnValue(
+      new Promise<{ id: string }>((resolve) => {
+        made = resolve;
+      }),
+    );
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Scan any product",
     });
+
+    scanIntoField("sugar", field);
+    pauseBeforeScan(400);
+    scanIntoField("sugar", field);
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    made({ id: "doc-9" });
+
+    await waitFor(() => expect(keptScans()).toEqual(["sugar", "sugar"]));
+    expect(state.create).toHaveBeenCalledTimes(1);
+    expect(state.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts no scan before the shelf label, and sends the label first", async () => {
+    sessionStorage.clear();
+    state.profile.confirm_shelf_by_scan = true;
+    state.scan.mockResolvedValue(sugarRead);
     const user = userEvent.setup();
-    renderPending([
-      draft(),
-      draft({ key: "line-2", productTemplateId: "tpl-sugar", name: "Sugar" }),
-    ]);
+    renderPending(withSugar());
     await screen.findByRole("region", { name: "Rice" });
     const field = screen.getByRole("textbox", { name: "Scan any product" });
 
     await user.type(field, "sugar{Enter}");
-    const card = await screen.findByRole("region", { name: "Sugar" });
-    const count = within(card).getByRole("spinbutton");
-    expect(count).toHaveValue(1);
-    pauseBeforeScan(400);
-    scanIntoField(
-      "sugar",
-      screen.getByRole("textbox", {
-        name: "Scan any product",
-      }) as HTMLInputElement,
-    );
-    await waitFor(() => expect(count).toHaveValue(2));
+    expect(
+      await screen.findByText(/Scan the location first/),
+    ).toBeInTheDocument();
+    expect(state.create).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Correct, next" }));
-    await waitFor(() => expect(state.create).toHaveBeenCalled());
-    const stored = JSON.parse(
-      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
-    ) as { action: { lineIndex: number; quantity: number } };
-    expect(stored.action).toEqual(
-      expect.objectContaining({ lineIndex: 1, quantity: 2 }),
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "LOC-S1{Enter}",
     );
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "sugar{Enter}",
+    );
+
+    await waitFor(() => expect(keptScans()).toEqual(["LOC-S1", "sugar"]));
   });
 
   it("records a carton's line and count as the first count", async () => {

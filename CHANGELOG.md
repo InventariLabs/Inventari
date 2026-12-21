@@ -49,7 +49,7 @@ says what the release does rather than what changed since them.
 - Phone receiving: opening “Receive one product at a time” and going back no
   longer leaves a confirmed, numbered receipt with nothing counted that the
   order reads as in transit. The receipt is created and confirmed only when
-  the first count is confirmed, and the member who started an empty receipt
+  the first piece is scanned or the first count is confirmed, and the member who started an empty receipt
   can cancel it without asking a manager.
 - A completed document now shows what later corrections and write-offs
   left of it: its page and PDF carry the current quantities, value and line
