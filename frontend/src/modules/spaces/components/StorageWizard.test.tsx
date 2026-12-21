@@ -728,7 +728,7 @@ describe("StorageWizard - building a location through all three steps", () => {
   it("takes a suggested zone and a suggested place, and creates exactly that chain", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("radio", { name: "Pantry" }));
+    await user.click(await screen.findByRole("button", { name: "Pantry" }));
     // Pressing a zone chip moves on to naming the place inside it.
     await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: "Done" }));
@@ -742,7 +742,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const user = await openWizard();
 
     await user.type(screen.getByRole("textbox"), "Main hall");
-    await user.click(screen.getByRole("radio", { name: "Pantry" }));
+    await user.click(screen.getByRole("button", { name: "Pantry" }));
     await user.click(await screen.findByRole("button", { name: "Back" }));
 
     expect(await screen.findByRole("textbox")).toHaveValue("Main hall");
@@ -750,37 +750,50 @@ describe("StorageWizard - building a location through all three steps", () => {
 
   it("offers the zone suggestions one at a time and marks the one carried forward", async () => {
     const user = await openWizard();
-    const group = await screen.findByRole("radiogroup", {
-      name: "Suggestions",
-    });
+    expect(
+      await screen.findByRole("button", { name: "Pantry" }),
+    ).toHaveAttribute("aria-pressed", "false");
 
-    expect(group).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Pantry" })).toHaveAttribute(
-      "aria-checked",
-      "false",
-    );
-
-    await user.click(screen.getByRole("radio", { name: "Pantry" }));
+    await user.click(screen.getByRole("button", { name: "Pantry" }));
     await user.click(await screen.findByRole("button", { name: "Back" }));
 
     expect(
-      await screen.findByRole("radio", { name: "Pantry" }),
-    ).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Kitchen" })).toHaveAttribute(
-      "aria-checked",
+      await screen.findByRole("button", { name: "Pantry" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Kitchen" })).toHaveAttribute(
+      "aria-pressed",
       "false",
     );
+  });
+
+  it("keeps the zone suggestions reachable one by one and does not advance on arrow keys", async () => {
+    const user = await openWizard();
+    const field = screen.getByRole("textbox", { name: "Type or select" });
+    // The step concentrates the focus on its name field shortly after mount;
+    // wait for it so the keyboard walk starts from a settled screen.
+    await waitFor(() => expect(field).toHaveFocus());
+    const kitchen = screen.getByRole("button", { name: "Kitchen" });
+
+    kitchen.focus();
+    await user.keyboard("{ArrowRight}");
+
+    expect(field).toHaveValue("");
+    expect(kitchen).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Basement" })).not.toHaveFocus();
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Basement" })).toHaveFocus();
   });
 
   it("goes back from the second step to the first and forgets the place name typed there", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("radio", { name: "Pantry" }));
+    await user.click(await screen.findByRole("button", { name: "Pantry" }));
     await user.type(await screen.findByPlaceholderText(/e\.g\./i), "Top shelf");
     await user.click(screen.getByRole("button", { name: "Back" }));
 
     expect(
-      await screen.findByRole("radio", { name: "Garage" }),
+      await screen.findByRole("button", { name: "Garage" }),
     ).toBeInTheDocument();
     expect(createHierarchyMutate).not.toHaveBeenCalled();
   });
@@ -792,7 +805,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     ];
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
 
@@ -821,7 +834,7 @@ describe("StorageWizard - building a location through all three steps", () => {
   it("walks back from the third step to the second", async () => {
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
     expect(await screen.findByLabelText("Location type")).toBeInTheDocument();
@@ -837,7 +850,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() => lastCall()[1].onSuccess());
 
@@ -849,7 +862,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() =>
       lastCall()[1].onError(
@@ -869,7 +882,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     const onClose = vi.fn();
     const user = await openWizard(onClose);
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("button", { name: "Done" }));
     act(() =>
       lastCall()[1].onError(
@@ -891,7 +904,7 @@ describe("StorageWizard - building a location through all three steps", () => {
     typeQuery.error = new Error("down");
     const user = await openWizard();
 
-    await user.click(await screen.findByRole("radio", { name: "Garage" }));
+    await user.click(await screen.findByRole("button", { name: "Garage" }));
     await user.click(await screen.findByRole("radio", { name: "Fridge" }));
     await user.click(screen.getByRole("button", { name: /customize/i }));
     await user.click(await screen.findByRole("button", { name: "Try again" }));

@@ -165,15 +165,21 @@ export function StepContent({
         </div>
 
         {filteredParentSuggestions.length > 0 && (
-          <ChoiceGroup
-            label={t("locations:onboarding.suggestionsLabel")}
-            options={filteredParentSuggestions.map((s) => ({
-              id: s,
-              label: s,
-            }))}
-            value={parentId ? "" : parentName}
-            onChange={onParentChip}
-          />
+          <div className="flex flex-wrap gap-2">
+            {filteredParentSuggestions.map((s) => (
+              <Button
+                key={s}
+                variant={
+                  parentName === s && !parentId ? "secondary" : "outline"
+                }
+                aria-pressed={parentName === s && !parentId}
+                size="sm"
+                onClick={() => onParentChip(s)}
+              >
+                {s}
+              </Button>
+            ))}
+          </div>
         )}
       </div>
     );
