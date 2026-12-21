@@ -1,4 +1,5 @@
 import { categoryLabel, unitLabel } from "@/lib/i18nHelpers";
+import { formatQuantityLocalized, partialPackage } from "@/module-sdk";
 import {
   formatDate,
   formatDateTime,
@@ -316,6 +317,8 @@ function moneyOf(
 /** What a figure is in, written beside it: read with it, never on its own. */
 const MEASURE_KEYS: ReadonlySet<string> = new Set([
   "quantity_unit",
+  "piece_measure",
+  "piece_measure_unit",
   "price_unit",
   "price_currency",
 ]);
@@ -343,14 +346,37 @@ function measured(
   const unit = text("quantity_unit");
   const priceUnit = text("price_unit");
   const currency = text("price_currency");
+  // What one piece of the product weighs, when the entry says: a part of a
+  // piece then reads in that measure, as the product list reads it.
+  const pieceSize = Number(text("piece_measure"));
+  const pieceUnit = text("piece_measure_unit");
+  const recordedSide = (side: "before" | "after") => {
+    const record = snapshot[side];
+    return isPlainObject(record) ? record.quantity : undefined;
+  };
   return changes.map((change) => {
     if (unit && QUANTITY_FIELDS.has(change.path)) {
-      const withUnit = (side: string) =>
-        isEmptyValue(side) ? side : `${side} ${unitLabel(t, unit)}`;
+      const withUnit = (side: string, recorded?: unknown) => {
+        if (isEmptyValue(side)) return side;
+        const part =
+          change.path === "quantity" && pieceSize > 0 && pieceUnit
+            ? partialPackage({
+                quantity: typeof recorded === "string" ? recorded : undefined,
+                uom: { category_name: "Unit" },
+                pieceMeasure: { value: pieceSize, symbol: pieceUnit },
+              })
+            : null;
+        return part
+          ? formatQuantityLocalized(t, part.amount, part.symbol)
+          : `${side} ${unitLabel(t, unit)}`;
+      };
       return {
         ...change,
-        from: change.from === null ? null : withUnit(change.from),
-        to: withUnit(change.to),
+        from:
+          change.from === null
+            ? null
+            : withUnit(change.from, recordedSide("before")),
+        to: withUnit(change.to, recordedSide("after")),
       };
     }
     if (change.path === "typed_unit_price" && currency) {

@@ -62,6 +62,7 @@
       "item_deletion": "Löschung",
       "item_restore": "Wiederherstellung"
     },
+    "cookingPutBack": "Kochen – zurückgelegt",
     "filters": {
       "location": "Lagerort",
       "anyLocation": "Überall",

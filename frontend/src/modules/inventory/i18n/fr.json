@@ -62,6 +62,7 @@
       "item_deletion": "Suppression",
       "item_restore": "Restauration"
     },
+    "cookingPutBack": "Cuisine – remis en place",
     "filters": {
       "location": "Emplacement",
       "anyLocation": "Partout",

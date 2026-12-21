@@ -51,7 +51,7 @@ from app.models.product_template import ProductTemplate
 from app.models.stock_lot import StockLot
 from app.models.stock_move import StockMove, StockMoveReferenceType, StockMoveState
 from app.models.storage_location import StorageLocation
-from app.models.uom import Uom
+from app.models.uom import Uom, UomCategory
 from app.models.user import User
 from app.services.storage._queries import descendant_ids_async
 
@@ -534,6 +534,10 @@ async def list_rows_for_org_async(
 
     origin = aliased(StorageLocation, name='origin')
     destination = aliased(StorageLocation, name='destination')
+    weight_uom = aliased(Uom, name='weight_uom')
+    volume_uom = aliased(Uom, name='volume_uom')
+    has_weight = and_(ProductTemplate.weight_value > 0, weight_uom.id.is_not(None))
+    has_volume = and_(ProductTemplate.volume_value > 0, volume_uom.id.is_not(None))
 
     async def read(
         extra: Sequence[ColumnElement[bool]], order: Sequence[Any], size: int
@@ -543,6 +547,17 @@ async def list_rows_for_org_async(
                 StockMove,
                 ProductTemplate.name.label('product_name'),
                 Uom.symbol.label('uom_symbol'),
+                UomCategory.name.label('uom_category_name'),
+                # What one piece weighs, or holds when the card records no
+                # weight: the measure a part of a piece is read in.
+                case(
+                    (has_weight, ProductTemplate.weight_value),
+                    (has_volume, ProductTemplate.volume_value),
+                ).label('piece_measure'),
+                case(
+                    (has_weight, weight_uom.symbol),
+                    (has_volume, volume_uom.symbol),
+                ).label('piece_measure_unit'),
                 origin.name.label('from_location_name'),
                 destination.name.label('to_location_name'),
                 StockLot.name.label('lot_name'),
@@ -556,6 +571,9 @@ async def list_rows_for_org_async(
                 ProductTemplate, ProductTemplate.id == StockMove.product_template_id
             )
             .outerjoin(Uom, Uom.id == ProductTemplate.uom_id)
+            .outerjoin(UomCategory, UomCategory.id == Uom.category_id)
+            .outerjoin(weight_uom, weight_uom.id == ProductTemplate.weight_uom_id)
+            .outerjoin(volume_uom, volume_uom.id == ProductTemplate.volume_uom_id)
             .outerjoin(origin, origin.id == StockMove.from_location_id)
             .outerjoin(destination, destination.id == StockMove.to_location_id)
             .outerjoin(StockLot, StockLot.id == StockMove.lot_id)
@@ -590,6 +608,9 @@ async def list_rows_for_org_async(
             **StockMoveDTO.model_validate(row.StockMove).model_dump(),
             product_name=row.product_name,
             uom_symbol=row.uom_symbol,
+            uom_category_name=row.uom_category_name,
+            piece_measure=row.piece_measure,
+            piece_measure_unit=row.piece_measure_unit,
             from_location_name=row.from_location_name,
             to_location_name=row.to_location_name,
             from_location_path=paths_then.get(row.StockMove.id, (None, None))[0],

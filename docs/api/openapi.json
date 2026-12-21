@@ -67791,6 +67791,17 @@
             ],
             "title": "Available Uom"
           },
+          "short_quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Short Quantity"
+          },
           "is_linked": {
             "type": "boolean",
             "title": "Is Linked",
@@ -98622,6 +98633,14 @@
             "title": "Ingredients Incomparable",
             "default": 0
           },
+          "incomparable_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Incomparable Names",
+            "default": []
+          },
           "missing_names": {
             "items": {
               "type": "string"
@@ -105297,6 +105316,39 @@
               }
             ],
             "title": "Uom Symbol"
+          },
+          "uom_category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Category Name"
+          },
+          "piece_measure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Measure"
+          },
+          "piece_measure_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Piece Measure Unit"
           },
           "from_location_name": {
             "anyOf": [

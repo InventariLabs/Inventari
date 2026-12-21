@@ -38,17 +38,4 @@ describe("StockCoverage", () => {
       "true",
     );
   });
-
-  it("names the lines it could not count instead of reading them as missing", () => {
-    // An ingredient whose measure cannot meet the shelf's unit is not counted
-    // as "have" on the card, and is not read as an
-    // empty shelf either: "0/1 in stock" alone would be the same lie told
-    // the other way round.
-    render(<StockCoverage available={0} total={1} incomparable={1} />);
-
-    expect(screen.getByText("0/1 in stock")).toBeInTheDocument();
-    expect(
-      screen.getByText("cannot count 1 of the 1 needed"),
-    ).toBeInTheDocument();
-  });
 });

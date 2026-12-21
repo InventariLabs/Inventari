@@ -34,6 +34,18 @@ says what the release does rather than what changed since them.
   covers, more portions add new lines and raise the rest, and the notice names
   how many lines were added, changed and removed instead of counting changed
   lines as added.
+- A recipe whose ingredients are asked in grams and kept in pieces reads the
+  same everywhere. The recipe's "Missing:" line now names every ingredient
+  the shelf cannot cover and how much is still lacking ("Butter (100 g), Vanilla
+  sugar (10 g)"), and "Add missing to shopping list" buys exactly those, no
+  longer onions you have only because the recipe and the shelf count them in
+  different units. A recipe card says which ingredient it could not compare,
+  and an ingredient found by its name says so in words beside the link offer.
+  The product list's total no longer adds a part-used pack as a fraction of a
+  piece, and the movements and the journal read the 30 g a recipe took from a
+  200 g pack as grams, as the list does; a put-back after a cancelled take is
+  called so.
+
 - Refused and failed saves say why, in your language and beside what they are
   about. A purchase order or invitation that could not be changed keeps its
   question open and says it was not; a refused customer order says the customer

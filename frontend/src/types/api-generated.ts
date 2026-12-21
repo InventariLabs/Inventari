@@ -19664,6 +19664,8 @@ export interface components {
             available_quantity?: number | null;
             /** Available Uom */
             available_uom?: string | null;
+            /** Short Quantity */
+            short_quantity?: number | null;
             /**
              * Is Linked
              * @default false
@@ -30464,6 +30466,11 @@ export interface components {
              */
             ingredients_incomparable: number;
             /**
+             * Incomparable Names
+             * @default []
+             */
+            incomparable_names: string[];
+            /**
              * Missing Names
              * @default []
              */
@@ -33028,6 +33035,12 @@ export interface components {
             product_name?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Uom Category Name */
+            uom_category_name?: string | null;
+            /** Piece Measure */
+            piece_measure?: string | null;
+            /** Piece Measure Unit */
+            piece_measure_unit?: string | null;
             /** From Location Name */
             from_location_name?: string | null;
             /** To Location Name */

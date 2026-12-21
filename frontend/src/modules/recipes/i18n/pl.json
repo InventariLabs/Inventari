@@ -55,7 +55,8 @@
     "servings_one": "{{count}} porcja",
     "servings_few": "{{count}} porcje",
     "servings_many": "{{count}} porcji",
-    "servings_other": "{{count}} porcji"
+    "servings_other": "{{count}} porcji",
+    "incomparable": "Nie da się porównać: {{names}}"
   },
   "availability": {
     "available": "Dostępne",
@@ -69,7 +70,7 @@
     "linked_success": "Składnik powiązany z produktem",
     "link_failed": "Nie udało się powiązać składnika",
     "match_exact": "Dokładne dopasowanie",
-    "match_fuzzy": "Dopasowanie po nazwie",
+    "match_fuzzy": "Dopasowano po nazwie, bez powiązania z produktem",
     "not_comparable": "Nie da się porównać (przepis wymaga {{required}} przy {{available}} na stanie).",
     "not_comparable_status": "Nie da się porównać",
     "not_comparable_fix": "Wpisz wagę lub objętość sztuki",

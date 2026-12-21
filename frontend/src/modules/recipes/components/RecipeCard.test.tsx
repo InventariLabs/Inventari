@@ -38,6 +38,7 @@ const makeRecipe = (overrides: Partial<RecipeList> = {}): RecipeList => ({
   ingredients_linked: 0,
   ingredients_available: 0,
   ingredients_incomparable: 0,
+  incomparable_names: [],
   missing_names: [],
   ...overrides,
 });
@@ -265,6 +266,7 @@ describe("RecipeCard ingredient coverage", () => {
             ingredients_total: 5,
             ingredients_available: 4,
             ingredients_incomparable: 0,
+            incomparable_names: [],
           })}
         />
       </MemoryRouter>,
@@ -276,6 +278,27 @@ describe("RecipeCard ingredient coverage", () => {
     // rating is the most natural reading, and the explanation lived in a
     // `title` a touch screen never shows.
     expect(document.querySelector("[title]")).toBeNull();
+  });
+
+  it("names the ingredients it could not compare, not only how many", () => {
+    // Neither "have" nor "missing": 200 g asked of stock counted in pieces.
+    // The ratio leaves the line out, so the card has to say which one it is.
+    render(
+      <MemoryRouter>
+        <RecipeCard
+          {...baseProps}
+          recipe={makeRecipe({
+            ingredients_total: 6,
+            ingredients_available: 3,
+            ingredients_incomparable: 1,
+            incomparable_names: ["Onion"],
+          })}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("3/6 in stock")).toBeInTheDocument();
+    expect(screen.getByText("Cannot compare: Onion")).toBeInTheDocument();
   });
 
   it("writes no coverage for a recipe with nothing to check", () => {

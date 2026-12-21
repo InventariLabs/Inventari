@@ -64,6 +64,7 @@
       "item_deletion": "Usunięcie",
       "item_restore": "Przywrócenie"
     },
+    "cookingPutBack": "Gotowanie – odłożone",
     "filters": {
       "location": "Miejsce",
       "anyLocation": "Wszędzie",

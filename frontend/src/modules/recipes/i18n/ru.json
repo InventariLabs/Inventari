@@ -55,7 +55,8 @@
     "servings_one": "{{count}} порция",
     "servings_few": "{{count}} порции",
     "servings_many": "{{count}} порций",
-    "servings_other": "{{count}} порции"
+    "servings_other": "{{count}} порции",
+    "incomparable": "Нельзя сравнить: {{names}}"
   },
   "availability": {
     "available": "В наличии",
@@ -68,7 +69,7 @@
     "linked_success": "Ингредиент связан с товаром",
     "link_failed": "Не удалось связать ингредиент",
     "match_exact": "Точное совпадение",
-    "match_fuzzy": "Совпадение по названию",
+    "match_fuzzy": "Совпадение по названию, без привязки к продукту",
     "not_comparable": "Нельзя сравнить (для рецепта нужно {{required}} при {{available}} в наличии).",
     "not_comparable_status": "Нельзя сравнить",
     "not_comparable_fix": "Укажите массу или объём одной штуки",

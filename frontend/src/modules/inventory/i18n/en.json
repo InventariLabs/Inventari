@@ -62,6 +62,7 @@
       "item_deletion": "Deletion",
       "item_restore": "Restore"
     },
+    "cookingPutBack": "Cooking – put back",
     "filters": {
       "location": "Location",
       "anyLocation": "Anywhere",

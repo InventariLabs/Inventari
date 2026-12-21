@@ -85,6 +85,9 @@ async def collect_shopping_items(
     that way would let 250 g of flour cover Bread's 200 g and Cake's 300 g
     alike, and the list would ask for 50 g where 250 g are short.
 
+    A line whose measure cannot be put on one scale with the shelf's is not
+    here at all: it is not known to be short.
+
     A line the shelf covers stays in the answer with a zero shortfall: a
     list already carrying other recipes' need for the goods may still be
     short of it. Lines the organization marked "Always at home" are left
@@ -128,6 +131,13 @@ async def collect_shopping_items(
             source = ingredients[ing.ingredient_id]
             if exclusions.excludes(ing.name, source.template_id):
                 continue
+            # Goods are on the shelf but the two measures do not meet (200 g
+            # asked, 2 pieces held, nothing says what a piece weighs): neither
+            # a shortage nor cover is known, and buying the whole requirement
+            # sends the cook for goods they have. The card names the line and
+            # what would settle it.
+            if ing.status == 'incomparable':
+                continue
             key = goods_key(ing.name, ing.required_uom_id, stock.uoms_by_id)
             line = merged.setdefault(
                 key,
@@ -150,12 +160,9 @@ async def collect_shopping_items(
             # The shelf is the product the reading came from: the same
             # product read for a second recipe is the same goods, not more
             # of them. Goods found by the ingredient's name cover it as
-            # linked ones do, the way the meal plan deducts them. A reading
-            # whose measure does not meet the recipe's says nothing about
-            # how much it covers, so it counts for nothing and the whole
-            # requirement is bought.
+            # linked ones do, the way the meal plan deducts them.
             product = resolve_template(source, stock)
-            if product is not None and ing.quantities_comparable:
+            if product is not None:
                 shelves.setdefault(key, {})[product.id] = in_unit(
                     Decimal(str(ing.available_quantity or 0)),
                     ing.required_uom_id,

@@ -489,6 +489,7 @@ def _check_ingredient_availability(
         return IngredientAvailability(
             **base,
             status='missing' if nameable else 'unknown',
+            short_quantity=float(required_qty) if nameable else None,
             match_type=None,
             best_item=None,
             alternative_items=[],
@@ -504,6 +505,7 @@ def _check_ingredient_availability(
         return IngredientAvailability(
             **base,
             status='missing',
+            short_quantity=float(required_qty),
             match_type=match_type,
             quantities_comparable=True,
             available_quantity=0.0,
@@ -523,6 +525,7 @@ def _check_ingredient_availability(
         uoms_by_symbol=context.uoms_by_symbol,
     )
 
+    short_quantity: float | None = None
     if total is None:
         # The goods are there; only the two measures refuse to meet. The
         # status names that state instead of hiding inside 'available' — the
@@ -541,6 +544,7 @@ def _check_ingredient_availability(
         available_uom = uom_symbol
         if total < required_qty:
             status = 'insufficient'
+            short_quantity = float(required_qty - total)
         elif match_type == 'exact':
             status = 'available'
         else:
@@ -549,6 +553,7 @@ def _check_ingredient_availability(
     return IngredientAvailability(
         **base,
         status=status,
+        short_quantity=short_quantity,
         match_type=match_type,
         quantities_comparable=comparable,
         available_quantity=available_quantity,
@@ -613,6 +618,9 @@ def _availability_summary(recipe: Recipe, avail: RecipeAvailability) -> RecipeLi
             'ingredients_incomparable': sum(
                 1 for i in required if i.status == 'incomparable'
             ),
+            'incomparable_names': [
+                i.name for i in required if i.status == 'incomparable'
+            ],
             # Short counts as missing here: the card names what stands between
             # the reader and cooking this, and half a bottle of milk stands
             # there too.

@@ -86,6 +86,41 @@ const base: IngredientAvailability = {
   original_unit_text: null,
 };
 
+describe("IngredientRow — whether the line is linked to a product", () => {
+  it("says in words that a line is matched by name and not linked", () => {
+    // The stock answers for the name, yet nothing links the line to a
+    // product: an icon alone left the reader to guess, beside a button that
+    // offers the link.
+    render(
+      <IngredientRow
+        recipeId="r1"
+        ingredient={{
+          ...base,
+          name: "Cebula",
+          status: "available_approx",
+          match_type: "fuzzy",
+          is_linked: false,
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("matched-by-name")).toHaveTextContent(
+      "Matched by name, not linked to a product",
+    );
+  });
+
+  it("says nothing of a name match on a line linked to a product", () => {
+    render(
+      <IngredientRow
+        recipeId="r1"
+        ingredient={{ ...base, match_type: "exact", is_linked: true }}
+      />,
+    );
+
+    expect(screen.queryByTestId("matched-by-name")).not.toBeInTheDocument();
+  });
+});
+
 describe("IngredientRow — quantity display", () => {
   it("shows correct quantity for whole number countable", () => {
     render(
