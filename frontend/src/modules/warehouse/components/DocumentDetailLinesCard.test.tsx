@@ -182,6 +182,21 @@ beforeAll(async () => {
   unmount();
 });
 
+describe("DocumentDetailLinesCard — a line's product", () => {
+  it("leads to where the product stands", () => {
+    renderCard([line({ product_template_id: "p1" })]);
+
+    const links = screen.getAllByRole("link", { name: "Bolts M8" });
+    expect(links[0]).toHaveAttribute("href", "/inventory/stock?template=p1");
+  });
+
+  it("stays text on a line written by hand", () => {
+    renderCard([line({})]);
+
+    expect(screen.queryByRole("link", { name: "Bolts M8" })).toBeNull();
+  });
+});
+
 describe("DocumentDetailLinesCard — a correction's line", () => {
   it("reads in stock terms, like the summary above it", () => {
     // Less issued puts goods back: the line said "-1" under "+1 / −0".
@@ -200,6 +215,37 @@ describe("DocumentDetailLinesCard — a correction's line", () => {
     });
     expect(screen.getAllByText("-2").length).toBeGreaterThan(0);
     expect(screen.getAllByText("removed from stock").length).toBeGreaterThan(0);
+  });
+});
+
+describe("DocumentDetailLinesCard — a corrected line", () => {
+  it("shows the corrected quantity, the change and the mark on both layouts", () => {
+    renderCard(
+      [
+        line({
+          expected_quantity: "50",
+          quantity: "50",
+          done_quantity: "50",
+          correction_delta: "-45",
+          corrected_quantity: "5",
+          uom: {
+            id: "u1",
+            symbol: "pcs",
+            name: "pieces",
+            rounding: "1",
+          } as NonNullable<DocumentLine["uom"]>,
+        }),
+      ],
+      { status: "COMPLETED" },
+    );
+
+    expect(
+      screen.getAllByText(/done 5 \/ planned 50/i).length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(
+      screen.getAllByText("Change: -45 pcs.").length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Corrected").length).toBeGreaterThanOrEqual(2);
   });
 });
 

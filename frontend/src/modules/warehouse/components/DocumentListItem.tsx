@@ -1,4 +1,7 @@
-import { documentTitle } from "@/modules/warehouse/lib/documentTitle";
+import {
+  documentTitle,
+  isNumberedDocument,
+} from "@/modules/warehouse/lib/documentTitle";
 import { memo } from "react";
 import {
   ArrowLeftRight,
@@ -29,6 +32,7 @@ import type { useStorageLocationLabels } from "@/modules/shared/hooks/useStorage
 import { formatMoney, formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
+import type { TranslateFn } from "@/types/i18n";
 import { useListsDocumentValue } from "@/modules/warehouse/hooks/useShowDocumentValue";
 import type { WarehouseDocumentRow } from "@/modules/warehouse/types";
 import { useDocumentReference } from "@/modules/warehouse/lib/documentReference";
@@ -386,6 +390,36 @@ function ReferenceText({ reference }: { reference: string }) {
   );
 }
 
+/**
+ * The manage-guarded actions for a draft. A draft that already carries a
+ * number is a record the register issued: the row offers Cancel (keeping the
+ * number, with a reason) instead of Delete, so only an unnumbered draft is
+ * discarded. A correction draft has Apply as its confirming action, so an
+ * unnumbered one keeps Delete alone.
+ */
+function draftManageActions(
+  doc: WarehouseDocumentRow,
+  t: TranslateFn,
+  onRequestAction: DocumentListItemProps["onRequestAction"],
+): RowAction[] {
+  const cancel: RowAction = {
+    key: "cancel",
+    label: t("actions.cancel"),
+    icon: XCircle,
+    onClick: () => onRequestAction("cancel", doc),
+    danger: true,
+  };
+  if (isNumberedDocument(doc)) return [cancel];
+  const remove: RowAction = {
+    key: "delete",
+    label: t("actions.delete"),
+    icon: Trash2,
+    onClick: () => onRequestAction("delete", doc),
+    danger: true,
+  };
+  return doc.type === "CORRECTION" ? [remove] : [cancel, remove];
+}
+
 const DocumentListItem = memo(function DocumentListItem({
   doc,
   placeName,
@@ -438,13 +472,7 @@ const DocumentListItem = memo(function DocumentListItem({
       onClick: () => onOpenDetails(doc.id),
     });
     if (canManage) {
-      actions.push({
-        key: "delete",
-        label: t("actions.delete"),
-        icon: Trash2,
-        onClick: () => onRequestAction("delete", doc),
-        danger: true,
-      });
+      actions.push(...draftManageActions(doc, t, onRequestAction));
     }
   }
   if (canWrite && doc.status === "DRAFT" && doc.type !== "CORRECTION") {
@@ -463,22 +491,7 @@ const DocumentListItem = memo(function DocumentListItem({
       },
     );
     if (canManage) {
-      actions.push(
-        {
-          key: "cancel",
-          label: t("actions.cancel"),
-          icon: XCircle,
-          onClick: () => onRequestAction("cancel", doc),
-          danger: true,
-        },
-        {
-          key: "delete",
-          label: t("actions.delete"),
-          icon: Trash2,
-          onClick: () => onRequestAction("delete", doc),
-          danger: true,
-        },
-      );
+      actions.push(...draftManageActions(doc, t, onRequestAction));
     }
   }
   if (canWrite && doc.status === "CONFIRMED") {

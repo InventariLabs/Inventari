@@ -23,7 +23,11 @@ const baseOrg = {
 function mockSmtp(smtp: Record<string, unknown>) {
   server.use(
     http.get("*/organizations/my", () =>
-      HttpResponse.json({ ...baseOrg, settings: { smtp } }),
+      HttpResponse.json({
+        ...baseOrg,
+        can_send_email: true,
+        settings: { smtp },
+      }),
     ),
   );
 }
@@ -208,10 +212,11 @@ describe("SettingsEmailTab — the state, before anything is expanded", () => {
     );
   }
 
-  it("says the installation cannot send mail without being opened", async () => {
+  it("opens by itself where the installation cannot send mail", async () => {
     renderCollapsed(false);
 
     expect(await screen.findByText("Not configured")).toBeInTheDocument();
+    expect(await screen.findByLabelText(/SMTP Host/i)).toBeInTheDocument();
   });
 
   it("says it can, when the server can send", async () => {
@@ -220,6 +225,7 @@ describe("SettingsEmailTab — the state, before anything is expanded", () => {
     renderCollapsed(true);
 
     expect(await screen.findByText("Sends mail")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/SMTP Host/i)).not.toBeInTheDocument();
   });
 });
 

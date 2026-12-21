@@ -208,6 +208,7 @@
     "cancelNeedsManager": "Das Stornieren eines bestätigten Belegs gibt den reservierten Bestand frei — wenden Sie sich an jemanden mit Belegverwaltung.",
     "cancelNeedsManagerNothingHeld": "Einen bestätigten Beleg kann nur stornieren, wer Belege verwaltet — wenden Sie sich an jemanden mit Belegverwaltung.",
     "deleteNeedsManager": "Diesen Entwurf kann nur die Person, die ihn geschrieben hat, oder jemand mit Dokumentenverwaltung löschen — fragen Sie sie, wenn es ein Fehler ist. Bis Sie ihn anwenden, ändert er keinen Bestand.",
+    "numberedDraftCannotBeDeleted": "Dieses Dokument hat bereits seine Nummer und kann nicht gelöscht werden — bitten Sie jemanden mit Dokumentenverwaltung, es stattdessen zu stornieren.",
     "delete": "Löschen",
     "edit": "Bearbeiten",
     "view": "Anzeigen",
@@ -253,6 +254,8 @@
     "cancelKeep": "Dokument behalten",
     "cancelMessage": "Dies kann nicht rückgängig gemacht werden.",
     "cancelReservedMessage": "Der reservierte Bestand steht danach wieder für andere Belege bereit. Das lässt sich nicht rückgängig machen.",
+    "cancelReason": "Grund (optional)",
+    "cancelReasonPlaceholder": "Warum wird dieser Beleg storniert?",
     "deleteTitle": "Dokument löschen",
     "deleteConfirm": "Entwurf löschen",
     "deleteKeep": "Entwurf behalten",
@@ -283,7 +286,11 @@
     "undoReceiveMessage": "Es wird eine Korrektur geschrieben, die die eingegangene Ware wieder aus dem Bestand nimmt; beide Belege bleiben in der Historie. Fortfahren?",
     "undoMoveMessage": "Es wird eine Korrektur geschrieben, die die Ware dorthin zurückbringt, wo sie herkam; beide Belege bleiben in der Historie. Fortfahren?",
     "undoConfirm": "Rückgängig",
-    "undoKeep": "Beleg behalten"
+    "undoKeep": "Beleg behalten",
+    "applyCorrectionTitle": "Korrektur anwenden?",
+    "applyCorrectionMessage": "Diese Korrektur ändert den Bestand sofort und kann nicht rückgängig gemacht werden. Fortfahren?",
+    "applyCorrectionConfirm": "Korrektur anwenden",
+    "applyCorrectionKeep": "Nicht anwenden"
   },
   "import": {
     "title": "Zeilen importieren",
@@ -663,7 +670,11 @@
     "executionSummaryLines": "Positionen {{doneLines}}/{{totalLines}}",
     "backToList": "Zurück zur Liste",
     "plannedReceiving": "→ {{location}} · Wareneingangszone, später einlagern",
-    "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht."
+    "approvalCheckFailed": "Es konnte nicht geprüft werden, ob dieser Beleg eine Genehmigung braucht.",
+    "corrected": "Korrigiert",
+    "correctedChange": "Änderung: {{change}}",
+    "changeProductsCount_one": "{{count}} Produkt",
+    "changeProductsCount_other": "{{count}} Produkte"
   },
   "value": {
     "unpricedLines": "Positionen ohne Preis haben keinen Wert, und für diesen Bestand sind keine Kosten erfasst.",
@@ -826,7 +837,9 @@
     "created": "Korrektur {{number}} erstellt",
     "createButton": "Korrektur erstellen ({{count}} Positionen)",
     "createButton_one": "Korrektur erstellen (1 Position)",
-    "createButton_other": "Korrektur erstellen ({{count}} Positionen)"
+    "createButton_other": "Korrektur erstellen ({{count}} Positionen)",
+    "actualQuantity": "Tatsächliche Menge",
+    "afterCorrection": "Nach Korrektur: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Abschreibungen"
@@ -1239,8 +1252,9 @@
         "fullest_other": "{{name}} — das vollste von {{count}} begrenzten Produkten"
       },
       "empty": {
-        "title": "Nichts in diesem Lagerort",
-        "description": "Wählen Sie einen anderen Lagerort oder legen Sie Lagerorte im Inventar an."
+        "title": "Noch keine Lagerorte",
+        "description": "Legen Sie Lagerorte im Inventar an und bestimmen Sie dann hier Laufreihenfolge und Codes.",
+        "cta": "Lagerorte anlegen"
       },
       "emptyNoShelf": "In diesem Lagerort gibt es noch keine weiteren Lagerorte.",
       "noMatchIn": "Kein Lagerort in {{location}} passt zu „{{query}}“.",
@@ -1419,7 +1433,9 @@
       "doneMissingBackorder": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wartet auf die Restlieferung {{number}}.",
       "doneMissingClosed": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, ist abgeschlossen: Es wird nichts mehr erwartet.",
       "doneMissingMixed": "{{received}} von {{total}} Positionen sind im Bestand. Ein Teil dessen, was nicht kam, wird noch erwartet, der Rest ist abgeschlossen: Das Dokument zeigt, was was ist.",
-      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}."
+      "doneMissingTwoPlaces": "{{received}} von {{total}} Positionen sind im Bestand. Was nicht kam, wird noch erwartet: ein Teil auf der Bestellung, ein Teil auf der Restlieferung {{number}}.",
+      "fromCode": "Aus dem Code gelesen. Mit der Verpackung vergleichen.",
+      "suggestedDate": "Aus der Haltbarkeit des Produkts vorgeschlagen. Passen Sie sie an die Verpackung an."
     },
     "start_receiving": "Wareneingang scannen",
     "title": "Wareneingang",

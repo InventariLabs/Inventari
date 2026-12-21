@@ -214,7 +214,7 @@
     "noCustomer": "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
     "empty": "No customer has a link yet",
     "emptyHint": "Issue a link and the customer orders on their own, at their own prices; you confirm each order.",
-    "footnote": "A link is issued, sent, replaced and switched off on the customer's page, in the “Order link” tab. Here you see them all at once.",
+    "footnote": "A link is sent, replaced and switched off on the customer's page, in the “Order link” tab. Here you see them all at once.",
     "columns": {
       "customer": "Customer",
       "state": "State",
@@ -224,7 +224,7 @@
     "open": "Open",
     "openOne": "Open {{name}}",
     "pickCustomer": "Choose a customer",
-    "pickHint": "The link is issued on the customer's page, in the “Order link” tab.",
+    "pickHint": "An issued link is copied to the clipboard. Sending it by e-mail, replacing it and switching it off are on the customer's page, in the “Order link” tab.",
     "pickContinue": "Open the customer"
   },
   "settings": {

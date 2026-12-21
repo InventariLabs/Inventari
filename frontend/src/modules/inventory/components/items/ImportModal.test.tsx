@@ -289,8 +289,9 @@ describe("ImportModal (products)", () => {
         name: "Create missing categories automatically",
       }),
     ).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Overwrite" })).toBeChecked();
     expect(
-      screen.getByText(/Every row is added, so stock already here grows/),
+      screen.getByText(/writes its columns onto that record/),
     ).toBeInTheDocument();
   });
 
@@ -521,8 +522,11 @@ describe("ImportModal (products)", () => {
     // The mapper suggests by header name, so Label Code lands on label_code.
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      await screen.findByText(/not a single row carries a label code/i),
+      await screen.findByText(/not a single row carries a record id/i),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/exactly as in the add mode/i),
+    ).not.toBeInTheDocument();
     unmount();
 
     // The same preview — empty in its five rows — with the codes starting
@@ -545,8 +549,33 @@ describe("ImportModal (products)", () => {
     await screen.findByText(/File analyzed/);
     fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
     expect(
-      screen.queryByText(/not a single row carries a label code/i),
+      screen.queryByText(/not a single row carries a record id/i),
     ).not.toBeInTheDocument();
+  });
+
+  it("does not warn about missing codes on an export that names every record by its Record ID", async () => {
+    // An unedited export without printed labels: the Label Code column is
+    // mapped but empty, yet every row carries its Record ID, so rows match
+    // stock already here by that identifier.
+    analyzeImport.mockResolvedValue({
+      headers: ["Record ID", "Name", "Quantity", "Label Code"],
+      preview_rows: [],
+      total_rows: 3,
+      filled_counts: {
+        "Record ID": 3,
+        Name: 3,
+        Quantity: 3,
+        "Label Code": 0,
+      },
+    });
+    await reachMappingStep();
+
+    expect(
+      screen.queryByText(/not a single row carries a record id/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/names stock already here by its Record ID/i),
+    ).toBeInTheDocument();
   });
 
   it("hands the file, the mapping and the create-missing choice to the import", async () => {
@@ -586,7 +615,7 @@ describe("ImportModal (products)", () => {
       mapping: expect.objectContaining({ name: "Name", quantity: "Quantity" }),
       createLocations: false,
       createCategories: true,
-      onLabelMatch: "add",
+      onLabelMatch: "overwrite",
       locationSlash: "path",
       countAsOne: false,
       onProgress: expect.any(Function),
@@ -840,7 +869,7 @@ describe("ImportModal (products)", () => {
     ).toBeInTheDocument();
   });
 
-  it("warns that a sheet whose every row finds stock will add it again, in add mode only", async () => {
+  it("warns that every repeated row will add its stock again, in add mode only", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity", "SKU"],
       preview_rows: [],
@@ -851,7 +880,12 @@ describe("ImportModal (products)", () => {
     await reachMappingStep();
 
     expect(
-      await screen.findByText(/All 3 rows of this file name products/),
+      screen.queryByText(/rows of this file name products/),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(/3 of 3 rows of this file name products/),
     ).toBeInTheDocument();
     expect(checkImport).toHaveBeenLastCalledWith(
       expect.any(File),
@@ -861,14 +895,14 @@ describe("ImportModal (products)", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "Leave alone" }));
     expect(
-      screen.queryByText(/All 3 rows of this file name products/),
+      screen.queryByText(/rows of this file name products/),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Map the label code, SKU or barcode column/),
     ).not.toBeInTheDocument();
   });
 
-  it("says nothing when some rows are new", async () => {
+  it("warns when only some rows repeat and says nothing when none does", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity"],
       preview_rows: [],
@@ -878,24 +912,63 @@ describe("ImportModal (products)", () => {
     checkImport.mockResolvedValue({ rows: 3, rows_in_stock: 2 });
     await reachMappingStep();
 
-    await waitFor(() => expect(checkImport).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(/2 of 3 rows of this file name products/),
+    ).toBeInTheDocument();
+
+    checkImport.mockResolvedValue({ rows: 3, rows_in_stock: 0 });
+    fireEvent.click(screen.getByRole("radio", { name: "Overwrite" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+    await waitFor(() =>
+      expect(checkImport).toHaveBeenLastCalledWith(
+        expect.any(File),
+        expect.objectContaining({ name: "Name" }),
+        false,
+      ),
+    );
     await settle();
-    expect(screen.queryByText(/rows of this file/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/rows of this file name products/),
+    ).not.toBeInTheDocument();
   });
 
-  it("warns when the update mode has no column to match on", async () => {
+  it("does not warn about a missing code column on a plain Name and Quantity sheet", async () => {
     analyzeImport.mockResolvedValue({
       headers: ["Name", "Quantity"],
       preview_rows: [],
-      total_rows: 0,
-      filled_counts: {},
+      total_rows: 3,
+      filled_counts: { Name: 3, Quantity: 3 },
     });
     await reachMappingStep();
 
+    expect(
+      screen.queryByText(/Map the label code, SKU or barcode column/),
+    ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Leave alone" }));
 
     expect(
-      screen.getByText(/Map the label code, SKU or barcode column/),
+      screen.queryByText(/Map the label code, SKU or barcode column/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("counts one repeated row out of the whole file in the repeat warning", async () => {
+    analyzeImport.mockResolvedValue({
+      headers: ["Name", "Quantity"],
+      preview_rows: [],
+      total_rows: 10,
+      filled_counts: { Name: 10, Quantity: 10 },
+    });
+    checkImport.mockResolvedValue({ rows: 10, rows_in_stock: 1 });
+    await reachMappingStep();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Add anyway" }));
+
+    expect(
+      await screen.findByText(
+        "1 of 10 rows of this file names a product already in stock. Importing it in this mode adds the quantity again.",
+      ),
     ).toBeInTheDocument();
   });
 

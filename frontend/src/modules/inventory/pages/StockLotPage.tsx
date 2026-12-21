@@ -134,6 +134,7 @@ export default function StockLotPage() {
     return (
       <RecordNotFound
         title={t("inventory:lot.notFound")}
+        pageTitle={t("inventory:lot.pageTitle")}
         backTo="/inventory/lots"
         backLabel={t("inventory:lot.backToLots")}
       />

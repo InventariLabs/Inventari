@@ -41,7 +41,11 @@
     "partly_shipped": "Częściowo wysłane",
     "shipped": "Wysłane",
     "closed_remainder": "Zamknięte, reszty nie wysłano",
-    "cancelled": "Anulowane"
+    "cancelled": "Anulowane",
+    "ready": "Gotowe do wysłania",
+    "readyPickup": "Gotowe do odbioru",
+    "picked_up": "Odebrane",
+    "partly_picked_up": "Częściowo odebrane"
   },
   "payment": {
     "unpaid": "Nieopłacone",
@@ -55,14 +59,21 @@
     "paidOn": "Data płatności",
     "method": "Sposób",
     "note": "Notatka",
-    "save": "Zapisz płatność"
+    "save": "Zapisz płatność",
+    "methodNone": "Wybierz sposób",
+    "methods": {
+      "cash": "Gotówka",
+      "blik": "BLIK",
+      "card": "Karta",
+      "transfer": "Przelew"
+    }
   },
   "start": {
     "guide": "Jak to działa",
     "import": "Importuj zamówienia",
     "newOrder": "Nowe zamówienie",
     "late": "Spóźnione",
-    "ready": "Gotowe do wysłania",
+    "ready": "Gotowe do wydania",
     "waiting": "Czekają na towar",
     "goodsArrived": "Towar przyszedł: {{arrived}}",
     "owedNow": "Do zapłaty teraz",
@@ -110,7 +121,8 @@
     "confirm": "{{who}}: zamówienie do potwierdzenia",
     "changed": "{{who}}: zmieniło się to, na co czeka zamówienie",
     "invoice_failed": "{{who}}: faktura nie powstała",
-    "partlyShort": "Części towaru nadal brakuje; wysłać można tylko to, co jest zarezerwowane."
+    "partlyShort": "Części towaru nadal brakuje; wysłać można tylko to, co jest zarezerwowane.",
+    "readyPickup": "{{who}}: gotowe do odbioru"
   },
   "todoBadge": {
     "late": "Spóźnione",
@@ -143,7 +155,8 @@
       "message": "Z wiadomości",
       "link": "Z linku klienta",
       "standing": "Zamówienie stałe"
-    }
+    },
+    "promised": "Termin: {{date}}"
   },
   "new": {
     "title": "Nowe zamówienie",
@@ -173,7 +186,12 @@
     "fromMessage": "Szkic z wiadomości. Sprawdź każdą pozycję: nic jeszcze nie jest zapisane.",
     "sender": "Wiadomość jest od „{{name}}” — sprawdź klienta.",
     "fixLines": "W każdej oznaczonej pozycji wybierz towar i ilość albo ją usuń.",
-    "currencyOwn": "Waluta organizacji"
+    "currencyOwn": "Waluta organizacji",
+    "fulfillment": "Sposób wydania",
+    "fulfillments": {
+      "delivery": "Dostawa",
+      "pickup": "Odbiór osobisty"
+    }
   },
   "lines": {
     "product": "Produkt",
@@ -187,11 +205,6 @@
     "discount": "Rabat %",
     "addProduct": "Dodaj produkt",
     "addService": "Dodaj usługę",
-    "reserve": {
-      "full": "Zarezerwowane",
-      "partial": "Częściowo zarezerwowane",
-      "none": "Czeka na towar"
-    },
     "source": {
       "customer": "cena klienta",
       "list_row": "cennik: {{name}}",
@@ -208,7 +221,20 @@
     "unmatched": "Nie dopasowano towaru",
     "noQuantity": "Brak ilości",
     "removeTitle": "Usunąć {{name}} z zamówienia?",
-    "removeHint": "Pozycja znika z zamówienia, a zarezerwowany dla niej towar wraca do puli."
+    "removeHint": "Pozycja znika z zamówienia, a zarezerwowany dla niej towar wraca do puli.",
+    "state": {
+      "waiting": "Czeka na towar",
+      "available": "Na półce",
+      "partly_available": "Częściowo na półce",
+      "sent_back": "Wróciło z zatwierdzania",
+      "ready": "Gotowe do wydania",
+      "readyPickup": "Gotowe do odbioru",
+      "partly_ready": "Częściowo gotowe",
+      "handed_over": "Wydane",
+      "handedOverPickup": "Odebrane",
+      "partly_handed_over": "Częściowo wydane",
+      "partlyHandedOverPickup": "Częściowo odebrane"
+    }
   },
   "lineSheet": {
     "shippedHint": "{{shipped}} już wysłano: ilość nie może być mniejsza.",
@@ -277,7 +303,10 @@
     "linkNoMailPhone": "Do tego klienta nie dotrze mail o tym zamówieniu. Skontaktuj się telefonicznie lub SMS-em: {{phone}}.",
     "unitPrice": "{{quantity}} × {{price}} netto",
     "loadFailed": "Nie udało się wczytać zamówienia",
-    "loadFailedHint": "Serwer nie odpowiedział na pytanie o to zamówienie."
+    "loadFailedHint": "Serwer nie odpowiedział na pytanie o to zamówienie.",
+    "handover": "Wydaj zamówienie",
+    "handoverPickup": "Wydaj do odbioru",
+    "progressPickup": "odebrano {{shipped}}, zarezerwowano {{reserved}}"
   },
   "documents": {
     "reserved": "Zarezerwowane",

@@ -803,7 +803,8 @@
     "print": "Drucken",
     "failed": "Das Chargenprotokoll konnte nicht gelesen werden.",
     "costBasis": "Zutaten werden mit dem bewertet, was für den Bestand bezahlt wurde, aus dem sie stammen — der älteste Bestand zuerst.",
-    "batchLineNoDate": "{{batch}} — {{qty}}"
+    "batchLineNoDate": "{{batch}} — {{qty}}",
+    "openBatch": "Charge öffnen"
   },
   "attachments": {
     "title": "Fotos und Dateien",

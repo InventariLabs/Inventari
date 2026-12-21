@@ -208,6 +208,7 @@
     "cancelNeedsManager": "Cancelar un documento confirmado libera el stock que retiene: pide ayuda a alguien que gestione documentos.",
     "cancelNeedsManagerNothingHeld": "Solo alguien que gestione documentos puede cancelar un documento confirmado: pídele ayuda.",
     "deleteNeedsManager": "Solo la persona que escribió este borrador o quien gestiona los documentos puede eliminarlo; pídeselo si es un error. Mientras no lo apliques, no cambia el stock.",
+    "numberedDraftCannotBeDeleted": "Este documento ya tiene su número, así que no se puede eliminar; pide a quien gestiona los documentos que lo cancele en su lugar.",
     "delete": "Eliminar",
     "edit": "Editar",
     "view": "Ver",
@@ -253,6 +254,8 @@
     "cancelKeep": "Conservar documento",
     "cancelMessage": "Esta acción no se puede deshacer.",
     "cancelReservedMessage": "El stock que reservaba vuelve a estar disponible para otros documentos. Esta acción no se puede deshacer.",
+    "cancelReason": "Motivo (opcional)",
+    "cancelReasonPlaceholder": "¿Por qué se cancela este documento?",
     "deleteTitle": "Eliminar documento",
     "deleteConfirm": "Eliminar borrador",
     "deleteKeep": "Conservar borrador",
@@ -283,7 +286,11 @@
     "undoReceiveMessage": "Se escribirá una corrección de reversión que vuelve a sacar del stock la mercancía recibida, y ambos documentos quedarán en el historial. ¿Continuar?",
     "undoMoveMessage": "Se escribirá una corrección de reversión que devuelve la mercancía al lugar de donde salió, y ambos documentos quedarán en el historial. ¿Continuar?",
     "undoConfirm": "Deshacer",
-    "undoKeep": "Mantener documento"
+    "undoKeep": "Mantener documento",
+    "applyCorrectionTitle": "¿Aplicar esta corrección?",
+    "applyCorrectionMessage": "Esta corrección cambia el stock ahora mismo y no se puede deshacer. ¿Continuar?",
+    "applyCorrectionConfirm": "Aplicar corrección",
+    "applyCorrectionKeep": "No aplicar"
   },
   "import": {
     "title": "Importar líneas",
@@ -663,7 +670,11 @@
     "executionSummaryLines": "Líneas {{doneLines}}/{{totalLines}}",
     "backToList": "Volver a la lista",
     "plannedReceiving": "→ {{location}} · zona de recepción, ubicar más tarde",
-    "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación."
+    "approvalCheckFailed": "No se pudo comprobar si este documento necesita aprobación.",
+    "corrected": "Corregido",
+    "correctedChange": "Cambio: {{change}}",
+    "changeProductsCount_one": "{{count}} producto",
+    "changeProductsCount_other": "{{count}} productos"
   },
   "value": {
     "unpricedLines": "Las líneas sin precio no tienen valor y esas existencias no tienen coste registrado.",
@@ -826,7 +837,9 @@
     "created": "Corrección {{number}} creada",
     "createButton": "Crear corrección ({{count}} líneas)",
     "createButton_one": "Crear corrección (1 línea)",
-    "createButton_other": "Crear corrección ({{count}} líneas)"
+    "createButton_other": "Crear corrección ({{count}} líneas)",
+    "actualQuantity": "Cantidad real",
+    "afterCorrection": "Tras la corrección: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Bajas"
@@ -1239,8 +1252,9 @@
         "fullest_other": "{{name}} — el más lleno de {{count}} productos limitados"
       },
       "empty": {
-        "title": "Nada dentro de esta ubicación",
-        "description": "Elige otra ubicación o añade ubicaciones en Inventario."
+        "title": "Aún no hay ubicaciones",
+        "description": "Añade ubicaciones en Inventario y ajusta aquí el orden de recorrido y los códigos.",
+        "cta": "Añadir ubicaciones"
       },
       "emptyNoShelf": "Esta ubicación aún no contiene otras ubicaciones.",
       "noMatchIn": "Ningún lugar de {{location}} coincide con «{{query}}».",
@@ -1419,7 +1433,9 @@
       "doneMissingBackorder": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda en la entrega pendiente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} artículos están en stock. Lo que no llegó queda cerrado: ya no se espera nada.",
       "doneMissingMixed": "{{received}} de {{total}} artículos están en stock. Una parte de lo que no llegó aún se espera, el resto queda cerrado: el documento muestra cuál es cuál.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} artículos están en stock. Lo que no llegó aún se espera: una parte en el pedido, otra en la entrega pendiente {{number}}.",
+      "fromCode": "Leído del código. Compruébalo con el envase.",
+      "suggestedDate": "Sugerida a partir de la vida útil del producto. Cámbiela según el envase."
     },
     "start_receiving": "Escanear recepción",
     "title": "Recepción de stock",

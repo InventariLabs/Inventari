@@ -121,6 +121,7 @@ export function DocumentHeaderActions({ doc, ...actions }: HeaderActionsProps) {
         isConfirmed={isConfirmed}
         docStatus={workingStatus(doc)}
         docType={doc.type}
+        number={doc.number}
         createdBy={doc.created_by}
         isOwnEmptyReceipt={mayCancelOwnEmptyReceipt(doc, userId)}
         backorderId={doc.backorder_id}

@@ -208,6 +208,7 @@
     "cancelNeedsManager": "Annuler un document confirmé libère le stock qu’il retient — demandez à quelqu’un qui gère les documents.",
     "cancelNeedsManagerNothingHeld": "Seule une personne qui gère les documents peut annuler un document confirmé : adressez-vous à elle.",
     "deleteNeedsManager": "Seule la personne qui a écrit ce brouillon ou une personne qui gère les documents peut le supprimer — demandez-leur s'il s'agit d'une erreur. Tant que vous ne l'appliquez pas, il ne change pas le stock.",
+    "numberedDraftCannotBeDeleted": "Ce document a déjà son numéro et ne peut pas être supprimé — demandez à une personne qui gère les documents de l'annuler plutôt.",
     "delete": "Supprimer",
     "edit": "Modifier",
     "view": "Voir",
@@ -253,6 +254,8 @@
     "cancelKeep": "Conserver le document",
     "cancelMessage": "Cette action est irréversible.",
     "cancelReservedMessage": "Le stock qu’il réservait redevient disponible pour d’autres documents. Cette action est irréversible.",
+    "cancelReason": "Motif (facultatif)",
+    "cancelReasonPlaceholder": "Pourquoi ce document est-il annulé ?",
     "deleteTitle": "Supprimer le document",
     "deleteConfirm": "Supprimer le brouillon",
     "deleteKeep": "Conserver le brouillon",
@@ -283,7 +286,11 @@
     "undoReceiveMessage": "Cela écrit une correction d’annulation qui retire du stock la marchandise reçue et laisse les deux documents dans l’historique. Continuer ?",
     "undoMoveMessage": "Cela écrit une correction d’annulation qui ramène la marchandise d’où elle venait et laisse les deux documents dans l’historique. Continuer ?",
     "undoConfirm": "Annuler",
-    "undoKeep": "Garder le document"
+    "undoKeep": "Garder le document",
+    "applyCorrectionTitle": "Appliquer cette correction ?",
+    "applyCorrectionMessage": "Cette correction modifie immédiatement le stock et ne peut pas être annulée. Continuer ?",
+    "applyCorrectionConfirm": "Appliquer la correction",
+    "applyCorrectionKeep": "Ne pas appliquer"
   },
   "import": {
     "title": "Importer des lignes",
@@ -663,7 +670,11 @@
     "executionSummaryLines": "Lignes {{doneLines}}/{{totalLines}}",
     "backToList": "Retour à la liste",
     "plannedReceiving": "→ {{location}} · zone de réception, rangement plus tard",
-    "approvalCheckFailed": "Impossible de vérifier si ce document doit être approuvé."
+    "approvalCheckFailed": "Impossible de vérifier si ce document doit être approuvé.",
+    "corrected": "Corrigé",
+    "correctedChange": "Écart : {{change}}",
+    "changeProductsCount_one": "{{count}} produit",
+    "changeProductsCount_other": "{{count}} produits"
   },
   "value": {
     "unpricedLines": "Les lignes sans prix n’ont pas de valeur, et ce stock n’a pas de coût enregistré.",
@@ -826,7 +837,9 @@
     "created": "Correction {{number}} créée",
     "createButton": "Créer correction ({{count}} lignes)",
     "createButton_one": "Créer correction (1 ligne)",
-    "createButton_other": "Créer correction ({{count}} lignes)"
+    "createButton_other": "Créer correction ({{count}} lignes)",
+    "actualQuantity": "Quantité réelle",
+    "afterCorrection": "Après correction : {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Mises au rebut"
@@ -1239,8 +1252,9 @@
         "fullest_other": "{{name}} — le plus rempli des {{count}} produits limités"
       },
       "empty": {
-        "title": "Rien dans cet emplacement",
-        "description": "Choisissez un autre emplacement ou ajoutez-en dans l’inventaire."
+        "title": "Aucun emplacement pour l’instant",
+        "description": "Ajoutez des emplacements dans l’inventaire, puis réglez ici l’ordre de passage et les codes.",
+        "cta": "Ajouter des emplacements"
       },
       "emptyNoShelf": "Cet emplacement ne contient pas encore d’emplacements.",
       "noMatchIn": "Aucun emplacement dans {{location}} ne correspond à « {{query}} ».",
@@ -1419,7 +1433,9 @@
       "doneMissingBackorder": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé attend sur le reliquat {{number}}.",
       "doneMissingClosed": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est clos : plus rien n'est attendu.",
       "doneMissingMixed": "{{received}} articles sur {{total}} sont en stock. Une partie de ce qui n'est pas arrivé est encore attendue, le reste est clos : le document indique lequel.",
-      "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}."
+      "doneMissingTwoPlaces": "{{received}} articles sur {{total}} sont en stock. Ce qui n'est pas arrivé est encore attendu : une partie sur la commande, une partie sur le reliquat {{number}}.",
+      "fromCode": "Lu sur le code. Vérifiez avec l’emballage.",
+      "suggestedDate": "Proposée d’après la durée de conservation du produit. Modifiez-la selon l’emballage."
     },
     "start_receiving": "Scanner la réception",
     "title": "Réception de stock",

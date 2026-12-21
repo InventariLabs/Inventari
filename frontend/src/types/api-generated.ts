@@ -2523,9 +2523,11 @@ export interface paths {
          * Import Items
          * @description Imports items based on mapping.
          *
-         *     ``on_label_match`` says what a row does when its Label Code names a
-         *     product the organization already has: add it anyway (the default, and
-         *     what the import always did), skip the row, or overwrite the product.
+         *     ``on_label_match`` says what a row does when its Record ID, Label Code,
+         *     SKU or barcode — or, without one, its name and brand — names stock the
+         *     organization already has: overwrite that record (the default), skip the
+         *     row, or add it anyway. Overwrite also sets the quantity column through a
+         *     stock correction movement.
          *
          *     A sheet whose mapping names no quantity column (nor a ``stock_at:<place>``
          *     column per location) adds products without stock; ``count_as_one`` asks
@@ -8531,6 +8533,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales/orders/{order_id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Handover */
+        post: operations["handover_api_v1_sales_orders__order_id__handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales/orders/{order_id}/lines": {
         parameters: {
             query?: never;
@@ -11956,8 +11975,8 @@ export interface paths {
         /**
          * Read Gs1 Code
          * @description What a supplier's GS1 code says: the GTIN to look the product up by
-         *     and the lot and date for its row. ``null`` for any other code. Only the
-         *     text of the code is read.
+         *     and the lot and date for its row. ``null`` for any other code. The code's
+         *     lot is flagged when the product already holds it on record.
          */
         get: operations["read_gs1_code_api_v1_warehouse_product_search_gs1_get"];
         put?: never;
@@ -16856,6 +16875,25 @@ export interface components {
             notes?: string | null;
         };
         /**
+         * CorrectionLineSummary
+         * @description One line of a correction, as the corrected document's list names it.
+         */
+        CorrectionLineSummary: {
+            /** Line Number */
+            line_number: number;
+            /** Name */
+            name?: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Quantity Delta */
+            quantity_delta: string;
+            /** Resulting Quantity */
+            resulting_quantity?: string | null;
+            /** Uom Symbol */
+            uom_symbol?: string | null;
+            uom?: components["schemas"]["UomInfoDTO"] | null;
+        };
+        /**
          * CorrectionReasonCode
          * @description Why a correction is raised.
          *
@@ -17373,6 +17411,14 @@ export interface components {
             /** Undecidable Stage */
             undecidable_stage?: string | null;
         };
+        /**
+         * DocumentCancel
+         * @description Why a document is being withdrawn; recorded in the audit trail.
+         */
+        DocumentCancel: {
+            /** Reason */
+            reason?: string | null;
+        };
         /** DocumentComplete */
         DocumentComplete: {
             /** Lines */
@@ -17613,6 +17659,10 @@ export interface components {
             /** Returnable On Shelf */
             returnable_on_shelf?: string | null;
             returnable_held_by?: components["schemas"]["LineRestatementSchema"] | null;
+            /** Correction Delta */
+            correction_delta?: string | null;
+            /** Corrected Quantity */
+            corrected_quantity?: string | null;
             /** Uom Id */
             uom_id: string | null;
             uom: components["schemas"]["UomInfoDTO"] | null;
@@ -18340,18 +18390,7 @@ export interface components {
             /** Reason Code */
             reason_code?: string | null;
             /** Lines */
-            lines?: components["schemas"]["DocumentSummaryLine"][];
-        };
-        /**
-         * DocumentSummaryLine
-         * @description One line of a correction as a link row prints its quantity.
-         */
-        DocumentSummaryLine: {
-            /** Name */
-            name?: string | null;
-            /** Quantity */
-            quantity: string;
-            uom?: components["schemas"]["UomInfoDTO"] | null;
+            lines?: components["schemas"]["CorrectionLineSummary"][];
         };
         /** DocumentTemplateSchema */
         DocumentTemplateSchema: {
@@ -19293,6 +19332,11 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HandoverRequest */
+        HandoverRequest: {
+            /** Version */
+            version?: number | null;
+        };
         /**
          * HeldLine
          * @description One product at the partner's place.
@@ -19634,6 +19678,8 @@ export interface components {
             available_quantity?: number | null;
             /** Available Uom */
             available_uom?: string | null;
+            /** Short Quantity */
+            short_quantity?: number | null;
             /**
              * Is Linked
              * @default false
@@ -21752,6 +21798,8 @@ export interface components {
             note: string | null;
             /** Reserve State */
             reserve_state?: string | null;
+            /** Fulfillment State */
+            fulfillment_state?: string | null;
             /** Goods Available */
             goods_available?: string | null;
             /** Short Dated */
@@ -23249,6 +23297,11 @@ export interface components {
             partner_id: string;
             /** Promised Date */
             promised_date?: string | null;
+            /**
+             * Fulfillment
+             * @enum {string}
+             */
+            fulfillment?: "delivery" | "pickup";
             /** Customer Reference */
             customer_reference?: string | null;
             /** Delivery Address */
@@ -23542,6 +23595,11 @@ export interface components {
             mails_customer: boolean;
             /** Promised Date */
             promised_date: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Customer Reference */
             customer_reference: string | null;
             /** Delivery Address */
@@ -23625,6 +23683,11 @@ export interface components {
             partner_name: string | null;
             /** Promised Date */
             promised_date: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Customer Reference */
             customer_reference: string | null;
             /** Currency */
@@ -23640,6 +23703,25 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Lines */
+            lines?: components["schemas"]["OrderRowLine"][];
+        };
+        /**
+         * OrderRowLine
+         * @description A line of an order as the list row names it.
+         */
+        OrderRowLine: {
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit */
+            unit?: string | null;
+            /**
+             * Is Stock
+             * @default true
+             */
+            is_stock: boolean;
         };
         /**
          * OrderUpdate
@@ -23654,6 +23736,11 @@ export interface components {
             keep_terms?: boolean;
             /** Urgent */
             urgent?: boolean;
+            /**
+             * Fulfillment
+             * @enum {string}
+             */
+            fulfillment?: "delivery" | "pickup";
             /** Promised Date */
             promised_date?: string | null;
             /** Customer Reference */
@@ -29369,6 +29456,8 @@ export interface components {
             uom_id?: string | null;
             /** Target Location Id */
             target_location_id?: string | null;
+            /** Batch Number */
+            batch_number?: string | null;
         };
         /**
          * PutawayPreviewLineOut
@@ -29402,6 +29491,8 @@ export interface components {
             planned_capacity_max?: string | null;
             /** Planned Shelf Fill */
             planned_shelf_fill?: number | null;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
         };
         /**
          * PutawayPreviewRequest
@@ -30392,6 +30483,11 @@ export interface components {
              * @default 0
              */
             ingredients_incomparable: number;
+            /**
+             * Incomparable Names
+             * @default []
+             */
+            incomparable_names: string[];
             /**
              * Missing Names
              * @default []
@@ -31792,6 +31888,11 @@ export interface components {
              * @default false
              */
             lot_unclear: boolean;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
         };
         /**
          * ScopePreview
@@ -32623,6 +32724,11 @@ export interface components {
             number: string;
             /** Partner Name */
             partner_name: string | null;
+            /**
+             * Fulfillment
+             * @default delivery
+             */
+            fulfillment: string;
             /** Kind */
             kind: string;
             /** Promised Date */
@@ -32952,6 +33058,12 @@ export interface components {
             product_name?: string | null;
             /** Uom Symbol */
             uom_symbol?: string | null;
+            /** Uom Category Name */
+            uom_category_name?: string | null;
+            /** Piece Measure */
+            piece_measure?: string | null;
+            /** Piece Measure Unit */
+            piece_measure_unit?: string | null;
             /** From Location Name */
             from_location_name?: string | null;
             /** To Location Name */
@@ -35979,7 +36091,7 @@ export interface components {
              * Parts
              * @default []
              */
-            parts: components["schemas"]["WmsReceiveLotPart-Output"][];
+            parts: components["schemas"]["WmsReceiveLotPart"][];
             /** Expected Quantity */
             expected_quantity: number;
             /** Uom Symbol */
@@ -35997,6 +36109,12 @@ export interface components {
              * @default false
              */
             expected_is_count: boolean;
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Proposed Expiry Date */
+            proposed_expiry_date?: string | null;
             /** Planned Location Id */
             planned_location_id?: string | null;
             /** Planned Location Name */
@@ -36032,21 +36150,7 @@ export interface components {
          * WmsReceiveLotPart
          * @description One lot's share of what arrived on a line.
          */
-        "WmsReceiveLotPart-Input": {
-            /** Batch Number */
-            batch_number?: string | null;
-            /** Expiry Date */
-            expiry_date?: string | null;
-            /** Quantity */
-            quantity: number | string;
-            /** Rejected Expiry Date */
-            rejected_expiry_date?: string | null;
-        };
-        /**
-         * WmsReceiveLotPart
-         * @description One lot's share of what arrived on a line.
-         */
-        "WmsReceiveLotPart-Output": {
+        WmsReceiveLotPart: {
             /** Batch Number */
             batch_number?: string | null;
             /** Expiry Date */
@@ -36055,6 +36159,22 @@ export interface components {
             quantity: string;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
+        };
+        /**
+         * WmsReceiveLotPartRequest
+         * @description One lot's share of a count sent to the server.
+         */
+        WmsReceiveLotPartRequest: {
+            /** Batch Number */
+            batch_number?: string | null;
+            /** Expiry Date */
+            expiry_date?: string | null;
+            /** Quantity */
+            quantity: number | string;
+            /** Rejected Expiry Date */
+            rejected_expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
         };
         /** WmsReceiveScanRequest */
         WmsReceiveScanRequest: {
@@ -36066,6 +36186,8 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
         };
@@ -36099,6 +36221,11 @@ export interface components {
             expiry_date?: string | null;
             /** Known Expiry Date */
             known_expiry_date?: string | null;
+            /**
+             * Lot Known
+             * @default false
+             */
+            lot_known: boolean;
             /** Code */
             code?: string | null;
             /**
@@ -36185,10 +36312,12 @@ export interface components {
             batch_number?: string | null;
             /** Expiry Date */
             expiry_date?: string | null;
+            /** Expiry Suggested */
+            expiry_suggested?: boolean;
             /** Rejected Expiry Date */
             rejected_expiry_date?: string | null;
             /** Parts */
-            parts?: components["schemas"]["WmsReceiveLotPart-Input"][] | null;
+            parts?: components["schemas"]["WmsReceiveLotPartRequest"][] | null;
         };
         /** WmsReceiveUndoResponse */
         WmsReceiveUndoResponse: {
@@ -53597,6 +53726,41 @@ export interface operations {
             };
         };
     };
+    handover_api_v1_sales_orders__order_id__handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_line_api_v1_sales_orders__order_id__lines_post: {
         parameters: {
             query?: {
@@ -57737,7 +57901,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DocumentCancel"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

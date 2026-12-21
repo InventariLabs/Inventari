@@ -54,6 +54,7 @@ const recipe = (
   ingredients_total: total,
   ingredients_linked: total,
   ingredients_available: available,
+  incomparable_names: [],
   missing_names: missing,
   match_percentage: available / total,
 });

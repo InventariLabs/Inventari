@@ -138,7 +138,8 @@
     "consumeFor": "Remove some of {{name}}",
     "addOneUnitFor": "Add {{amount}} to {{name}}",
     "editFor": "Edit {{name}}",
-    "deleteFor": "Delete {{name}}"
+    "deleteFor": "Delete {{name}}",
+    "openAssetPage": "Open the asset's page"
   },
   "import": {
     "pleaseWait": "Please wait while we process your products.",
@@ -168,6 +169,7 @@
       "purchasePrice": "Purchase price per unit",
       "serialNumber": "Serial number",
       "labelCode": "Label code",
+      "recordId": "Record ID",
       "sku": "SKU",
       "sublocation": "Sublocation",
       "stockAlert": "Stock alert",
@@ -196,7 +198,7 @@
     "foundedCategories_other": "{{count}} categories created",
     "labelMatch": {
       "label": "Rows about stock already here",
-      "hint": "A row names stock already here by its label code, its SKU or its barcode.",
+      "hint": "A row names stock already here by its Record ID, its label code, its SKU or its barcode, or, when it carries none, by its name and brand.",
       "modes": {
         "add": "Add anyway",
         "skip": "Leave alone",
@@ -205,12 +207,11 @@
       "notes": {
         "add": "Every row is added, so stock already here grows.",
         "skip": "A row naming stock already here is left alone. Any other row is added.",
-        "overwrite": "A row naming stock already here writes its columns onto that record. Quantity is never overwritten — stock moves through a receipt or a count."
+        "overwrite": "A row naming stock already here writes its columns onto that record, including the quantity column as a stock correction movement."
       },
-      "needsColumn": "Map the label code, SKU or barcode column first, otherwise there is nothing to match on and every row is added.",
-      "noCodesInFile": "Not a single row carries a label code, SKU or barcode, so every row will be added, exactly as in the add mode.",
-      "allInStock_one": "The {{count}} row of this file names a product already in stock. Importing it in this mode adds the quantity again.",
-      "allInStock_other": "All {{count}} rows of this file name products already in stock. Importing them in this mode adds the quantities again."
+      "noCodesInFile": "Not a single row carries a record ID, label code, SKU or barcode, so rows match stock already here only by name and brand.",
+      "rowsInStock_one": "{{count}} of {{total}} rows of this file names a product already in stock. Importing it in this mode adds the quantity again.",
+      "rowsInStock_other": "{{count}} of {{total}} rows of this file name products already in stock. Importing them in this mode adds the quantities again."
     },
     "matchedUpdated_one": "{{count}} product updated",
     "matchedUpdated_other": "{{count}} products updated",

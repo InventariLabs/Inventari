@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Textarea } from "@/components/ui/Textarea";
 import DocumentFormModal from "@/modules/warehouse/components/DocumentFormModal";
 import { CorrectionFormModal } from "@/modules/warehouse/components/CorrectionFormModal";
 import { ReturnFormModal } from "@/modules/warehouse/components/ReturnFormModal";
@@ -14,6 +16,7 @@ import { isPackedType } from "@/modules/warehouse/components/packing/DocumentPac
 import { leavesWithCarrier } from "@/modules/warehouse/components/shipping/shipmentDraft";
 import { PACKING_HASH } from "@/modules/warehouse/components/packing/packingHash";
 import type { ShipmentCreate } from "@/modules/warehouse/api/shipments";
+import type { ConfirmAction } from "@/modules/warehouse/hooks/useDocumentActions";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
 /** The question the execution screen answers when a completion stops on a
@@ -38,13 +41,13 @@ interface DocumentDetailModalsProps {
   receivingOpen: boolean;
   onReceivingClose: (completed?: boolean) => void;
   onReceivingRequestApproval?: () => void | Promise<void>;
-  confirmAction: "confirm" | "cancel" | "delete" | "postNow" | "undo" | null;
+  confirmAction: ConfirmAction;
   confirmTitle: string;
   /** The one-step action only sends the document to the approval queue. */
   postNowSendsForApproval?: boolean;
   confirmMessage: string;
   confirmVariant: "danger" | "default";
-  onConfirmAction: () => void;
+  onConfirmAction: (reason?: string) => void;
   onConfirmCancel: () => void;
   onCompleteDocument?: (id: string) => void;
   unitMismatch?: UnitMismatchPrompt | null;
@@ -115,6 +118,10 @@ export default function DocumentDetailModals({
 }: DocumentDetailModalsProps) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
+  const [cancelReason, setCancelReason] = useState("");
+  useEffect(() => {
+    if (confirmAction !== "cancel") setCancelReason("");
+  }, [confirmAction]);
   const confirmLabels =
     confirmAction === "cancel"
       ? {
@@ -140,7 +147,12 @@ export default function DocumentDetailModals({
                 confirm: t("confirmDialog.undoConfirm"),
                 keep: t("confirmDialog.undoKeep"),
               }
-            : null;
+            : confirmAction === "applyCorrection"
+              ? {
+                  confirm: t("confirmDialog.applyCorrectionConfirm"),
+                  keep: t("confirmDialog.applyCorrectionKeep"),
+                }
+              : null;
   // A write-off is not "posting a document": the question names the act.
   const writesOff =
     confirmAction === "postNow" &&
@@ -205,9 +217,30 @@ export default function DocumentDetailModals({
           // one keeps; "Cancel" beside "Cancel document" read as opposites.
           confirmLabel={confirmLabels?.confirm}
           cancelLabel={confirmLabels?.keep}
-          onConfirm={onConfirmAction}
-          onCancel={onConfirmCancel}
-        />
+          onConfirm={() => {
+            if (confirmAction === "cancel") {
+              onConfirmAction(cancelReason.trim() || undefined);
+              setCancelReason("");
+              return;
+            }
+            onConfirmAction();
+          }}
+          onCancel={() => {
+            setCancelReason("");
+            onConfirmCancel();
+          }}
+        >
+          {confirmAction === "cancel" && (
+            <Textarea
+              label={t("confirmDialog.cancelReason")}
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              placeholder={t("confirmDialog.cancelReasonPlaceholder")}
+              maxLength={500}
+              rows={2}
+            />
+          )}
+        </ConfirmDialog>
       )}
 
       {receiptExpiry && <ReceiptLotQuestion ask={receiptExpiry} />}

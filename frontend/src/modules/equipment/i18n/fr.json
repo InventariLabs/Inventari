@@ -162,7 +162,8 @@
     "returned": "Rendu",
     "active": "Actif",
     "checkout_failed": "Échec de la sortie de l'actif",
-    "checkin_failed": "Échec de la rentrée de l'actif"
+    "checkin_failed": "Échec de la rentrée de l'actif",
+    "open_asset": "Ouvrir l’actif"
   },
   "maintenance": {
     "add_log": "Ajouter une entrée",

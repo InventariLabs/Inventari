@@ -28,11 +28,16 @@ import { useModules } from "@/contexts/ModulesContext";
  * open, matching the backend default.
  */
 export function useShowInventoryValue(): boolean {
+  return useInventoryValueVisibility() ?? false;
+}
+
+/** The same decision, `undefined` while it is not known yet. */
+export function useInventoryValueVisibility(): boolean | undefined {
   const { isLoading: modulesLoading } = useModules();
   const { data: config, isLoading } = useModuleQuery<StatsConfig>("stats", {
     queryKey: queryKeys.stats.config,
     queryFn: () => statsConfigApi.get(),
   });
-  if (modulesLoading || isLoading) return false;
+  if (modulesLoading || isLoading) return undefined;
   return config?.show_inventory_value ?? true;
 }

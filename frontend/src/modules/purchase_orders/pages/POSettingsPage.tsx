@@ -10,7 +10,6 @@ export default function POSettingsPage() {
 
   useEffect(() => {
     setHeader({
-      backTo: "/purchase-orders",
       title: t("settings.pageTitle"),
       subtitle: t("settings.pageSubtitle"),
     });

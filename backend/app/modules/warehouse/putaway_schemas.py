@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -281,6 +281,9 @@ class PutawayPreviewLineIn(BaseModel):
     quantity: Decimal = Field(ge=0)
     uom_id: UUID | None = None
     target_location_id: UUID | None = None
+    #: The lot the row names: a lot already on record keeps its own date, so
+    #: the card offers no shelf-life suggestion for it.
+    batch_number: str | None = Field(default=None, max_length=100)
 
 
 class PutawayPreviewRequest(BaseModel):
@@ -312,6 +315,9 @@ class PutawayPreviewLineOut(BaseModel):
     planned_capacity_used: Decimal | None = None
     planned_capacity_max: Decimal | None = None
     planned_shelf_fill: int | None = None
+    #: The expiry the line's product card proposes when it names none and
+    #: its lot is new; the form shows it before the receipt exists.
+    proposed_expiry_date: date | None = None
 
 
 class PutawayOccupancySummary(BaseModel):

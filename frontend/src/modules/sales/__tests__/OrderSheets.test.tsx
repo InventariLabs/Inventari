@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import userEvent from "@testing-library/user-event";
-import { addDays } from "date-fns";
+import { addDays, format } from "date-fns";
 
 import { onePage } from "@/test/mocks/page";
 import { server } from "@/test/mocks/server";
@@ -242,6 +242,48 @@ describe("the order sheets' body", () => {
 
 describe("the figures typed on the sheets", () => {
   const priced = { ...order, currency: "EUR" };
+
+  it("offers a list of payment methods instead of free text", async () => {
+    let sent: unknown;
+    const paidOn = format(addDays(new Date(), -1), "yyyy-MM-dd");
+    server.use(
+      http.post("/api/v1/sales/orders/:id/payments", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(
+          {
+            id: "88888888-8888-4888-8888-888888888888",
+            order_id: ORDER_ID,
+            paid_on: paidOn,
+            amount: "10.00",
+            method: "blik",
+            note: null,
+            created_at: new Date().toISOString(),
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PaymentSheet order={order} onClose={vi.fn()} />);
+
+    const method = screen.getByLabelText("Method");
+    expect(method.tagName).toBe("SELECT");
+    expect(within(method).getByText("Cash")).toBeInTheDocument();
+    expect(within(method).getByText("BLIK")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("dialog")).queryByRole("textbox", {
+        name: "Method",
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("Amount"), "10");
+    await user.selectOptions(method, "blik");
+    await user.click(screen.getByRole("button", { name: "Save payment" }));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ amount: "10", method: "blik" }),
+    );
+  });
 
   it("name the currency of a payment", () => {
     render(<PaymentSheet order={priced} onClose={vi.fn()} />);

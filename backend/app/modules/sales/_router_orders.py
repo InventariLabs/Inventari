@@ -43,6 +43,7 @@ from .models import SalesPayment
 from .schemas import (
     ConfirmRequest,
     EndRequest,
+    HandoverRequest,
     LineUpdate,
     MessageIn,
     OrderCreate,
@@ -378,9 +379,26 @@ def register_order_routes(router: APIRouter) -> None:
         _end_route(router, action)
 
     _draft_routes(router)
+    _handover_route(router)
     _line_and_payment_routes(router)
     _promise_routes(router)
     _document_routes(router)
+
+
+def _handover_route(router: APIRouter) -> None:
+    @router.post('/orders/{order_id}/handover', response_model=OrderOut)
+    async def handover(
+        order_id: UUID,
+        data: HandoverRequest,
+        current_user: UserContextDTO = Depends(get_current_user_context),
+        db: AsyncSession = Depends(get_async_db, scope='function'),
+        org_id: UUID = Depends(require_org),
+    ) -> OrderOut:
+        order = await _workflow.handover_order(
+            db, org_id, order_id, current_user.id, data.version
+        )
+        await journal_order(db, org_id, current_user.id, 'handover', order)
+        return await order_out(db, org_id, order)
 
 
 #: What a photograph may weigh; a browser sends it scaled well below this.

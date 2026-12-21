@@ -1,9 +1,10 @@
 """A corrected sheet can be uploaded whole.
 
 In the skip and overwrite modes a row names a product already in stock by its
-Label Code, its SKU or its barcode. Products the same sheet founds on the way
-do not count: only what stood there before the upload does. A sheet in add
-mode whose rows all find stock is told so before it is imported.
+Label Code, its SKU or its barcode, or by its name and brand where it carries
+none. Products the same sheet founds on the way do not count: only what stood
+there before the upload does. A sheet in add mode with any row finding stock
+is told how many rows will add their quantities again.
 """
 
 from decimal import Decimal
@@ -134,7 +135,6 @@ class TestASecondUploadDoesNotDoubleTheStock:
         db = real_async_db_session
         await _upload(db, async_test_user, _SHEET[:3])
         await db.commit()
-        before = await _quantities(db, async_test_user.organization_id)
         sheet = [
             _row('Flour', '99', 'Shelf B', SKU='FL-1', Brand='Mill'),
             _row('Cartons', '1', 'Shelf A', Barcode='5901234123457'),
@@ -152,14 +152,15 @@ class TestASecondUploadDoesNotDoubleTheStock:
 
         assert (result['updated'], result['imported']) == (2, 0), result
         after = await _quantities(db, async_test_user.organization_id)
-        assert [q for _, q in sorted(after, key=lambda r: r[1])] == [
-            q for _, q in sorted(before, key=lambda r: r[1])
+        assert after == [
+            ('Cartons', Decimal('1.000')),
+            ('Flour', Decimal('12.000')),
+            ('Flour', Decimal('99.000')),
         ]
-        assert 'Cartons' in [name for name, _ in after]
         brands = await db.execute(
             select(Item.quantity, Item.brand).where(Item.brand == 'Mill')
         )
-        assert brands.all() == [(Decimal('2'), 'Mill')]
+        assert brands.all() == [(Decimal('99.000'), 'Mill')]
 
     @pytest.mark.parametrize('code', [{'SKU': 'FL-1'}, {'Barcode': '5901234123457'}])
     async def test_overwrite_refuses_by_name_a_shelf_the_product_does_not_stand_on(

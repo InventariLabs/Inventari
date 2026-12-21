@@ -12,6 +12,7 @@ import {
   Send,
   PackageCheck,
   Undo2,
+  RotateCcw,
 } from "lucide-react";
 import {
   executionBlocked,
@@ -22,11 +23,13 @@ import { Button } from "@/components/ui/Button";
 import { useCanManage, useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import {
+  canCorrectDocument,
   cancelReleasesStock,
   UNDOABLE_DOCUMENT_TYPES,
   undoLabelKey,
 } from "@/modules/warehouse/types";
 import { useCanDeleteDraft } from "@/modules/warehouse/hooks/useCanDeleteDraft";
+import { isNumberedDocument } from "@/modules/warehouse/lib/documentTitle";
 
 // Both paths end in the same stock movement, so the names have to carry
 // what differs: the inline panel takes the document type's verb, the WMS
@@ -116,6 +119,7 @@ function PlanMenu({
 
 interface DraftActionsProps {
   isCorrection: boolean;
+  isNumbered: boolean;
   canManage: boolean;
   canDeleteDraft: boolean;
   docType: string;
@@ -141,6 +145,7 @@ interface DraftActionsProps {
  */
 function DraftActions({
   isCorrection,
+  isNumbered,
   canManage,
   canDeleteDraft,
   docType,
@@ -168,6 +173,16 @@ function DraftActions({
         >
           {t("warehouse:actions.applyCorrection")}
         </Button>
+        {canManage && isNumbered && (
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<XCircle size={14} />}
+            onClick={onCancel}
+          >
+            {t("warehouse:actions.cancelDocument")}
+          </Button>
+        )}
         {canDeleteDraft && (
           <Button
             variant="ghostDanger"
@@ -324,6 +339,45 @@ function offersUndo(
   );
 }
 
+/** The way to fix a completed document's quantity, kept out of the row's own
+ * render so the frozen complexity baseline does not grow. */
+function NewCorrectionButton({
+  canWrite,
+  docStatus,
+  docType,
+  stockAlreadyApplied,
+  onNewCorrection,
+  t,
+}: {
+  canWrite: boolean;
+  docStatus: string;
+  docType: string;
+  stockAlreadyApplied?: boolean;
+  onNewCorrection?: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}) {
+  if (!canWrite || !onNewCorrection) return null;
+  if (
+    !canCorrectDocument({
+      status: docStatus,
+      type: docType,
+      stock_already_applied: stockAlreadyApplied,
+    })
+  ) {
+    return null;
+  }
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      leftIcon={<RotateCcw size={14} />}
+      onClick={onNewCorrection}
+    >
+      {t("warehouse:corrections.new")}
+    </Button>
+  );
+}
+
 /** Whether the row offers a return: a document the server takes one of, and
  * not one Undo has already put back in full, which has nothing left to send.
  * A record-only document moved no stock itself, so the server refuses its
@@ -358,8 +412,11 @@ export function managerOnlyNoteKey(
   docType: string,
   docStatus: string,
   canDeleteDraft: boolean,
+  number?: string,
   canCancelOwnEmptyReceipt = false,
 ): string | null {
+  if (docStatus === "DRAFT" && isNumberedDocument({ number }))
+    return "warehouse:actions.numberedDraftCannotBeDeleted";
   const isCorrection = docType === "CORRECTION";
   if (isCorrection && docStatus === "DRAFT" && !canDeleteDraft)
     return "warehouse:actions.deleteNeedsManager";
@@ -435,6 +492,8 @@ interface DocumentActionButtonsProps {
   isConfirmed: boolean;
   docStatus: string;
   docType: string;
+  /** The document's number: one already issued cannot be deleted. */
+  number?: string;
   /** The member who wrote the document: they may delete their own draft. */
   createdBy?: string;
   /** An empty receipt this member started (`mayCancelOwnEmptyReceipt`): they
@@ -489,6 +548,8 @@ interface DocumentActionButtonsProps {
   onDelete: () => void;
   onExecute: () => void;
   onReturn: () => void;
+  /** Open the correction form from the action row a completed document shows. */
+  onNewCorrection?: () => void;
   onUndo?: () => void;
   onDownloadPdf: () => void;
   onStartPicking?: () => void;
@@ -502,6 +563,7 @@ export function DocumentActionButtons({
   isConfirmed,
   docStatus,
   docType,
+  number,
   createdBy,
   isOwnEmptyReceipt,
   backorderId,
@@ -532,6 +594,7 @@ export function DocumentActionButtons({
   onDelete,
   onExecute,
   onReturn,
+  onNewCorrection,
   onUndo,
   onDownloadPdf,
   onStartPicking,
@@ -567,11 +630,13 @@ export function DocumentActionButtons({
   // §7, "gate on a permission, never on a role name").
   const canManage = useCanManage("warehouse");
   const canDeleteDraft = useCanDeleteDraft({
+    number,
     createdBy,
     backorderId,
     createdByModule,
     stockAlreadyApplied,
   });
+  const isNumbered = isNumberedDocument({ number });
   // Cancelling a document that has already been confirmed is what releases
   // the stock it reserved, and the API does it for anyone holding
   // warehouse:manage. The screen offered it on a draft only, so a document
@@ -614,6 +679,7 @@ export function DocumentActionButtons({
       {canWrite && isDraft && (
         <DraftActions
           isCorrection={isCorrection}
+          isNumbered={isNumbered}
           canManage={canManage}
           canDeleteDraft={canDeleteDraft}
           docType={docType}
@@ -666,6 +732,14 @@ export function DocumentActionButtons({
           {t(undoLabelKey(docType))}
         </Button>
       )}
+      <NewCorrectionButton
+        canWrite={canWrite}
+        docStatus={docStatus}
+        docType={docType}
+        stockAlreadyApplied={stockAlreadyApplied}
+        onNewCorrection={onNewCorrection}
+        t={t}
+      />
       {canWrite && isCompleted && canReturn && (
         <Button
           variant="outline"

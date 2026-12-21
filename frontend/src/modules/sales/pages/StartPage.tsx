@@ -331,7 +331,9 @@ function TodoRow({ item, canWrite }: { item: StartTodo; canWrite: boolean }) {
   const title =
     kind === "arrived" && !canWrite
       ? t("todo.arrivedReadOnly", { who: item.partner_name ?? "—" })
-      : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
+      : kind === "ready" && item.fulfillment === "pickup"
+        ? t("todo.readyPickup", { who: item.partner_name ?? "—" })
+        : t(TODO_KEYS[kind].title, { who: item.partner_name ?? "—" });
   const badge = t(TODO_KEYS[kind].badge);
   return (
     <li className="border-t border-border">

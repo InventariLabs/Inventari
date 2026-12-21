@@ -883,6 +883,11 @@ ignore_names = [
     "returnable_quantity",
     "returnable_on_shelf",
     "returnable_held_by",
+    # The same, on a line: what completed corrections added to or took off
+    # it, and what the line stands at now — stamped by the document read and
+    # serialized by ``DocumentLineSchema``.
+    "correction_delta",
+    "corrected_quantity",
     # A production line's own cost basis, written when the line is created
     # and again when a closing correction re-rates it
     # (production_service.py). The ingredients page reads it from the API

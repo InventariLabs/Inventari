@@ -155,7 +155,8 @@
     "returned": "Zurückgegeben",
     "active": "Aktiv",
     "checkout_failed": "Ausgabe des Geräts fehlgeschlagen",
-    "checkin_failed": "Rücknahme des Geräts fehlgeschlagen"
+    "checkin_failed": "Rücknahme des Geräts fehlgeschlagen",
+    "open_asset": "Gerät öffnen"
   },
   "maintenance": {
     "add_log": "Eintrag hinzufügen",

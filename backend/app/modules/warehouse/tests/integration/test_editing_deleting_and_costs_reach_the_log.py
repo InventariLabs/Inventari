@@ -24,6 +24,7 @@ from app.models.audit_log import AuditLog
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.models.storage_location import StorageLocation
+from app.modules.warehouse.document_numbering_service import temporary_number
 from app.modules.warehouse.models import Document, DocumentLine
 
 
@@ -115,6 +116,8 @@ class TestDocumentLifecycleReachesTheLog:
         db_session: Session,
         doc_org: Organization,
     ) -> None:
+        doc_draft_pz.number = temporary_number()
+        db_session.commit()
         doc_id = str(doc_draft_pz.id)
         number = doc_draft_pz.number
         deleted = client.delete(

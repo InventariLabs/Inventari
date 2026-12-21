@@ -36,7 +36,7 @@ from app.i18n.service import get_unit_label, stated_quantity
 from app.models.item import Item
 from app.models.item_history import ItemAction
 from app.models.product_template import ProductTemplate
-from app.models.uom import Uom, UomCategory
+from app.models.uom import PIECE_CATEGORY, Uom, UomCategory
 from app.schemas.validators import PRICE_MAX, PRICE_SCALE, QUANTITY_MAX
 from app.services.uom_service import STOCK_PLACES, convert_quantity, get_uom_async
 
@@ -45,11 +45,6 @@ from .history import log_history_async
 #: The reason this module writes into a record's history. Spelled once, so
 #: a reader searching for it finds every row that records the choice.
 UNIT_CHOSEN_OVER_TEMPLATE = 'unit_chosen_over_template'
-
-#: The category a piece is counted in. A pack, a can or a box each seed into
-#: a category of their own, and only a piece is what the card's weight or
-#: volume describes (ADR-015) — a pack holds a number of pieces nobody wrote.
-PIECE_CATEGORY = 'Unit'
 
 
 class _UnitWords:

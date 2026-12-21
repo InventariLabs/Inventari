@@ -33,6 +33,8 @@ from app.core.module_sdk import PRICE_MAX_DIGITS, PRICE_SCALE, CoreModelBase, ut
 ORDER_STATUSES = ('OFFER', 'AWAITING', 'CONFIRMED', 'CLOSED', 'CANCELLED')
 #: Where an order came from.
 ORDER_ORIGINS = ('typed', 'imported', 'message', 'link', 'standing')
+#: How the ordered goods reach the customer: delivered or collected in person.
+ORDER_FULFILLMENTS = ('delivery', 'pickup')
 #: Who ended an order.
 ENDED_BY = ('seller', 'customer')
 #: Where an invoice record stands. ``READY`` waits for an invoice, ``SENT`` was
@@ -82,6 +84,10 @@ class SalesOrder(CoreModelBase):
         ForeignKey('partners.id', ondelete='SET NULL'), index=True
     )
     promised_date: Mapped[date | None] = mapped_column(Date)
+    #: ``delivery`` or ``pickup``; the screens word the state accordingly.
+    fulfillment: Mapped[str] = mapped_column(
+        String(10), default='delivery', server_default='delivery'
+    )
     customer_reference: Mapped[str | None] = mapped_column(String(100))
     delivery_address: Mapped[str | None] = mapped_column(Text)
     payment_terms_days: Mapped[int | None] = mapped_column(Integer)

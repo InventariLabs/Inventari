@@ -195,6 +195,39 @@ describe("DocumentMetadataGrid references", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("leads from a sales order's number to the order while Sales is on", () => {
+    modules.enabled = ["sales"];
+    renderGrid(
+      receipt({
+        type: "OUT",
+        external_reference: "SO/2026/001",
+        meta_data: { sales: { order_id: ID, number: "SO/2026/001" } },
+      }),
+    );
+
+    expect(screen.getByRole("link", { name: "SO/2026/001" })).toHaveAttribute(
+      "href",
+      `/sales/orders/${ID}`,
+    );
+  });
+
+  it.each([
+    ["Sales is off", [], "SO/2026/001"],
+    ["the reader wrote another reference over it", ["sales"], "WZ-1"],
+  ])("keeps the number as text where %s", (_why, enabled, reference) => {
+    modules.enabled = enabled;
+    renderGrid(
+      receipt({
+        type: "OUT",
+        external_reference: reference,
+        meta_data: { sales: { order_id: ID, number: "SO/2026/001" } },
+      }),
+    );
+
+    expect(screen.getByText(reference)).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("keeps a typed reference that only looks like one, as typed", () => {
     renderGrid(receipt({ external_reference: "stock_take:week 4" }));
 

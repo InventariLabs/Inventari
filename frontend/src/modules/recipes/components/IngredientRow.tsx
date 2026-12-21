@@ -309,11 +309,15 @@ const IngredientRow = memo(function IngredientRow({
           </span>
         )}
         {ingredient.match_type === "fuzzy" && (
+          // Said in words: an icon alone left the reader unable to tell a
+          // line the stock answers for by its name from one linked to a
+          // product, next to a button offering the link.
           <span
             className="flex items-center gap-0.5 text-xs text-on-muted"
-            title={t("availability.match_fuzzy")}
+            data-testid="matched-by-name"
           >
-            <GitMerge size={9} />
+            <GitMerge size={9} className="shrink-0" aria-hidden="true" />
+            {t("availability.match_fuzzy")}
           </span>
         )}
         {ingredient.best_item?.expired && ingredient.best_item.expiry_date ? (

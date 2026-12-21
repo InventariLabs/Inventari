@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { documentTitle } from "./documentTitle";
+import {
+  documentTitle,
+  isNumberedDocument,
+  isTemporaryNumber,
+} from "./documentTitle";
 
 const t = (key: string, options?: Record<string, unknown>) =>
   key === "warehouse:draftTitle"
@@ -29,5 +33,12 @@ describe("documentTitle", () => {
     expect(documentTitle(t, { number: "DRAFT-000000000001", type: "IN" })).toBe(
       "DRAFT-000000000001",
     );
+  });
+
+  it("tells a draft's temporary identifier from a number already issued", () => {
+    expect(isTemporaryNumber("DRAFT-3CB4B1BD5F1C")).toBe(true);
+    expect(isNumberedDocument({ number: "DRAFT-3CB4B1BD5F1C" })).toBe(false);
+    expect(isNumberedDocument({ number: "IN/2026/0007" })).toBe(true);
+    expect(isNumberedDocument({ number: "DRAFT-IN/2026/0003" })).toBe(true);
   });
 });

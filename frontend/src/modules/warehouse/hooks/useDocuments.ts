@@ -202,7 +202,11 @@ export function useSetDocumentMetaData() {
 
 export function useCancelDocument() {
   return useAppMutation(
-    (id: string) => documentsApi.cancel(id),
+    (input: string | { id: string; reason?: string }) =>
+      documentsApi.cancel(
+        typeof input === "string" ? input : input.id,
+        typeof input === "string" ? undefined : input.reason,
+      ),
     (qc) => {
       invalidation.documents(qc);
       // The server withdraws the document's open approval request with it,

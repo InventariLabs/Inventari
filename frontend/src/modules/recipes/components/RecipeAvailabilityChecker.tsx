@@ -18,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { useModules } from "@/contexts/ModulesContext";
 import type { IngredientAvailability } from "@/modules/recipes/types/core";
 import { unitLabel } from "@/lib/i18nHelpers";
+import type { TranslateFn } from "@/types/i18n";
 import { fmtQty, isSpiceQuantity } from "../utils";
 import { onOtherListsMessage } from "@/modules/shared/lib/shoppingOverlap";
 import {
@@ -35,18 +36,104 @@ import {
  * ingredient still has to be topped up. "Similar" does not — goods found by
  * the ingredient's name cover it as the meal plan counts them, so the
  * button adds what the legend's buy counts say, never "Missing 1" over a
- * click that also lists the similar ones.
+ * click that also lists the similar ones. Neither does "cannot compare":
+ * the goods are on the shelf and nothing says they fall short, so the list
+ * does not send the reader to buy them.
  */
-function needsBuying(
-  status: IngredientAvailability["status"],
-  comparable: boolean,
-): boolean {
+function needsBuying(status: IngredientAvailability["status"]): boolean {
   return (
-    !comparable ||
-    status === "missing" ||
-    status === "insufficient" ||
-    status === "incomparable" ||
+    status === "missing" || status === "insufficient" || status === "unknown"
+  );
+}
+
+/**
+ * What is short, by name and how much: "Missing 1" beside an ingredient in
+ * grams read as one gram, or one of something unsaid. One list holds every
+ * ingredient the shelf cannot cover, the part-covered ones with what is still
+ * lacking, so the line and the list behind the button name the same goods in
+ * the same amounts — and leave out what the list leaves out, the "Always at
+ * home" ones.
+ */
+function shortageLines(
+  ingredients: IngredientAvailability[] | undefined,
+  t: TranslateFn,
+): string[] {
+  return (ingredients ?? [])
+    .filter(
+      (i) =>
+        !i.excluded && (i.status === "missing" || i.status === "insufficient"),
+    )
+    .map((i) => {
+      const amount = `${fmtQty(i.short_quantity ?? i.required_quantity)} ${unitLabel(t, i.required_uom)}`;
+      return `${i.name} (${amount.trim()})`;
+    });
+}
+
+type LegendStatus =
+  "available" | "available_approx" | "incomparable" | "shortage" | "unknown";
+
+interface LegendEntryData {
+  status: LegendStatus;
+  count: number;
+  /** What the shortage line says: every ingredient short, with its amount. */
+  shortages: string[];
+}
+
+/** The statuses present on the list, in the order the legend reads them. */
+function legendEntries(
+  ingredients: IngredientAvailability[],
+  shortages: string[],
+): LegendEntryData[] {
+  const statuses: LegendStatus[] = [
+    "available",
+    "available_approx",
+    "incomparable",
+    "shortage",
+    "unknown",
+  ];
+  return statuses
+    .map((status) => ({
+      status,
+      shortages,
+      count:
+        status === "shortage"
+          ? shortages.length
+          : ingredients.filter((i) => i.status === status).length,
+    }))
+    .filter(({ count }) => count > 0);
+}
+
+function LegendEntry({
+  entry: { status, count, shortages },
+  t,
+}: {
+  entry: LegendEntryData;
+  t: TranslateFn;
+}) {
+  const tooltip =
     status === "unknown"
+      ? t("availability.unknown_tooltip")
+      : status === "incomparable"
+        ? t("availability.incomparable_tooltip")
+        : undefined;
+  // "Unknown 3" alone does not say what it means — unlinked ingredients get a
+  // self-explanatory label, and a shortage names what is short and how much.
+  const label =
+    status === "unknown"
+      ? t("availability.unknown_inline", { count })
+      : status === "shortage"
+        ? `${t("availability.missing")}: ${shortages.join(", ")}`
+        : `${t(`availability.${status}`)} ${count}`;
+  return (
+    <span className="flex items-center gap-1" title={tooltip}>
+      <span
+        className={`w-1.5 h-1.5 rounded-full inline-block ${
+          statusDot[status === "shortage" ? "missing" : status] ??
+          statusDot.unknown
+        }`}
+      ></span>
+      {label}
+    </span>
   );
 }
 
@@ -138,29 +225,17 @@ export default function RecipeAvailabilityChecker({
     }
   };
 
-  // "Not comparable" is not "nothing missing" — an ingredient whose measure
-  // cannot be put on one scale with the shelf's may or may not be covered,
-  // and the button must not decide that it is. The same predicate covers
-  // "Not enough", so the button is live exactly when the
-  // backend would put a line on the list — the "Always at home" flag closes
-  // the last gap: the backend skips those lines after the predicate, and
-  // with it the door stayed open over a click that added zero lines.
+  // Live exactly when the backend would put a line on the list: the same
+  // statuses, and the "Always at home" flag closes the last gap — the backend
+  // skips those lines after the predicate, and with it the door stayed open
+  // over a click that added zero lines.
   const hasMissing = avail?.ingredients.some(
-    (i) => !i.excluded && needsBuying(i.status, i.quantities_comparable),
+    (i) => !i.excluded && needsBuying(i.status),
   );
 
   const [spicesExpanded, setSpicesExpanded] = useState(false);
 
-  // What is missing, by name and amount: "Missing 1" beside an ingredient in
-  // grams read as one gram, or one of something unsaid.
-  const missingLine = () =>
-    `${t("availability.missing")}: ${avail?.ingredients
-      .filter((i) => i.status === "missing")
-      .map((i) => {
-        const amount = `${fmtQty(i.required_quantity)} ${unitLabel(t, i.required_uom)}`;
-        return `${i.name} (${amount.trim()})`;
-      })
-      .join(", ")}`;
+  const shortages = shortageLines(avail?.ingredients, t);
 
   const { mainIngredients, spiceIngredients } = useMemo(() => {
     if (!avail?.ingredients)
@@ -272,48 +347,9 @@ export default function RecipeAvailabilityChecker({
           {/* Subtle stock legend (only statuses present on the list) + compact CTA */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-on-muted">
-              {(
-                [
-                  "available",
-                  "available_approx",
-                  "insufficient",
-                  "incomparable",
-                  "missing",
-                  "unknown",
-                ] as const
-              )
-                .map((status) => ({
-                  status,
-                  count: avail.ingredients.filter((i) => i.status === status)
-                    .length,
-                }))
-                .filter(({ count }) => count > 0)
-                .map(({ status, count }) => (
-                  <span
-                    key={status}
-                    className="flex items-center gap-1"
-                    title={
-                      status === "unknown"
-                        ? t("availability.unknown_tooltip")
-                        : status === "incomparable"
-                          ? t("availability.incomparable_tooltip")
-                          : undefined
-                    }
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full inline-block ${
-                        statusDot[status] ?? statusDot.unknown
-                      }`}
-                    ></span>
-                    {/* "Unknown 3" alone does not say what it means —
-                        unlinked ingredients get a self-explanatory label. */}
-                    {status === "unknown"
-                      ? t("availability.unknown_inline", { count })
-                      : status === "missing"
-                        ? missingLine()
-                        : `${t(`availability.${status}`)} ${count}`}
-                  </span>
-                ))}
+              {legendEntries(avail.ingredients, shortages).map((entry) => (
+                <LegendEntry key={entry.status} entry={entry} t={t} />
+              ))}
             </div>
 
             {shoppingListsEnabled && canWrite && (

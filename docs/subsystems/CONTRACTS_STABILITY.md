@@ -248,6 +248,7 @@ when one is missing.
 | `create_and_confirm_document_async` | experimental | takes the module's `DocumentCreate` and returns its document row; `module=` records your module as the one that created it |
 | `change_document_lines_async` | experimental | change, remove and add the lines of a confirmed document your module created — `CROSS_MODULE_EXTENSION.md` Pattern 9; lowering releases, raising holds more or refuses naming the record, and a refusal (`DocumentChangeRefusedError`, with `reason` and `line_id`) changes nothing |
 | `cancel_document_async` | experimental | cancel a document your module created that is not completed, releasing what it holds |
+| `complete_document_async` | experimental | complete a confirmed dispatch your module created, shipping the quantities its confirmation held — the module's own hand-over |
 | `shelf_life_meta` | stable | the `meta_data` of a dispatch line whose goods must have so many days of shelf life left; completion then takes only records that last that long |
 | `register_line_remainder_owner` | stable | keep the unshipped rest of your lines on your order instead of a backorder — the claim receives `DocumentLineToPostDTO` |
 | `register_partner_settlement_booker` | experimental | while your module is on for an organization, book what sold at a partner's place yourself: you are given the dispatch as the warehouse would post it and the call that posts it |

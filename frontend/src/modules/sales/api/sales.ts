@@ -93,6 +93,9 @@ export const salesApi = {
   reserve: async (id: string, version?: number): Promise<Order> =>
     (await api.post<Order>(`/sales/orders/${id}/reserve`, { version })).data,
 
+  handover: async (id: string, version?: number): Promise<Order> =>
+    (await api.post<Order>(`/sales/orders/${id}/handover`, { version })).data,
+
   cancel: async (
     id: string,
     body: { version?: number; reason?: string },

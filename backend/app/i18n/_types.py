@@ -78,9 +78,11 @@ class ErrorMessages(TypedDict):
     sales_message_not_understood: str
     sales_message_no_lines: str
     sales_nothing_to_reserve: str
+    sales_nothing_to_hand_over: str
     sales_issue_sent_back: str
     sales_issue_waiting_approval: str
     sales_payment_amount_zero: str
+    sales_payment_method_unknown: str
     sales_no_dispatch_location: str
     sales_promise_not_found: str
     sales_promise_needs_confirmed: str
@@ -759,6 +761,7 @@ class ErrorMessages(TypedDict):
     smtp_config_invalid: str
     module_needs_newer_platform: str
     document_delete_status: str
+    document_delete_numbered: str
     document_wms_picking_active: str
     document_wms_picking_active_one: NotRequired[str]
     document_wms_picking_active_few: NotRequired[str]

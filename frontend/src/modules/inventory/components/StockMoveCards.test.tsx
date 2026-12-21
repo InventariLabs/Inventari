@@ -31,6 +31,15 @@ describe("StockMoveCards", () => {
     expect(screen.getByText("Aisle 1")).not.toHaveClass("whitespace-nowrap");
   });
 
+  it("leads from the product's name to where it stands", () => {
+    render(<StockMoveCards moves={[issue]} />);
+
+    expect(screen.getByRole("link", { name: "Rye flour" })).toHaveAttribute(
+      "href",
+      "/inventory/stock?template=p1",
+    );
+  });
+
   it("names a correction by its shelf alone and shows why a removal left", () => {
     render(
       <StockMoveCards

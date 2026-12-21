@@ -59,6 +59,7 @@ from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
 from app.core.utils import isoformat_or_none
 from app.models.audit_log import AuditLog
+from app.models.uom import PIECE_CATEGORY
 
 if TYPE_CHECKING:
     from app.models.item import Item
@@ -224,9 +225,32 @@ def quantity_unit_of(item: Item) -> dict[str, str]:
 
     Read from what is already loaded: a quantity written inside a posting
     must not cost a query of its own.
+
+    A record counted in pieces whose card says what a piece weighs also
+    names that measure (``piece_measure`` and ``piece_measure_unit``), so a
+    part of a piece reads as the grams the list shows and not as a fraction
+    of a piece.
     """
     uom = item.__dict__.get('uom')
-    return {'quantity_unit': uom.symbol} if uom is not None else {}
+    if uom is None:
+        return {}
+    entry = {'quantity_unit': uom.symbol}
+    category = uom.__dict__.get('category')
+    template = item.__dict__.get('template')
+    weight_uom = template.__dict__.get('weight_uom') if template is not None else None
+    weight = template.weight_value if template is not None else None
+    if (
+        category is not None
+        and category.name == PIECE_CATEGORY
+        and weight_uom is not None
+        and weight is not None
+        and weight > 0
+    ):
+        # A record just created still holds what was assigned, a float
+        # included, so the figure is read through its decimal spelling.
+        entry['piece_measure'] = format(Decimal(str(weight)).normalize(), 'f')
+        entry['piece_measure_unit'] = weight_uom.symbol
+    return entry
 
 
 def audit_value(value: Any) -> object:

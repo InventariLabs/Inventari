@@ -238,6 +238,7 @@
     "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
     "cancelNeedsManagerNothingHeld": "Potwierdzony dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
+    "numberedDraftCannotBeDeleted": "Ten dokument ma już swój numer, więc nie można go usunąć — poproś osobę zarządzającą dokumentami o anulowanie.",
     "delete": "Usuń",
     "edit": "Edytuj",
     "view": "Podgląd",
@@ -283,6 +284,8 @@
     "cancelKeep": "Zachowaj dokument",
     "cancelMessage": "Tej operacji nie można cofnąć.",
     "cancelReservedMessage": "Zajęty przez niego stan wróci na półkę dla innych dokumentów. Tej operacji nie można cofnąć.",
+    "cancelReason": "Powód (opcjonalnie)",
+    "cancelReasonPlaceholder": "Dlaczego ten dokument jest anulowany?",
     "deleteTitle": "Usuń dokument",
     "deleteConfirm": "Usuń szkic",
     "deleteKeep": "Zachowaj szkic",
@@ -313,7 +316,11 @@
     "undoReceiveMessage": "Powstanie korekta odwracająca przyjęcie: przyjęty towar zejdzie ze stanu, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoMoveMessage": "Powstanie korekta odwracająca przeniesienie: towar wróci tam, skąd go zabrano, a oba dokumenty zostaną w historii. Kontynuować?",
     "undoConfirm": "Cofnij",
-    "undoKeep": "Zostaw dokument"
+    "undoKeep": "Zostaw dokument",
+    "applyCorrectionTitle": "Zastosować korektę?",
+    "applyCorrectionMessage": "Ta korekta od razu zmieni stan magazynowy i nie można jej cofnąć. Kontynuować?",
+    "applyCorrectionConfirm": "Zastosuj korektę",
+    "applyCorrectionKeep": "Nie stosuj"
   },
   "import": {
     "title": "Importuj pozycje",
@@ -739,7 +746,13 @@
     "executionSummaryLines": "Pozycje {{doneLines}}/{{totalLines}}",
     "backToList": "Wróć do listy",
     "plannedReceiving": "→ {{location}} · strefa przyjęć, rozłożenie później",
-    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji."
+    "approvalCheckFailed": "Nie udało się sprawdzić, czy ten dokument wymaga akceptacji.",
+    "corrected": "Skorygowano",
+    "correctedChange": "Zmiana: {{change}}",
+    "changeProductsCount_one": "{{count}} produkt",
+    "changeProductsCount_few": "{{count}} produkty",
+    "changeProductsCount_many": "{{count}} produktów",
+    "changeProductsCount_other": "{{count}} produktu"
   },
   "value": {
     "unpricedLines": "Pozycje bez ceny nie mają wartości ani zapisanego kosztu.",
@@ -910,7 +923,9 @@
     "createButton_one": "Utwórz korektę (1 pozycja)",
     "createButton_few": "Utwórz korektę ({{count}} pozycje)",
     "createButton_many": "Utwórz korektę ({{count}} pozycji)",
-    "createButton_other": "Utwórz korektę ({{count}} pozycji)"
+    "createButton_other": "Utwórz korektę ({{count}} pozycji)",
+    "actualQuantity": "Rzeczywista ilość",
+    "afterCorrection": "Po korekcie: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Odpisy"
@@ -1343,8 +1358,9 @@
         "fullest_other": "{{name}} — najpełniejszy z {{count}} limitowanych produktów"
       },
       "empty": {
-        "title": "Nic w tym miejscu",
-        "description": "Wybierz inne miejsce lub dodaj miejsca w module Inwentarz."
+        "title": "Nie ma jeszcze miejsc",
+        "description": "Dodaj miejsca w module Inwentarz, a potem ustaw tutaj ich kolejność obchodu i kody.",
+        "cta": "Dodaj miejsca"
       },
       "emptyNoShelf": "W tym miejscu nie ma jeszcze innych miejsc.",
       "noMatchIn": "Żadne miejsce w {{location}} nie pasuje do „{{query}}”.",
@@ -1543,7 +1559,9 @@
       "doneMissingBackorder": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, czeka w dostawie uzupełniającej {{number}}.",
       "doneMissingClosed": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest zamknięte: nic już nie jest oczekiwane.",
       "doneMissingMixed": "{{received}} z {{total}} pozycji jest na stanie. Część tego, co nie przyjechało, jest nadal oczekiwana, reszta jest zamknięta: dokument pokazuje, co jest czym.",
-      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}."
+      "doneMissingTwoPlaces": "{{received}} z {{total}} pozycji jest na stanie. To, co nie przyjechało, jest nadal oczekiwane: część na zamówieniu, część w dostawie uzupełniającej {{number}}.",
+      "fromCode": "Odczytane z kodu. Porównaj z opakowaniem.",
+      "suggestedDate": "Data podpowiedziana z okresu przydatności produktu. Zmień ją zgodnie z opakowaniem."
     },
     "start_receiving": "Skanuj przyjęcie",
     "title": "Przyjmowanie towaru",

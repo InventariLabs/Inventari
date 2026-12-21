@@ -1726,6 +1726,31 @@ describe("DocumentsTodoPage", () => {
     );
   });
 
+  it("offers no discard on my draft that already carries a number", () => {
+    const draft = task({
+      key: "document:draft-2:draft",
+      kind: "draft",
+      source_id: "draft-2",
+      next_action: "continue_draft",
+      subject: "Acme Supplies",
+      number: "IN/2026/0007",
+      count: "1",
+      document_type: "IN",
+      document_status: "DRAFT",
+      assignee_id: "user-me",
+      assignee_name: "Me Myself",
+    });
+    answer(queue([draft]));
+    render(<DocumentsTodoPage />);
+
+    expect(
+      screen.getByRole("button", { name: "Continue" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^Discard draft:/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("says there is nothing waiting when there is nothing to do", () => {
     answer(queue([]));
     render(<DocumentsTodoPage />);

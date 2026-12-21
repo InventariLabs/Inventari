@@ -155,7 +155,8 @@
     "returned": "Returned",
     "active": "Active",
     "checkout_failed": "Failed to check the asset out",
-    "checkin_failed": "Failed to return the asset"
+    "checkin_failed": "Failed to return the asset",
+    "open_asset": "Open asset"
   },
   "maintenance": {
     "add_log": "Add Entry",

@@ -208,6 +208,7 @@
     "cancelNeedsManager": "Cancelar um documento confirmado libera o estoque que ele reserva — peça a alguém que possa gerenciar documentos.",
     "cancelNeedsManagerNothingHeld": "Só quem pode gerenciar documentos pode cancelar um documento confirmado — peça a essa pessoa.",
     "deleteNeedsManager": "Apenas quem escreveu este rascunho ou quem gere os documentos o pode eliminar — peça-lhes se for um erro. Enquanto não o aplicar, não altera o stock.",
+    "numberedDraftCannotBeDeleted": "Este documento já tem o seu número, por isso não pode ser eliminado — peça a quem gere os documentos que o cancele em vez disso.",
     "delete": "Excluir",
     "edit": "Editar",
     "view": "Ver",
@@ -253,6 +254,8 @@
     "cancelKeep": "Manter documento",
     "cancelMessage": "Esta ação não pode ser desfeita.",
     "cancelReservedMessage": "O estoque que ele reservou volta para a prateleira e fica disponível para outros documentos. Esta ação não pode ser desfeita.",
+    "cancelReason": "Motivo (opcional)",
+    "cancelReasonPlaceholder": "Porque está este documento a ser cancelado?",
     "deleteTitle": "Excluir documento",
     "deleteConfirm": "Excluir rascunho",
     "deleteKeep": "Manter rascunho",
@@ -283,7 +286,11 @@
     "undoMoveMessage": "Isto gera uma correção de estorno que leva a mercadoria de volta para onde estava e mantém os dois documentos no histórico. Continuar?",
     "undoConfirm": "Desfazer",
     "undoKeep": "Manter documento",
-    "postNowRecordOnlyMessage": "O estoque já foi alterado na etapa que este documento registra. Isto apenas mantém o registro — o estoque não muda. Continuar?"
+    "postNowRecordOnlyMessage": "O estoque já foi alterado na etapa que este documento registra. Isto apenas mantém o registro — o estoque não muda. Continuar?",
+    "applyCorrectionTitle": "Aplicar esta correção?",
+    "applyCorrectionMessage": "Esta correção altera o estoque agora e não pode ser desfeita. Continuar?",
+    "applyCorrectionConfirm": "Aplicar correção",
+    "applyCorrectionKeep": "Não aplicar"
   },
   "import": {
     "title": "Importar linhas",
@@ -663,7 +670,11 @@
     "executionSummaryLines": "Linhas {{doneLines}}/{{totalLines}} concluídas",
     "backToList": "Voltar à lista",
     "plannedReceiving": "→ {{location}} · área de recebimento, guardar depois",
-    "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação."
+    "approvalCheckFailed": "Não foi possível verificar se este documento precisa de aprovação.",
+    "corrected": "Corrigido",
+    "correctedChange": "Alteração: {{change}}",
+    "changeProductsCount_one": "{{count}} produto",
+    "changeProductsCount_other": "{{count}} produtos"
   },
   "value": {
     "unpricedLines": "As linhas sem preço não têm valor e esse estoque não tem custo registrado.",
@@ -826,7 +837,9 @@
     "created": "Correção {{number}} criada",
     "createButton": "Criar correção ({{count}} linhas)",
     "createButton_one": "Criar correção (1 linha)",
-    "createButton_other": "Criar correção ({{count}} linhas)"
+    "createButton_other": "Criar correção ({{count}} linhas)",
+    "actualQuantity": "Quantidade real",
+    "afterCorrection": "Após a correção: {{quantity}}"
   },
   "writeOffs": {
     "sectionTitle": "Baixas"
@@ -1239,8 +1252,9 @@
         "fullest_other": "{{name}} — o mais cheio entre {{count}} produtos com limite"
       },
       "empty": {
-        "title": "Nada dentro deste local",
-        "description": "Escolha outro local ou adicione locais em Estoque."
+        "title": "Ainda não há locais",
+        "description": "Adicione locais em Estoque e depois defina aqui a ordem de percurso e os códigos.",
+        "cta": "Adicionar locais"
       },
       "emptyNoShelf": "Este local ainda não tem locais dentro dele.",
       "noMatchIn": "Nenhum local em {{location}} corresponde a \"{{query}}\".",
@@ -1419,7 +1433,9 @@
       "doneMissingBackorder": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou aguarda no pedido pendente {{number}}.",
       "doneMissingClosed": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou foi encerrado: nada mais é esperado.",
       "doneMissingMixed": "{{received}} de {{total}} linhas chegaram e estão em estoque. Parte do que não chegou ainda é esperada, o restante foi encerrado: o documento mostra qual é qual.",
-      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}."
+      "doneMissingTwoPlaces": "{{received}} de {{total}} linhas chegaram e estão em estoque. O que não chegou ainda é esperado: parte no pedido, parte no pedido pendente {{number}}.",
+      "fromCode": "Lido do código. Confira com a embalagem.",
+      "suggestedDate": "Sugerida com base na validade do produto. Altere-a conforme a embalagem."
     },
     "start_receiving": "Receber por escaneamento",
     "title": "Receber estoque",

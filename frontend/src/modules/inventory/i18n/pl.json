@@ -64,6 +64,7 @@
       "item_deletion": "Usunięcie",
       "item_restore": "Przywrócenie"
     },
+    "cookingPutBack": "Gotowanie – odłożone",
     "filters": {
       "location": "Miejsce",
       "anyLocation": "Wszędzie",
@@ -316,7 +317,7 @@
     "caption": "Wartość zapasu {{organization}} od {{from}} do {{to}}",
     "completeFrom": "Rejestr ruchów zaczyna się {{date}}. Nic wcześniejszego nie jest znane — i nie jest zerem.",
     "noValueSource": "Nie ma historii kosztów, więc nie ma wartości do podania. Zestawienie powstaje z historii kosztów tego, co przyszło i wyszło.",
-    "valueHidden": "Tryb pracy nie pokazuje wartości zapasu, więc nie ma tu zestawienia do odczytania.",
+    "valueHidden": "Wartości zapasów są tu ukryte. Aby zobaczyć to zestawienie, włącz „Pokaż wartość zapasów” w ustawieniach modułu Statystyki.",
     "cannotAnswer": "Na ten okres nie da się odpowiedzieć.",
     "excludedCurrency_one": "Pominięto {{count}} ruch: wyceniony w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
     "excludedCurrency_few": "Pominięto {{count}} ruchy: wycenione w {{currencies}}, a nie w walucie organizacji ({{currency}}).",
@@ -343,6 +344,8 @@
       "other_issues": "Inne rozchody (braki z inwentaryzacji, korekty)",
       "work_in_progress_change": "Zmiana produkcji w toku",
       "other_changes": "Inne zmiany (koszty dopisane po przyjęciu, zaokrąglenia)"
-    }
+    },
+    "openStatsSettings": "Otwórz ustawienia Statystyk",
+    "askAdministrator": "Może to włączyć administrator Twojej organizacji."
   }
 }

@@ -46,6 +46,7 @@ const baseProps = {
   isConfirmed: false,
   docStatus: "DRAFT",
   docType: "IN",
+  number: "DRAFT-3CB4B1BD5F1C",
   isApplyCorrectionPending: false,
   isCompletePending: false,
   isPdfDownloading: false,
@@ -73,6 +74,24 @@ describe("DocumentActionButtons permission gating", () => {
     render(<DocumentActionButtons {...baseProps} />);
     expect(screen.getByText("Cancel document")).toBeInTheDocument();
     expect(screen.getByText("Delete")).toBeInTheDocument();
+  });
+
+  it("does not offer delete on a numbered draft, only cancel", () => {
+    render(<DocumentActionButtons {...baseProps} number="IN/2026/0007" />);
+    expect(screen.getByText("Cancel document")).toBeInTheDocument();
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
+  });
+
+  it("does not offer delete on a numbered draft correction, only cancel", () => {
+    render(
+      <DocumentActionButtons
+        {...baseProps}
+        docType="CORRECTION"
+        number="KOR/2026/0002"
+      />,
+    );
+    expect(screen.getByText("Cancel document")).toBeInTheDocument();
+    expect(screen.queryByText("Delete")).not.toBeInTheDocument();
   });
 
   it("shows them to an admin, whose bypass still holds", () => {
@@ -607,19 +626,49 @@ describe("DocumentActionButtons naming", () => {
     },
   );
 
-  it("leaves the new-correction action to the corrections section", () => {
-    // It was offered twice under one name: header bar and the Corrections
-    // card right below it.
+  it("offers the new-correction action in a completed document's action bar", async () => {
+    const user = userEvent.setup();
+    const onNewCorrection = vi.fn();
     render(
       <DocumentActionButtons
         {...baseProps}
         isDraft={false}
         docStatus="COMPLETED"
         docType="IN"
+        onNewCorrection={onNewCorrection}
       />,
     );
-    expect(screen.queryByText("New correction")).not.toBeInTheDocument();
+
+    const button = screen.getByRole("button", { name: "New correction" });
+    await user.click(button);
+    expect(onNewCorrection).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ["a correction", { docType: "CORRECTION" }],
+    ["an adjustment", { docType: "ADJUSTMENT" }],
+    [
+      "a document that only records another step's movement",
+      { docType: "INTERNAL_OUT", stockAlreadyApplied: true },
+    ],
+  ])(
+    "keeps new correction out of the bar on %s",
+    (
+      _label,
+      overrides: Partial<Parameters<typeof DocumentActionButtons>[0]>,
+    ) => {
+      render(
+        <DocumentActionButtons
+          {...baseProps}
+          isDraft={false}
+          docStatus="COMPLETED"
+          docType="IN"
+          {...overrides}
+        />,
+      );
+      expect(screen.queryByText("New correction")).not.toBeInTheDocument();
+    },
+  );
 });
 
 describe("DocumentActionButtons one-step posting", () => {

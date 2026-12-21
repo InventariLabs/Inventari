@@ -131,7 +131,11 @@ function withLotDate(
   chosen: string,
   rejected: string,
 ): WmsReceiveCountTracking {
-  const answer = { expiry_date: chosen, rejected_expiry_date: rejected };
+  const answer = {
+    expiry_date: chosen,
+    expiry_suggested: false,
+    rejected_expiry_date: rejected,
+  };
   if (!tracking?.parts) {
     return { ...tracking, batch_number: lotName, ...answer };
   }
@@ -235,7 +239,9 @@ function LotExpiryAskDialog({
         ask.resend({
           ...ask.tracking,
           ...(batchNumber ? { batch_number: batchNumber } : {}),
-          ...(expiryDate ? { expiry_date: expiryDate } : {}),
+          ...(expiryDate
+            ? { expiry_date: expiryDate, expiry_suggested: false }
+            : {}),
         })
       }
       onCancel={onCancel}
@@ -592,6 +598,7 @@ export default function WmsReceivingView({
   const [splitting, setSplitting] = useState<{
     line: WmsReceiveLine;
     quantity: number;
+    tracking?: WmsReceiveTracking;
   } | null>(null);
 
   // Which lots a line is in is read from the server: the rows here only keep
@@ -893,7 +900,7 @@ export default function WmsReceivingView({
           onScan={(barcode) => handleScan(barcode, 1)}
           // The count on the card is the line's total, so a number below
           // what was scanned of it replaces the scans: the worker set it.
-          onConfirm={(line, qty) =>
+          onConfirm={(line, qty, tracking) =>
             handleShortReceiveConfirm(
               line.id,
               qty,
@@ -901,6 +908,7 @@ export default function WmsReceivingView({
               undefined,
               qty < line.received_quantity,
               0,
+              tracking,
             )
           }
           onFinishWithoutRest={() =>
@@ -909,7 +917,9 @@ export default function WmsReceivingView({
               : finishWithoutRest())
           }
           onReportHeld={heldFromCard.open}
-          onSplitLots={(line, quantity) => setSplitting({ line, quantity })}
+          onSplitLots={(line, quantity, tracking) =>
+            setSplitting({ line, quantity, tracking })
+          }
           onComplete={handleComplete}
           onClose={handleClose}
         />
@@ -945,6 +955,7 @@ export default function WmsReceivingView({
         <WmsLotPartsSheet
           line={splitting.line}
           initialQuantity={splitting.quantity}
+          initialLot={splitting.tracking}
           isLoading={isLoading}
           serverError={sessionError}
           // Both sheets share one layer: hidden under the question it

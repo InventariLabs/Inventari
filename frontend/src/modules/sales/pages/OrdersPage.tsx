@@ -11,6 +11,8 @@ import {
   QueryResult,
   ReadOnlyNotice,
   buttonVariants,
+  formatDateInZone,
+  formatQuantityLocalized,
   useCanWrite,
   useDebounce,
   useKeysetPaging,
@@ -136,47 +138,71 @@ export default function OrdersPage() {
               )
             ) : (
               <div className="overflow-hidden rounded-xl border border-border bg-surface-card">
-                {page.items.map((order) => (
-                  <Link
-                    key={order.id}
-                    to={`/sales/orders/${order.id}`}
-                    className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 text-inherit no-underline last:border-b-0 hover:bg-surface-raised"
-                  >
-                    <div className="min-w-0 flex-[1_1_220px]">
-                      <span className="block text-sm font-semibold">
-                        {order.partner_name ?? "—"}
+                {page.items.map((order) => {
+                  const lines = order.lines ?? [];
+                  return (
+                    <Link
+                      key={order.id}
+                      to={`/sales/orders/${order.id}`}
+                      className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5 text-inherit no-underline last:border-b-0 hover:bg-surface-raised"
+                    >
+                      <div className="min-w-0 flex-[1_1_220px]">
+                        <span className="block text-sm font-semibold">
+                          {order.partner_name ?? "—"}
+                        </span>
+                        <span className="block text-sm text-on-muted">
+                          {order.number}
+                          {order.customer_reference
+                            ? ` · ${order.customer_reference}`
+                            : ""}
+                          {order.origin !== "typed" ? (
+                            <>
+                              {" "}
+                              · <OriginLabel origin={order.origin} />
+                            </>
+                          ) : (
+                            ""
+                          )}
+                        </span>
+                        {order.promised_date ? (
+                          <span className="block text-sm text-on-secondary">
+                            {t("orders.promised", {
+                              date: formatDateInZone(
+                                order.promised_date,
+                                undefined,
+                              ),
+                            })}
+                          </span>
+                        ) : null}
+                        {lines.length > 0 ? (
+                          <span className="block text-sm text-on-muted">
+                            {lines
+                              .map(
+                                (line) =>
+                                  `${line.name} × ${formatQuantityLocalized(t, line.quantity, line.unit)}`,
+                              )
+                              .join(" · ")}
+                          </span>
+                        ) : null}
+                      </div>
+                      <span className="flex flex-wrap gap-1.5">
+                        {order.urgent ? <UrgentBadge /> : null}
+                        <OrderStateBadge
+                          state={order.shipping_state}
+                          late={order.late}
+                          fulfillment={order.fulfillment}
+                        />
+                        {order.status === "CONFIRMED" ||
+                        order.status === "CLOSED" ? (
+                          <PaymentStateBadge state={order.payment_state} />
+                        ) : null}
                       </span>
-                      <span className="block text-sm text-on-muted">
-                        {order.number}
-                        {order.customer_reference
-                          ? ` · ${order.customer_reference}`
-                          : ""}
-                        {order.origin !== "typed" ? (
-                          <>
-                            {" "}
-                            · <OriginLabel origin={order.origin} />
-                          </>
-                        ) : (
-                          ""
-                        )}
+                      <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">
+                        {money(order.total_gross, order.currency)}
                       </span>
-                    </div>
-                    <span className="flex flex-wrap gap-1.5">
-                      {order.urgent ? <UrgentBadge /> : null}
-                      <OrderStateBadge
-                        state={order.shipping_state}
-                        late={order.late}
-                      />
-                      {order.status === "CONFIRMED" ||
-                      order.status === "CLOSED" ? (
-                        <PaymentStateBadge state={order.payment_state} />
-                      ) : null}
-                    </span>
-                    <span className="ml-auto shrink-0 text-sm font-semibold tabular-nums">
-                      {money(order.total_gross, order.currency)}
-                    </span>
-                  </Link>
-                ))}
+                    </Link>
+                  );
+                })}
               </div>
             )}
             <Pagination

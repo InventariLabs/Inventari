@@ -33,12 +33,13 @@ import {
 } from "../components/OrderSheets";
 import { OrderHistory } from "../components/OrderHistory";
 import {
-  OrderStateBadge,
   DocumentStateLabel,
+  LineStateBadge,
+  OrderStateBadge,
   OriginLabel,
+  PaymentMethodLabel,
   PaymentStateBadge,
   PriceSource,
-  ReserveLabel,
 } from "../components/OrderStateBadge";
 import { LinePromises, PromiseSheet } from "../components/Promises";
 import { LinkNoEmailHint } from "../components/LinkNoEmailHint";
@@ -48,11 +49,14 @@ import { UrgentBadge } from "../components/Urgent";
 import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
   useConfirmOrder,
+  useHandoverOrder,
   useOrder,
   useRemoveLine,
   useReserveOrder,
   useSendOrder,
 } from "../hooks/useSales";
+import { isPickup } from "../lib/fulfillments";
+import { lineStateOf } from "../lib/lines";
 import { useMoney } from "../lib/money";
 
 type Dialog =
@@ -64,22 +68,6 @@ type Dialog =
   | { kind: "line"; line: OrderLine }
   | { kind: "promise"; line: OrderLine; quantity: number }
   | { kind: "end"; action: "cancel" | "close" | "refuse" };
-
-/** A line's reserve badge: a sent-back draft covers what it names, not the rest. */
-function reserveStateOf(line: OrderLine): string | null {
-  if (!line.reserve_state) return null;
-  const sentBack = Number(line.quantity_sent_back ?? 0);
-  if (sentBack <= 0 || line.reserve_state !== "none") return line.reserve_state;
-  const uncovered = Math.round(
-    (Number(line.quantity) -
-      Number(line.quantity_shipped) -
-      Number(line.quantity_returned) -
-      Number(line.quantity_reserved) -
-      sentBack) *
-      1000,
-  );
-  return uncovered > 0 ? "none" : null;
-}
 
 export default function OrderDetailPage() {
   const { id } = useParams();
@@ -112,11 +100,24 @@ export default function OrderDetailPage() {
       ) : (
         <RecordNotFound
           title={t("detail.notFound")}
+          pageTitle={t("orders.title")}
           backTo="/sales/orders"
           backLabel={t("detail.backToList")}
         />
       )}
     </div>
+  );
+}
+
+/** Whether a confirmed order holds, or can hold, something to hand over. */
+function handoverAvailable(order: Order): boolean {
+  if (order.status !== "CONFIRMED") return false;
+  if (order.documents.some((doc) => doc.state === "sent_back")) return false;
+  return order.lines.some(
+    (line) =>
+      line.is_stock &&
+      (Number(line.quantity_reserved) > 0 ||
+        Number(line.goods_available ?? 0) > 0),
   );
 }
 
@@ -127,17 +128,21 @@ function OrderBody({ order }: { order: Order }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const confirm = useConfirmOrder();
   const reserve = useReserveOrder();
+  const handover = useHandoverOrder();
   const send = useSendOrder();
   const open = order.status === "OFFER" || order.status === "AWAITING";
   const confirmed = order.status === "CONFIRMED";
   const confirmOrder = confirm.mutate;
   const reserveOrder = reserve.mutate;
+  const handoverOrder = handover.mutate;
   const confirming = confirm.isPending;
+  const handingOver = handover.isPending;
   const sendOrder = send.mutate;
   const sentBack =
     confirmed && order.documents.some((doc) => doc.state === "sent_back");
   const waiting =
     confirmed && !sentBack && order.lines.some((l) => l.goods_available);
+  const canHandOver = handoverAvailable(order);
   const { handleRefusal, refusalSheet } = useOrderRefusal(order.partner_id);
   const handleConfirm = useCallback(
     (vars: { id: string; version?: number; validUntil?: string }) => {
@@ -147,6 +152,12 @@ function OrderBody({ order }: { order: Order }) {
     },
     [confirmOrder, handleRefusal],
   );
+  const handleHandover = useCallback(() => {
+    const vars = { id: order.id, version: order.version };
+    handoverOrder(vars, {
+      onError: (error) => handleRefusal(error, () => handoverOrder(vars)),
+    });
+  }, [handoverOrder, handleRefusal, order.id, order.version]);
 
   useEffect(() => {
     setHeader({
@@ -158,11 +169,14 @@ function OrderBody({ order }: { order: Order }) {
           order={order}
           open={open}
           confirmed={confirmed}
+          canHandOver={canHandOver}
           onDialog={setDialog}
           onConfirm={() =>
             handleConfirm({ id: order.id, version: order.version })
           }
+          onHandover={handleHandover}
           confirming={confirming}
+          handingOver={handingOver}
           onSend={() => sendOrder(order.id)}
         />
       ) : undefined,
@@ -173,8 +187,11 @@ function OrderBody({ order }: { order: Order }) {
     canWrite,
     open,
     confirmed,
+    canHandOver,
     handleConfirm,
+    handleHandover,
     confirming,
+    handingOver,
     sendOrder,
   ]);
 
@@ -263,17 +280,23 @@ function HeaderActions({
   order,
   open,
   confirmed,
+  canHandOver,
   onDialog,
   onConfirm,
+  onHandover,
   confirming,
+  handingOver,
   onSend,
 }: {
   order: Order;
   open: boolean;
   confirmed: boolean;
+  canHandOver: boolean;
   onDialog: (dialog: Dialog) => void;
   onConfirm: () => void;
+  onHandover: () => void;
   confirming: boolean;
+  handingOver: boolean;
   onSend: () => void;
 }) {
   const { t } = useTranslation("sales");
@@ -285,6 +308,13 @@ function HeaderActions({
       {open || confirmed ? (
         <Button variant="outline" onClick={() => onDialog({ kind: "header" })}>
           {t("detail.editHeader")}
+        </Button>
+      ) : null}
+      {confirmed && canHandOver ? (
+        <Button variant="primary" isLoading={handingOver} onClick={onHandover}>
+          {isPickup(order.fulfillment)
+            ? t("detail.handoverPickup")
+            : t("detail.handover")}
         </Button>
       ) : null}
       {order.status === "AWAITING" ? (
@@ -338,7 +368,11 @@ function StateCard({ order }: { order: Order }) {
           {order.partner_name}
         </span>
       ) : null}
-      <OrderStateBadge state={order.shipping_state} late={order.late} />
+      <OrderStateBadge
+        state={order.shipping_state}
+        late={order.late}
+        fulfillment={order.fulfillment}
+      />
       {order.urgent ? <UrgentBadge /> : null}
       {order.status === "CONFIRMED" || order.status === "CLOSED" ? (
         <PaymentStateBadge state={order.money.payment_state} />
@@ -439,10 +473,15 @@ function LinesCard({
               </span>
               {line.is_stock && order.status === "CONFIRMED" ? (
                 <span className="block text-sm text-on-secondary">
-                  {t("detail.progress", {
-                    shipped: qty(line, line.quantity_shipped),
-                    reserved: qty(line, line.quantity_reserved),
-                  })}
+                  {isPickup(order.fulfillment)
+                    ? t("detail.progressPickup", {
+                        shipped: qty(line, line.quantity_shipped),
+                        reserved: qty(line, line.quantity_reserved),
+                      })
+                    : t("detail.progress", {
+                        shipped: qty(line, line.quantity_shipped),
+                        reserved: qty(line, line.quantity_reserved),
+                      })}
                 </span>
               ) : null}
               {Number(line.quantity_returned) > 0 ? (
@@ -460,14 +499,11 @@ function LinesCard({
                 </span>
               ) : null}
             </span>
-            {reserveStateOf(line) ? (
-              <Badge
-                variant={
-                  reserveStateOf(line) === "full" ? "success" : "warning"
-                }
-              >
-                <ReserveLabel state={reserveStateOf(line)!} />
-              </Badge>
+            {order.status === "CONFIRMED" && lineStateOf(line) ? (
+              <LineStateBadge
+                state={lineStateOf(line)!}
+                fulfillment={order.fulfillment}
+              />
             ) : null}
             {editable ? (
               <span className="flex items-center gap-2">
@@ -611,7 +647,12 @@ function MoneyCard({
             >
               <span>
                 {formatDateInZone(payment.paid_on, undefined)}
-                {payment.method ? ` · ${payment.method}` : ""}
+                {payment.method ? (
+                  <>
+                    {" · "}
+                    <PaymentMethodLabel method={payment.method} />
+                  </>
+                ) : null}
                 {payment.note ? ` · ${payment.note}` : ""}
               </span>
               <span className="tabular-nums">
@@ -665,6 +706,12 @@ function HeaderCard({ order }: { order: Order }) {
   const { t } = useTranslation("sales");
   const termsDays = order.payment_terms_days;
   const facts: Array<[string, string | null | undefined]> = [
+    [
+      t("new.fulfillment"),
+      isPickup(order.fulfillment)
+        ? t("new.fulfillments.pickup")
+        : t("new.fulfillments.delivery"),
+    ],
     [
       t("new.promised"),
       order.promised_date

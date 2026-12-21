@@ -58,6 +58,7 @@ from ._document_workflow_transitions import (
     _check_no_active_wms_sessions,
     _require_stock_rows_on_lines,
     cancel_document,
+    complete_document,
 )
 from ._stock_executor_helpers import lock_document_stock_async
 from .document_line_resolver import build_document_line
@@ -71,6 +72,7 @@ from .inventory_period_service import period_label
 from .models import Document, DocumentLine, DocumentStatus
 from .packing_service import list_packages_async
 from .pre_post_checks import run_pre_post_checks_async
+from .schemas import DocumentComplete
 
 if TYPE_CHECKING:
     from .schemas import DocumentLineCreate
@@ -204,6 +206,34 @@ async def cancel_document_async(
             raise _period_closed_refusal(
                 doc, await document_day_async(db, org_id, doc)
             ) from exc
+
+
+async def complete_document_async(
+    db: AsyncSession, org_id: UUID, doc_id: UUID, module: str, user_id: UUID
+) -> Document:
+    """Complete a confirmed dispatch *module* created, shipping what it holds.
+
+    The module's own hand-over: the document is completed as planned, so every
+    line ships the quantity its confirmation held and the warehouse's stock
+    posting runs unchanged. Refused as ``DocumentChangeRefusedError`` for a
+    document not created by *module*, one not confirmed, or one the warehouse
+    has in hand — a scanning session or packages. Runs in a savepoint; the
+    caller commits.
+    """
+    async with _savepoint(db):
+        doc = await _owned_document_async(db, org_id, doc_id, module)
+        if doc.status != DocumentStatus.CONFIRMED.value:
+            raise DocumentChangeRefusedError(
+                'document_change_not_confirmed', why='status', number=doc.number
+            )
+        await _refuse_while_in_the_warehouse_async(db, org_id, doc, user_id)
+        return await complete_document(
+            db,
+            org_id,
+            doc_id,
+            user_id,
+            DocumentComplete(complete_as_planned=True),
+        )
 
 
 @asynccontextmanager

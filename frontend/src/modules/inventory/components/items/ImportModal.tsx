@@ -76,7 +76,14 @@ const MAPPING_FIELDS: {
     labelKey: "items:import.fields.stockAlert",
     number: true,
   },
-  { key: "description", labelKey: "items:import.fields.description" },
+  {
+    key: "description",
+    labelKey: "items:import.fields.description",
+  },
+  {
+    key: "record_id",
+    labelKey: "items:import.fields.recordId",
+  },
   { key: "label_code", labelKey: "items:import.fields.labelCode" },
 ];
 
@@ -142,7 +149,7 @@ function categoriesNeedingUncarriableFields(
 const LABEL_MATCH_MODES: LabelMatchMode[] = ["add", "skip", "overwrite"];
 
 /** The columns a row can name stock already here by. */
-const MATCH_COLUMNS = ["label_code", "sku", "barcode"] as const;
+const MATCH_COLUMNS = ["record_id", "label_code", "sku", "barcode"] as const;
 
 export default function ImportModal({ onClose }: Props) {
   const { t } = useTranslation(["common", "items", "inventory"]);
@@ -158,7 +165,7 @@ export default function ImportModal({ onClose }: Props) {
   const canWriteStorages = useCanWrite("locations");
   const [createCategories, setCreateCategories] = useState(true);
   const [createLocations, setCreateLocations] = useState(true);
-  const [onLabelMatch, setOnLabelMatch] = useState<LabelMatchMode>("add");
+  const [onLabelMatch, setOnLabelMatch] = useState<LabelMatchMode>("overwrite");
   const [reading, setReading] = useState<SheetReading>({
     locationSlash: "path",
     countAsOne: false,
@@ -386,24 +393,15 @@ export default function ImportModal({ onClose }: Props) {
               />
             )}
             {onLabelMatch !== "add" &&
-              !MATCH_COLUMNS.some((key) => mapping[key]) && (
-                /* Without such a column there is nothing to match on, so
-                   every row would quietly be added again. */
-                <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
-                  {t("items:import.labelMatch.needsColumn")}
-                </p>
-              )}
-            {onLabelMatch !== "add" &&
               MATCH_COLUMNS.some((key) => mapping[key]) &&
               !MATCH_COLUMNS.some((key) => filledCounts[mapping[key]] > 0) && (
                 /* A column is mapped but not one row of the whole file
                    carries a code — the count the analysis made over every
                    row, not the five the preview shows, because codes can
-                   start below them. Label codes exist only once a label has
-                   been printed, so an export-reimport round trip can walk in
-                   without any; the mode would then add duplicates exactly as
-                   "add" does, which the person deserves to know before the
-                   summary says so. */
+                   start below them. Without a code a row matches existing
+                   stock only by its name and brand, and a row that matches
+                   nothing is added as in the add mode, which the person
+                   deserves to know before the summary says so. */
                 <p className="mt-2 text-sm text-amber-700 dark:text-amber-400">
                   {t("items:import.labelMatch.noCodesInFile")}
                 </p>

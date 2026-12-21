@@ -1063,6 +1063,7 @@ describe("DocumentDetailPage", () => {
   });
 
   it("shows draft actions and hides completion action for draft documents", async () => {
+    showDocument(buildDocument({ number: "DRAFT-3CB4B1BD5F1C" }));
     await renderWithRoute();
 
     expect(screen.getByRole("button", { name: /Edit/i })).toBeInTheDocument();
@@ -1076,6 +1077,17 @@ describe("DocumentDetailPage", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Print pick list" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("offers cancel instead of delete on a draft that already has a number", async () => {
+    await renderWithRoute();
+
+    expect(
+      screen.getByRole("button", { name: "Cancel document" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Delete/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -1749,8 +1761,8 @@ describe("DocumentDetailPage", () => {
     const { view, client } = await renderWithRoute();
 
     fireEvent.click(screen.getByRole("button", { name: "New correction" }));
-    fireEvent.change(screen.getByLabelText("Change"), {
-      target: { value: "-2" },
+    fireEvent.change(screen.getByLabelText("Actual quantity"), {
+      target: { value: "2" },
     });
     fireEvent.change(screen.getByTestId("correction-reason-code"), {
       target: { value: "WRONG_QUANTITY" },
@@ -1768,7 +1780,7 @@ describe("DocumentDetailPage", () => {
     expect(
       screen.getByRole("heading", { name: "Create correction" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Change")).toHaveValue(-2);
+    expect(screen.getByLabelText("Actual quantity")).toHaveValue(2);
     expect(screen.getByTestId("correction-reason-code")).toHaveValue(
       "WRONG_QUANTITY",
     );

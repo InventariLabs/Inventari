@@ -51,7 +51,12 @@ export async function findScannedProduct(
   const expiryDate = goods.expiry_date ?? "";
   const lot =
     batchNumber || expiryDate || goods.lot_unclear
-      ? { batchNumber, expiryDate, unclear: goods.lot_unclear }
+      ? {
+          batchNumber,
+          expiryDate,
+          unclear: goods.lot_unclear,
+          lotKnown: goods.lot_known === true,
+        }
       : undefined;
   return read(goods.product_code, await search(goods.product_code), lot);
 }

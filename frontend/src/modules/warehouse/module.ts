@@ -155,6 +155,13 @@ moduleRegistry.register({
         labelKey: "warehouse:navigation.history",
         titleKey: "warehouse:history.title",
         subtitleKey: "warehouse:history.subtitle",
+        // The office panel on this screen leads to these, which have no tab.
+        matchPaths: [
+          "/warehouse/all",
+          "/warehouse/periods",
+          "/warehouse/cost-variances",
+          "/warehouse/register",
+        ],
         order: 30,
         mobileOrder: 30,
         mobileBar: true,
@@ -180,6 +187,7 @@ moduleRegistry.register({
         labelKey: "warehouse:navigation.configuration",
         titleKey: "warehouse:settings.moduleTitle",
         subtitleKey: "warehouse:settings.moduleSubtitle",
+        matchPaths: ["/warehouse/occupancy"],
         // Configuration sits last in the module bar (UI_GUIDELINES §2.14a).
         order: 90,
         mobileOrder: 90,
