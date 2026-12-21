@@ -7,7 +7,7 @@
  * spreading the invoice over what remains needs a general ledger this
  * product deliberately does not have.
  */
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { useMoney } from "@/hooks/useMoney";
 import { UnitPriceText } from "@/modules/shared/components/UnitPrice";
-import { useOrganizationCurrency } from "@/module-sdk";
+import { TableOrCards, useOrganizationCurrency } from "@/module-sdk";
 import { extractApiError } from "@/lib/errors";
 import { currencySymbol, typedDecimal } from "@/utils/formatters";
 import {
@@ -28,6 +28,7 @@ import {
 import type {
   ExtraCostAllocation,
   ExtraCostKind,
+  ExtraCostsView,
 } from "@/modules/warehouse/api/extraCosts";
 
 const KINDS: ExtraCostKind[] = ["freight", "duty", "insurance", "other"];
@@ -177,68 +178,128 @@ export function DocumentExtraCostsSection({
       )}
 
       {data.lines.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
-                <th scope="col" className="py-2 pr-3">
-                  {t("warehouse:extraCosts.columns.line")}
-                </th>
-                <th scope="col" className="py-2 px-3 text-right">
-                  {t("warehouse:extraCosts.columns.unitPrice")}
-                </th>
-                <th scope="col" className="py-2 px-3 text-right">
-                  {t("warehouse:extraCosts.columns.share")}
-                </th>
-                <th scope="col" className="py-2 pl-3 text-right">
-                  {t("warehouse:extraCosts.columns.unitCostAfter")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.lines.map((line) => (
-                <tr
-                  key={line.line_id}
-                  className="border-b border-border last:border-0"
-                >
-                  <td className="py-2 pr-3 text-on">
-                    {line.product_name ?? "—"}
-                  </td>
-                  <td className="py-2 px-3 text-right tabular-nums text-on-secondary">
-                    {line.unit_price != null ? (
-                      <UnitPriceText
-                        amount={line.unit_price}
-                        currency={data.currency}
-                        uomId={line.uom_id}
-                        uomSymbol={line.uom_symbol}
-                      />
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td className="py-2 px-3 text-right tabular-nums text-on-secondary">
-                    {Number(line.surcharge) > 0
-                      ? money(Number(line.surcharge), data.currency)
-                      : "—"}
-                  </td>
-                  <td className="py-2 pl-3 text-right tabular-nums font-medium text-on">
-                    {line.unit_cost_after != null ? (
-                      <UnitPriceText
-                        amount={line.unit_cost_after}
-                        currency={data.currency}
-                        uomId={line.uom_id}
-                        uomSymbol={line.uom_symbol}
-                      />
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        // Four columns of names and prices do not fit a phone, where the last
+        // one, the point of the section, would stand off the card.
+        <TableOrCards
+          below="sm"
+          table={<CostLinesTable lines={data.lines} currency={data.currency} />}
+          cards={<CostLinesCards lines={data.lines} currency={data.currency} />}
+        />
       )}
     </Card>
+  );
+}
+
+type ExtraCostLine = NonNullable<ExtraCostsView["lines"]>[number];
+
+interface CostLinesProps {
+  lines: ExtraCostLine[];
+  currency: ExtraCostsView["currency"];
+}
+
+/** The three figures of a line, under the headings both layouts print. */
+function useLineFigures(currency: ExtraCostsView["currency"]) {
+  const { t } = useTranslation("warehouse");
+  const money = useMoney();
+  const unitPrice = (amount: string | null | undefined, line: ExtraCostLine) =>
+    amount != null ? (
+      <UnitPriceText
+        amount={amount}
+        currency={currency}
+        uomId={line.uom_id}
+        uomSymbol={line.uom_symbol}
+      />
+    ) : (
+      "—"
+    );
+  return [
+    {
+      key: "unitPrice",
+      label: t("extraCosts.columns.unitPrice"),
+      value: (line: ExtraCostLine) => unitPrice(line.unit_price, line),
+    },
+    {
+      key: "share",
+      label: t("extraCosts.columns.share"),
+      value: (line: ExtraCostLine) =>
+        Number(line.surcharge) > 0
+          ? money(Number(line.surcharge), currency)
+          : "—",
+    },
+    {
+      key: "unitCostAfter",
+      label: t("extraCosts.columns.unitCostAfter"),
+      value: (line: ExtraCostLine) => unitPrice(line.unit_cost_after, line),
+    },
+  ];
+}
+
+function CostLinesTable({ lines, currency }: CostLinesProps) {
+  const { t } = useTranslation("warehouse");
+  const figures = useLineFigures(currency);
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left border-collapse text-sm">
+        <thead>
+          <tr className="border-b border-border text-xs font-medium text-on-secondary uppercase tracking-wider">
+            <th scope="col" className="py-2 pr-3">
+              {t("extraCosts.columns.line")}
+            </th>
+            {figures.map((figure) => (
+              <th
+                key={figure.key}
+                scope="col"
+                className="py-2 px-3 last:pr-0 text-right"
+              >
+                {figure.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr
+              key={line.line_id}
+              className="border-b border-border last:border-0"
+            >
+              <td className="py-2 pr-3 text-on">{line.product_name ?? "—"}</td>
+              {figures.map((figure) => (
+                <td
+                  key={figure.key}
+                  className="py-2 px-3 last:pr-0 text-right tabular-nums text-on-secondary last:font-medium last:text-on"
+                >
+                  {figure.value(line)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CostLinesCards({ lines, currency }: CostLinesProps) {
+  const figures = useLineFigures(currency);
+  return (
+    <ul className="divide-y divide-border text-sm">
+      {lines.map((line) => (
+        <li key={line.line_id} className="py-2">
+          <p className="row-name font-medium text-on">
+            {line.product_name ?? "—"}
+          </p>
+          <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5">
+            {figures.map((figure) => (
+              <Fragment key={figure.key}>
+                <dt className="text-on-muted">{figure.label}</dt>
+                <dd className="text-right tabular-nums text-on">
+                  {figure.value(line)}
+                </dd>
+              </Fragment>
+            ))}
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }

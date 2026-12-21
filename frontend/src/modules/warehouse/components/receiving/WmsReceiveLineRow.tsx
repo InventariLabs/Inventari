@@ -247,7 +247,7 @@ export default function WmsReceiveLineRow({
         STATUS_STYLES[badgeStatus] ?? STATUS_STYLES.pending,
       )}
     >
-      <div className="min-w-0 flex-1 basis-40">
+      <div className="min-w-0 flex-1 basis-full sm:basis-0">
         {/* The whole name and the whole batch code, breaking at a space or
             a hyphen and inside a token only when it does not fit: both are
             read against the carton, so an ellipsis is no help. */}

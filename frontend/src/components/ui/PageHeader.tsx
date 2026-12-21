@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { cn } from "@/lib/utils";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { hasHistoryToPop } from "@/hooks/useShellBack";
@@ -14,6 +15,7 @@ interface PageHeaderProps extends PageHeaderData {
 export function PageHeader({
   title,
   subtitle,
+  subtitleOnPhone = false,
   actions,
   backTo,
   statusBadge,
@@ -83,7 +85,12 @@ export function PageHeader({
             </div>
             {subtitle && (
               // Fills the title block, and asks for no width of its own.
-              <p className="text-sm text-on-muted mt-0.5 hidden sm:block w-0 min-w-full break-words">
+              <p
+                className={cn(
+                  "text-sm text-on-muted mt-0.5 w-0 min-w-full break-words",
+                  !subtitleOnPhone && "hidden sm:block",
+                )}
+              >
                 {subtitle}
               </p>
             )}

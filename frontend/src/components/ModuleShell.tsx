@@ -224,6 +224,9 @@ export default function ModuleShell({ moduleName }: ModuleShellProps) {
             headerData.actions
           )
         }
+        subtitleOnPhone={
+          headerData.subtitleOnPhone ?? exactItem?.subtitleOnPhone
+        }
         backTo={headerData.backTo}
         statusBadge={headerData.statusBadge}
         // No horizontal padding below `md`: AppShell already pads the page, and

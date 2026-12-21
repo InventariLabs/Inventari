@@ -258,6 +258,8 @@ moduleRegistry.register({
         labelKey: "warehouse:periods.title",
         titleKey: "warehouse:periods.title",
         subtitleKey: "warehouse:periods.subtitle",
+        // What closing a month does, said before a padlock is pressed.
+        subtitleOnPhone: true,
         order: 82,
         showOnDesktop: false,
         showOnMobile: false,

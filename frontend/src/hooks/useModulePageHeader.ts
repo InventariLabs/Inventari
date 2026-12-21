@@ -3,6 +3,9 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 interface PageHeaderData {
   title?: string;
   subtitle?: string;
+  /** A phone leaves the subtitle out. Set this where it carries a fact the
+   *  page says nowhere else. */
+  subtitleOnPhone?: boolean;
   actions?: ReactNode;
   /** A page's own navigation row, drawn by the shell above the page title. */
   beforeHeader?: ReactNode;

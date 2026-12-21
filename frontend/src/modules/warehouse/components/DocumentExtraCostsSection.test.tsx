@@ -3,6 +3,7 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import i18n from "@/i18n/config";
 import { renderWithProviders } from "@/test/utils";
+import { mockPhoneViewport } from "@/test/viewport";
 import { DocumentExtraCostsSection } from "./DocumentExtraCostsSection";
 
 const addMutate = vi.hoisted(() => vi.fn());
@@ -168,5 +169,21 @@ describe("DocumentExtraCostsSection", () => {
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("reads each line as labelled figures on a phone, with no table to cut off", () => {
+    const realMatchMedia = vi.mocked(window.matchMedia).getMockImplementation();
+    mockPhoneViewport("(max-width: 639px)");
+    view = receipt;
+    try {
+      renderWithProviders(<DocumentExtraCostsSection documentId="doc-1" />);
+
+      expect(screen.queryByRole("table")).toBeNull();
+      const line = screen.getByText("Rye flour").closest("li")!;
+      expect(line).toHaveTextContent("Unit price");
+      expect(line).toHaveTextContent("12.00");
+    } finally {
+      vi.mocked(window.matchMedia).mockImplementation(realMatchMedia!);
+    }
   });
 });

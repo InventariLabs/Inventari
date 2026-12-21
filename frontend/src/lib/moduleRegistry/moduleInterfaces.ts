@@ -126,6 +126,9 @@ export interface ModuleNavItem {
   titleKey?: string;
   /** i18n key for the page subtitle (below h1). Optional. */
   subtitleKey?: string;
+  /** A phone leaves the subtitle out. Set this where it carries a fact the
+   *  screen says nowhere else. */
+  subtitleOnPhone?: boolean;
   /** Show on mobile bottom nav? Default: true. */
   showOnMobile?: boolean;
   /** Show on desktop horizontal nav? Default: true. */
