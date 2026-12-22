@@ -442,7 +442,9 @@
     "seeOrders": "Zobacz zamówienia czekające na ciebie",
     "rowRefused": "Wiersz {{row}}: {{reason}}",
     "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie.",
-    "noRows": "Plik ma nazwy kolumn, ale żadnych wierszy do zaimportowania."
+    "noRows": "Plik ma nazwy kolumn, ale żadnych wierszy do zaimportowania.",
+    "needs": "Arkusz musi mieć kolumnę z nazwą klienta, kolumnę z ilością oraz SKU albo kod kreskowy produktu.",
+    "guideLink": "Jak przygotować arkusz"
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",

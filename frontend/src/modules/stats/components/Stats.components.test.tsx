@@ -1534,6 +1534,19 @@ describe("RotationAnalysisCard", () => {
 // ── PurchasePatternsGrid ──────────────────────────────────────────────────────
 
 describe("PurchasePatternsGrid", () => {
+  it("says what the empty bulk card is about", () => {
+    render(
+      <PurchasePatternsGrid
+        data={{ ...purchasePatterns, bulk_opportunities: [] }}
+        t={t}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Bulk opportunities" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/at least three purchases/)).toBeInTheDocument();
+  });
+
   it("renders recurring product names", () => {
     render(<PurchasePatternsGrid data={purchasePatterns} t={t} />);
     expect(screen.getByText("Milk")).toBeInTheDocument();

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { buildVolumeUnits } from "@/test/factories/uom";
 import i18n from "@/test/mocks/i18n";
 
 import { LABEL_ONLY_ACTIONS, READERS, parseChanges } from "./historyChanges";
@@ -109,16 +110,6 @@ describe("historyChanges UPDATED", () => {
   });
 
   it("quotes a price edit per the unit people buy in", () => {
-    const units = [
-      {
-        id: "v",
-        name: "Volume",
-        uoms: [
-          { id: "ml", category_id: "v", symbol: "ml", factor: 1 },
-          { id: "l", category_id: "v", symbol: "l", factor: 1000 },
-        ],
-      },
-    ] as unknown as Parameters<typeof parseChanges>[5];
     const side = (price: string) => ({
       purchase_price: price,
       currency: "EUR",
@@ -131,7 +122,7 @@ describe("historyChanges UPDATED", () => {
       t,
       undefined,
       undefined,
-      units,
+      [buildVolumeUnits()],
     );
 
     expect(line).toContain("€0.16 / l → €160.00 / l");

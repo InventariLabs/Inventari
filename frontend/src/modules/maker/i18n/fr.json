@@ -679,7 +679,8 @@
     "onOrder": "La quantité manquante est commandée, sur le brouillon de commande",
     "have_one": "Vous avez {{have}} ingrédient sur {{count}}",
     "have_other": "Vous avez {{have}} ingrédients sur {{count}}",
-    "have_many": "Vous avez {{have}} ingrédients sur {{count}}"
+    "have_many": "Vous avez {{have}} ingrédients sur {{count}}",
+    "missingNames": "Il manque : {{names}}"
   },
   "progress": {
     "start": "Démarrer le lot",
@@ -971,7 +972,8 @@
       "hint": "Ce que les commandes récurrentes demanderont dans les quatre prochaines semaines.",
       "loadFailed": "Ce qui est attendu dans les prochaines semaines n'a pas pu être chargé."
     },
-    "calendarLoadFailed": "Les lots du plan n'ont pas pu être chargés."
+    "calendarLoadFailed": "Les lots du plan n'ont pas pu être chargés.",
+    "today": "Aujourd'hui"
   },
   "overproduction": {
     "warning": "C’est {{extra}} de plus que les {{planned}} prévus. Si vous ne modifiez pas les ingrédients plus bas, le coût unitaire sera bien plus bas que celui d’un vrai lot.",

@@ -458,6 +458,15 @@ export default function UnifiedFieldRenderer({
               </p>
             )}
 
+            {field.key === "purchase_price" && (
+              <p
+                className="text-xs text-on-muted"
+                data-testid="purchase-price-stock-hint"
+              >
+                {t("items:fields.purchasePriceStockHint")}
+              </p>
+            )}
+
             {errors[field.key] && !controlSaysItsError(field) && (
               <p className="text-xs text-red-600 font-medium">
                 {errors[field.key]}

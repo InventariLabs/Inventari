@@ -53,3 +53,19 @@ describe("SuggestedRecipes coverage badge", () => {
     expect(screen.queryByText(/in stock/)).toBeNull();
   });
 });
+
+describe("SuggestedRecipes short-dated ingredients", () => {
+  it("says what the warning mark means where it stands", () => {
+    render(
+      <SuggestedRecipes
+        suggestions={[suggestion({ expiry_urgency_score: 0.9 })]}
+        isLoading={false}
+        onSelect={vi.fn()}
+        t={t}
+      />,
+    );
+
+    const label = screen.getByText("recipes:meal_planner.expiry_urgent");
+    expect(label.closest(".sr-only")).toBeNull();
+  });
+});

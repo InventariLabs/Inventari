@@ -43,6 +43,7 @@ from app.services.audit_service import (
     log_action_async,
     quantity_unit_of,
 )
+from app.services.valuation_service import ValuationService
 
 from ._consumed_place import (
     bring_back_from_consumed_async,
@@ -198,6 +199,14 @@ async def update_item(
         quantity=old_quantity,
         user_id=user.id,
     )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        update_data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
+    )
     await _handle_quantity_change(db, item, update_data, old_values, user)
     # Ownership follows the namespaces the record actually carries, so a
     # module namespace added or dropped by this update is reflected rather
@@ -275,6 +284,50 @@ async def _validate_uniqueness(
             update_data['barcode'],
             exclude_item_id=item.id,
         )
+
+
+async def restate_stock_cost_for_price_change_async(
+    db: AsyncSession,
+    item: Item,
+    old_price: Decimal | None,
+    new_price: Decimal | None,
+    *,
+    held: Decimal | None,
+    organization_id: UUID | None,
+) -> None:
+    """Carry a corrected purchase price to the stock its own record holds.
+
+    A priced arrival opens a cost layer at the record's price; changing that
+    price afterwards moves that record's open layers by the difference so
+    stock value and every estimate read from the layers (recipes, batches,
+    production) follow the correction, while any freight or other cost
+    already on a layer stays and other records of the same product keep
+    their own value. A layer opened when the record had no price
+    takes the new price itself. What already left stock keeps its cost in
+    the outgoing layer, and the change is dated now, so a report about an
+    earlier instant reads the layer as it was. Clearing the price restates
+    nothing: a receipt's cost does not become zero because the form did.
+
+    *held* is the quantity before the edit: one that changes price and
+    quantity together posts the quantity afterwards.
+    """
+    if (
+        organization_id is None
+        or item.template_id is None
+        or new_price is None
+        or old_price == new_price
+    ):
+        return
+    await ValuationService.restate_open_layers_for_price_change_async(
+        db,
+        organization_id,
+        item.template_id,
+        item.id,
+        Decimal(old_price) if old_price is not None else None,
+        Decimal(new_price),
+        held=held or Decimal('0'),
+        currency=item.currency,
+    )
 
 
 def _build_context(db: AsyncSession, user: UserContextDTO) -> ModuleContext:

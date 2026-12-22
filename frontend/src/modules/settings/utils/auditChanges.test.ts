@@ -15,6 +15,8 @@ import plModules from "@/i18n/locales/pl/modules.json";
 import plPartners from "@/modules/partners/i18n/pl.json";
 import plRecipes from "@/modules/recipes/i18n/pl.json";
 import plStockTakes from "@/modules/stock_takes/i18n/pl.json";
+import { buildVolumeUnits } from "@/test/factories/uom";
+import type { TranslateFn } from "@/types/i18n";
 import {
   auditChanges,
   auditFieldLabel,
@@ -357,10 +359,24 @@ describe("auditChanges value dictionaries", () => {
     expect(changes).toEqual([
       {
         path: "deletion_reason",
-        from: plCommon.settings.audit.reasons.TEST_DATA,
-        to: "—",
+        from: null,
+        to: plCommon.settings.audit.reasons.TEST_DATA,
       },
     ]);
+  });
+
+  it("leaves the deletion mark to the restore's own badge", () => {
+    const changes = auditChanges(
+      {
+        before: { is_deleted: true, name: "Ladder" },
+        after: { is_deleted: false, name: "Ladder" },
+      },
+      "RESTORE",
+      undefined,
+      screenT,
+    );
+
+    expect(changes).toEqual([]);
   });
 
   it("keeps a code no dictionary carries as the record wrote it", () => {
@@ -439,7 +455,7 @@ describe("auditChanges on the persona paths", () => {
         opts,
       )) as unknown as Parameters<typeof auditFieldLabel>[1];
     expect(auditFieldLabel("meta_data.equipment.manufacturer", commonT)).toBe(
-      "Dane dodatkowe › Dane sprzętu › Producent",
+      "Producent",
     );
   });
 
@@ -515,7 +531,6 @@ describe("auditChanges scan session journal", () => {
     const changes = auditChanges(snapshot, "UPDATE", undefined, screenT);
 
     expect(changes.map((change) => [change.path, change.to])).toEqual([
-      ["wms_session_id", "8b1c2f3e"],
       ["wms_session_status", "Anulowana"],
       ["wms_session_discarded", "Gouda Cheese: 8"],
       ["wms_session_handed_over_from", "Anna"],
@@ -526,7 +541,6 @@ describe("auditChanges scan session journal", () => {
         auditFieldLabel(change.path, catalogueT(plCommon)),
       ),
     ).toEqual([
-      "Sesja skanowania",
       "Status sesji",
       "Odrzucone skany",
       "Przekazana od",
@@ -1022,6 +1036,23 @@ describe("auditChanges", () => {
 });
 
 describe("the changed-fields list on a journal line", () => {
+  it("does not list the storage block beside the lines from inside it", () => {
+    const changes = auditChanges(
+      {
+        before: { meta_data: { equipment: { warranty_until: null } } },
+        after: { meta_data: { equipment: { warranty_until: "2025-01-05" } } },
+        fields: ["meta_data"],
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(changes.map((change) => change.path)).toEqual([
+      "meta_data.equipment.warranty_until",
+    ]);
+  });
+
   it("reads the fields list through the field catalogue", () => {
     // The item update writes which fields moved beside the two sides, and
     // the line printed the names raw — "Pola: brand" — while the very
@@ -1203,8 +1234,12 @@ describe("auditFieldLabel", () => {
 
   it("keeps a nested path's parents so the value has an origin", () => {
     expect(auditFieldLabel("meta_data.nutrition.fat", t)).toBe(
-      "Additional data › nutrition › fat",
+      "nutrition › fat",
     );
+  });
+
+  it("names the block itself when nothing inside it is told apart", () => {
+    expect(auditFieldLabel("meta_data", t)).toBe("Additional data");
   });
 
   it("names a module's setting the way its own settings screen names it", () => {
@@ -1442,7 +1477,7 @@ describe("a status an entry writes as its old and new value", () => {
 
     expect(changes).toEqual([
       { path: "status", from: "Potwierdzone", to: "Zamknięte" },
-      { path: "not_delivered", from: null, to: "Mąka × 10 pcs" },
+      { path: "not_delivered", from: null, to: "Mąka × 10 szt." },
     ]);
     expect(auditFieldLabel("not_delivered", catalogueT(plCommon))).toBe(
       "Niedostarczono",
@@ -2255,11 +2290,48 @@ describe("auditChanges equipment records", () => {
   });
 
   it("calls an asset's notes what the asset form calls them", () => {
-    expect(auditFieldLabel("meta_data.equipment.notes", screenT)).toMatch(
-      / › Uwagi$/,
-    );
+    expect(auditFieldLabel("meta_data.equipment.notes", screenT)).toBe("Uwagi");
     // Other records keep the journal's own word.
     expect(auditFieldLabel("notes", catalogueT(plCommon))).toBe("Notatki");
+  });
+});
+
+describe("an approval threshold in the journal", () => {
+  it("is written as money, in the currency recorded beside it", () => {
+    const [threshold, ...rest] = auditChanges(
+      {
+        name: "warehouse",
+        currency: "EUR",
+        before: { approval_threshold: null },
+        after: { approval_threshold: "1000.00" },
+      },
+      "UPDATE",
+      undefined,
+      t,
+    );
+
+    expect(threshold.from).toBe("—");
+    expect(threshold.to).toContain("€");
+    expect(threshold.to).toContain("1,000.00");
+    // The currency is how the figure reads, not a line of its own.
+    expect(rest).toEqual([]);
+  });
+});
+
+describe("the configuration a module's row is about", () => {
+  const catalogue = namespacedT({ common: plCommon });
+  const screenT: TranslateFn = (key, options) =>
+    catalogue(key, options).replace("{{name}}", String(options?.name ?? ""));
+  const subjectOf = (subject: string) =>
+    auditChanges({ subject }, "UPDATE", undefined, screenT)[0].to;
+
+  it("is read in words, whichever writer coded it", () => {
+    expect(subjectOf("profile")).toBe("Ustawienia dokumentów");
+    expect(subjectOf("settings")).toBe("Ustawienia modułu");
+    expect(subjectOf("profile-preset:PL Magazyn")).toBe(
+      "Zestaw ustawień dokumentów: PL Magazyn",
+    );
+    expect(subjectOf("type-config:PZ")).toBe("Typ dokumentu: PZ");
   });
 });
 
@@ -2360,6 +2432,36 @@ describe("a quantity and a typed price in the journal", () => {
     expect(changes.map((change) => change.to)).toEqual(["DRAFT", "2 kg"]);
   });
 
+  it("words a record's divided stock cost, with units and the other record's name", () => {
+    const changes = auditChanges(
+      {
+        name: "Oil",
+        cost_layers_split: true,
+        kept_quantity: "3.000",
+        whole_quantity: "10.000",
+        quantity_unit: "kg",
+        remainder_item_id: "0b0e9a52-6a4b-4f0e-9a55-1c2d3e4f5a6b",
+        remainder_item_name: "Oil",
+      },
+      "UPDATE",
+      undefined,
+      namespacedT({ common: enCommon }),
+      "item",
+    );
+
+    expect(
+      changes.map(
+        ({ path, to }) =>
+          `${auditFieldLabel(path, catalogueT(enCommon))}: ${to}`,
+      ),
+    ).toEqual([
+      "Stock cost divided: Yes",
+      "Quantity in this record: 3 kg",
+      "Quantity before the split: 10 kg",
+      "Record with the remainder: Oil",
+    ]);
+  });
+
   it("carries the unit of an ingredient's quantity per batch", () => {
     const changes = auditChanges(
       {
@@ -2432,17 +2534,7 @@ describe("a quantity and a typed price in the journal", () => {
     ]);
   });
 
-  // Millilitre and litre: a price stored per the first is quoted per the second.
-  const volume = [
-    {
-      id: "v",
-      name: "Volume",
-      uoms: [
-        { id: "ml", category_id: "v", name: "Millilitre", symbol: "ml" },
-        { id: "l", category_id: "v", name: "Litre", symbol: "l" },
-      ].map((uom, index) => ({ ...uom, factor: index ? 1000 : 1 })),
-    },
-  ] as unknown as Parameters<typeof auditChanges>[5];
+  const volume = [buildVolumeUnits()];
   const priceLine = (snapshot: unknown) =>
     auditChanges(snapshot, "UPDATE", undefined, t, "item", volume).filter(
       (change) => change.path !== "name",

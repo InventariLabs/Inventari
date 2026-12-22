@@ -19,7 +19,31 @@ says what the release does rather than what changed since them.
   a product's history show a purchase price per that same unit, as the product
   page does, instead of the bare stored figure per millilitre or gram. A price
   edit recorded before this release does not say its unit and shows the figure
-  as it was.
+  as it was. The unit of an order line in the audit log is written in the
+  reader's language.
+- On a phone, a module's name in the header wraps onto a second line
+  instead of ending in an ellipsis, so the whole name stays readable
+  while the switch still ends before the search button.
+- On the rentals booking sheet, the quantity buttons are announced as
+  Decrease and Increase instead of Less and More, so their names no longer
+  collide with the phone navigation's More button.
+- The audit log reads in words. A module's row says whether it was switched on
+  or off instead of printing the organization's id, places are named by their
+  whole path, a move from the place for used-up or lost stock names it as the
+  product screens do, an approval threshold carries its currency, and deletion
+  and equipment fields use the wording of their screens. A record that a
+  receipt creates links back to that receipt, and the actor-type filter says
+  what it filters. **Breaking** for a script reading `GET /audit-log`: a move
+  states each side as `storage_location_id` and `storage_location_name` where
+  it had `location`; entries already written keep `location`.
+- Empty and dead-end screens say what to do next. Approvals names the missing
+  workflow, filtered stock and movement lists offer to clear the filters, an
+  order with no receipts leads back to the order, and a view-only account reads
+  the organization's currency and time zone and is not offered the sales import.
+- Small gaps in feedback are closed: today is marked on the production plan,
+  a missing ingredient is named, a sales task names its customer, issuing an
+  asset says to whom, controls with nothing to act on are disabled, and stock
+  rows sort by the full location path.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -34,6 +58,16 @@ says what the release does rather than what changed since them.
   on its meal in the planner, where it can be resumed, and the week view marks
   today. An integration that completes a picking with nothing taken now gets
   `cancelled` back instead of `completed`.
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; another record of the same product keeps its own
+  value, stock split between shelves by a partial transfer or by opening one
+  package keeps its shares apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
