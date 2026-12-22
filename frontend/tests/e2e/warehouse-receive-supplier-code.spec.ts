@@ -5,6 +5,7 @@ import {
   arrivedField,
   chooseLocation,
   choosePartner,
+  countField,
   session,
 } from "./helpers/receive-screen";
 
@@ -96,6 +97,7 @@ test.describe("camera", () => {
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
+    await countField(page, flour.name).fill("1");
     await session(page)
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -109,7 +111,7 @@ test.describe("camera", () => {
     ]);
   });
 
-  test("a DataMatrix read in the session puts its lot and date on the card to confirm", async ({
+  test("a DataMatrix read in the session asks to confirm its lot and date before counting it", async ({
     page,
     camera,
     playwright,
@@ -134,21 +136,21 @@ test.describe("camera", () => {
     });
     await camera.showGs1DataMatrix(elements(yeast, "DM-7"));
 
-    const card = session(page);
-    await expect(card.getByRole("textbox", { name: "Lot" })).toHaveValue(
+    // The scan makes the receipt, and the session asks about the lot before
+    // it counts the piece.
+    const question = page.getByRole("dialog", { name: "Lot and expiry" });
+    await expect(question.getByRole("textbox", { name: "Lot" })).toHaveValue(
       "DM-7",
       { timeout: 20000 },
     );
     await expect(
-      card.getByRole("combobox", { name: "Expiry date" }),
+      question.getByRole("combobox", { name: "Expiry date" }),
     ).toContainText(YEAR);
     // Nothing is booked until the person says so.
     expect(await seed.onHand(yeast, shelf)).toBe(0);
-    await card.getByRole("button", { name: "Close", pressed: true }).click();
-    await card
-      .getByRole("button", { name: "Correct, finish receiving" })
-      .click();
+    await question.getByRole("button", { name: "Receive" }).click();
 
+    const card = session(page);
     await expect(
       card.getByRole("heading", { name: "Received 1 line" }),
     ).toBeVisible({ timeout: 15000 });

@@ -61,6 +61,10 @@ async function pickTheLastIngredient(onClose: () => void) {
   await user.click(await screen.findByRole("button", { name: /Spaghetti/ }));
 }
 
+async function closeTheSummary() {
+  await userEvent.click(await screen.findByText("Close"));
+}
+
 describe("PickingView — the last pick finishes the sheet", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,6 +84,7 @@ describe("PickingView — the last pick finishes the sheet", () => {
   it("says the pick finished and hands its session to the cook", async () => {
     const onClose = vi.fn();
     await pickTheLastIngredient(onClose);
+    await closeTheSummary();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true, "sess-1"));
     expect(toast.success).toHaveBeenCalledWith(
@@ -107,6 +112,7 @@ describe("PickingView — the last pick finishes the sheet", () => {
       ),
     );
     await pickTheLastIngredient(onClose);
+    await closeTheSummary();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(true, "sess-1"));
     expect(toast.success).toHaveBeenCalledWith(

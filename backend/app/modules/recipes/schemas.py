@@ -98,6 +98,7 @@ from ._schemas_recipe import (  # noqa: F401
     RecipeCollectionSchema,
     RecipeCollectionUpdate,
     RecipeCreate,
+    RecipeDetail,
     RecipeIngredient,
     RecipeIngredientBase,
     RecipeIngredientCreate,
