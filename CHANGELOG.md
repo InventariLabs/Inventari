@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The sales price list says when a price was saved or removed. The place
+  orders are dispatched from, on the same screen, is saved as soon as it is
+  chosen, and its Save button, which read as saving the prices, is gone.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.

@@ -1,5 +1,12 @@
 import React from "react";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -1890,6 +1897,154 @@ describe("the prices screen", () => {
     ).toBeTruthy();
   });
 
+  describe("saving without a button", () => {
+    beforeEach(() => {
+      signInWith(["sales:read", "sales:write", "sales:manage"]);
+      vi.mocked(toast.success).mockClear();
+      vi.mocked(toast.error).mockClear();
+      server.use(
+        http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
+        http.get("/api/v1/sales/settings", () =>
+          HttpResponse.json({
+            dispatch_location_id: null,
+            default_dispatch_location_id: null,
+          }),
+        ),
+      );
+    });
+
+    async function retypePrice(
+      user: ReturnType<typeof renderPage>,
+      text: string,
+    ) {
+      const field = await screen.findByRole("textbox", {
+        name: "Price of Raspberry syrup",
+      });
+      await user.clear(field);
+      if (text) await user.type(field, text);
+      await user.tab();
+    }
+
+    it.each([
+      ["12.50", "Price of Raspberry syrup saved"],
+      ["", "Price of Raspberry syrup removed"],
+    ])("says what happened to a price left as %j", async (text, said) => {
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", () => HttpResponse.json({})),
+        http.delete(
+          "/api/v1/sales/prices/base/:id",
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, text);
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(said));
+    });
+
+    it("says why a price was refused, and nothing about saving it", async () => {
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", () =>
+          HttpResponse.json({ detail: "Too high" }, { status: 422 }),
+        ),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, "12.50");
+      await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Too high"));
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+
+    it("still says a price was saved after the screen is left", async () => {
+      let answer: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      let asked = false;
+      server.use(
+        http.put("/api/v1/sales/prices/base/:id", async () => {
+          asked = true;
+          await held;
+          return HttpResponse.json({});
+        }),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      await retypePrice(user, "12.50");
+      await waitFor(() => expect(asked).toBe(true));
+      cleanup();
+      answer();
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          "Price of Raspberry syrup saved",
+        ),
+      );
+    });
+
+    async function chooseDispatchPlace(user: ReturnType<typeof renderPage>) {
+      const picker = await screen.findByRole("combobox", {
+        name: "Dispatch location",
+      });
+      await waitFor(() => expect(picker).toBeEnabled());
+      await user.click(picker);
+      await user.click(
+        await screen.findByRole("button", { name: /Main Warehouse/ }),
+      );
+      return picker;
+    }
+
+    it("saves the dispatch location as it is chosen, with no Save button", async () => {
+      serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+      let stored: string | null = null;
+      server.use(
+        http.get("/api/v1/sales/settings", () =>
+          HttpResponse.json({
+            dispatch_location_id: stored,
+            default_dispatch_location_id: null,
+          }),
+        ),
+        http.put("/api/v1/sales/settings", async ({ request }) => {
+          const body = (await request.json()) as {
+            dispatch_location_id: string;
+          };
+          stored = body.dispatch_location_id;
+          return HttpResponse.json({});
+        }),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      expect(
+        screen.queryByRole("button", { name: "Save" }),
+      ).not.toBeInTheDocument();
+      const picker = await chooseDispatchPlace(user);
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith("Dispatch location saved"),
+      );
+      expect(stored).toBe("loc-main");
+      expect(picker).toHaveTextContent("Main Warehouse");
+    });
+
+    it("goes back to the stored dispatch location when the choice is refused", async () => {
+      serveLocations([{ id: "loc-main", name: "Main Warehouse" }]);
+      server.use(
+        http.get("/api/v1/sales/settings", () =>
+          HttpResponse.json({
+            dispatch_location_id: null,
+            default_dispatch_location_id: null,
+          }),
+        ),
+        http.put("/api/v1/sales/settings", () =>
+          HttpResponse.json({ detail: "Not a place" }, { status: 422 }),
+        ),
+      );
+      const user = renderPage(<PricesPage />, "/sales/prices");
+      const picker = await chooseDispatchPlace(user);
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Not a place"),
+      );
+      expect(picker).not.toHaveTextContent("Main Warehouse");
+      expect(toast.success).not.toHaveBeenCalled();
+    });
+  });
+
   it("shows no cost or margin column without the margin permission", async () => {
     server.use(
       http.get("/api/v1/sales/prices", () => HttpResponse.json(prices)),
@@ -2601,7 +2756,7 @@ describe("a sales screen whose read failed", () => {
     expect(screen.queryByText("No such customer")).toBeNull();
   });
 
-  it("offers no Save over a dispatch location it could not read", async () => {
+  it("offers no choice over a dispatch location it could not read", async () => {
     signInWith(["sales:read", "sales:write", "sales:manage"]);
     let failing = true;
     server.use(
@@ -2616,12 +2771,17 @@ describe("a sales screen whose read failed", () => {
 
     const retry = await screen.findByRole("button", { name: "Try again" });
     expect(screen.queryByText("Dispatch from")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    expect(
+      screen.queryByRole("combobox", { name: "Dispatch location" }),
+    ).toBeNull();
 
     failing = false;
     await user.click(retry);
 
-    expect(await screen.findByRole("button", { name: "Save" })).toBeEnabled();
+    const picker = await screen.findByRole("combobox", {
+      name: "Dispatch location",
+    });
+    await waitFor(() => expect(picker).toBeEnabled());
   });
 
   it("names the order it could not load and keeps a way back to the list", async () => {

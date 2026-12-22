@@ -362,6 +362,8 @@
     "margin": "Marge",
     "noCost": "keine Kosten",
     "priceOf": "Preis von {{name}}",
+    "saved": "Preis von {{name}} gespeichert",
+    "removed": "Preis von {{name}} entfernt",
     "lists": {
       "title": "Preislisten",
       "hint": "Eine Liste gibt eigene Preise, auch günstiger ab einer Menge, oder einen Prozentsatz auf den Basispreis.",
@@ -390,6 +392,7 @@
     "title": "Von wo Aufträge versendet werden",
     "hint": "Der Ort, von dem der Lieferschein bei Bestätigung die Ware nimmt.",
     "dispatch": "Versandort",
+    "saved": "Versandort gespeichert",
     "default": "Standard des Lagers",
     "choose": "Ort wählen"
   },
