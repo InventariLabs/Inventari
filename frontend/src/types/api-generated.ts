@@ -31042,6 +31042,11 @@ export interface components {
             label: string | null;
             /** Document Count */
             document_count: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */
@@ -31089,6 +31094,11 @@ export interface components {
         RegisterSummary: {
             /** Total Documents */
             total_documents: number;
+            /**
+             * Documents Not Counted
+             * @default 0
+             */
+            documents_not_counted: number;
             /** Total Net */
             total_net: string | null;
             /** Total Tax */

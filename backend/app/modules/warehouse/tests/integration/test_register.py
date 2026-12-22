@@ -1207,8 +1207,8 @@ class TestDocumentRegisterCsv:
 
         assert resp.status_code == 200, resp.text
         assert not [s for s in statements if 'document_lines' in s]
-        (rows_read,) = [s for s in statements if 'documents.number' in s]
-        assert 'documents.meta_data' not in rows_read
+        assert [s for s in statements if 'documents.number' in s]
+        assert not [s for s in statements if 'documents.meta_data' in s]
 
     def test_the_export_prints_what_the_rows_of_the_register_print(
         self,

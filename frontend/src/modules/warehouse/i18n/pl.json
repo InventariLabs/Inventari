@@ -976,7 +976,7 @@
   },
   "register": {
     "title": "Rejestr dokumentów",
-    "subtitle": "Rejestr księgowy zakończonych dokumentów",
+    "subtitle": "Rejestr księgowy dokumentów",
     "dateFrom": "Od",
     "dateTo": "Do",
     "docType": "Typ",
@@ -1012,11 +1012,12 @@
     "colPartner": "Partner lub miejsce",
     "colDate": "Data",
     "colTracking": "Śledzenie",
+    "notInTotals": "Anulowane lub niezakończone dokumenty na liście poniżej: {{total}}. Nie mają kwot i nie wchodzą do tych sum.",
     "includesScrap": "Dokumenty złomowania w tych sumach: {{total}}, każdy po koszcie odpisu.",
     "documentsWithoutValue": "Dokumenty przyjęte bez ceny: {{total}}. Nie mają wartości, więc sumy są zaniżone.",
     "number": "Numer dokumentu",
     "searchingAllDates": "Szukanie po numerze obejmuje wszystkie daty.",
-    "numberNotFound": "Żaden zakończony dokument nie ma takiego numeru."
+    "numberNotFound": "Żaden dokument w rejestrze nie ma takiego numeru."
   },
   "pickOrderStrategies": {
     "location_sequence": "Kolejność miejsc"

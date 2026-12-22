@@ -49,6 +49,7 @@ import {
   todayIso,
 } from "@/utils/formatters";
 import { OtherCurrencyNote } from "@/modules/warehouse/components/OtherCurrencyNote";
+import { DocumentStatusBadge } from "@/modules/warehouse/components/DocumentStatusBadge";
 import type {
   RegisterCurrencyTotal,
   RegisterDirectionTotal,
@@ -552,6 +553,17 @@ function GroupMoney({
   );
 }
 
+/** A row says its status only when it is not the finished, summed one. */
+function UnfinishedStatus({ status }: { status: string }) {
+  if (status === "COMPLETED") return null;
+  return <DocumentStatusBadge status={status} />;
+}
+
+/** How many of a group's documents its money adds up. */
+function summedCount(group: RegisterGroup): number {
+  return group.document_count - group.documents_not_counted;
+}
+
 /** The URL param naming the groups the reader has open, one entry each. */
 const OPEN_KEY = "open";
 
@@ -612,7 +624,6 @@ function GroupRow({
         group_key: group.key,
         group_by: windowParams.group_by,
         ...(windowParams.type && { type: windowParams.type }),
-        status: windowParams.status,
         ...(windowParams.partner_id && { partner_id: windowParams.partner_id }),
         ...(windowParams.location_id && {
           location_id: windowParams.location_id,
@@ -721,6 +732,7 @@ function GroupRow({
               <span className="font-mono text-xs text-on-secondary sm:w-36 shrink-0 truncate">
                 {doc.number}
               </span>
+              <UnfinishedStatus status={doc.status} />
               {/* Wraps: a path ends with the shelf's own name. */}
               <span className="text-sm text-on basis-full order-5 break-words min-w-0 sm:order-none sm:basis-auto sm:flex-1">
                 {rowSubject(doc)}
@@ -801,7 +813,7 @@ function GroupRow({
             <span className="text-on-secondary font-medium uppercase tracking-wide">
               {t("register.groupSum")}
             </span>
-            <span className="text-on-secondary">{group.document_count}</span>
+            <span className="text-on-secondary">{summedCount(group)}</span>
             <div className="ml-auto flex items-center gap-3 font-mono whitespace-nowrap basis-full justify-end sm:basis-auto">
               <GroupMoney
                 label={t("register.totalNet")}
@@ -916,7 +928,6 @@ function GroupTableBody({
         group_key: group.key,
         group_by: windowParams.group_by,
         ...(windowParams.type && { type: windowParams.type }),
-        status: windowParams.status,
         ...(windowParams.partner_id && { partner_id: windowParams.partner_id }),
         ...(windowParams.location_id && {
           location_id: windowParams.location_id,
@@ -1013,12 +1024,15 @@ function GroupTableBody({
           <tr key={doc.id} className="group hover:bg-surface-raised">
             <td className={`${cell} w-10`}>{getTypeIcon(doc.type)}</td>
             <td className={`${cell} font-mono text-xs text-on-secondary`}>
-              <Link
-                to={`/warehouse/documents/${doc.id}`}
-                className="hover:text-accent-700 hover:underline underline-offset-2"
-              >
-                {doc.number}
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={`/warehouse/documents/${doc.id}`}
+                  className="hover:text-accent-700 hover:underline underline-offset-2"
+                >
+                  {doc.number}
+                </Link>
+                <UnfinishedStatus status={doc.status} />
+              </div>
             </td>
             <td className={`${cell} text-sm text-on`}>{rowSubject(doc)}</td>
             <td
@@ -1095,7 +1109,7 @@ function GroupTableBody({
       {open && (
         <tr className="bg-surface-raised/50">
           <td colSpan={leading} className={`${cell} text-xs text-on-secondary`}>
-            {t("register.groupSum")} · {group.document_count}
+            {t("register.groupSum")} · {summedCount(group)}
           </td>
           <td className={`${cell} ${MONEY_COL.net} text-xs text-on-secondary`}>
             <GroupMoneyValue
@@ -1156,19 +1170,23 @@ function GroupTableBody({
 
 /**
  * What the totals above fold in or leave out, said where they are read: a
- * write-off is in them at what it cost, and a document posted without a
- * price is in them for nothing.
+ * write-off is in them at what it cost, a document posted without a price is
+ * in them for nothing, and a cancelled or unfinished one is only listed.
  */
-function TotalsNotes({
-  summary,
-}: {
-  summary: { scrap_documents: number; documents_without_value: number };
-}) {
+function TotalsNotes({ summary }: { summary: RegisterResponse["summary"] }) {
   const { t } = useTranslation("warehouse");
-  if (summary.scrap_documents === 0 && summary.documents_without_value === 0)
+  const notCounted = summary.documents_not_counted;
+  if (
+    summary.scrap_documents === 0 &&
+    summary.documents_without_value === 0 &&
+    notCounted === 0
+  )
     return null;
   return (
     <div className="space-y-1 text-xs text-on-secondary">
+      {notCounted > 0 && (
+        <p>{t("register.notInTotals", { total: notCounted })}</p>
+      )}
       {summary.scrap_documents > 0 && (
         <p>{t("register.includesScrap", { total: summary.scrap_documents })}</p>
       )}
@@ -1263,7 +1281,6 @@ export default function DocumentRegisterPage() {
       date_from: dateFrom,
       date_to: dateTo,
       ...(typeFilter !== "ALL" && { type: typeFilter }),
-      status: "COMPLETED",
       group_by: groupBy,
       ...(number && { number }),
     }),

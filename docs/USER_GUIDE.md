@@ -1592,10 +1592,14 @@ reason.
 
 ### 10.8 Register, numbering and periods
 
-- **Register** lists completed documents with net, tax and gross totals,
-  grouped by type, partner, location or month, and exports to CSV. Once
-  anything in the period was shipped, it also shows the carrier and the
-  tracking number (10.5).
+- **Register** lists every document that has a number, grouped by type,
+  partner, location or month, and exports to CSV. A confirmed, cancelled or
+  otherwise unfinished one is marked with its status and shows no amounts: the
+  net, tax and gross totals add up completed documents only, and the screen
+  says how many listed documents they leave out. A draft that has no number
+  yet, and a document that was undone together with its reversal, are not
+  listed. Once anything in the period was shipped, it also shows the carrier
+  and the tracking number (10.5).
 - **Numbering.** The format is built from `{TYPE}` (the short type code —
   `COR` for a correction), `{TYPE_LABEL}` (the label the profile gives the
   type — `KOR` in the Polish preset), `{YEAR}`, `{MONTH}` and `{SEQ:03d}`
@@ -1860,7 +1864,7 @@ and a new prefix starts its own count.
 
 | The auditor wants | Where it comes from |
 |---|---|
-| The documents, with totals, partner, status and date | **Document register** and **Export CSV** (10.8): the completed documents of the chosen period and type; the CSV has no row limit and carries no lines. Cancelled documents are not in it: they are on the document list, filtered by status, and in the audit log |
+| The documents, with totals, partner, status and date | **Document register** and **Export CSV** (10.8): the numbered documents of the chosen period and type with their status, amounts on completed ones; the CSV has no row limit and carries no lines. A cancelled draft that never got a number is not in it: it is on the document list, filtered by status, and in the audit log |
 | One document with its lines, as printed | **Download PDF** on the document (see below), or the document's page on screen; several at once through the bulk **Download PDF** of the document list |
 | Every movement of stock | **Movements → Export** (6): one spreadsheet of up to 50,000 rows (a larger result is refused, not cut short) with date, product, quantity, from and to, batch, source and person, for any filter the screen offers; its *Reference* column is the id of the document behind the movement, which joins to the page's link |
 | Stock on a given day | **Stock on a date → Export** or **Print** (6) |

@@ -100378,6 +100378,11 @@
             "type": "integer",
             "title": "Document Count"
           },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
+          },
           "total_net": {
             "anyOf": [
               {
@@ -100494,6 +100499,11 @@
           "total_documents": {
             "type": "integer",
             "title": "Total Documents"
+          },
+          "documents_not_counted": {
+            "type": "integer",
+            "title": "Documents Not Counted",
+            "default": 0
           },
           "total_net": {
             "anyOf": [

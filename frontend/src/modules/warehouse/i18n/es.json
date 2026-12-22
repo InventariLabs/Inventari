@@ -884,7 +884,7 @@
   },
   "register": {
     "title": "Registro de documentos",
-    "subtitle": "Registro contable de documentos completados",
+    "subtitle": "Registro contable de documentos",
     "dateFrom": "Desde",
     "dateTo": "Hasta",
     "docType": "Tipo",
@@ -920,11 +920,12 @@
     "colPartner": "Socio o ubicación",
     "colDate": "Fecha",
     "colTracking": "Seguimiento",
+    "notInTotals": "Documentos cancelados o sin terminar en la lista de abajo: {{total}}. No muestran importes y no entran en estos totales.",
     "includesScrap": "Documentos de baja en estos totales: {{total}}, cada uno valorado al coste de su baja.",
     "documentsWithoutValue": "Documentos registrados sin precio: {{total}}. No tienen valor, así que los totales se quedan cortos.",
     "number": "Número de documento",
     "searchingAllDates": "La búsqueda por número abarca todas las fechas.",
-    "numberNotFound": "Ningún documento completado tiene un número así."
+    "numberNotFound": "Ningún documento del registro tiene un número así."
   },
   "pickOrderStrategies": {
     "location_sequence": "Orden de ubicaciones"

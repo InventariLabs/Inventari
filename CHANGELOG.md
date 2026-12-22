@@ -14,6 +14,14 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The document register no longer skips numbers. It listed completed documents
+  only, so a confirmed or cancelled one was missing with nothing saying why.
+  Every numbered document is now listed with its status; amounts and totals
+  still count completed ones only. Through the API the register and its CSV do
+  the same when no `status` is given; `status=COMPLETED` returns the previous
+  list.
+- A draft's row shows its partner in the document lists, the search and To do,
+  instead of only after the document is confirmed.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
