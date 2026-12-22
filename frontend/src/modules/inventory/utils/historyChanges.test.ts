@@ -492,3 +492,28 @@ describe("historyChanges unit chosen over the product's own", () => {
     expect(line).toBe("Entered in g — the product is kept in kg");
   });
 });
+
+describe("a change an assistant made over MCP", () => {
+  const read = (action: string, changes: Record<string, unknown>) =>
+    parseChanges(action, changes, i18n.t.bind(i18n) as unknown as typeof t);
+
+  it("shows the words given for a correction", () => {
+    const line = read("QUANTITY_CHANGED", {
+      old: "4",
+      new: "3.5",
+      reason: "mcp_correction",
+      reason_text: "Two jars broke",
+    });
+
+    expect(line).toContain('„Two jars broke"');
+  });
+
+  it("says a new record came in over MCP", () => {
+    const line = read("CREATED", {
+      initial_quantity: "4",
+      reason: "mcp_create",
+    });
+
+    expect(line).toContain(i18n.t("common:settings.audit.reasons.mcp_create"));
+  });
+});

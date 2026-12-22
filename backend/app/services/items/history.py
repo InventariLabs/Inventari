@@ -13,12 +13,25 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit_actor import current_api_key_name
 from app.core.logging import get_logger
 from app.core.posting_batch import current_batch
 from app.models.item import Item
 from app.models.item_history import ItemAction, ItemHistory
 
 logger = get_logger(__name__)
+
+
+def _naming_the_key(changes: dict[str, Any]) -> dict[str, Any]:
+    """*changes*, naming the API key that made them when one did.
+
+    The row's ``user_id`` is the key's owner, so without this a machine's
+    change reads as that person's own.
+    """
+    key_name = current_api_key_name()
+    if key_name is None:
+        return changes
+    return {**changes, 'api_key_name': key_name}
 
 
 async def log_async(
@@ -35,7 +48,7 @@ async def log_async(
         organization_id=organization_id,
         user_id=user_id,
         action=action,
-        changes=changes,
+        changes=_naming_the_key(changes),
     )
     db.add(entry)
     await db.flush()
@@ -63,7 +76,7 @@ async def log_history_async(
         item_id=item.id,
         organization_id=item.organization_id,
         action=action.value,
-        changes=jsonable_encoder(changes),
+        changes=jsonable_encoder(_naming_the_key(changes)),
         user_id=user_id,
         source_document_id=source_document_id,
     )

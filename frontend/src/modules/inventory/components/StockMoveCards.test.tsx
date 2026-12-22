@@ -65,3 +65,22 @@ describe("StockMoveCards", () => {
     expect(screen.getByText(/^\+/)).toBeInTheDocument();
   });
 });
+
+describe("a movement card an API key made", () => {
+  it("names the key, with the words given for it", () => {
+    render(
+      <StockMoveCards
+        moves={[
+          {
+            ...issue,
+            api_key_name: "Pantry assistant",
+            note: "Two jars broke",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Pantry assistant")).toBeInTheDocument();
+    expect(screen.getByText('„Two jars broke"')).toBeInTheDocument();
+  });
+});

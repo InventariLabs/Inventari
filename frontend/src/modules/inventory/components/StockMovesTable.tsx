@@ -24,6 +24,7 @@ import { useRelocationReading } from "@/modules/inventory/moveRelocation";
 import { readMoveRoute } from "@/modules/inventory/moveRoute";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { MoveSource } from "./moves/MoveSource";
+import { ApiKeyName } from "./ApiKeyName";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
@@ -194,9 +195,19 @@ export function StockMovesTable({
                         </Badge>
                       )}
                     </div>
+                    {move.note && (
+                      <p className="mt-1 min-w-48 max-w-xs break-words text-xs text-on-muted">
+                        „{move.note}"
+                      </p>
+                    )}
                   </td>
                   <td className="px-4 py-2.5 text-on-secondary">
                     {move.user_name ?? "—"}
+                    {move.api_key_name && (
+                      <span className="block">
+                        <ApiKeyName name={move.api_key_name} />
+                      </span>
+                    )}
                   </td>
                 </tr>
               );

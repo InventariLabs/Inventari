@@ -230,6 +230,7 @@ async def _post_the_change_async(
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
     internal: bool = False,
+    move_note: str | None = None,
 ) -> None:
     """Write the movement and the cost of a change to a record's number.
 
@@ -266,6 +267,8 @@ async def _post_the_change_async(
     movement points at the item it changed, which answers "what moved" and
     never "on whose instruction": a correction posted by a count and a
     quantity typed in by hand read the same in the ledger.
+
+    *move_note* is what the caller wrote about why, kept on the movement.
 
     *outflow_reason* is why the stock is leaving, where the caller knows it —
     only ``_reduce_quantity`` does, since only it distinguishes a use from a
@@ -341,6 +344,7 @@ async def _post_the_change_async(
             reference_type=move_reference_type,
             reference_id=move_reference_id or item.id,
             created_by=user_id,
+            note=move_note,
         )
         return
 
@@ -373,6 +377,7 @@ async def _post_the_change_async(
         reference_type=move_reference_type,
         reference_id=move_reference_id or item.id,
         created_by=user_id,
+        note=move_note,
     )
 
 
@@ -486,6 +491,7 @@ async def apply_quantity_change_async(
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
     internal: bool = False,
+    move_note: str | None = None,
 ) -> Decimal:
     """Atomically set item.quantity and write its movement and its cost.
 
@@ -505,6 +511,8 @@ async def apply_quantity_change_async(
 
     *lot_id*, *move_reference_type* and *move_reference_id* are forwarded to
     the posting — see ``_post_the_change_async``.
+
+    *move_note* is forwarded to the movement.
 
     *internal* is forwarded too: a caller whose write is a correction of the
     record rather than goods bought from outside passes True, so the receipt
@@ -566,5 +574,6 @@ async def apply_quantity_change_async(
             move_reference_id=move_reference_id,
             user_id=user_id,
             internal=internal,
+            move_note=move_note,
         )
     return old or Decimal('0')

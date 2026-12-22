@@ -14,6 +14,11 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A change made with an API key, by an AI assistant over MCP included, names
+  the key in the product's history and stock movements instead of showing only
+  its owner, and both show the reason the assistant gave for a correction. The
+  movement export gains `API key` and `Note` columns. Changes made before the
+  upgrade do not name the key there; the audit log does.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

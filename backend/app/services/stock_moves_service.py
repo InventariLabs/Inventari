@@ -34,6 +34,7 @@ from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.core.audit_actor import current_api_key_name
 from app.core.contracts import (
     StockAgeBucketDTO,
     StockAgeEntryDTO,
@@ -73,6 +74,7 @@ async def create_async(
     reference_id: UUID | None = None,
     created_by: UUID | None = None,
     completed_at: datetime | None = None,
+    note: str | None = None,
 ) -> StockMoveDTO:
     """Async: create a single StockMove and return its DTO.
 
@@ -103,6 +105,8 @@ async def create_async(
         reference_type=reference_type,
         reference_id=reference_id,
         created_by=created_by,
+        api_key_name=current_api_key_name(),
+        note=note,
         completed_at=completed_at or datetime.now(UTC),
     )
     db.add(move)
@@ -153,6 +157,7 @@ async def record_async(
         reference_type=reference_type,
         reference_id=reference_id,
         created_by=created_by,
+        api_key_name=current_api_key_name(),
         completed_at=datetime.now(UTC),
     )
     batch = current_batch(db)
@@ -617,6 +622,8 @@ async def list_rows_for_org_async(
             to_location_path=paths_then.get(row.StockMove.id, (None, None))[1],
             lot_name=row.lot_name,
             user_name=row.user_name,
+            api_key_name=row.StockMove.api_key_name,
+            note=row.StockMove.note,
             relocated_location_name=row.relocated_location_name,
             relocated_from_path=row.relocated_from_path,
             relocated_to_path=row.relocated_to_path,
@@ -1043,6 +1050,8 @@ _EXPORT_COLUMNS = [
     'Reason',
     'Reference',
     'Who',
+    'API key',
+    'Note',
 ]
 
 
@@ -1082,6 +1091,8 @@ def rows_to_export_frame(rows: list[StockMoveRowDTO], tz: tzinfo) -> Any:
                 'Reason': row.reason,
                 'Reference': str(row.reference_id) if row.reference_id else None,
                 'Who': row.user_name,
+                'API key': row.api_key_name,
+                'Note': row.note,
             }
             for row in rows
         ],

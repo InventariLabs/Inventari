@@ -57,6 +57,18 @@ def current_actor() -> dict[str, str] | None:
     return _actor.get()
 
 
+def current_api_key_name() -> str | None:
+    """What a product's history calls the key behind this request, if any.
+
+    The key's name, or its prefix for a key without one, copied into the row
+    so it still reads after the key is revoked. ``None`` for a person.
+    """
+    actor = _actor.get()
+    if actor is None:
+        return None
+    return actor.get('key_name') or actor.get('key_prefix')
+
+
 async def audit_actor_scope() -> AsyncGenerator[None]:
     """One actor context per request: empty at the start, dropped at the end.
 
