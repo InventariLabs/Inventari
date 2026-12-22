@@ -91,12 +91,21 @@ class Memory(picker.Tree):
         return self.files.get(path, '')
 
 
+def tree_of(without=(), **files):
+    tree = {path: text for path, text in FILES.items() if path not in without}
+    return Memory({**tree, **files})
+
+
 def plan(*changed, without=(), **files):
-    tree = dict(FILES)
-    for path in without:
-        del tree[path]
-    tree.update(files)
-    return picker.select(list(changed), Memory(tree))
+    return picker.select(list(changed), tree_of(without, **files))
+
+
+def round_plan(*changed, without=(), **files):
+    return picker.select(list(changed), tree_of(without, **files), quick_round=True)
+
+
+def printed(got):
+    return '\n'.join(picker.render(got, Memory(FILES)))
 
 
 def names(picked):
@@ -200,6 +209,171 @@ class TheWholeBackend(unittest.TestCase):
         for path in ('Makefile', 'docker-compose.yml', 'docker-compose.prod.yml'):
             got = plan(path)
             self.assertTrue(got.backend_full and got.frontend_full, path)
+
+
+SERVICES = 'backend/app/services/items/'
+CORE = {
+    SERVICES + '__init__.py': 'from app.services.items._stock import total\n',
+    SERVICES + '_stock.py': 'def total():\n    pass\n',
+    SERVICES + '_retention.py': 'from ._stock import total\n',
+    'backend/app/services/report.py': 'from app.services.items import _stock\n',
+    'backend/app/models/item.py': 'class Item:\n    pass\n',
+    TESTS + 'test_stock.py': 'from app.services.items._stock import total\n',
+    TESTS + 'test_retention.py': 'from app.services.items import _retention\n',
+    TESTS + 'test_report.py': 'from app.services import report\n',
+    TESTS + 'test_the_package.py': 'from app.services.items import total\n',
+    TESTS + 'test_upgrades.py': 'from alembic import command\n',
+}
+
+
+class ARound(unittest.TestCase):
+    """`--round`: a bounded set where the rules ask for the whole suite."""
+
+    def narrowed(self, *changed, why, **kwargs):
+        got = round_plan(*changed, **kwargs)
+        self.assertEqual((got.backend_full, got.frontend_full), ([], []), changed)
+        self.assertIn(why, ' '.join(got.backend_narrowed))
+        # Every narrowed set holds the tests that read the repository.
+        self.assertIn('test_walks_the_sources.py', names(got.backend))
+        self.assertNotIn('test_unrelated.py', names(got.backend))
+        text = printed(got)
+        self.assertNotIn('the whole suite', text)
+        self.assertIn('backend: narrowed to', text)
+        self.assertIn('every test still runs before the merge', text)
+        self.assertIn(why, text)
+        return names(got.backend)
+
+    def test_of_a_core_change_runs_what_imports_it_through_its_package(self):
+        picked = self.narrowed(SERVICES + '_stock.py', why='the core', **CORE)
+        self.assertIn('test_stock.py', picked)
+        self.assertIn('test_retention.py', picked)
+        self.assertNotIn('test_report.py', picked)
+        self.assertNotIn('test_the_package.py', picked)
+        self.assertNotIn('test_upgrades.py', picked)
+
+    def test_of_a_core_change_keeps_the_changed_tests_and_modules(self):
+        picked = self.narrowed(
+            SERVICES + '_stock.py',
+            ALPHA + 'service.py',
+            TESTS + 'test_calls_the_route.py',
+            why='the core',
+            **CORE,
+        )
+        self.assertIn('test_calls_the_route.py', picked)
+        self.assertIn('test_alpha_own.py', picked)
+        self.assertIn('test_imports_service.py', picked)
+
+    def test_leaves_the_dependents_of_a_module_out_and_says_so(self):
+        got = round_plan(SERVICES + '_stock.py', ALPHA + 'service.py', **CORE)
+        self.assertNotIn('test_beta_own.py', names(got.backend))
+        self.assertIn('left out: the tests of other modules', printed(got))
+
+    def test_of_a_file_every_test_imports_runs_those_named_after_it(self):
+        users = {
+            f'{TESTS}test_user_{n}.py': 'from app.models.item import Item\n'
+            for n in range(picker.WIDELY_IMPORTED)
+        }
+        own = {TESTS + 'test_item_rules.py': 'from app.models.item import Item\n'}
+        path = 'backend/app/models/item.py'
+        picked = self.narrowed(path, why='the core', **CORE, **users, **own)
+        self.assertIn('test_item_rules.py', picked)
+        self.assertNotIn('test_user_1.py', picked)
+        got = round_plan(path, **CORE, **users, **own)
+        self.assertIn('101 tests import app/models/item.py', printed(got))
+        users.popitem()
+        picked = self.narrowed(path, why='the core', **CORE, **users, **own)
+        self.assertIn('test_user_1.py', picked)
+
+    def test_of_a_migration_runs_the_schemas_tests_and_its_modules(self):
+        path = ALPHA + 'migrations/versions/a.py'
+        picked = self.narrowed(path, why='a migration', **CORE)
+        self.assertIn('test_upgrades.py', picked)
+        self.assertIn('test_alpha_own.py', picked)
+
+    def test_leaves_the_schemas_tests_out_when_it_did_not_change(self):
+        walks = TESTS + 'test_walks_the_migrations.py'
+        extra = {**CORE, walks: "from alembic import x\nfiles = root.rglob('*')\n"}
+        got = round_plan(SERVICES + '_stock.py', **extra)
+        self.assertNotIn(walks, got.backend)
+        self.assertIn('left out: 1 tests of the migrations', printed(got))
+        for path in (walks, 'backend/migrations/versions/a.py'):
+            got = round_plan(SERVICES + '_stock.py', path, **extra)
+            self.assertIn(walks, got.backend)
+
+    def test_of_a_core_migration_or_model_runs_the_schemas_tests(self):
+        for path, why in (
+            ('backend/migrations/versions/a.py', 'a migration'),
+            ('backend/app/models/item.py', 'the core'),
+        ):
+            self.assertIn('test_upgrades.py', self.narrowed(path, why=why, **CORE))
+
+    def test_of_a_conftest_runs_the_users_of_its_fixtures(self):
+        path = 'backend/tests/unit/conftest.py'
+        extra = {
+            path: '@pytest.fixture(scope="session")\ndef shelf():\n    pass\n',
+            TESTS + 'test_takes_it.py': 'def test_it(shelf):\n    pass\n',
+            GAMMA + 'tests/test_elsewhere.py': 'def test_it(shelf):\n    pass\n',
+        }
+        picked = self.narrowed(path, why='fixtures', **extra)
+        self.assertIn('test_takes_it.py', picked)
+        self.assertNotIn('test_elsewhere.py', picked)
+
+    def test_of_a_fixture_most_tests_take_says_that_they_are_left_out(self):
+        path = 'backend/tests/unit/conftest.py'
+        extra = {path: '@pytest.fixture\nasync def shelf():\n    pass\n'}
+        for n in range(picker.WIDELY_IMPORTED + 1):
+            extra[f'{TESTS}test_user_{n}.py'] = 'def test_it(shelf):\n    pass\n'
+        got = round_plan(path, **extra)
+        self.assertNotIn('test_user_1.py', names(got.backend))
+        self.assertIn('shelf', ' '.join(got.left_out))
+
+    def test_of_a_shared_fixture_file_runs_the_tests_that_name_it(self):
+        path = 'backend/tests/fixtures/released/v1.sql'
+        listing = {TESTS + 'test_lists.py': "files = listdir('fixtures/released')\n"}
+        naming = {TESTS + 'test_names.py': "rows = load('v1.sql')\n"}
+        picked = self.narrowed(path, why='a shared fixture', **listing, **naming)
+        self.assertTrue({'test_lists.py', 'test_names.py'} <= picked)
+
+    def test_of_the_backends_configuration_runs_a_sample(self):
+        for path in (*picker.BACKEND_CONFIG, 'Makefile', 'docker-compose.yml'):
+            picked = self.narrowed(path, why=path, **CORE)
+            self.assertIn('test_upgrades.py', picked, path)
+
+    def test_of_the_makefile_or_a_deleted_source_narrows_the_frontend(self):
+        source = 'frontend/src/lib/format.ts'
+        mock_of = {'frontend/src/pages/x.test.ts': "vi.mock('@/lib/format');\n"}
+        for path, without in (('Makefile', ()), (source, (source,))):
+            got = round_plan(path, without=without, **mock_of)
+            self.assertIn('frontend/src/lib/guard.test.ts', got.frontend)
+            self.assertIn('frontend: narrowed to', printed(got))
+            self.assertNotIn('the whole suite', printed(got))
+        self.assertIn('frontend/src/lib/format.test.ts', got.frontend)
+        self.assertIn('frontend/src/pages/x.test.ts', got.frontend)
+
+    def test_of_vitests_configuration_runs_all_of_vitest(self):
+        got = round_plan('frontend/package.json', 'backend/app/core/engine.py')
+        self.assertTrue(got.frontend_full)
+        self.assertTrue(got.backend)
+
+    def test_says_that_a_mock_of_the_test_setup_reaches_every_test(self):
+        path = 'frontend/src/test/mocks/browser.ts'
+        self.assertIn('every frontend test runs', printed(round_plan(path)))
+        self.assertEqual(plan(path).notes, [])
+
+    def test_keeps_a_selection_that_is_narrow_already(self):
+        for path in (ALPHA + 'service.py', 'frontend/src/lib/format.ts'):
+            self.assertEqual(round_plan(path), plan(path))
+
+    def test_is_what_the_option_asks_for(self):
+        with (
+            mock.patch.object(picker, 'DiskTree', lambda _root: Memory(FILES)),
+            mock.patch('builtins.print') as out,
+        ):
+            picker.main(['--round', '--files', 'Makefile'])
+            self.assertIn('narrowed to', str(out.call_args_list))
+            out.reset_mock()
+            picker.main(['--files', 'Makefile'])
+            self.assertIn('backend: the whole suite', str(out.call_args_list))
 
 
 class OtherChanges(unittest.TestCase):
