@@ -31,7 +31,9 @@ test.describe("Locations — tree and selected location", () => {
   // search: it replaces the tree with the locations that match, each named
   // with its full path.
   const search = async (page: Page, name: string) => {
-    await page.getByRole("textbox", { name: "Search by name or code" }).fill(name);
+    await page
+      .getByRole("textbox", { name: "Search by name or code" })
+      .fill(name);
   };
   const result = (page: Page, name: string) =>
     page
@@ -74,15 +76,17 @@ test.describe("Locations — tree and selected location", () => {
     const zoneName = `New Zone ${uniqueId()}`;
     const locationName = `Wizard Location ${uniqueId()}`;
 
-    await page.getByRole("button", { name: "Add location", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Add location", exact: true })
+      .click();
     const wizard = page.getByRole("dialog", { name: "Location Wizard" });
     await expect(wizard).toBeVisible({ timeout: 10000 });
 
-    await wizard.getByRole("textbox", { name: "Type or select" }).fill(zoneName);
-    await wizard.getByRole("button", { name: "Next", exact: true }).click();
     await wizard
-      .getByRole("textbox", { name: /e\.g\. Shelf A/ })
-      .fill(locationName);
+      .getByRole("textbox", { name: "Type or select" })
+      .fill(zoneName);
+    await wizard.getByRole("button", { name: "Next", exact: true }).click();
+    await wizard.getByRole("textbox", { name: /^e\.g\. / }).fill(locationName);
     await wizard.getByRole("button", { name: "Done", exact: true }).click();
     await expect(wizard).toBeHidden({ timeout: 10000 });
 
@@ -115,7 +119,9 @@ test.describe("Locations — tree and selected location", () => {
     await search(page, child);
     await result(page, child).click();
 
-    await expect(page).toHaveURL(new RegExp(`/inventory/locations/${childId}$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/inventory/locations/${childId}$`),
+    );
     await expect(
       page.getByRole("heading", { level: 2, name: child }),
     ).toBeVisible();
@@ -156,12 +162,17 @@ test.describe("Locations — tree and selected location", () => {
       .click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog"));
-    await confirm.last().getByRole("button", { name: "Delete", exact: true }).click();
+    await confirm
+      .last()
+      .getByRole("button", { name: "Delete", exact: true })
+      .click();
 
     await search(page, name);
     await expect(page.getByText("No locations match the search")).toBeVisible({
       timeout: 15000,
     });
-    expect((await api.listStorages(token)).some((s) => s.id === id)).toBe(false);
+    expect((await api.listStorages(token)).some((s) => s.id === id)).toBe(
+      false,
+    );
   });
 });

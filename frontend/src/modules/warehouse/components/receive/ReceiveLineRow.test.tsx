@@ -166,7 +166,7 @@ describe("ReceiveLineRow layout", () => {
 
     expect(
       screen.getByRole("combobox", { name: "Line location" }),
-    ).toHaveTextContent(/^Default place$/);
+    ).toHaveTextContent(/^Default location$/);
   });
 
   it("keeps the lot and expiry control at the left edge of the product cell", () => {

@@ -101,7 +101,7 @@ export function ShelfSelect({
   disabled?: boolean;
   onChange: (target: string | null) => void;
   wrapperClassName?: string;
-  /** Replaces "default place" with a prompt that cannot be picked: the
+  /** Replaces "default location" with a prompt that cannot be picked: the
    *  phone's card names its shelf itself, and a default is no choice for the
    *  person holding the box. */
   placeholder?: string;

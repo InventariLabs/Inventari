@@ -365,6 +365,7 @@
   "errors": {
     "generic": "Coś poszło nie tak. Spróbuj ponownie.",
     "loadChoices": "Nie udało się wczytać części list. Spróbuj ponownie.",
+    "loadBuffers": "Nie udało się wczytać odstępów między rezerwacjami.",
     "checkFailed": "Sprawdzenie dostępności nie powiodło się. Spróbuj ponownie.",
     "noWrite": "Twoje konto może przeglądać wypożyczenia, ale nie może ich zmieniać.",
     "loadBookingFailed": "Nie udało się wczytać tej rezerwacji."

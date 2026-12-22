@@ -561,6 +561,22 @@ describe("rentals screens", () => {
     expect(screen.queryByText(/kept free|buffer/i)).not.toBeInTheDocument();
   });
 
+  it("says the kept-free hours did not load instead of leaving them out", async () => {
+    server.use(
+      http.get(
+        "/api/v1/rentals/buffer-rules",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderPage(<NewBookingPage />);
+
+    expect(
+      await screen.findByText(
+        "Could not load the hours kept free around bookings.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("a permission refusal from the check is not offered as a retry", async () => {
     server.use(
       http.post("/api/v1/rentals/bookings/check", () =>

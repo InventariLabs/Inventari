@@ -201,7 +201,7 @@
       "linkOtherAddressDesc": "Sie sind als {{email}} angemeldet. Diese Einladung wurde für eine andere Adresse ausgestellt. Melden Sie sich ab, um sie als eingeladene Person anzunehmen.",
       "moduleData": {
         "title": "Moduldaten in allgemeinen Listen",
-        "description": "Manche Module führen eigene Produkte und Orte, etwa Geräte. Einschalten, um sie auch in den allgemeinen Listen zu sehen — auch nachdem ein solches Modul abgeschaltet wurde.",
+        "description": "Manche Module führen eigene Produkte und Lagerorte, etwa Geräte. Einschalten, um sie auch in den allgemeinen Listen zu sehen — auch nachdem ein solches Modul abgeschaltet wurde.",
         "label": "Moduldaten in allgemeinen Listen anzeigen",
         "instantSave": "Wird sofort beim Umschalten gespeichert."
       },

@@ -621,7 +621,7 @@
     "runningLow": "Niedriger Bestand",
     "setToCurrent": "Auf aktuelle Menge setzen",
     "save": "Alarm setzen",
-    "scopeNote": "Die Warnung gilt für das ganze Produkt: Sie zählt den Bestand an allen Orten.",
+    "scopeNote": "Die Warnung gilt für das ganze Produkt: Sie zählt den Bestand an allen Lagerorten.",
     "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden",
     "negative": "Die Meldeschwelle darf nicht negativ sein."
   },

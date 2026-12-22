@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Something went wrong. Try again.",
     "loadChoices": "Some choices could not be loaded. Try again.",
+    "loadBuffers": "Could not load the hours kept free around bookings.",
     "checkFailed": "The availability check failed. Try again.",
     "noWrite": "Your account can view rentals but cannot change them.",
     "loadBookingFailed": "Could not load this booking."

@@ -601,7 +601,7 @@
       "quarantine": "A matching rule points at the quarantine location ({{rule}}) — not applied; the line goes to {{location}}"
     },
     "lineTargetLabel": "Line location",
-    "lineTargetFollowPlan": "Default place",
+    "lineTargetFollowPlan": "Default location",
     "lineTargetCurrent": "current",
     "lineTargetPlanned": "planned",
     "ruleMatchKeys": {

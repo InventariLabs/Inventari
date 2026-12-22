@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Algo salió mal. Inténtalo de nuevo.",
     "loadChoices": "No se pudieron cargar algunas opciones. Inténtalo de nuevo.",
+    "loadBuffers": "No se pudieron cargar las horas libres alrededor de las reservas.",
     "checkFailed": "La comprobación de disponibilidad falló. Inténtalo de nuevo.",
     "noWrite": "Tu cuenta puede ver los alquileres, pero no cambiarlos.",
     "loadBookingFailed": "No se pudo cargar esta reserva."

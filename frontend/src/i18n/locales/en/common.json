@@ -201,7 +201,7 @@
       "linkOtherAddressDesc": "You are signed in as {{email}}. This invitation was written for a different address. Sign out to accept it as the invited person.",
       "moduleData": {
         "title": "Module data in general lists",
-        "description": "Some modules keep their own products and places, equipment for instance. Turn this on to see them in the general lists too — also after such a module is switched off.",
+        "description": "Some modules keep their own products and locations, equipment for instance. Turn this on to see them in the general lists too — also after such a module is switched off.",
         "label": "Show module data in general lists",
         "instantSave": "Saved as soon as you switch it."
       },
@@ -261,7 +261,7 @@
       },
       "currencyChangeWarning": "Amounts already recorded keep the numbers they were saved with — nothing is converted. A product priced before the change keeps its price in the previous currency until you open it and enter the price again in the new one.",
       "timezone": "Timezone",
-      "timezoneHint": "Days are counted in this time zone, for use-by dates, stock takes and reports.",
+      "timezoneHint": "Days are counted in this timezone, for use-by dates, stock takes and reports.",
       "loadFailed": "Could not load the organization",
       "loadFailedHint": "The organization's settings could not be read just now, so nothing is shown rather than defaults that were never saved. Try again.",
       "staleNotice": "The organization could not be refreshed. What you see may be out of date.",

@@ -621,7 +621,7 @@
     "runningLow": "Running low",
     "setToCurrent": "Set to current quantity",
     "save": "Set alert",
-    "scopeNote": "The alert is for the product as a whole: it counts the stock in every place.",
+    "scopeNote": "The alert is for the product as a whole: it counts the stock in every location.",
     "saveFailed": "Could not save the minimum stock alert",
     "negative": "The alert level cannot be negative."
   },

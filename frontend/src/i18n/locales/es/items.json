@@ -622,7 +622,7 @@
     "runningLow": "Stock bajo",
     "setToCurrent": "Establecer en la cantidad actual",
     "save": "Establecer alerta",
-    "scopeNote": "El aviso es del producto entero: cuenta las existencias de todos los lugares.",
+    "scopeNote": "El aviso es del producto entero: cuenta las existencias de todas las ubicaciones.",
     "saveFailed": "No se pudo guardar la alerta de stock mínimo",
     "negative": "El umbral de aviso no puede ser negativo."
   },

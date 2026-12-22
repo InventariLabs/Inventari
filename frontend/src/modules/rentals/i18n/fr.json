@@ -341,6 +341,7 @@
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
     "loadChoices": "Certains choix n’ont pas pu être chargés. Réessayez.",
+    "loadBuffers": "Impossible de charger les heures laissées libres autour des réservations.",
     "checkFailed": "La vérification de disponibilité a échoué. Réessayez.",
     "noWrite": "Votre compte peut consulter les locations, mais pas les modifier.",
     "loadBookingFailed": "Cette réservation n'a pas pu être chargée."

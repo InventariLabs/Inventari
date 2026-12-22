@@ -5,6 +5,7 @@ import { PackageOpen, Plus, Trash2 } from "lucide-react";
 import {
   Button,
   EmptyState,
+  InlineQueryError,
   Input,
   NativeSelect,
   PARTNER_TYPES,
@@ -231,9 +232,17 @@ function BookingPartnerField({
 /** The hours kept free around bookings, where any are set. */
 function BufferHint() {
   const { t } = useTranslation("rentals");
-  const rules = useBufferRules().data ?? [];
-  if (rules.length === 0) return null;
-  const listed = rules.map((rule) => {
+  const rules = useBufferRules();
+  if (rules.isError)
+    return (
+      <InlineQueryError
+        error={rules.error}
+        message={t("errors.loadBuffers")}
+        onRetry={() => void rules.refetch()}
+      />
+    );
+  if (!rules.data?.length) return null;
+  const listed = rules.data.map((rule) => {
     const name =
       rule.model ??
       categoryLabel(t, rule.category_code, rule.category_name ?? "");
