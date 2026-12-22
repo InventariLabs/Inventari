@@ -358,6 +358,7 @@
   },
   "overdue": "Просрочен",
   "overdueHint": "Запланирован на {{date}}, но ещё не получен полностью",
+  "receivedHeld": "Повреждено или в карантине при приёмке: {{quantity}} {{unit}}",
   "receivedProgress": "Получено {{received}} из {{ordered}}",
   "receivedProgressPerUnit": "Получено: {{progress}}",
   "backToList": "Назад к заказам",

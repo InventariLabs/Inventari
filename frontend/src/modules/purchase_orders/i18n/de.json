@@ -369,6 +369,7 @@
   },
   "overdue": "Überfällig",
   "overdueHint": "Termin {{date}} ist verstrichen, die Bestellung ist noch nicht vollständig erhalten",
+  "receivedHeld": "Bei der Annahme beschädigt oder gesperrt: {{quantity}} {{unit}}",
   "receivedProgress": "{{received}} von {{ordered}} vereinnahmt",
   "receivedProgressPerUnit": "Vereinnahmt: {{progress}}",
   "backToList": "Zurück zu den Bestellungen",

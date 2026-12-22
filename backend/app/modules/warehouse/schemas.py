@@ -141,10 +141,10 @@ class DocumentLineCreate(BaseModel):
     #: receiving more than it says is not a surplus. Kept on the line of a
     #: receipt only; any other document type drops it.
     expected_is_count: bool | None = None
-    # What a receipt posted in one press says about the goods that arrived:
-    # how much of ``expected_quantity`` (the count that arrived) is held back
-    # and why. Only ``POST /documents/post`` answers them, with the same
-    # three rules a completion applies; a draft does not keep them.
+    # What a receipt says about the goods that arrived: how much of
+    # ``expected_quantity`` (the count that arrived) is held back and why.
+    # A draft keeps them and posting applies them, both under the three rules
+    # a completion applies; only a receipt may state a held quantity.
     held_quantity: Decimal | None = Field(default=None, ge=0)
     discrepancy_code: DocumentDiscrepancyCode | None = None
     discrepancy_reason: str | None = Field(default=None, max_length=500)

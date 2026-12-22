@@ -369,6 +369,7 @@
   },
   "overdue": "Atrasado",
   "overdueHint": "Agendado para {{date}} e ainda não totalmente recebido",
+  "receivedHeld": "Danificado ou retido na receção: {{quantity}} {{unit}}",
   "receivedProgress": "Recebido {{received}} de {{ordered}}",
   "receivedProgressPerUnit": "Recebido: {{progress}}",
   "backToList": "Voltar aos pedidos",

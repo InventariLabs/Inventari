@@ -62,7 +62,7 @@ function ReceivedProgress({
   t: Translate;
 }) {
   const { line, qty, received } = figures;
-  return (
+  const count = (
     <div className="inline-flex items-center gap-2">
       <span className="text-xs text-on-secondary tabular-nums">
         {formatQuantityValue(line.quantity_received)}/
@@ -87,6 +87,21 @@ function ReceivedProgress({
           />
         </div>
       )}
+    </div>
+  );
+  if (!(Number(line.quantity_held) > 0)) return count;
+  // What arrived damaged or on hold counts as received: said here, or the
+  // order reads as delivered in full with nothing to claim.
+  return (
+    <div>
+      {count}
+      <div className="text-xs font-medium text-on-warning tabular-nums">
+        {t("receivedHeld", {
+          ns: "purchase_orders",
+          quantity: formatQuantityValue(line.quantity_held),
+          unit: unitLabel(t, line.uom_symbol),
+        })}
+      </div>
     </div>
   );
 }

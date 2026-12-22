@@ -13,7 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import InstrumentedAttribute, selectinload
 
 from app.core.contracts import (
     CountDifferenceDTO,
@@ -50,7 +50,11 @@ from ._po_receipt_guard import (
     quantity_in_unit_async,
 )
 from ._replenishment_move import post_reserve_replenishment_async
-from .approval_service import document_sign_off, weighed_value_async
+from .approval_service import (
+    document_sign_off,
+    required_types,
+    weighed_value_async,
+)
 from .document_correction_service import record_count_differences
 from .document_filters import register_document_filter
 from .document_numbering_service import (
@@ -880,6 +884,21 @@ class WarehouseAPI:
             threshold_currency=threshold_currency,
         )
 
+    async def document_value_unknown_async(
+        self, db: AsyncSession, org_id: UUID, document_id: UUID
+    ) -> bool:
+        """Whether a value limit is set and this document has no value to weigh.
+
+        A document of a type that always needs sign-off answers ``False``:
+        a price would not spare it.
+        """
+
+        doc = await get_or_raise(db, org_id, document_id)
+        profile = await get_or_create_profile(db, org_id)
+        if profile.approval_threshold is None or doc.type in required_types(profile):
+            return False
+        return await weighed_value_async(db, doc) is None
+
     async def documents_sign_off_async(
         self,
         db: AsyncSession,
@@ -1360,13 +1379,43 @@ class WarehouseAPI:
         that brought 10 kg counts 10000 against a line written in grams.
         """
 
+        return await self._received_on_order_lines_async(
+            db, org_id, po_line_ids, DocumentLine.done_quantity
+        )
+
+    async def get_held_received_quantities_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Async: ``{po_line_id: held_on_arrival}`` for completed receipts only.
+
+        The part of what arrived that the receipt held back as damaged or on a
+        quality hold, in the order line's own unit. It stays a fact of the
+        delivery after the goods leave quarantine.
+        """
+
+        return await self._received_on_order_lines_async(
+            db, org_id, po_line_ids, DocumentLine.held_quantity
+        )
+
+    async def _received_on_order_lines_async(
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        po_line_ids: list[UUID],
+        column: InstrumentedAttribute[Decimal],
+    ) -> dict[UUID, Decimal]:
+        """*column* of the completed receipt lines, summed per order line."""
+
         if not po_line_ids:
             return {}
 
         result = await db.execute(
             select(
                 DocumentLine.source_po_line_id,
-                DocumentLine.done_quantity,
+                column,
                 DocumentLine.product_template_id,
                 DocumentLine.uom_id,
             )
@@ -1381,14 +1430,14 @@ class WarehouseAPI:
         order_units = await order_line_units_async(db, org_id, po_line_ids)
 
         totals: dict[UUID, Decimal] = {}
-        for po_line_id, done_qty, template_id, uom_id in rows:
+        for po_line_id, stated, template_id, uom_id in rows:
             # Held goods are delivered goods: the order stops waiting for
             # them and the quarantine decides what happens to them.
             quantity = await quantity_in_unit_async(
                 db,
                 org_id,
                 template_id,
-                done_qty or Decimal('0'),
+                stated or Decimal('0'),
                 uom_id,
                 order_units.get(po_line_id),
             )
