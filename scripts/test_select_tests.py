@@ -79,6 +79,40 @@ FILES = {
     'frontend/tests/e2e/login.spec.ts': '',
 }
 
+SRC = 'frontend/src/'
+ALPHA_EN = SRC + 'modules/alpha/i18n/en.json'
+BETA_EN = SRC + 'modules/beta/i18n/en.json'
+THINGS_EN = SRC + 'i18n/locales/en/things.json'
+FILES |= {
+    ALPHA_EN: '{}',
+    BETA_EN: '{}',
+    THINGS_EN: '{}',
+    SRC + 'modules/alpha/Panel.tsx': '',
+    SRC + 'modules/alpha/Panel.test.tsx': '',
+    SRC + 'modules/beta/parity.test.ts': 'import en from "./i18n/en.json";\n',
+    SRC + 'modules/gamma/imports.test.ts': (
+        'import a from "@/modules/alpha/i18n/en.json";\n'
+    ),
+    SRC + 'modules/gamma/globs.test.ts': (
+        'import.meta.glob("../*/i18n/*.json");\n'
+    ),
+    SRC + 'modules/gamma/root-glob.test.ts': (
+        'import.meta.glob("/src/i18n/locales/*/things.json");\n'
+    ),
+    SRC + 'modules/gamma/key.test.ts': "t('things:title');\n",
+    SRC + 'modules/gamma/bound.test.ts': 'tFor("things");\n',
+    SRC + 'modules/gamma/other.test.ts': "t('nothings:title'); t('things.a');\n",
+    SRC + 'i18n/__tests__/parity.test.ts': '',
+    SRC + 'test/i18n-plurals.test.tsx': '',
+    SRC + 'App.catalogs.test.tsx': '',
+}
+CATALOG_CHECKS = {
+    SRC + 'i18n/__tests__/parity.test.ts',
+    SRC + 'test/i18n-plurals.test.tsx',
+    SRC + 'App.catalogs.test.tsx',
+}
+DISK_READERS = {SRC + 'lib/guard.test.ts'}
+
 
 class Memory(picker.Tree):
     def __init__(self, files):
@@ -283,6 +317,54 @@ class TheFrontend(unittest.TestCase):
         got = plan('frontend/tests/e2e/login.spec.ts')
         self.assertEqual(got.frontend, {})
         self.assertIn('select-e2e-specs', ' '.join(got.notes))
+
+
+class AChangedTranslation(unittest.TestCase):
+    def test_of_a_module_runs_its_tests_and_the_catalog_checks(self):
+        got = plan(ALPHA_EN)
+        self.assertFalse(got.frontend_full)
+        self.assertEqual(
+            set(got.frontend),
+            CATALOG_CHECKS
+            | DISK_READERS
+            | {
+                SRC + 'modules/alpha/Panel.test.tsx',
+                SRC + 'modules/gamma/imports.test.ts',
+                SRC + 'modules/gamma/globs.test.ts',
+            },
+        )
+
+    def test_of_the_core_runs_the_tests_that_name_or_load_it(self):
+        got = plan(THINGS_EN)
+        self.assertEqual(
+            set(got.frontend),
+            CATALOG_CHECKS
+            | DISK_READERS
+            | {
+                SRC + 'modules/gamma/root-glob.test.ts',
+                SRC + 'modules/gamma/key.test.ts',
+                SRC + 'modules/gamma/bound.test.ts',
+            },
+        )
+
+    def test_of_the_core_says_what_is_left_to_the_full_suite(self):
+        other = SRC + 'i18n/locales/pl/things.json'
+        got = plan(THINGS_EN, other, **{other: '{}'})
+        self.assertEqual(len(got.notes), 1)
+        self.assertIn('`things`', got.notes[0])
+        self.assertEqual(plan(ALPHA_EN).notes, [])
+
+    def test_with_a_component_still_hands_the_component_to_vitest(self):
+        component = SRC + 'modules/alpha/Panel.tsx'
+        got = picker.commands(plan(ALPHA_EN, component), 1)[-1]
+        self.assertIn('src/modules/alpha/Panel.tsx', got)
+        self.assertNotIn('src/modules/alpha/i18n/en.json', got)
+
+    def test_that_was_deleted_runs_the_whole_suite(self):
+        for path in (ALPHA_EN, THINGS_EN):
+            got = plan(path, without=[path])
+            self.assertTrue(got.frontend_full, path)
+            self.assertEqual(got.frontend, {})
 
 
 class TheCommands(unittest.TestCase):
