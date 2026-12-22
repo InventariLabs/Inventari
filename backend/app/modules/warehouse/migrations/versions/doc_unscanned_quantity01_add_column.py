@@ -22,22 +22,28 @@ down_revision: str | None = 'doc_status_changes01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-_TABLES = ('wms_pick_lines', 'document_lines')
-
 
 def upgrade() -> None:
-    for table in _TABLES:
-        op.add_column(
-            table,
-            sa.Column(
-                'unscanned_quantity',
-                sa.Numeric(12, 3),
-                nullable=False,
-                server_default=sa.text('0'),
-            ),
-        )
+    op.add_column(
+        'wms_pick_lines',
+        sa.Column(
+            'unscanned_quantity',
+            sa.Numeric(12, 3),
+            nullable=False,
+            server_default=sa.text('0'),
+        ),
+    )
+    op.add_column(
+        'document_lines',
+        sa.Column(
+            'unscanned_quantity',
+            sa.Numeric(12, 3),
+            nullable=False,
+            server_default=sa.text('0'),
+        ),
+    )
 
 
 def downgrade() -> None:
-    for table in _TABLES:
-        op.drop_column(table, 'unscanned_quantity')
+    op.drop_column('document_lines', 'unscanned_quantity')
+    op.drop_column('wms_pick_lines', 'unscanned_quantity')
