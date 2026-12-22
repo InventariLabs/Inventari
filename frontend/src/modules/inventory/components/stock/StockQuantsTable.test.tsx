@@ -87,13 +87,13 @@ describe("a row whose date does not hold for all of it", () => {
 
     render(
       <StockQuantsTable
-        rows={[row({ expiry_date: "2027-01-23", expiry_date_varies: true })]}
+        rows={[row({ expiry_date: "2024-03-15", expiry_date_varies: true })]}
       />,
     );
 
     expect(
       await screen.findByText(
-        "Earliest expiry Jan 23, 2027, not for the whole quantity",
+        "Earliest expiry Mar 15, 2024, not for the whole quantity",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/^Expires /)).not.toBeInTheDocument();

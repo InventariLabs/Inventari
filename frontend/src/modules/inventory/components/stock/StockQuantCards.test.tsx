@@ -75,12 +75,12 @@ describe("StockQuantCards — a row whose date does not hold for all of it", () 
   it("says the date is the earliest, not the whole quantity's", () => {
     renderCards({
       ...held,
-      expiry_date: "2027-01-23",
+      expiry_date: "2024-03-15",
       expiry_date_varies: true,
     });
 
     expect(screen.getByRole("listitem")).toHaveTextContent(
-      "Earliest expiry Jan 23, 2027, not for the whole quantity",
+      "Earliest expiry Mar 15, 2024, not for the whole quantity",
     );
   });
 });

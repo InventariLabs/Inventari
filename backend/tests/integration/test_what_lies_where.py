@@ -519,8 +519,8 @@ class TestTheRowCarriesTheDateThatDecidesWhenToUseIt:
             (None, [date(2030, 3, 1), date(2030, 3, 1)], ('2030-03-01', False)),
             (None, [None, None], (None, False)),
             # An undated record of a dated batch stands on the batch's date.
-            (date(2032, 1, 1), [date(2033, 1, 1), None], ('2032-01-01', True)),
-            (date(2032, 1, 1), [date(2032, 1, 1), None], ('2032-01-01', False)),
+            (date(2030, 3, 1), [date(2031, 5, 1), None], ('2030-03-01', True)),
+            (date(2030, 3, 1), [date(2030, 3, 1), None], ('2030-03-01', False)),
         ],
     )
     async def test_the_row_says_when_its_date_speaks_for_only_part_of_it(
@@ -581,7 +581,7 @@ class TestTheRowCarriesTheDateThatDecidesWhenToUseIt:
             shelves.sugar,
             shelves.aisle_two.id,
             1,
-            expiry_date=date(2031, 5, 1),
+            expiry_date=date(2032, 1, 1),
         )
         await db.commit()
 
@@ -594,5 +594,5 @@ class TestTheRowCarriesTheDateThatDecidesWhenToUseIt:
         )
 
         assert [(r['expiry_date'], r['expiry_date_varies']) for r in rows] == [
-            ('2031-05-01', False)
+            ('2032-01-01', False)
         ]
