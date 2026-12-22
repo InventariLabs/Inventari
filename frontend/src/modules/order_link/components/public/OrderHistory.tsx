@@ -123,6 +123,72 @@ function Changes({ order }: { order: PageOrder }) {
   );
 }
 
+const ENDED = ["refused", "withdrawn", "cancelled"];
+const SENT_OUT = ["shipped", "closed"];
+
+/** Whether money is owed on the order, was paid or comes back, by the seller's records. */
+function Payment({ order, seller }: { order: PageOrder; seller: string }) {
+  const { t, i18n } = useTranslation("order_link");
+  const money = (amount: string) =>
+    formatMoney(amount, order.currency, i18n.language);
+  const paid =
+    Number(order.paid) > 0 ? (
+      <p className="m-0 text-on-muted">
+        {t("orders.payment.paidSoFar", { amount: money(order.paid) })}
+      </p>
+    ) : null;
+
+  if (Number(order.balance_to_return) > 0) {
+    return (
+      <p className="m-0 font-semibold">
+        {t("orders.payment.toReturn", {
+          amount: money(order.balance_to_return),
+          seller,
+        })}
+      </p>
+    );
+  }
+  if (Number(order.owed_now) > 0) {
+    const amount = money(order.owed_now);
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="m-0 font-semibold text-on-warning">
+          {order.due_on
+            ? t("orders.payment.dueBy", {
+                amount,
+                day: formatDay(order.due_on, i18n.language),
+              })
+            : t("orders.payment.due", { amount })}
+        </p>
+        {paid}
+        <p className="m-0 text-on-muted">
+          {t("orders.payment.how", { seller })}
+        </p>
+      </div>
+    );
+  }
+  if (order.payment_state === "paid") {
+    return (
+      <p className="m-0 font-semibold text-on-success">
+        {t("orders.payment.paid")}
+      </p>
+    );
+  }
+  if (ENDED.includes(order.state) || Number(order.total_gross) === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="m-0 text-on-secondary">
+        {SENT_OUT.includes(order.state)
+          ? t("orders.payment.nothing")
+          : t("orders.payment.notYet")}
+      </p>
+      {paid}
+    </div>
+  );
+}
+
 /** The order's lines with their amounts, then its day, notes and total. */
 export function OrderLines({ order }: { order: PageOrder }) {
   const { t, i18n } = useTranslation("order_link");
@@ -176,13 +242,19 @@ export function OrderLines({ order }: { order: PageOrder }) {
   );
 }
 
-/** Taking back a waiting order, asked twice; the second press does it. */
-export function Withdraw({
+/**
+ * What a waiting order allows: changing it, and taking it back. Withdrawing is
+ * asked twice; the second press does it.
+ */
+export function WaitingActions({
   token,
   order,
+  onChange,
 }: {
   token: string;
   order: PageOrder;
+  /** None where the order is already being changed. */
+  onChange?: (order: PageOrder) => void;
 }) {
   const { t } = useTranslation("order_link");
   const withdraw = useWithdrawOrder(token);
@@ -221,16 +293,26 @@ export function Withdraw({
           </Button>
         </div>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          onClick={() => setAsking(true)}
-        >
-          {t("orders.withdraw")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {onChange ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onChange(order)}
+            >
+              {t("orders.change")}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAsking(true)}
+          >
+            {t("orders.withdraw")}
+          </Button>
+        </div>
       )}
-      <p className="m-0 text-xs text-on-muted">{t("orders.canWithdraw")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("orders.canChange")}</p>
       {refusalLine}
     </div>
   );
@@ -263,11 +345,20 @@ function when(order: PageOrder, locale: string) {
 /** The customer's orders, newest first as the server lists them. */
 export function OrderHistory({
   token,
+  seller,
   orders,
   shownAbove,
+  title,
+  onChange,
+  changing,
 }: {
   token: string;
+  seller: string;
   orders: PageOrder[];
+  title?: string;
+  onChange: (order: PageOrder) => void;
+  /** The order the form is changing now. */
+  changing?: string;
   /** The order already laid out above the list: its row only marks it. */
   shownAbove?: string;
 }) {
@@ -277,7 +368,9 @@ export function OrderHistory({
   return (
     <Card className="flex flex-col p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold">{t("orders.title")}</h2>
+        <h2 className="m-0 text-base font-semibold">
+          {title ?? t("orders.title")}
+        </h2>
         <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
       </div>
       <div
@@ -329,6 +422,9 @@ export function OrderHistory({
                   )}
                 </span>
               </div>
+              <div className="text-sm tabular-nums empty:hidden">
+                <Payment order={order} seller={seller} />
+              </div>
               {order.reason ? (
                 <p className="m-0 break-words rounded-lg bg-surface-raised p-3 text-sm text-on-secondary">
                   {t("orders.reason", { reason: order.reason })}
@@ -350,7 +446,11 @@ export function OrderHistory({
                       <OrderLines order={order} />
                     </div>
                   </details>
-                  <Withdraw token={token} order={order} />
+                  <WaitingActions
+                    token={token}
+                    order={order}
+                    onChange={order.id === changing ? undefined : onChange}
+                  />
                 </>
               )}
             </li>

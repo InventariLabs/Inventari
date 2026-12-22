@@ -9,6 +9,7 @@ writes to both ledgers, and this one wrote to one.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
@@ -99,3 +100,37 @@ class TestTheLogSeesAHandover:
             assert entry.snapshot is not None
             assert entry.snapshot['name'] == 'ThinkPad X1 Carbon'
             assert entry.snapshot['serial_number'] == 'SN-001'
+
+    @pytest.mark.usefixtures('frozen_clock')
+    def test_the_planned_return_is_the_day_that_was_entered(
+        self,
+        client: TestClient,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_item: Item,
+        db_session: Session,
+    ) -> None:
+        """The register keeps the end of the day; the log says the day.
+
+        An end-of-day instant read on a clock further east than the
+        organization's is already the next morning.
+        """
+        eq_org.timezone = 'Europe/Warsaw'
+        db_session.commit()
+        day = (date.today() + timedelta(days=30)).isoformat()
+
+        checkout = client.post(
+            '/api/v1/equipment/assignments',
+            headers=eq_auth_headers,
+            json={
+                'item_id': str(eq_item.id),
+                'assigned_to_name': 'Alice',
+                'expected_return_at': f'{day}T12:00:00+01:00',
+            },
+        )
+        assert checkout.status_code == 201, checkout.text
+
+        db_session.expire_all()
+        snapshot = _entries(db_session, eq_org.id)[0].snapshot
+        assert snapshot is not None
+        assert snapshot['after']['expected_return_at'] == day

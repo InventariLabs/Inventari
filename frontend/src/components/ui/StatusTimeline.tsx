@@ -2,6 +2,8 @@ export interface StatusTimelineStep {
   key: string;
   label: string;
   date: string | null;
+  /** The person who made this step, when the history names one. */
+  actor?: string | null;
   state: "complete" | "current" | "upcoming";
 }
 
@@ -69,7 +71,10 @@ export function StatusTimeline({
                 >
                   {step.label}
                 </p>
-                <p className="text-xs text-on-muted">{formatDate(step.date)}</p>
+                <p className="text-xs text-on-muted">
+                  {formatDate(step.date)}
+                  {step.actor ? ` · ${step.actor}` : ""}
+                </p>
               </div>
               {index < steps.length - 1 && (
                 <span

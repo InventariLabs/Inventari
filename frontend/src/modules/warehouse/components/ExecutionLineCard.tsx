@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import {
-  DOCUMENT_DISCREPANCY_CODES,
   DOCUMENT_HELD_CODES,
+  gapCodes,
   PICK_SHORTAGE_CODES,
 } from "@/modules/warehouse/discrepancyCodes";
 import { getDocumentLineStatusVariant } from "@/modules/warehouse/lineStatus";
@@ -101,7 +101,7 @@ function LineQuantityControls({
     heldQuantity > 0
       ? DOCUMENT_HELD_CODES
       : isReceipt
-        ? DOCUMENT_DISCREPANCY_CODES
+        ? gapCodes(currentDoneQuantity > expectedQuantity)
         : PICK_SHORTAGE_CODES;
 
   return (
@@ -113,7 +113,7 @@ function LineQuantityControls({
           inputMode="decimal"
           min={0}
           max={String(currentDoneQuantity)}
-          label={t("warehouse:detail.heldQuantityLabel")}
+          label={t("warehouse:receive.heldQuantity")}
           value={heldValues[line.id] ?? "0"}
           onQuantityChange={(quantity) => {
             if (quantity !== null) onHeldChange(line.id, quantity);

@@ -221,6 +221,34 @@ describe("AssetListPage — bulk actions over the selection", () => {
   });
 });
 
+describe("AssetListPage — handing out from the list", () => {
+  it("says the assets were issued, and to whom", async () => {
+    let sent: unknown;
+    server.use(
+      http.patch("/api/v1/equipment/assets/bulk", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ updated: 2, errors: [] });
+      }),
+    );
+    const user = renderList();
+    await selectEverything(user);
+
+    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: /Assigned to/i }),
+      "Anna Nowak",
+    );
+    await user.click(screen.getByRole("button", { name: "Check Out" }));
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        "Issued 2 assets to Anna Nowak",
+      ),
+    );
+    expect(sent).toMatchObject({ action: "assign_to" });
+  });
+});
+
 describe("AssetListPage — the archive tab", () => {
   it("restores an archived asset after the confirmation", async () => {
     const restored = vi.fn();

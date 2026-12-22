@@ -75,8 +75,8 @@
     "empty": {
       "title": "Noch hat sich nichts bewegt",
       "description": "Bewegungen entstehen beim Wareneingang, Warenausgang und beim Umlagern zwischen Lagerorten.",
-      "filtered_one": "Keine Bewegung passt zum gesetzten Filter ({{filters}}). Entfernen Sie ihn, um das Journal zu erweitern.",
-      "filtered_other": "Keine Bewegung passt zu den gesetzten Filtern ({{filters}}). Entfernen Sie einen, um das Journal zu erweitern.",
+      "filtered_one": "Gesetzter Filter ({{filters}}). Setzen Sie ihn zurück, um mehr zu sehen.",
+      "filtered_other": "Gesetzte Filter ({{filters}}). Setzen Sie sie zurück, um mehr zu sehen.",
       "filterNames": {
         "direction": "Richtung: {{value}}",
         "location": "Lagerort: {{value}}",
@@ -182,9 +182,9 @@
     "empty": {
       "title": "Noch kein Bestand erfasst",
       "description": "Bestand erscheint hier nach Eingang, Zählung oder Produktion.",
-      "filteredTitle": "Hier passt nichts",
-      "filtered_one": "Nichts passt zum gesetzten Filter ({{filters}}). Entfernen Sie ihn, um die Liste zu erweitern.",
-      "filtered_other": "Nichts passt zu den gesetzten Filtern ({{filters}}). Entfernen Sie einen, um die Liste zu erweitern.",
+      "filteredTitle": "Keine passenden Produkte",
+      "filtered_one": "Gesetzter Filter ({{filters}}). Setzen Sie ihn zurück, um mehr zu sehen.",
+      "filtered_other": "Gesetzte Filter ({{filters}}). Setzen Sie sie zurück, um mehr zu sehen.",
       "filterNames": {
         "location": "Lagerort: {{value}}",
         "product": "Produkt: {{value}}",
@@ -323,5 +323,6 @@
     },
     "openStatsSettings": "Einstellungen der Statistiken öffnen",
     "askAdministrator": "Die Administration Ihrer Organisation kann das aktivieren."
-  }
+  },
+  "clearFilters": "Filter zurücksetzen"
 }

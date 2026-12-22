@@ -67,6 +67,75 @@ describe("useDocumentScanner — a product's own label", () => {
   });
 });
 
+describe("useDocumentScanner — a record's label scanned into a dispatch", () => {
+  // The movement takes from the document's source, not from the shelf the
+  // label names: a record from elsewhere would read one shelf's stock while
+  // posting emptied another.
+  const scanRecordAt = async (shelf: string, source: string) => {
+    locationRequests = serveLocations([
+      { id: "zone", name: "Zone", parent_id: null },
+      { id: "bin-1", name: "Bin 1", parent_id: "zone" },
+      { id: "loc-a", name: "Shelf A", parent_id: null },
+      { id: "loc-b", name: "Shelf B", parent_id: null },
+    ]);
+    scan.mockResolvedValue({
+      status: "assigned",
+      label_code: "STM-EHBH",
+      action: "show_quick_actions",
+      item: {
+        id: `item-at-${shelf}`,
+        name: "Red Pesto",
+        uom_id: null,
+        quantity: 3,
+        location_id: shelf,
+        location_name: `Shelf ${shelf}`,
+      },
+    });
+    toastWarning.mockClear();
+    const onAddOrIncrementLine = vi.fn();
+    const { result } = renderHook(() =>
+      useDocumentScanner({
+        onAddOrIncrementLine,
+        onOpenQuickAdd: vi.fn(),
+        stock: { locationId: source },
+      }),
+    );
+    await act(async () => {
+      result.current.handleCodeScanned("http://host/s/STM-EHBH");
+    });
+    await waitFor(() => expect(scan).toHaveBeenCalled());
+    await waitFor(() => expect(result.current.scanLoading).toBe(false));
+    return onAddOrIncrementLine;
+  };
+
+  it("refuses a record standing off the source, naming its shelf", async () => {
+    const onAdd = await scanRecordAt("loc-b", "loc-a");
+
+    await waitFor(() => expect(toastWarning).toHaveBeenCalledTimes(1));
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(toastWarning.mock.calls[0][0]).toContain(
+      "warehouse:scan.notInSource",
+    );
+    expect(toastWarning.mock.calls[0][0]).toContain(
+      '"places":"Shelf loc-b (3)"',
+    );
+  });
+
+  it.each([
+    ["the source itself", "loc-a", "loc-a"],
+    ["a shelf below the zone source", "bin-1", "zone"],
+  ])("adds a record standing on %s", async (_where, shelf, source) => {
+    const onAdd = await scanRecordAt(shelf, source);
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+    expect(onAdd.mock.calls[0][0]).toMatchObject({
+      item_id: `item-at-${shelf}`,
+      onHand: { location_id: shelf },
+    });
+    expect(toastWarning).not.toHaveBeenCalled();
+  });
+});
+
 describe("useDocumentScanner — a labelled record's batch", () => {
   it("puts the record's batch and expiry on the line", async () => {
     const expiry = new Date(Date.now() + 30 * 86_400_000)
@@ -186,6 +255,7 @@ describe("useDocumentScanner — a record's label and its stock", () => {
         quantity: "6",
         uom_id: "uom-1",
         uom: { symbol: "pcs" },
+        location_name: "Fridge B",
       },
     });
     const onAddOrIncrementLine = vi.fn();
@@ -208,6 +278,7 @@ describe("useDocumentScanner — a record's label and its stock", () => {
       quantity: 6,
       uom_id: "uom-1",
       uom_symbol: "pcs",
+      location_name: "Fridge B",
     });
   });
 
@@ -340,6 +411,8 @@ describe("useDocumentScanner — a product scanned into a dispatch", () => {
         quantity: holds,
         uom_id: null,
         uom_symbol: "pcs",
+        location_name: "Shelf loc-a",
+        location_id: "loc-a",
       });
     },
   );

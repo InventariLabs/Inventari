@@ -121,7 +121,9 @@ async def request_document_approval(
             code=refusal_code(exc, 'APPROVAL_ERROR'), message=str(exc)
         ) from exc
     if request.status in ('PENDING', 'IN_PROGRESS'):
-        await warehouse_documents().hold_document_async(db, org_id, doc_id, MODULE)
+        await warehouse_documents().hold_document_async(
+            db, org_id, doc_id, MODULE, user_id=current_user.id
+        )
     return request
 
 
@@ -255,8 +257,13 @@ async def get_document_approval_requirement(
         if required and workflow is not None
         else None
     )
+    value_unknown = (
+        required
+        and await warehouse_documents().document_value_unknown_async(db, org_id, doc_id)
+    )
     return DocumentApprovalRequirement(
         approval_required=required,
+        value_unknown=value_unknown,
         workflow_configured=workflow is not None,
         approval_solvable=verdict is None or verdict.solvable,
         undecidable_reason=None if verdict is None else verdict.undecidable_reason,

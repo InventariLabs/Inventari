@@ -38,11 +38,13 @@ from ._update import (
     _capture_old_values,
     _changed_fields,
     _prepare_update_async,
+    _price_terms,
     _reference_names,
     _restate_the_batch_date_async,
     _sync_template_fields,
     _validate_quantity_and_currency,
     keep_record_in_card_unit_async,
+    restate_stock_cost_for_price_change_async,
     stamp_card_change_async,
 )
 from .history import log_history_async
@@ -374,6 +376,14 @@ async def _update_one_async(
             quantity=old_quantity,
             user_id=user.id,
         )
+    await restate_stock_cost_for_price_change_async(
+        db,
+        item,
+        old_values.get('purchase_price'),
+        data.get('purchase_price'),
+        held=old_quantity,
+        organization_id=user.organization_id,
+    )
     if 'quantity' in data:
         await apply_quantity_change_async(
             db,
@@ -443,9 +453,9 @@ async def _trace_async(
     after_names = await _reference_names(
         db, {f: data.get(f, changed[f][1]) for f in changed}
     )
-    if 'purchase_price' in changed:
-        before_names['currency'] = old_values.get('currency', item.currency)
-        after_names['currency'] = item.currency
+    price_before, price_after = await _price_terms(db, item, changed, old_values)
+    before_names |= price_before
+    after_names |= price_after
     await log_history_async(
         db,
         item,

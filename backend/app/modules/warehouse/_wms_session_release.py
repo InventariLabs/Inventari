@@ -97,8 +97,14 @@ async def settle_released_session_async(
         # A receipt line says so on the document too, as a short count or a
         # skip writes it: a line still at nothing with no reason would read
         # as one nobody answered for, and completion would refuse it.
+        # One that states held goods and had nothing counted is left to the
+        # completion to ask about; one counted in part holds no more than came.
         if inbound and doc_line.done_quantity < doc_line.expected_quantity:
             doc_line.discrepancy_code = doc_line.discrepancy_code or 'SHORTAGE'
+            if doc_line.done_quantity > 0:
+                doc_line.held_quantity = min(
+                    doc_line.held_quantity, doc_line.done_quantity
+                )
     if not inbound:
         await pin_picked_lots_async(db, lines)
 

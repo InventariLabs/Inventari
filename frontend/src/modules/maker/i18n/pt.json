@@ -762,7 +762,8 @@
     "stockSavePartial": "Salvos {{saved}} de {{total}}. O restante continua na planilha.",
     "locationsFailed": "Não foi possível carregar os locais",
     "have_one": "Tem {{have}} de {{count}} ingrediente",
-    "have_other": "Tem {{have}} de {{count}} ingredientes"
+    "have_other": "Tem {{have}} de {{count}} ingredientes",
+    "missingNames": "Falta: {{names}}"
   },
   "progress": {
     "start": "Iniciar lote",
@@ -971,7 +972,8 @@
       "hint": "O que os pedidos recorrentes vão pedir nas próximas quatro semanas.",
       "loadFailed": "Não foi possível carregar o que se espera nas próximas semanas."
     },
-    "calendarLoadFailed": "Não foi possível carregar os lotes do plano."
+    "calendarLoadFailed": "Não foi possível carregar os lotes do plano.",
+    "today": "Hoje"
   },
   "fromIngredients": {
     "source": {

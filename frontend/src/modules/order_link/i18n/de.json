@@ -66,7 +66,17 @@
       "availability": "Verfügbarkeit",
       "quantity": "Menge",
       "grossValue": "Bruttowert"
-    }
+    },
+    "changingTitle": "Bestellung {{number}} ändern",
+    "changingBody": "Die geänderte Bestellung bekommt eine neue Nummer und ersetzt diese. Bis Sie sie senden, bleibt Bestellung {{number}} unverändert.",
+    "keepAsWas": "Bestellung unverändert lassen",
+    "notWaitingTitle": "Bestellung {{number}} kann nicht mehr geändert werden",
+    "notWaitingBody": "Sie wartet nicht mehr auf Bestätigung. Ihre Eingaben können Sie noch als neue Bestellung senden.",
+    "sendSeparately": "Als neue Bestellung fortfahren",
+    "leftOut": "Weggelassen, weil es derzeit nicht im Angebot ist: {{names}}.",
+    "changeDayPassed": "{{day}} kann nicht mehr gewählt werden. Wählen Sie einen anderen Tag.",
+    "alsoWaiting": "Wartet noch auf Bestätigung: {{orders}}. Was Sie jetzt senden, wird zusätzlich bestellt. Um eine wartende Bestellung zu ändern, drücken Sie dort „Bestellung ändern“.",
+    "sendChange": "Geänderte Bestellung senden"
   },
   "sent": {
     "title": "Wir haben Ihre Bestellung {{number}}",
@@ -82,7 +92,8 @@
     "nothingReserved": "Bis dahin ist nichts reserviert.",
     "receiptMailed": "Wir haben Ihnen auch per E-Mail bestätigt, dass die Bestellung eingegangen ist.",
     "yourOrder": "Ihre Bestellung",
-    "another": "Weitere Bestellung aufgeben"
+    "another": "Weitere Bestellung aufgeben",
+    "replaces": "Sie ersetzt Bestellung {{number}}, die jetzt zurückgezogen ist."
   },
   "orders": {
     "title": "Ihre Bestellungen",
@@ -96,7 +107,16 @@
     "withdrawQuestion": "Diese Bestellung zurückziehen?",
     "withdrawYes": "Ja, zurückziehen",
     "keep": "Behalten",
-    "canWithdraw": "Sie können sie zurückziehen, solange sie auf Bestätigung wartet.",
+    "payment": {
+      "due": "Zu zahlen: {{amount}}",
+      "dueBy": "Zu zahlen: {{amount}}, bis {{day}}",
+      "how": "Die Zahlungsart klären Sie mit {{seller}}.",
+      "paid": "Bezahlt",
+      "paidSoFar": "Bisher bezahlt: {{amount}}",
+      "notYet": "Noch nichts zu zahlen. Die Zahlung wird erst nach der Übergabe der Ware fällig.",
+      "nothing": "Nichts zu zahlen",
+      "toReturn": "Sie bekommen {{amount}} zurück. Die Erstattung klären Sie mit {{seller}}."
+    },
     "states": {
       "waiting": "Wartet auf Bestätigung",
       "confirmed": "Bestätigt",
@@ -120,7 +140,10 @@
       "day": "Termin",
       "state": "Status",
       "value": "Wert"
-    }
+    },
+    "change": "Bestellung ändern",
+    "canChange": "Sie können sie ändern oder zurückziehen, solange sie auf Bestätigung wartet.",
+    "other": "Weitere Bestellungen"
   },
   "dead": {
     "unknownHeader": "Bestellungen",
@@ -211,7 +234,6 @@
     },
     "noMatch": "Kein Link passt",
     "noMatchHint": "Ändern Sie die Suche oder den Status.",
-    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "empty": "Noch kein Kunde hat einen Link",
     "emptyHint": "Stellen Sie einen Link aus, und der Kunde bestellt selbst zu seinen Preisen; Sie bestätigen jede Bestellung.",
     "footnote": "Gesendet, ersetzt und abgeschaltet wird ein Link auf der Seite des Kunden im Reiter „Bestelllink“. Hier sehen Sie alle auf einmal.",

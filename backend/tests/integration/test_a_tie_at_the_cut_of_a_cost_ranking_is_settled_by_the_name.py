@@ -94,12 +94,12 @@ async def test_the_savings_opportunities_settle_a_tie_by_the_name() -> None:
         name: {
             'category': 'Other',
             'category_code': None,
-            'wasted_amount': Decimal('4'),
+            'avoidable_amount': Decimal('4'),
         }
         for name in _TIED
     }
     wasted = {
-        'Leader': {**wasted['Alpha'], 'wasted_amount': Decimal('9')},
+        'Leader': {**wasted['Alpha'], 'avoidable_amount': Decimal('9')},
         **wasted,
     }
 

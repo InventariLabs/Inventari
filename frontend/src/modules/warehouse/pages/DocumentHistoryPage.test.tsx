@@ -9,6 +9,7 @@ import type {
 } from "@/modules/warehouse/types";
 import { documentRow } from "@/test/factories/documents";
 import DocumentHistoryPage from "./DocumentHistoryPage";
+import { formatDate, formatDateTime } from "@/utils/formatters";
 
 const useDocuments = vi.hoisted(() => vi.fn());
 vi.mock("@/modules/warehouse/hooks/useDocuments", () => ({ useDocuments }));
@@ -139,6 +140,23 @@ describe("DocumentHistoryPage", () => {
       sort_by: "completed_at",
       sort_order: "desc",
     });
+  });
+
+  it("names both dates where the document is filed under another day", () => {
+    answer([
+      { ...doc({ id: "late" }), document_date: "2026-09-20" },
+      { ...doc({ id: "same" }), document_date: "2026-10-19" },
+    ]);
+    renderWithProviders(<DocumentHistoryPage />);
+
+    const done = formatDateTime("2026-10-19T08:42:00Z");
+    expect(screen.getByText(`Done: ${done}`)).toBeInTheDocument();
+    expect(
+      screen.getByText(`Document date: ${formatDate("2026-09-20")}`),
+    ).toBeInTheDocument();
+    // The entry of one day keeps its one plain date.
+    expect(screen.getByText(done)).toBeInTheDocument();
+    expect(screen.getAllByText(/Document date/)).toHaveLength(1);
   });
 
   it("tells each entry as a sentence with its document number and type", () => {

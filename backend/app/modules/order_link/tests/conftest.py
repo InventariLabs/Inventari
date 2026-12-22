@@ -12,6 +12,7 @@ from app.core.testing import ModuleTestHelper
 from app.models.organization import Organization
 from app.models.partner import Partner
 from app.modules.sales.tests.conftest import (
+    _sales_event_subscription,
     customer,
     headers,
     priced,
@@ -24,6 +25,7 @@ from app.modules.sales.tests.conftest import (
 from app.modules.sales.tests.integration._customer_door import mails
 
 __all__ = [
+    '_sales_event_subscription',
     'customer',
     'headers',
     'priced',

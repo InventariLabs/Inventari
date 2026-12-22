@@ -81,6 +81,7 @@ def _window_conditions(
     partner_id: UUID | None,
     location_id: UUID | None,
     filed_on: ColumnElement[Any],
+    number: str | None = None,
 ) -> list[Any]:
     effective_status = (
         status_filter.upper()
@@ -92,12 +93,20 @@ def _window_conditions(
     # force: the stock is back where it was, and the register totals the
     # books are closed from must not count either. Imported here because the
     # document query service already reads this module's date column.
-    from .document_query_service import not_undone_conditions
+    from .document_query_service import not_undone_conditions, number_matches
+
+    # A number names its document whenever it was filed, so a search by one
+    # reads every date instead of the window.
+    searched = (number or '').strip()
+    period = (
+        [number_matches(searched)]
+        if searched
+        else [filed_on >= date_from, filed_on <= date_to]
+    )
 
     conditions: list[Any] = [
         Document.organization_id == org_id,
-        filed_on >= date_from,
-        filed_on <= date_to,
+        *period,
         Document.status == effective_status,
         *not_undone_conditions(),
     ]
@@ -310,8 +319,12 @@ async def get_register_summary_async(
     partner_id: UUID | None,
     location_id: UUID | None,
     group_by: str,
+    number: str | None = None,
 ) -> RegisterResponse:
     """Groups and totals over the whole window — no document rows.
+
+    With ``number`` they are over the documents whose number holds it, of
+    any date.
 
     The window is summed in the database, so the answer and the DOM it feeds
     do not grow with the window. The sums still describe the whole window,
@@ -331,6 +344,7 @@ async def get_register_summary_async(
         partner_id,
         location_id,
         filed_on,
+        number,
     )
     partner_names = (
         await _partner_names_async(db, org_id, conditions)
@@ -478,6 +492,7 @@ async def get_register_rows_async(
     group_key: str,
     offset: int,
     limit: int,
+    number: str | None = None,
 ) -> PaginatedResponse[RegisterDocumentRow]:
     """One group's documents, one page at a time.
 
@@ -499,6 +514,7 @@ async def get_register_rows_async(
         partner_id,
         location_id,
         filed_on,
+        number,
     )
     partner_names = await _partner_names_async(db, org_id, conditions)
     location_names = await _location_names_async(db, org_id, conditions)
@@ -580,6 +596,7 @@ async def get_register_csv(
     status_filter: str | None,
     partner_id: UUID | None,
     location_id: UUID | None,
+    number: str | None = None,
 ) -> str:
     """The export stays the one way to get everything.
 
@@ -591,7 +608,7 @@ async def get_register_csv(
     file shows. A reversed range is refused here and not on the screen's own
     reads, whose answers stay empty while somebody is typing the two dates.
     """
-    if date_from > date_to:
+    if date_from > date_to and not (number or '').strip():
         raise ServiceRejectionError('register_date_from_after_date_to')
     tz = await core_api.organizations.timezone_async(db, org_id)
     filed_on = document_date_column(zone_name(tz))
@@ -604,6 +621,7 @@ async def get_register_csv(
         partner_id,
         location_id,
         filed_on,
+        number,
     )
     partner_names = await _partner_names_async(db, org_id, conditions)
     location_names = await _location_names_async(db, org_id, conditions)

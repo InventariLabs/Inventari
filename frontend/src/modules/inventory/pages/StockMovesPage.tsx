@@ -15,10 +15,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { pageTotal } from "@/modules/inventory/utils/pageTotal";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { ArrowLeftRight, FileDown, X } from "lucide-react";
+import { ArrowLeftRight, FileDown, X, FilterX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { LocationCombobox } from "@/module-sdk";
 import { useLocationsById } from "@/module-sdk";
 import { DateInput } from "@/components/ui/DateInput";
@@ -357,6 +357,16 @@ export default function StockMovesPage() {
                   filters: activeFilters.join(" · "),
                 })
               : t("inventory:moves.empty.description")
+          }
+          primaryAction={
+            narrowed && (
+              <EmptyStateAction
+                label={t("inventory:clearFilters")}
+                onClick={list.clearFilters}
+                variant="outline"
+                leftIcon={FilterX}
+              />
+            )
           }
         />
       ) : (

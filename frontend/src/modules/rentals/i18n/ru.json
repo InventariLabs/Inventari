@@ -119,8 +119,6 @@
     "units_other": "{{count}} единицы",
     "asset": "Единица",
     "chooseAsset": "Выберите единицу",
-    "less": "Меньше",
-    "more": "Больше",
     "fits": "Доступно",
     "freeOf": "Доступно {{available}} из {{total}}",
     "removeLine": "Удалить строку",

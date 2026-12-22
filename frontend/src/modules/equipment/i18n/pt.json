@@ -296,7 +296,10 @@
     "selection_all_matching_one": "Tudo o que corresponde aos seus filtros está selecionado ({{count}} equipamento) — Dar baixa e Arquivar atuam sobre todos.",
     "selection_all_matching_other": "Tudo o que corresponde aos seus filtros está selecionado ({{count}} equipamentos) — Dar baixa e Arquivar atuam sobre todos.",
     "narrowed_to_location": "Filtrado por local: {{name}}",
-    "clear_narrowed": "Parar de filtrar por este local"
+    "clear_narrowed": "Parar de filtrar por este local",
+    "export_nothing": "Ainda não há equipamentos para exportar.",
+    "bulk_assigned_one": "{{count}} equipamento entregue a {{name}}",
+    "bulk_assigned_other": "{{count}} equipamentos entregues a {{name}}"
   },
   "table": {
     "columns": {
@@ -451,6 +454,7 @@
     "issued_by": "Entregue por",
     "status_changed": "Status alterado",
     "type_status_changed": "Status",
+    "type_record_changed": "Alteração",
     "attestation_disputed": "Problema informado por {{name}}",
     "type_disputed": "Problema informado"
   },

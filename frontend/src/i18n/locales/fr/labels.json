@@ -103,7 +103,8 @@
       "square": "Carrée",
       "tape": "Ruban",
       "tapeWithoutDescription": "Ruban sans description"
-    }
+    },
+    "downloadNone": "Télécharger les étiquettes"
   },
   "quickAdd": {
     "title": "Nouveau produit",

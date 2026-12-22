@@ -501,7 +501,7 @@ describe("WmsShortReceiveDialog — what was received is not all usable", () => 
     );
 
     const heldInput = screen.getByRole("spinbutton", {
-      name: "Quarantined (damaged or quality hold)",
+      name: "Damaged or on hold",
     });
     await user.clear(heldInput);
     await user.type(heldInput, "3");
@@ -535,7 +535,7 @@ describe("WmsShortReceiveDialog — what was received is not all usable", () => 
 
     await user.selectOptions(screen.getByRole("combobox"), "SHORTAGE");
     const heldInput = screen.getByRole("spinbutton", {
-      name: "Quarantined (damaged or quality hold)",
+      name: "Damaged or on hold",
     });
     await user.clear(heldInput);
     await user.type(heldInput, "3");
@@ -631,7 +631,7 @@ describe("WmsShortReceiveDialog — what was received is not all usable", () => 
     );
 
     const heldInput = screen.getByRole("spinbutton", {
-      name: "Quarantined (damaged or quality hold)",
+      name: "Damaged or on hold",
     });
     await user.clear(heldInput);
     await user.type(heldInput, "8");
@@ -643,5 +643,54 @@ describe("WmsShortReceiveDialog — what was received is not all usable", () => 
       ),
     ).toBeVisible();
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+});
+
+describe("WmsShortReceiveDialog — the reason fits what happened", () => {
+  function renderDialog(overrides: Partial<WmsReceiveLine> = {}) {
+    const onConfirm = vi.fn();
+    render(
+      <WmsShortReceiveDialog
+        line={{ ...line, ...overrides }}
+        initialQuantity={2}
+        isLoading={false}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+      />,
+    );
+    return onConfirm;
+  }
+
+  it("offers no supplier surplus for a count that came up short", () => {
+    renderDialog();
+
+    expect(
+      screen.getByRole("option", { name: "Shortage" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Surplus from supplier" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks the reason for held goods and opens on the one the line has", async () => {
+    const user = userEvent.setup();
+    const onConfirm = renderDialog({
+      held_quantity: 1,
+      discrepancy_code: "QUALITY_HOLD",
+    });
+
+    expect(screen.getByRole("combobox", { name: "Why" })).toHaveValue(
+      "QUALITY_HOLD",
+    );
+    await user.click(screen.getByRole("button", { name: /Confirm/ }));
+
+    expect(onConfirm).toHaveBeenCalledWith(
+      "line-1",
+      2,
+      "QUALITY_HOLD",
+      undefined,
+      false,
+      1,
+    );
   });
 });

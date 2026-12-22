@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import ItemDTO, StorageDTO
 from app.core.public_api._access import reads, writes
+from app.services._stock_quant_query import record_availability_async
+from app.services.storage._queries import list_storages_by_ids_async
+from app.services.storage_query_service import location_paths_async
 
 
 class CoreStoragesAPI:
@@ -214,12 +217,15 @@ class CoreStoragesAPI:
         limit: int | None = None,
         offset: int = 0,
         claimed_tags: set[str] | None = None,
+        with_availability: bool = False,
     ) -> list[ItemDTO]:
         """List non-deleted items in *storage_id* ordered by expiry ascending.
 
         ``include_inside`` adds the items of every place below it; ``limit``
         and ``offset`` slice the answer in the database. ``claimed_tags``
-        leaves out the records those context tags claim.
+        leaves out the records those context tags claim. ``with_availability``
+        also splits each group's reservations across its records, so each row
+        carries what is reserved and what is free.
         """
         from app.services.storage._queries import list_items_in_location_async
 
@@ -232,7 +238,21 @@ class CoreStoragesAPI:
             offset=offset,
             claimed_tags=claimed_tags,
         )
-        return [ItemDTO.model_validate(i) for i in items]
+        figures = (
+            await record_availability_async(db, organization_id, items)
+            if with_availability
+            else {}
+        )
+        dtos: list[ItemDTO] = []
+        for item in items:
+            dto = ItemDTO.model_validate(item)
+            dto.lot_name = item.lot.name if item.lot is not None else None
+            if item.id in figures:
+                reserved, available = figures[item.id]
+                dto.reserved_quantity = reserved
+                dto.available_quantity = available
+            dtos.append(dto)
+        return dtos
 
     @reads
     async def count_items_in_location_async(
@@ -395,8 +415,6 @@ class CoreStoragesAPI:
         self, db: AsyncSession, organization_id: UUID, storage_ids: Iterable[UUID]
     ) -> list[StorageDTO]:
         """The named locations that exist and are not archived, ordered by name."""
-        from app.services.storage._queries import list_storages_by_ids_async
-
         rows = await list_storages_by_ids_async(db, organization_id, storage_ids)
         return [StorageDTO.model_validate(s) for s in rows]
 
@@ -408,9 +426,6 @@ class CoreStoragesAPI:
 
         Ids of archived locations, and of another organization's, are absent.
         """
-        from app.services.storage._queries import list_storages_by_ids_async
-        from app.services.storage_query_service import location_paths_async
-
         rows = await list_storages_by_ids_async(db, organization_id, storage_ids)
         return await location_paths_async(db, organization_id, rows)
 

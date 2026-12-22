@@ -208,8 +208,21 @@ class ItemDTO(BaseModel):
     lot_id: UUID | None = Field(
         None, description='The batch whose stock this record holds, if any'
     )
+    lot_name: str | None = Field(
+        None, description='The batch name, which tells two records apart'
+    )
     owner_id: UUID | None = Field(
         None, description='The partner whose goods these are (consignment), if any'
+    )
+    reserved_quantity: Decimal | None = Field(
+        None,
+        description='How much of this record other documents hold; None when '
+        'the caller did not ask for availability',
+    )
+    available_quantity: Decimal | None = Field(
+        None,
+        description='What this record can still give after the reservations '
+        'laid on it; None when the caller did not ask for availability',
     )
     is_deleted: bool
     created_at: datetime

@@ -1,4 +1,4 @@
-"""An order sent through a link, and taken back.
+"""An order sent through a link, changed, and taken back.
 
 The sends of one link wait for each other on its row, so the same key twice is
 one order.
@@ -78,7 +78,11 @@ async def send_order(
     lang: str,
     client_address: str | None,
 ) -> SentOrder:
-    """Write the waiting order, once per key, and tell both sides."""
+    """Write the waiting order, once per key, and tell both sides.
+
+    An order that ``replaces`` a waiting one takes it back in the same
+    transaction: where the seller answered it first, nothing is written.
+    """
 
     found = await live_visit(db, token)
     org_id, partner = found.org_id, found.partner
@@ -129,6 +133,11 @@ async def send_order(
         db, org_id, partner.id, order_lines(data.lines)
     )
     refuse_amount(priced.total_gross)
+    replaced = (
+        await _take_back(db, found, data.replaces)
+        if data.replaces is not None
+        else None
+    )
 
     submitted = await sales_api.submit_order_async(
         db,
@@ -206,7 +215,7 @@ async def send_order(
         await sales_api.add_order_history_async(
             db, org_id, order.id, kind='receipt_mailed', email=receipt
         )
-    await _tell_the_team(db, org_id, partner.name, order.number, order.id)
+    await _tell_the_team(db, org_id, partner.name, order.number, order.id, replaced)
     if settings.seller_email:
         await _mails.mail_seller(
             db,
@@ -216,6 +225,7 @@ async def send_order(
             summary,
             order.id,
             settings.seller_email_language,
+            replaced,
         )
     return SentOrder(
         order_id=order.id, number=order.number, receipt_mailed=receipt is not None
@@ -223,7 +233,12 @@ async def send_order(
 
 
 async def _tell_the_team(
-    db: AsyncSession, org_id: UUID, customer: str, number: str, order_id: UUID
+    db: AsyncSession,
+    org_id: UUID,
+    customer: str,
+    number: str,
+    order_id: UUID,
+    replaced: str | None,
 ) -> None:
     """A notification to each person who may confirm, sent once committed."""
 
@@ -240,7 +255,13 @@ async def _tell_the_team(
             db,
             person.id,
             localize(_mails.notice_texts('notice_title'), customer=customer),
-            localize(_mails.notice_texts('notice_body'), number=number),
+            localize(
+                _mails.notice_texts('notice_body_replaces'),
+                number=number,
+                replaced=replaced,
+            )
+            if replaced
+            else localize(_mails.notice_texts('notice_body'), number=number),
             link=f'/sales/orders/{order_id}',
             meta_data={'order_id': str(order_id)},
         )
@@ -263,7 +284,12 @@ async def _tell_the_team(
 async def withdraw(db: AsyncSession, token: str | None, order_id: UUID) -> None:
     """Take back an order of this link's customer that still waits."""
 
-    found = await live_visit(db, token)
+    await _take_back(db, await live_visit(db, token), order_id)
+
+
+async def _take_back(db: AsyncSession, found: Visit, order_id: UUID) -> str:
+    """Withdraw the customer's waiting order and journal it; its number."""
+
     try:
         taken = await sales_api.withdraw_order_async(
             db, found.org_id, order_id, partner_id=found.partner.id
@@ -286,3 +312,4 @@ async def withdraw(db: AsyncSession, token: str | None, order_id: UUID) -> None:
         'order_withdrawn',
         number=taken.number,
     )
+    return taken.number

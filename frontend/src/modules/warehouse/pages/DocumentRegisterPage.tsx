@@ -37,6 +37,7 @@ import { DOCUMENT_TYPES } from "@/modules/warehouse/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DateInput } from "@/components/ui/DateInput";
+import { Input } from "@/components/ui/Input";
 import { FIELD_LABEL_CLASS } from "@/module-sdk";
 import { Badge } from "@/components/ui/Badge";
 import { InlineQueryError, QueryError } from "@/components/ui/QueryResult";
@@ -554,9 +555,15 @@ function GroupMoney({
 /** The URL param naming the groups the reader has open, one entry each. */
 const OPEN_KEY = "open";
 
-/** Whether a group is open, and the switch; the address remembers it. */
-function useOpenGroup(key: string) {
+/**
+ * Whether a group is open, and the switch; the address remembers it.
+ *
+ * The groups of a search start open: the reader asked for a document, not for
+ * the sum of the group it happens to stand in.
+ */
+function useOpenGroup(key: string, searching: boolean) {
   const [params, writeParams] = useQueuedSearchParams();
+  const [closedInSearch, setClosedInSearch] = useState(false);
   const toggle = () =>
     writeParams((next) => {
       const held = next.getAll(OPEN_KEY);
@@ -566,6 +573,9 @@ function useOpenGroup(key: string) {
         : [...held, key];
       for (const each of rest) next.append(OPEN_KEY, each);
     });
+  if (searching) {
+    return [!closedInSearch, () => setClosedInSearch((c) => !c)] as const;
+  }
   return [params.getAll(OPEN_KEY).includes(key), toggle] as const;
 }
 
@@ -579,7 +589,10 @@ function GroupRow({
   window: windowParams,
   shipping,
 }: GroupRowProps) {
-  const [open, toggleOpen] = useOpenGroup(group.key);
+  const [open, toggleOpen] = useOpenGroup(
+    group.key,
+    Boolean(windowParams.number),
+  );
   const [page, setPage] = useState(0);
   const { t, i18n } = useTranslation("warehouse");
   // group totals are signed with the currency of the documents
@@ -604,6 +617,7 @@ function GroupRow({
         ...(windowParams.location_id && {
           location_id: windowParams.location_id,
         }),
+        ...(windowParams.number && { number: windowParams.number }),
         offset: open ? page * ROWS_PER_PAGE : 0,
         limit: ROWS_PER_PAGE,
       }),
@@ -880,7 +894,10 @@ function GroupTableBody({
   shipping,
 }: GroupRowProps) {
   const { t, i18n } = useTranslation("warehouse");
-  const [open, toggleOpen] = useOpenGroup(group.key);
+  const [open, toggleOpen] = useOpenGroup(
+    group.key,
+    Boolean(windowParams.number),
+  );
   const [page, setPage] = useState(0);
 
   const groupBuckets = valuedBuckets(group.totals_by_currency);
@@ -904,6 +921,7 @@ function GroupTableBody({
         ...(windowParams.location_id && {
           location_id: windowParams.location_id,
         }),
+        ...(windowParams.number && { number: windowParams.number }),
         offset: open ? page * ROWS_PER_PAGE : 0,
         limit: ROWS_PER_PAGE,
       }),
@@ -1171,6 +1189,36 @@ function TotalsNotes({
   );
 }
 
+/** Says that a search by number is not held to the two dates above it. */
+function SearchScopeNote({ searching }: { searching: boolean }) {
+  const { t } = useTranslation("warehouse");
+  if (!searching) return null;
+  return (
+    <p role="status" className="mt-2 text-xs text-on-secondary">
+      {t("register.searchingAllDates")}
+    </p>
+  );
+}
+
+function NothingListed({ searching }: { searching: boolean }) {
+  const { t } = useTranslation("warehouse");
+  return (
+    <Card className="p-8 text-center space-y-3">
+      <p className="text-on-secondary text-sm">
+        {searching ? t("register.numberNotFound") : t("register.empty")}
+      </p>
+      {/* A ledger of nothing left the reader on a dead end: no way to the
+          documents it would have listed. */}
+      <Link
+        to="/warehouse/all"
+        className="text-sm font-medium text-on-primary hover:underline"
+      >
+        {t("register.emptyGoToDocuments")}
+      </Link>
+    </Card>
+  );
+}
+
 export default function DocumentRegisterPage() {
   const { t, i18n } = useTranslation("warehouse");
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -1180,12 +1228,16 @@ export default function DocumentRegisterPage() {
   // document finds the register as it was left.
   const [today] = useState(todayIso);
   const [monthStart] = useState(firstOfMonth);
-  const filters = useFilteredList({
-    from: { default: monthStart },
-    to: { default: today },
-    type: { default: "ALL" },
-    group: { default: "type" },
-  });
+  const filters = useFilteredList(
+    {
+      from: { default: monthStart },
+      to: { default: today },
+      type: { default: "ALL" },
+      group: { default: "type" },
+    },
+    { urlSearchKey: "number" },
+  );
+  const number = filters.search.trim();
   const dateFrom = String(filters.values.from);
   const dateTo = String(filters.values.to);
   const typeFilter = String(filters.values.type);
@@ -1213,8 +1265,9 @@ export default function DocumentRegisterPage() {
       ...(typeFilter !== "ALL" && { type: typeFilter }),
       status: "COMPLETED",
       group_by: groupBy,
+      ...(number && { number }),
     }),
-    [dateFrom, dateTo, typeFilter, groupBy],
+    [dateFrom, dateTo, typeFilter, groupBy, number],
   );
 
   const { data, isLoading, isError, error, refetch } =
@@ -1238,13 +1291,14 @@ export default function DocumentRegisterPage() {
         ...params,
         output_format: "csv",
       });
-      downloadBlob(blob, `register_${dateFrom}_${dateTo}.csv`);
+      const name = number ? "search" : `${dateFrom}_${dateTo}`;
+      downloadBlob(blob, `register_${name}.csv`);
     } catch (err) {
       // "The user will notice the download didn't happen" is exactly what they
       // will not notice — a browser gives no sign either way.
       toast.error(extractApiError(err, t("register.exportFailed")));
     }
-  }, [params, dateFrom, dateTo, t]);
+  }, [params, number, dateFrom, dateTo, t]);
   const typeOptions = ["ALL", ...DOCUMENT_TYPES] as const;
 
   return (
@@ -1252,12 +1306,22 @@ export default function DocumentRegisterPage() {
       {/* Filters bar */}
       <Card className="p-4">
         <div className="flex flex-wrap items-end gap-3">
+          <Input
+            type="search"
+            label={t("register.number")}
+            value={filters.searchInput}
+            maxLength={100}
+            onChange={(event) => filters.setSearchInput(event.target.value)}
+            wrapperClassName="w-full sm:w-48"
+          />
+
           {/* Date range */}
           <div className="flex items-center gap-2">
             <DateInput
               label={t("register.dateFrom")}
               value={dateFrom}
               onChange={(e) => filters.setFilter("from", e)}
+              disabled={Boolean(number)}
               wrapperClassName="w-36"
               className="text-sm"
             />
@@ -1266,6 +1330,7 @@ export default function DocumentRegisterPage() {
               label={t("register.dateTo")}
               value={dateTo}
               onChange={(e) => filters.setFilter("to", e)}
+              disabled={Boolean(number)}
               wrapperClassName="w-36"
               className="text-sm"
             />
@@ -1337,6 +1402,7 @@ export default function DocumentRegisterPage() {
             </Button>
           </div>
         </div>
+        <SearchScopeNote searching={Boolean(number)} />
       </Card>
 
       {data && (
@@ -1373,17 +1439,7 @@ export default function DocumentRegisterPage() {
         />
       )}
       {data && data.groups.length === 0 && (
-        <Card className="p-8 text-center space-y-3">
-          <p className="text-on-secondary text-sm">{t("register.empty")}</p>
-          {/* A ledger of nothing left the reader on a dead end: no way to the
-              documents it would have listed. */}
-          <Link
-            to="/warehouse/all"
-            className="text-sm font-medium text-on-primary hover:underline"
-          >
-            {t("register.emptyGoToDocuments")}
-          </Link>
-        </Card>
+        <NothingListed searching={Boolean(number)} />
       )}
       {data && data.groups.length > 0 && (
         <>

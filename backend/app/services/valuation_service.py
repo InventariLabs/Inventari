@@ -20,7 +20,18 @@ from decimal import Decimal
 from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import Date, Select, distinct, func, literal, select
+from sqlalchemy import (
+    Date,
+    Select,
+    and_,
+    column,
+    distinct,
+    func,
+    literal,
+    or_,
+    select,
+    table,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contracts import DocumentLineCostDTO
@@ -30,6 +41,7 @@ from app.core.logging import get_logger
 from app.core.money import quantise
 from app.core.posting_batch import current_batch
 from app.i18n.service import stated_quantity
+from app.models.item import Item
 from app.models.organization import Organization
 from app.models.product_template import ProductTemplate
 from app.models.stock_valuation_layer import (
@@ -218,6 +230,258 @@ def _open_layers(
     )
 
 
+#: The warehouse's document lines, reached through a layer's ``document_line_id``.
+#: Core cannot import the module's model; a receipt posted by a delivery belongs
+#: to the record its line landed on, and this read needs only that link.
+_DOCUMENT_LINES = table(
+    'document_lines',
+    column('id'),
+    column('item_id'),
+)
+
+
+def _open_layers_of_record(
+    organization_id: UUID,
+    product_template_id: UUID,
+    item_id: UUID,
+) -> Select[tuple[StockValuationLayer]]:
+    """The open receipt layers on one record's stock, locked.
+
+    A record's own receipt carries its ``item_id``. A delivery document posts
+    a layer under its line instead, and the line names the record the goods
+    landed on. Other records of the same product keep their own layers.
+    """
+    return (
+        select(StockValuationLayer)
+        .outerjoin(
+            _DOCUMENT_LINES,
+            _DOCUMENT_LINES.c.id == StockValuationLayer.document_line_id,
+        )
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.product_template_id == product_template_id,
+            StockValuationLayer.remaining_qty > 0,
+            StockValuationLayer.direction == 'IN',
+            or_(
+                StockValuationLayer.item_id == item_id,
+                and_(
+                    StockValuationLayer.item_id.is_(None),
+                    _DOCUMENT_LINES.c.item_id == item_id,
+                ),
+            ),
+        )
+        .order_by(StockValuationLayer.id)
+        .with_for_update(of=[StockValuationLayer])
+    )
+
+
+def _unlinked_layers_of_product(
+    organization_id: UUID,
+    product_template_id: UUID,
+) -> Select[tuple[StockValuationLayer]]:
+    """The open receipt layers of a product that name no record and no line.
+
+    Receipts opened before a record's id travelled onto its layer carry
+    neither link; the product and the price they were opened at are what is
+    left to attribute them by.
+    """
+    return (
+        select(StockValuationLayer)
+        .where(
+            StockValuationLayer.organization_id == organization_id,
+            StockValuationLayer.product_template_id == product_template_id,
+            StockValuationLayer.remaining_qty > 0,
+            StockValuationLayer.direction == 'IN',
+            StockValuationLayer.item_id.is_(None),
+            StockValuationLayer.document_line_id.is_(None),
+        )
+        .order_by(StockValuationLayer.id)
+        .with_for_update(of=[StockValuationLayer])
+    )
+
+
+def _carve_layer(
+    layer: StockValuationLayer, remaining: Decimal, item_id: UUID
+) -> StockValuationLayer:
+    """Take *remaining* units off an open layer, as a layer of record *item_id*.
+
+    Quantity and value go in the same proportion, so the two layers together
+    hold what the one did. Everything else is the receipt's own and is copied:
+    ``created_at`` places both in the same spot of the FIFO queue and is what
+    :func:`_layers_of_one_receipt` knows them by.
+    """
+    quantity = quantise(layer.quantity * remaining / layer.remaining_qty, 3)
+    value = quantise(layer.total_value * remaining / layer.remaining_qty)
+    layer.quantity -= quantity
+    layer.remaining_qty -= remaining
+    layer.total_value -= value
+    return StockValuationLayer(
+        organization_id=layer.organization_id,
+        product_template_id=layer.product_template_id,
+        document_line_id=layer.document_line_id,
+        item_id=item_id,
+        quantity=quantity,
+        remaining_qty=remaining,
+        unit_cost=layer.unit_cost,
+        total_value=value,
+        document_date=layer.document_date,
+        currency=layer.currency,
+        direction=layer.direction,
+        cost_basis=layer.cost_basis,
+        reason=layer.reason,
+        created_at=layer.created_at,
+        internal=layer.internal,
+        revalued_at=layer.revalued_at,
+        unit_cost_before=layer.unit_cost_before,
+        cost_basis_before=layer.cost_basis_before,
+    )
+
+
+def _layers_of_one_receipt(
+    layer: StockValuationLayer,
+) -> Select[tuple[StockValuationLayer]]:
+    """The layer and every layer carved from the same receipt, locked.
+
+    The drained ones are among them: what the receipt brought in is the sum of
+    all their quantities.
+    """
+    return (
+        select(StockValuationLayer)
+        .where(
+            StockValuationLayer.organization_id == layer.organization_id,
+            StockValuationLayer.product_template_id == layer.product_template_id,
+            StockValuationLayer.direction == 'IN',
+            StockValuationLayer.created_at == layer.created_at,
+            StockValuationLayer.document_line_id.is_not_distinct_from(
+                layer.document_line_id
+            ),
+        )
+        .order_by(StockValuationLayer.id)
+        .with_for_update(of=[StockValuationLayer])
+    )
+
+
+async def _layers_of_record(
+    db: AsyncSession,
+    organization_id: UUID,
+    product_template_id: UUID,
+    item_id: UUID,
+    *,
+    price: Decimal | None,
+    currency: str | None,
+    held: Decimal,
+    remainder_item_id: UUID | None = None,
+) -> tuple[list[StockValuationLayer], bool]:
+    """The open receipt layers of one record, including older unlinked ones.
+
+    A layer opened before receipts named their record has no item id and no
+    document line. All of them belong to the product's only live record. Where
+    the product has several, the record claims those opened at its *price*, up
+    to the *held* quantity its own layers do not cover: a sibling bought at the
+    same price keeps the rest. Claiming writes the record id onto the layer, so
+    the next correction finds it directly.
+
+    *remainder_item_id* is the record being split off this one. It holds none
+    of the stock yet, so it is no sibling.
+    """
+    linked = list(
+        (
+            await db.scalars(
+                _open_layers_of_record(organization_id, product_template_id, item_id)
+            )
+        ).all()
+    )
+    unlinked = sorted(
+        (
+            await db.scalars(
+                _unlinked_layers_of_product(organization_id, product_template_id)
+            )
+        ).all(),
+        key=lambda layer: (
+            layer.document_date or layer.created_at.date(),
+            layer.created_at,
+            layer.id,
+        ),
+    )
+    if not unlinked:
+        return linked, False
+    own = [item_id] if remainder_item_id is None else [item_id, remainder_item_id]
+    sibling = await db.scalar(
+        select(Item.id)
+        .where(
+            Item.organization_id == organization_id,
+            Item.template_id == product_template_id,
+            Item.is_deleted.is_(False),
+            Item.id.not_in(own),
+        )
+        .limit(1)
+    )
+    claimed: list[StockValuationLayer] = []
+    if sibling is None:
+        claimed = unlinked
+    elif price is not None:
+        rate = quantise(price, COST_PLACES)
+        house = await _organization_currency(db, organization_id)
+        uncovered = held - sum((layer.remaining_qty for layer in linked), Decimal('0'))
+        for layer in unlinked:
+            if uncovered <= 0:
+                break
+            if layer.unit_cost != rate or (layer.currency or house) != (
+                currency or house
+            ):
+                continue
+            if layer.remaining_qty > uncovered:
+                layer = _carve_layer(layer, uncovered, item_id)
+                db.add(layer)
+            uncovered -= layer.remaining_qty
+            claimed.append(layer)
+    for layer in claimed:
+        layer.item_id = item_id
+    return [*linked, *claimed], bool(claimed)
+
+
+async def _add_value_to_part(
+    db: AsyncSession,
+    organization_id: UUID,
+    layer: StockValuationLayer,
+    share: Decimal,
+) -> Decimal:
+    """Put *share* on what is left of one layer; answers what was placed.
+
+    A negative *share* takes off no more than the units carry. The caller
+    flushes.
+    """
+    placed = max(share, -quantise(layer.unit_cost * layer.remaining_qty))
+    if placed == 0:
+        return placed
+    new_unit_cost = max(
+        Decimal('0'),
+        quantise(layer.unit_cost + placed / layer.remaining_qty, COST_PLACES),
+    )
+    new_total_value = max(Decimal('0'), layer.total_value + placed)
+    if abs(new_unit_cost) > UNIT_COST_MAX or abs(new_total_value) > TOTAL_VALUE_MAX:
+        template = await _template_for_organization(
+            db, organization_id, layer.product_template_id
+        )
+        _refuse_a_cost_past_its_column(
+            product=(
+                template.name
+                if template is not None
+                else str(layer.product_template_id)
+            ),
+            unit_cost=new_unit_cost,
+            total_value=new_total_value,
+        )
+    layer.revalued_at = datetime.now(UTC)
+    layer.unit_cost_before = layer.unit_cost
+    layer.cost_basis_before = layer.cost_basis
+    layer.unit_cost = new_unit_cost
+    layer.total_value = new_total_value
+    if layer.cost_basis == CostBasis.UNKNOWN:
+        layer.cost_basis = CostBasis.STATED
+    return placed
+
+
 def _drain_order(
     queue: list[StockValuationLayer],
     reverses_line_id: UUID | None,
@@ -266,6 +530,7 @@ class ValuationService:
         extra_unit_cost: Decimal = Decimal('0'),
         unpriced_stays_unknown: bool = False,
         internal: bool = False,
+        item_id: UUID | None = None,
     ) -> StockValuationLayer | None:
         """Async: record receipt by template_id (Public API helper).
 
@@ -273,6 +538,10 @@ class ValuationService:
         (``organization_id IS NULL``) stay usable, anything else must
         belong to ``organization_id``. Without this the method happily
         valued another organization's template.
+
+        *item_id* names the record whose stock this receipt holds, so a later
+        correction of that record's purchase price reaches its layer and no
+        sibling record's of the same product.
         """
         template = await _template_for_organization(
             db, organization_id, product_template_id
@@ -292,6 +561,7 @@ class ValuationService:
             extra_unit_cost=extra_unit_cost,
             unpriced_stays_unknown=unpriced_stays_unknown,
             internal=internal,
+            item_id=item_id,
         )
 
     @staticmethod
@@ -338,6 +608,7 @@ class ValuationService:
         extra_unit_cost: Decimal = Decimal('0'),
         unpriced_stays_unknown: bool = False,
         internal: bool = False,
+        item_id: UUID | None = None,
     ) -> StockValuationLayer | None:
         """Post a receipt layer. ``unit_cost=None`` means nobody named a price.
 
@@ -476,7 +747,9 @@ class ValuationService:
             # outflow value can take this layer back off that record's total.
             reason=(reversed_outflow.reason if reversed_outflow is not None else None),
             item_id=(
-                reversed_outflow.item_id if reversed_outflow is not None else None
+                reversed_outflow.item_id
+                if reversed_outflow is not None and reversed_outflow.item_id is not None
+                else item_id
             ),
             currency=currency,
             cost_basis=cost_basis,
@@ -513,7 +786,8 @@ class ValuationService:
         the units still there give up their share, never more than they carry.
         Answers what was placed (cents, negative when taken off), zero when
         the layer is empty, was already revalued, or is not found in this
-        organization, with the product the layer belongs to.
+        organization, with the product the layer belongs to. A receipt whose
+        layer was split between records takes the cost on every part of it.
 
         The cost of a receipt is closed once: the layer keeps what it read
         before and the moment it was revalued, and a report about an earlier
@@ -529,46 +803,190 @@ class ValuationService:
             )
             .with_for_update()
         )
-        if (
-            layer is None
-            or layer.remaining_qty <= 0
-            or layer.quantity <= 0
-            or layer.revalued_at is not None
-        ):
+        if layer is None:
             return Decimal('0'), None
-        placed = max(
-            quantise(amount * layer.remaining_qty / layer.quantity),
-            -quantise(layer.unit_cost * layer.remaining_qty),
-        )
+        receipt = (await db.scalars(_layers_of_one_receipt(layer))).all()
+        received = sum((part.quantity for part in receipt), Decimal('0'))
+        if received <= 0:
+            return Decimal('0'), None
+        placed = Decimal('0')
+        reached = Decimal('0')
+        stated = Decimal('0')
+        for part in receipt:
+            if part.remaining_qty <= 0 or part.revalued_at is not None:
+                continue
+            # Rounded on the running total, so the parts add up to the cent.
+            reached += part.remaining_qty
+            share = quantise(amount * reached / received) - stated
+            stated += share
+            placed += await _add_value_to_part(db, organization_id, part, share)
         if placed == 0:
             return Decimal('0'), None
-        new_unit_cost = max(
-            Decimal('0'),
-            quantise(layer.unit_cost + placed / layer.remaining_qty, COST_PLACES),
+        await db.flush()
+        return placed, layer.product_template_id
+
+    @staticmethod
+    async def restate_open_layers_for_price_change_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        item_id: UUID,
+        old_price: Decimal | None,
+        new_price: Decimal,
+        *,
+        held: Decimal,
+        currency: str | None = None,
+    ) -> Decimal:
+        """Move the open receipt layers of one record by a purchase-price change.
+
+        A record's purchase price is the rate its own stock was priced at; a
+        correction afterwards moves that record's open layers by the same
+        difference, so stock value and every estimate read from the layers
+        (recipes, batches, production) follow the correction while freight
+        or other cost already added to a layer stays on it. Other records of
+        the same product — two purchases at different prices — keep their
+        own layers and their own value. A layer opened when the record had no
+        price — *old_price* is None — takes *new_price* itself. The units
+        that already left keep what their outgoing layer took, and the change
+        is dated from now, the way a cost added after the receipt is
+        (``add_value_to_layer_async``): a report about an earlier instant
+        reads the layer as it was, and the layer remembers the first cost it
+        replaced. Layers priced in another currency are left alone — there
+        is no rate to convert into. *held* is the quantity the record holds,
+        which bounds the older layers it may claim (``_layers_of_record``).
+
+        Answers the value placed on the open layers: positive when the
+        price was raised, negative when lowered.
+        """
+        template = await _template_for_organization(
+            db, organization_id, product_template_id
         )
-        new_total_value = max(Decimal('0'), layer.total_value + placed)
-        if abs(new_unit_cost) > UNIT_COST_MAX or abs(new_total_value) > TOTAL_VALUE_MAX:
-            template = await _template_for_organization(
-                db, organization_id, layer.product_template_id
+        if template is None:
+            return Decimal('0')
+        new_rate = quantise(new_price, COST_PLACES)
+        price_delta = (
+            quantise(new_price - old_price, COST_PLACES)
+            if old_price is not None
+            else None
+        )
+        house = await _organization_currency(db, organization_id)
+        target_currency = currency or house
+        layers, claimed = await _layers_of_record(
+            db,
+            organization_id,
+            product_template_id,
+            item_id,
+            price=old_price,
+            currency=target_currency,
+            held=held,
+        )
+        now = datetime.now(UTC)
+        placed_total = Decimal('0')
+        changed = claimed
+        for layer in layers:
+            if (layer.currency or house) != target_currency:
+                continue
+            old_unit_cost = layer.unit_cost
+            old_basis = layer.cost_basis
+            new_unit_cost = (
+                new_rate
+                if price_delta is None
+                else max(
+                    Decimal('0'),
+                    quantise(old_unit_cost + price_delta, COST_PLACES),
+                )
             )
+            if new_unit_cost == old_unit_cost and old_basis != CostBasis.UNKNOWN:
+                continue
+            placed = quantise((new_unit_cost - old_unit_cost) * layer.remaining_qty)
+            new_total_value = max(Decimal('0'), layer.total_value + placed)
             _refuse_a_cost_past_its_column(
-                product=(
-                    template.name
-                    if template is not None
-                    else str(layer.product_template_id)
-                ),
+                product=template.name,
                 unit_cost=new_unit_cost,
                 total_value=new_total_value,
             )
-        layer.revalued_at = datetime.now(UTC)
-        layer.unit_cost_before = layer.unit_cost
-        layer.cost_basis_before = layer.cost_basis
-        layer.unit_cost = new_unit_cost
-        layer.total_value = new_total_value
-        if layer.cost_basis == CostBasis.UNKNOWN:
+            if layer.revalued_at is None:
+                layer.revalued_at = now
+                layer.unit_cost_before = old_unit_cost
+                layer.cost_basis_before = old_basis
+            layer.unit_cost = new_unit_cost
+            layer.total_value = new_total_value
             layer.cost_basis = CostBasis.STATED
-        await db.flush()
-        return placed, layer.product_template_id
+            placed_total += placed
+            changed = True
+        if changed:
+            batch = current_batch(db)
+            if batch is not None:
+                batch.open_layers.pop((organization_id, product_template_id), None)
+            await db.flush()
+        return placed_total
+
+    @staticmethod
+    async def split_open_layers_for_record_async(
+        db: AsyncSession,
+        organization_id: UUID,
+        product_template_id: UUID,
+        item_id: UUID,
+        remainder_item_id: UUID,
+        kept_quantity: Decimal,
+        whole_quantity: Decimal,
+    ) -> bool:
+        """Divide one record's open receipt layers between it and its remainder.
+
+        Splitting a record — part of its stock moving to another shelf while
+        the rest stays, as a partial transfer does, or one package opened out
+        of several — leaves two records of the same product holding what one
+        receipt brought in. Each keeps its share of the open layers, so
+        correcting either record's purchase price restates only that record's
+        stock. Quantity, remaining quantity and value keep the same
+        proportion, and the two layers together still hold what the one did.
+        A layer that gives back an outflow stays whole with the record it came
+        back to: the waste and consumption reports net it against that record.
+        Answers whether any layer was split.
+        """
+        if not 0 < kept_quantity < whole_quantity:
+            return False
+        record = (
+            await db.execute(
+                select(Item.purchase_price, Item.currency).where(
+                    Item.id == item_id,
+                    Item.organization_id == organization_id,
+                    Item.template_id == product_template_id,
+                )
+            )
+        ).one_or_none()
+        if record is None:
+            return False
+        layers, changed = await _layers_of_record(
+            db,
+            organization_id,
+            product_template_id,
+            item_id,
+            price=record.purchase_price,
+            currency=record.currency,
+            held=whole_quantity,
+            remainder_item_id=remainder_item_id,
+        )
+        remainder_quantity = whole_quantity - kept_quantity
+        split_any = False
+        for layer in layers:
+            share = quantise(
+                layer.remaining_qty * remainder_quantity / whole_quantity, 3
+            )
+            if share <= 0 or layer.reason is not None:
+                continue
+            if share >= layer.remaining_qty:
+                layer.item_id = remainder_item_id
+            else:
+                layer.item_id = item_id
+                db.add(_carve_layer(layer, share, remainder_item_id))
+            split_any = True
+        if changed or split_any:
+            batch = current_batch(db)
+            if batch is not None:
+                batch.open_layers.pop((organization_id, product_template_id), None)
+            await db.flush()
+        return split_any
 
     @staticmethod
     async def _avco_rate_async(

@@ -18,6 +18,16 @@ describe("ScannerReadyHint", () => {
     ).toBeInTheDocument();
   });
 
+  // No browser tells a page that a scanner is paired, so a phone shows nothing
+  // rather than send its owner looking for one. The class is the whole rule:
+  // jsdom lays nothing out, and every screen renders this component.
+  it("is hidden below the md breakpoint, whatever the caller adds", () => {
+    render(<ScannerReadyHint className="mt-1.5" />);
+    expect(
+      screen.getByText("A barcode scanner can be used on this screen"),
+    ).toHaveClass("max-md:hidden", "mt-1.5");
+  });
+
   it.each([
     ["en", en],
     ["pl", pl],

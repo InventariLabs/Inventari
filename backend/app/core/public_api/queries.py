@@ -62,6 +62,7 @@ from app.core.contracts import (
     StorageStatsDTO,
 )
 from app.core.public_api._access import reads
+from app.services.analytics.dashboard import count_hidden_from_general_lists_async
 
 _ANALYTICS_CACHE_TTL_SECONDS = 300
 
@@ -171,11 +172,9 @@ class CoreQueriesAPI:
         *hidden_tags* is ``module_sdk.hidden_module_tags_async``; a reader
         that filters by it says with these numbers what its answer lacks.
         """
-        from app.services.analytics.dashboard import (
-            count_hidden_from_general_lists_async as _count,
+        return await count_hidden_from_general_lists_async(
+            db, organization_id, hidden_tags
         )
-
-        return await _count(db, organization_id, hidden_tags)
 
     @reads
     async def get_recent_activity_async(

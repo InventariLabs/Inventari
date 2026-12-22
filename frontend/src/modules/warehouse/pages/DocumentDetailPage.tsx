@@ -219,6 +219,23 @@ function ApprovalCheckFailed({
   );
 }
 
+/** Says what is missing when a document waits because it has no value. */
+function WaitingForAPrice({
+  docStatus,
+  requirement,
+}: {
+  docStatus: string;
+  requirement: { value_unknown?: boolean } | undefined;
+}) {
+  const { t } = useTranslation("warehouse");
+  if (docStatus !== "PENDING_APPROVAL" || !requirement?.value_unknown) {
+    return null;
+  }
+  return (
+    <p className="text-xs text-on-muted">{t("actions.approvalNoPriceHint")}</p>
+  );
+}
+
 /**
  * The facts the confirm sentence is built from, read once.
  *
@@ -920,6 +937,10 @@ export default function DocumentDetailPage() {
               </Link>
             )}
           </div>
+          <WaitingForAPrice
+            docStatus={doc.status}
+            requirement={approvalRequirement}
+          />
         </DocumentApprovalCard>
       )}
       <ApprovalRequiredNotice gate={gate} />
@@ -993,6 +1014,11 @@ export default function DocumentDetailPage() {
           completedAt={doc.completed_at}
           cancelledAt={doc.cancelled_at ?? null}
           approval={doc.approval}
+          statusHistory={doc.status_history}
+          createdByName={doc.created_by_name}
+          confirmedByName={doc.confirmed_by_name}
+          completedByName={doc.completed_by_name}
+          cancelledByName={doc.cancelled_by_name}
           formatDate={formatDateTime}
           isCorrection={isCorrection}
         />
