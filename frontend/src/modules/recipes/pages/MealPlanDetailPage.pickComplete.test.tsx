@@ -75,6 +75,7 @@ function planFixture(): MealPlan {
         order: 0,
         is_completed: false,
         picking_session_id: null,
+        picking_open: false,
       },
     ],
     daily_nutrition_summary: [],
@@ -180,6 +181,14 @@ describe("MealPlanDetailPage — a pick that closes on its last ingredient", () 
       }),
     );
     fireEvent.click(await screen.findByRole("button", { name: /Spaghetti/ }));
+    // What was taken comes first, the rating after it.
+    expect(
+      await screen.findByRole("dialog", { name: "Taken from stock" }),
+    ).toHaveTextContent("Spaghetti200 g");
+    expect(
+      screen.queryByRole("dialog", { name: /how was it|jak było/i }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Close"));
 
     expect(
       await screen.findByRole("dialog", { name: /how was it|jak było/i }),

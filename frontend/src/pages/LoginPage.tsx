@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/authStore";
@@ -7,15 +8,18 @@ import {
   demoSandboxFailure,
   type DemoSandboxFailure,
 } from "@/lib/demoSandboxFailure";
+import { organizationsApi } from "@/lib/api/organizations";
 import { Mail, Lock, Inbox, KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import LoadingSpinner from "@/components/LoadingSpinner";
+import { queryKeys } from "@/hooks/queries/keys";
 import { useInitStatus } from "@/hooks/useInitStatus";
 import { DemoEntry, ACCOUNT_FORM_ID } from "@/components/demo/DemoEntry";
 import { AuthLayout } from "./AuthLayout";
+import { joinCodeFromPath, signInInvitationContext } from "./invitationContext";
 
 /**
  * Where a session started on this page lands: the account's home, or for a
@@ -68,6 +72,17 @@ export default function LoginPage() {
   const asked = (location.state as { from?: unknown } | null)?.from;
   const from =
     typeof asked === "string" && /^\/(?![/\\])/.test(asked) ? asked : null;
+  // Registration hands the invitation along as the page to return to after
+  // sign-in: show it here too, and keep its code on the way back to
+  // registration, so nobody signs in or asks for access without it.
+  const inviteCode = joinCodeFromPath(from);
+  const invitation = useQuery({
+    queryKey: queryKeys.organization.invitationPreview(inviteCode),
+    queryFn: () => organizationsApi.checkInvitation(inviteCode ?? ""),
+    enabled: Boolean(inviteCode),
+    retry: false,
+  }).data;
+  const inviteContext = signInInvitationContext(t, invitation);
 
   // Chosen once per page instance: StrictMode replays the effect on the same
   // instance after the module-scope landing was already spent, and the replay
@@ -173,15 +188,24 @@ export default function LoginPage() {
                 <p className="flex flex-wrap items-center justify-center gap-x-1 text-xs font-medium text-on-muted sm:justify-start">
                   {t("login.noAccount", { defaultValue: "No account yet?" })}
                   <Link
-                    to="/register"
+                    to={
+                      inviteCode
+                        ? `/register?invite=${encodeURIComponent(inviteCode)}`
+                        : "/register"
+                    }
                     className="inline-flex min-h-11 items-center md:min-h-0 text-primary-700 hover:text-primary-800 dark:text-primary-500 dark:hover:text-primary-500 transition-colors underline decoration-2 underline-offset-4"
                   >
-                    {isUninitialized
+                    {inviteCode || isUninitialized
                       ? t("createAccount")
                       : t("login.registerLink", {
                           defaultValue: "Create one now",
                         })}
                   </Link>
+                </p>
+              )}
+              {inviteContext && (
+                <p className="text-sm text-on-secondary mt-3">
+                  {inviteContext}
                 </p>
               )}
             </div>

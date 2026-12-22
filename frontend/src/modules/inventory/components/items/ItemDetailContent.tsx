@@ -1,4 +1,5 @@
 import { isVirtualUsage } from "@/modules/shared/lib/storageUsage";
+import { emptiedFromId } from "@/modules/inventory/lib/emptiedFrom";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -52,7 +53,10 @@ export default function ItemDetailContent({ item }: { item: Item }) {
   // scoped to: a record the reader consumed to zero sits in the system's
   // virtual location, and the overview row that says where it is must
   // resolve.
-  const { byId: places } = useLocationsById([item.location_id]);
+  const { byId: places } = useLocationsById([
+    item.location_id,
+    emptiedFromId(item) ?? "",
+  ]);
   const storages = useMemo(() => [...places.values()], [places]);
   const { data: categories } = useAllCategories();
 

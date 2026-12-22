@@ -6,7 +6,11 @@ import { signInWith, signOut } from "@/test/auth";
 import { AssetListHeaderActions } from "../components/AssetListHeaderActions";
 import { onePreparedAtATime } from "@/modules/shared/lib/exportProgress";
 
-function renderActions(canWrite: boolean, canExport = true) {
+function renderActions(
+  canWrite: boolean,
+  canExport = true,
+  registerEmpty = false,
+) {
   signInWith(canExport ? ["items:read"] : []);
   const onExport = vi.fn();
   const onImport = vi.fn();
@@ -14,6 +18,7 @@ function renderActions(canWrite: boolean, canExport = true) {
     <MemoryRouter>
       <AssetListHeaderActions
         canWrite={canWrite}
+        registerEmpty={registerEmpty}
         onExport={onExport}
         onImport={onImport}
       />
@@ -38,6 +43,16 @@ describe("AssetListHeaderActions", () => {
       "href",
       "/equipment/add",
     );
+  });
+
+  it("offers no export of a register that holds nothing", () => {
+    renderActions(true, true, true);
+
+    expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
+    expect(
+      screen.getByTitle("There are no assets to export yet."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeEnabled();
   });
 
   it("gives Import and Export the same header height as Add asset", () => {

@@ -188,7 +188,7 @@ describe("StorageDetailPane — a virtual location", () => {
 
     // The badge beside "Consumed (Virtual)" never reads "Customer".
     expect(screen.queryByText("Customer")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Consumed").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Out of stock").length).toBeGreaterThan(0);
   });
 });
 

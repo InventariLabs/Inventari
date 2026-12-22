@@ -84,7 +84,11 @@
     "noMatchHint": "La recherche lit ce qu'une carte affiche — un nom, un numéro ou un type — sur cet onglet seulement. Essayez un autre mot ou un autre onglet.",
     "checkoutFor": "Pour {{holder}}",
     "checkoutUntil": "jusqu'au {{date}}",
-    "checkoutAnyone": "La demande ne nomme personne : l'approbation couvre le prochain emprunt, quel qu'en soit le bénéficiaire."
+    "checkoutAnyone": "La demande ne nomme personne : l'approbation couvre le prochain emprunt, quel qu'en soit le bénéficiaire.",
+    "noWorkflow": "Aucun flux d'approbation n'est activé",
+    "noWorkflowHint": "Rien ne peut être envoyé pour approbation tant qu'aucun flux n'est actif. Créez-en un ou activez-en un dans Flux de travail.",
+    "noWorkflowHintReadOnly": "Rien ne peut être envoyé pour approbation tant qu'aucun flux n'est actif. Demandez à une personne autorisée à configurer les approbations d'en mettre un en place.",
+    "openWorkflows": "Ouvrir les flux"
   },
   "workflows": {
     "title": "Flux d'approbation",

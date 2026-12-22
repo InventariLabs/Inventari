@@ -159,7 +159,6 @@
     "customerLabel": "Cliente",
     "chooseCustomer": "Elegir un cliente",
     "searchCustomer": "Buscar clientes",
-    "noCustomer": "Ningún cliente así — en esta lista solo aparecen socios activos de tipo Cliente o Proveedor y Cliente.",
     "enablePartnersNotice": "El módulo Socios está desactivado, así que no hay clientes que elegir.",
     "enablePartnersLink": "Activar Socios",
     "promised": "Fecha prometida",
@@ -362,6 +361,8 @@
     "margin": "Margen",
     "noCost": "sin coste",
     "priceOf": "Precio de {{name}}",
+    "saved": "Precio de {{name}} guardado",
+    "removed": "Precio de {{name}} eliminado",
     "lists": {
       "title": "Listas de precios",
       "hint": "Una lista da sus precios, más bajos desde una cantidad, o un porcentaje sobre el precio base.",
@@ -390,6 +391,7 @@
     "title": "Desde dónde salen los pedidos",
     "hint": "El lugar del que la salida toma la mercancía al confirmar.",
     "dispatch": "Lugar de despacho",
+    "saved": "Lugar de despacho guardado",
     "default": "El predeterminado del almacén",
     "choose": "Elija un lugar"
   },
@@ -435,7 +437,9 @@
     "seeOrders": "Ver los pedidos que le esperan",
     "rowRefused": "Fila {{row}}: {{reason}}",
     "analyzeFailed": "No se pudo leer este archivo como hoja de cálculo. Compruebe que sea un archivo .xlsx o .csv válido e inténtelo de nuevo.",
-    "noRows": "El archivo tiene nombres de columnas, pero ninguna fila que importar."
+    "noRows": "El archivo tiene nombres de columnas, pero ninguna fila que importar.",
+    "needs": "La hoja necesita una columna con el nombre del cliente, otra con la cantidad y el SKU o el código de barras del producto.",
+    "guideLink": "Cómo preparar la hoja"
   },
   "guide": {
     "heading": "Cómo funciona la venta aquí",

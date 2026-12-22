@@ -159,7 +159,6 @@
     "customerLabel": "Client",
     "chooseCustomer": "Choisir un client",
     "searchCustomer": "Rechercher des clients",
-    "noCustomer": "Aucun client de ce nom — seuls les partenaires actifs de type Client ou Fournisseur & Client apparaissent dans cette liste.",
     "enablePartnersNotice": "Le module Partenaires est désactivé, il n'y a donc aucun client à choisir.",
     "enablePartnersLink": "Activer Partenaires",
     "promised": "Date promise",
@@ -362,6 +361,8 @@
     "margin": "Marge",
     "noCost": "pas de coût",
     "priceOf": "Prix de {{name}}",
+    "saved": "Prix de {{name}} enregistré",
+    "removed": "Prix de {{name}} supprimé",
     "lists": {
       "title": "Listes de prix",
       "hint": "Une liste donne ses propres prix, moins chers à partir d'une quantité, ou un pourcentage sur le prix de base.",
@@ -390,6 +391,7 @@
     "title": "D'où partent les commandes",
     "hint": "Le lieu où le bon de sortie prend la marchandise à la confirmation.",
     "dispatch": "Lieu d'expédition",
+    "saved": "Lieu d'expédition enregistré",
     "default": "Celui par défaut de l'entrepôt",
     "choose": "Choisir un lieu"
   },
@@ -435,7 +437,9 @@
     "seeOrders": "Voir les commandes qui vous attendent",
     "rowRefused": "Ligne {{row}} : {{reason}}",
     "analyzeFailed": "Ce fichier n'a pas pu être lu comme un tableur. Vérifiez qu'il s'agit d'un fichier .xlsx ou .csv valide, puis réessayez.",
-    "noRows": "Le fichier contient des noms de colonnes, mais aucune ligne à importer."
+    "noRows": "Le fichier contient des noms de colonnes, mais aucune ligne à importer.",
+    "needs": "La feuille doit contenir une colonne avec le nom du client, une avec la quantité, et le SKU ou le code-barres du produit.",
+    "guideLink": "Comment préparer la feuille"
   },
   "guide": {
     "heading": "Comment fonctionne la vente ici",

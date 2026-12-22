@@ -16,12 +16,15 @@ describe("sales navigation", () => {
     ]);
   });
 
-  it("offers the margin report to the margin permission alone", () => {
+  it("offers the margin report and the import only to who may use them", () => {
     expect(
       items
         .filter((item) => item.permission)
         .map((i) => [i.path, i.permission]),
-    ).toEqual([["/sales/report", "sales:margin"]]);
+    ).toEqual([
+      ["/sales/report", "sales:margin"],
+      ["/sales/import", "sales:write"],
+    ]);
   });
 
   it("shows three views in a phone's bottom bar and the rest under More", () => {

@@ -280,6 +280,7 @@ class TestTheNumberIsDrawnAtConfirmation:
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
+        doc_source_location: StorageLocation,
         doc_template: ProductTemplate,
     ) -> None:
         """A confirmation the server refuses draws nothing.
@@ -295,6 +296,7 @@ class TestTheNumberIsDrawnAtConfirmation:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [
                     {
                         'product_template_id': str(doc_template.id),

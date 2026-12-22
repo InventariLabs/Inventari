@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { extractApiError } from "@/lib/errors";
 import {
+  useAddItemQuantity,
   useConsumeItem,
   useDiscardItem,
 } from "@/modules/inventory/hooks/useItemMutations";
@@ -22,13 +23,14 @@ import type { Item } from "@/types";
  * Every host of the amount dialog (the product list, the product page, the
  * scan sheet) sends its answer through this one hook, so a disposal reason
  * reaches the discard endpoint and a use reaches consume, and the toast that
- * follows says back what the reader chose.
+ * follows says back what the reader chose and offers to undo the removal.
  */
 export function useStockExit() {
   const { t } = useTranslation(["items", "labels", "common"]);
   const navigate = useNavigate();
   const consumeItemMutation = useConsumeItem();
   const discardItemMutation = useDiscardItem();
+  const addQuantityMutation = useAddItemQuantity();
   return useMemo(() => {
     // The reader picked a reason; the confirmation has to say it back —
     // "used up" after picking "Expired" reports a different event than the
@@ -76,16 +78,65 @@ export function useStockExit() {
               updatedItem.uom?.rounding,
             ),
           });
+    // Undoing the removal adds the amount back as a correction of the record
+    // read under the lock. A used-up record is brought back to the shelf it
+    // left by the same step, so the undo lands where the goods stood.
+    const undo = async (itemId: string, quantity: number) => {
+      try {
+        const restored = await addQuantityMutation.mutateAsync({
+          itemId,
+          quantity,
+        });
+        toast.success(
+          t("items:quickActions.consumeUndone", {
+            remaining: formatQuantityLocalized(
+              t,
+              restored.quantity,
+              restored.uom?.symbol,
+              restored.uom?.rounding,
+            ),
+          }),
+        );
+      } catch (error) {
+        toast.error(
+          extractApiError(error, t("items:quickActions.undoConsumeFailed")),
+        );
+      }
+    };
+    const undoAction = (itemId: string, quantity: number) => ({
+      label: t("common:actions.undo"),
+      onClick: () => void undo(itemId, quantity),
+    });
     // Consuming the last unit files the record under the virtual Consumed
-    // location, so it vanishes from this list — say so, and hand the way
-    // back: the detail page still opens for a record with nothing left.
-    const usedUpToastOptions = (itemId: string) => ({
+    // location, so it vanishes from this list — say so, hand the way back to
+    // the record, and keep the undo beside it.
+    const usedUpToastOptions = (itemId: string, quantity: number) => ({
       description: t("items:quickActions.recordLeftList"),
-      action: {
+      action: undoAction(itemId, quantity),
+      cancel: {
         label: t("items:quickActions.openRecord"),
         onClick: () => navigate(`/inventory/items/${itemId}`),
       },
     });
+    const announce = (
+      updatedItem: Item,
+      itemId: string,
+      quantity: number,
+      reason: string,
+    ) => {
+      if (updatedItem.is_deleted) {
+        toast.success(finishedMessage(reason));
+      } else if ((toAmount(updatedItem.quantity) ?? 0) <= 0) {
+        toast.success(
+          finishedMessage(reason),
+          usedUpToastOptions(itemId, quantity),
+        );
+      } else {
+        toast.success(consumedMessage(reason, updatedItem, quantity), {
+          action: undoAction(itemId, quantity),
+        });
+      }
+    };
     // Thrown out is not used up: a disposal reason goes to the discard
     // endpoint, whose action the ledger, the journal and the waste report
     // can tell apart from a use. Routed through consume, every bin read as
@@ -97,18 +148,8 @@ export function useStockExit() {
         stockExitMutation(reason).mutate(
           { itemId, quantity, reason, notes },
           {
-            onSuccess: (updatedItem) => {
-              if (updatedItem.is_deleted) {
-                toast.success(finishedMessage(reason));
-              } else if ((toAmount(updatedItem.quantity) ?? 0) <= 0) {
-                toast.success(
-                  finishedMessage(reason),
-                  usedUpToastOptions(itemId),
-                );
-              } else {
-                toast.success(consumedMessage(reason, updatedItem, quantity));
-              }
-            },
+            onSuccess: (updatedItem) =>
+              announce(updatedItem, itemId, quantity, reason),
             onError: (error: unknown) => {
               toast.error(
                 extractApiError(
@@ -133,16 +174,16 @@ export function useStockExit() {
           reason,
           notes,
         });
-        if (updatedItem.is_deleted) {
-          toast.success(finishedMessage(reason));
-        } else if ((toAmount(updatedItem.quantity) ?? 0) <= 0) {
-          toast.success(finishedMessage(reason), usedUpToastOptions(itemId));
-        } else {
-          toast.success(consumedMessage(reason, updatedItem, quantity));
-        }
+        announce(updatedItem, itemId, quantity, reason);
       },
       isPending: consumeItemMutation.isPending || discardItemMutation.isPending,
       variables: consumeItemMutation.variables ?? discardItemMutation.variables,
     };
-  }, [consumeItemMutation, discardItemMutation, t, navigate]);
+  }, [
+    consumeItemMutation,
+    discardItemMutation,
+    addQuantityMutation,
+    t,
+    navigate,
+  ]);
 }

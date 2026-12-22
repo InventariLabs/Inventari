@@ -484,19 +484,25 @@ def _customer_order(order: SalesOrder, today: date) -> CustomerOrder:
     state = customer_state(order, today)
     # A reason is written for the customer only where the customer sent the order.
     told = asked is not None and state in ('refused', 'withdrawn')
+    money = order_money(order)
     return CustomerOrder(
         id=order.id,
         number=order.number,
         state=state,
         sent_at=order.created_at,
         currency=order.currency,
-        total_gross=order_money(order).total_gross,
+        total_gross=money.total_gross,
         asked_total_gross=asked.total_gross if asked else None,
         wanted_date=asked.wanted_date if asked else None,
         promised_date=order.promised_date,
         confirmed_at=order.confirmed_at,
         ended_at=order.ended_at,
         shipped_on=order.last_shipped_on,
+        payment_state=money.payment_state,
+        paid=money.paid,
+        owed_now=money.owed_now,
+        balance_to_return=money.balance_to_return,
+        due_on=money.due_on,
         customer_reference=order.customer_reference,
         note=asked.note if asked else None,
         reason=order.ended_reason if told else None,

@@ -20,6 +20,7 @@ import type { Item, StorageLocationSummary } from "@/types";
 import type { ItemAggregatesParams } from "./useItems";
 import { useStockExit } from "./useStockExit";
 import { useAddOneUnit } from "./useAddOneUnit";
+import { useBringBackItem } from "./useBringBackItem";
 import type { SwipeExit } from "../components/items/useSwipeExit";
 
 /** How many refused rows a result names before counting the rest. */
@@ -212,6 +213,17 @@ export function useItemsPageActions({
     [items, addOne],
   );
 
+  const { bringBack } = useBringBackItem();
+  /** The way back from "used up": the record returns to the shelf it left,
+   *  using the shelf the server kept instead of asking the reader for it. */
+  const handleBringBack = useCallback(
+    (id: string) => {
+      const item = items.find((i) => i.id === id);
+      if (item) bringBack(item);
+    },
+    [items, bringBack],
+  );
+
   // The params object is rebuilt every render; the page mounts this handler
   // in the header inside an effect, so a handler that changed with the
   // params would re-set the header on every render, without end.
@@ -251,6 +263,7 @@ export function useItemsPageActions({
     consumeMutation,
     handleConsume,
     handleAddOne,
+    handleBringBack,
     handleDelete,
     handleSwipeExit,
     handleBulkDelete,

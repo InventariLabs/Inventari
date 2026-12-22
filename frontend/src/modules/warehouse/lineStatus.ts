@@ -1,7 +1,9 @@
+import { unitLabel } from "@/lib/i18nHelpers";
 import type {
   DocumentLine,
   DocumentLineStatus,
 } from "@/modules/warehouse/types";
+import type { TranslateFn } from "@/types/i18n";
 
 /** What the status of a line is read from; quantities may be strings (the wire) or numbers (an edit in progress). */
 type LineProgress = Pick<
@@ -97,6 +99,49 @@ export function documentShowsLineStatus(document: {
   return document.type !== "CORRECTION" && document.status !== "CANCELLED";
 }
 
+/**
+ * Whether a line has been handled: executed in full or closed with a
+ * discrepancy code. Pending and partly executed lines still await work.
+ */
+export function isHandledLineStatus(status: DocumentLineStatus): boolean {
+  return status === "DONE" || status === "EXCEPTION";
+}
+
+/**
+ * The sentence that says how many lines were handled, naming the ones closed
+ * with a discrepancy beside the count.
+ */
+export function handledLinesSummary(
+  t: TranslateFn,
+  handledLines: number,
+  totalLines: number,
+  exceptions: number,
+): string {
+  const summary = t("warehouse:detail.executionSummaryLines", {
+    handledLines,
+    totalLines,
+  });
+  return exceptions > 0
+    ? `${summary} · ${t("warehouse:detail.summaryExceptions", { count: exceptions })}`
+    : summary;
+}
+
+/**
+ * Whose a unit's figure is, beside units that mix products: the product's
+ * name while the figure covers one, or how many products it adds up. Null
+ * when there is nothing to say.
+ */
+export function figureOwner(
+  t: TranslateFn,
+  productCount: number,
+  productName: string | null | undefined,
+): string | null {
+  if (productCount > 1) {
+    return t("warehouse:detail.productsCount", { count: productCount });
+  }
+  return productName || null;
+}
+
 export function getDocumentLineStatusVariant(status: DocumentLineStatus) {
   switch (status) {
     case "DONE":
@@ -164,17 +209,91 @@ export function isRaisedTypedCount(
 }
 
 /**
+ * What a line is short of its plan, when the shortfall is a declared fact
+ * rather than work left.
+ *
+ * While the document is still being worked, done < planned is work left, not
+ * a shortage: only a line the receiver marked SHORTAGE, or a completed
+ * document, declares one.
+ */
+function declaredShortfall(
+  line: Pick<DocumentLine, "discrepancy_code">,
+  doneQuantity: number,
+  expectedQuantity: number,
+  documentStatus: string,
+): number {
+  const shortfallDeclared =
+    line.discrepancy_code === "SHORTAGE" || documentStatus === "COMPLETED";
+  const shortfall = expectedQuantity - doneQuantity;
+  return shortfallDeclared && shortfall > 0 ? shortfall : 0;
+}
+
+/**
+ * What a short line arrived with and still misses, in its own unit, or null
+ * when the line is not a declared shortage.
+ */
+export function shortageQuantitySummary(
+  t: TranslateFn,
+  line: Pick<DocumentLine, "discrepancy_code" | "discrepancy_reason" | "uom">,
+  doneQuantity: number,
+  expectedQuantity: number,
+  documentStatus: string,
+  formatQuantity: (value: number) => string,
+): string | null {
+  if (line.discrepancy_code !== "SHORTAGE") return null;
+  const missing = declaredShortfall(
+    line,
+    doneQuantity,
+    expectedQuantity,
+    documentStatus,
+  );
+  if (missing <= 0) return null;
+  const labeledUnit = line.uom?.symbol ? unitLabel(t, line.uom.symbol) : "";
+  const quantity = formatQuantity(missing);
+  const unit = labeledUnit ? ` ${labeledUnit}` : "";
+  return line.discrepancy_reason
+    ? t("warehouse:detail.shortageQuantityWithNote", {
+        quantity,
+        unit,
+        reason: line.discrepancy_reason,
+      })
+    : t("warehouse:detail.shortageQuantity", { quantity, unit });
+}
+
+/**
+ * What a completed line that holds goods back still misses, or null. Its
+ * reason speaks of the held goods, so the shortfall is named beside it.
+ */
+export function heldLineShortfall(
+  t: TranslateFn,
+  line: Pick<DocumentLine, "held_quantity" | "uom">,
+  doneQuantity: number,
+  expectedQuantity: number,
+  documentStatus: string,
+  formatQuantity: (value: number) => string,
+): string | null {
+  if (documentStatus !== "COMPLETED" || !(Number(line.held_quantity) > 0)) {
+    return null;
+  }
+  return shortageQuantitySummary(
+    t,
+    { uom: line.uom, discrepancy_code: "SHORTAGE", discrepancy_reason: null },
+    doneQuantity,
+    expectedQuantity,
+    documentStatus,
+    formatQuantity,
+  );
+}
+
+/**
  * What a line's lot is short of its plan, when the line names a lot and the
  * shortfall is a fact rather than work left.
  *
  * A delivery that arrived short in several lots keeps the whole shortfall on
  * the first lot's line, so that line plans more than its lot brought. Its plan
  * alone then read as a plan for the lot; naming the shortfall beside it says
- * where the rest of the plan is owed. While the document is still being
- * worked, done < planned is work left, not a shortage: only a line the
- * receiver marked SHORTAGE, or a completed document, declares one. A line with
- * no lot keeps the plain pair, because there is no lot to attribute the rest
- * to.
+ * where the rest of the plan is owed. A line with no lot keeps the plain pair,
+ * because there is no lot to attribute the rest to.
  */
 export function shortfallOnLot(
   line: Pick<
@@ -189,8 +308,7 @@ export function shortfallOnLot(
     Boolean(line.batch_number) ||
     Boolean(line.serial_number) ||
     Boolean(line.expiry_date);
-  const shortfallDeclared =
-    line.discrepancy_code === "SHORTAGE" || documentStatus === "COMPLETED";
-  const shortfall = expectedQuantity - doneQuantity;
-  return namesALot && shortfallDeclared && shortfall > 0 ? shortfall : 0;
+  return namesALot
+    ? declaredShortfall(line, doneQuantity, expectedQuantity, documentStatus)
+    : 0;
 }

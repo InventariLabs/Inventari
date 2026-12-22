@@ -133,6 +133,12 @@ function pastPage(
     : Math.max(0, total - items.length);
 }
 
+/** Nothing narrows the list, it has been read, and it holds nothing: the
+ *  register itself is empty, and the export is of the whole register. */
+function holdsNothing(total: number, ...unsettled: unknown[]): boolean {
+  return total === 0 && !unsettled.some(Boolean);
+}
+
 export default function AssetListPage() {
   const { t } = useTranslation("equipment");
   const { setHeader } = useModulePageHeader();
@@ -240,6 +246,13 @@ export default function AssetListPage() {
     locationFilter ||
     categoryFilter,
   );
+  const registerEmpty = holdsNothing(
+    total,
+    isLoading,
+    error,
+    search,
+    hasListFilters,
+  );
   const statusLabel = statusFilter
     ? t(`status.${statusFilter.toLowerCase()}` as const)
     : "";
@@ -276,12 +289,13 @@ export default function AssetListPage() {
       actions: (
         <AssetListHeaderActions
           canWrite={canWrite}
+          registerEmpty={registerEmpty}
           onExport={handleExport}
           onImport={() => setShowImport(true)}
         />
       ),
     });
-  }, [setHeader, handleExport, canWrite]);
+  }, [setHeader, handleExport, canWrite, registerEmpty]);
 
   return (
     <div className="space-y-6">

@@ -142,8 +142,6 @@
     "units_other": "{{count}} unidades",
     "asset": "Unidade",
     "chooseAsset": "Escolher uma unidade",
-    "less": "Menos",
-    "more": "Mais",
     "fits": "Disponível",
     "freeOf": "{{available}} de {{total}} disponíveis",
     "removeLine": "Remover linha",

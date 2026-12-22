@@ -128,6 +128,9 @@ describe("RecipeShortageNotice", () => {
     expect(screen.getByTestId("maker-recipe-have")).toHaveTextContent(
       "You have 0 of 1 ingredient",
     );
+    expect(screen.getByTestId("maker-recipe-have")).toHaveTextContent(
+      "Missing: Lye",
+    );
     fireEvent.click(screen.getByTestId("maker-recipe-add-stock"));
     expect(screen.getByRole("dialog")).toHaveTextContent("Add what you have");
   });

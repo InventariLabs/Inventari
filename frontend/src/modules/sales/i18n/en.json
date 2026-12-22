@@ -159,7 +159,6 @@
     "customerLabel": "Customer",
     "chooseCustomer": "Choose a customer",
     "searchCustomer": "Search customers",
-    "noCustomer": "No such customer — only active partners of type Customer or Supplier & Customer appear in this list.",
     "enablePartnersNotice": "The Partners module is switched off, so there are no customers to choose.",
     "enablePartnersLink": "Enable Partners",
     "promised": "Delivery date",
@@ -362,6 +361,8 @@
     "margin": "Margin",
     "noCost": "no cost",
     "priceOf": "Price of {{name}}",
+    "saved": "Price of {{name}} saved",
+    "removed": "Price of {{name}} removed",
     "lists": {
       "title": "Price lists",
       "hint": "A list gives its own prices, with a lower price from a quantity, or a percent over the base price.",
@@ -390,6 +391,7 @@
     "title": "Where orders ship from",
     "hint": "The location the WZ takes goods from when an order is confirmed.",
     "dispatch": "Dispatch location",
+    "saved": "Dispatch location saved",
     "default": "The default location",
     "choose": "Choose a location"
   },
@@ -435,7 +437,9 @@
     "seeOrders": "See the orders waiting for you",
     "rowRefused": "Row {{row}}: {{reason}}",
     "analyzeFailed": "This file could not be read as a spreadsheet. Check that it is a valid .xlsx or .csv file and try again.",
-    "noRows": "The file has column names but no rows to import."
+    "noRows": "The file has column names but no rows to import.",
+    "needs": "The sheet needs a column with the customer’s name, one with the quantity, and the product’s SKU or barcode.",
+    "guideLink": "How to prepare the sheet"
   },
   "guide": {
     "heading": "How selling works here",

@@ -159,7 +159,6 @@
     "customerLabel": "Cliente",
     "chooseCustomer": "Escolher um cliente",
     "searchCustomer": "Pesquisar clientes",
-    "noCustomer": "Nenhum cliente assim — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente.",
     "enablePartnersNotice": "O módulo Parceiros está desativado, por isso não há clientes para escolher.",
     "enablePartnersLink": "Ativar Parceiros",
     "promised": "Data prometida",
@@ -362,6 +361,8 @@
     "margin": "Margem",
     "noCost": "sem custo",
     "priceOf": "Preço de {{name}}",
+    "saved": "Preço de {{name}} guardado",
+    "removed": "Preço de {{name}} removido",
     "lists": {
       "title": "Listas de preços",
       "hint": "Uma lista dá os seus preços, mais baixos a partir de uma quantidade, ou uma percentagem sobre o preço base.",
@@ -390,6 +391,7 @@
     "title": "De onde saem os pedidos",
     "hint": "O local de onde a saída retira a mercadoria ao confirmar.",
     "dispatch": "Local de expedição",
+    "saved": "Local de expedição guardado",
     "default": "O predefinido do armazém",
     "choose": "Escolha um local"
   },
@@ -435,7 +437,9 @@
     "seeOrders": "Ver os pedidos que o esperam",
     "rowRefused": "Linha {{row}}: {{reason}}",
     "analyzeFailed": "Não foi possível ler este arquivo como planilha. Verifique se é um arquivo .xlsx ou .csv válido e tente novamente.",
-    "noRows": "O ficheiro tem nomes de colunas, mas nenhuma linha para importar."
+    "noRows": "O ficheiro tem nomes de colunas, mas nenhuma linha para importar.",
+    "needs": "A planilha precisa de uma coluna com o nome do cliente, uma com a quantidade e o SKU ou o código de barras do produto.",
+    "guideLink": "Como preparar a planilha"
   },
   "guide": {
     "heading": "Como funciona a venda aqui",

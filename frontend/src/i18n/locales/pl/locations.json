@@ -193,6 +193,7 @@
     "step2Title": "Co jest w tym miejscu?",
     "step2Desc": "np. Półka A, Boks 3, Szafka 1",
     "step2Placeholder": "np. Półka A",
+    "suggestionsLabel": "Podpowiedzi",
     "step3Title": "Jak śledzić produkty tutaj?",
     "step3Desc": "Wybierz, jakie informacje chcesz śledzić dla produktów w tym miejscu.",
     "done": "Gotowe",
@@ -315,7 +316,7 @@
   },
   "usage": {
     "internal": "Zwykłe",
-    "customer": "Zużyte",
+    "customer": "Wyczerpane",
     "inventory": "Straty",
     "production": "Produkcja",
     "virtualNotice": "Miejsce systemowe — jego zawartość nie liczy się do stanów magazynowych."

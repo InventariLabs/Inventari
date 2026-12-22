@@ -8,7 +8,11 @@ import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving
 import { formatQuantityValue } from "@/utils/formatters";
 import { unitLabel } from "@/lib/i18nHelpers";
 import { groupLinesByUnit } from "@/lib/unitQuantities";
-import { isRaisedTypedCount } from "../../lineStatus";
+import {
+  figureOwner,
+  handledLinesSummary,
+  isRaisedTypedCount,
+} from "../../lineStatus";
 import { SkippedLineAnswers } from "../SkippedLineAnswers";
 import type { SkipOutcome } from "../SkippedLineAnswers";
 
@@ -69,18 +73,26 @@ export default function WmsReceivingSummary({
   // from the list would be a hole in exactly the record a stockkeeper
   // files a claim from. A quantity is only that line's own measure: when
   // several products share one unit, their sum says "80 of 76 pieces" about
-  // no product, so that unit names the finished positions instead. A unit
-  // whose lines all belong to one product keeps its sum — two batches of it
-  // are still that product's own quantity. The line list below keeps each
+  // no product, so it carries the number of products it adds up. A unit
+  // whose lines all belong to one product names it — two batches of it are
+  // still that product's own quantity. The line list below keeps each
   // line's own quantity.
   const groups = groupLinesByUnit(lines, (ln) => ln.uom_symbol);
-  // The same rule the documents list and the detail screen read as DONE: a
-  // line fully received with no discrepancy. A line closed short is not
-  // finished, though its session has nothing left to scan.
-  const doneLines = lines.filter(
+  // A line is handled once it was received in full or closed short; a
+  // pending or skipped line still waits for work. The clean full lines are
+  // done, and the handled lines with a discrepancy are the exceptions.
+  const handledLines = lines.filter(
+    (ln) =>
+      ln.status === "short" ||
+      (ln.status === "received" &&
+        (ln.received_quantity >= ln.expected_quantity ||
+          Boolean(ln.discrepancy_code))),
+  );
+  const doneLines = handledLines.filter(
     (ln) =>
       !ln.discrepancy_code && ln.received_quantity >= ln.expected_quantity,
   ).length;
+  const exceptionCount = handledLines.length - doneLines;
   const totals = groups.map((group) => ({
     unit: group.unit,
     productName: group.lines[0].product_name,
@@ -127,15 +139,21 @@ export default function WmsReceivingSummary({
         <div className="mt-2 space-y-0.5 text-sm text-on-secondary">
           {mixed && (
             <p>
-              {t("detail.executionSummaryLines", {
-                doneLines,
-                totalLines: lines.length,
-              })}
+              {handledLinesSummary(
+                t,
+                handledLines.length,
+                lines.length,
+                exceptionCount,
+              )}
             </p>
           )}
-          {totals
-            .filter((total) => total.productCount <= 1)
-            .map((total) => (
+          {totals.map((total) => {
+            // Beside units that mix products, a total has to say whose it
+            // is: the product, or how many products it adds up.
+            const owner = mixed
+              ? figureOwner(t, total.productCount, total.productName)
+              : null;
+            return (
               <p key={total.unit ?? ""}>
                 {t("receiving.summary.total", {
                   received: formatQuantityValue(total.received),
@@ -144,11 +162,10 @@ export default function WmsReceivingSummary({
                     ? unitLabel(t, total.unit)
                     : t("common:unitsLabel", { defaultValue: "units" }),
                 })}
-                {/* Beside units that mix products, a lone total has to say
-                    whose it is. */}
-                {mixed && total.productName && ` (${total.productName})`}
+                {owner && ` (${owner})`}
               </p>
-            ))}
+            );
+          })}
         </div>
 
         <div className="mt-4 space-y-1">
@@ -175,19 +192,14 @@ export default function WmsReceivingSummary({
               {(ln.status === "skipped" ||
                 Number(ln.held_quantity ?? 0) > 0) && (
                 <div className="mt-1 flex flex-wrap gap-1">
-                  {ln.status === "skipped" && (
-                    <Badge variant="warning">
-                      {t("receiving.line.skipped")}
-                    </Badge>
-                  )}
-                  {Number(ln.held_quantity ?? 0) > 0 && (
-                    <Badge variant="warning">
-                      {t("detail.heldQuantitySummary", {
-                        quantity: formatQuantityValue(ln.held_quantity),
-                        unit: unitLabel(t, ln.uom_symbol),
-                      })}
-                    </Badge>
-                  )}
+                  <Badge variant="warning">
+                    {ln.status === "skipped"
+                      ? t("receiving.line.skipped")
+                      : t("detail.heldQuantitySummary", {
+                          quantity: formatQuantityValue(ln.held_quantity),
+                          unit: unitLabel(t, ln.uom_symbol),
+                        })}
+                  </Badge>
                 </div>
               )}
               {answersSkips && ln.status === "skipped" && (

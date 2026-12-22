@@ -14,6 +14,7 @@ import { useInitStatus } from "@/hooks/useInitStatus";
 import { AuthLayout } from "./AuthLayout";
 import { SignedInNotice } from "./SignedInNotice";
 import { PasswordRules } from "./PasswordRules";
+import { invitationContext } from "./invitationContext";
 import { firstBrokenRule } from "@/lib/passwordPolicy";
 import { emailFieldError } from "@/lib/email";
 import {
@@ -147,15 +148,6 @@ function joinAfterSignIn(
   return { from: `/join?code=${encodeURIComponent(inviteCode)}` };
 }
 
-/**
- * The invitation sentence, without a second pair of quotation marks around a
- * name that carries its own: the two closing ones would end up side by side.
- */
-function quotedOnce(sentence: string, name: string): string {
-  if (!/[„“”"«»]/.test(name)) return sentence;
-  return sentence.replace(`„${name}”`, () => name);
-}
-
 /** Whether the form asks for a password: a link, or the first account. */
 function showsPasswordForm(
   token: string | null,
@@ -214,36 +206,24 @@ export default function RegisterPage() {
   // name given in the request an administrator approved. Shown and prefilled
   // so the form does not open as a blank stranger's.
   const invitation = useQuery({
-    queryKey: queryKeys.admin.registerInvitation(inviteCode),
+    queryKey: queryKeys.organization.invitationPreview(inviteCode),
     queryFn: () => organizationsApi.checkInvitation(inviteCode ?? ""),
     enabled: Boolean(inviteCode),
     retry: false,
   }).data;
   const { approvedRequest, linkSpent } = useApprovedRequest(token);
 
-  // The API names a built-in level by its key (`user`, `viewer`...) and a
-  // custom role by the name its author gave it. Every other screen says
-  // "Member" for `user`, so this one translates the key and leaves a custom
-  // name as it was typed.
-  const invitedRole = invitation?.role;
-  const invitationVars = {
-    organization: invitation?.organization_name,
-    inviter: invitation?.inviter_name,
-    role: invitedRole
-      ? t(`common:settings.organization.memberRoles.${invitedRole}`, {
-          defaultValue: invitedRole,
-        })
-      : undefined,
-  };
+  const invitationSentence = invitationContext(t, invitation);
+  const invitedEmail = invitation?.invited_email ?? null;
 
-  // Both lookups can answer after the visitor has started typing (a slow
-  // connection, a cold API). Prefill only an empty field: an unconditional
-  // set would replace what they typed, silently.
+  // The invitation was written for one address and the API accepts only that
+  // one: fix the field to it as soon as the link answers, so another address
+  // cannot be typed in and refused after the passwords are already chosen.
   useEffect(() => {
-    if (invitation?.invited_email) {
-      setEmail((current) => current || invitation.invited_email || "");
-    }
-  }, [invitation?.invited_email]);
+    if (!invitedEmail) return;
+    setEmail(invitedEmail);
+    setEmailError(null);
+  }, [invitedEmail]);
   useEffect(() => {
     if (approvedRequest?.full_name) {
       setFullName((current) => current || approvedRequest.full_name || "");
@@ -273,8 +253,9 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const emailForAccount = invitedEmail ?? email;
     // A link carries the address, so there is no field to check then.
-    const problem = token ? null : emailFieldError(email, t);
+    const problem = token ? null : emailFieldError(emailForAccount, t);
     setEmailError(problem);
     if (problem) return;
     setNameError(null);
@@ -302,7 +283,7 @@ export default function RegisterPage() {
 
     try {
       if (isFirstUser) {
-        await registerDirect(email, password, fullName || undefined);
+        await registerDirect(emailForAccount, password, fullName || undefined);
         // The installation has an account now: the status is cached for good
         // (staleTime Infinity), so without this /login keeps offering the
         // first-account setup until a reload.
@@ -310,10 +291,10 @@ export default function RegisterPage() {
           queryKey: queryKeys.admin.initStatus,
         });
         toast.success(t("accountCreated"));
-        await enter(email);
+        await enter(emailForAccount);
       } else if (inviteCode) {
         await registerDirect(
-          email,
+          emailForAccount,
           password,
           fullName || undefined,
           inviteCode,
@@ -323,13 +304,13 @@ export default function RegisterPage() {
             defaultValue: "Account created & joined organization!",
           }),
         );
-        await enter(email);
+        await enter(emailForAccount);
       } else if (token) {
         await completeRegistration(token, password, fullName || undefined);
         toast.success(t("registrationCompleted"));
-        await enter(approvedRequest?.email ?? email);
+        await enter(approvedRequest?.email ?? emailForAccount);
       } else {
-        await requestRegistration(email, fullName || undefined);
+        await requestRegistration(emailForAccount, fullName || undefined);
         // No toast: the card that replaces this form is the confirmation,
         // and a toast repeating its headline is the same sentence twice.
         setIsSubmitted(true);
@@ -444,14 +425,9 @@ export default function RegisterPage() {
               place inside the one they were hoping to join. Only an
               invitation admits into an existing organization (USER_GUIDE
               §1.1). */}
-          {invitation?.organization_name && (
+          {invitationSentence && (
             <p className="text-sm text-on-secondary mt-3">
-              {quotedOnce(
-                invitation.inviter_name
-                  ? t("inviteContext", invitationVars)
-                  : t("inviteContextNoInviter", invitationVars),
-                invitation.organization_name,
-              )}
+              {invitationSentence}
             </p>
           )}
           {approvedRequest && (
@@ -476,6 +452,10 @@ export default function RegisterPage() {
               autoComplete="email"
               required
               value={email}
+              readOnly={Boolean(invitedEmail)}
+              description={
+                invitedEmail ? t("register.invitedEmailNote") : undefined
+              }
               error={emailError ?? undefined}
               onChange={(e) => {
                 setEmail(e.target.value);

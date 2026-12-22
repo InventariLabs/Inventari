@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -21,18 +21,27 @@ import type {
   WmsReceiveSession,
   WmsReceiveTracking,
 } from "@/modules/warehouse/api/documents_receiving";
-import type { DocumentCreate } from "@/modules/warehouse/types";
+import type {
+  DocumentCreate,
+  DocumentDiscrepancyCode,
+} from "@/modules/warehouse/types";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
-import { typedAmount } from "../receive/receiveDraft";
+import { isHeld, typedAmount } from "../receive/receiveDraft";
 import { findScannedProduct } from "../receive/findScannedProduct";
 import WmsReceivingPhone from "./WmsReceivingPhone";
 import WmsShortReceiveDialog from "./WmsShortReceiveDialog";
-import WmsLotPartsSheet from "./WmsLotPartsSheet";
 import WmsCartonSheet from "./WmsCartonSheet";
 import { announceScanResult, receivingRefusal } from "./announceScanResult";
-import { rememberPendingFirstCount } from "./pendingFirstCount";
+import {
+  rememberPendingFirstCount,
+  rememberPendingScan,
+} from "./pendingFirstCount";
 import { useLineLocations } from "./useLineLocations";
 import type { LocationChoice } from "@/modules/warehouse/locationChoices";
+
+// Opened only for goods that came in several lots, so the receive screen does
+// not make every phone download it.
+const WmsLotPartsSheet = lazy(() => import("./WmsLotPartsSheet"));
 
 interface Props {
   lines: ReceiveDraftLine[];
@@ -58,14 +67,44 @@ function shelfCaption(choice: LocationChoice | undefined): string {
 }
 
 /**
+ * The receipt with what the first count said about held goods written on its
+ * line. The count itself waits for the receiving session, which a receipt held
+ * for approval does not open: the held part is then on the document already.
+ */
+function withHeldAnswer(
+  payload: DocumentCreate,
+  lineIndex: number,
+  heldQuantity: number | undefined,
+  code: string,
+): DocumentCreate {
+  if (heldQuantity === undefined) return payload;
+  return {
+    ...payload,
+    lines: payload.lines.map((line, index) => {
+      if (index !== lineIndex) return line;
+      const { held_quantity: _held, discrepancy_code: _code, ...rest } = line;
+      const held = Math.min(heldQuantity, Number(line.expected_quantity));
+      return held > 0
+        ? {
+            ...rest,
+            held_quantity: held,
+            discrepancy_code: code as DocumentDiscrepancyCode,
+          }
+        : rest;
+    }),
+  };
+}
+
+/**
  * Line-by-line receiving on a phone before its receipt exists.
  *
  * Tapping the order screen's start opens the worker's card and nothing on the
- * server: no receipt is created or confirmed until the first count is
- * confirmed. Leaving with Back therefore leaves no numbered receipt over an
- * order that would read its quantity as in transit. The first confirmed count
- * creates the receipt, confirms it, claims the task and opens its receiving
- * session with the count waiting to be recorded there.
+ * server: no receipt is created or confirmed until something is counted.
+ * Leaving with Back therefore leaves no numbered receipt over an order that
+ * would read its quantity as in transit. The first scan of an expected
+ * product, or the first confirmed count, creates the receipt, confirms it,
+ * claims the task and opens its receiving session with the scan or the count
+ * waiting to be recorded there.
  */
 export default function WmsReceivingPending({
   lines,
@@ -90,7 +129,8 @@ export default function WmsReceivingPending({
     code: string;
   } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const inFlight = useRef(false);
+  // The receipt being made, or made: there is only ever one.
+  const receipt = useRef<Promise<string | null> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [held, setHeld] = useState<HeldAsk | null>(null);
   const [splitting, setSplitting] = useState<HeldAsk | null>(null);
@@ -125,8 +165,8 @@ export default function WmsReceivingPending({
           parts: [],
           expected_quantity: typedAmount(line.quantity),
           uom_symbol: line.uomSymbol,
-          held_quantity: 0,
-          discrepancy_code: null,
+          held_quantity: typedAmount(line.heldQuantity) || 0,
+          discrepancy_code: isHeld(line) ? line.heldCode : null,
           from_order: line.sourcePoLineId !== null,
           expected_is_count: line.sourcePoLineId === null,
           ...(planned && {
@@ -187,59 +227,45 @@ export default function WmsReceivingPending({
     [confirmedShelf?.id, provisionalLines.length, shelfScanRequired],
   );
 
-  const firstCount = async (
-    lineId: string,
-    quantity: number,
-    code: string,
-    reason: string | undefined,
-    replaceScans: boolean,
-    heldQuantity: number,
-    tracking?: WmsReceiveCountTracking,
-  ) => {
-    if (inFlight.current) return;
-    const lineIndex = lines.findIndex((line) => line.key === lineId);
-    if (lineIndex < 0) return;
-    const provisional = provisionalLines[lineIndex];
-    const plannedShelfId = provisional.planned_location_id ?? null;
+  /** The label a count or a scan on this line still waits for. */
+  const awaitedShelf = (line: WmsReceiveLine) => {
+    const plannedShelfId = line.planned_location_id ?? null;
     const needsShelfScan =
       shelfScanRequired &&
       Boolean(plannedShelfId) &&
-      Boolean(provisional.planned_location_code);
-    if (needsShelfScan && confirmedShelf?.id !== plannedShelfId) {
-      const waiting = locations.choices.find(
-        (choice) => choice.id === plannedShelfId,
-      );
-      toast.error(
-        t("receiving.toast.shelf_required", {
-          location:
-            shelfCaption(waiting) || provisional.planned_location_name || "",
-        }),
-      );
-      return;
+      Boolean(line.planned_location_code);
+    if (!needsShelfScan) return { waiting: null, confirmed: null };
+    if (confirmedShelf?.id === plannedShelfId) {
+      return { waiting: null, confirmed: confirmedShelf };
     }
-    const shelfForCount = needsShelfScan ? confirmedShelf : null;
-    inFlight.current = true;
+    const choice = locations.choices.find((c) => c.id === plannedShelfId);
+    return {
+      waiting: shelfCaption(choice) || line.planned_location_name || "",
+      confirmed: null,
+    };
+  };
+
+  /** Creates, confirms and claims the receipt; null when that was refused. */
+  const makeReceipt = async (
+    payload: DocumentCreate,
+  ): Promise<string | null> => {
     setSubmitting(true);
     setError(null);
     let document;
     try {
-      document = await createDraft.mutateAsync({
-        data: buildPayload(targets),
-      });
+      document = await createDraft.mutateAsync({ data: payload });
     } catch (failure) {
       setError(extractApiError(failure, t("receive.errors.saveFailed")));
-      inFlight.current = false;
       setSubmitting(false);
-      return;
+      return null;
     }
     try {
       await confirmReceipt.mutateAsync(document.id);
     } catch (refused) {
       toastConfirmRefusal(refused, t("receive.errors.startFailed"));
-      inFlight.current = false;
       setSubmitting(false);
       navigate(`/warehouse/documents/${document.id}`, { replace: true });
-      return;
+      return null;
     }
     if (userId) {
       assign.mutate({
@@ -249,20 +275,58 @@ export default function WmsReceivingPending({
         onlyIfUnassigned: true,
       });
     }
-    rememberPendingFirstCount(document.id, {
-      lineIndex,
-      quantity,
-      code,
-      reason,
-      replaceScans,
-      heldQuantity,
-      tracking,
-      shelfCode: shelfForCount?.code ?? null,
-      shelfId: shelfForCount?.id ?? null,
-    });
-    navigate(`/warehouse/documents/${document.id}#receive`, {
-      replace: true,
-    });
+    return document.id;
+  };
+
+  const openReceipt = async (
+    remember: (documentId: string) => void,
+    payload: DocumentCreate = buildPayload(targets),
+  ) => {
+    receipt.current = makeReceipt(payload);
+    const documentId = await receipt.current;
+    if (!documentId) {
+      receipt.current = null;
+      return false;
+    }
+    remember(documentId);
+    navigate(`/warehouse/documents/${documentId}#receive`, { replace: true });
+    return true;
+  };
+
+  const firstCount = async (
+    lineId: string,
+    quantity: number,
+    code: string,
+    reason: string | undefined,
+    replaceScans: boolean,
+    heldQuantity: number | undefined,
+    tracking?: WmsReceiveCountTracking,
+  ) => {
+    if (receipt.current) return;
+    const lineIndex = lines.findIndex((line) => line.key === lineId);
+    if (lineIndex < 0) return;
+    const shelf = awaitedShelf(provisionalLines[lineIndex]);
+    if (shelf.waiting !== null) {
+      toast.error(
+        t("receiving.toast.shelf_required", { location: shelf.waiting }),
+      );
+      return;
+    }
+    await openReceipt(
+      (documentId) =>
+        rememberPendingFirstCount(documentId, {
+          lineIndex,
+          quantity,
+          code,
+          reason,
+          replaceScans,
+          heldQuantity,
+          tracking,
+          shelfCode: shelf.confirmed?.code ?? null,
+          shelfId: shelf.confirmed?.id ?? null,
+        }),
+      withHeldAnswer(buildPayload(targets), lineIndex, heldQuantity, code),
+    );
   };
 
   const shelfScanAnswer = async (
@@ -414,9 +478,40 @@ export default function WmsReceivingPending({
     };
   };
 
+  /**
+   * A scan of an expected product is a count: it makes the receipt, and the
+   * session sends the same code once it is open, after the shelf label the
+   * worker confirmed here.
+   */
+  const recordFirstScan = async (
+    identified: WmsReceiveScanResult,
+    barcode: string,
+  ): Promise<WmsReceiveScanResult | null> => {
+    const line = provisionalLines.find((ln) => ln.id === identified.line_id);
+    if (!line) return null;
+    const shelf = awaitedShelf(line);
+    if (shelf.waiting !== null) {
+      return { ...identified, status: "shelf_required", shelf: shelf.waiting };
+    }
+    const opened = await openReceipt((documentId) => {
+      if (shelf.confirmed) {
+        rememberPendingScan(documentId, shelf.confirmed.code);
+      }
+      rememberPendingScan(documentId, barcode);
+    });
+    return opened ? identified : null;
+  };
+
   const handleScan = async (
     barcode: string,
   ): Promise<WmsReceiveScanResult | null> => {
+    // A scan read while the receipt is being made follows the one that asked
+    // for it.
+    const made = await receipt.current;
+    if (made) {
+      rememberPendingScan(made, barcode);
+      return null;
+    }
     const shelf = await shelfScanAnswer(barcode);
     if (shelf) return shelf;
     let result: WmsReceiveScanResult;
@@ -425,8 +520,11 @@ export default function WmsReceivingPending({
     } catch {
       return null;
     }
+    if (result.status === "identified") {
+      return recordFirstScan(result, barcode);
+    }
     if (result.status === "carton_code") setCarton(result);
-    if (receivingRefusal(t, result)) return result;
+    if (receivingRefusal(t, result, barcode)) return result;
     announceScanResult(t, result, barcode);
     return result;
   };
@@ -459,8 +557,16 @@ export default function WmsReceivingPending({
         targetChangePending={false}
         onTargetChange={targetChange}
         onScan={handleScan}
-        onConfirm={(line, quantity, tracking) =>
-          firstCount(line.id, quantity, "", undefined, false, 0, tracking)
+        onConfirm={(line, quantity, tracking, answer) =>
+          firstCount(
+            line.id,
+            quantity,
+            answer?.code ?? "",
+            answer?.reason,
+            false,
+            undefined,
+            tracking,
+          )
         }
         onFinishWithoutRest={() => {
           toast(t("receiving.toast.nothing_received"));
@@ -490,7 +596,7 @@ export default function WmsReceivingPending({
               code,
               reason,
               replaceScans ?? false,
-              heldQty ?? 0,
+              heldQty,
               tracking,
             );
           }}
@@ -498,19 +604,23 @@ export default function WmsReceivingPending({
         />
       )}
       {splitting && (
-        <WmsLotPartsSheet
-          line={splitting.line}
-          initialQuantity={splitting.quantity}
-          initialLot={splitting.tracking}
-          isLoading={submitting}
-          serverError={error}
-          onConfirm={(total, parts) => {
-            const lineId = splitting.line.id;
-            setSplitting(null);
-            void firstCount(lineId, total, "", undefined, true, 0, { parts });
-          }}
-          onCancel={() => setSplitting(null)}
-        />
+        <Suspense fallback={null}>
+          <WmsLotPartsSheet
+            line={splitting.line}
+            initialQuantity={splitting.quantity}
+            initialLot={splitting.tracking}
+            isLoading={submitting}
+            serverError={error}
+            onConfirm={(total, parts) => {
+              const lineId = splitting.line.id;
+              setSplitting(null);
+              void firstCount(lineId, total, "", undefined, true, undefined, {
+                parts,
+              });
+            }}
+            onCancel={() => setSplitting(null)}
+          />
+        </Suspense>
       )}
       {carton && (
         <WmsCartonSheet

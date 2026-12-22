@@ -54,7 +54,11 @@ async function pickFromDialog(page: Page, field: Locator, name: string) {
  * confirmed: the label is scanned (here its code is typed, as a wedge scanner
  * would), then the count is closed as correct.
  */
-async function finishOnReceivingSession(page: Page) {
+async function finishOnReceivingSession(
+  page: Page,
+  product: string,
+  quantity: number,
+) {
   const session = page.getByRole("dialog");
   const codeLabel = session.getByText(/^LOC-/).first();
   await expect(codeLabel).toBeVisible();
@@ -65,6 +69,11 @@ async function finishOnReceivingSession(page: Page) {
   await scan.fill(code);
   await scan.press("Enter");
   await expect(session.getByText("Scan the location to confirm")).toBeHidden();
+  // The card starts each line at zero: the worker sets what arrived before
+  // confirming the line.
+  await session
+    .getByRole("spinbutton", { name: `How many of ${product} arrived` })
+    .fill(String(quantity));
   await session
     .getByRole("button", { name: "Correct, finish receiving" })
     .click();
@@ -157,7 +166,7 @@ defineStepTask({
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await finishOnReceivingSession(page);
+    await finishOnReceivingSession(page, seed.product, seed.arrived);
     await expect(
       page.getByRole("button", { name: "Undo receipt" }).first(),
     ).toBeVisible({
@@ -250,7 +259,7 @@ defineStepTask({
     await page
       .getByRole("button", { name: "Receive one product at a time" })
       .click();
-    await finishOnReceivingSession(page);
+    await finishOnReceivingSession(page, seed.product, seed.ordered);
     await expect(
       page.getByRole("button", { name: "Undo receipt" }).first(),
     ).toBeVisible({

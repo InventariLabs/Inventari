@@ -20,63 +20,87 @@ import {
 } from "@/lib/errors";
 import { Loader2, Home, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useDocumentTitle } from "@/module-sdk";
+import { AuthLayout } from "@/module-sdk";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 
 /**
- * What a dead join link looks like: the link is named as the problem, the
- * person who can issue a fresh one is named with it — the same shape the
- * public attestation page answers a dead link with — and the card keeps the
- * way home, so the visitor is not stranded: signed out, home leads to sign-in;
- * signed in, it returns to the app.
+ * What a broken join link looks like: a link without its code and one that is
+ * invalid or expired are the same kind of dead end, so they answer with the
+ * same card — the link named as the problem, the person who sent the
+ * invitation named as the way to a fresh one, and the door out: signed out,
+ * the sign-in form; signed in, the app.
  */
-function LinkNotFoundCard() {
+function LinkProblemCard({
+  description,
+  next,
+}: {
+  description: string;
+  next?: string;
+}) {
   const { t } = useTranslation("common");
+  const { t: tAuth } = useTranslation("auth");
   const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
-      <div className="bg-surface-card p-8 rounded-3xl shadow-md max-w-md w-full text-center">
+    <AuthLayout title={t("settings.organization.linkNotFound")}>
+      <Card className="p-6 sm:p-8 border border-transparent shadow-lg text-center">
         <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
-        <h2 className="text-2xl font-semibold text-on mb-2">
+        <h2 className="text-xl font-semibold text-on mb-2">
           {t("settings.organization.linkNotFound")}
         </h2>
-        <p className="text-on-secondary mb-6">
-          {t("settings.organization.linkNotFoundDesc")}
-        </p>
-        <p className="text-sm text-on-muted mb-6">
-          {t("settings.organization.linkNotFoundNext")}
-        </p>
-        <Button type="button" onClick={() => navigate("/")} className="w-full">
-          {t("actions.close")}
+        <p className="text-on-secondary mb-6">{description}</p>
+        {next && <p className="text-sm text-on-muted mb-6">{next}</p>}
+        <Button
+          type="button"
+          onClick={() => navigate(isAuthenticated ? "/" : "/login")}
+          className="w-full"
+        >
+          {isAuthenticated ? t("actions.close") : tAuth("reset.goToLogin")}
         </Button>
-      </div>
-    </div>
+      </Card>
+    </AuthLayout>
   );
 }
 
 /**
  * A live link opened while signed in as another account: the invitation was
  * written for a different address. The reader is not told the link is dead —
- * it is not — but that they are signed in as the wrong person, with the way
- * out in reach. Signing out leaves them on this very link, signed out, where
- * registration with the code attached is the door.
+ * it is not — but whose session it is, with both ways out in reach: back to
+ * the app, or out of the session. Signing out leaves them on this very link,
+ * signed out, where registration with the code attached is the door.
  */
 function WrongAccountCard() {
   const { t } = useTranslation("common");
+  const { t: tAuth } = useTranslation("auth");
+  const navigate = useNavigate();
+  const signedIn = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
-      <div className="bg-surface-card p-8 rounded-3xl shadow-md max-w-md w-full text-center">
+    <AuthLayout title={t("settings.organization.linkOtherAddress")}>
+      <Card className="p-6 sm:p-8 border border-transparent shadow-lg text-center">
         <XCircle size={48} className="mx-auto mb-4 text-on-muted" />
-        <h2 className="text-2xl font-semibold text-on mb-2">
+        <h2 className="text-xl font-semibold text-on mb-2">
           {t("settings.organization.linkOtherAddress")}
         </h2>
         <p className="text-on-secondary mb-6">
-          {t("settings.organization.linkOtherAddressDesc")}
+          {t("settings.organization.linkOtherAddressDesc", {
+            email: signedIn?.email ?? "",
+          })}
         </p>
-        <Button onClick={() => void logout()}>{t("actions.logout")}</Button>
-      </div>
-    </div>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => navigate("/")}
+          className="w-full mb-2"
+        >
+          {tAuth("privacy.backToApp")}
+        </Button>
+        <Button type="button" onClick={() => void logout()} className="w-full">
+          {t("actions.logout")}
+        </Button>
+      </Card>
+    </AuthLayout>
   );
 }
 
@@ -90,12 +114,12 @@ function ErrorCard({
   const { t } = useTranslation("common");
   const navigate = useNavigate();
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
-      <div className="bg-surface-card p-8 rounded-3xl shadow-md max-w-md w-full text-center">
+    <AuthLayout title={t("messages.error")}>
+      <Card className="p-6 sm:p-8 border border-transparent shadow-lg text-center">
         <div className="mx-auto w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mb-4">
           <Home size={32} />
         </div>
-        <h2 className="text-2xl font-semibold text-on mb-2">
+        <h2 className="text-xl font-semibold text-on mb-2">
           {t("messages.error")}
         </h2>
         <p className="text-on-secondary mb-6">{message}</p>
@@ -119,8 +143,25 @@ function ErrorCard({
         >
           {t("actions.close")}
         </Button>
-      </div>
-    </div>
+      </Card>
+    </AuthLayout>
+  );
+}
+
+function JoiningCard() {
+  const { t } = useTranslation("common");
+  return (
+    <AuthLayout title={t("settings.organization.joining")}>
+      <Card className="p-6 sm:p-8 border border-transparent shadow-lg text-center">
+        <Loader2 className="animate-spin w-12 h-12 text-primary-600 mx-auto mb-4" />
+        <h2 className="text-xl font-semibold text-on">
+          {t("settings.organization.joining", {
+            defaultValue: "Joining organization...",
+          })}
+        </h2>
+        <p className="text-on-secondary mt-2">{t("messages.loading")}</p>
+      </Card>
+    </AuthLayout>
   );
 }
 
@@ -143,7 +184,6 @@ export default function JoinOrganizationPage() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: isAuthLoading } = useAuthStore();
   const { t } = useTranslation("common");
-  useDocumentTitle(t("settings.organization.joining"));
 
   const code = searchParams.get("code") ?? token ?? null;
   const [error, setError] = useState<string | null>(null);
@@ -264,17 +304,24 @@ export default function JoinOrganizationPage() {
     setAttempt((n) => n + 1);
   };
 
-  // No code at all is a malformed link: the screen answers it with a written
-  // message, not a silent redirect home, which would strand a signed-out
-  // reader on /login.
+  // No code at all is a malformed link: the screen answers it with the same
+  // broken-link card a dead code gets, not a silent redirect home, which
+  // would strand a signed-out reader on /login.
   if (!code) {
-    return <ErrorCard message={t("settings.organization.invalidLink")} />;
+    return (
+      <LinkProblemCard description={t("settings.organization.invalidLink")} />
+    );
   }
 
   // A code that exists but answers dead — expired, spent, withdrawn — gets
   // the card that names the link and who mints a fresh one.
   if (linkIsDead) {
-    return <LinkNotFoundCard />;
+    return (
+      <LinkProblemCard
+        description={t("settings.organization.linkNotFoundDesc")}
+        next={t("settings.organization.linkNotFoundNext")}
+      />
+    );
   }
 
   if (wrongAccount && isAuthenticated) {
@@ -292,7 +339,12 @@ export default function JoinOrganizationPage() {
     }
     if (invitationCheck.isError && !invitationCheck.data) {
       if (apiErrorStatus(invitationCheck.error) === 404) {
-        return <LinkNotFoundCard />;
+        return (
+          <LinkProblemCard
+            description={t("settings.organization.linkNotFoundDesc")}
+            next={t("settings.organization.linkNotFoundNext")}
+          />
+        );
       }
       // The check itself failed — an outage, not a verdict on the link.
       return (
@@ -311,17 +363,5 @@ export default function JoinOrganizationPage() {
     );
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4">
-      <div className="text-center">
-        <Loader2 className="animate-spin w-12 h-12 text-primary-600 mx-auto mb-4" />
-        <h2 className="text-xl font-semibold text-on">
-          {t("settings.organization.joining", {
-            defaultValue: "Joining organization...",
-          })}
-        </h2>
-        <p className="text-on-secondary mt-2">{t("messages.loading")}</p>
-      </div>
-    </div>
-  );
+  return <JoiningCard />;
 }

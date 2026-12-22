@@ -24,6 +24,11 @@ import type { ReceiptDraftLine } from "@/modules/warehouse/components/documentFo
 import { useActionDraft } from "@/modules/warehouse/hooks/useActionDraft";
 import type { WarehouseDocument } from "@/modules/warehouse/types";
 
+/** What one record can still give, used for a line that moves it whole. */
+function freeQuantityOf(item: Item): number {
+  return Number(item.available_quantity ?? item.quantity);
+}
+
 /** A line moving the whole of one record off its shelf. */
 function wholeRecordLine(item: Item): ReceiptDraftLine {
   return {
@@ -34,11 +39,11 @@ function wholeRecordLine(item: Item): ReceiptDraftLine {
     barcode: productCode(item) ?? undefined,
     sku: itemSku(item) ?? undefined,
     image_url: item.image_url ?? undefined,
-    quantity: Number(item.quantity),
+    quantity: freeQuantityOf(item),
     uom_id: item.uom_id ?? null,
     onHand: onHandOfRecord(item),
-    batch_number: "",
-    expiry_date: "",
+    batch_number: item.lot_name ?? "",
+    expiry_date: item.expiry_date ?? item.effective_expiry_date ?? "",
     notes: "",
     unit_price: "",
     tax_rate: "",
@@ -74,12 +79,13 @@ function MoveForm({
     setLoadingShelf(true);
     try {
       const items = await queryClient.fetchQuery({
-        queryKey: queryKeys.storages.items(source),
-        queryFn: () => storagesApi.getItems(source),
+        queryKey: [...queryKeys.storages.items(source), "availability"],
+        queryFn: () =>
+          storagesApi.getItems(source, { includeAvailability: true }),
       });
       const listed = new Set(draft.entered.map((line) => line.item_id));
       const added = items.filter(
-        (item) => Number(item.quantity) > 0 && !listed.has(item.id),
+        (item) => freeQuantityOf(item) > 0 && !listed.has(item.id),
       );
       added.forEach((item) => workspace.appendLine(wholeRecordLine(item)));
       toast.success(

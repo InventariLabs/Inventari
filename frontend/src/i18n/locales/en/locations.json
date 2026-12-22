@@ -187,6 +187,7 @@
     "step2Title": "What is inside this location?",
     "step2Desc": "e.g. Shelf A, Bay 3, Cabinet 1",
     "step2Placeholder": "e.g. Shelf A",
+    "suggestionsLabel": "Suggestions",
     "step3Title": "How to track products here?",
     "done": "Done",
     "next": "Next",
@@ -295,7 +296,7 @@
   },
   "usage": {
     "internal": "Regular",
-    "customer": "Consumed",
+    "customer": "Out of stock",
     "inventory": "Inventory loss",
     "production": "Production",
     "virtualNotice": "System location — its contents do not count toward stock levels."

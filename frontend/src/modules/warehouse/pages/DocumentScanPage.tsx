@@ -23,7 +23,10 @@ import {
   searchForCodeTarget,
 } from "@/lib/scan/scanSubject";
 import { isCartonCodeRefusal, scanLookupError } from "@/module-sdk";
-import { useDocumentProfile } from "@/modules/warehouse/hooks/useDocumentProfile";
+import {
+  useDocumentProfile,
+  useDocumentTypeFormats,
+} from "@/modules/warehouse/hooks/useDocumentProfile";
 import { exampleReceiptNumber } from "@/modules/warehouse/lib/exampleNumber";
 import { LocationContentsSheet } from "@/modules/shared/components/LocationContentsSheet";
 
@@ -46,6 +49,7 @@ export default function DocumentScanPage() {
   // The example under the manual field is written from the organization's own
   // numbering format — the same cached read the settings and register do.
   const { data: profile } = useDocumentProfile();
+  const { data: typeFormats } = useDocumentTypeFormats();
 
   useEffect(() => {
     let cancelled = false;
@@ -273,6 +277,7 @@ export default function DocumentScanPage() {
                 numberingFormat: profile.numbering_format,
                 numberPadding: profile.number_padding,
                 receiptLabel: profile.type_labels?.IN,
+                receiptSequenceFormat: typeFormats?.IN,
               }),
             })}
           </p>

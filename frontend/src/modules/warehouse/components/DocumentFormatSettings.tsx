@@ -1,7 +1,11 @@
 import { useTranslation } from "react-i18next";
+import { AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { NativeSelect } from "@/components/ui/NativeSelect";
-import { exampleReceiptNumber } from "@/modules/warehouse/lib/exampleNumber";
+import {
+  documentTypeShortCode,
+  exampleReceiptNumber,
+} from "@/modules/warehouse/lib/exampleNumber";
 
 const SEQ_TOKEN_REGEX = /\{SEQ:0*(\d+)d\}/;
 
@@ -10,6 +14,11 @@ interface DocumentFormatSettingsProps {
    *  definition lives where the state does, in the composition root. */
   numberingFormat: string;
   numberPadding: number;
+  /** True when saving the draft would change a document type's number
+   *  prefix, starting its series again at 0001. */
+  splitsSeries: boolean;
+  /** The receipt's own format, which numbers it ahead of `numberingFormat`. */
+  receiptSequenceFormat?: string;
   typeLabelIN: string;
   typeLabelOUT: string;
   typeLabelINT: string;
@@ -43,6 +52,8 @@ function readSeqToken(format: string): number | null {
 export function DocumentFormatSettings({
   numberingFormat,
   numberPadding,
+  splitsSeries,
+  receiptSequenceFormat,
   typeLabelIN,
   typeLabelOUT,
   typeLabelINT,
@@ -99,6 +110,7 @@ export function DocumentFormatSettings({
               numberingFormat,
               numberPadding,
               receiptLabel: typeLabelIN,
+              receiptSequenceFormat,
             }),
           })}
         </p>
@@ -129,52 +141,61 @@ export function DocumentFormatSettings({
             label={t("profile.typeLabelFor", { type: t("types.IN") })}
             value={typeLabelIN}
             onChange={(e) => onTypeLabelINChange(e.target.value)}
-            placeholder={t("typesShort.IN")}
+            placeholder={documentTypeShortCode("IN")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.OUT") })}
             value={typeLabelOUT}
             onChange={(e) => onTypeLabelOUTChange(e.target.value)}
-            placeholder={t("typesShort.OUT")}
+            placeholder={documentTypeShortCode("OUT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INT") })}
             value={typeLabelINT}
             onChange={(e) => onTypeLabelINTChange(e.target.value)}
-            placeholder={t("typesShort.INT")}
+            placeholder={documentTypeShortCode("INT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INTERNAL_IN") })}
             value={typeLabelInternalIn}
             onChange={(e) => onTypeLabelInternalInChange(e.target.value)}
-            placeholder={t("typesShort.INTERNAL_IN")}
+            placeholder={documentTypeShortCode("INTERNAL_IN")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.INTERNAL_OUT") })}
             value={typeLabelInternalOut}
             onChange={(e) => onTypeLabelInternalOutChange(e.target.value)}
-            placeholder={t("typesShort.INTERNAL_OUT")}
+            placeholder={documentTypeShortCode("INTERNAL_OUT")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.CORRECTION") })}
             value={typeLabelCORR}
             onChange={(e) => onTypeLabelCORRChange(e.target.value)}
-            placeholder={t("typesShort.CORRECTION")}
+            placeholder={documentTypeShortCode("CORRECTION")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.SCRAP") })}
             value={typeLabelSCRAP}
             onChange={(e) => onTypeLabelSCRAPChange(e.target.value)}
-            placeholder={t("typesShort.SCRAP")}
+            placeholder={documentTypeShortCode("SCRAP")}
           />
           <Input
             label={t("profile.typeLabelFor", { type: t("types.ADJUSTMENT") })}
             value={typeLabelADJ}
             onChange={(e) => onTypeLabelADJChange(e.target.value)}
-            placeholder={t("typesShort.ADJUSTMENT")}
+            placeholder={documentTypeShortCode("ADJUSTMENT")}
           />
         </div>
       </div>
+      {splitsSeries && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-on-warning"
+        >
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <p>{t("profile.numberingSeriesWarning")}</p>
+        </div>
+      )}
     </div>
   );
 }

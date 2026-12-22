@@ -101,7 +101,7 @@ describe("ArchivedItemsPage — restore and purge go through their dialogs", () 
 
     await user.click(screen.getAllByRole("button", { name: /^Restore / })[1]!);
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText("Milk")).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Milk");
     expect(mocks.restore).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Restore" }));

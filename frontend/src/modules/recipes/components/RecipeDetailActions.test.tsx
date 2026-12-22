@@ -132,6 +132,12 @@ describe("RecipeDetailActions", () => {
     expect(screen.getByText("Take from stock")).toBeInTheDocument();
   });
 
+  it("offers to resume a picking that is still open", () => {
+    renderActions({ picking_open: true } as Partial<Recipe>);
+    expect(screen.getByText("Resume picking")).toBeInTheDocument();
+    expect(screen.queryByText("Take from stock")).not.toBeInTheDocument();
+  });
+
   it("hides the 'Cook a batch for stock' label below sm, keeping the icon", () => {
     renderActions();
     const label = screen.getByText("Cook a batch for stock");

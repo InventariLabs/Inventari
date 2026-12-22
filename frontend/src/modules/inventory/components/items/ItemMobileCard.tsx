@@ -2,6 +2,7 @@ import {
   isVirtualUsage,
   virtualUsageLabel,
 } from "@/modules/shared/lib/storageUsage";
+import { emptiedFromPath } from "../../lib/emptiedFrom";
 import { memo, useEffect, useState, useRef } from "react";
 import { categoryLabel } from "@/lib/i18nHelpers";
 import { useTranslation } from "react-i18next";
@@ -283,6 +284,8 @@ export default memo(function ItemMobileCard({
       : path;
   };
 
+  const previousPlace = emptiedFromPath(item, storages);
+
   const getCategoryName = (categoryId: string | null | undefined) => {
     if (!categoryId) return "";
     const category = categories?.find((c) => c.id === categoryId);
@@ -416,6 +419,18 @@ export default memo(function ItemMobileCard({
                 )}
               </span>
             </div>
+            {previousPlace && (
+              <div
+                data-testid="item-previous-location"
+                className="flex min-w-0 max-w-full items-center text-[10px] font-medium text-on-muted"
+              >
+                <span className="min-w-0 truncate">
+                  {t("items:detail.previousPlace", {
+                    lastLocation: previousPlace,
+                  })}
+                </span>
+              </div>
+            )}
 
             {partial && (
               <span className="text-xs font-medium text-on-secondary">

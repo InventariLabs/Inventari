@@ -196,9 +196,9 @@
       "joining": "Adhésion à l'organisation…",
       "linkNotFound": "Lien introuvable",
       "linkNotFoundDesc": "Ce lien d'invitation est invalide ou a déjà expiré.",
-      "linkNotFoundNext": "Demandez un nouveau lien à la personne qui vous a envoyé l'invitation — celle qui gère votre organisation.",
+      "linkNotFoundNext": "Demandez un nouveau lien à la personne qui vous a envoyé l'invitation.",
       "linkOtherAddress": "Ce lien est pour une autre adresse",
-      "linkOtherAddressDesc": "Vous êtes connecté avec un compte dont l'adresse e-mail n'est pas celle pour laquelle cette invitation a été écrite. Déconnectez-vous, puis rouvrez le lien avec l'adresse invitée.",
+      "linkOtherAddressDesc": "Vous êtes connecté en tant que {{email}}. Cette invitation a été établie pour une autre adresse. Déconnectez-vous pour l'accepter en tant que personne invitée.",
       "moduleData": {
         "title": "Données des modules dans les listes générales",
         "description": "Les données qu'un module gère de son côté — les équipements, par exemple — n'apparaissent pas dans les listes générales de produits et d'emplacements. Activez pour tout voir dans une seule liste ; c'est aussi le seul accès aux données laissées par un module désactivé.",
@@ -320,7 +320,8 @@
       "logoUpload": "Importer le logo",
       "logoRemove": "Supprimer le logo",
       "logoHint": "PNG, JPG, GIF ou WebP jusqu'à 5 Mo. Affiché sur les documents imprimés.",
-      "joinRequestFailed": "La requête a échoué ; on ne sait donc pas si l'invitation a été utilisée. Réessayez."
+      "joinRequestFailed": "La requête a échoué ; on ne sait donc pas si l'invitation a été utilisée. Réessayez.",
+      "readOnlyHint": "Seul un administrateur peut les modifier."
     },
     "tabs": {
       "general": "Général",
@@ -385,7 +386,7 @@
       "unknownUser": "Utilisateur inconnu",
       "allUsers": "Tous les utilisateurs",
       "actor": {
-        "label": "Acteur",
+        "label": "Type d'auteur",
         "everyone": "Tout le monde",
         "people": "Personnes",
         "apiKeys": "Clés API",
@@ -447,6 +448,10 @@
         "cost_line_added": "Ligne de coût ajoutée",
         "cost_line_removed": "Ligne de coût retirée",
         "cost_removed": "Coût retiré",
+        "cost_layers_split": "Coût du stock réparti",
+        "kept_quantity": "Quantité sur cette fiche",
+        "whole_quantity": "Quantité avant la répartition",
+        "remainder_item_id": "Fiche avec le reste",
         "counted_items": "Lignes comptées",
         "created_at": "Créé",
         "currency": "Devise",
@@ -975,7 +980,15 @@
       "subjects": {
         "pricelist": "Prix fournisseur",
         "reorderRule": "Règle de réapprovisionnement",
-        "workflow": "Flux de travail d'approbation : {{target}}"
+        "workflow": "Flux de travail d'approbation : {{target}}",
+        "settings": "Réglages du module",
+        "documentProfile": "Réglages des documents",
+        "profilePreset": "Modèle de documents : {{name}}",
+        "putawayRule": "Règle de rangement",
+        "putawayCapacity": "Capacité de l'emplacement",
+        "putawayLocation": "Emplacement de rangement",
+        "documentType": "Type de document : {{name}}",
+        "taxRate": "Taux de taxe : {{name}}"
       },
       "salesActions": {
         "create": "Créée",
@@ -1006,7 +1019,10 @@
         "order_withdrawn": "Commande retirée"
       },
       "loadFailed": "Le journal d'audit n'a pas pu être chargé.",
-      "filtersLoadFailed": "Les listes d'utilisateurs et de types d'enregistrements n'ont pas pu être chargées, les filtres peuvent donc manquer de choix."
+      "filtersLoadFailed": "Les listes d'utilisateurs et de types d'enregistrements n'ont pas pu être chargées, les filtres peuvent donc manquer de choix.",
+      "copyId": "Copier l'identifiant",
+      "moduleEnabled": "Module activé",
+      "moduleDisabled": "Module désactivé"
     },
     "shell": {
       "groupAdmin": "Admin",
@@ -1088,7 +1104,8 @@
       "open": "Paramètres du module",
       "saved": "Paramètres enregistrés",
       "guardName": "Les réglages du module",
-      "saveFailed": "Les paramètres n'ont pas pu être enregistrés."
+      "saveFailed": "Les paramètres n'ont pas pu être enregistrés.",
+      "offHint": "Tant qu'il ne l'est pas, rien ici ne prend effet."
     },
     "modules": {
       "openAppStore": "Ouvrir Modules"
@@ -1174,7 +1191,6 @@
   "messages": {
     "loading": "Chargement…",
     "error": "Une erreur est survenue",
-    "success": "Succès",
     "confirmDelete": "Êtes-vous sûr de vouloir supprimer cet élément ?",
     "saved": "Enregistré"
   },
@@ -1416,7 +1432,8 @@
     "productTotal_one": "{{amount}} dans {{count}} enregistrement",
     "productTotal_other": "{{amount}} dans {{count}} enregistrements",
     "searchFailed": "La recherche a échoué, la liste peut donc être incomplète. Réessayez.",
-    "searchForbidden": "Votre compte ne peut pas tout rechercher, la liste peut donc être incomplète. Demandez l'accès à un administrateur de votre organisation."
+    "searchForbidden": "Votre compte ne peut pas tout rechercher, la liste peut donc être incomplète. Demandez l'accès à un administrateur de votre organisation.",
+    "typeMore": "Saisissez au moins 2 caractères pour lancer la recherche"
   },
   "profiles": {
     "food_home": {
@@ -1648,7 +1665,7 @@
     "notePlaceholder": "Ce que la liste ne dit pas",
     "noteRequired": "Décrivez ce qui s'est passé ou choisissez un motif de la liste"
   },
-  "usedUpRecord": "Consommé",
+  "usedUpRecord": "Épuisé",
   "loadingApp": "Chargement d’Inventari…",
   "unitsLabel": "unités",
   "launcher": {
@@ -1709,7 +1726,9 @@
   },
   "onHand": {
     "inStock": "En stock : {{quantity}}",
-    "over": "Plus que les {{quantity}} en stock"
+    "inStockAt": "En stock à {{location}} : {{quantity}}",
+    "over": "Plus que les {{quantity}} en stock",
+    "overAt": "Plus que les {{quantity}} en stock à {{location}}"
   },
   "markdown": {
     "bold": "Gras",

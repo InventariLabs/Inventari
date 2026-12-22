@@ -324,9 +324,14 @@ function findingsIn(source, rel, checker, { translatedOnly = false } = {}) {
       isControl(node, source)
     ) {
       const name = accessibleName(node);
+      // A name a caller may override and otherwise falls back to a constant
+      // (`label ?? t("…")`) is the constant for every caller that passes none.
+      const fallback = (name?.text ?? "").replace(
+        /^[\w.]+\s*(?:\?\?|\|\|)\s*/,
+        "",
+      );
       const translated =
-        /^(?:t|tDyn|tDynamic)\s*\(/.test(name?.text ?? "") ||
-        /^["'`]/.test(name?.text ?? "");
+        /^(?:t|tDyn|tDynamic)\s*\(/.test(fallback) || /^["'`]/.test(fallback);
       if (name && (!translatedOnly || translated) && !checker(name)) {
         const label = labelOf(name.text);
         const at = node.getStart();

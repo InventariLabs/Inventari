@@ -28,6 +28,7 @@ interface ItemTableProps {
   onItemClick: (item: Item) => void;
   onConsume: (itemId: string) => void;
   onAddOne: (itemId: string) => void;
+  onBringBack?: (itemId: string) => void;
   onEdit: (itemId: string) => void;
   onDelete: (itemId: string) => void;
   onSetThreshold: (item: Item) => void;
@@ -76,6 +77,7 @@ export default memo(function ItemTable({
   onItemClick,
   onConsume,
   onAddOne,
+  onBringBack,
   onEdit,
   onDelete,
   onSetThreshold,
@@ -220,6 +222,7 @@ export default memo(function ItemTable({
     onItemClick,
     onConsume,
     onAddOne,
+    onBringBack,
     onEdit,
     onDelete,
     onSetThreshold,

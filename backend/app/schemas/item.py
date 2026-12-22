@@ -550,6 +550,11 @@ class Item(ItemBase):
     #: The name of the batch the record holds, which tells two records of one
     #: product apart. Read by the items list and the record page.
     lot_name: str | None = None
+    #: How much of this record other documents hold, and how much of it can
+    #: still be taken. Set where the caller asked for availability (the shelf's
+    #: own product list); None elsewhere.
+    reserved_quantity: Decimal | None = None
+    available_quantity: Decimal | None = None
     #: The production run that made this record, when its birth says a run
     #: did. Read on the record page so its cost and batch are named right.
     production_order_number: str | None = None
@@ -814,8 +819,12 @@ class ArchivedItemSchema(BaseModel):
     id: UUID
     name: str
     location_id: UUID
+    #: The shelf inside the location, when the record named one.
+    shelf_location: str | None = None
     category_id: UUID | None = None
     quantity: Decimal = Decimal('0')
+    #: The unit the quantity is counted in, so the restore line can state it.
+    uom_symbol: str | None = None
     purchase_price: Decimal | None = None
     currency: str | None = None
     is_deleted: bool = True

@@ -110,8 +110,8 @@ describe("RegisterPage", () => {
   });
 
   it.each([
-    ["Hurtownia „Łąkowa”", "— Hurtownia „Łąkowa” (rola:"],
-    ["Organizacja: Ada", "— „Organizacja: Ada” (rola:"],
+    ["Hurtownia „Łąkowa”", "do organizacji Hurtownia „Łąkowa” (rola:"],
+    ["Organizacja: Ada", "do organizacji „Organizacja: Ada” (rola:"],
   ])("quotes the organization name %s once", async (name, shown) => {
     server.use(
       http.get("*/public/invitation/:code", () =>
@@ -511,16 +511,18 @@ describe("RegisterPage", () => {
     expect(await screen.findByText(/Acme Foods/)).toHaveTextContent(
       /Ada Admin/,
     );
-    await waitFor(() =>
-      expect(screen.getByLabelText(/Email address/i)).toHaveValue(
-        "nowa@example.com",
-      ),
+    const email = screen.getByLabelText(/Email address/i);
+    await waitFor(() => expect(email).toHaveValue("nowa@example.com"));
+    expect(email).toHaveAttribute("readonly");
+    expect(email).toHaveAccessibleDescription(
+      "This is the address your invitation was issued for and it cannot be changed.",
     );
   });
 
-  it("keeps an address typed before the invitation answers", async () => {
-    // The lookup is held back so the visitor types first, the way a slow
-    // connection lets them: the prefill must not replace what they typed.
+  it("locks the invited address once the invitation answers", async () => {
+    // A slow lookup lets the visitor start typing, but the invitation admits
+    // only the address it was issued for: the field becomes that address and
+    // says it cannot be changed, before a password is chosen and refused.
     let answer!: () => void;
     const answered = new Promise<void>((resolve) => {
       answer = resolve;
@@ -549,7 +551,12 @@ describe("RegisterPage", () => {
     answer();
 
     expect(await screen.findByText(/Acme Foods/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Email address/i)).toHaveValue("not-an-email");
+    const email = screen.getByLabelText(/Email address/i);
+    await waitFor(() => expect(email).toHaveValue("nowa@example.com"));
+    expect(email).toHaveAttribute("readonly");
+    expect(email).toHaveAccessibleDescription(
+      "This is the address your invitation was issued for and it cannot be changed.",
+    );
   });
 
   it("keeps a name typed before the approved request answers", async () => {

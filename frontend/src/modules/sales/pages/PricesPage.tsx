@@ -2,12 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Printer, SearchX } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   Badge,
   Button,
   Card,
-  CUSTOMER_ROLE_TYPES,
   EmptyState,
   InlineQueryError,
   Input,
@@ -15,10 +15,10 @@ import {
   Pagination,
   QueryResult,
   ReadOnlyNotice,
-  SearchableCombobox,
   Table,
   TableOrCards,
   Th,
+  extractApiError,
   formatQuantityLocale,
   moneyForInput,
   getEveryPage,
@@ -28,9 +28,9 @@ import {
   useHasPermission,
   useModulePageHeader,
   useModules,
-  usePartnerPicker,
   useOrganizationCurrency,
 } from "@/module-sdk";
+import { CustomerPicker } from "@/modules/partners/moduleApi";
 
 import { Disclosure } from "@/modules/shared/components/Disclosure";
 
@@ -75,7 +75,6 @@ export default function PricesPage() {
   const [printLines, setPrintLines] = useState<PriceLine[] | null>(null);
   const debounced = useDebounce(search.trim(), 250);
   const lists = usePriceLists();
-  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const scopeId = scopeIdOf(scope, listId, partnerId);
   const prices = usePrices({
     scope,
@@ -167,13 +166,9 @@ export default function PricesPage() {
         ) : null}
         {scope === "customer" ? (
           partnersEnabled ? (
-            <SearchableCombobox
+            <CustomerPicker
               id="sales-prices-customer"
               label={t("new.customerLabel")}
-              options={picker.options}
-              onSearchChange={picker.setSearch}
-              loading={picker.loading}
-              failure={picker.failure}
               value={partnerId}
               onChange={(next) => {
                 setOffset(0);
@@ -181,8 +176,6 @@ export default function PricesPage() {
               }}
               placeholder={t("new.chooseCustomer")}
               searchPlaceholder={t("new.searchCustomer")}
-              emptyMessage={t("new.noCustomer")}
-              title={t("new.customerLabel")}
             />
           ) : (
             <PartnersOffNotice label={t("new.customerLabel")} />
@@ -529,52 +522,61 @@ function PriceCell({
         : moneyForInput(line.price),
     );
   };
-  const save = (text: string) => {
+  // The field saves as it is left, with no button to answer, so it says what
+  // happened. Awaited rather than given as callbacks of the call: leaving the
+  // field can also leave the screen, and those would be dropped with it.
+  const save = async (text: string) => {
     const price = text.trim().replace(",", ".");
-    if (price === "") {
-      if (scope === "base" && line.source === "base") {
-        removeBase.mutate(line.product_template_id);
-      } else if (scope === "customer" && line.source === "customer") {
-        removeCustomer.mutate({
+    const productId = line.product_template_id;
+    try {
+      if (price === "") {
+        if (scope === "base" && line.source === "base") {
+          await removeBase.mutateAsync(productId);
+        } else if (scope === "customer" && line.source === "customer") {
+          await removeCustomer.mutateAsync({ partnerId, productId });
+        } else {
+          return;
+        }
+        toast.success(t("prices.removed", { name: line.name }));
+        return;
+      }
+      const stored =
+        line.price === null || line.price === undefined || line.price === ""
+          ? null
+          : Number(line.price);
+      if (
+        Number.isNaN(Number(price)) ||
+        (stored !== null && Number(price) === stored)
+      ) {
+        return;
+      }
+      if (scope === "base") {
+        await setBase.mutateAsync({
+          productId,
+          price,
+          version: line.version ?? undefined,
+        });
+      } else {
+        await setCustomer.mutateAsync({
           partnerId,
-          productId: line.product_template_id,
+          productId,
+          price,
+          version:
+            scope === "customer" && line.source === "customer"
+              ? (line.version ?? undefined)
+              : undefined,
         });
       }
-      return;
-    }
-    const stored =
-      line.price === null || line.price === undefined || line.price === ""
-        ? null
-        : Number(line.price);
-    if (
-      Number.isNaN(Number(price)) ||
-      (stored !== null && Number(price) === stored)
-    ) {
-      return;
-    }
-    if (scope === "base") {
-      setBase.mutate({
-        productId: line.product_template_id,
-        price,
-        version: line.version ?? undefined,
-      });
-    } else {
-      setCustomer.mutate({
-        partnerId,
-        productId: line.product_template_id,
-        price,
-        version:
-          scope === "customer" && line.source === "customer"
-            ? (line.version ?? undefined)
-            : undefined,
-      });
+      toast.success(t("prices.saved", { name: line.name }));
+    } catch (error) {
+      toast.error(extractApiError(error, t("common:errors.actionFailed")));
     }
   };
   const commit = () => {
     if (draft === null) return;
     const text = draft;
     setDraft(null);
-    save(text);
+    void save(text);
   };
   return (
     <Input

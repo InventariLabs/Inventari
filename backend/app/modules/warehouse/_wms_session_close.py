@@ -10,7 +10,7 @@ picking carried the same defect until this module gave both the same answer.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any, Literal
@@ -49,6 +49,37 @@ RESOLVED_STATUSES = ('picked', 'short', 'skipped')
 #: scan: the shelf the goods are taken to, and the mark that its label was read.
 DESTINATION_KEY = 'destination_shelf_id'
 DESTINATION_SCANNED_KEY = 'destination_scanned'
+
+#: Session ``meta_data`` key of what the document held back before the session
+#: counted anything, per document line id.
+STATED_HELD_KEY = 'stated_held'
+
+
+def stated_held(lines: Iterable[DocumentLine]) -> dict[str, dict[str, str | None]]:
+    """What each line says is held back, as a new session finds it."""
+    return {
+        str(line.id): {
+            'quantity': str(line.held_quantity),
+            'code': line.discrepancy_code,
+            'reason': line.discrepancy_reason,
+        }
+        for line in lines
+        if line.held_quantity
+    }
+
+
+def clear_line_answer(session: WmsPickSession, doc_line: DocumentLine) -> None:
+    """Take the session's count and reason off a document line.
+
+    The held quantity the document stated before the session is not the
+    session's to drop, so it comes back with its reason.
+    """
+    stated = (session.meta_data or {}).get(STATED_HELD_KEY, {}).get(str(doc_line.id))
+    doc_line.done_quantity = Decimal('0')
+    doc_line.held_quantity = Decimal(stated['quantity']) if stated else Decimal('0')
+    doc_line.discrepancy_code = stated['code'] if stated else None
+    doc_line.discrepancy_reason = stated['reason'] if stated else None
+    forget_parts(doc_line)
 
 
 def destination_to_scan(session: WmsPickSession) -> UUID | None:
@@ -469,7 +500,7 @@ async def lock_session_documents_async(db: AsyncSession, session_id: UUID) -> No
 
 
 async def rollback_session_lines_async(
-    db: AsyncSession, session_id: UUID
+    db: AsyncSession, session: WmsPickSession
 ) -> dict[UUID, list[str]]:
     """Undo everything a session wrote, so cancelling leaves no orphan quantity.
 
@@ -479,7 +510,8 @@ async def rollback_session_lines_async(
     finished session had made, and nothing on it said who had put it there. A
     cancelled session is a session that did not happen, so every line it wrote
     goes back — and only those, because a line it never touched may carry a
-    quantity from an earlier session. A document the session already let go
+    quantity from an earlier session. What the document held back before the
+    session stays on it (see :func:`clear_line_answer`). A document the session already let go
     of, and that was completed or cancelled since, keeps its lines: they are
     that document's record now, not the session's.
 
@@ -497,14 +529,14 @@ async def rollback_session_lines_async(
     Which documents are still open is read under their row locks (see
     :func:`lock_session_documents_async`).
     """
-    await lock_session_documents_async(db, session_id)
+    await lock_session_documents_async(db, session.id)
     touched = (
         await db.scalars(
             select(WmsPickLine)
             .join(DocumentLine, DocumentLine.id == WmsPickLine.document_line_id)
             .join(Document, Document.id == DocumentLine.document_id)
             .where(
-                WmsPickLine.session_id == session_id,
+                WmsPickLine.session_id == session.id,
                 Document.status == DocumentStatus.CONFIRMED.value,
                 or_(
                     WmsPickLine.status != 'pending',
@@ -537,11 +569,7 @@ async def rollback_session_lines_async(
                 dropped.setdefault(doc_line.document_id, []).append(
                     f'{doc_line.name}: {line.picked_quantity.normalize():f}'
                 )
-            doc_line.done_quantity = Decimal('0')
-            doc_line.held_quantity = Decimal('0')
-            doc_line.discrepancy_code = None
-            doc_line.discrepancy_reason = None
-            forget_parts(doc_line)
+            clear_line_answer(session, doc_line)
 
         line.status = 'pending'
         line.picked_quantity = Decimal('0')

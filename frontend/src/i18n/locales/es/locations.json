@@ -193,6 +193,7 @@
     "step2Title": "¿Qué hay en esta ubicación?",
     "step2Desc": "ej. Estante A, Bahía 3, Armario 1",
     "step2Placeholder": "ej. Estante A",
+    "suggestionsLabel": "Sugerencias",
     "step3Title": "¿Cómo seguir los productos aquí?",
     "done": "Hecho",
     "next": "Siguiente",
@@ -301,7 +302,7 @@
   },
   "usage": {
     "internal": "Normal",
-    "customer": "Consumido",
+    "customer": "Agotado",
     "inventory": "Pérdida",
     "production": "Producción",
     "virtualNotice": "Ubicación del sistema — su contenido no cuenta para los niveles de stock."

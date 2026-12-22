@@ -1,10 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { CircleMinus, Move, Package, Trash2 } from "lucide-react";
+import { CircleMinus, Move, Package, RotateCcw, Trash2 } from "lucide-react";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useHasPermission } from "@/hooks/useHasPermission";
 import { useStockExit } from "./useStockExit";
+import { useBringBackItem } from "./useBringBackItem";
+import { emptiedFromId } from "../lib/emptiedFrom";
 import { toAmount } from "@/utils/formatters";
 import { logger } from "@/utils/logger";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
@@ -80,6 +82,8 @@ export function useItemQuickActions(
   const stockExit = useStockExit();
   const deleteItemMutation = useDeleteItem();
   const { addOne, isPending: isAdding } = useAddOneUnit();
+  const { bringBack, isPending: isBringingBack } = useBringBackItem();
+  const canBringBack = inVirtualPlace && emptiedFromId(item) !== null;
 
   // One question for taking stock off a record, wherever the button stands:
   // the list row and the product page both open the amount-and-reason
@@ -148,6 +152,16 @@ export function useItemQuickActions(
           // register; neither takes a second from a row or a page. The word
           // "return" belongs to the asset page's check-in, which records the
           // assignment a unit added here would not.
+          canBringBack &&
+            !isEquipmentItem && {
+              id: "bring_back",
+              label: t("items:quickActions.bringBack"),
+              icon: RotateCcw,
+              color: "text-primary-600",
+              accentBorder: "border-l-primary-500",
+              onClick: () => bringBack(item, onDone),
+              isLoading: isBringingBack,
+            },
           !inVirtualPlace &&
             !isEquipmentItem &&
             !item.serial_number && {

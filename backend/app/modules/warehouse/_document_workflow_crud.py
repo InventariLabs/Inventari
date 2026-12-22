@@ -19,6 +19,7 @@ from app.core.exceptions import (
 from app.core.logging import get_logger
 from app.core.module_sdk import if_match_holds, stale_edit_refusal
 from app.core.public_api import core_api
+from app.i18n import Language
 from app.i18n.service import get_unit_label, stated_quantity
 
 from . import document_types as dt
@@ -249,9 +250,9 @@ async def _reserve_quants_for_doc(db: AsyncSession, doc: Document) -> None:
 
     The hold looks where the draw will: the card is the line's, else the
     record's, and the shelf is the line's own shelf, else the document's
-    source, else the shelf the record stands on — a write-off names no
-    source, and holding by the product alone blocked the oldest stock
-    anywhere while the record the line pointed at was the one that left.
+    source, else the shelf the record stands on. A write-off names the
+    place it scraps from like any stock-taking document; a record-only
+    line on an older draft still holds the shelf it stands on.
     A line naming a record but no card holds the record's card stock all
     the same.
 
@@ -286,9 +287,12 @@ async def _reserve_lines_async(
     """Hold what *lines* of *doc* still expect, as confirmation holds a line.
 
     The caller has locked the document's stock (``lock_document_stock_async``).
+    Every line is weighed before the refusal goes out, so one press names
+    every line the shelf cannot cover rather than stopping at the first.
     """
     below = await _shelves_below_the_source(db, doc)
     receipt_hold_left: dict[tuple[UUID, UUID], Decimal] = {}
+    shortages: list[StockShortageError] = []
     for line in lines:
         item = (
             await core_api.items.get_async(db, doc.organization_id, line.item_id)
@@ -310,21 +314,30 @@ async def _reserve_lines_async(
         )
         if needed <= 0:
             continue
-        if below is not None and line.source_location_id is None:
-            if dt.is_transfer(doc.type):
-                await _pin_a_transfer_line(db, doc, line, item, below)
-            else:
-                await _hold_a_zone_line(db, doc, line, item, template_id, needed, below)
-                continue
-        await _hold_line_on_shelf(
-            db,
-            doc,
-            line,
-            item,
-            template_id=template_id,
-            needed=needed,
-            receipt_hold_left=receipt_hold_left,
-        )
+        try:
+            if below is not None and line.source_location_id is None:
+                if dt.is_transfer(doc.type):
+                    await _pin_a_transfer_line(db, doc, line, item, below)
+                else:
+                    await _hold_a_zone_line(
+                        db, doc, line, item, template_id, needed, below
+                    )
+                    continue
+            await _hold_line_on_shelf(
+                db,
+                doc,
+                line,
+                item,
+                template_id=template_id,
+                needed=needed,
+                receipt_hold_left=receipt_hold_left,
+            )
+        except StockShortageError as shortage:
+            shortages.append(shortage)
+    if len(shortages) == 1:
+        raise shortages[0]
+    if shortages:
+        raise StockShortagesError(shortages)
 
 
 async def _hold_line_on_shelf(
@@ -469,7 +482,12 @@ class StockShortageError(ServiceRejectionError):
     """
 
     def __init__(self, line: DocumentLine, refusal: ServiceRejectionError) -> None:
-        super().__init__(refusal.key, **refusal.kwargs)
+        super().__init__(
+            refusal.key,
+            sentence_key=refusal.sentence_key,
+            plural=refusal.plural,
+            **refusal.kwargs,
+        )
         self.line_ref = {
             'item_id': str(line.item_id) if line.item_id else None,
             'product_template_id': (
@@ -480,6 +498,32 @@ class StockShortageError(ServiceRejectionError):
     @property
     def details(self) -> dict[str, object]:
         return {'lines': [self.line_ref]}
+
+
+class StockShortagesError(ServiceRejectionError):
+    """A confirmation refused for want of stock on more than one line.
+
+    Each refusal keeps its own sentence in the reader's language and its own
+    line reference, so the envelope names every short line in one answer
+    instead of stopping at the first.
+    """
+
+    def __init__(self, refusals: list[StockShortageError]) -> None:
+        first = refusals[0]
+        self.refusals = refusals
+        super().__init__(
+            first.key,
+            sentence_key=first.sentence_key,
+            plural=first.plural,
+            **first.kwargs,
+        )
+
+    def sentence(self, lang: Language) -> str:
+        return '; '.join(refusal.sentence(lang) for refusal in self.refusals)
+
+    @property
+    def details(self) -> dict[str, object]:
+        return {'lines': [refusal.line_ref for refusal in self.refusals]}
 
 
 async def _product_and_unit(
@@ -517,6 +561,9 @@ async def _stock_shortage(
     *expired_blocked* is False for a door that may take expired stock by its
     named batch (a write-off or a transfer): there the expired stock was
     counted in what the draw could take, so a shortfall is quantity alone.
+    When other documents reserve part of the stock, the refusal says how much
+    is reserved, so the missing number is not mistaken for goods that are not
+    on the shelf.
     """
     product, unit = await _product_and_unit(db, doc, item, template_id)
     if shelves is None:
@@ -535,12 +582,51 @@ async def _stock_shortage(
         )
         else 'document_insufficient_stock'
     )
+    suffix = f' {unit}' if unit else ''
+    if key == 'document_insufficient_stock':
+        reserved = await _reserved_by_others_async(db, doc, template_id, shelves)
+        if reserved > 0:
+            refusal = ServiceRejectionError(
+                key,
+                sentence_key='document_insufficient_stock_reserved',
+                product=product,
+                available=stated_quantity(available),
+                needed=f'{stated_quantity(needed)}{suffix}',
+                missing=f'{stated_quantity(needed - available)}{suffix}',
+                reserved=f'{stated_quantity(reserved)}{suffix}',
+            )
+            return StockShortageError(line, refusal)
     refusal = ServiceRejectionError(
         key,
         product=product,
-        **_shortfall(available, needed, unit),
+        available=stated_quantity(available),
+        needed=f'{stated_quantity(needed)}{suffix}',
+        missing=f'{stated_quantity(needed - available)}{suffix}',
     )
     return StockShortageError(line, refusal)
+
+
+async def _reserved_by_others_async(
+    db: AsyncSession,
+    doc: Document,
+    template_id: UUID,
+    shelves: list[UUID],
+) -> Decimal:
+    """How much of these goods on these shelves other documents hold."""
+    total = Decimal('0')
+    own = Decimal('0')
+    for shelf in shelves:
+        total += await core_api.stock.held_quantity_async(
+            db, doc.organization_id, template_id, shelf
+        )
+        own += await core_api.stock.held_quantity_async(
+            db,
+            doc.organization_id,
+            template_id,
+            shelf,
+            document_ids=[doc.id],
+        )
+    return max(total - own, Decimal('0'))
 
 
 async def _expired_stock_is_the_shortfall_async(

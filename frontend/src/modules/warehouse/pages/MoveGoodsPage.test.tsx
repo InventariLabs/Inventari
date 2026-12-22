@@ -12,6 +12,15 @@ import MoveGoodsPage from "./MoveGoodsPage";
 import { onePage } from "@/test/mocks/page";
 import { serveLocations } from "@/test/serveLocations";
 import { makeStorageSummary } from "@/test/factories/storage";
+import { formatDate } from "@/utils/formatters";
+import { fireEvent } from "@testing-library/react";
+
+const soonDate = new Date(Date.now() + 30 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+const laterDate = new Date(Date.now() + 90 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -260,6 +269,109 @@ describe("MoveGoodsPage", () => {
       await screen.findByRole("heading", { name: "Moved 2 lines" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Undo move" })).toBeVisible();
+  });
+
+  it("loads only what is free of reservations and carries each record's batch and date", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-gouda-50", "Gouda Cheese", 50),
+              available_quantity: "32",
+              reserved_quantity: "18",
+              lot_name: "L-2601",
+              effective_expiry_date: soonDate,
+            },
+            {
+              ...record("rec-gouda-5", "Gouda Cheese", 5),
+              available_quantity: "5",
+              reserved_quantity: "0",
+            },
+            {
+              ...record("rec-held", "Sour Cream 18%", 15),
+              available_quantity: "0",
+              reserved_quantity: "15",
+            },
+          ]),
+        ),
+      ),
+    );
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+
+    expect(await screen.findByText("2 lines")).toBeInTheDocument();
+    expect(screen.queryByText("Sour Cream 18%")).not.toBeInTheDocument();
+    const quantities = screen.getAllByRole("spinbutton", {
+      name: "Quantity",
+    });
+    expect(
+      quantities.map((field) => (field as HTMLInputElement).value),
+    ).toEqual(["32", "5"]);
+    expect(screen.getByText(/L-2601/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(new RegExp(formatDate(soonDate))).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("lets a phone trim a loaded line and tells duplicate products apart by batch and date", async () => {
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    server.use(
+      http.get("/api/v1/locations/shelf-a/items", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              ...record("rec-gouda-50", "Gouda Cheese", 50),
+              available_quantity: "32",
+              reserved_quantity: "18",
+              lot_name: "L-2601",
+              effective_expiry_date: soonDate,
+            },
+            {
+              ...record("rec-gouda-5", "Gouda Cheese", 5),
+              available_quantity: "5",
+              reserved_quantity: "0",
+              lot_name: "L-2501",
+              effective_expiry_date: laterDate,
+            },
+          ]),
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findAllByRole("option", { name: "Shelf A" });
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "From location" }),
+      "shelf-a",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Everything in Shelf A" }),
+    );
+    await screen.findByText("2 products on the list");
+    expect(screen.getByText(/L-2601/)).toBeInTheDocument();
+    expect(screen.getByText(/L-2501/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(new RegExp(formatDate(laterDate))).length,
+    ).toBeGreaterThan(0);
+
+    const fields = screen.getAllByRole("spinbutton", {
+      name: /Gouda Cheese/,
+    });
+    fireEvent.change(fields[0], { target: { value: "12" } });
+    await waitFor(() =>
+      expect((fields[0] as HTMLInputElement).value).toBe("12"),
+    );
   });
 
   it("starts a picked record at all it holds, as on a phone", async () => {

@@ -163,7 +163,6 @@
     "customerLabel": "Klient",
     "chooseCustomer": "Wybierz klienta",
     "searchCustomer": "Szukaj klientów",
-    "noCustomer": "Nie ma takiego klienta — na liście pojawiają się tylko aktywni partnerzy z typem Klient lub Dostawca i Klient.",
     "enablePartnersNotice": "Moduł Partnerzy jest wyłączony, więc nie ma klientów do wyboru.",
     "enablePartnersLink": "Włącz Partnerów",
     "promised": "Obiecany termin",
@@ -368,6 +367,8 @@
     "margin": "Marża",
     "noCost": "brak kosztu",
     "priceOf": "Cena: {{name}}",
+    "saved": "Zapisano cenę: {{name}}",
+    "removed": "Usunięto cenę: {{name}}",
     "lists": {
       "title": "Cenniki",
       "hint": "Cennik daje własne ceny, także niższe od pewnej ilości, albo procent od ceny bazowej.",
@@ -396,6 +397,7 @@
     "title": "Skąd wydawane są zamówienia",
     "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
     "dispatch": "Miejsce wydania",
+    "saved": "Zapisano miejsce wydania",
     "default": "Domyślne magazynu",
     "choose": "Wybierz miejsce"
   },
@@ -441,7 +443,9 @@
     "seeOrders": "Zobacz zamówienia czekające na ciebie",
     "rowRefused": "Wiersz {{row}}: {{reason}}",
     "analyzeFailed": "Nie udało się odczytać tego pliku jako arkusza. Sprawdź, czy to poprawny plik .xlsx lub .csv, i spróbuj ponownie.",
-    "noRows": "Plik ma nazwy kolumn, ale żadnych wierszy do zaimportowania."
+    "noRows": "Plik ma nazwy kolumn, ale żadnych wierszy do zaimportowania.",
+    "needs": "Arkusz musi mieć kolumnę z nazwą klienta, kolumnę z ilością oraz SKU albo kod kreskowy produktu.",
+    "guideLink": "Jak przygotować arkusz"
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",

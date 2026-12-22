@@ -2,7 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@/test/utils";
 import userEvent from "@testing-library/user-event";
 import WmsReceivingPending from "./WmsReceivingPending";
+import { pauseBeforeScan, scanIntoField } from "@/test/scanner";
 import type { ReceiveDraftLine } from "../receive/receiveDraft";
+import type { DocumentCreate } from "@/modules/warehouse/types";
 import { formatDate } from "@/utils/formatters";
 import { addDays, format } from "date-fns";
 
@@ -113,6 +115,12 @@ vi.mock("@/modules/warehouse/hooks/useReceiptPlan", () => ({
   }),
 }));
 
+// A product code is not a location label.
+vi.mock("@/module-sdk", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  labelsApi: { scan: () => Promise.reject(new Error("not a label")) },
+}));
+
 vi.mock("./useLineLocations", () => ({
   useLineLocations: () => ({
     choices: state.choices,
@@ -173,12 +181,12 @@ function draft(overrides: Partial<ReceiveDraftLine> = {}): ReceiveDraftLine {
   };
 }
 
-const payload = { type: "IN", lines: [] };
+const payload: DocumentCreate = { type: "IN", lines: [] };
 
 function renderPending(
   lines = [draft()],
   onClose = vi.fn(),
-  buildPayload = vi.fn(() => payload),
+  buildPayload = vi.fn((): DocumentCreate => payload),
 ) {
   return render(
     <WmsReceivingPending
@@ -230,7 +238,11 @@ describe("WmsReceivingPending", () => {
   it("creates and confirms the receipt only when the first count is confirmed", async () => {
     const user = userEvent.setup();
     renderPending();
-    await screen.findByRole("region", { name: "Rice" });
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton");
+    expect(count).toHaveValue(0);
+    await user.clear(count);
+    await user.type(count, "3");
 
     await user.click(
       screen.getByRole("button", { name: "Correct, finish receiving" }),
@@ -321,7 +333,7 @@ describe("WmsReceivingPending", () => {
     );
   });
 
-  it("keeps the suggested date for a scanned new lot on the first count", async () => {
+  it("keeps the suggested date for a scanned new lot and saves the scan", async () => {
     const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
     state.proposed = proposed;
     const newLot = {
@@ -354,25 +366,14 @@ describe("WmsReceivingPending", () => {
     expect(
       within(card).getByText(/suggested from the product's shelf life/i),
     ).toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Correct, finish receiving" }),
-    );
     await waitFor(() => expect(state.create).toHaveBeenCalled());
     const stored = JSON.parse(
-      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
-    ) as {
-      action: { tracking?: { batch_number?: string; expiry_date?: string } };
-    };
-    expect(stored.action.tracking).toEqual(
-      expect.objectContaining({
-        batch_number: "LOT-7",
-        expiry_date: proposed,
-        expiry_suggested: true,
-      }),
-    );
+      sessionStorage.getItem("wms-receiving-first-scans:doc-9") ?? "null",
+    ) as { codes: string[] };
+    expect(stored.codes).toEqual(["9506000134352"]);
   });
 
-  it("drops the suggested date for a scanned lot already on record", async () => {
+  it("drops the suggested date for a scanned lot already on record and saves the scan", async () => {
     const proposed = format(addDays(new Date(), 730), "yyyy-MM-dd");
     state.proposed = proposed;
     state.scan.mockResolvedValue({
@@ -404,24 +405,11 @@ describe("WmsReceivingPending", () => {
     expect(
       within(card).queryByText(/suggested from the product's shelf life/i),
     ).not.toBeInTheDocument();
-    await user.click(
-      screen.getByRole("button", { name: "Correct, finish receiving" }),
-    );
     await waitFor(() => expect(state.create).toHaveBeenCalled());
     const stored = JSON.parse(
-      sessionStorage.getItem("wms-receiving-first-count:doc-9") ?? "null",
-    ) as {
-      action: {
-        tracking?: { batch_number?: string; expiry_date?: string | null };
-      };
-    };
-    expect(stored.action.tracking).toEqual(
-      expect.objectContaining({
-        batch_number: "LOT-7",
-        expiry_date: null,
-      }),
-    );
-    expect(stored.action.tracking).not.toHaveProperty("expiry_suggested");
+      sessionStorage.getItem("wms-receiving-first-scans:doc-9") ?? "null",
+    ) as { codes: string[] };
+    expect(stored.codes).toEqual(["9506000134352"]);
   });
 
   it("asks for the shelf label before the first count and carries it to the session", async () => {
@@ -457,7 +445,7 @@ describe("WmsReceivingPending", () => {
     );
   });
 
-  it("names the line a scanned product belongs to, and says when none does", async () => {
+  it("says when a scanned product is on no line, and makes no receipt", async () => {
     state.scan.mockImplementation(async (code: string) =>
       code === "sugar"
         ? {
@@ -497,20 +485,90 @@ describe("WmsReceivingPending", () => {
     await screen.findByRole("region", { name: "Rice" });
     const field = screen.getByRole("textbox", { name: "Scan any product" });
 
+    await user.type(field, "unknown{Enter}");
+    expect(
+      await screen.findByText(/Other is not on this delivery/),
+    ).toBeInTheDocument();
+    expect(state.create).not.toHaveBeenCalled();
+  });
+
+  const sugarRead = {
+    code: "sugar",
+    product: {
+      product_template_id: "tpl-sugar",
+      name: "Sugar",
+      sku: null,
+      barcode: "sugar",
+      uom_id: "uom-1",
+      uom_symbol: "pcs",
+      is_stub: false,
+    },
+    lot: undefined,
+    carton: false,
+  };
+  const withSugar = () => [
+    draft(),
+    draft({ key: "line-2", productTemplateId: "tpl-sugar", name: "Sugar" }),
+  ];
+  const keptScans = () =>
+    (
+      JSON.parse(
+        sessionStorage.getItem("wms-receiving-first-scans:doc-9") ?? "null",
+      ) as { codes: string[] } | null
+    )?.codes;
+
+  it("saves the first scan of an expected product and every scan read while the receipt is made", async () => {
+    sessionStorage.clear();
+    state.scan.mockResolvedValue(sugarRead);
+    let made: (value: { id: string }) => void = () => undefined;
+    state.create.mockReturnValue(
+      new Promise<{ id: string }>((resolve) => {
+        made = resolve;
+      }),
+    );
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole<HTMLInputElement>("textbox", {
+      name: "Scan any product",
+    });
+
+    scanIntoField("sugar", field);
+    pauseBeforeScan(400);
+    scanIntoField("sugar", field);
+    await waitFor(() => expect(state.create).toHaveBeenCalled());
+    made({ id: "doc-9" });
+
+    await waitFor(() => expect(keptScans()).toEqual(["sugar", "sugar"]));
+    expect(state.create).toHaveBeenCalledTimes(1);
+    expect(state.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("counts no scan before the shelf label, and sends the label first", async () => {
+    sessionStorage.clear();
+    state.profile.confirm_shelf_by_scan = true;
+    state.scan.mockResolvedValue(sugarRead);
+    const user = userEvent.setup();
+    renderPending(withSugar());
+    await screen.findByRole("region", { name: "Rice" });
+    const field = screen.getByRole("textbox", { name: "Scan any product" });
+
     await user.type(field, "sugar{Enter}");
     expect(
-      await screen.findByRole("region", { name: "Sugar" }),
+      await screen.findByText(/Scan the location first/),
     ).toBeInTheDocument();
     expect(state.create).not.toHaveBeenCalled();
 
     await user.type(
       screen.getByRole("textbox", { name: "Scan any product" }),
-      "unknown{Enter}",
+      "LOC-S1{Enter}",
     );
-    expect(
-      await screen.findByText(/Other is not on this delivery/),
-    ).toBeInTheDocument();
-    expect(state.create).not.toHaveBeenCalled();
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    await user.type(
+      screen.getByRole("textbox", { name: "Scan any product" }),
+      "sugar{Enter}",
+    );
+
+    await waitFor(() => expect(keptScans()).toEqual(["LOC-S1", "sugar"]));
   });
 
   it("records a carton's line and count as the first count", async () => {
@@ -549,6 +607,38 @@ describe("WmsReceivingPending", () => {
     expect(stored.action.quantity).toBe(4);
     expect(stored.action.tracking).toEqual(
       expect.objectContaining({ batch_number: "L-7" }),
+    );
+  });
+
+  it("writes what the first count holds back on the receipt it creates", async () => {
+    const user = userEvent.setup();
+    const build = vi.fn((): DocumentCreate => ({
+      type: "IN",
+      lines: [{ product_template_id: "tpl-rice", expected_quantity: "3" }],
+    }));
+    renderPending([draft()], vi.fn(), build);
+    const card = await screen.findByRole("region", { name: "Rice" });
+    const count = within(card).getByRole("spinbutton", {
+      name: "How many of Rice arrived",
+    });
+    await user.clear(count);
+    await user.type(count, "3");
+    await user.click(
+      screen.getByRole("button", { name: "Some of it is damaged or on hold" }),
+    );
+    const sheet = await screen.findByRole("dialog", {
+      name: "Record received quantity",
+    });
+    await user.type(within(sheet).getByTestId("short-receive-held"), "1");
+
+    await user.click(within(sheet).getByRole("button", { name: /Confirm/ }));
+
+    await waitFor(() => expect(state.create).toHaveBeenCalledTimes(1));
+    expect(state.create.mock.calls[0][0].data.lines[0]).toEqual(
+      expect.objectContaining({
+        held_quantity: 1,
+        discrepancy_code: "DAMAGE",
+      }),
     );
   });
 

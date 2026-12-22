@@ -18,3 +18,4 @@ export { recordsMovements } from "./constants/movementModules";
 // The item search and create a count uses for an item it did not expect.
 export { useItemSearch } from "./hooks/useItems";
 export { useCreateItem } from "./hooks/useItemMutations";
+export { useStockExit } from "./hooks/useStockExit";

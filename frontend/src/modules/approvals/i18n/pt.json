@@ -84,7 +84,11 @@
     "noMatchHint": "A busca lê o que um cartão mostra — um nome, um número ou um tipo — apenas nesta aba. Tente outra palavra ou outra aba.",
     "checkoutFor": "Para {{holder}}",
     "checkoutUntil": "até {{date}}",
-    "checkoutAnyone": "A solicitação não indica ninguém: a aprovação cobre a próxima entrega, para quem for."
+    "checkoutAnyone": "A solicitação não indica ninguém: a aprovação cobre a próxima entrega, para quem for.",
+    "noWorkflow": "Nenhum fluxo de aprovação está ativado",
+    "noWorkflowHint": "Nada pode ser enviado para aprovação enquanto não houver um fluxo ativo. Crie ou ative um em Fluxos.",
+    "noWorkflowHintReadOnly": "Nada pode ser enviado para aprovação enquanto não houver um fluxo ativo. Peça a alguém que possa configurar as aprovações para criar um.",
+    "openWorkflows": "Abrir fluxos"
   },
   "workflows": {
     "title": "Fluxos de aprovação",

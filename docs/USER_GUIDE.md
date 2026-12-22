@@ -351,7 +351,7 @@ would have your browser tell that server what you scanned — so add your own in
 - **Active** and **Archived** tabs, a search box, and **Filter** by location and
   category.
 - Chips: **Needs attention** (the records behind that number on the
-  overview), **Running low**, **Show used up** (records at zero), **Group by
+  overview), **Running low**, **Show out of stock** (records at zero), **Group by
   category**, **Recipe** when Production is on, and last **Only expiring soon**
   (within 7 days, today included) and **Expired** (when your locations track
   expiry). A list opened already narrowed by one of these two, from a
@@ -502,8 +502,9 @@ by the reason they were given; a record you restore stops counting. Stock takes
 and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
-Inventari keeps for itself (chapter 2). **Show used up** brings such records
-back into view; on their page, **Move** returns one to a shelf and **Add**
+Inventari keeps for itself (chapter 2), and reads **Out of stock**, whether it
+was sold, used or thrown away. **Show out of stock** brings such records back
+into view; on their page, **Move** returns one to a shelf and **Add**
 restores a quantity.
 
 ### 3.5 Expiry and low stock
@@ -1599,7 +1600,11 @@ reason.
   cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
-  at 001. Numbers already issued are never rewritten.
+  at 001. Numbers already issued are never rewritten. The Configuration screen
+  warns beside the number format and labels before a save that would change a
+  prefix and start a new series; the reader can cancel the edit there. A label
+  left blank writes the type's short code (`IN`, `OUT`, …), which the field's
+  hint shows.
 - **Periods.** Close a month to freeze it: in a closed month no document can be
   created, edited, confirmed, completed or cancelled, and stock takes cannot be
   completed. A correction is no exception: it is refused when it would be
@@ -1824,7 +1829,9 @@ Two limits are worth knowing. Where a document's own fields are edited, or a
 module writes its fields on a document before completion, the log keeps the
 names of the fields that changed, not the old and new values; status changes,
 line destinations and the records listed above carry the values. And what a
-person only looked at is not recorded. The movement journal (6, *Movements*) is the
+person only looked at is not recorded, nor is a request that was refused: a
+script whose API key was revoked or has expired is told so in the answer to
+its call. The movement journal (6, *Movements*) is the
 second record: every change of stock, with the document or other source
 behind it, and who did it.
 

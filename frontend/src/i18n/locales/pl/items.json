@@ -49,6 +49,7 @@
   "purgeReasonLabel": "Powód trwałego usunięcia",
   "purgeReasonPlaceholder": "np. Czyszczenie danych testowych",
   "confirmRestore": "Przywrócić ten produkt?",
+  "confirmRestoreDetails": "{{name}} — miejsce: {{location}}, ilość: {{quantity}}",
   "itemRestored": "Produkt przywrócony",
   "itemPurged": "Produkt trwale usunięty",
   "noArchivedItems": "Brak zarchiwizowanych produktów",
@@ -146,6 +147,7 @@
     "addOneUnitFor": "Dodaj {{amount}}: {{name}}",
     "editFor": "Edytuj {{name}}",
     "deleteFor": "Usuń {{name}}",
+    "bringBackFor": "Przywróć {{name}} na miejsce",
     "openAssetPage": "Otwórz stronę zasobu"
   },
   "import": {
@@ -401,7 +403,7 @@
     "location": "Miejsce",
     "category": "Kategoria",
     "price": "Cena",
-    "priceValueHint": "Wartość zapasu się nie zmieni: liczy się z cen, po których towar przyjęto.",
+    "priceValueHint": "Stan magazynowy na półce i jego wartość zmienią się na tę cenę.",
     "brand": "Marka",
     "expiryDate": "Ważne do",
     "selectLocation": "Wybierz miejsce…",
@@ -435,6 +437,7 @@
     "serial_number": "Numer seryjny",
     "purchasePriceUnitHint": "Za 1 {{unit}} — nie kwota zapłacona za całą ilość.",
     "purchasePriceCurrencyHint": "Zapisana cena jest w {{stored}}. Cena wpisana tutaj zostanie zapisana w {{current}} — kwoty nie są przeliczane.",
+    "purchasePriceStockHint": "Zmiana tej ceny zmienia też wartość zapasu i koszt, po jakim receptury liczą ten produkt.",
     "asset_tag": "Numer inwentarzowy",
     "manufacturer": "Producent",
     "model": "Model",
@@ -635,7 +638,9 @@
     "removalStrategy": "Kolejność wydawania",
     "batch": "Partia",
     "productionBatch": "Partia produkcji",
-    "productionCost": "Koszt wytworzenia"
+    "productionCost": "Koszt wytworzenia",
+    "previousPlace": "Poprzednio: {{lastLocation}}",
+    "virtualStorageHintUsedUp": "{{location}}: system zapisał ten rekord tutaj, gdy zapas się skończył — nie liczy się on już do stanów. „Przywróć na miejsce” zwróci go do {{lastLocation}} — potem dodasz ilość."
   },
   "threshold": {
     "title": "Alert o niskim stanie",
@@ -655,7 +660,6 @@
     "addOne": "Dodaj {{amount}}",
     "move": "Przenieś",
     "delete": "Usuń",
-    "consumedSuccess": "Zdjęto {{removed}}",
     "finishedWithReason": "Produkt zdjęty ze stanu — powód: {{reason}}.",
     "consumedSuccessWithReason": "Zapisano ({{reason}}): zdjęto {{removed}} — zostało {{remaining}}",
     "movePrompt": "Wybierz nowe miejsce dla produktu {{name}}. Przeniesiona zostanie całość: {{quantity}}",
@@ -670,7 +674,14 @@
     "discardFailed": "Nie udało się zdjąć ze stanu",
     "recordLeftList": "Rekord zniknął z listy produktów.",
     "openRecord": "Otwórz rekord",
-    "equipmentNote": "Tę pozycję się przyjmuje i likwiduje, a nie zużywa i usuwa."
+    "equipmentNote": "Tę pozycję się przyjmuje i likwiduje, a nie zużywa i usuwa.",
+    "consumeUndone": "Cofnięto zdjęcie — na stanie {{remaining}}",
+    "undoConsumeFailed": "Nie udało się cofnąć zdjęcia",
+    "bringBack": "Przywróć na miejsce",
+    "broughtBack": "{{name}} z powrotem na miejscu",
+    "bringBackFailed": "Nie udało się przywrócić produktu na miejsce",
+    "movePromptEmpty": "Wybierz nowe miejsce dla produktu {{name}}.",
+    "moveSuccessEmpty": "Przeniesiono {{name}}"
   },
   "noArchivedItemsDescRestoreOnly": "Usunięte produkty trafiają tutaj i można je przywrócić.",
   "noArchivedItemsDescViewOnly": "Usunięte produkty trafiają tutaj. To konto może je tylko oglądać.",
@@ -707,7 +718,7 @@
     "keepChosen": "Wpisz w {{unit}}",
     "keepTemplate": "Zostaw {{unit}}"
   },
-  "showUsedUp": "Pokaż zużyte",
+  "showUsedUp": "Pokaż wyczerpane",
   "removalStrategy": {
     "label": "Co wydawać najpierw",
     "fifoHelp": "FIFO: najpierw wychodzi to, co najwcześniej przyjęto.",

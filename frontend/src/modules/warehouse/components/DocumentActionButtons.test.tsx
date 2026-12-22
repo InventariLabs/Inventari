@@ -451,6 +451,32 @@ describe("DocumentActionButtons WMS actions", () => {
       expect.stringContaining("request approval first"),
     );
   });
+
+  it("disables the manual form while a scan session holds the document", async () => {
+    const onExecute = vi.fn();
+    render(
+      <DocumentActionButtons
+        {...confirmedProps}
+        canStartReceiving
+        scanSessionOpen
+        onStartReceiving={vi.fn()}
+        onExecute={onExecute}
+      />,
+    );
+
+    const manual = screen.getByRole("button", { name: "Receive stock" });
+    expect(manual).toBeDisabled();
+    expect(manual.parentElement).toHaveAttribute(
+      "title",
+      expect.stringContaining("scan session"),
+    );
+    await userEvent.click(manual);
+    expect(onExecute).not.toHaveBeenCalled();
+    // The scan door stays the way back into the session the banner offers.
+    expect(
+      screen.getByRole("button", { name: "Scan receiving" }),
+    ).toBeEnabled();
+  });
 });
 
 describe("DocumentActionButtons naming", () => {

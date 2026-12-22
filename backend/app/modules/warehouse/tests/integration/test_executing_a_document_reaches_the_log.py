@@ -117,6 +117,42 @@ class TestExecutingADocumentReachesTheLog:
         assert snapshot['new_status'] == 'COMPLETED'
         assert snapshot['lines'] == 1
 
+    def test_a_record_a_receipt_creates_points_back_at_the_receipt(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        db_session: Session,
+        doc_org: Organization,
+    ) -> None:
+        """The log links a document by its id; a row carrying the number alone
+        is plain text there.
+        """
+        template = ModuleTestHelper(db_session).create_template(
+            doc_org, name=f'First of its kind {uuid4().hex[:6]}'
+        )
+
+        doc_id = self._receive(
+            client,
+            doc_auth_headers,
+            partner_id=doc_partner.id,
+            target_location_id=doc_target_location.id,
+            template_id=template.id,
+        )
+
+        db_session.expire_all()
+        created = [
+            entry
+            for entry in _entries(db_session, doc_org.id, 'item')
+            if entry.action == 'CREATE'
+        ]
+        assert len(created) == 1
+        meta = created[0].meta_data
+        assert meta is not None
+        assert meta['document_number']
+        assert meta['source_document_id'] == doc_id
+
     def test_the_quantity_row_says_which_document_moved_it(
         self,
         client: TestClient,

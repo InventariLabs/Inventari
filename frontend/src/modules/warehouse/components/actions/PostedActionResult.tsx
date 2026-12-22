@@ -257,7 +257,7 @@ export function PostedActionResult({
           {/* The reversal owns the story once it exists: a sentence about the
               order's state was true at posting time and is not any more. */}
           {details && !reversal && (
-            <p className="text-sm text-on-secondary">{details}</p>
+            <div className="text-sm text-on-secondary">{details}</div>
           )}
         </div>
       </div>

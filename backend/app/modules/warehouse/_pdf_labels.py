@@ -682,7 +682,7 @@ _DISCREPANCY_LABELS_EN: dict[str, str] = {
 }
 
 _DISCREPANCY_LABELS_PL: dict[str, str] = {
-    'SHORTAGE': 'Brak ilości',
+    'SHORTAGE': 'Niedobór',
     'DAMAGE': 'Uszkodzenie',
     'QUALITY_HOLD': 'Blokada jakościowa',
     'COUNT_VARIANCE': 'Różnica inwentaryzacyjna',

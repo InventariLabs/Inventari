@@ -17,24 +17,31 @@ __all__ = [
     'ItemAction',
     'ItemHistory',
     'CONSUMPTION_ACTIONS',
+    'DAMAGE_REASON',
     'DISPOSAL_ACTIONS',
     'DELETION_REASON_ACTIONS',
     'CARD_UNITS_PER_PREVIOUS_UNIT',
 ]
 
 
-# Canonical action groupings for queries: what the reports count as a use and
-# what they count as a disposal. The names outlive any one query so a report
-# cannot drift into counting half the story.
+#: Canonical action groupings for queries: what the reports count as a use and
+#: what they count as a disposal. The names outlive any one query so a report
+#: cannot drift into counting half the story. ``DAMAGED`` is a disposal
+#: reason a layer may carry besides the generic ``DISPOSED``: the totals
+#: count both, while advice that asks what planning could avoid leaves
+#: accidental damage out by reading the generic one alone.
+DAMAGE_REASON = 'DAMAGED'
 CONSUMPTION_ACTIONS: tuple[str, ...] = (ItemAction.USED.value,)
-DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value,)
+DISPOSAL_ACTIONS: tuple[str, ...] = (ItemAction.DISPOSED.value, DAMAGE_REASON)
 
 #: What a deletion's reason says happened to the goods. A reason that is not
 #: here (lost, retired, test data, other, none) is neither a use nor a disposal.
+#: A damaged deletion is a disposal for the totals, and only for a reader that
+#: names ``DAMAGE_REASON`` among its actions: its cost layer carries no reason.
 DELETION_REASON_ACTIONS: dict[str, str] = {
     'USED': ItemAction.USED.value,
     'EXPIRED': ItemAction.DISPOSED.value,
-    'DAMAGED': ItemAction.DISPOSED.value,
+    DAMAGE_REASON: ItemAction.DISPOSED.value,
     'DISPOSED': ItemAction.DISPOSED.value,
 }
 

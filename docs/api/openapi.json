@@ -13434,6 +13434,18 @@
             "description": "Leave out the records of a vertical module, the way the general lists do, so the place's count and its list agree."
           },
           {
+            "name": "include_availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken.",
+              "default": false,
+              "title": "Include Availability"
+            },
+            "description": "Also say, on each record, how much of it other documents reserve and how much of it can still be taken."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -26882,7 +26894,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Recipe"
+                  "$ref": "#/components/schemas/RecipeDetail"
                 }
               }
             }
@@ -51498,6 +51510,17 @@
             "format": "uuid",
             "title": "Location Id"
           },
+          "shelf_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shelf Location"
+          },
           "category_id": {
             "anyOf": [
               {
@@ -51514,6 +51537,17 @@
             "type": "string",
             "title": "Quantity",
             "default": "0"
+          },
+          "uom_symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uom Symbol"
           },
           "purchase_price": {
             "anyOf": [
@@ -60740,6 +60774,11 @@
             "type": "boolean",
             "title": "Approval Required"
           },
+          "value_unknown": {
+            "type": "boolean",
+            "title": "Value Unknown",
+            "default": false
+          },
           "workflow_configured": {
             "type": "boolean",
             "title": "Workflow Configured",
@@ -62701,6 +62740,10 @@
             "type": "integer",
             "title": "Done Line Count"
           },
+          "handled_line_count": {
+            "type": "integer",
+            "title": "Handled Line Count"
+          },
           "unit_progress": {
             "items": {
               "$ref": "#/components/schemas/DocumentUnitProgressSchema"
@@ -62744,6 +62787,7 @@
           "line_count",
           "moved_line_count",
           "done_line_count",
+          "handled_line_count",
           "unit_progress",
           "first_lines",
           "module_lines"
@@ -65428,6 +65472,28 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
           },
           "production_order_number": {
             "anyOf": [
@@ -70495,6 +70561,28 @@
               }
             ],
             "title": "Lot Name"
+          },
+          "reserved_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reserved Quantity"
+          },
+          "available_quantity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Quantity"
           },
           "production_order_number": {
             "anyOf": [
@@ -76209,6 +76297,11 @@
               }
             ],
             "title": "Picking Session Id"
+          },
+          "picking_open": {
+            "type": "boolean",
+            "title": "Picking Open",
+            "default": false
           }
         },
         "type": "object",
@@ -81651,6 +81744,34 @@
             ],
             "title": "Shipped On"
           },
+          "payment_state": {
+            "type": "string",
+            "title": "Payment State"
+          },
+          "paid": {
+            "type": "string",
+            "title": "Paid"
+          },
+          "owed_now": {
+            "type": "string",
+            "title": "Owed Now"
+          },
+          "balance_to_return": {
+            "type": "string",
+            "title": "Balance To Return"
+          },
+          "due_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -81706,6 +81827,11 @@
           "confirmed_at",
           "ended_at",
           "shipped_on",
+          "payment_state",
+          "paid",
+          "owed_now",
+          "balance_to_return",
+          "due_on",
           "customer_reference",
           "note",
           "reason",
@@ -81715,6 +81841,18 @@
       },
       "PageOrderLine": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -81759,6 +81897,7 @@
         },
         "type": "object",
         "required": [
+          "product_id",
           "name",
           "unit",
           "quantity",
@@ -89801,6 +89940,17 @@
             ],
             "title": "Location Name"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "at_partner_name": {
             "anyOf": [
               {
@@ -93692,6 +93842,17 @@
           "quantity_received": {
             "type": "string",
             "title": "Quantity Received"
+          },
+          "quantity_held": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity Held"
           },
           "unit_price": {
             "anyOf": [
@@ -98004,6 +98165,166 @@
         "type": "object",
         "title": "RecipeCostLineUpdate",
         "description": "Input for PATCH /recipes/{id}/cost-lines/{line_id}."
+      },
+      "RecipeDetail": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "servings": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Servings",
+            "default": 1
+          },
+          "prep_time_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prep Time Minutes"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tags"
+          },
+          "is_favorite": {
+            "type": "boolean",
+            "title": "Is Favorite",
+            "default": false
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Organization Id"
+          },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "dish_template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dish Template Id"
+          },
+          "ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeIngredient"
+            },
+            "type": "array",
+            "title": "Ingredients",
+            "default": []
+          },
+          "allergens": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allergens",
+            "default": []
+          },
+          "picking_open": {
+            "type": "boolean",
+            "title": "Picking Open",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "organization_id",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RecipeDetail",
+        "description": "One recipe as its own page reads it."
       },
       "RecipeFromCulinaryCreate": {
         "properties": {
@@ -102589,6 +102910,18 @@
               }
             ],
             "title": "Note"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
           }
         },
         "additionalProperties": false,
@@ -113845,11 +114178,6 @@
             ],
             "title": "Quantity",
             "default": "1"
-          },
-          "identify": {
-            "type": "boolean",
-            "title": "Identify",
-            "default": false
           },
           "batch_number": {
             "anyOf": [

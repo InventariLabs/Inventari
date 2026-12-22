@@ -6,7 +6,7 @@ import {
   beforeEach,
   type MockInstance,
 } from "vitest";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import i18next from "i18next";
 import { toast } from "sonner";
 import { MemoryRouter } from "react-router-dom";
@@ -21,6 +21,8 @@ const mocks = vi.hoisted(() => ({
   discardMutate: vi.fn(),
   deleteMutateAsync: vi.fn(),
   deleteItemsMutateAsync: vi.fn(),
+  quantityMutateAsync: vi.fn(),
+  moveMutate: vi.fn(),
   consumeOptions: null as {
     onSuccess: (item: unknown) => void;
     onError: (error: unknown) => void;
@@ -67,7 +69,12 @@ vi.mock("./useItemMutations", () => ({
   useUpdateItem: () => ({ mutateAsync: vi.fn() }),
   useAddItemQuantity: () => ({
     mutate: vi.fn(),
-    mutateAsync: vi.fn(),
+    mutateAsync: mocks.quantityMutateAsync,
+    isPending: false,
+    variables: null,
+  }),
+  useMoveItem: () => ({
+    mutate: mocks.moveMutate,
     isPending: false,
     variables: null,
   }),
@@ -78,6 +85,7 @@ import { useItemsPageActions } from "./useItemsPageActions";
 type ToastOptions = {
   description?: string;
   action?: { label: string; onClick: () => void };
+  cancel?: { label: string; onClick: () => void };
 };
 
 function renderActions(
@@ -127,9 +135,45 @@ describe("useItemsPageActions — the used-up toast leads back to the record", (
     ];
     expect(message).toBe("Product has been used up");
     expect(options?.description).toBe("The record left the products list.");
-    expect(options?.action?.label).toBe("Open record");
-    options?.action?.onClick();
+    expect(options?.action?.label).toBe("Undo");
+    expect(options?.cancel?.label).toBe("Open record");
+    options?.cancel?.onClick();
     expect(mocks.navigate).toHaveBeenCalledWith("/inventory/items/item-9");
+  });
+
+  it("adds the removed amount back from the undo action", async () => {
+    mocks.quantityMutateAsync.mockResolvedValue({
+      id: "item-9",
+      quantity: "5",
+      uom: { symbol: "pcs", rounding: "1" },
+      is_deleted: false,
+    });
+    const { result } = renderActions();
+    result.current.consumeMutation.mutate("item-9", 2);
+
+    mocks.consumeOptions?.onSuccess({
+      id: "item-9",
+      quantity: 3,
+      uom: { symbol: "pcs" },
+      is_deleted: false,
+    });
+
+    const action = toastSuccess.mock.calls[0]?.[1]?.action as
+      ToastOptions["action"] | undefined;
+    expect(action?.label).toBe("Undo");
+    action?.onClick();
+
+    await waitFor(() =>
+      expect(mocks.quantityMutateAsync).toHaveBeenCalledWith({
+        itemId: "item-9",
+        quantity: 2,
+      }),
+    );
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenLastCalledWith(
+        "Removal undone — 5 pcs. in stock",
+      ),
+    );
   });
 
   it("keeps the plain confirmation for a record that still has stock", () => {
@@ -157,7 +201,7 @@ describe("useItemsPageActions — the used-up toast leads back to the record", (
       }),
     );
     expect(options?.description).toBeUndefined();
-    expect(options?.action).toBeUndefined();
+    expect(options?.action?.label).toBe("Undo");
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
