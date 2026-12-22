@@ -461,7 +461,7 @@ export function LineItemsEditor({
         {showTotals && (
           <div className="border-t border-border px-4 py-4">
             <div className="flex flex-col items-end gap-1 px-2">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-x-3">
                 <span className="text-sm text-on-secondary">
                   {labels.subtotal}:
                 </span>
@@ -470,7 +470,7 @@ export function LineItemsEditor({
                 </span>
               </div>
               {Number(totals.tax) > 0 && (
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-x-3">
                   <span className="text-sm text-on-secondary">
                     {labels.taxAmount}:
                   </span>
@@ -479,7 +479,7 @@ export function LineItemsEditor({
                   </span>
                 </div>
               )}
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-x-3">
                 <span className="text-sm text-on-secondary">
                   {labels.total}:
                 </span>

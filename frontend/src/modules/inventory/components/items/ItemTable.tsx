@@ -148,12 +148,12 @@ export default memo(function ItemTable({
   const columnWidths = useMemo(() => {
     const specs: string[] = [
       ...(canWrite ? ["3rem"] : []),
-      "2fr",
+      "1.8fr",
       ...extraBeforeName.map((c) => c.width ?? "1fr"),
-      "1fr",
-      "1fr",
+      "1.2fr",
+      "1.4fr",
       ...(showFreezeDate ? ["1fr"] : []),
-      ...(showExpiryDate ? ["1fr"] : []),
+      ...(showExpiryDate ? ["1.2fr"] : []),
       ...extraBeforeActions.map((c) => c.width ?? "1fr"),
       ...(canWrite ? [ACTIONS_COLUMN_WIDTH] : []),
     ];

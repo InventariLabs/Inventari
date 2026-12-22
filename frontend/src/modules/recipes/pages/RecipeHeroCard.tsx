@@ -55,7 +55,7 @@ function RecipeCostEstimate({ cost, currency, t }: RecipeCostEstimateProps) {
   const coverage = Math.round((cost?.cost_coverage ?? 0) * 100);
   const servings = cost?.servings;
   return (
-    <span className="flex items-center gap-1 text-on-secondary">
+    <span className="flex flex-wrap items-center gap-x-1 text-on-secondary">
       <span className="text-on-muted">{t("recipes:cost.recipe_estimate")}</span>
       <span className="font-medium text-on-secondary">
         {/* No "PLN" fallback: an organization on USD was shown zlotys on

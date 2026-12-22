@@ -1319,13 +1319,13 @@ export default function DocumentRegisterPage() {
           />
 
           {/* Date range */}
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <DateInput
               label={t("register.dateFrom")}
               value={dateFrom}
               onChange={(e) => filters.setFilter("from", e)}
               disabled={Boolean(number)}
-              wrapperClassName="w-36"
+              wrapperClassName="min-w-0 flex-1 sm:w-36 sm:flex-none"
               className="text-sm"
             />
             <span className="text-on-secondary mt-5">–</span>
@@ -1334,7 +1334,7 @@ export default function DocumentRegisterPage() {
               value={dateTo}
               onChange={(e) => filters.setFilter("to", e)}
               disabled={Boolean(number)}
-              wrapperClassName="w-36"
+              wrapperClassName="min-w-0 flex-1 sm:w-36 sm:flex-none"
               className="text-sm"
             />
           </div>

@@ -217,11 +217,11 @@ export function ImportWizardSheet<R extends ImportOutcome>({
     >
       {/* Header */}
       <div className="p-5 border-b flex items-center justify-between bg-surface/50">
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4">
           <div className="p-3 bg-primary-600 text-white rounded-2xl">
             <FileSpreadsheet size={24} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="text-xl font-semibold text-on">{title}</h2>
             <p className="text-xs text-on-secondary font-medium uppercase tracking-widest mt-0.5">
               {formats}

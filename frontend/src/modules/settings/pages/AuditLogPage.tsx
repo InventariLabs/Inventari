@@ -532,7 +532,7 @@ export default function AuditLogPage() {
             presets={["today", "yesterday"]}
             wrapperClassName="w-full sm:w-44"
           />
-          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
             <Button
               variant="outline"
               className="flex-1 sm:flex-none"

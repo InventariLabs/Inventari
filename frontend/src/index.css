@@ -512,6 +512,9 @@ body {
      ignores the collapsing address bar and causes layout jumps. */
   min-height: 100dvh;
   background: rgb(var(--surface-bg));
+  /* Inherited, so a serial number or a German compound wider than its box
+     breaks inside itself instead of running over what stands beside it. */
+  overflow-wrap: break-word;
 }
 
 /* Titles are set in Red Hat Display, drawn tight for large sizes: its word
