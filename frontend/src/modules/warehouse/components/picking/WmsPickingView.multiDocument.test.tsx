@@ -334,7 +334,7 @@ describe("WmsPickingView over several dispatches", () => {
     expect(screen.queryByText(/WZ\/2026\/001/)).not.toBeInTheDocument();
     expect(screen.queryByText("Widget")).not.toBeInTheDocument();
     await userEvent.click(
-      screen.getByRole("button", { name: "Complete and book" }),
+      screen.getByRole("button", { name: "Complete and post stock" }),
     );
     expect(onClose).toHaveBeenCalledWith(true, undefined, "doc-2");
   });
