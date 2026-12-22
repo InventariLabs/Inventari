@@ -334,9 +334,9 @@
   "documentSetup": {
     "consequenceGuarded": "Dokumenty wymienionych typów lub powyżej progu czekają na akceptację; pozostałe potwierdzają się od razu.",
     "consequenceNoWorkflow": "Dokumenty wymienionych typów lub powyżej progu są odrzucane przy potwierdzaniu, dopóki nie powstanie przepływ akceptacji; pozostałe potwierdzają się od razu.",
-    "consequenceNeedsWorkflow": "Dokumenty wymienionych typów lub powyżej progu wymagają akceptacji, którą musi przeprowadzić przepływ dokumentów; pozostałe potwierdzają się od razu.",
-    "consequenceWorkflowOnly": "Nic tu nie ustawiono, więc aktywny przepływ dokumentów sprawia, że każdy potwierdzony dokument czeka na akceptację.",
-    "consequenceNothing": "Nic tu nie ustawiono i nie ma przepływu dokumentów, więc potwierdzone dokumenty wykonują się od razu.",
+    "consequenceNeedsWorkflow": "Dokumenty wymienionych typów lub powyżej progu wymagają akceptacji w przepływie akceptacji; pozostałe potwierdzają się od razu.",
+    "consequenceWorkflowOnly": "Nic tu nie wybrano, ale działa przepływ akceptacji, więc każdy potwierdzany dokument czeka na akceptację.",
+    "consequenceNothing": "Nic tu nie wybrano i nie ma przepływu akceptacji, więc dokumenty potwierdzają się od razu.",
     "workflowMissing": {
       "title": "Akceptacja jest wymagana, ale nic jej nie pilnuje",
       "description": "Nie ma przepływu akceptacji dla dokumentów, więc potwierdzenie dokumentu zostanie odrzucone. Utwórz przepływ albo wyłącz ten wymóg.",

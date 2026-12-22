@@ -39,9 +39,9 @@
   "sendToVendor": "Wyślij do dostawcy",
   "sendToVendorNoPartner": "To zamówienie nie ma dostawcy — dodaj go, aby je wysłać",
   "send": "Wyślij",
-  "emailSent": "Email wysłany do dostawcy",
+  "emailSent": "E-mail wysłany do dostawcy",
   "sendEmailDescription": "Wyślij PDF zamówienia na {{email}}?",
-  "sendEmailNoEmail": "Ten dostawca nie ma adresu email. Dodaj go w ustawieniach kontrahenta.",
+  "sendEmailNoEmail": "Ten dostawca nie ma adresu e-mail. Dodaj go w ustawieniach partnera.",
   "linkedReceipts": "Powiązane przyjęcia",
   "viewLinkedReceipts": "Zobacz przyjęcia",
   "noReceiptsYet": "Nie utworzono jeszcze żadnych przyjęć",
@@ -128,7 +128,6 @@
     "create": "Utwórz zamówienie",
     "taxAmount": "VAT",
     "net": "Netto",
-    "productLinked": "Powiązany z produktem",
     "scanOpen": "Skanuj",
     "scanClose": "Zamknij skaner",
     "scanning": "Skanowanie…",
@@ -156,10 +155,10 @@
     "namePlaceholder": "np. Standardowe zamówienie zakupu",
     "htmlInvalid": "Kod HTML wygląda na niezbalansowany — sprawdź, czy wszystkie znaczniki są domknięte.",
     "placeholders": {
-      "po_number": "Numer ZP (generowany automatycznie)",
-      "po_date": "Data utworzenia ZP",
-      "po_status": "Status ZP",
-      "po_title": "Tytuł wyświetlany ZP",
+      "po_number": "Numer zamówienia zakupu (nadawany automatycznie)",
+      "po_date": "Data utworzenia zamówienia",
+      "po_status": "Status zamówienia",
+      "po_title": "Tytuł zamówienia na wydruku",
       "vendor_name": "Nazwa dostawcy",
       "vendor_tax_id": "NIP dostawcy",
       "vendor_address": "Adres dostawcy",
@@ -273,7 +272,8 @@
     "validToInvalid": "Data „Ważne do” musi być równa lub późniejsza niż „Ważne od”",
     "duplicateEffective": "Ta obowiązuje",
     "duplicateShadowed": "nieużywana — duplikat tej oferty jest tańszy",
-    "duplicateRefused": "Ten dostawca ma już cenę tego produktu w tym samym okresie i przy tej samej ilości minimalnej. Popraw tamtą pozycję."
+    "duplicateRefused": "Ten dostawca ma już cenę tego produktu w tym samym okresie i przy tej samej ilości minimalnej. Popraw tamtą pozycję.",
+    "openEnded": "bezterminowo"
   },
   "reorderRules": {
     "pageTitle": "Reguły uzupełniania",
@@ -326,11 +326,11 @@
     "alreadyOrdered": "Już zamówione: {{quantity}}",
     "alreadyPlanned": "Już zaplanowane: {{quantity}}",
     "replenish": "Uzupełnij",
-    "createDraftPos": "Utwórz szkice PO",
-    "draftPosCreated_one": "Utworzono {{count}} szkic PO",
-    "draftPosCreated_few": "Utworzono {{count}} szkice PO",
-    "draftPosCreated_many": "Utworzono {{count}} szkiców PO",
-    "draftPosCreated_other": "Utworzono {{count}} szkiców PO",
+    "createDraftPos": "Utwórz szkice zamówień",
+    "draftPosCreated_one": "Utworzono {{count}} szkic zamówienia",
+    "draftPosCreated_few": "Utworzono {{count}} szkice zamówień",
+    "draftPosCreated_many": "Utworzono {{count}} szkiców zamówień",
+    "draftPosCreated_other": "Utworzono {{count}} szkiców zamówień",
     "draftPosSkipped_one": "{{count}} alert pominięty (rezerwa lub zamówienia pokrywają brak, brak dostawcy lub niedoboru)",
     "draftPosSkipped_few": "{{count}} alerty pominięte (rezerwa lub zamówienia pokrywają brak, brak dostawcy lub niedoboru)",
     "draftPosSkipped_many": "{{count}} alertów pominiętych (rezerwa lub zamówienia pokrywają brak, brak dostawcy lub niedoboru)",
@@ -364,7 +364,7 @@
     "manageDesc": "Może anulować zamówienia zakupu"
   },
   "filters": {
-    "partnerFilter": "Zamówienia kontrahenta {{name}}"
+    "partnerFilter": "Zamówienia partnera {{name}}"
   },
   "detail": {
     "statusProgress": "Postęp statusu",

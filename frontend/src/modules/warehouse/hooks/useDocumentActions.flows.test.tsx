@@ -198,7 +198,7 @@ describe("useDocumentActions — undo answers with the reversal", () => {
     );
     expect(toastAction(vi.mocked(toast.success))).toBeUndefined();
     expect(toast.success).toHaveBeenCalledWith(
-      expect.stringContaining("KOR/1"),
+      "Undo sent for approval — the reversal posts when it is approved",
     );
   });
 

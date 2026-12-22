@@ -2044,6 +2044,14 @@ says what the release does rather than what changed since them.
 
 ### Changed
 
+- Interface wording is plainer, in every maintained language. Internal codes
+  are gone from the screens: equipment categories lose their Code column, and
+  the built-in warehouse templates carry translated names. Sales says
+  "delivery" where it used the document code "WZ", hints say what to do rather
+  than how the app works, and awkward or ungrammatical Polish is rewritten.
+  Figures that only looked like data are left out until there is something to
+  show, such as a batch yield before its product is chosen, and the booking
+  form names the hours kept free around bookings only where some are set.
 - A record with nothing left reads **Out of stock** instead of **Consumed** or
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were

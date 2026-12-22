@@ -7357,6 +7357,11 @@
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "built_ins",
               "required": true
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "names",
+              "required": false
             }
           ]
         },
@@ -7584,6 +7589,11 @@
             {
               "kind": "POSITIONAL_OR_KEYWORD",
               "name": "partials",
+              "required": false
+            },
+            {
+              "kind": "POSITIONAL_OR_KEYWORD",
+              "name": "names",
               "required": false
             }
           ]

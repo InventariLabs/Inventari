@@ -139,6 +139,27 @@ function startingYield(
 }
 
 /**
+ * The yield and unit the sheet offers. Both are empty until a product is
+ * chosen: there is no unit yet for a yield to be in.
+ */
+function offeredYield(
+  t: TFunction<"recipes">,
+  from: {
+    chosen: boolean;
+    storedYield: number | null;
+    symbol: string | null | undefined;
+    servingsFit: boolean;
+    servings: number;
+  },
+): { yieldText: string; unit: string } {
+  if (!from.chosen) return { yieldText: "", unit: "" };
+  return {
+    yieldText: startingYield(from.storedYield, from.servingsFit, from.servings),
+    unit: yieldUnit(t, from.symbol, from.servingsFit),
+  };
+}
+
+/**
  * What a run comes to: the amount one batch makes times the number of
  * batches, or null while either is missing. Rounded to the four places the
  * backend keeps, which also hides binary noise (1.1 × 3).
@@ -261,13 +282,15 @@ export function CookForStockModal({
     enabled: bridgeLookupEnabled(open, product, stagedProduct),
   });
   const storedYield = bridged ? Number(bridged.batch_yield_qty) : null;
-  const yieldText =
-    batchYield ?? startingYield(storedYield, servingsFit, recipe.servings);
-  const unit = yieldUnit(
-    t,
-    bridged?.batch_yield_uom_symbol ?? unitSymbol,
+  const offered = offeredYield(t, {
+    chosen: !!product,
+    storedYield,
+    symbol: bridged?.batch_yield_uom_symbol ?? unitSymbol,
     servingsFit,
-  );
+    servings: recipe.servings,
+  });
+  const yieldText = batchYield ?? offered.yieldText;
+  const { unit } = offered;
 
   const { yieldNum, validYield, scaleNum, validScale, plannedQty } = planBatch(
     yieldText,

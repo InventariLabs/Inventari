@@ -23,6 +23,8 @@ interface AiConnectionFieldsProps {
   value: AiConnectionDraft;
   onChange: (value: AiConnectionDraft) => void;
   errors?: Partial<Record<keyof AiConnectionDraft, string>>;
+  /** The connection being edited already holds a key; an empty field keeps it. */
+  hasSavedKey?: boolean;
 }
 
 // Local providers usually don't need a key (Ollama, LM Studio, vLLM run
@@ -45,6 +47,7 @@ export function AiConnectionFields({
   value,
   onChange,
   errors,
+  hasSavedKey = false,
 }: AiConnectionFieldsProps) {
   const { t } = useTranslation("modules");
   const tDyn = makeTDynamic(t);
@@ -242,6 +245,7 @@ export function AiConnectionFields({
               t("config.fieldApiKeyPlaceholder")
             }
             autoComplete="off"
+            description={hasSavedKey ? t("config.fieldApiKeySaved") : undefined}
           />
           {providerMeta.docsUrl && (
             <a

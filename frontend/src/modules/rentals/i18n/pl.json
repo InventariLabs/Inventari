@@ -99,7 +99,7 @@
     "equipment": "Sprzęt",
     "empty": "Żaden sprzęt nie pasuje do filtrów.",
     "emptyHint": "Zmień filtr modelu lub kategorii powyżej.",
-    "anyUnitNote": "Wiersz „dowolna sztuka” to rezerwacja na model: system pilnuje, żeby starczyło wolnych sztuk, a konkretną sztukę wybiera skan przy wydaniu.",
+    "anyUnitNote": "„Dowolna sztuka” to rezerwacja na model; konkretną sztukę wybierasz przy wydaniu.",
     "noModel": "Bez modelu",
     "units_one": "{{count}} szt.",
     "units_few": "{{count}} szt.",
@@ -122,16 +122,16 @@
     "newTitle": "Nowa rezerwacja",
     "who": "Kto bierze",
     "whoKinds": {
-      "partner": "Kontrahent",
+      "partner": "Partner",
       "member": "Pracownik",
       "external": "Ktoś spoza systemu"
     },
-    "partner": "Kontrahent",
-    "choosePartner": "Wybierz kontrahenta",
+    "partner": "Partner",
+    "choosePartner": "Wybierz partnera",
     "createNewPartner": "Utwórz nowego partnera",
-    "searchPartner": "Szukaj kontrahenta",
-    "noPartnersFound": "Nie znaleziono kontrahentów",
-    "cannotCreatePartner": "Twoje konto nie może dodawać kontrahentów. Poproś administratora o dodanie tego kontrahenta.",
+    "searchPartner": "Szukaj partnera",
+    "noPartnersFound": "Nie znaleziono partnerów",
+    "cannotCreatePartner": "Twoje konto nie może dodawać partnerów. Poproś administratora o dodanie tego partnera.",
     "member": "Pracownik",
     "chooseMember": "Wybierz pracownika",
     "name": "Imię i nazwisko",
@@ -140,7 +140,7 @@
     "pickup": "Odbiór",
     "return": "Zwrot",
     "windowOrder": "Zwrot jest po odbiorze",
-    "bufferHint": "Między wypożyczeniami tego samego modelu system zostawia godziny bufora ustawione dla modelu albo jego kategorii.",
+    "bufferHint": "Odstęp zachowywany wokół rezerwacji: {{rules}}",
     "what": "Co",
     "noEquipment": "Nie ma jeszcze sprzętu do rezerwacji",
     "noEquipmentHint": "Najpierw dodaj sprzęt — potem pojawi się tutaj wraz ze swoimi egzemplarzami.",
@@ -267,7 +267,7 @@
     "scan": "Skanuj",
     "scanPlaceholder": "Zeskanuj kod, numer seryjny albo oznaczenie",
     "scanButton": "Skanuj",
-    "scanHint": "Skan sztuki właściwego modelu wypełnia kolejną pozycję „dowolna sztuka” i mówi o tym.",
+    "scanHint": "Zeskanuj dowolny egzemplarz modelu, aby wypełnić pozycję „dowolna sztuka”.",
     "confirm": "Zatwierdź wydanie",
     "missing_one": "Zatwierdź wydanie (brakuje {{count}} pozycji)",
     "missing_few": "Zatwierdź wydanie (brakuje {{count}} pozycji)",
@@ -347,7 +347,7 @@
       },
       "borrower": {
         "title": "Biorący bez konta",
-        "body": "Rezerwację można zrobić na kontrahenta, członka organizacji albo inną osobę. Imię z adresem e-mail zapisuje się jako kontrahent, jeśli możesz ich dodawać, i zbiera jej historię."
+        "body": "Rezerwację można zrobić na partnera, członka organizacji albo kogoś spoza listy. Jeśli podasz adres e-mail takiej osoby i możesz dodawać partnerów, zapisze się ona jako partner, a jej rezerwacje będą w jednej historii."
       }
     },
     "rulesTitle": "Zasady, których moduł pilnuje",

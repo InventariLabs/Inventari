@@ -174,11 +174,6 @@ function LinesTable({
                 </td>
                 <td className="px-4 py-3 sm:px-6">
                   <div className="font-medium text-on">{line.name}</div>
-                  {line.product_template_id && (
-                    <div className="text-xs text-on-secondary">
-                      {t("form.productLinked", { ns: "purchase_orders" })}
-                    </div>
-                  )}
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap sm:px-6">
                   <span className="font-medium">
@@ -348,7 +343,7 @@ export function POLinesCard({
         <div className="border-t border-border px-4 sm:px-6 py-3">
           <div className="ml-auto flex max-w-xs justify-between gap-6 text-sm">
             <span className="text-on-secondary">
-              {t("form.total", { ns: "purchase_orders" })}:
+              {t("detail.total", { ns: "purchase_orders" })}:
             </span>
             <span className="text-on-muted">
               {t("noPriceYet", { ns: "purchase_orders" })}
@@ -375,7 +370,7 @@ export function POLinesCard({
             )}
             <div className="flex justify-between gap-6 border-t border-border pt-1">
               <span className="text-on-secondary">
-                {t("form.total", { ns: "purchase_orders" })}:
+                {t("detail.total", { ns: "purchase_orders" })}:
               </span>
               <span className="font-semibold tabular-nums">
                 {money(poTotal)}

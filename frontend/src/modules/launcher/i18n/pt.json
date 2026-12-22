@@ -39,7 +39,7 @@
     "diffSubtitle": "De {{from}} para {{to}}",
     "diffEnable": "Ativar",
     "diffDisable": "Desativar",
-    "diffCascade": "Desativação em cascata",
+    "diffCascade": "Desativar também",
     "diffUnchanged": "Sem alteração",
     "diffConfig": "Redefinir configurações de",
     "confirmTitle": "Mudar para {{name}}?",
@@ -50,7 +50,7 @@
     "confirmReapply": "Executar configuração de novo",
     "previewLoading": "Calculando alterações…",
     "diffManualKept": "Mantidos (adicionados manualmente)",
-    "diffCascadeHint": "Desativados porque exigem um módulo removido",
+    "diffCascadeHint": "Precisam de um módulo que será desativado",
     "diffConfigHint": "Os padrões do modo de trabalho vão sobrescrever as configurações atuais",
     "confirmConfigHint": "Os padrões do modo de trabalho vão sobrescrever as configurações atuais, e voltar atrás não vai restaurá-las",
     "renumberOffer": "Seus locais mantêm os códigos e as etiquetas. Para códigos no formato A-02-01, escolha Renumerar pelo modelo em Armazém → Códigos e etiquetas; as etiquetas antigas continuam sendo escaneadas."

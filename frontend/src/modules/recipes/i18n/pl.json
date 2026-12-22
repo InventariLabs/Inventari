@@ -804,8 +804,6 @@
     "copy_source": "Z planu „{{name}}”.",
     "copy_overlap": "Ten zakres pokrywa się z planem źródłowym, więc te dni będą zaplanowane w obu planach.",
     "date": "Data",
-    "copy_start_date": "Data początkowa",
-    "copy_end_date": "Data końcowa",
     "copy_confirm": "Kopiuj",
     "copy_error": "Nie udało się skopiować planu",
     "rate_title": "Jak było?",
@@ -845,7 +843,8 @@
     "remove_entry_named": "Usuń z planu: {{recipe}}",
     "drag_to_move_named": "Przeciągnij, aby przenieść: {{recipe}}",
     "delete_plan_for": "Usuń plan {{name}}",
-    "load_error": "Nie udało się wczytać planów posiłków."
+    "load_error": "Nie udało się wczytać planów posiłków.",
+    "copy_note": "Kopia będzie osobnym planem. Posiłki już zaplanowane na te dni zostają bez zmian."
   },
   "cooking": {
     "rateSession_one": "Oceń {{count}} gwiazdką",
@@ -980,10 +979,10 @@
     "storagePlaceholder": "Wybierz miejsce docelowe",
     "storageSearchPlaceholder": "Szukaj po nazwie lub ścieżce…",
     "storageEmpty": "Żadne miejsce nie pasuje",
-    "submit": "Utwórz zlecenie produkcyjne",
+    "submit": "Zaplanuj partię",
     "submitting": "Tworzenie…",
-    "success": "Utworzono zlecenie produkcyjne",
-    "error": "Nie udało się utworzyć zlecenia produkcyjnego"
+    "success": "Partia zaplanowana",
+    "error": "Nie udało się zaplanować partii"
   },
   "page": {
     "title": "Przepisy",

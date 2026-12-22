@@ -399,8 +399,8 @@
     "barcode": "Produktcode",
     "generateCode": "Code erzeugen",
     "scanCode": "Produktcode scannen",
-    "generateCodeHint": "„Code erzeugen“ vergibt einen internen Code, der mit 20 beginnt und den kein Hersteller verwendet. Er gilt nur innerhalb der Organisation: Ware, die andere Geschäfte weiterverkaufen, braucht einen für den Handel registrierten Code.",
-    "internalCodeHint": "Ein Code, der mit 20 beginnt, ist ein interner Code. Er gilt nur innerhalb des Unternehmens, das ihn vergeben hat: Ware, die andere Geschäfte weiterverkaufen, braucht einen für den Handel registrierten Code.",
+    "generateCodeHint": "Kein Code auf dem Produkt? „Code erzeugen“ vergibt einen für Ihre eigenen Etiketten – nicht für Ware, die andere Geschäfte weiterverkaufen.",
+    "internalCodeHint": "Ein interner Code: Er gilt nur in dem Unternehmen, das ihn vergeben hat – nicht für Ware, die andere Geschäfte weiterverkaufen.",
     "sku": "SKU",
     "serial_number": "Seriennummer",
     "purchasePricePer": "Einkaufspreis pro 1 {{unit}}",
@@ -510,7 +510,7 @@
     "reasonLabel": "Grund",
     "notesLabel": "Notiz",
     "notesPlaceholder": "Was war es?",
-    "aboveAvailable": "Im Regal liegt nur {{max}}.",
+    "aboveAvailable": "Nur {{max}} im Regal.",
     "confirmNoAmount": "Entfernen"
   },
   "history": {
@@ -621,7 +621,7 @@
     "runningLow": "Niedriger Bestand",
     "setToCurrent": "Auf aktuelle Menge setzen",
     "save": "Alarm setzen",
-    "scopeNote": "Der Alarm gehört zum Produkt: Er wird am gesamten Bestand dieses Produkts gemessen, nicht an diesem einen Datensatz.",
+    "scopeNote": "Die Warnung gilt für das ganze Produkt: Sie zählt den Bestand an allen Orten.",
     "saveFailed": "Der Mindestbestand-Alarm konnte nicht gespeichert werden",
     "negative": "Die Meldeschwelle darf nicht negativ sein."
   },

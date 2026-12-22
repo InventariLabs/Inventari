@@ -33,7 +33,11 @@ function renderModal(over: Partial<Parameters<typeof CopyPlanModal>[0]> = {}) {
 describe("CopyPlanModal — what the copy repeats", () => {
   it("names the plan the meals come from", () => {
     renderModal();
-    expect(screen.getByText("From the plan “Christmas week”.")).toBeVisible();
+    expect(screen.getByText(/From the plan “Christmas week”\./)).toBeVisible();
+    // What happens to the week copied into is said before the dates.
+    expect(
+      screen.getByText(/Meals already planned in those days stay/),
+    ).toBeVisible();
     expect(screen.queryByTestId("copy-plan-overlap")).toBeNull();
   });
 

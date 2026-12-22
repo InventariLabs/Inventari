@@ -47,6 +47,8 @@ export interface StepContentProps {
   hasParents: boolean;
   filteredParentSuggestions: string[];
   locationSuggestions: string[];
+  /** The names the two naming steps give as examples, whether taken or not. */
+  examples: { zones: string[]; locations: string[] };
   parentInputRef: React.RefObject<HTMLInputElement>;
   locationInputRef: React.RefObject<HTMLInputElement>;
   showAdvanced: boolean;
@@ -87,6 +89,7 @@ export function StepContent({
   hasParents,
   filteredParentSuggestions,
   locationSuggestions,
+  examples,
   parentInputRef,
   locationInputRef,
   showAdvanced,
@@ -112,6 +115,9 @@ export function StepContent({
   onDescriptionChange,
   t,
 }: StepContentProps) {
+  const zoneExamples = examples.zones.slice(0, 2).join(", ");
+  const locationExamples = examples.locations.slice(0, 2).join(", ");
+
   if (step === 1) {
     return (
       <div className="pb-4 space-y-5">
@@ -119,8 +125,10 @@ export function StepContent({
           {/* "your first storage" is true once. Said over an existing list of
               storages it reads as though the app forgot them. */}
           {hasParents
-            ? t("locations:onboarding.step1DescMore")
-            : t("locations:onboarding.step1Desc")}
+            ? t("locations:onboarding.step1DescMore", {
+                examples: zoneExamples,
+              })
+            : t("locations:onboarding.step1Desc", { examples: zoneExamples })}
         </p>
 
         {/* ADR-018: a chip row could only ever show one level of the tree.
@@ -160,7 +168,9 @@ export function StepContent({
             value={parentName}
             onChange={(e) => onParentNameChange(e.target.value)}
             className="text-base"
-            placeholder={t("locations:onboarding.step1Placeholder")}
+            placeholder={t("locations:onboarding.step1Placeholder", {
+              example: examples.zones[0],
+            })}
           />
         </div>
 
@@ -189,16 +199,20 @@ export function StepContent({
     return (
       <div className="pb-4 space-y-5">
         <p className="text-sm text-on-secondary">
-          {t("locations:onboarding.step2Desc")}
+          {t("locations:onboarding.step2Desc", { examples: locationExamples })}
         </p>
         <Input
           ref={locationInputRef}
           type="text"
-          aria-label={t("locations:onboarding.step2Desc")}
+          aria-label={t("locations:onboarding.step2Desc", {
+            examples: locationExamples,
+          })}
           value={locationName}
           onChange={(e) => onLocationNameChange(e.target.value)}
           className="text-base"
-          placeholder={t("locations:onboarding.step2Placeholder")}
+          placeholder={t("locations:onboarding.step2Placeholder", {
+            example: examples.locations[0],
+          })}
         />
         {nameStandsAtTop && (
           <p role="status" className="text-sm text-on-warning">

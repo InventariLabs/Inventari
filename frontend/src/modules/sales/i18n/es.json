@@ -1,6 +1,6 @@
 {
   "title": "Ventas",
-  "description": "Ofertas y pedidos que reservan la mercancía mediante una salida, precios de clientes, envíos parciales y pagos.",
+  "description": "Ofertas y pedidos que reservan la mercancía para una entrega, precios de clientes, envíos parciales y pagos.",
   "navigation": {
     "title": "Ventas"
   },
@@ -97,7 +97,7 @@
     "standing": "Pedidos periódicos por revisar",
     "toConfirm": "Por confirmar",
     "toConfirmNote": "de clientes",
-    "confirmHint": "Un pedido de cliente no reserva nada y todavía no tiene salida, así que el almacén no lo ve. Solo la confirmación reserva.",
+    "confirmHint": "Un pedido de cliente no reserva nada y todavía no tiene entrega, así que el almacén no lo ve. Solo la confirmación reserva.",
     "wants": "lo quiere el {{date}}",
     "lessThanAsked": "{{product}}: hay menos libre de lo pedido",
     "checkAndConfirm": "Revisar y confirmar",
@@ -112,7 +112,7 @@
     "arrivedReadOnly": "{{who}}: llegó la mercancía",
     "waiting": "{{who}}: espera mercancía",
     "ready": "{{who}}: listo para enviar",
-    "sent_back": "{{who}}: la salida volvió de la aprobación",
+    "sent_back": "{{who}}: la entrega volvió de la aprobación",
     "confirm": "{{who}}: un pedido por confirmar",
     "changed": "{{who}}: ha cambiado lo que el pedido espera",
     "invoice_failed": "{{who}}: no se emitió una factura",
@@ -281,7 +281,7 @@
     "owedNow": "Se debe ahora",
     "balanceToReturn": "A devolver",
     "dueOn": "Vence el",
-    "documents": "Salidas (WZ)",
+    "documents": "Documentos de entrega",
     "details": "Datos",
     "currency": "Moneda",
     "termsDays_one": "{{count}} día",
@@ -359,7 +359,7 @@
     "vat": "IVA",
     "cost": "Coste",
     "margin": "Margen",
-    "noCost": "sin coste",
+    "noCost": "desconocido",
     "priceOf": "Precio de {{name}}",
     "saved": "Precio de {{name}} guardado",
     "removed": "Precio de {{name}} eliminado",
@@ -389,7 +389,7 @@
   },
   "settings": {
     "title": "Desde dónde salen los pedidos",
-    "hint": "El lugar del que la salida toma la mercancía al confirmar.",
+    "hint": "El lugar del que se toma la mercancía al confirmar un pedido.",
     "dispatch": "Lugar de despacho",
     "saved": "Lugar de despacho guardado",
     "default": "El predeterminado del almacén",
@@ -443,7 +443,7 @@
   },
   "guide": {
     "heading": "Cómo funciona la venta aquí",
-    "intro": "Un pedido retiene la mercancía mediante una salida (WZ), así lo prometido no se vende dos veces. Los precios son netos; las listas muestran bruto.",
+    "intro": "Un pedido reserva la mercancía en un documento de entrega, así lo prometido no se vende dos veces. Los precios son netos; las listas muestran bruto.",
     "steps": {
       "prices": {
         "title": "Fijar los precios",
@@ -455,11 +455,11 @@
       },
       "confirm": {
         "title": "Confirmar",
-        "body": "Confirmar reserva la mercancía mediante una salida. Una línea sin nada en el estante espera; luego reserva lo que haya."
+        "body": "Confirmar reserva la mercancía. Una línea sin nada en el estante espera; luego reserva lo que haya."
       },
       "ship": {
         "title": "Enviar, si hace falta por partes",
-        "body": "Complete la salida en el almacén. Lo enviado se queda; el pedido muestra lo que falta."
+        "body": "Complete la entrega en el almacén. Lo enviado se queda; el pedido muestra lo que falta."
       },
       "pay": {
         "title": "Registrar pagos",
@@ -475,7 +475,7 @@
       },
       "consignment": {
         "title": "Liquida con un socio que vende en depósito",
-        "body": "En la pestaña Ventas del socio, escribe cuánto queda de la mercancía y pulsa «Liquidar lo vendido». Se crean el pedido y su WZ con los precios del socio."
+        "body": "En la pestaña Ventas del socio, escribe cuánto queda de la mercancía y pulsa «Liquidar lo vendido». Se crean el pedido y su entrega con los precios del socio."
       },
       "returns": {
         "title": "Recibir devoluciones",
@@ -491,14 +491,14 @@
       "net": "El precio unitario con descuento se redondea primero al céntimo: 30 × 11,50 con 7 % son 321,00.",
       "waits": "Una línea sin mercancía espera; el inicio avisa cuando llega.",
       "shipped": "Lo enviado no se cambia ni se quita; puede cerrar el pedido y dejar el resto.",
-      "approval": "Una salida retenida por aprobaciones aparece reservada y en espera de aprobación.",
+      "approval": "Una entrega retenida por aprobaciones aparece reservada y en espera de aprobación.",
       "import": "Una importación responde una vez con lo creado y lo rechazado; no se envía correo por fila.",
       "link": "Un pedido del cliente le espera; no se retiene nada hasta que confirme.",
-      "promise": "Lo que falta de una línea se puede prometer desde un lote de producción con fecha o un pedido de compra abierto. El WZ se crea solo cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
-      "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que un WZ ya retiene nunca se quita.",
+      "promise": "Lo que falta de una línea se puede prometer desde un lote de producción con fecha o un pedido de compra abierto. La entrega se crea sola cuando llega la mercancía, y un origen aplazado o escaso aparece en el pedido y en Start.",
+      "urgent": "Quién recibe la mercancía que llega lo deciden: urgente, luego la fecha de entrega, luego la del pedido; lo que una entrega ya retiene nunca se quita.",
       "message": "Un pedido por correo, mensaje de texto o lista fotografiada: con una conexión de IA elegida para ello en los ajustes de IA, «Desde un mensaje» prepara las líneas. Una línea que no encaja con un único producto lo indica, y no se guarda nada hasta que guarde el pedido.",
       "cost": "Un envío de coste desconocido, o en otra moneda, cuenta en las ventas pero no en el margen. Los servicios y cargos nunca suben el margen.",
-      "shelfLife": "Un cliente puede exigir una vida útil restante mínima. Su WZ toma entonces solo existencias que la cumplan, y una línea imposible dice cuánto caduca demasiado pronto. La ficha del producto necesita una vida útil."
+      "shelfLife": "Un cliente puede exigir una vida útil restante mínima. Su entrega toma entonces solo existencias que la cumplan, y una línea imposible dice cuánto caduca demasiado pronto. La ficha del producto necesita una vida útil."
     },
     "csvTitle": "La hoja para importar pedidos",
     "csvIntro": "Un CSV u hoja simple con fila de encabezado; usted indica qué columna es cuál. Una fila es una línea de pedido.",
@@ -540,17 +540,17 @@
     },
     "partNow": "{{now}} ahora, {{rest}} de: {{from}}",
     "from": "{{rest}} de: {{from}}",
-    "leftover": "({{left}} más como pendiente)",
+    "leftover": "({{left}} más a la espera de existencias)",
     "planRun": "Planificar un lote",
     "planRunNamed": "Planificar un lote: {{name}}",
     "only": "Solo {{available}}",
-    "backorder": "{{missing}} como pendiente",
+    "backorder": "{{missing}} a la espera de existencias",
     "runDay": "Día del lote",
     "onConfirm": "Se aplica al confirmar el pedido; una oferta no promete nada."
   },
   "urgent": {
     "label": "Urgente",
-    "hint": "Los pedidos urgentes reciben primero la mercancía que llega; después deciden la fecha de entrega y la del pedido. Nunca quitan lo que el albarán (WZ) de otro pedido ya retiene."
+    "hint": "Los pedidos urgentes reciben primero la mercancía que llega; después deciden la fecha de entrega y la del pedido. Nunca quitan lo que la entrega de otro pedido ya retiene."
   },
   "promise": {
     "from": {
@@ -573,7 +573,7 @@
     "sheetTitle": "Origen para {{name}}",
     "sourceLabel": "De dónde",
     "newRun": "Planificar un lote nuevo",
-    "none": "No hay nada en camino ni se puede planificar un lote; la línea queda pendiente.",
+    "none": "No hay nada en camino ni se puede planificar un lote; la línea sigue a la espera de existencias.",
     "save": "Prometer",
     "order": "Pedir {{quantity}} a un proveedor",
     "orderNamed": "Pedir a un proveedor: {{name}}"
@@ -604,7 +604,7 @@
     "ofServices": "de ellas {{amount}} en servicios",
     "costOfGoods": "Coste de lo vendido",
     "cost": "Coste",
-    "costNote": "de los lotes que salieron en el WZ",
+    "costNote": "de los lotes entregados",
     "margin": "Margen",
     "marginNote": "sobre mercancía de coste conocido, sin servicios",
     "owedNow": "Se debe ahora",
@@ -615,13 +615,13 @@
     "byCustomer": "Por cliente",
     "customer": "Cliente",
     "service": "servicio",
-    "noCost": "sin coste",
+    "noCost": "desconocido",
     "orders_one": "{{count}} pedido",
     "orders_many": "{{count}} pedidos",
     "orders_other": "{{count}} pedidos",
     "footnote": "El margen de un cliente se calcula sobre mercancía de coste conocido; los servicios no lo suben.",
     "empty": "No se envió nada en este periodo",
-    "emptyHint": "Las ventas aparecen aquí cuando se completa un WZ de un pedido.",
+    "emptyHint": "Las ventas aparecen aquí cuando se completa una entrega de un pedido.",
     "noAccess": "No tienes acceso al margen",
     "noAccessHint": "Este informe requiere el permiso de ver coste y margen. Pídalo a la administración de su organización."
   },
@@ -638,7 +638,7 @@
     "empty": "Los registros no muestran nada en esta ubicación.",
     "total": "Total neto",
     "totalFromList": "Total neto, tarifa «{{name}}»",
-    "explain": "La mercancía en el estante del socio es tuya y cuenta como existencias. La liquidación crea un pedido y saca lo vendido del estante con un WZ; el resto se queda.",
+    "explain": "La mercancía en el estante del socio es tuya y cuenta como existencias. La liquidación crea un pedido y saca lo vendido del estante; el resto se queda.",
     "settle": "Liquidar lo vendido",
     "settled": "Lo vendido está liquidado"
   },
@@ -698,7 +698,7 @@
     "confirm": "Confirmar y reservar",
     "viaLink": "Del cliente, por el enlace",
     "nextTitle": "Siguiente paso",
-    "next": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía con una salida y se envía un correo al cliente; lo que cambie lo verá junto a lo que pidió.",
+    "next": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía y se envía un correo al cliente; lo que cambie lo verá junto a lo que pidió.",
     "nextReadOnly": "El cliente espera la confirmación y todavía no hay nada reservado.",
     "progress": {
       "title": "Progreso",
@@ -741,7 +741,7 @@
     "deliveryTaxHint": "Déjelo vacío para el tipo habitual.",
     "lines_one": "{{count}} línea",
     "lines_other": "{{count}} líneas",
-    "nextNoEmail": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía con una salida; lo que cambie lo verá junto a lo que pidió."
+    "nextNoEmail": "El cliente espera la confirmación y todavía no hay nada reservado. Revise las cantidades y el día. Al confirmar se reserva la mercancía; lo que cambie lo verá junto a lo que pidió."
   },
   "history": {
     "title": "Historial",

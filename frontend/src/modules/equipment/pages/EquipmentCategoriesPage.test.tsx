@@ -280,8 +280,15 @@ describe("EquipmentCategoriesPage order", () => {
         within(table)
           .getAllByRole("row")
           .slice(1)
-          .map((row) => within(row).getAllByRole("cell")[1].textContent),
-      ).toEqual(["OTHER_EQUIPMENT", "DESKTOP", "LAPTOP"]);
+          // The category's icon shares the cell with its name.
+          .map((row) =>
+            within(row)
+              .getAllByRole("cell")[0]
+              .textContent?.replace(/^\P{L}+/u, ""),
+          ),
+      ).toEqual(["Inny sprzęt", "Komputer stacjonarny", "Laptop"]);
+      // A built-in code is the module's own identifier, not a word to read.
+      expect(table).not.toHaveTextContent("OTHER_EQUIPMENT");
     });
   });
 });

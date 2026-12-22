@@ -1,4 +1,8 @@
 {
+  "builtin_layout.STANDARD": "Diseño estándar",
+  "builtin_layout.PL_PZ": "Diseño PL PZ",
+  "builtin_layout.PACKING_SLIP": "Lista de embalaje",
+  "builtin_layout.PICK_LIST": "Lista de picking",
   "event.document.cancelled": "Se anuló un documento",
   "event.document.completed": "Se completó un documento",
   "event.document.confirmed": "Se confirmó un documento",

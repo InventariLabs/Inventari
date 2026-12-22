@@ -207,7 +207,8 @@
     "capabilityFailedHint": "El modelo no cumplió lo que esta conexión declara. Hasta que pase la prueba no se ofrece para los usos que lo necesitan.",
     "connectionFailedCapability": "{{names}} no está en esta lista: no superó la prueba «{{capability}}».",
     "connectionsLoadFailed": "No se pudieron cargar las conexiones de IA.",
-    "purposesLoadFailed": "No se pudieron cargar las asignaciones a propósitos, así que no se puede vincular ninguna conexión."
+    "purposesLoadFailed": "No se pudieron cargar las asignaciones a propósitos, así que no se puede vincular ninguna conexión.",
+    "fieldApiKeySaved": "Hay una clave guardada. Deje el campo vacío para conservarla."
   },
   "fieldBuilder": {
     "title": "Definiciones de campos personalizados",

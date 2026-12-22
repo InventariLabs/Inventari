@@ -2,9 +2,9 @@
 // Single source of truth so status colors stay consistent across the module.
 export const STATUS_COLORS: Record<
   string,
-  "default" | "success" | "warning" | "danger"
+  "default" | "secondary" | "success" | "warning" | "danger"
 > = {
-  DRAFT: "default",
+  DRAFT: "secondary",
   PENDING_APPROVAL: "warning",
   CONFIRMED: "success",
   CLOSED: "default",

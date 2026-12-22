@@ -6,7 +6,7 @@
     "copy": "Copiar endereço",
     "copied": "Endereço copiado",
     "hint": "Aponte seu cliente MCP para este endereço.",
-    "protocol": "Fala a revisão de protocolo 2026-07-28, enviada em cada requisição; um cliente que abre com o handshake initialize negocia a 2025-11-25."
+    "protocol": "Funciona com clientes do protocolo MCP na versão 2026-07-28 ou 2025-11-25."
   },
   "connect": {
     "title": "Para conectar",

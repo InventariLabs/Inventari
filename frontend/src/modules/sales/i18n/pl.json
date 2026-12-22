@@ -1,6 +1,6 @@
 {
   "title": "Sprzedaż",
-  "description": "Oferty i zamówienia, które trzymają towar przez WZ, ceny klientów, wysyłki częściowe i płatności.",
+  "description": "Oferty i zamówienia, które rezerwują towar na wydanie, ceny klientów, wysyłki częściowe i płatności.",
   "navigation": {
     "title": "Sprzedaż"
   },
@@ -97,7 +97,7 @@
     "standing": "Zamówienia stałe do sprawdzenia",
     "toConfirm": "Do potwierdzenia",
     "toConfirmNote": "od klientów",
-    "confirmHint": "Zamówienie od klienta nic nie rezerwuje i nie ma jeszcze WZ, więc magazyn go nie widzi. Rezerwuje dopiero potwierdzenie.",
+    "confirmHint": "Zamówienie od klienta nic nie rezerwuje i nie ma jeszcze wydania, więc magazyn go nie widzi. Rezerwuje dopiero potwierdzenie.",
     "wants": "chce na {{date}}",
     "lessThanAsked": "{{product}}: wolnych mniej, niż chce",
     "checkAndConfirm": "Sprawdź i potwierdź",
@@ -116,7 +116,7 @@
     "arrivedReadOnly": "{{who}}: towar przyszedł",
     "waiting": "{{who}}: czeka na towar",
     "ready": "{{who}}: gotowe do wysłania",
-    "sent_back": "{{who}}: WZ wróciło z zatwierdzania",
+    "sent_back": "{{who}}: wydanie wróciło z zatwierdzania",
     "confirm": "{{who}}: zamówienie do potwierdzenia",
     "changed": "{{who}}: zmieniło się to, na co czeka zamówienie",
     "invoice_failed": "{{who}}: faktura nie powstała",
@@ -267,7 +267,7 @@
     "send": "Wyślij e-mailem",
     "goodsArrived": "Towar jest na półce dla pozycji, które czekały.",
     "reserveNow": "Zarezerwuj to, co jest teraz",
-    "sentBackBlocks": "WZ tego zamówienia wróciło z zatwierdzania. Zatwierdź go lub anuluj, zanim ponownie zarezerwujesz towar.",
+    "sentBackBlocks": "Wydanie tego zamówienia wróciło z zatwierdzania. Zatwierdź je lub anuluj, zanim ponownie zarezerwujesz towar.",
     "validUntil": "ważna do {{date}}",
     "endedBy": {
       "seller": "Zakończone przez sprzedawcę, {{date}}",
@@ -285,7 +285,7 @@
     "owedNow": "Do zapłaty teraz",
     "balanceToReturn": "Do zwrotu",
     "dueOn": "Termin płatności",
-    "documents": "Dokumenty wydania (WZ)",
+    "documents": "Dokumenty wydania",
     "details": "Dane",
     "currency": "Waluta",
     "termsDays_one": "{{count}} dzień",
@@ -365,7 +365,7 @@
     "vat": "VAT",
     "cost": "Koszt",
     "margin": "Marża",
-    "noCost": "brak kosztu",
+    "noCost": "nieznany",
     "priceOf": "Cena: {{name}}",
     "saved": "Zapisano cenę: {{name}}",
     "removed": "Usunięto cenę: {{name}}",
@@ -395,7 +395,7 @@
   },
   "settings": {
     "title": "Skąd wydawane są zamówienia",
-    "hint": "Miejsce, z którego WZ bierze towar po potwierdzeniu zamówienia.",
+    "hint": "Miejsce, z którego po potwierdzeniu zamówienia brany jest towar.",
     "dispatch": "Miejsce wydania",
     "saved": "Zapisano miejsce wydania",
     "default": "Domyślne magazynu",
@@ -449,7 +449,7 @@
   },
   "guide": {
     "heading": "Jak tu działa sprzedaż",
-    "intro": "Zamówienie trzyma towar przez dokument wydania (WZ), więc to, co obiecane, nie sprzeda się drugi raz. Ceny są netto; listy pokazują brutto.",
+    "intro": "Zamówienie rezerwuje towar dokumentem wydania, więc to, co obiecane, nie sprzeda się drugi raz. Ceny są netto; listy pokazują brutto.",
     "steps": {
       "prices": {
         "title": "Ustal ceny",
@@ -461,11 +461,11 @@
       },
       "confirm": {
         "title": "Potwierdź",
-        "body": "Potwierdzenie rezerwuje towar przez WZ. Pozycja bez towaru na półce czeka, a to, co jest, zarezerwujesz później."
+        "body": "Potwierdzenie rezerwuje towar. Pozycja bez towaru na półce czeka, a to, co jest, zarezerwujesz później."
       },
       "ship": {
         "title": "Wysyłaj, w razie potrzeby częściami",
-        "body": "Zrealizuj WZ w magazynie. Co wysłano, zostaje; zamówienie pokazuje resztę do wysłania."
+        "body": "Zrealizuj wydanie w magazynie. Co wysłano, zostaje; zamówienie pokazuje resztę do wysłania."
       },
       "pay": {
         "title": "Zapisuj płatności",
@@ -481,7 +481,7 @@
       },
       "consignment": {
         "title": "Rozlicz partnera sprzedającego w komisie",
-        "body": "W karcie partnera, na zakładce Sprzedaż, wpisz, ile towaru u niego zostało, i naciśnij „Rozlicz sprzedane”. Powstanie zamówienie i jego WZ w cenach partnera."
+        "body": "W karcie partnera, na zakładce Sprzedaż, wpisz, ile towaru u niego zostało, i naciśnij „Rozlicz sprzedane”. Powstanie zamówienie i jego wydanie w cenach partnera."
       },
       "returns": {
         "title": "Przyjmij zwrot",
@@ -489,7 +489,7 @@
       },
       "standing": {
         "title": "Ustaw zamówienia stałe",
-        "body": "Na karcie Sprzedaż kontrahenta wpisz, co bierze i jak często. Zamówienie powstaje w swoim dniu, potwierdzone albo jako oferta — zgodnie z warunkami klienta. Plan produkcji pokazuje, co nadchodzi."
+        "body": "Na karcie Sprzedaż partnera wpisz, co bierze i jak często. Zamówienie powstaje w swoim dniu, potwierdzone albo jako oferta — zgodnie z warunkami klienta. Plan produkcji pokazuje, co nadchodzi."
       }
     },
     "rulesTitle": "Warto wiedzieć",
@@ -497,14 +497,14 @@
       "net": "Cena po rabacie jest najpierw zaokrąglana do grosza: 30 × 11,50 z rabatem 7% to 321,00.",
       "waits": "Pozycja bez towaru czeka; ekran startowy powie, gdy towar przyjdzie.",
       "shipped": "Tego, co wysłano, nie zmienisz ani nie usuniesz; możesz zamknąć zamówienie i odpuścić resztę.",
-      "approval": "WZ wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
+      "approval": "Wydanie wstrzymane przez zatwierdzanie widać jako zarezerwowane i czekające na zatwierdzenie.",
       "import": "Import odpowiada raz: co powstało i co odrzucono; żadna wiadomość nie idzie za każdy wiersz.",
       "link": "Zamówienie od klienta czeka na ciebie; nic nie jest dla niego trzymane, dopóki nie potwierdzisz.",
-      "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. WZ powstaje sam, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
-      "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już WZ, nic nie zabiera.",
+      "promise": "Brakującą część pozycji można obiecać z partii produkcyjnej z datą albo z otwartego zamówienia zakupu. Wydanie powstaje samo, gdy towar przyjdzie, a przesunięte lub za małe źródło widać w zamówieniu i na ekranie Start.",
+      "urgent": "O tym, kto dostaje przychodzący towar, decyduje: pilne, potem termin dostawy, potem data zamówienia. Tego, co trzyma już wydanie, nic nie zabiera.",
       "message": "Zamówienie z e-maila, SMS-a lub sfotografowanej listy: gdy w ustawieniach AI wybrano dla tego połączenie, „Z wiadomości” przygotowuje pozycje. Pozycja, do której nie pasuje dokładnie jeden towar, mówi o tym, a nic się nie zapisuje, dopóki nie zapiszesz zamówienia.",
       "cost": "Wydanie, którego koszt jest nieznany albo w innej walucie, liczy się do sprzedaży, ale nie do marży. Usługi i opłaty nigdy nie podnoszą marży.",
-      "shelfLife": "Klient może wymagać minimalnego pozostałego terminu. Jego WZ bierze wtedy tylko towar, który go spełnia, a pozycja, której nie da się spełnić, mówi, ile ma za krótki termin. Produkt musi mieć termin przydatności w kartotece."
+      "shelfLife": "Klient może wymagać minimalnego pozostałego terminu. Wydanie dla niego bierze wtedy tylko towar, który go spełnia, a pozycja, której nie da się spełnić, mówi, ile ma za krótki termin. Produkt musi mieć termin przydatności w kartotece."
     },
     "csvTitle": "Arkusz do importu zamówień",
     "csvIntro": "Zwykły CSV lub arkusz z wierszem nagłówków; sam wskazujesz, która kolumna co znaczy. Jeden wiersz to jedna pozycja zamówienia.",
@@ -546,17 +546,17 @@
     },
     "partNow": "{{now}} teraz, {{rest}} ze źródła: {{from}}",
     "from": "{{rest}} ze źródła: {{from}}",
-    "leftover": "(pozostałe {{left}} jako zaległe)",
+    "leftover": "(pozostałe {{left}} poczekają na towar)",
     "planRun": "Zaplanuj partię",
     "planRunNamed": "Zaplanuj partię: {{name}}",
     "only": "Tylko {{available}}",
-    "backorder": "{{missing}} jako zaległe",
+    "backorder": "{{missing}} poczeka na towar",
     "runDay": "Dzień partii",
     "onConfirm": "Zadziała po potwierdzeniu zamówienia; oferta niczego nie obiecuje."
   },
   "urgent": {
     "label": "Pilne",
-    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabierają tego, co trzyma już WZ innego zamówienia."
+    "hint": "Pilne zamówienia dostają przychodzący towar jako pierwsze, potem decyduje termin dostawy i data zamówienia. Nigdy nie zabierają tego, co trzyma już wydanie innego zamówienia."
   },
   "promise": {
     "from": {
@@ -579,7 +579,7 @@
     "sheetTitle": "Źródło: {{name}}",
     "sourceLabel": "Skąd",
     "newRun": "Zaplanuj nową partię",
-    "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja zostaje zaległa.",
+    "none": "Nic nie jest w drodze i nie można zaplanować partii; pozycja dalej czeka na towar.",
     "save": "Obiecaj",
     "order": "Zamów {{quantity}} u dostawcy",
     "orderNamed": "Zamów u dostawcy: {{name}}"
@@ -610,7 +610,7 @@
     "ofServices": "w tym {{amount}} usług",
     "costOfGoods": "Koszt sprzedanego",
     "cost": "Koszt",
-    "costNote": "z partii, które wyszły na WZ",
+    "costNote": "z partii, które zostały wydane",
     "margin": "Marża",
     "marginNote": "z towarów o znanym koszcie, bez usług",
     "owedNow": "Do zapłaty teraz",
@@ -622,14 +622,14 @@
     "byCustomer": "Według klienta",
     "customer": "Klient",
     "service": "usługa",
-    "noCost": "brak kosztu",
+    "noCost": "nieznany",
     "orders_one": "{{count}} zamówienie",
     "orders_few": "{{count}} zamówienia",
     "orders_many": "{{count}} zamówień",
     "orders_other": "{{count}} zamówienia",
     "footnote": "Marża klienta liczy się z towarów o znanym koszcie; usługi jej nie podnoszą.",
     "empty": "W tym okresie nic nie wyszło",
-    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu WZ z zamówienia.",
+    "emptyHint": "Sprzedaż pojawi się tu po zatwierdzeniu wydania z zamówienia.",
     "noAccess": "Nie masz dostępu do marży",
     "noAccessHint": "Ten raport wymaga uprawnienia do kosztu i marży. Poproś o nie administratora organizacji."
   },
@@ -646,7 +646,7 @@
     "empty": "Według zapisów w tym miejscu nic nie ma.",
     "total": "Razem netto",
     "totalFromList": "Razem netto, cennik „{{name}}”",
-    "explain": "Towar na półce partnera jest Twój i liczy się do stanu. Rozliczenie zapisze zamówienie i wyda sprzedane z półki dokumentem WZ; reszta zostaje.",
+    "explain": "Towar na półce partnera jest Twój i liczy się do stanu. Rozliczenie zapisze zamówienie i wyda sprzedane z półki; reszta zostaje.",
     "settle": "Rozlicz sprzedane",
     "settled": "Sprzedane rozliczone"
   },
@@ -672,7 +672,7 @@
     "title": "Zamówienia stałe",
     "add": "Nowe zamówienie stałe",
     "editTitle": "Zamówienie stałe",
-    "none": "Ten kontrahent nie ma zamówień stałych.",
+    "none": "Ten partner nie ma zamówień stałych.",
     "hint": "W każdym terminie powstaje zamówienie w cenach z tego dnia.",
     "every": "Co ile",
     "unit": "Jednostka",
@@ -710,7 +710,7 @@
     "confirm": "Potwierdź i zarezerwuj",
     "viaLink": "Od klienta, przez link",
     "nextTitle": "Następny krok",
-    "next": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar przez WZ i wyśle klientowi mail; co zmienisz, klient zobaczy obok tego, o co prosił.",
+    "next": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar i wyśle klientowi mail; co zmienisz, klient zobaczy obok tego, o co prosił.",
     "nextReadOnly": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane.",
     "progress": {
       "title": "Postęp",
@@ -755,7 +755,7 @@
     "lines_few": "{{count}} pozycje",
     "lines_many": "{{count}} pozycji",
     "lines_other": "{{count}} pozycji",
-    "nextNoEmail": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar przez WZ; co zmienisz, klient zobaczy obok tego, o co prosił."
+    "nextNoEmail": "Klient czeka na potwierdzenie i nic nie jest jeszcze zarezerwowane. Sprawdź ilości i dzień. Potwierdzenie zarezerwuje towar; co zmienisz, klient zobaczy obok tego, o co prosił."
   },
   "history": {
     "title": "Historia",

@@ -207,7 +207,8 @@
     "capabilityFailedHint": "Le modèle n'a pas tenu ce que cette connexion annonce. Tant que le test n'est pas réussi, elle n'est pas proposée pour les usages qui en ont besoin.",
     "connectionFailedCapability": "{{names}} ne figure pas dans cette liste : le test « {{capability}} » a échoué.",
     "connectionsLoadFailed": "Les connexions IA n'ont pas pu être chargées.",
-    "purposesLoadFailed": "Les affectations aux usages n'ont pas pu être chargées, aucune connexion ne peut donc être liée."
+    "purposesLoadFailed": "Les affectations aux usages n'ont pas pu être chargées, aucune connexion ne peut donc être liée.",
+    "fieldApiKeySaved": "Une clé est enregistrée. Laissez ce champ vide pour la conserver."
   },
   "fieldBuilder": {
     "title": "Définitions de champs personnalisés",

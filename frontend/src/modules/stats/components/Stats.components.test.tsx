@@ -573,19 +573,12 @@ describe("StatsHealthCard", () => {
     expect(screen.getAllByText("\u2014").length).toBeGreaterThan(0);
   });
 
-  it("counts the signals it actually shows", () => {
-    // The sentence read "Three signals" whatever the grid held, and a
-    // workspace that keeps no dates was shown two. The count is the grid:
-    // needs attention + running low, plus the value where the profile
-    // keeps it.
-    const { rerender } = render(wrap(<StatsHealthCard {...defaultProps} />));
-    expect(screen.getByText(/3 signals/i)).toBeInTheDocument();
-
-    rerender(
-      wrap(<StatsHealthCard {...defaultProps} showInventoryValue={false} />),
-    );
-    expect(screen.getByText(/2 signals/i)).toBeInTheDocument();
-    expect(screen.queryByText(/3 signals/i)).not.toBeInTheDocument();
+  it("does not offer the number of tiles as a number of problems", () => {
+    render(wrap(<StatsHealthCard {...defaultProps} />));
+    expect(
+      screen.getByText("What needs your attention, at a glance."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/signals/i)).not.toBeInTheDocument();
   });
 
   it("renders lowStockCount", () => {
@@ -610,8 +603,6 @@ describe("StatsHealthCard", () => {
     expect(container.textContent ?? "").not.toMatch(/1,234/);
     expect(screen.getByText("4")).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
-    // ...and the subtitle counts the two signals that remain.
-    expect(screen.getByText(/2 signals/i)).toBeInTheDocument();
   });
 
   it("keeps the value signal when the setting is on", () => {
@@ -620,7 +611,6 @@ describe("StatsHealthCard", () => {
     );
     expect(container.textContent ?? "").toMatch(/1,234/);
     expect(screen.getByText("4")).toBeInTheDocument();
-    expect(screen.getByText(/3 signals/i)).toBeInTheDocument();
   });
 
   it("calls onToggleDetails when toggle button clicked", () => {

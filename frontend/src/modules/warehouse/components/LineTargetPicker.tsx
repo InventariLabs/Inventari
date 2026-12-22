@@ -101,9 +101,9 @@ export function ShelfSelect({
   disabled?: boolean;
   onChange: (target: string | null) => void;
   wrapperClassName?: string;
-  /** Replaces "follow the plan" with a prompt that cannot be picked: the
-   *  phone's card names its shelf itself, and the plan's jargon is no
-   *  choice for the person holding the box. */
+  /** Replaces "default place" with a prompt that cannot be picked: the
+   *  phone's card names its shelf itself, and a default is no choice for the
+   *  person holding the box. */
   placeholder?: string;
   /** Places this pick leaves out of the offer. */
   except?: ReadonlyArray<string>;

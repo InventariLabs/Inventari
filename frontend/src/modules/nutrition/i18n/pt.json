@@ -40,7 +40,7 @@
     "subtitle": "Tire uma foto da tabela nutricional da embalagem",
     "howItWorksTitle": "Como funciona?",
     "howItWorksDesc": "Tire uma foto nítida da tabela de \"Informação nutricional\" da embalagem. A IA pode extrair as calorias e os macronutrientes para você.",
-    "takePhoto": "TIRAR FOTO",
+    "takePhoto": "Tirar foto",
     "success": "A IA analisou a tabela!",
     "checkData": "Confira se os dados abaixo estão corretos.",
     "energy": "Energia (kcal)",

@@ -726,8 +726,6 @@
     "copy_source": "From the plan “{{name}}”.",
     "copy_overlap": "This range overlaps the source plan, so those days will be planned on both.",
     "date": "Date",
-    "copy_start_date": "Start date",
-    "copy_end_date": "End date",
     "copy_confirm": "Copy",
     "copy_error": "Could not copy the plan",
     "rate_title": "How was it?",
@@ -761,7 +759,8 @@
     "remove_entry_named": "Remove {{recipe}} from plan",
     "drag_to_move_named": "Drag to move: {{recipe}}",
     "delete_plan_for": "Delete plan {{name}}",
-    "load_error": "Could not load the meal plans."
+    "load_error": "Could not load the meal plans.",
+    "copy_note": "The copy is a new plan. Meals already planned in those days stay as they are."
   },
   "cooking": {
     "rateSession_one": "Rate {{count}} star",
@@ -880,10 +879,10 @@
     "storagePlaceholder": "Choose where the output goes",
     "storageSearchPlaceholder": "Search by name or path…",
     "storageEmpty": "No location matches",
-    "submit": "Create production order",
+    "submit": "Plan the batch",
     "submitting": "Creating…",
-    "success": "Production order created",
-    "error": "Could not create the production order"
+    "success": "Batch planned",
+    "error": "Could not plan the batch"
   },
   "page": {
     "title": "Recipes",

@@ -409,9 +409,8 @@ export default function PickupPage() {
         </p>
       ) : null}
 
-      <Card className="flex flex-col gap-0.5 px-4 py-3">
-        <span className="text-base font-semibold">{t("pickup.title")}</span>
-        <span className="text-sm text-on-muted">
+      <Card className="px-4 py-3">
+        <span className="text-sm text-on-secondary">
           {t("pickup.returnBy", {
             name: data.borrower_name,
             date: `${formatDateInZone(data.ends_at, timezone)} ${formatDateInZone(
@@ -436,7 +435,13 @@ export default function PickupPage() {
         </div>
       ) : null}
 
-      <ScanCard code={code} onCode={setCode} onScan={scan} />
+      <ScanCard
+        code={code}
+        onCode={setCode}
+        onScan={scan}
+        anyUnit={slots.some((slot) => slot.itemId === null)}
+        kit={slots.some((slot) => Boolean(slot.kitId))}
+      />
       <PickupSlots
         slots={slots}
         picked={picked}
@@ -591,10 +596,16 @@ function ScanCard({
   code,
   onCode,
   onScan,
+  anyUnit,
+  kit,
 }: {
   code: string;
   onCode: (value: string) => void;
   onScan: (value: string) => void;
+  /** Some line books a model, so a scan is what names its unit. */
+  anyUnit: boolean;
+  /** Some line came from a kit, which has a code of its own. */
+  kit: boolean;
 }) {
   const { t } = useTranslation("rentals");
   return (
@@ -623,8 +634,12 @@ function ScanCard({
           {t("pickup.scanButton")}
         </Button>
       </div>
-      <p className="m-0 text-xs text-on-muted">{t("pickup.scanHint")}</p>
-      <p className="m-0 text-xs text-on-muted">{t("pickup.kitScanHint")}</p>
+      {anyUnit ? (
+        <p className="m-0 text-xs text-on-muted">{t("pickup.scanHint")}</p>
+      ) : null}
+      {kit ? (
+        <p className="m-0 text-xs text-on-muted">{t("pickup.kitScanHint")}</p>
+      ) : null}
     </Card>
   );
 }

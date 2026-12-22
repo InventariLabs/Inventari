@@ -10,6 +10,7 @@ import {
   PARTNER_TYPES,
   SearchableCombobox,
   buttonVariants,
+  categoryLabel,
   formatDateInZone,
   useOrganizationTimezone,
   type usePartnerPicker,
@@ -26,6 +27,7 @@ import type {
   LineCheck,
   ModelOption,
 } from "../api/rentals";
+import { useBufferRules } from "../hooks/useRentals";
 import { holdText } from "../lib/hold";
 import { useUnitNames } from "../hooks/useUnitNames";
 import { DateTimeField } from "./DateTimeField";
@@ -226,6 +228,28 @@ function BookingPartnerField({
   );
 }
 
+/** The hours kept free around bookings, where any are set. */
+function BufferHint() {
+  const { t } = useTranslation("rentals");
+  const rules = useBufferRules().data ?? [];
+  if (rules.length === 0) return null;
+  const listed = rules.map((rule) => {
+    const name =
+      rule.model ??
+      categoryLabel(t, rule.category_code, rule.category_name ?? "");
+    const hours = t("buffers.hours", {
+      before: rule.hours_before,
+      after: rule.hours_after,
+    });
+    return `${name}: ${hours}`;
+  });
+  return (
+    <p className="text-xs text-on-muted">
+      {t("form.bufferHint", { rules: listed.join("; ") })}
+    </p>
+  );
+}
+
 export function WindowSection({
   startDate,
   onStartDate,
@@ -270,7 +294,7 @@ export function WindowSection({
           error={!windowReady ? t("form.windowOrder") : undefined}
         />
       </div>
-      <p className="text-xs text-on-muted">{t("form.bufferHint")}</p>
+      <BufferHint />
     </fieldset>
   );
 }

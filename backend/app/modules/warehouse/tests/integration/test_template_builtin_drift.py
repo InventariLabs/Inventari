@@ -42,6 +42,28 @@ class TestBuiltinDrift:
         assert standard['source_builtin'] == 'Standard Template'
         assert standard['source_outdated'] is False
 
+    def test_the_copies_are_named_in_the_readers_language(
+        self, client: TestClient, doc_auth_headers: dict[str, str]
+    ) -> None:
+        polish = {**doc_auth_headers, 'Accept-Language': 'pl'}
+
+        seeded = self._seed(client, polish)
+
+        assert {t['name']: t['source_builtin'] for t in seeded} == {
+            'Układ standardowy': 'Standard Template',
+            'Układ PZ (PL)': 'PL PZ Template',
+            'List pakowy': 'Packing Slip',
+            'Lista kompletacji': 'Pick List',
+        }
+        # A copy is found by what it came from, whatever language asks next.
+        assert self._seed(client, polish) == []
+        again = client.post(
+            f'/api/v1/warehouse/templates/{seeded[0]["id"]}/refresh-copy',
+            headers=polish,
+        )
+        assert again.status_code == 201, again.text
+        assert again.json()['name'] == f'{seeded[0]["name"]} (2)'
+
     def test_a_template_written_from_scratch_has_no_origin(
         self, client: TestClient, doc_auth_headers: dict[str, str]
     ) -> None:

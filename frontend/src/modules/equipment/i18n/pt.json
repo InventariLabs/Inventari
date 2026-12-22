@@ -365,7 +365,7 @@
     "select_model": "Selecionar modelo (opcional)",
     "no_model": "Criar do zero",
     "empty": "Nenhum modelo de equipamento ainda",
-    "empty_hint": "Modelos são equipamentos predefinidos. Quando houver algum, escolha um ao adicionar um equipamento.",
+    "empty_hint": "Um modelo reúne o que vários equipamentos têm em comum. Crie um e escolha-o ao adicionar um equipamento.",
     "cloned": "Modelo duplicado",
     "cloneFailed": "Falha ao duplicar o modelo",
     "confirmDelete": "Excluir o modelo \"{{name}}\"?",
@@ -533,7 +533,8 @@
     "removeImage": "Remover imagem",
     "image_from_model": "Esta é a imagem do modelo. Envie uma aqui para dar a esta unidade a sua própria.",
     "guardName": "O formulário do equipamento",
-    "yes": "Sim"
+    "yes": "Sim",
+    "usefulLifeDefault": "Se ficar vazio, vale o padrão da categoria: {{value}}."
   },
   "templates": {
     "title": "Modelos de documento",
@@ -622,7 +623,6 @@
     },
     "table": {
       "name": "Categoria",
-      "code": "Código",
       "assets": "Equipamentos",
       "fields": "Campos"
     }

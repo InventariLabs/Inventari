@@ -125,7 +125,6 @@
     "create": "Criar pedido",
     "taxAmount": "Imposto",
     "net": "Líquido",
-    "productLinked": "Vinculado ao produto",
     "scanOpen": "Escanear",
     "scanClose": "Fechar scanner",
     "scanning": "Escaneando…",
@@ -265,7 +264,8 @@
     "validToInvalid": "\"Válido até\" deve ser igual ou posterior a \"Válido de\"",
     "duplicateEffective": "Este é o que vale",
     "duplicateShadowed": "não usado — uma cópia desta oferta é mais barata",
-    "duplicateRefused": "Este fornecedor já tem um preço para este produto nas mesmas datas e com a mesma quantidade mínima. Edite essa entrada."
+    "duplicateRefused": "Este fornecedor já tem um preço para este produto nas mesmas datas e com a mesma quantidade mínima. Edite essa entrada.",
+    "openEnded": "sem data de fim"
   },
   "reorderRules": {
     "pageTitle": "Regras de reposição",
@@ -355,7 +355,7 @@
     "currency": "Moeda",
     "createdAt": "Criado em",
     "confirmedAt": "Confirmado em",
-    "total": "Valor do pedido"
+    "total": "Valor do pedido (bruto)"
   },
   "columns": {
     "number": "Número",

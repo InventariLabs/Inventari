@@ -22,7 +22,10 @@ import { useOrganization } from "@/modules/settings/hooks/useOrganization";
 import { LocationCombobox } from "@/module-sdk";
 import { queryKeys } from "@/hooks/queries/keys";
 import { categoriesApi } from "@/lib/api/categories";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 import {
   useCreateCampaign,
   useScopePreview,
@@ -56,7 +59,7 @@ function missingFields(
 
 // Campaign creation with a recipient scope picker, on ui/Dialog.
 export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation("equipment");
+  const { t, i18n } = useTranslation("equipment");
   const createMutation = useCreateCampaign();
   const missingId = useId();
   // An attestation is a request that travels by mail. The invitations screen
@@ -136,13 +139,13 @@ export function CreateCampaignModal({ onClose }: { onClose: () => void }) {
     if (scopeType === "CATEGORY") {
       // A built-in category is seeded in English; the picker names it the
       // way the categories screen does.
-      return categories.map((c) => ({
+      return sortByCategoryLabel(t, categories, i18n.language).map((c) => ({
         id: String(c.id),
         name: getCategoryLabel(t, { code: c.code, name: c.name }),
       }));
     }
     return [];
-  }, [scopeType, categories, t]);
+  }, [scopeType, categories, t, i18n.language]);
 
   const missing = missingFields(t, {
     name,

@@ -207,7 +207,8 @@
     "capabilityFailedHint": "The model did not manage what this connection claims. It is not offered for purposes that need it until the test passes.",
     "connectionFailedCapability": "{{names}} is not on this list: it failed the {{capability}} test.",
     "connectionsLoadFailed": "Could not load the AI connections.",
-    "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound."
+    "purposesLoadFailed": "Could not load the purpose assignments, so no connection can be bound.",
+    "fieldApiKeySaved": "A key is saved. Leave this empty to keep it."
   },
   "fieldBuilder": {
     "title": "Custom Field Definitions",

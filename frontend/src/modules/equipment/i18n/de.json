@@ -365,7 +365,7 @@
     "select_model": "Modell auswählen (optional)",
     "no_model": "Von Grund auf neu erstellen",
     "empty": "Noch keine Gerätemodelle",
-    "empty_hint": "Modelle sind vordefinierte Vorlagen für Geräte. Sobald verfügbar, wählen Sie eines beim Hinzufügen eines Geräts.",
+    "empty_hint": "Ein Modell hält fest, was mehrere Geräte gemeinsam haben. Legen Sie eines an und wählen Sie es beim Hinzufügen eines Geräts.",
     "cloned": "Modell geklont",
     "cloneFailed": "Modell konnte nicht geklont werden",
     "confirmDelete": "Modell „{{name}}“ löschen?",
@@ -533,7 +533,8 @@
     "removeImage": "Bild entfernen",
     "image_from_model": "Das ist das Bild des Modells. Laden Sie hier eines hoch, damit dieses Exemplar ein eigenes hat.",
     "guardName": "Das Geräteformular",
-    "yes": "Ja"
+    "yes": "Ja",
+    "usefulLifeDefault": "Leer gilt der Standardwert der Kategorie: {{value}}."
   },
   "templates": {
     "title": "Dokumentvorlagen",
@@ -622,7 +623,6 @@
     },
     "table": {
       "name": "Kategorie",
-      "code": "Code",
       "assets": "Geräte",
       "fields": "Felder"
     }

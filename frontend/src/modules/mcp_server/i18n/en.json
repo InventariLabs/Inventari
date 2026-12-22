@@ -6,7 +6,7 @@
     "copy": "Copy address",
     "copied": "Address copied",
     "hint": "Point your MCP client at this address.",
-    "protocol": "Speaks protocol revision 2026-07-28, sent with every request; a client that opens with the initialize handshake negotiates 2025-11-25."
+    "protocol": "Works with clients for MCP protocol version 2026-07-28 or 2025-11-25."
   },
   "connect": {
     "title": "To connect",

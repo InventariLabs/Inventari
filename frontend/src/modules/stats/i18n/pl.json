@@ -1,7 +1,7 @@
 {
   "title": "Statystyki",
   "subtitle": "Przegląd stanu Twoich zapasów",
-  "records": "Rekordów",
+  "records": "Rekordy",
   "recordCount_one": "{{count}} rekord",
   "recordCount_few": "{{count}} rekordy",
   "recordCount_many": "{{count}} rekordów",
@@ -171,19 +171,16 @@
     "runningLowHint": "Produkty na progu lub poniżej. Ich rekordy liczą się też w „Wymaga uwagi”.",
     "totalValue": "Szacunkowa wartość",
     "totalValueHint": "Przybliżona łączna wartość wszystkich pozycji.",
-    "totalValueHintLedger": "Koszt zapasu na stanie według księgi kosztów — cała organizacja, nie tylko miejsca liczone powyżej.",
+    "totalValueHintLedger": "Koszt zapasu na stanie według zapisów kosztów, dla wszystkiego, co ma organizacja.",
     "workInProgress": "Zawiera produkcję w toku: {{amount}}.",
     "actionsHint": "Potraktuj to jako szybki codzienny przegląd. Szczegóły otwieraj tylko w razie potrzeby.",
     "hideDetails": "Ukryj szczegółowe statystyki",
     "showDetails": "Pokaż szczegółowe statystyki",
-    "subtitle_one": "Jeden sygnał, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_few": "{{count}} sygnały, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_many": "{{count}} sygnałów, żeby szybko zobaczyć, co wymaga uwagi.",
-    "subtitle_other": "{{count}} sygnału, żeby szybko zobaczyć, co wymaga uwagi.",
     "unvaluedStock": "Przyjęcia na stanie bez ceny: {{total}}. Ta wartość jest zaniżona.",
     "valueUnknown": "Nieznana",
     "valueUnknownHint": "Żaden produkt nie ma jeszcze ceny, więc nie ma czego zsumować.",
-    "unpricedItems": "Pozycje bez ceny: {{total}}. Ta wartość jest zaniżona."
+    "unpricedItems": "Pozycje bez ceny: {{total}}. Ta wartość jest zaniżona.",
+    "subtitle": "Co wymaga uwagi, w skrócie."
   },
   "permissions": {
     "read": "Podgląd analiz",
@@ -191,9 +188,9 @@
   },
   "settings": {
     "enableAnalytics": "Włącz analitykę",
-    "enableAnalyticsDescription": "Pokazuj zakładkę analityki (rotacja, prognozy wydatków, wzorce zakupowe). Wyłącz dla małych domowych inwentarzy, gdzie historii jest za mało, by te analizy były sensowne.",
+    "enableAnalyticsDescription": "Zobacz, co schodzi najszybciej, ile prawdopodobnie wydasz i jak kupujesz. Warto włączyć, gdy zbierze się już trochę historii.",
     "showInventoryValue": "Pokaż wartość zapasów",
-    "showInventoryValueDescription": "Pokazuj sumaryczne wartości zapasów w całej aplikacji: w podsumowaniu statystyk, na ekranach produktów oraz w eksportach i wydrukach. To metryka biznesowa — wyłącz dla domowych inwentarzy, które nie przechowują cen zakupu, z których można by ją zsumować. Cena zakupu samego produktu nie zależy od tego przełącznika: decydują o niej pola śledzone w miejscu, w którym leży produkt, więc miejsce śledzące Cenę nadal o nią pyta."
+    "showInventoryValueDescription": "Zobacz, ile warte są Twoje zapasy: w Statystykach, na ekranach produktów oraz w eksportach i wydrukach. Potrzebne są ceny zakupu przy zapasie. Wyłączenie nie ukrywa pola ceny."
   },
   "navigation": {
     "settings": "Statystyki"

@@ -52,7 +52,7 @@ describe("DocumentApprovalSetupNoticeSlot", () => {
     renderNotice(false);
 
     expect(screen.getByTestId("approval-consequence")).toHaveTextContent(
-      /active document workflow makes every confirmed document wait/i,
+      /approval workflow is active, so every document waits for approval/i,
     );
   });
 
@@ -112,7 +112,7 @@ describe("DocumentApprovalSetupNoticeSlot", () => {
       renderNotice(false);
 
       expect(screen.getByTestId("approval-consequence")).toHaveTextContent(
-        /no document workflow exists, so confirmed documents execute directly/i,
+        /there is no approval workflow, so documents are confirmed straight away/i,
       );
     });
 
@@ -125,7 +125,7 @@ describe("DocumentApprovalSetupNoticeSlot", () => {
       renderNotice(true);
 
       expect(screen.getByTestId("approval-consequence")).toHaveTextContent(
-        /listed types or above the threshold need approval, which a document workflow has to carry out/i,
+        /listed types or above the threshold need approval through an approval workflow/i,
       );
     });
   });

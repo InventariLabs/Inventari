@@ -64,6 +64,7 @@ class CoreTemplatesAPI:
         user_id: UUID,
         template_id: UUID,
         built_ins: list[tuple[str, str, str]],
+        names: dict[str, str] | None = None,
     ) -> DocumentTemplateSchema:
         """Copy the current built-in next to the organization's own copy.
 
@@ -80,6 +81,7 @@ class CoreTemplatesAPI:
             user_id=user_id,
             template_id=template_id,
             built_ins=built_ins,
+            names=names,
         )
         return DocumentTemplateSchema.model_validate(created)
 
@@ -231,6 +233,7 @@ class CoreTemplatesAPI:
         user_id: UUID,
         built_ins: list[tuple[str, str, str]],
         partials: dict[str, str] | None = None,
+        names: dict[str, str] | None = None,
     ) -> list[DocumentTemplateSchema]:
         """Seed built-in templates; existing names are skipped (idempotent)."""
         from app.services import template_crud
@@ -242,5 +245,6 @@ class CoreTemplatesAPI:
             user_id=user_id,
             built_ins=built_ins,
             partials=partials,
+            names=names,
         )
         return [DocumentTemplateSchema.model_validate(t) for t in created]

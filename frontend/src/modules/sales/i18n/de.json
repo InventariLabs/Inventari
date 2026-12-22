@@ -1,6 +1,6 @@
 {
   "title": "Verkauf",
-  "description": "Angebote und Aufträge, die die Ware über einen Lieferschein reservieren, Kundenpreise, Teillieferungen und Zahlungen.",
+  "description": "Angebote und Aufträge, die die Ware für eine Auslieferung reservieren, Kundenpreise, Teillieferungen und Zahlungen.",
   "navigation": {
     "title": "Verkauf"
   },
@@ -97,7 +97,7 @@
     "standing": "Daueraufträge, die Sie brauchen",
     "toConfirm": "Zu bestätigen",
     "toConfirmNote": "von Kunden",
-    "confirmHint": "Ein Kundenauftrag reserviert nichts und hat noch keinen Lieferschein, das Lager sieht ihn nicht. Erst die Bestätigung reserviert.",
+    "confirmHint": "Ein Kundenauftrag reserviert nichts und hat noch keine Auslieferung, das Lager sieht ihn nicht. Erst die Bestätigung reserviert.",
     "wants": "gewünscht zum {{date}}",
     "lessThanAsked": "{{product}}: weniger frei als gewünscht",
     "checkAndConfirm": "Prüfen und bestätigen",
@@ -112,7 +112,7 @@
     "arrivedReadOnly": "{{who}}: die Ware ist da",
     "waiting": "{{who}}: wartet auf Ware",
     "ready": "{{who}}: versandbereit",
-    "sent_back": "{{who}}: der Lieferschein kam aus der Genehmigung zurück",
+    "sent_back": "{{who}}: die Auslieferung kam aus der Genehmigung zurück",
     "confirm": "{{who}}: ein Auftrag zu bestätigen",
     "changed": "{{who}}: das Erwartete hat sich geändert",
     "invoice_failed": "{{who}}: eine Rechnung wurde nicht erstellt",
@@ -281,7 +281,7 @@
     "owedNow": "Jetzt fällig",
     "balanceToReturn": "Zu erstatten",
     "dueOn": "Fällig am",
-    "documents": "Lieferscheine (WZ)",
+    "documents": "Auslieferungsbelege",
     "details": "Angaben",
     "currency": "Währung",
     "termsDays_one": "{{count}} Tag",
@@ -359,7 +359,7 @@
     "vat": "MwSt.",
     "cost": "Kosten",
     "margin": "Marge",
-    "noCost": "keine Kosten",
+    "noCost": "unbekannt",
     "priceOf": "Preis von {{name}}",
     "saved": "Preis von {{name}} gespeichert",
     "removed": "Preis von {{name}} entfernt",
@@ -389,7 +389,7 @@
   },
   "settings": {
     "title": "Von wo Aufträge versendet werden",
-    "hint": "Der Ort, von dem der Lieferschein bei Bestätigung die Ware nimmt.",
+    "hint": "Der Ort, von dem bei der Bestätigung einer Bestellung die Ware genommen wird.",
     "dispatch": "Versandort",
     "saved": "Versandort gespeichert",
     "default": "Standard des Lagers",
@@ -443,7 +443,7 @@
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",
-    "intro": "Ein Auftrag hält die Ware über einen Lieferschein (WZ), sodass Zugesagtes nicht doppelt verkauft wird. Preise sind netto, Listen zeigen brutto.",
+    "intro": "Ein Auftrag reserviert die Ware auf einem Auslieferungsbeleg, sodass Zugesagtes nicht doppelt verkauft wird. Preise sind netto, Listen zeigen brutto.",
     "steps": {
       "prices": {
         "title": "Preise festlegen",
@@ -455,11 +455,11 @@
       },
       "confirm": {
         "title": "Bestätigen",
-        "body": "Die Bestätigung reserviert die Ware über einen Lieferschein. Eine Position ohne Ware im Regal wartet; was später da ist, reservieren Sie nachträglich."
+        "body": "Die Bestätigung reserviert die Ware. Eine Position ohne Ware im Regal wartet; was später da ist, reservieren Sie nachträglich."
       },
       "ship": {
         "title": "Liefern, notfalls in Teilen",
-        "body": "Schließen Sie den Lieferschein im Lager ab. Was geliefert ist, bleibt; der Auftrag zeigt den Rest."
+        "body": "Schließen Sie die Auslieferung im Lager ab. Was geliefert ist, bleibt; der Auftrag zeigt den Rest."
       },
       "pay": {
         "title": "Zahlungen erfassen",
@@ -475,7 +475,7 @@
       },
       "consignment": {
         "title": "Mit einem Kommissionspartner abrechnen",
-        "body": "Auf der Registerkarte Verkauf des Partners eintragen, was von der Ware bei ihm übrig ist, und „Verkauftes abrechnen“ drücken. So entstehen der Auftrag und sein WZ zu den Preisen des Partners."
+        "body": "Auf der Registerkarte Verkauf des Partners eintragen, was von der Ware bei ihm übrig ist, und „Verkauftes abrechnen“ drücken. So entstehen der Auftrag und seine Auslieferung zu den Preisen des Partners."
       },
       "returns": {
         "title": "Ware zurücknehmen",
@@ -491,14 +491,14 @@
       "net": "Der rabattierte Stückpreis wird zuerst auf den Cent gerundet: 30 × 11,50 bei 7 % Rabatt sind 321,00.",
       "waits": "Eine Position ohne Ware wartet; der Startbildschirm meldet, wenn die Ware eintrifft.",
       "shipped": "Was geliefert wurde, lässt sich nicht ändern oder entfernen; Sie können den Auftrag abschließen und den Rest fallen lassen.",
-      "approval": "Ein von Genehmigungen gehaltener Lieferschein erscheint als reserviert und wartet auf Genehmigung.",
+      "approval": "Eine von Genehmigungen gehaltene Auslieferung erscheint als reserviert und wartet auf Genehmigung.",
       "import": "Ein Import antwortet einmal mit dem Angelegten und Abgelehnten; pro Zeile wird nichts gemailt.",
       "link": "Ein Auftrag vom Kunden wartet auf Sie; bis zur Bestätigung wird nichts für ihn gehalten.",
-      "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Der WZ entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
-      "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was ein WZ schon hält, wird nie weggenommen.",
+      "promise": "Eine fehlende Menge kann aus einer terminierten Produktionscharge oder einer offenen Bestellung zugesagt werden. Die Auslieferung entsteht von selbst, wenn die Ware eintrifft; eine verschobene oder zu kleine Quelle erscheint in der Bestellung und auf Start.",
+      "urgent": "Wer eintreffende Ware bekommt, entscheiden: dringend, dann Liefertermin, dann Bestelldatum. Was eine Auslieferung schon hält, wird nie weggenommen.",
       "message": "Eine Bestellung aus E-Mail, Textnachricht oder fotografierter Liste: Ist dafür in den KI-Einstellungen eine Verbindung gewählt, entwirft „Aus Nachricht“ die Positionen. Eine Position, zu der nicht genau ein Produkt passt, sagt das, und gespeichert wird erst, wenn Sie die Bestellung speichern.",
       "cost": "Ein Versand mit unbekannten Kosten oder in anderer Währung zählt zum Umsatz, aber nicht zur Marge. Leistungen und Gebühren erhöhen die Marge nie.",
-      "shelfLife": "Ein Kunde kann eine Mindestrestlaufzeit verlangen. Sein WZ nimmt dann nur passende Bestände, und eine nicht erfüllbare Position nennt die zu kurz haltbare Menge. Das Produkt braucht eine Haltbarkeit auf seiner Karte."
+      "shelfLife": "Ein Kunde kann eine Mindestrestlaufzeit verlangen. Seine Auslieferung nimmt dann nur passende Bestände, und eine nicht erfüllbare Position nennt die zu kurz haltbare Menge. Das Produkt braucht eine Haltbarkeit auf seiner Karte."
     },
     "csvTitle": "Die Tabelle für den Auftragsimport",
     "csvIntro": "Eine einfache CSV oder Tabelle mit Kopfzeile; Sie ordnen die Spalten zu. Eine Zeile ist eine Position eines Auftrags.",
@@ -540,17 +540,17 @@
     },
     "partNow": "{{now}} jetzt, {{rest}} aus: {{from}}",
     "from": "{{rest}} aus: {{from}}",
-    "leftover": "(weitere {{left}} als Rückstand)",
+    "leftover": "(weitere {{left}} warten auf Ware)",
     "planRun": "Charge planen",
     "planRunNamed": "Charge planen: {{name}}",
     "only": "Nur {{available}}",
-    "backorder": "{{missing}} als Rückstand",
+    "backorder": "{{missing}} wartet auf Ware",
     "runDay": "Tag der Charge",
     "onConfirm": "Wirkt mit der Bestätigung der Bestellung; ein Angebot sagt nichts zu."
   },
   "urgent": {
     "label": "Dringend",
-    "hint": "Dringende Bestellungen bekommen eintreffende Ware zuerst, danach zählen Liefertermin und Bestelldatum. Was der Lieferschein (WZ) einer anderen Bestellung schon hält, wird nie weggenommen."
+    "hint": "Dringende Bestellungen bekommen eintreffende Ware zuerst, danach zählen Liefertermin und Bestelldatum. Was die Auslieferung einer anderen Bestellung schon hält, wird nie weggenommen."
   },
   "promise": {
     "from": {
@@ -573,7 +573,7 @@
     "sheetTitle": "Quelle für {{name}}",
     "sourceLabel": "Woher",
     "newRun": "Neue Charge planen",
-    "none": "Nichts ist unterwegs und keine Charge planbar; die Position bleibt ein Rückstand.",
+    "none": "Nichts ist unterwegs und keine Charge planbar; die Position wartet weiter auf Ware.",
     "save": "Zusagen",
     "order": "{{quantity}} beim Lieferanten bestellen",
     "orderNamed": "Beim Lieferanten bestellen: {{name}}"
@@ -604,7 +604,7 @@
     "ofServices": "davon {{amount}} Leistungen",
     "costOfGoods": "Wareneinsatz",
     "cost": "Kosten",
-    "costNote": "aus den Chargen des WZ",
+    "costNote": "aus den ausgelieferten Chargen",
     "margin": "Marge",
     "marginNote": "auf Waren mit bekannten Kosten, ohne Leistungen",
     "owedNow": "Jetzt fällig",
@@ -614,12 +614,12 @@
     "byCustomer": "Nach Kunde",
     "customer": "Kunde",
     "service": "Leistung",
-    "noCost": "keine Kosten",
+    "noCost": "unbekannt",
     "orders_one": "{{count}} Auftrag",
     "orders_other": "{{count}} Aufträge",
     "footnote": "Die Marge eines Kunden wird aus Waren mit bekannten Kosten berechnet; Leistungen erhöhen sie nicht.",
     "empty": "In diesem Zeitraum wurde nichts versandt",
-    "emptyHint": "Umsätze erscheinen hier, sobald ein WZ eines Auftrags abgeschlossen ist.",
+    "emptyHint": "Umsätze erscheinen hier, sobald eine Auslieferung eines Auftrags abgeschlossen ist.",
     "noAccess": "Kein Zugriff auf die Marge",
     "noAccessHint": "Dieser Bericht braucht das Recht, Kosten und Marge zu sehen. Bitten Sie die Administration Ihrer Organisation darum."
   },
@@ -636,7 +636,7 @@
     "empty": "Laut Bestand liegt an diesem Ort nichts.",
     "total": "Summe netto",
     "totalFromList": "Summe netto, Preisliste „{{name}}“",
-    "explain": "Die Ware im Regal des Partners gehört Ihnen und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte mit einem WZ aus dem Regal aus; der Rest bleibt.",
+    "explain": "Die Ware im Regal des Partners gehört Ihnen und zählt zum Bestand. Die Abrechnung legt einen Auftrag an und bucht das Verkaufte aus dem Regal aus; der Rest bleibt.",
     "settle": "Verkauftes abrechnen",
     "settled": "Das Verkaufte ist abgerechnet"
   },
@@ -692,7 +692,7 @@
     "confirm": "Bestätigen und reservieren",
     "viaLink": "Vom Kunden, über den Link",
     "nextTitle": "Nächster Schritt",
-    "next": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware mit einem Lieferschein und schickt dem Kunden eine E-Mail; was Sie ändern, sieht er neben dem, was er wollte.",
+    "next": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware und schickt dem Kunden eine E-Mail; was Sie ändern, sieht er neben dem, was er wollte.",
     "nextReadOnly": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts.",
     "progress": {
       "title": "Fortschritt",
@@ -735,7 +735,7 @@
     "deliveryTaxHint": "Leer lassen für den üblichen Satz.",
     "lines_one": "{{count}} Position",
     "lines_other": "{{count}} Positionen",
-    "nextNoEmail": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware mit einem Lieferschein; was Sie ändern, sieht er neben dem, was er wollte."
+    "nextNoEmail": "Der Kunde wartet auf die Bestätigung, reserviert ist noch nichts. Prüfen Sie Mengen und Tag. Die Bestätigung reserviert die Ware; was Sie ändern, sieht er neben dem, was er wollte."
   },
   "history": {
     "title": "Verlauf",

@@ -565,9 +565,9 @@
     "saved": "Ustawienia zapisane",
     "saveFailed": "Nie udało się zapisać ustawień",
     "availabilityCheckScope": "Zakres sprawdzania dostępności",
-    "availabilityCheckScopeHint": "Globalny liczy stan we wszystkich miejscach razem; per miejsce sprawdza każde miejsce osobno.",
+    "availabilityCheckScopeHint": "„Globalny” liczy zapas ze wszystkich miejsc razem; „Każde miejsce” sprawdza każde osobno.",
     "scopeGlobal": "Globalny",
-    "scopePerLocation": "Per miejsce",
+    "scopePerLocation": "Każde miejsce",
     "createOnShortageStrategy": "Strategia przy brakach",
     "createOnShortageStrategyHint": "Co się dzieje, gdy zakładasz partię bez wystarczających składników: pozwól, ostrzeż albo zablokuj.",
     "strategyAllow": "Zezwól",
@@ -575,7 +575,7 @@
     "strategyBlock": "Zablokuj",
     "subtitle": "Co oznacza wynik i jak produkcja traktuje braki.",
     "whereReferenceDirection": "Tak nazywa się wynik na kartach receptur, w partiach i w podsumowaniu miesięcy.",
-    "immediateNote": "Każdy wybór zapisuje się od razu. Nie ma cofnięcia — ustaw z powrotem tak samo.",
+    "immediateNote": "Każdy wybór zapisuje się od razu. Żeby wrócić do poprzedniego, wybierz go jeszcze raz.",
     "advanced": "Zaawansowane",
     "advancedHint": "Zasady dla braków i nadprodukcji. Ustawienia domyślne pasują do małej pracowni.",
     "laborHourlyRate": "Cena godziny własnej pracy",
@@ -684,7 +684,6 @@
   },
   "shortage": {
     "title": "Do tej receptury brakuje składników w magazynie",
-    "body": "Za mało w zapisach: {{names}}.",
     "unmeasurable": "nie da się porównać jednostek z zapasem",
     "missing": "brakuje {{quantity}}",
     "addStock": "Dodaj, co masz",
@@ -731,7 +730,7 @@
     "finishConfirm": {
       "description": "To, co jeszcze zostało z partii, trafia teraz na półkę, a partia zamyka się po swoim koszcie."
     },
-    "finishQty": "Ile wyszło? Zważ całość",
+    "finishQty": "Ile wyszło z całej partii?",
     "finishQtyHint": "Zważ albo policz, ile wyszło z całej partii; w planie było {{planned}}.",
     "finishQtyEstimated": "Zważ albo policz, ile wyszło z całej partii; szacunek to {{planned}}.",
     "finishDay": "Dzień zakończenia",

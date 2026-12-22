@@ -140,10 +140,10 @@ describe("PutawayRuleEditorDialog", () => {
       await screen.findByRole("combobox", { name: /Category group/i }),
     );
 
-    expect(await screen.findByText("cold_storage")).toBeInTheDocument();
-    expect(screen.getByText("ambient")).toBeInTheDocument();
     // The tag is an identifier; the categories behind it are what the user knows.
-    expect(screen.getByText(/Dairy, Meat/)).toBeInTheDocument();
+    expect(await screen.findByText("Dairy, Meat")).toBeInTheDocument();
+    expect(screen.getByText("Dry goods")).toBeInTheDocument();
+    expect(screen.queryByText(/cold_storage|ambient/)).not.toBeInTheDocument();
   });
 
   it("lays the match pickers out in a column that cannot outgrow the form", async () => {

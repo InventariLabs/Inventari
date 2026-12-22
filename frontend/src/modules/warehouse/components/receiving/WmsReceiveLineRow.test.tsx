@@ -366,7 +366,7 @@ describe("WmsReceiveLineRow", () => {
     );
     await userEvent.click(screen.getByRole("combobox"));
     await userEvent.click(
-      await screen.findByRole("button", { name: /Follow the plan/ }),
+      await screen.findByRole("button", { name: /Default place/ }),
     );
     expect(onTargetChange).toHaveBeenLastCalledWith(pendingLine, null);
 

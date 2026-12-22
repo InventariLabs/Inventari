@@ -1,6 +1,6 @@
 {
   "title": "Ventes",
-  "description": "Offres et commandes qui réservent la marchandise via un bon de sortie, prix clients, expéditions partielles et paiements.",
+  "description": "Offres et commandes qui réservent la marchandise pour une livraison, prix clients, expéditions partielles et paiements.",
   "navigation": {
     "title": "Ventes"
   },
@@ -97,7 +97,7 @@
     "standing": "Commandes récurrentes à vérifier",
     "toConfirm": "À confirmer",
     "toConfirmNote": "de clients",
-    "confirmHint": "Une commande de client ne réserve rien et n'a pas encore de bon de sortie : l'entrepôt ne la voit pas. Seule la confirmation réserve.",
+    "confirmHint": "Une commande de client ne réserve rien et n'a pas encore de livraison : l'entrepôt ne la voit pas. Seule la confirmation réserve.",
     "wants": "la souhaite le {{date}}",
     "lessThanAsked": "{{product}} : moins de libre que demandé",
     "checkAndConfirm": "Vérifier et confirmer",
@@ -112,7 +112,7 @@
     "arrivedReadOnly": "{{who}} : la marchandise est arrivée",
     "waiting": "{{who}} : attend de la marchandise",
     "ready": "{{who}} : prête à expédier",
-    "sent_back": "{{who}} : le bon de sortie est revenu de l'approbation",
+    "sent_back": "{{who}} : la livraison est revenue de l’approbation",
     "confirm": "{{who}} : une commande à confirmer",
     "changed": "{{who}} : ce que la commande attend a changé",
     "invoice_failed": "{{who}} : une facture n'a pas été établie",
@@ -281,7 +281,7 @@
     "owedNow": "Dû maintenant",
     "balanceToReturn": "À rembourser",
     "dueOn": "Échéance",
-    "documents": "Bons de sortie (WZ)",
+    "documents": "Documents de livraison",
     "details": "Informations",
     "currency": "Devise",
     "termsDays_one": "{{count}} jour",
@@ -359,7 +359,7 @@
     "vat": "TVA",
     "cost": "Coût",
     "margin": "Marge",
-    "noCost": "pas de coût",
+    "noCost": "inconnu",
     "priceOf": "Prix de {{name}}",
     "saved": "Prix de {{name}} enregistré",
     "removed": "Prix de {{name}} supprimé",
@@ -389,7 +389,7 @@
   },
   "settings": {
     "title": "D'où partent les commandes",
-    "hint": "Le lieu où le bon de sortie prend la marchandise à la confirmation.",
+    "hint": "Le lieu d’où la marchandise est prise à la confirmation d’une commande.",
     "dispatch": "Lieu d'expédition",
     "saved": "Lieu d'expédition enregistré",
     "default": "Celui par défaut de l'entrepôt",
@@ -443,7 +443,7 @@
   },
   "guide": {
     "heading": "Comment fonctionne la vente ici",
-    "intro": "Une commande retient la marchandise via un bon de sortie (WZ) : ce qui est promis ne se vend pas deux fois. Les prix sont nets ; les listes montrent le brut.",
+    "intro": "Une commande réserve la marchandise sur un document de livraison : ce qui est promis ne se vend pas deux fois. Les prix sont nets ; les listes montrent le brut.",
     "steps": {
       "prices": {
         "title": "Fixer les prix",
@@ -455,11 +455,11 @@
       },
       "confirm": {
         "title": "Confirmer",
-        "body": "La confirmation réserve la marchandise via un bon de sortie. Une ligne sans stock attend ; vous réserverez plus tard ce qui est là."
+        "body": "La confirmation réserve la marchandise. Une ligne sans stock attend ; vous réserverez plus tard ce qui est là."
       },
       "ship": {
         "title": "Expédier, au besoin en plusieurs fois",
-        "body": "Terminez le bon de sortie à l'entrepôt. Ce qui est parti reste ; la commande montre le reste à expédier."
+        "body": "Terminez la livraison à l'entrepôt. Ce qui est parti reste ; la commande montre le reste à expédier."
       },
       "pay": {
         "title": "Enregistrer les paiements",
@@ -475,7 +475,7 @@
       },
       "consignment": {
         "title": "Régler avec un partenaire en dépôt-vente",
-        "body": "Dans l'onglet Ventes du partenaire, saisissez ce qui reste de la marchandise chez lui et appuyez sur « Régler les ventes ». La commande et son WZ sont créés aux prix du partenaire."
+        "body": "Dans l'onglet Ventes du partenaire, saisissez ce qui reste de la marchandise chez lui et appuyez sur « Régler les ventes ». La commande et sa livraison sont créées aux prix du partenaire."
       },
       "returns": {
         "title": "Reprendre de la marchandise",
@@ -491,14 +491,14 @@
       "net": "Le prix unitaire remisé est d'abord arrondi au centime : 30 × 11,50 à −7 % font 321,00.",
       "waits": "Une ligne sans stock attend ; l'accueil vous dit quand la marchandise arrive.",
       "shipped": "Ce qui est expédié ne se change ni ne se retire ; vous pouvez clôturer la commande et abandonner le reste.",
-      "approval": "Un bon de sortie retenu par les approbations apparaît réservé et en attente d'approbation.",
+      "approval": "Une livraison retenue par les approbations apparaît réservée et en attente d'approbation.",
       "import": "Un import répond une fois : ce qui a été créé et refusé ; aucun e-mail par ligne.",
       "link": "Une commande venue du client vous attend ; rien n'est retenu avant votre confirmation.",
-      "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. Le WZ est créé tout seul à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
-      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'un WZ retient déjà n'est jamais repris.",
+      "promise": "La part manquante d'une ligne peut être promise sur un lot de production daté ou une commande d'achat ouverte. La livraison est créée toute seule à l'arrivée des marchandises, et une source reportée ou insuffisante apparaît sur la commande et sur Start.",
+      "urgent": "Urgent, puis la date de livraison, puis la date de commande décident qui reçoit les arrivages ; ce qu'une livraison retient déjà n'est jamais repris.",
       "message": "Une commande reçue par e-mail, SMS ou liste photographiée : avec une connexion IA choisie dans les réglages IA, « Depuis un message » prépare les lignes. Une ligne à laquelle ne correspond pas un seul produit le signale, et rien n’est enregistré tant que vous n’enregistrez pas la commande.",
       "cost": "Une expédition au coût inconnu, ou dans une autre devise, compte dans les ventes mais pas dans la marge. Les services et les frais n'augmentent jamais la marge.",
-      "shelfLife": "Un client peut exiger une durée de vie restante minimale. Son WZ ne prend alors que les stocks conformes, et une ligne impossible indique la quantité à date trop courte. La fiche produit doit porter une durée de vie."
+      "shelfLife": "Un client peut exiger une durée de vie restante minimale. Sa livraison ne prend alors que les stocks conformes, et une ligne impossible indique la quantité à date trop courte. La fiche produit doit porter une durée de vie."
     },
     "csvTitle": "Le tableur pour importer des commandes",
     "csvIntro": "Un CSV ou tableur simple avec une ligne d'en-tête ; vous indiquez quelle colonne est quoi. Une ligne = une ligne de commande.",
@@ -540,17 +540,17 @@
     },
     "partNow": "{{now}} maintenant, {{rest}} depuis : {{from}}",
     "from": "{{rest}} depuis : {{from}}",
-    "leftover": "({{left}} de plus en reliquat)",
+    "leftover": "({{left}} de plus en attente de stock)",
     "planRun": "Planifier un lot",
     "planRunNamed": "Planifier un lot : {{name}}",
     "only": "Seulement {{available}}",
-    "backorder": "{{missing}} en reliquat",
+    "backorder": "{{missing}} en attente de stock",
     "runDay": "Jour du lot",
     "onConfirm": "Prend effet à la confirmation de la commande ; une offre ne promet rien."
   },
   "urgent": {
     "label": "Urgent",
-    "hint": "Les commandes urgentes sont servies en premier sur les arrivages, puis selon la date de livraison et la date de commande. Rien de ce que le bon de livraison (WZ) d'une autre commande retient déjà n'est repris."
+    "hint": "Les commandes urgentes sont servies en premier sur les arrivages, puis selon la date de livraison et la date de commande. Rien de ce que la livraison d'une autre commande retient déjà n'est repris."
   },
   "promise": {
     "from": {
@@ -573,7 +573,7 @@
     "sheetTitle": "Source pour {{name}}",
     "sourceLabel": "Provenance",
     "newRun": "Planifier un nouveau lot",
-    "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en reliquat.",
+    "none": "Rien n'est en route et aucun lot ne peut être planifié ; la ligne reste en attente de stock.",
     "save": "Promettre",
     "order": "Commander {{quantity}} au fournisseur",
     "orderNamed": "Commander au fournisseur : {{name}}"
@@ -604,7 +604,7 @@
     "ofServices": "dont {{amount}} de services",
     "costOfGoods": "Coût des marchandises vendues",
     "cost": "Coût",
-    "costNote": "des lots sortis par le WZ",
+    "costNote": "des lots livrés",
     "margin": "Marge",
     "marginNote": "sur les marchandises au coût connu, sans les services",
     "owedNow": "Dû maintenant",
@@ -615,13 +615,13 @@
     "byCustomer": "Par client",
     "customer": "Client",
     "service": "service",
-    "noCost": "pas de coût",
+    "noCost": "inconnu",
     "orders_one": "{{count}} commande",
     "orders_many": "{{count}} commandes",
     "orders_other": "{{count}} commandes",
     "footnote": "La marge d'un client se calcule sur les marchandises au coût connu ; les services ne l'augmentent pas.",
     "empty": "Rien n'a été expédié sur cette période",
-    "emptyHint": "Les ventes apparaissent ici dès qu'un WZ de commande est terminé.",
+    "emptyHint": "Les ventes apparaissent ici dès qu'une livraison de commande est terminée.",
     "noAccess": "Vous n'avez pas accès à la marge",
     "noAccessHint": "Ce rapport demande le droit de voir le coût et la marge. Demandez-le à l'administration de votre organisation."
   },
@@ -638,7 +638,7 @@
     "empty": "Le stock n'indique rien à cet emplacement.",
     "total": "Total net",
     "totalFromList": "Total net, liste de prix « {{name}} »",
-    "explain": "La marchandise sur l'étagère du partenaire est à vous et compte dans le stock. Le règlement crée une commande et sort le vendu de l'étagère par un WZ ; le reste demeure.",
+    "explain": "La marchandise sur l'étagère du partenaire est à vous et compte dans le stock. Le règlement crée une commande et sort le vendu de l'étagère ; le reste demeure.",
     "settle": "Régler les ventes",
     "settled": "Les ventes sont réglées"
   },
@@ -698,7 +698,7 @@
     "confirm": "Confirmer et réserver",
     "viaLink": "Du client, via le lien",
     "nextTitle": "Étape suivante",
-    "next": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie et envoie un e-mail au client ; ce que vous changez, il le voit à côté de sa demande.",
+    "next": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise et envoie un e-mail au client ; ce que vous changez, il le voit à côté de sa demande.",
     "nextReadOnly": "Le client attend la confirmation et rien n'est encore réservé.",
     "progress": {
       "title": "Avancement",
@@ -741,7 +741,7 @@
     "deliveryTaxHint": "Laissez vide pour le taux habituel.",
     "lines_one": "{{count}} ligne",
     "lines_other": "{{count}} lignes",
-    "nextNoEmail": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise par un bon de sortie ; ce que vous changez, il le voit à côté de sa demande."
+    "nextNoEmail": "Le client attend la confirmation et rien n'est encore réservé. Vérifiez les quantités et le jour. La confirmation réserve la marchandise ; ce que vous changez, il le voit à côté de sa demande."
   },
   "history": {
     "title": "Historique",

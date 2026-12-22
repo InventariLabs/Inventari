@@ -324,9 +324,9 @@
   "documentSetup": {
     "consequenceGuarded": "Documentos dos tipos listados ou acima do limite aguardam aprovação; todos os outros são confirmados diretamente.",
     "consequenceNoWorkflow": "Documentos dos tipos listados ou acima do limite são recusados na confirmação até que exista um fluxo de aprovação; todos os outros são confirmados diretamente.",
-    "consequenceNeedsWorkflow": "Documentos dos tipos listados ou acima do limite precisam de aprovação, que um fluxo de documentos precisa realizar; todos os outros são confirmados diretamente.",
-    "consequenceWorkflowOnly": "Nada está definido aqui, então o fluxo de documentos ativo faz todo documento confirmado aguardar aprovação.",
-    "consequenceNothing": "Nada está definido aqui e não existe fluxo de documentos, então os documentos confirmados são executados diretamente.",
+    "consequenceNeedsWorkflow": "Documentos dos tipos listados ou acima do limite precisam de aprovação por um fluxo de aprovação; todos os outros são confirmados diretamente.",
+    "consequenceWorkflowOnly": "Nada está definido aqui, mas há um fluxo de aprovação ativo, então todo documento aguarda aprovação ao ser confirmado.",
+    "consequenceNothing": "Nada está definido aqui e não há fluxo de aprovação, então os documentos são confirmados diretamente.",
     "workflowMissing": {
       "title": "A aprovação é obrigatória, mas nada a impõe",
       "description": "Não existe fluxo de aprovação para documentos, então a confirmação é recusada. Crie o fluxo ou desative a exigência.",

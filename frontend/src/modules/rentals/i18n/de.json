@@ -93,7 +93,7 @@
     "equipment": "Geräte",
     "empty": "Kein Gerät passt zu diesen Filtern.",
     "emptyHint": "Ändern Sie oben den Filter für Modell oder Kategorie.",
-    "anyUnitNote": "Die Zeile „beliebiges Gerät“ ist eine Buchung auf ein Modell: das System hält genug Geräte frei, und der Scan bei der Ausgabe wählt das konkrete Gerät.",
+    "anyUnitNote": "„Beliebiges Gerät“ ist eine Buchung auf ein Modell; das konkrete Gerät wählen Sie bei der Ausgabe.",
     "noModel": "Ohne Modell",
     "units_one": "{{count}} Gerät",
     "units_other": "{{count}} Geräte",
@@ -128,7 +128,7 @@
     "pickup": "Abholung",
     "return": "Rückgabe",
     "windowOrder": "Die Rückgabe liegt nach der Abholung",
-    "bufferHint": "Zwischen zwei Buchungen desselben Modells lässt das System die Pufferstunden, die für Modell oder Kategorie gelten.",
+    "bufferHint": "Freigehaltene Zeit um Buchungen: {{rules}}",
     "what": "Was",
     "noEquipment": "Noch kein Gerät zum Buchen",
     "noEquipmentHint": "Fügen Sie zuerst Geräte hinzu; sie erscheinen dann hier mit ihren Einheiten.",
@@ -245,7 +245,7 @@
     "scan": "Scannen",
     "scanPlaceholder": "Barcode, Seriennummer oder Kennzeichnung scannen",
     "scanButton": "Scannen",
-    "scanHint": "Ein Scan eines Geräts des richtigen Modells füllt die nächste Zeile „beliebiges Gerät“ und sagt es.",
+    "scanHint": "Scannen Sie ein beliebiges Gerät des Modells, um eine Zeile „beliebiges Gerät“ zu füllen.",
     "confirm": "Ausgabe bestätigen",
     "missing_one": "Ausgabe bestätigen ({{count}} Position fehlt)",
     "missing_other": "Ausgabe bestätigen ({{count}} Positionen fehlen)",
@@ -323,7 +323,7 @@
       },
       "borrower": {
         "title": "Ausleihende ohne Konto",
-        "body": "Eine Buchung kann auf einen Partner, ein Mitglied oder eine andere Person lauten. Ein Name mit E-Mail-Adresse wird als Partner gespeichert, wenn Sie Partner anlegen dürfen, und sammelt dessen Historie."
+        "body": "Eine Buchung kann auf einen Partner, ein Mitglied oder eine andere Person lauten. Mit deren E-Mail-Adresse wird die Person, wenn Sie Partner anlegen dürfen, als Partner gespeichert, mit allen Buchungen in einer Historie."
       }
     },
     "rulesTitle": "Regeln des Moduls",

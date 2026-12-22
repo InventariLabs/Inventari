@@ -727,8 +727,6 @@
     "copy_source": "Desde el plan «{{name}}».",
     "copy_overlap": "Este intervalo se solapa con el plan de origen, así que esos días quedarán planificados en ambos.",
     "date": "Fecha",
-    "copy_start_date": "Fecha de inicio",
-    "copy_end_date": "Fecha de fin",
     "copy_confirm": "Copiar",
     "copy_error": "No se pudo copiar el plan",
     "rate_title": "¿Qué tal estuvo?",
@@ -762,7 +760,8 @@
     "remove_entry_named": "Quitar {{recipe}} del plan",
     "drag_to_move_named": "Arrastra para mover: {{recipe}}",
     "delete_plan_for": "Eliminar el plan {{name}}",
-    "load_error": "No se pudieron cargar los planes de comidas."
+    "load_error": "No se pudieron cargar los planes de comidas.",
+    "copy_note": "La copia es un plan nuevo. Las comidas ya planificadas esos días no cambian."
   },
   "cooking": {
     "rateSession_one": "Valorar sesión: {{count}} estrella",
@@ -881,10 +880,10 @@
     "storagePlaceholder": "Seleccionar ubicación destino",
     "storageSearchPlaceholder": "Buscar por nombre o ruta…",
     "storageEmpty": "Ninguna ubicación coincide",
-    "submit": "Crear orden de producción",
+    "submit": "Planificar el lote",
     "submitting": "Creando…",
-    "success": "Orden de producción creada",
-    "error": "No se pudo crear la orden de producción"
+    "success": "Lote planificado",
+    "error": "No se pudo planificar el lote"
   },
   "page": {
     "title": "Recetas",

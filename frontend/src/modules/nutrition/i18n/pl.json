@@ -36,11 +36,11 @@
     }
   },
   "scanner": {
-    "title": "Skaner Wartości",
+    "title": "Skaner wartości odżywczych",
     "subtitle": "Zrób zdjęcie tabeli z opakowania",
     "howItWorksTitle": "Jak to działa?",
     "howItWorksDesc": "Zrób wyraźne zdjęcie tabeli „Wartości odżywcze” na opakowaniu. AI może odczytać za ciebie kcal i makroskładniki.",
-    "takePhoto": "ZRÓB ZDJĘCIE",
+    "takePhoto": "Zrób zdjęcie",
     "success": "AI przeanalizowało tabelę!",
     "checkData": "Sprawdź czy poniższe dane się zgadzają.",
     "energy": "Energia (kcal)",

@@ -387,11 +387,7 @@ export function CorrectionFormModal({
                 },
                 {
                   onSuccess: (correction) => {
-                    toast.success(
-                      t("corrections.created", {
-                        number: correction.number,
-                      }),
-                    );
+                    toast.success(t("corrections.created"));
                     onClose();
                     navigate(`/warehouse/documents/${correction.id}`);
                   },

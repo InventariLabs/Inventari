@@ -211,7 +211,8 @@
     "capabilityFailedHint": "Model nie poradził sobie z tym, co połączenie deklaruje. Do czasu zdanego testu nie jest proponowany do celów, które tego wymagają.",
     "connectionFailedCapability": "Połączenia {{names}} nie ma na tej liście: oblało test „{{capability}}”.",
     "connectionsLoadFailed": "Nie udało się wczytać połączeń AI.",
-    "purposesLoadFailed": "Nie udało się wczytać przypisań do celów, więc nie można powiązać połączenia."
+    "purposesLoadFailed": "Nie udało się wczytać przypisań do celów, więc nie można powiązać połączenia.",
+    "fieldApiKeySaved": "Klucz jest zapisany. Zostaw puste pole, aby go zachować."
   },
   "fieldBuilder": {
     "title": "Definicja pól własnych",

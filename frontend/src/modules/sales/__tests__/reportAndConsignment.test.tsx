@@ -219,7 +219,7 @@ describe("the sales and margin report", () => {
     expect(screen.getByText(/15\.00 services/)).toBeInTheDocument();
     const products = screen.getByRole("table", { name: "By product" });
     const syrup = within(products).getByRole("row", { name: /Raspberry/ });
-    expect(within(syrup).getByText("no cost")).toBeInTheDocument();
+    expect(within(syrup).getByText("not known")).toBeInTheDocument();
     const delivery = within(products).getByRole("row", { name: /Delivery/ });
     expect(within(delivery).getByText("service")).toBeInTheDocument();
     const customers = screen.getByRole("table", { name: "By customer" });
@@ -249,14 +249,14 @@ describe("the sales and margin report", () => {
     expect(screen.queryByText(/without a known cost/)).not.toBeInTheDocument();
     const products = screen.getByRole("table", { name: "By product" });
     const syrup = within(products).getByRole("row", { name: /Raspberry/ });
-    expect(within(syrup).queryByText("no cost")).not.toBeInTheDocument();
+    expect(within(syrup).queryByText("not known")).not.toBeInTheDocument();
     expect(within(syrup).getByText("—")).toBeInTheDocument();
     const customers = screen.getByRole("table", { name: "By customer" });
     const kawiarnia = within(customers).getByRole("row", {
       name: /Kawiarnia Polna/,
     });
     expect(within(kawiarnia).getByText("service")).toBeInTheDocument();
-    expect(within(kawiarnia).queryByText("no cost")).not.toBeInTheDocument();
+    expect(within(kawiarnia).queryByText("not known")).not.toBeInTheDocument();
   });
 
   it("is refused in words to a reader without the margin permission", async () => {

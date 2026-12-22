@@ -107,7 +107,7 @@ describe("the equipment category row", () => {
   it("says how much is filed under the category", async () => {
     renderPage();
 
-    const [, , assets] = await cellsOfRow();
+    const [, assets] = await cellsOfRow();
     expect(assets).toBe("17");
     expect(
       screen.getByRole("columnheader", { name: /assets/i }),
@@ -135,7 +135,7 @@ describe("the equipment category row", () => {
     renderPage();
 
     // Both facts are worth having; only one of them was there.
-    const [, , , fields] = await cellsOfRow();
+    const [, , fields] = await cellsOfRow();
     expect(fields).toBe("2");
     expect(
       screen.getByRole("columnheader", { name: /fields/i }),

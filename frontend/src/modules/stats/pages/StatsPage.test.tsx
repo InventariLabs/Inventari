@@ -324,7 +324,6 @@ describe("StatsPage", () => {
     // metric is not offered.
     expect(await screen.findByText("7")).toBeInTheDocument();
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
-    expect(screen.getByText(/2 signals/i)).toBeInTheDocument();
   });
 
   // The first paint is the screen the switch exists for: a profile that
@@ -350,9 +349,7 @@ describe("StatsPage", () => {
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
 
     answer?.();
-    await waitFor(() =>
-      expect(screen.getByText(/2 signals/i)).toBeInTheDocument(),
-    );
+    expect(await screen.findByText("7")).toBeInTheDocument();
     expect(screen.queryByText("PLN 30.00")).not.toBeInTheDocument();
   });
 

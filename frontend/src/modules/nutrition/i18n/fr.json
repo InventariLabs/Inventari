@@ -40,7 +40,7 @@
     "subtitle": "Prenez une photo du tableau nutritionnel sur l'emballage",
     "howItWorksTitle": "Comment ça marche ?",
     "howItWorksDesc": "Prenez une photo nette du tableau des valeurs nutritionnelles sur l'emballage. L'IA peut lire les kcal et les macronutriments pour vous.",
-    "takePhoto": "PRENDRE PHOTO",
+    "takePhoto": "Prendre une photo",
     "success": "L'IA a analysé le tableau !",
     "checkData": "Vérifiez si les données ci-dessous sont correctes.",
     "energy": "Énergie (kcal)",

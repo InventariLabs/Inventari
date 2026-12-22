@@ -188,11 +188,6 @@ export function RecipeShortageNotice({
                 ? t("shortage.title")
                 : t("shortage.titleUnit")}
             </h2>
-            {missing.length > 0 && (
-              <p className="text-xs text-on-muted">
-                {t("shortage.body", { names: namesOf(missing) })}
-              </p>
-            )}
             {mismatched.length > 0 && (
               <p className="text-xs text-on-muted">
                 {t("shortage.unitBody", { names: namesOf(mismatched) })}

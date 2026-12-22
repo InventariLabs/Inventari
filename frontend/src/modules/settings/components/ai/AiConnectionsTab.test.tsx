@@ -266,6 +266,22 @@ describe("AiConnectionsTab", () => {
     });
   });
 
+  it("says an empty key field keeps the saved key, only when editing one", async () => {
+    renderTab();
+    const user = userEvent.setup();
+    const kept = "A key is saved. Leave this empty to keep it.";
+
+    await user.click(screen.getByRole("button", { name: /Add connection/i }));
+    await screen.findByRole("heading", { name: /Add connection/i });
+    expect(screen.queryByText(kept)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /cancel/i }));
+
+    await user.click(
+      screen.getByRole("button", { name: /Edit.*Vision pool/i }),
+    );
+    expect(await screen.findByText(kept)).toBeInTheDocument();
+  });
+
   it("closes modal on cancel", async () => {
     renderTab();
     const user = userEvent.setup();

@@ -1,4 +1,8 @@
 {
+  "builtin_layout.STANDARD": "Layout padrão",
+  "builtin_layout.PL_PZ": "Layout PL PZ",
+  "builtin_layout.PACKING_SLIP": "Romaneio de embalagem",
+  "builtin_layout.PICK_LIST": "Lista de separação",
   "event.document.cancelled": "Um documento foi cancelado",
   "event.document.completed": "Um documento foi concluído",
   "event.document.confirmed": "Um documento foi confirmado",

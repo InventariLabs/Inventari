@@ -469,7 +469,7 @@ class TestPasswordByteCeiling:
         )
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-        assert 'bytes' in response.text
+        assert 'accented letter' in response.text
         assert 'bcrypt' not in response.text.lower()
         assert 'truncate' not in response.text.lower()
 
@@ -486,11 +486,9 @@ class TestPasswordByteCeiling:
 
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
         (entry,) = response.json()['detail']
-        assert 'bajty' in entry['msg']
+        assert 'polska litera' in entry['msg']
         assert entry['code'] == 'PASSWORD_TOO_LONG'
-        # The entry's ctx names the catalogue argument (max_bytes), so the
-        # English sentence is what must not appear, not the word.
-        assert 'bytes long' not in response.text
+        assert 'accented letter' not in response.text
 
     def test_login_with_a_password_past_the_byte_ceiling_answers_like_a_wrong_password(
         self, client, test_user

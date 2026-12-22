@@ -53,7 +53,7 @@ describe("ApprovalWorkflowSettings", () => {
     render(<ApprovalWorkflowSettings {...baseProps} />);
 
     expect(
-      screen.getByText(/document workflow decides who approves/i),
+      screen.getByText(/approves is set by an approval workflow/i),
     ).toBeInTheDocument();
   });
 

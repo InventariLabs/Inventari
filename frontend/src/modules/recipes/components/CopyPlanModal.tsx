@@ -66,7 +66,8 @@ export function CopyPlanModal({
           {t("recipes:meal_planner.copy_to_title")}
         </SheetTitle>
         <p className="mb-4 text-xs text-on-muted">
-          {t("recipes:meal_planner.copy_source", { name: planName })}
+          {t("recipes:meal_planner.copy_source", { name: planName })}{" "}
+          {t("recipes:meal_planner.copy_note")}
         </p>
         {overlaps && (
           <p
@@ -78,26 +79,18 @@ export function CopyPlanModal({
           </p>
         )}
         <div className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-on-secondary">
-              {t("recipes:meal_planner.copy_start_date")}
-            </span>
-            <DateInput
-              value={copyStart}
-              onChange={(e) => onStartChange(e)}
-              min={format(new Date(), "yyyy-MM-dd")}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-on-secondary">
-              {t("recipes:meal_planner.copy_end_date")}
-            </span>
-            <DateInput
-              value={copyEnd}
-              onChange={(e) => onEndChange(e)}
-              min={copyStart || undefined}
-            />
-          </label>
+          <DateInput
+            label={t("recipes:meal_planner.start_date")}
+            value={copyStart}
+            onChange={(e) => onStartChange(e)}
+            min={format(new Date(), "yyyy-MM-dd")}
+          />
+          <DateInput
+            label={t("recipes:meal_planner.end_date")}
+            value={copyEnd}
+            onChange={(e) => onEndChange(e)}
+            min={copyStart || undefined}
+          />
         </div>
         <SheetActions className="mt-5">
           <Button variant="outline" onClick={onClose}>

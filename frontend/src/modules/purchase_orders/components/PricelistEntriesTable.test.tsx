@@ -59,11 +59,11 @@ describe("the pricelist's validity column", () => {
     });
   });
 
-  it("names an open end in words, the same the form uses", async () => {
+  it("says an open-ended price holds indefinitely", async () => {
     await withLanguage("pl", async () => {
       renderTable([entry()]);
 
-      expect(screen.getByText("01.09.2026 → Brak daty")).toBeInTheDocument();
+      expect(screen.getByText("01.09.2026 → bezterminowo")).toBeInTheDocument();
       expect(screen.queryByText(/∞/)).toBeNull();
     });
   });

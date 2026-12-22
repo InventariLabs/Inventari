@@ -453,8 +453,8 @@
     "barcode": "Kod produktu",
     "generateCode": "Wygeneruj kod",
     "scanCode": "Zeskanuj kod produktu",
-    "generateCodeHint": "„Wygeneruj kod” nada produktowi kod wewnętrzny zaczynający się od 20, którego nie używa żaden producent. Obowiązuje tylko w organizacji: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
-    "internalCodeHint": "Kod zaczynający się od 20 to kod wewnętrzny. Obowiązuje tylko w firmie, która go nadała: towar, który dalej sprzedają inne sklepy, wymaga kodu zarejestrowanego do sprzedaży.",
+    "generateCodeHint": "Produkt nie ma kodu? „Wygeneruj kod” utworzy własny, na Twoje etykiety — nie dla towaru, który dalej sprzedają inne sklepy.",
+    "internalCodeHint": "Kod wewnętrzny: obowiązuje tylko w firmie, która go nadała — nie dla towaru, który dalej sprzedają inne sklepy.",
     "sku": "SKU",
     "serial_number": "Numer seryjny",
     "purchasePricePer": "Cena zakupu za 1 {{unit}}",
@@ -550,7 +550,7 @@
     "reasonLabel": "Powód",
     "notesLabel": "Notatka",
     "notesPlaceholder": "Co to było?",
-    "aboveAvailable": "Na półce jest tylko {{max}}.",
+    "aboveAvailable": "Tylko {{max}} na półce.",
     "confirmNoAmount": "Zdejmij"
   },
   "history": {
@@ -673,7 +673,7 @@
     "runningLow": "Niski stan",
     "setToCurrent": "Ustaw na bieżącą ilość",
     "save": "Ustaw alert",
-    "scopeNote": "Alert należy do produktu: mierzy się go całym zapasem tego produktu, nie tym jednym rekordem.",
+    "scopeNote": "Alert dotyczy całego produktu: liczy zapas ze wszystkich miejsc.",
     "saveFailed": "Nie udało się zapisać alertu o niskim stanie",
     "negative": "Próg alertu nie może być ujemny."
   },

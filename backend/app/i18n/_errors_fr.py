@@ -203,7 +203,7 @@ ERRORS_FR: ErrorMessages = {
     'invalid_email': "Format d'e-mail invalide",
     'password_too_short': 'Le mot de passe doit comporter au moins 8 caractères',
     'password_invalid': 'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre',
-    'password_too_long': 'Le mot de passe peut contenir au maximum {max_bytes} octets',
+    'password_too_long': 'Le mot de passe peut contenir au maximum {max_bytes} caractères ; une lettre accentuée compte pour deux',
     'password_needs_lowercase': 'Le mot de passe doit contenir au moins une lettre minuscule',
     'password_needs_uppercase': 'Le mot de passe doit contenir au moins une lettre majuscule',
     'password_needs_digit': 'Le mot de passe doit contenir au moins un chiffre',

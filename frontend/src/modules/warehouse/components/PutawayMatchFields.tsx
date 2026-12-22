@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { categoryLabel } from "@/lib/i18nHelpers";
+import { contextTagLabel } from "@/modules/warehouse/lib/contextTagLabel";
 
 import { ProductCombobox } from "@/components/ui/ProductCombobox";
 import { InlineQueryError } from "@/components/ui/QueryResult";
@@ -56,19 +57,12 @@ export function PutawayMatchFields({
   // dialog already loads the categories, and the storage types are one
   // cached query the rest of the app shares.
   const contextTagOptions = useMemo(() => {
-    const byTag = new Map<string, string[]>();
-    for (const category of categories) {
-      if (!category.context_tag) continue;
-      const names = byTag.get(category.context_tag) ?? [];
-      names.push(categoryLabel(t, category.code, category.name));
-      byTag.set(category.context_tag, names);
-    }
-    return [...byTag.entries()].map(([tag, names]) => ({
+    const tags = new Set(
+      categories.flatMap((category) => category.context_tag ?? []),
+    );
+    return [...tags].map((tag) => ({
       id: tag,
-      name: tag,
-      // The tag is an identifier nothing in the app displays; the categories
-      // standing behind it are what the user recognises.
-      path: names.join(", "),
+      name: contextTagLabel(t, categories, tag),
     }));
   }, [categories, t]);
 
@@ -104,7 +98,7 @@ export function PutawayMatchFields({
       form.context_tag
         ? {
             label: t("putaway.fields.context_tag", "Category group"),
-            value: form.context_tag,
+            value: contextTagLabel(t, categories, form.context_tag),
           }
         : null,
       storageType

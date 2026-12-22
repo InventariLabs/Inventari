@@ -135,6 +135,7 @@ function mockBase() {
       ),
     ),
     http.get("/api/v1/users/org-members", () => HttpResponse.json(onePage([]))),
+    http.get("/api/v1/rentals/buffer-rules", () => HttpResponse.json([])),
     http.get("/api/v1/organizations/my", () =>
       HttpResponse.json(buildOrganization({ timezone: TIMEZONE })),
     ),

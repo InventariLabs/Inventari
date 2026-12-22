@@ -6,7 +6,7 @@
     "copy": "Copier l’adresse",
     "copied": "Adresse copiée",
     "hint": "Indiquez cette adresse à votre client MCP.",
-    "protocol": "Parle la révision de protocole 2026-07-28, envoyée avec chaque requête ; un client qui commence par la poignée de main initialize négocie 2025-11-25."
+    "protocol": "Compatible avec les clients du protocole MCP en version 2026-07-28 ou 2025-11-25."
   },
   "connect": {
     "title": "Pour connecter",

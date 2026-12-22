@@ -99,7 +99,7 @@
       "productDescriptionEverywhere": "Receipts, issues and transfers of this product will show up here, wherever they happened."
     },
     "tab": "Movements",
-    "itemCaption": "Movements of this product in {{location}}. Two records of the same product in one location share these rows.",
+    "itemCaption": "Movements of all the stock of this product kept in {{location}}.",
     "thisLocation": "this location",
     "seeProductEverywhere": "This product everywhere",
     "locationHeading": "Movement history",
@@ -111,7 +111,7 @@
     "movements_other": "movements",
     "movedWith": "Moved with {{name}}",
     "topLevel": "Top level",
-    "itemCaptionEverywhere": "Movements of this product in every location. The record stands in a system location, which holds no moves of its own."
+    "itemCaptionEverywhere": "Movements of this product in every location."
   },
   "lot": {
     "pageTitle": "Batch",
@@ -266,7 +266,7 @@
     "workInProgress": "Production in progress",
     "caption": "Stock held by {{organization}} on {{date}}",
     "completeFrom": "The movement ledger starts on {{date}}. Nothing before that is known — not zero.",
-    "noValueSource": "No cost history is kept, so no value is stated. A purchase price is a field on a form today; it cannot say what a shelf was worth last month.",
+    "noValueSource": "Only quantities are shown: Inventari does not keep what the stock cost on past days. To see today’s value, enter purchase prices on your stock and open Statistics.",
     "wholeStockOnly": "Values are shown for the whole stock only. Choose “Everywhere” to see them.",
     "excludedCurrency_one": "{{count}} row left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",
     "excludedCurrency_other": "{{count}} rows left out of the total: priced in {{currencies}}, not in the organization's currency ({{currency}}).",

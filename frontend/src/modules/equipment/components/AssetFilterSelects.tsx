@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { NativeSelect } from "@/components/ui/NativeSelect";
 import { InlineQueryError } from "@/components/ui/QueryResult";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 import { LocationCombobox } from "@/module-sdk";
 import type { CategoryDTO } from "@/types";
 
@@ -53,7 +56,7 @@ export function CategoryFilter({
   error,
   onRetry,
 }: FilterProps<CategoryDTO>) {
-  const { t } = useTranslation("equipment");
+  const { t, i18n } = useTranslation("equipment");
   if (error)
     return <InlineQueryError error={error} onRetry={() => void onRetry()} />;
   return (
@@ -64,7 +67,7 @@ export function CategoryFilter({
       className="text-xs"
     >
       <option value="">{t("list.all_categories", "All Categories")}</option>
-      {options
+      {sortByCategoryLabel(t, options, i18n.language)
         .filter((c) => c.context_tag === "equipment" || !c.context_tag)
         .map((c) => (
           <option key={c.id} value={c.id}>

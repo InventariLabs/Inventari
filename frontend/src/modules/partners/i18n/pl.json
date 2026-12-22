@@ -9,7 +9,7 @@
     "openPage": "Otwórz stronę partnera"
   },
   "newPartner": "Nowy partner",
-  "searchPlaceholder": "Szukaj po nazwie, kodzie, NIP, emailu…",
+  "searchPlaceholder": "Szukaj po nazwie, kodzie, NIP, e-mailu…",
   "noPartners": "Brak partnerów",
   "noPartnersDesc": "Dodaj pierwszego partnera, aby zacząć",
   "noMatches": "Żaden partner nie pasuje",
@@ -54,7 +54,7 @@
     "type": "Typ",
     "taxId": "NIP / VAT",
     "isConsumer": "Osoba prywatna (konsument)",
-    "email": "Email",
+    "email": "E-mail",
     "phone": "Telefon",
     "website": "Strona WWW",
     "contactPerson": "Osoba kontaktowa",

@@ -235,6 +235,51 @@ describe("PutawayRulesPage server error surfacing", () => {
   });
 });
 
+describe("PutawayRulesPage — what a rule matches", () => {
+  it("names a category group and a storage type, not their codes", async () => {
+    putawayRulesFixture.data = [
+      {
+        id: "r1",
+        organization_id: "o1",
+        product_template_id: null,
+        category_id: null,
+        context_tag: "equipment",
+        location_type_code: "FRIDGE",
+        target_location_id: "loc-1",
+        priority: 10,
+        is_active: true,
+        created_at: "2026-09-15T10:00:00Z",
+        target_location_name: "Shelf",
+        target_location_active: true,
+      },
+    ];
+    server.use(
+      http.get("/api/v1/locations", () =>
+        HttpResponse.json(onePage([{ id: "loc-1", name: "Shelf" }])),
+      ),
+      http.get("/api/v1/categories", () =>
+        HttpResponse.json(
+          onePage([
+            { id: "c1", name: "Laptop", context_tag: "equipment" },
+            { id: "c2", name: "Monitor", context_tag: "equipment" },
+          ]),
+        ),
+      ),
+      http.get("/api/v1/location-types", () =>
+        HttpResponse.json(
+          onePage([{ id: "t1", type_code: "FRIDGE", name: "Cold cabinet" }]),
+        ),
+      ),
+    );
+
+    await renderWithHeader(<PutawayRulesPage />);
+
+    expect(await screen.findByText(/Laptop, Monitor/)).toHaveTextContent(
+      /Type: Cold cabinet/,
+    );
+  });
+});
+
 describe("PutawayRulesPage with no rules", () => {
   it("does not tell an account that only reads to add one", async () => {
     signInWith(["warehouse:read"]);

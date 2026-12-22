@@ -85,7 +85,7 @@ describe("BarcodeField", () => {
     expect(
       screen.getByRole("textbox", { name: "Product code" }),
     ).toHaveAccessibleDescription(
-      /^“Generate code” gives an in-house code starting with 20/,
+      /“Generate code” makes one for your own labels/,
     );
   });
 
@@ -102,13 +102,13 @@ describe("BarcodeField", () => {
   });
 
   it.each(["", "2000000000015"])(
-    "explains the code %j without naming the standard behind it",
+    "explains the code %j without saying how codes are numbered",
     (code) => {
       renderField(code);
 
       expect(
         screen.getByRole("textbox", { name: "Product code" }),
-      ).not.toHaveAccessibleDescription(/GS1|GTIN/);
+      ).not.toHaveAccessibleDescription(/GS1|GTIN|starting with 20/);
     },
   );
 
@@ -144,7 +144,9 @@ describe("BarcodeField", () => {
 
     fireEvent.change(input, { target: { value: "5" } });
 
-    expect(screen.getByText(/gives an in-house code/)).toHaveClass("invisible");
+    expect(screen.getByText(/makes one for your own labels/)).toHaveClass(
+      "invisible",
+    );
     expect(input).not.toHaveAccessibleDescription();
   });
 

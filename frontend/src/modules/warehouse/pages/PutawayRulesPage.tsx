@@ -6,6 +6,8 @@ import { useModulePageHeader } from "@/hooks/useModulePageHeader";
 import { useCanWrite } from "@/hooks/useCanWrite";
 import { useScopedCategories } from "@/modules/shared/hooks/useCategories";
 import { categoryLabel } from "@/lib/i18nHelpers";
+import { useStorageTypes } from "@/modules/shared/hooks/useStorages";
+import { contextTagLabel } from "@/modules/warehouse/lib/contextTagLabel";
 import { ReadOnlyNotice } from "@/components/ui/ReadOnlyNotice";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -243,7 +245,10 @@ function RuleList(props: RuleListProps) {
  */
 export default function PutawayRulesPage() {
   const { t } = useTranslation("warehouse");
-  const { scoped: categories } = useScopedCategories();
+  // `all` names what a rule already carries, a module's own categories
+  // included; `scoped` is what the screen offers.
+  const { all: allCategories, scoped: categories } = useScopedCategories();
+  const { data: storageTypes } = useStorageTypes();
   const { setHeader } = useModulePageHeader();
   const canWrite = useCanWrite("warehouse");
   const { data: rules, isLoading, isError, error, refetch } = usePutawayRules();
@@ -357,11 +362,15 @@ export default function PutawayRulesPage() {
     }
     if (rule.context_tag)
       parts.push(
-        `${t("putaway.fields.context_tag", "Context")}: ${rule.context_tag}`,
+        `${t("putaway.fields.context_tag", "Context")}: ${contextTagLabel(t, allCategories ?? [], rule.context_tag)}`,
       );
     if (rule.location_type_code)
       parts.push(
-        `${t("putaway.fields.storage_type_short", "Type")}: ${rule.location_type_code}`,
+        `${t("putaway.fields.storage_type_short", "Type")}: ${
+          storageTypes?.find(
+            (type) => type.type_code === rule.location_type_code,
+          )?.name ?? rule.location_type_code
+        }`,
       );
     return parts.join(" · ");
   };

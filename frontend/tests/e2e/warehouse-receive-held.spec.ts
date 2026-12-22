@@ -41,7 +41,9 @@ test("damaged goods go to quarantine and the order stops waiting for them", asyn
   await chooseLocation(page, shelf.name);
   await expect(arrivedField(page, coffee.name)).toHaveValue("20");
 
-  await page.getByRole("button", { name: "Damaged or on hold" }).click();
+  await page
+    .getByRole("button", { name: "Mark as damaged or on hold" })
+    .click();
   await page
     .getByRole("textbox", { name: `Damaged or on hold: ${coffee.name}` })
     .fill("2");

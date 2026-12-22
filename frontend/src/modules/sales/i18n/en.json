@@ -1,6 +1,6 @@
 {
   "title": "Sales",
-  "description": "Offers and orders that hold the goods through a WZ, customer prices, partial shipping and payments.",
+  "description": "Offers and orders that hold the goods through a delivery, customer prices, partial shipping and payments.",
   "navigation": {
     "title": "Sales"
   },
@@ -97,7 +97,7 @@
     "standing": "Standing orders that need you",
     "toConfirm": "To confirm",
     "toConfirmNote": "from customers",
-    "confirmHint": "A customer's order reserves nothing and has no WZ yet, so nobody picking sees it. Only confirming reserves.",
+    "confirmHint": "A customer's order reserves nothing and has no delivery yet, so nobody picking sees it. Only confirming reserves.",
     "wants": "wants it on {{date}}",
     "lessThanAsked": "Less {{product}} free than asked",
     "checkAndConfirm": "Check and confirm",
@@ -112,7 +112,7 @@
     "arrivedReadOnly": "{{who}}: the goods arrived",
     "waiting": "{{who}}: waits for goods",
     "ready": "{{who}}: ready to ship",
-    "sent_back": "{{who}}: the WZ came back from approval",
+    "sent_back": "{{who}}: the delivery came back from approval",
     "confirm": "{{who}}: an order to confirm",
     "changed": "{{who}}: what the order waits for has changed",
     "invoice_failed": "{{who}}: an invoice was not made",
@@ -281,7 +281,7 @@
     "owedNow": "Owed now",
     "balanceToReturn": "Balance to return",
     "dueOn": "Due on",
-    "documents": "Delivery documents (WZ)",
+    "documents": "Delivery documents",
     "details": "Details",
     "currency": "Currency",
     "termsDays_one": "{{count}} day",
@@ -359,7 +359,7 @@
     "vat": "VAT",
     "cost": "Cost",
     "margin": "Margin",
-    "noCost": "no cost",
+    "noCost": "not known",
     "priceOf": "Price of {{name}}",
     "saved": "Price of {{name}} saved",
     "removed": "Price of {{name}} removed",
@@ -389,7 +389,7 @@
   },
   "settings": {
     "title": "Where orders ship from",
-    "hint": "The location the WZ takes goods from when an order is confirmed.",
+    "hint": "The location goods are taken from when an order is confirmed.",
     "dispatch": "Dispatch location",
     "saved": "Dispatch location saved",
     "default": "The default location",
@@ -443,7 +443,7 @@
   },
   "guide": {
     "heading": "How selling works here",
-    "intro": "An order reserves the goods through a delivery document (WZ), so what is sold cannot be sold twice. Prices are net; lists show gross.",
+    "intro": "An order reserves the goods on a delivery document, so what is sold cannot be sold twice. Prices are net; lists show gross.",
     "steps": {
       "prices": {
         "title": "Set the prices",
@@ -455,11 +455,11 @@
       },
       "confirm": {
         "title": "Confirm",
-        "body": "Confirming reserves the goods through a WZ. A line with nothing in stock waits, and you can reserve what has arrived later."
+        "body": "Confirming reserves the goods. A line with nothing in stock waits, and you can reserve what has arrived later."
       },
       "ship": {
         "title": "Ship, in parts if need be",
-        "body": "Complete the WZ when the goods leave. What shipped stays put; the order shows the rest still to go."
+        "body": "Complete the delivery when the goods leave. What shipped stays put; the order shows the rest still to go."
       },
       "pay": {
         "title": "Record payments",
@@ -475,7 +475,7 @@
       },
       "consignment": {
         "title": "Settle with a partner who sells on commission",
-        "body": "On the partner's Sales tab, type what remains of the goods they hold and press “Settle what sold”. It writes the order and its WZ at the partner's prices."
+        "body": "On the partner's Sales tab, type what remains of the goods they hold and press “Settle what sold”. It writes the order and its delivery at the partner's prices."
       },
       "returns": {
         "title": "Take goods back",
@@ -491,14 +491,14 @@
       "net": "A discounted unit price is rounded to the cent first: 30 × 11.50 at 7% off is 321.00.",
       "waits": "A line with nothing in stock waits; the start screen tells you when the goods arrive.",
       "shipped": "What has shipped cannot be changed or removed; you can still close the order and let the rest go.",
-      "approval": "A WZ held by approvals shows as reserved and waiting for approval.",
+      "approval": "A delivery held by approvals shows as reserved and waiting for approval.",
       "import": "An import answers once with what was made and what was refused; nothing is mailed per row.",
       "link": "An order that comes from the customer waits for you; nothing is reserved for it until you confirm.",
-      "promise": "A short line can take a promise from a dated production run or an open purchase order. The WZ is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
-      "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a WZ already holds is never taken.",
+      "promise": "A short line can take a promise from a dated production run or an open purchase order. The delivery is made by itself when the goods come in, and a source that moves or falls short shows on the order and on Start.",
+      "urgent": "Urgent, then the delivery date, then the order date decide who gets arriving goods; what a delivery already holds is never taken.",
       "message": "An order from an e-mail, a text or a photographed list: with an AI connection chosen for it in the AI settings, “From a message” drafts the lines. A line that fits no single product says so, and nothing is saved until you save the order.",
       "cost": "A shipment whose cost is unknown, or in another currency, counts in sales but not in the margin. Services and fees never raise the margin.",
-      "shelfLife": "A customer can require a minimum shelf life left. Their WZ then takes only records that meet it, and a line that cannot be met says how much is too short-dated. The product needs a shelf life on its card."
+      "shelfLife": "A customer can require a minimum shelf life left. Their delivery then takes only records that meet it, and a line that cannot be met says how much is too short-dated. The product needs a shelf life on its card."
     },
     "csvTitle": "The sheet for importing orders",
     "csvIntro": "A plain CSV or spreadsheet with a header row; you say which column is which. One row is one line of an order.",
@@ -540,17 +540,17 @@
     },
     "partNow": "{{now}} now, {{rest}} from {{from}}",
     "from": "{{rest}} from {{from}}",
-    "leftover": "({{left}} more as a backorder)",
+    "leftover": "({{left}} more wait for stock)",
     "planRun": "Plan a run",
     "planRunNamed": "Plan a run for {{name}}",
     "only": "Only {{available}}",
-    "backorder": "{{missing}} as a backorder",
+    "backorder": "{{missing}} waits for stock",
     "runDay": "Day of the run",
     "onConfirm": "This takes effect when the order is confirmed; an offer promises nothing."
   },
   "urgent": {
     "label": "Urgent",
-    "hint": "Urgent orders are first for arriving goods, then by delivery date and order date. They never take what another order's WZ already holds."
+    "hint": "Urgent orders are first for arriving goods, then by delivery date and order date. They never take what another order's delivery already holds."
   },
   "promise": {
     "from": {
@@ -573,7 +573,7 @@
     "sheetTitle": "Source for {{name}}",
     "sourceLabel": "Where it comes from",
     "newRun": "Plan a new run",
-    "none": "Nothing is on its way and no run can be planned; the line stays a backorder.",
+    "none": "Nothing is on its way and no run can be planned; the line keeps waiting for stock.",
     "save": "Promise",
     "order": "Order {{quantity}} from a supplier",
     "orderNamed": "Order from a supplier: {{name}}"
@@ -604,7 +604,7 @@
     "ofServices": "of which {{amount}} services",
     "costOfGoods": "Cost of goods sold",
     "cost": "Cost",
-    "costNote": "from the batches the WZ took",
+    "costNote": "from the batches that were delivered",
     "margin": "Margin",
     "marginNote": "on goods of known cost, without services",
     "owedNow": "Owed now",
@@ -614,12 +614,12 @@
     "byCustomer": "By customer",
     "customer": "Customer",
     "service": "service",
-    "noCost": "no cost",
+    "noCost": "not known",
     "orders_one": "{{count}} order",
     "orders_other": "{{count}} orders",
     "footnote": "A customer's margin is worked out on goods of known cost; services don't raise it.",
     "empty": "Nothing was shipped in this period",
-    "emptyHint": "Sales appear here once a WZ of an order is completed.",
+    "emptyHint": "Sales appear here once a delivery of an order is completed.",
     "noAccess": "You don't have access to margin",
     "noAccessHint": "This report needs the permission to see cost and margin. Ask an administrator of your organization for it."
   },
@@ -636,7 +636,7 @@
     "empty": "The records show nothing at this location.",
     "total": "Total net",
     "totalFromList": "Total net, price list “{{name}}”",
-    "explain": "The goods at the partner are yours and count as stock. Settling writes an order and ships what sold from their location with a WZ; the rest stays.",
+    "explain": "The goods at the partner are yours and count as stock. Settling writes an order and ships what sold from their location; the rest stays.",
     "settle": "Settle what sold",
     "settled": "What sold is settled"
   },
@@ -692,7 +692,7 @@
     "confirm": "Confirm and reserve",
     "viaLink": "From the customer, through the link",
     "nextTitle": "Next step",
-    "next": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ and e-mails the customer; what you change, they see beside what they asked for.",
+    "next": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods and e-mails the customer; what you change, they see beside what they asked for.",
     "nextReadOnly": "The customer is waiting for a confirmation and nothing is reserved yet.",
     "progress": {
       "title": "Progress",
@@ -735,7 +735,7 @@
     "deliveryTaxHint": "Leave empty to use the usual rate.",
     "lines_one": "{{count}} line",
     "lines_other": "{{count}} lines",
-    "nextNoEmail": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods with a WZ; what you change, they see beside what they asked for."
+    "nextNoEmail": "The customer is waiting for a confirmation and nothing is reserved yet. Check the quantities and the day. Confirming reserves the goods; what you change, they see beside what they asked for."
   },
   "history": {
     "title": "History",

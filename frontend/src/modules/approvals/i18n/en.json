@@ -324,9 +324,9 @@
   "documentSetup": {
     "consequenceGuarded": "Documents of the listed types or above the threshold wait for approval; all others confirm directly.",
     "consequenceNoWorkflow": "Documents of the listed types or above the threshold are refused at confirmation until an approval workflow exists; all others confirm directly.",
-    "consequenceNeedsWorkflow": "Documents of the listed types or above the threshold need approval, which a document workflow has to carry out; all others confirm directly.",
-    "consequenceWorkflowOnly": "Nothing is set here, so the active document workflow makes every confirmed document wait for approval.",
-    "consequenceNothing": "Nothing is set here and no document workflow exists, so confirmed documents execute directly.",
+    "consequenceNeedsWorkflow": "Documents of the listed types or above the threshold need approval through an approval workflow; all others confirm directly.",
+    "consequenceWorkflowOnly": "Nothing is set here, but an approval workflow is active, so every document waits for approval when it is confirmed.",
+    "consequenceNothing": "Nothing is set here and there is no approval workflow, so documents are confirmed straight away.",
     "workflowMissing": {
       "title": "Approval is required, but nothing enforces it",
       "description": "No approval workflow exists for documents, so confirming one is refused. Create the workflow, or turn the requirement off.",

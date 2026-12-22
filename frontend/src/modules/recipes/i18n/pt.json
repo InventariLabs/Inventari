@@ -725,8 +725,6 @@
     "copy_source": "Do planejamento «{{name}}».",
     "copy_overlap": "Este intervalo se sobrepõe ao planejamento de origem, então esses dias ficarão planejados nos dois.",
     "date": "Data",
-    "copy_start_date": "Data de início",
-    "copy_end_date": "Data de término",
     "copy_confirm": "Copiar",
     "copy_error": "Não foi possível copiar o planejamento",
     "rate_title": "Como foi?",
@@ -762,7 +760,8 @@
     "needs_meals_hint": "Adicione ao menos uma refeição para gerar uma lista de compras ou copiar este plano.",
     "needs_meals_hint_copy_only": "Adicione pelo menos uma refeição para copiar este plano.",
     "delete_plan_for": "Excluir planejamento {{name}}",
-    "load_error": "Não foi possível carregar os planos de refeições."
+    "load_error": "Não foi possível carregar os planos de refeições.",
+    "copy_note": "A cópia é um novo plano. As refeições já planejadas nesses dias não mudam."
   },
   "cooking": {
     "rateSession_one": "Avaliar com {{count}} estrela",
@@ -881,10 +880,10 @@
     "storagePlaceholder": "Selecione o local de destino",
     "storageSearchPlaceholder": "Buscar por nome ou caminho…",
     "storageEmpty": "Nenhum local corresponde",
-    "submit": "Criar ordem de produção",
+    "submit": "Planejar o lote",
     "submitting": "Criando…",
-    "success": "Ordem de produção criada",
-    "error": "Não foi possível criar a ordem de produção"
+    "success": "Lote planejado",
+    "error": "Não foi possível planejar o lote"
   },
   "page": {
     "title": "Receitas",

@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { DateInput } from "@/components/ui/DateInput";
@@ -96,6 +97,17 @@ function asList(raw: unknown): string[] {
   if (Array.isArray(raw))
     return raw.filter((v): v is string => typeof v === "string");
   return [];
+}
+
+/** Says which value holds while the useful life field is left empty. */
+function defaultInEffect(
+  t: TFunction<"equipment">,
+  field: DynamicFieldProps["field"],
+  value: unknown,
+): string | undefined {
+  if (field.key !== "useful_life_years") return undefined;
+  if (field.default == null || toStr(value)) return undefined;
+  return t("form.usefulLifeDefault", { value: String(field.default) });
 }
 
 export function DynamicField({
@@ -199,6 +211,7 @@ export function DynamicField({
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.placeholder ?? ""}
             required={field.required}
+            description={defaultInEffect(t, field, value)}
           />
         </div>
       );

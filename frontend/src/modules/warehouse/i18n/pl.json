@@ -94,7 +94,7 @@
     "expiryDate": "Ważne do",
     "showExpiryField": "Dodaj „ważne do”",
     "hideExpiryField": "Ukryj „ważne do”",
-    "expiryFieldHiddenHint": "Pokazuj tylko dla pozycji, które naprawdę wymagają śledzenia terminu.",
+    "expiryFieldHiddenHint": "Dodaj, jeśli na opakowaniu jest data ważności.",
     "showOptionalFields": "Więcej pól",
     "hideOptionalFields": "Ukryj pola",
     "notes": "Uwagi",
@@ -240,8 +240,8 @@
     "complete": "Zakończ",
     "cancel": "Anuluj",
     "cancelDocument": "Anuluj dokument",
-    "cancelNeedsManager": "Anulowanie potwierdzonego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
-    "cancelNeedsManagerNothingHeld": "Potwierdzony dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
+    "cancelNeedsManager": "Anulowanie tego dokumentu zwalnia zajęty przez niego stan — poproś kogoś, kto zarządza dokumentami.",
+    "cancelNeedsManagerNothingHeld": "Ten dokument może anulować tylko ktoś, kto zarządza dokumentami — poproś taką osobę.",
     "deleteNeedsManager": "Ten szkic może usunąć jego autor albo ktoś, kto zarządza dokumentami — poproś go, jeśli to pomyłka. Dopóki go nie zastosujesz, nie zmienia stanu.",
     "numberedDraftCannotBeDeleted": "Ten dokument ma już swój numer, więc nie można go usunąć — poproś osobę zarządzającą dokumentami o anulowanie.",
     "delete": "Usuń",
@@ -424,8 +424,8 @@
       "description": "Sprawdź pozycje, zatwierdź dokument i wykonaj ruch magazynowy."
     },
     "step3": {
-      "title": "Skonfiguruj profile dokumentów",
-      "description": "Ustaw presety dla powtarzających się typów dokumentów i partnerów."
+      "title": "Dostosuj magazyn do swojej pracy",
+      "description": "W Magazyn → Konfiguracja możesz zacząć od gotowych ustawień, np. dla swojego kraju."
     }
   },
   "errors": {
@@ -480,7 +480,7 @@
     "pdfDownloaded": "PDF pobrany",
     "approvalRequested": "Wysłano prośbę o akceptację",
     "undone": "Cofnięto — korekta {{number}} jest w historii",
-    "undoPendingApproval": "Cofnięcie wysłane do akceptacji — korekta {{number}} zostanie zaksięgowana po akceptacji"
+    "undoPendingApproval": "Cofnięcie wysłane do akceptacji — korekta zostanie zaksięgowana po akceptacji"
   },
   "approvalQueueLink": "Zobacz w kolejce akceptacji",
   "approvalsQueue": {
@@ -667,7 +667,7 @@
       "quarantine": "Pasująca reguła wskazuje kwarantannę ({{rule}}) — pominięta; linia trafi do {{location}}"
     },
     "lineTargetLabel": "Miejsce linii",
-    "lineTargetFollowPlan": "Zgodnie z planem",
+    "lineTargetFollowPlan": "Domyślne miejsce",
     "lineTargetCurrent": "bieżące",
     "lineTargetPlanned": "planowane",
     "ruleMatchKeys": {
@@ -815,8 +815,8 @@
     "typeLabels": "Etykiety typów dokumentów",
     "defaultCurrency": "Domyślna waluta (ISO 4217)",
     "approvalWorkflow": "Przepływ akceptacji",
-    "approvalWorkflowHint": "Wymagaj akceptacji przed realizacją dokumentów o wysokiej wartości lub wrażliwych. Decyduje uprawnienie „Akceptacja zgłoszeń”, a nie nazwa roli — akceptować może każda rola, która je niesie, także własna.",
-    "approvalHowItWorks": "Te ustawienia mówią, co wymaga akceptacji: typ z listy poniżej albo wartość netto powyżej progu. Kto akceptuje, mówi przepływ dokumentów — a aktywny przepływ przy pustych ustawieniach tutaj oznacza, że czeka każdy potwierdzony dokument. Zamówienia zakupu dzielą to tak samo, wybierając „zawsze” albo kwotę netto zamiast listy typów. Zanim dokument czekający na akceptację będzie można zrealizować i wykonać operacje magazynowe, musi go zaakceptować ktoś z uprawnieniem „Akceptacja zgłoszeń”.",
+    "approvalWorkflowHint": "Wymagaj akceptacji przed realizacją dokumentów o wysokiej wartości lub wrażliwych. Akceptować może każdy, kto ma uprawnienie „Akceptacja zgłoszeń”, bez względu na nazwę roli.",
+    "approvalHowItWorks": "Tu wybierasz, co czeka na akceptację: zaznaczony typ dokumentu albo wartość netto powyżej progu. Kto akceptuje, ustala przepływ akceptacji w module Zatwierdzenia. Czekający dokument można zrealizować dopiero po akceptacji.",
     "approvalConsequenceModuleOff": "Przy wyłączonym module Zatwierdzenia żaden dokument nie czeka — potwierdzenie wykonuje się od razu.",
     "approvalThreshold": "Próg akceptacji (wartość netto)",
     "approvalThresholdHint": "Dokumenty powyżej tej kwoty będą wymagać akceptacji. Zostaw puste aby wyłączyć.",
@@ -934,7 +934,7 @@
     "limitTaken": "Część tej pozycji została już zdjęta albo nie ma jej na stanie.",
     "lineNotesPlaceholder": "Powód dla tej pozycji",
     "creating": "Tworzenie…",
-    "created": "Korekta {{number}} utworzona",
+    "created": "Korekta utworzona",
     "createButton": "Utwórz korektę ({{count}} pozycji)",
     "createButton_one": "Utwórz korektę (1 pozycja)",
     "createButton_few": "Utwórz korektę ({{count}} pozycje)",
@@ -1932,7 +1932,7 @@
     "requestApproval": "Poproś o akceptację",
     "stageWithHolder": "{{stage}} · {{name}}",
     "emptyTitle": "Nic nie czeka",
-    "emptySubtitle": "Na dziś ani wcześniej nic nie jest oczekiwane, zaplanowane ani nie czeka.",
+    "emptySubtitle": "Na dziś nie ma nic do zrobienia i nie ma żadnych zaległości.",
     "decisionsSubtitle": "Otwórz, żeby zdecydować — nic tutaj nie dzieje się bez Ciebie",
     "decisionQuarantine": "Towar w kwarantannie",
     "continueDraft": "Kontynuuj",
@@ -1968,7 +1968,7 @@
     "receiveDelivery": "Przyjmij dostawę",
     "produce": "Zrób",
     "count": "Policz",
-    "unassigned": "Nikt",
+    "unassigned": "Nieprzydzielone",
     "assignTo": "Przydziel komuś: {{task}}",
     "markDone": "Oznacz jako zrobione: {{task}}",
     "deleteTask": "Usuń zadanie: {{task}}",
@@ -2026,13 +2026,13 @@
     "homeShelf": {
       "title": "Stałe miejsce",
       "ask": {
-        "set": "{{product}} nie ma jeszcze stałego miejsca. Czy {{location}} to miejsce, w którym ma leżeć od teraz?",
-        "change": "Stałe miejsce produktu {{product}} to {{usual}}. Ustawić {{location}} jako jego stałe miejsce od teraz?"
+        "set": "Produkt „{{product}}” nie ma jeszcze stałego miejsca. Czy {{location}} to miejsce, w którym ma leżeć od teraz?",
+        "change": "Stałe miejsce produktu „{{product}}” to {{usual}}. Ustawić {{location}} jako jego stałe miejsce od teraz?"
       },
       "yes": "Tak, ustaw jako stałe",
       "done": "{{location}} to teraz stałe miejsce produktu {{product}}; reguła jest w Regułach rozmieszczania.",
       "no": "Nie",
-      "dontAsk": "Nie pytaj więcej o {{product}}",
+      "dontAsk": "Nie pytaj o ten produkt",
       "refused": {
         "receiving": "{{location}} to strefa przyjęć: towar tylko tam czeka, więc nie może być stałym miejscem produktu {{product}}.",
         "quarantine": "{{location}} służy do wstrzymanego towaru, więc nie może być stałym miejscem produktu {{product}}.",
@@ -2085,12 +2085,13 @@
     "shippedAt": "Wysłano",
     "shippedBy": "Nadane przez",
     "linksTitle": "Linki do śledzenia",
-    "linksHint": "Strony śledzenia Twoich przewoźników, z {{token}} w miejscu numeru. InPost, DHL, DPD, GLS, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
-    "linksNone": "Nie masz jeszcze własnych linków.",
+    "linksHint": "Dodaj strony śledzenia swoich przewoźników, a numer przesyłki otworzy jej śledzenie. InPost, DHL, DPD, GLS, Poczta Polska, UPS i FedEx mają link bez wpisu tutaj.",
+    "linksNone": "Nie masz jeszcze własnych linków",
     "linkTemplate": "Link do śledzenia",
     "linkRemove": "Usuń link dla {{carrier}}",
     "linkAdd": "Dodaj przewoźnika",
-    "suggestionsFailed": "Nie udało się wczytać Twoich przewoźników — wpisz nazwę."
+    "suggestionsFailed": "Nie udało się wczytać Twoich przewoźników — wpisz nazwę.",
+    "linksTokenHint": "W linku wpisz to w miejscu numeru przesyłki:"
   },
   "history": {
     "title": "Historia",
@@ -2338,7 +2339,7 @@
       "ok": "Jest miejsce",
       "nearlyFull": "Prawie pełne, od 85%",
       "over": "Ponad limit",
-      "noLimit": "Bez limitu: ilość zamiast paska"
+      "noLimit": "Bez limitu: bez paska"
     },
     "noMatch": "Żadne miejsce nie pasuje.",
     "searchTruncated_one": "Ponad {{count}} wynik — wpisz więcej nazwy, aby zawęzić wyszukiwanie.",
@@ -2353,7 +2354,7 @@
       "location": "Miejsce",
       "occupancy": "Zajętość",
       "contents": "Co leży",
-      "walkOrder": "Obchód"
+      "walkOrder": "Kolejność obchodu"
     },
     "empty": "Puste",
     "emptyShort": "Puste",
@@ -2516,7 +2517,7 @@
     },
     "shortLine": "Mniej niż zamówiono",
     "lotAndExpiry": "Partia i „ważne do”",
-    "damagedOrOnHold": "Uszkodzone lub wstrzymane",
+    "damagedOrOnHold": "Oznacz jako uszkodzone lub wstrzymane",
     "heldQuantity": "Uszkodzone lub wstrzymane",
     "heldQuantityLabel": "Uszkodzone lub wstrzymane: {{product}}",
     "heldHint": "Wlicza się do przyjętej ilości, ale nie trafia do stanu, z którego można korzystać.",

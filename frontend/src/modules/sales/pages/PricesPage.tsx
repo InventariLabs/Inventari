@@ -582,7 +582,8 @@ function PriceCell({
     <Input
       aria-label={t("prices.priceOf", { name: line.name })}
       inputMode="decimal"
-      wrapperClassName="ml-auto w-28"
+      // Against the right edge in a table column, under its label in a card.
+      wrapperClassName="w-28 md:ml-auto"
       className="text-right"
       value={value}
       onFocus={startEditing}

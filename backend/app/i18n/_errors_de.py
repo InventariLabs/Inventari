@@ -207,7 +207,7 @@ ERRORS_DE: ErrorMessages = {
     'invalid_email': 'Ungültiges E-Mail-Format',
     'password_too_short': 'Passwort muss mindestens 8 Zeichen lang sein',
     'password_invalid': 'Passwort muss mindestens einen Großbuchstaben, einen Kleinbuchstaben und eine Ziffer enthalten',
-    'password_too_long': 'Das Passwort darf höchstens {max_bytes} Bytes lang sein',
+    'password_too_long': 'Das Passwort darf höchstens {max_bytes} Zeichen lang sein; ein Buchstabe mit Akzent zählt doppelt',
     'password_needs_lowercase': 'Das Passwort muss mindestens einen Kleinbuchstaben enthalten',
     'password_needs_uppercase': 'Das Passwort muss mindestens einen Großbuchstaben enthalten',
     'password_needs_digit': 'Das Passwort muss mindestens eine Ziffer enthalten',

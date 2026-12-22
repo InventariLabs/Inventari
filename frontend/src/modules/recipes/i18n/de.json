@@ -726,8 +726,6 @@
     "copy_source": "Aus dem Plan „{{name}}“.",
     "copy_overlap": "Dieser Zeitraum überschneidet sich mit dem Ausgangsplan; diese Tage erscheinen dann in beiden Plänen.",
     "date": "Datum",
-    "copy_start_date": "Startdatum",
-    "copy_end_date": "Enddatum",
     "copy_confirm": "Kopieren",
     "copy_error": "Plan konnte nicht kopiert werden",
     "rate_title": "Wie war es?",
@@ -761,7 +759,8 @@
     "remove_entry_named": "{{recipe}} aus dem Plan entfernen",
     "drag_to_move_named": "Zum Verschieben ziehen: {{recipe}}",
     "delete_plan_for": "Plan {{name}} löschen",
-    "load_error": "Die Essenspläne konnten nicht geladen werden."
+    "load_error": "Die Essenspläne konnten nicht geladen werden.",
+    "copy_note": "Die Kopie ist ein neuer Plan. Bereits geplante Mahlzeiten an diesen Tagen bleiben unverändert."
   },
   "cooking": {
     "rateSession_one": "Sitzung mit {{count}} Stern bewerten",
@@ -880,10 +879,10 @@
     "storagePlaceholder": "Ziel-Lagerort auswählen",
     "storageSearchPlaceholder": "Nach Name oder Pfad suchen…",
     "storageEmpty": "Kein Ort passt dazu",
-    "submit": "Produktionslauf erstellen",
+    "submit": "Charge planen",
     "submitting": "Wird erstellt…",
-    "success": "Produktionslauf erstellt",
-    "error": "Produktionslauf konnte nicht erstellt werden"
+    "success": "Charge geplant",
+    "error": "Die Charge konnte nicht geplant werden"
   },
   "page": {
     "title": "Rezepte",

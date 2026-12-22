@@ -73,7 +73,11 @@ export function TemplateCard({
             )}
           </div>
           <div className="mt-0.5 flex items-center gap-3 text-xs text-on-muted">
-            <span>{typeLabels[tpl.document_type] ?? tpl.document_type}</span>
+            {/* With one type to choose from, naming it tells the templates
+                apart by nothing. */}
+            {Object.keys(typeLabels).length !== 1 && (
+              <span>{typeLabels[tpl.document_type] ?? tpl.document_type}</span>
+            )}
             {/* A bare date next to "Checkout" says nothing about which
                 date it is. The equipment card carried the word; the shared
                 one dropped it when the two became one. */}

@@ -191,9 +191,13 @@ export default function ProductFormContent({
   const hasVisibleInventory = inventoryFields.some((f) => f.visible);
 
   // SECTION 3: DATES & PRICES
-  const dateFields = fieldDefinitions.filter((f) =>
-    FIELD_GROUPS.dates.includes(f.key),
-  );
+  // The free-text notes close the section: its title promises the dates first.
+  const dateFields = fieldDefinitions
+    .filter((f) => FIELD_GROUPS.dates.includes(f.key))
+    .sort(
+      (a, b) =>
+        Number(a.key === "description") - Number(b.key === "description"),
+    );
   const hasVisibleDates = dateFields.some((f) => f.visible);
 
   // SECTION 4: CUSTOM / DYNAMIC FIELDS

@@ -1,4 +1,8 @@
 {
+  "builtin_layout.STANDARD": "Standardlayout",
+  "builtin_layout.PL_PZ": "PL-PZ-Layout",
+  "builtin_layout.PACKING_SLIP": "Packliste",
+  "builtin_layout.PICK_LIST": "Kommissionierliste",
   "event.document.cancelled": "Ein Beleg wurde storniert",
   "event.document.completed": "Ein Beleg wurde abgeschlossen",
   "event.document.confirmed": "Ein Beleg wurde bestätigt",

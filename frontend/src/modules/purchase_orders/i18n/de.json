@@ -126,7 +126,6 @@
     "create": "Bestellung erstellen",
     "taxAmount": "MwSt.",
     "net": "Netto",
-    "productLinked": "Mit Produkt verknüpft",
     "scanOpen": "Scannen",
     "scanClose": "Scanner schließen",
     "scanning": "Scannen…",
@@ -265,7 +264,8 @@
     "validToInvalid": "„Gültig bis” muss am oder nach „Gültig ab” liegen",
     "duplicateEffective": "Diese gilt",
     "duplicateShadowed": "nicht verwendet — ein Duplikat dieses Angebots ist günstiger",
-    "duplicateRefused": "Dieser Lieferant hat für dieses Produkt bereits einen Preis im selben Zeitraum und bei derselben Mindestmenge. Bearbeiten Sie diesen Eintrag."
+    "duplicateRefused": "Dieser Lieferant hat für dieses Produkt bereits einen Preis im selben Zeitraum und bei derselben Mindestmenge. Bearbeiten Sie diesen Eintrag.",
+    "openEnded": "unbefristet"
   },
   "reorderRules": {
     "pageTitle": "Nachbestellregeln",

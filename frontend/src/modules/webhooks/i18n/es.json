@@ -35,7 +35,7 @@
     "eventTypes": "Tipos de eventos",
     "eventTypesPlaceholder": "Seleccionar eventos a los que suscribirse",
     "maxRetries": "Reintentos máx.",
-    "timeoutSeconds": "Timeout (segundos)",
+    "timeoutSeconds": "Tiempo límite (segundos)",
     "isActive": "Activo",
     "urlHint": "La dirección debe ser accesible desde internet. Las direcciones privadas y locales se rechazan, salvo que quien opera esta instalación las permita.",
     "insecureUrlWarning": "Sin HTTPS los datos viajan en texto plano y cualquiera en el camino puede leerlos.",

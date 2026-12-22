@@ -1344,6 +1344,22 @@ describe("the customer's order page", () => {
       await screen.findByText("We do not know this link"),
     ).toBeInTheDocument();
   });
+
+  it("dates a handed-over order without repeating its state beside the day", async () => {
+    server.use(
+      http.get(`${ROOT}/page`, () =>
+        HttpResponse.json(
+          live({
+            orders: [{ ...order, state: "shipped", shipped_on: "2026-11-30" }],
+          }),
+        ),
+      ),
+    );
+    open();
+
+    expect(await screen.findByText("on Mon, 11/30")).toBeInTheDocument();
+    expect(screen.queryByText(/sent out 11|sent out Mon/)).toBeNull();
+  });
 });
 
 describe("an order still waiting on the customer's page", () => {

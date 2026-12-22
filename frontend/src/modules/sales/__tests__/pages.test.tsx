@@ -2123,7 +2123,9 @@ describe("the prices screen", () => {
     renderPage(<PricesPage />, "/sales/prices");
     const row = (await screen.findByText("Raspberry syrup")).closest("tr");
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText("no cost")).toBeInTheDocument();
+    expect(
+      within(row as HTMLElement).getByText("not known"),
+    ).toBeInTheDocument();
     expect(screen.getByText("Margin")).toBeInTheDocument();
   });
 
@@ -2161,7 +2163,7 @@ describe("the prices screen", () => {
     const user = renderPage(<PricesPage />, "/sales/prices");
     const price = await screen.findByLabelText("Price of Raspberry syrup");
     await waitFor(() => expect(price).toHaveValue("PLN\u00a011.50"));
-    expect(price.closest(".w-28")).toHaveClass("ml-auto");
+    expect(price.closest(".w-28")).toHaveClass("md:ml-auto");
 
     await user.clear(price);
     await user.tab();

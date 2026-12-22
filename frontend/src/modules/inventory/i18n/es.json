@@ -99,7 +99,7 @@
       "productDescriptionEverywhere": "Las entradas, salidas y transferencias de este producto aparecerán aquí, dondequiera que hayan ocurrido."
     },
     "tab": "Movimientos",
-    "itemCaption": "Movimientos de este producto en {{location}}. Dos registros del mismo producto en una ubicación comparten estas filas.",
+    "itemCaption": "Movimientos de todas las existencias de este producto en {{location}}.",
     "thisLocation": "esta ubicación",
     "seeProductEverywhere": "Este producto en todas partes",
     "locationHeading": "Historial de movimientos",
@@ -111,7 +111,7 @@
     "movements_other": "movimientos",
     "movedWith": "Trasladado con {{name}}",
     "topLevel": "Nivel superior",
-    "itemCaptionEverywhere": "Movimientos de este producto en todas las ubicaciones. El registro está en una ubicación del sistema, que no tiene movimientos propios."
+    "itemCaptionEverywhere": "Movimientos de este producto en todas las ubicaciones."
   },
   "lot": {
     "pageTitle": "Lote",
@@ -266,7 +266,7 @@
     "workInProgress": "Producción en curso",
     "caption": "Existencias de {{organization}} a {{date}}",
     "completeFrom": "El libro de movimientos empieza el {{date}}. Nada anterior se conoce, y no es cero.",
-    "noValueSource": "No se lleva historial de costes, así que no se indica valor. Un precio de compra es hoy un campo de formulario; no puede decir cuánto valía una estantería el mes pasado.",
+    "noValueSource": "Solo se muestran cantidades: Inventari no guarda cuánto costaba el stock en días pasados. Para ver el valor de hoy, anote los precios de compra del stock y abra Estadísticas.",
     "wholeStockOnly": "Los valores se muestran solo para todo el almacén. Elige «En todas partes» para verlos.",
     "excludedCurrency_one": "{{count}} fila excluida del total: valorada en {{currencies}}, no en la moneda de la organización ({{currency}}).",
     "excludedCurrency_other": "{{count}} filas excluidas del total: valoradas en {{currencies}}, no en la moneda de la organización ({{currency}}).",

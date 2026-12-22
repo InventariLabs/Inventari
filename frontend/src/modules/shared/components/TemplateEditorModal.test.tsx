@@ -369,9 +369,11 @@ describe("TemplateEditorModal", () => {
 
       expect(button).toHaveAttribute(
         "title",
-        "Numer ZP (generowany automatycznie)",
+        "Numer zamówienia zakupu (nadawany automatycznie)",
       );
-      expect(button).toHaveTextContent("Numer ZP (generowany automatycznie)");
+      expect(button).toHaveTextContent(
+        "Numer zamówienia zakupu (nadawany automatycznie)",
+      );
     });
   });
 

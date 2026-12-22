@@ -161,7 +161,7 @@ const CASES: Case[] = [
       "rentals/kits": [],
       "rentals/calendar": { from: NOW, to: LATER, units: [] },
     },
-    shows: "Hand out",
+    shows: "To hand out · 0 of 0",
   },
   {
     page: "MealPlanDetailPage",

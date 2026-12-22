@@ -126,7 +126,6 @@
     "create": "Crear pedido",
     "taxAmount": "IVA",
     "net": "Neto",
-    "productLinked": "Vinculado al producto",
     "scanOpen": "Escanear",
     "scanClose": "Cerrar escáner",
     "scanning": "Escaneando…",
@@ -265,7 +264,8 @@
     "validToInvalid": "«Válido hasta» debe ser igual o posterior a «Válido desde»",
     "duplicateEffective": "Esta es la que rige",
     "duplicateShadowed": "sin usar — un duplicado de esta oferta es más barato",
-    "duplicateRefused": "Este proveedor ya tiene un precio para este producto en las mismas fechas y con la misma cantidad mínima. Edite esa entrada."
+    "duplicateRefused": "Este proveedor ya tiene un precio para este producto en las mismas fechas y con la misma cantidad mínima. Edite esa entrada.",
+    "openEnded": "sin fecha de fin"
   },
   "reorderRules": {
     "pageTitle": "Reglas de reposición",

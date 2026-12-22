@@ -153,17 +153,16 @@
     "runningLowHint": "Produits à leur seuil ou en dessous. Leurs enregistrements comptent aussi dans « Nécessite attention ».",
     "totalValue": "Valeur estimée",
     "totalValueHint": "Valeur totale approximative de tous les articles.",
-    "totalValueHintLedger": "Ce que le stock en main a coûté, d'après le livre des coûts — toute l'organisation, pas seulement les emplacements comptés ci-dessus.",
+    "totalValueHintLedger": "Ce que le stock en main a coûté d’après les coûts enregistrés, pour tout ce que possède l’organisation.",
     "workInProgress": "Comprend la production en cours : {{amount}}.",
     "actionsHint": "Utilisez-le comme vérification quotidienne rapide. Ouvrez les détails seulement si nécessaire.",
     "hideDetails": "Masquer les statistiques détaillées",
     "showDetails": "Afficher les statistiques détaillées",
-    "subtitle_one": "Un signal pour voir d'un coup d'œil ce qui demande votre attention.",
-    "subtitle_other": "{{count}} signaux pour voir d'un coup d'œil ce qui demande votre attention.",
     "unvaluedStock": "Réceptions en stock sans prix : {{total}}. Cette valeur est sous-estimée.",
     "valueUnknown": "Inconnue",
     "valueUnknownHint": "Aucun produit n'a encore de prix, il n'y a donc rien à additionner.",
-    "unpricedItems": "Articles sans prix : {{total}}. Cette valeur est sous-estimée."
+    "unpricedItems": "Articles sans prix : {{total}}. Cette valeur est sous-estimée.",
+    "subtitle": "Ce qui demande votre attention, en un coup d’œil."
   },
   "permissions": {
     "read": "Consulter les analyses",
@@ -171,9 +170,9 @@
   },
   "settings": {
     "enableAnalytics": "Activer l'analytique",
-    "enableAnalyticsDescription": "Afficher l'onglet analytique (rotation, prévisions de dépenses, habitudes d'achat). Désactiver pour les petits inventaires domestiques dont l'historique est insuffisant pour des analyses pertinentes.",
+    "enableAnalyticsDescription": "Voyez ce qui s’épuise le plus vite, ce que vous allez probablement dépenser et comment vous achetez. Utile dès qu’il y a un peu d’historique.",
     "showInventoryValue": "Afficher la valeur du stock",
-    "showInventoryValueDescription": "Afficher les valeurs agrégées du stock dans toute l'application : dans l'aperçu des statistiques, sur les écrans des produits, ainsi que dans les exports et les impressions. C'est une métrique d'entreprise — désactiver pour les inventaires domestiques qui ne conservent pas de prix d'achat à additionner. Le prix d'achat d'un produit n'est pas concerné : il suit les champs suivis par son emplacement, donc un emplacement qui suit Prix le demande toujours."
+    "showInventoryValueDescription": "Voyez ce que vaut votre stock : dans les Statistiques, sur les écrans des produits, dans les exports et les impressions. Il faut des prix d’achat sur le stock. La désactivation ne masque pas le champ du prix."
   },
   "navigation": {
     "settings": "Statistiques"

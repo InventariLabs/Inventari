@@ -816,7 +816,7 @@ describe("DocumentDetailLinesCard — line target picker", () => {
     });
     // Both responsive variants carry the picker.
     expect(pickers.length).toBeGreaterThanOrEqual(2);
-    expect(pickers[0]).toHaveTextContent("Follow the plan");
+    expect(pickers[0]).toHaveTextContent("Default place");
 
     await userEvent.click(pickers[0]);
     await userEvent.click(await screen.findByRole("button", { name: /A-13/ }));
@@ -837,7 +837,7 @@ describe("DocumentDetailLinesCard — line target picker", () => {
 
     await userEvent.click(pickers[0]);
     await userEvent.click(
-      await screen.findByRole("button", { name: /Follow the plan/ }),
+      await screen.findByRole("button", { name: /Default place/ }),
     );
     expect(onLineTargetChange).toHaveBeenCalledWith("l1", null);
   });

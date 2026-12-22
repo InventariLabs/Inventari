@@ -10,7 +10,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { CategoryAvatar } from "@/components/ui/CategoryAvatar";
-import { getCategoryLabel } from "@/modules/equipment/components/assetUtils";
+import {
+  getCategoryLabel,
+  sortByCategoryLabel,
+} from "@/modules/equipment/components/assetUtils";
 import { CategoryFormModal } from "@/modules/inventory/moduleApi";
 import { useConfirm } from "@/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -55,14 +58,11 @@ export default function EquipmentCategoriesPage() {
   // English and translated by its code.
   const equipmentCategories = useMemo(
     () =>
-      allCategories
-        .filter((c: CategoryDTO) => c.context_tag === "equipment")
-        .sort((a, b) =>
-          getCategoryLabel(t, a).localeCompare(
-            getCategoryLabel(t, b),
-            i18n.language,
-          ),
-        ),
+      sortByCategoryLabel(
+        t,
+        allCategories.filter((c: CategoryDTO) => c.context_tag === "equipment"),
+        i18n.language,
+      ),
     [allCategories, t, i18n.language],
   );
 
@@ -151,7 +151,7 @@ export default function EquipmentCategoriesPage() {
         />
       ) : (
         /* A list of records is a `<table>` (§14.1). These rows have columns —
-           a name, a code, two counts, actions — and a stack of cards gave a
+           a name, two counts, actions — and a stack of cards gave a
            sighted reader those columns while giving a screen reader none of
            them: no cell tied to a heading, no table navigation, nowhere to
            put `aria-sort`. The table is the DESKTOP list; §14.1 keeps a phone
@@ -166,9 +166,6 @@ export default function EquipmentCategoriesPage() {
                   <tr className="text-xs font-medium uppercase tracking-wider text-on-muted">
                     <th scope="col" className="px-4 py-2 text-left">
                       {t("categories.table.name", "Category")}
-                    </th>
-                    <th scope="col" className="px-4 py-2 text-left">
-                      {t("categories.table.code", "Code")}
                     </th>
                     <th scope="col" className="px-4 py-2 text-right">
                       {t("categories.table.assets", "Assets")}
@@ -205,9 +202,6 @@ export default function EquipmentCategoriesPage() {
                               {label}
                             </span>
                           </div>
-                        </td>
-                        <td className="px-4 py-2 font-mono text-xs text-on-muted">
-                          {cat.code || "—"}
                         </td>
                         <td className="px-4 py-2 text-right tabular-nums text-on-secondary">
                           {cat.items_count ?? 0}
@@ -275,11 +269,6 @@ export default function EquipmentCategoriesPage() {
                       {/* A line breaks between the facts, never between a
                           label and its number. */}
                       <p className="mt-1 text-xs text-on-muted">
-                        <span className="whitespace-nowrap">
-                          {t("categories.table.code", "Code")}:{" "}
-                          {cat.code || "\u2014"}
-                        </span>{" "}
-                        {"\u00b7"}{" "}
                         <span className="whitespace-nowrap">
                           {t("categories.table.assets", "Assets")}:{" "}
                           {cat.items_count ?? 0}

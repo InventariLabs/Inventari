@@ -349,8 +349,8 @@ export default function WmsReceiveLineRow({
 
       {/* The shelf picker takes a row of its own, the same row on every
           line: inside the text column its width follows the product name, so
-          one line squeezes it beside the count and cuts "Follow the plan…"
-          while the next gives it the whole row. */}
+          one line squeezes it beside the count and cuts the place off while
+          the next gives it the whole row. */}
       {canPick && (
         <div className="basis-full">
           <ShelfSelect

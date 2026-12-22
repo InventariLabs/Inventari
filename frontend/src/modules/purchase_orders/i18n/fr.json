@@ -126,7 +126,6 @@
     "create": "Créer la commande",
     "taxAmount": "TVA",
     "net": "Net",
-    "productLinked": "Lié au produit",
     "scanOpen": "Scanner",
     "scanClose": "Fermer le scanner",
     "scanning": "Scan en cours…",
@@ -265,7 +264,8 @@
     "validToInvalid": "La date « valable au » doit être égale ou postérieure à « valable du »",
     "duplicateEffective": "C'est celle-ci qui s'applique",
     "duplicateShadowed": "inutilisée — un doublon de cette offre est moins cher",
-    "duplicateRefused": "Ce fournisseur a déjà un prix pour ce produit sur les mêmes dates et la même quantité minimale. Modifiez cette entrée."
+    "duplicateRefused": "Ce fournisseur a déjà un prix pour ce produit sur les mêmes dates et la même quantité minimale. Modifiez cette entrée.",
+    "openEnded": "sans date de fin"
   },
   "reorderRules": {
     "pageTitle": "Règles de réapprovisionnement",

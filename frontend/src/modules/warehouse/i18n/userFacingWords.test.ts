@@ -107,7 +107,6 @@ const GENERIC_KEYS = [
   "empty.noResultsSubtitle",
   "gettingStarted.step1.description",
   "gettingStarted.step1.descriptionWithoutCode",
-  "gettingStarted.step3.description",
   "register.groupBy_partner",
   "register.noPartnerGroup",
   "register.colPartner",

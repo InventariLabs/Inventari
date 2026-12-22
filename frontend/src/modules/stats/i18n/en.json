@@ -147,17 +147,16 @@
     "runningLowHint": "Products at or below their threshold. Their records also count in Needs Attention.",
     "totalValue": "Estimated Value",
     "totalValueHint": "Approximate total value across all items.",
-    "totalValueHintLedger": "What the stock on hand cost, from the cost ledger — the whole organization, not only the locations counted above.",
+    "totalValueHintLedger": "What the stock on hand cost, from the cost records, for everything the organization holds.",
     "workInProgress": "Includes production in progress: {{amount}}.",
     "actionsHint": "Use this as your quick daily check. Open details only when needed.",
     "hideDetails": "Hide detailed stats",
     "showDetails": "Show detailed stats",
-    "subtitle_one": "One signal to quickly understand what needs your attention.",
-    "subtitle_other": "{{count}} signals to quickly understand what needs your attention.",
     "unvaluedStock": "Receipts in stock posted without a price: {{total}}. This value is a lower bound.",
     "valueUnknown": "Unknown",
     "valueUnknownHint": "No product here has a price yet, so there is nothing to add up.",
-    "unpricedItems": "Records without a price: {{total}}. This value is a lower bound."
+    "unpricedItems": "Records without a price: {{total}}. This value is a lower bound.",
+    "subtitle": "What needs your attention, at a glance."
   },
   "permissions": {
     "read": "View analytics",
@@ -165,9 +164,9 @@
   },
   "settings": {
     "enableAnalytics": "Enable analytics",
-    "enableAnalyticsDescription": "Show the analytics tab (rotation, spend forecasts, purchase patterns). Disable for small home inventories where there is not enough history for these to be meaningful.",
+    "enableAnalyticsDescription": "See what runs out fastest, what you are likely to spend and how you shop. Worth turning on once there is some history to go on.",
     "showInventoryValue": "Show inventory value",
-    "showInventoryValueDescription": "Show aggregated stock values across the app: on the stats overview, the product screens, and in exports and printouts. It is a business metric — disable for home inventories that keep no purchase prices for it to add up. A product's own purchase price is not affected: it follows the fields its location tracks, so a location that tracks Price still offers it."
+    "showInventoryValueDescription": "See what your stock is worth: in Statistics, on product screens and in exports and printouts. It needs purchase prices on the stock. Turning it off does not hide the price field."
   },
   "navigation": {
     "settings": "Statistics"

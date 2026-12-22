@@ -205,6 +205,7 @@ export function AiConnectionFormModal({
             value={draft}
             onChange={setDraft}
             errors={errors}
+            hasSavedKey={Boolean(editing?.api_key)}
           />
         </div>
 

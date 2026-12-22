@@ -147,17 +147,16 @@
     "runningLowHint": "Produkte auf oder unter ihrem Schwellenwert. Ihre Datensätze zählen auch unter „Braucht Aufmerksamkeit“.",
     "totalValue": "Geschätzter Wert",
     "totalValueHint": "Ungefährer Gesamtwert aller Positionen.",
-    "totalValueHintLedger": "Was der vorhandene Bestand gekostet hat, laut Kostenbuch — die ganze Organisation, nicht nur die oben gezählten Lagerorte.",
+    "totalValueHintLedger": "Was der vorhandene Bestand laut Kostenaufzeichnungen gekostet hat, für alles, was die Organisation hat.",
     "workInProgress": "Enthält laufende Produktion: {{amount}}.",
     "actionsHint": "Nutzen Sie dies als schnellen Tagescheck. Details nur bei Bedarf öffnen.",
     "hideDetails": "Detaillierte Statistiken ausblenden",
     "showDetails": "Detaillierte Statistiken anzeigen",
-    "subtitle_one": "Ein Signal, das auf einen Blick zeigt, was Aufmerksamkeit braucht.",
-    "subtitle_other": "{{count}} Signale, die auf einen Blick zeigen, was Aufmerksamkeit braucht.",
     "unvaluedStock": "Bestandszugänge ohne Preis: {{total}}. Dieser Wert ist zu niedrig.",
     "valueUnknown": "Unbekannt",
     "valueUnknownHint": "Noch kein Produkt hat einen Preis, es gibt also nichts zu addieren.",
-    "unpricedItems": "Positionen ohne Preis: {{total}}. Dieser Wert ist zu niedrig."
+    "unpricedItems": "Positionen ohne Preis: {{total}}. Dieser Wert ist zu niedrig.",
+    "subtitle": "Was Aufmerksamkeit braucht, auf einen Blick."
   },
   "permissions": {
     "read": "Auswertungen ansehen",
@@ -165,9 +164,9 @@
   },
   "settings": {
     "enableAnalytics": "Analytik aktivieren",
-    "enableAnalyticsDescription": "Analytik-Tab anzeigen (Rotation, Ausgabenprognosen, Einkaufsmuster). Für kleine Haushaltsbestände deaktivieren, bei denen nicht genügend Verlaufsdaten für aussagekräftige Analysen vorliegen.",
+    "enableAnalyticsDescription": "Sehen, was am schnellsten ausgeht, was Sie voraussichtlich ausgeben und wie Sie einkaufen. Lohnt sich, sobald etwas Verlauf vorhanden ist.",
     "showInventoryValue": "Inventarwert anzeigen",
-    "showInventoryValueDescription": "Summierte Bestandswerte in der gesamten App anzeigen: in der Statistikübersicht, auf den Produktseiten sowie in Exporten und Ausdrucken. Eine betriebliche Kennzahl — für Haushaltsbestände deaktivieren, die keine Einkaufspreise speichern, aus denen er aufsummiert werden könnte. Der Einkaufspreis eines einzelnen Produkts hängt nicht von diesem Schalter ab: Er folgt den Feldern, die sein Lagerort verfolgt — ein Lagerort, der Preis verfolgt, fragt ihn weiterhin ab."
+    "showInventoryValueDescription": "Sehen, was Ihr Bestand wert ist: in der Statistik, auf den Produktseiten sowie in Exporten und Ausdrucken. Dafür braucht der Bestand Einkaufspreise. Das Preisfeld bleibt auch bei ausgeschalteter Anzeige."
   },
   "navigation": {
     "settings": "Statistiken"
