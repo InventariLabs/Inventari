@@ -686,6 +686,42 @@ describe("ItemTable — the storage cell is one click target", () => {
     expect(parents).not.toHaveClass("block");
   });
 
+  it("drops levels from the middle of a road longer than its two lines", () => {
+    // jsdom has no layout: two lines of twenty characters stand in for one.
+    const height = vi
+      .spyOn(Element.prototype, "scrollHeight", "get")
+      .mockImplementation(function (this: Element) {
+        return Math.ceil((this.textContent ?? "").length / 20) * 16;
+      });
+    const room = vi
+      .spyOn(Element.prototype, "clientHeight", "get")
+      .mockReturnValue(32);
+    const names = ["Main Warehouse", "Cold Storage", "North Room", "Rack 7"];
+    render(
+      <ItemTable
+        {...baseProps}
+        storages={
+          [...names, "Bin 4"].map((name, i) => ({
+            id: `p${i}`,
+            name,
+            parent_id: i ? `p${i - 1}` : null,
+          })) as never
+        }
+        items={[makeItem("1", { location_id: "p4" })]}
+      />,
+    );
+
+    expect(screen.getByTestId("item-location-parents").textContent).toBe(
+      "Main Warehouse › … › North Room › Rack 7",
+    );
+    expect(screen.getByRole("link", { name: /Bin 4/ })).toHaveAttribute(
+      "title",
+      [...names, "Bin 4"].join(" › "),
+    );
+    height.mockRestore();
+    room.mockRestore();
+  });
+
   it("names the partner a place stands at beside its leaf", () => {
     // The goods at a café's place are counted, but offered to nobody else:
     // a bare path would read as one's own shelf.

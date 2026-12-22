@@ -7,17 +7,19 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  *
  * jsdom has no layout, so the unit test can only pin the classes that keep
  * the leaf of a path uncut. Here the path is longer than the cell on purpose:
- * the road to the leaf must be the part that gives — cut on one line, or
- * wrapped onto the two lines the cell allows — never the leaf itself,
- * because records of one product on different shelves differ only there.
+ * the road to the leaf must be the part that gives, from its middle, inside
+ * the two lines the cell allows. The leaf, the site and the place that holds
+ * the leaf stay, because records of one product on different shelves differ
+ * in them.
  */
 // The E2E- prefix on every row the spec makes: a place that took stock refuses
 // deletion, and the prefix is what the suite's own sweep finds them by.
 const LEAF = "E2E-Shelf A - Bottom Row Seven";
+const HOLDER = "E2E-Bay 7";
 
 // The table shows from `lg` (1024 px); below it the list is a stack of cards.
 for (const width of [1024, 1280]) {
-  test(`${width}px: a long location path loses its road, not its leaf`, async ({
+  test(`${width}px: a long location path loses its middle, not its ends`, async ({
     page,
     request,
     authenticatedPage,
@@ -29,26 +31,29 @@ for (const width of [1024, 1280]) {
     const ids: string[] = [];
     let itemId = "";
     try {
-      const site = await api.createStorage(token, {
-        name: `E2E-Distribution Centre North Building ${suffix}`,
-      });
-      ids.push(site.id);
-      const zone = await api.createStorage(token, {
-        name: "E2E-Ambient Dry Goods Overflow Zone",
-        parent_id: site.id,
-      });
-      ids.push(zone.id);
-      const shelf = await api.createStorage(token, {
-        name: LEAF,
-        parent_id: zone.id,
-      });
-      ids.push(shelf.id);
+      // Short, so that the road can shorten to its two ends even at 1024 px.
+      const siteName = `E2E-${Date.now().toString(36)}${testInfo.workerIndex}`;
+      let parentId: string | null = null;
+      for (const name of [
+        siteName,
+        "E2E-Ambient Dry Goods Overflow Zone",
+        "E2E-Seasonal Stock Aisle Behind The Cold Room",
+        HOLDER,
+        LEAF,
+      ]) {
+        const place: { id: string } = await api.createStorage(token, {
+          name,
+          parent_id: parentId,
+        });
+        ids.push(place.id);
+        parentId = place.id;
+      }
       const itemName = `E2E-Narrow cell product ${suffix}`;
       itemId = (
         await api.createItem(token, {
           name: itemName,
           quantity: 3,
-          location_id: shelf.id,
+          location_id: parentId,
         })
       ).id;
 
@@ -65,23 +70,16 @@ for (const width of [1024, 1280]) {
       await expect(parents).toBeVisible();
 
       // Not a vacuous cell: the road is longer than the room it was given,
-      // so it is cut down to the two lines the cell gives it — sideways when
-      // it stays on one line, at the second line when it wraps.
-      const road = await parents.evaluate((el) => {
-        const style = getComputedStyle(el);
-        return {
-          scrollWidth: el.scrollWidth,
-          clientWidth: el.clientWidth,
-          scrollHeight: el.scrollHeight,
-          clientHeight: el.clientHeight,
-          height: el.getBoundingClientRect().height,
-          lineHeight: parseFloat(style.lineHeight || "16"),
-        };
-      });
-      expect(
-        road.scrollWidth > road.clientWidth ||
-          road.scrollHeight > road.clientHeight,
-      ).toBe(true);
+      // so levels leave its middle and what is left fits the two lines.
+      await expect(parents).toContainText(`${siteName} › … ›`);
+      await expect(parents).toContainText(`› ${HOLDER}`);
+      const road = await parents.evaluate((el) => ({
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        height: el.getBoundingClientRect().height,
+        lineHeight: parseFloat(getComputedStyle(el).lineHeight || "16"),
+      }));
+      expect(road.scrollHeight).toBeLessThanOrEqual(road.clientHeight + 1);
       expect(road.height).toBeLessThanOrEqual(road.lineHeight * 2.1);
 
       // The leaf is laid out in full: no clipped text, and it stays inside

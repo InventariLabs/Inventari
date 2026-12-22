@@ -5,7 +5,7 @@ import {
 } from "@/modules/shared/lib/storageUsage";
 import { emptiedFromId, emptiedFromPath } from "../../lib/emptiedFrom";
 import { isEquipmentRecord } from "@/modules/shared/lib/equipmentRecord";
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import {
@@ -35,6 +35,7 @@ import { partialPackageOfSize } from "@/utils/partialPackage";
 import {
   formatDate,
   getStorageLocationPath,
+  LOCATION_PATH_SEPARATOR,
   splitLocationPath,
 } from "@/utils/helpers";
 import { toAmount } from "@/utils/formatters";
@@ -250,6 +251,45 @@ function AddOneButton({
 }
 
 /**
+ * The road to a place, in the two lines the cell gives it. A longer one loses
+ * levels from its middle: the site and the place that holds the leaf are what
+ * tell two shelves of one name apart.
+ */
+function PlaceRoad({ road }: { road: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  // The text is written here rather than rendered: how much of it fits is
+  // known only once it is laid out.
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const fit = () => {
+      const [site, ...below] = road.split(LOCATION_PATH_SEPARATOR);
+      el.textContent = road;
+      // A pixel over is rounding, not a third line.
+      while (el.scrollHeight > el.clientHeight + 1 && below.length > 1) {
+        below.shift();
+        el.textContent = [site, "…", ...below].join(LOCATION_PATH_SEPARATOR);
+      }
+    };
+    fit();
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [road]);
+  return (
+    <span
+      ref={ref}
+      data-testid="item-location-parents"
+      className="line-clamp-2 break-words text-xs text-on-muted"
+    />
+  );
+}
+
+/**
  * The location cell's link: the leaf of the path first, the road to it behind.
  * It carries no `aria-label`: the name a screen reader speaks is the text on
  * screen, leaf first, so the visible words are always part of it (WCAG 2.5.3).
@@ -289,14 +329,7 @@ function LocationLink({
       >
         {leaf}
       </span>
-      {parents && (
-        <span
-          data-testid="item-location-parents"
-          className="line-clamp-2 break-words text-xs text-on-muted"
-        >
-          {parents}
-        </span>
-      )}
+      {parents && <PlaceRoad road={parents} />}
     </Link>
   );
 }
@@ -539,8 +572,8 @@ function ItemTableRowBase({
           records on twelve shelves of one warehouse differs only in its last
           segment, and a one-line path truncated at the end printed twelve
           identical rows. The road to the leaf ("Pantry Building › Dry
-          Goods") takes up to two lines of its own, and `title` carries what
-          a longer one loses.
+          Goods") takes up to two lines of its own; a longer one loses its
+          middle, and `title` carries all of it.
 
           Each line is one box with no hole in it: as inline text the
           link wrapped, and the interline gap down the middle of the cell
