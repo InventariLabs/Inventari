@@ -4,8 +4,9 @@ The weekly series summed ``Item.purchase_price`` — the unit price, not the
 price times the quantity, so one unit at 1000 weighed as much as a thousand
 at 1 — dated by when the record was typed in. The receipt layers answer
 both questions as asked: ``total_value`` is what the delivery cost, and its
-business date is when it arrived. A price corrected on a card, with no
-delivery behind it, is not spending and does not move the forecast.
+business date is when it arrived. A price written straight to a record row,
+with no delivery or layer change behind it, is not spending and does not move
+the forecast.
 
 The category drivers cannot come from the ledger (a layer knows no category)
 and say so, row by row.
@@ -114,7 +115,7 @@ async def test_a_few_large_late_purchases_do_not_multiply_the_month(
     assert result.predicted_spending == pytest.approx(300 * 4.33, abs=0.01)
 
 
-async def test_a_price_corrected_on_the_card_does_not_move_it(
+async def test_a_price_written_straight_to_the_row_does_not_move_it(
     real_async_db_session: AsyncSession, async_test_storage_location
 ) -> None:
     db = real_async_db_session

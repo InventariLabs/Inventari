@@ -219,6 +219,8 @@ class StockValuationLayer(Base):
     #: The record the stock left, on an ``OUT`` layer written by an item path.
     #: A receipt that reverses such an outflow carries the same record, so a
     #: per-record report can take the returned value off that record's total.
+    #: Any other receipt names the record its stock stands on, so correcting
+    #: that record's purchase price finds the layers to restate.
     #:
     #: ``document_line_id`` has always named the source for document flows;
     #: this is its counterpart for the flows that start from a record on a

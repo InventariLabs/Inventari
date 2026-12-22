@@ -31,6 +31,7 @@ const entry = (overrides: Partial<Record<string, unknown>> = {}) => ({
   order: 0,
   is_completed: false,
   picking_session_id: null,
+  picking_open: false,
   recipe_image_url: null,
   notes: null,
   ...overrides,
@@ -80,6 +81,33 @@ describe("MealPlanCell — past days", () => {
     expect(
       screen.getByRole("button", { name: "Remove Pancakes from plan" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("MealPlanCell — an open picking", () => {
+  it.each([
+    ["a day that has passed", true, false],
+    ["a meal already cooked", false, true],
+  ])("is marked and can be resumed on %s", (_case, isPast, isCompleted) => {
+    const onCook = vi.fn();
+    render(
+      <MealPlanCell
+        {...baseProps}
+        isPast={isPast}
+        onCook={onCook}
+        entries={[entry({ picking_open: true, is_completed: isCompleted })]}
+      />,
+    );
+
+    expect(screen.getByText("Picking unfinished")).toBeInTheDocument();
+    expect(screen.queryByText("Not cooked")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Drag to move: Pancakes" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Resume picking: Pancakes" }),
+    );
+    expect(onCook).toHaveBeenCalledWith("e1");
   });
 });
 

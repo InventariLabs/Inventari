@@ -17,5 +17,10 @@ export const SALES_VIEWS = [
     icon: BarChart3,
     permission: "sales:margin",
   },
-  { to: "/sales/import", key: "tabs.import", icon: Upload },
+  {
+    to: "/sales/import",
+    key: "tabs.import",
+    icon: Upload,
+    permission: "sales:write",
+  },
 ] as const;

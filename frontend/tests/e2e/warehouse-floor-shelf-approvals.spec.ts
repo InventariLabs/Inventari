@@ -6,6 +6,7 @@ import {
 import { test, expect } from "./fixtures/auth";
 import { ApiHelper } from "./helpers/api";
 import { wedgeScan } from "./helpers/wedge-scan";
+import { countField } from "./helpers/receive-screen";
 import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
 
 /**
@@ -326,6 +327,8 @@ test.describe("Floor shelf card — receiving", () => {
 
     await wedgeScan(page, product.barcode);
     await expect(card.getByText("Scanned", { exact: true })).toBeVisible();
+    await expect(countField(page, product.name)).toHaveValue("1");
+    await countField(page, product.name).fill("3");
     await page
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();
@@ -349,15 +352,12 @@ test.describe("Floor shelf card — receiving", () => {
     await expect(card.getByText(shelf.code, { exact: true })).toBeVisible();
     await expect(card.getByText("Scan the location to confirm")).toBeVisible();
 
-    // The product first. The scan only names the line; booking its count is
-    // what the shelf has to precede, so finishing is refused in words that
-    // name the shelf, and nothing reaches the ledger.
+    // The product first: the scan says the shelf has to be confirmed before
+    // it counts, stays beside the field, and nothing reaches the ledger.
     await wedgeScan(page, product.barcode);
-    await expect(card.getByText("Scanned", { exact: true })).toBeVisible();
-    await page
-      .getByRole("button", { name: "Correct, finish receiving" })
-      .click();
     await expect(page.getByText(/Scan the location first: /)).toBeVisible();
+    await expect(card.getByText("Scanned", { exact: true })).toHaveCount(0);
+    await expect(countField(page, product.name)).toHaveValue("0");
     await expect(card.getByText("Scan the location to confirm")).toBeVisible();
     expect(await floor.onHand(product, shelf)).toBe(0);
 
@@ -368,10 +368,11 @@ test.describe("Floor shelf card — receiving", () => {
     ).toBeVisible();
     await expect(card.getByText("Scan the location to confirm")).toBeVisible();
 
-    // The right label confirms the card, and now the same press books it.
+    // The right label confirms the card, then the count is booked onto it.
     await wedgeScan(page, shelf.code);
     await expect(card.getByText("Location confirmed")).toBeVisible();
     expect(await floor.onHand(product, shelf)).toBe(0);
+    await countField(page, product.name).fill("2");
     await page
       .getByRole("button", { name: "Correct, finish receiving" })
       .click();

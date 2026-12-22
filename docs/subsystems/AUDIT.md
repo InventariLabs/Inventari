@@ -40,6 +40,13 @@ silent about the same act at another. Where the kind matters to a
 location's history, the location's own entry carries the type's name
 (`storage_type_name` on an update).
 
+A **refused request** earns no entry: it changed nothing. A revoked or
+expired API key is told why in the answer to its own call
+(`INVALID_API_KEY` with the reason), and the revocation is in the journal
+under the key's name. Journaling refusals would let whoever holds a dead key,
+or a script retrying in a loop, grow a table that nothing prunes, up to the
+rate limit (200 requests a minute per address and endpoint by default).
+
 A **sheet of blank labels** earns no entry either: generating or importing
 one only reserves codes, as the product barcode counter does, and marking a
 sheet printed changes no record. A label becomes a fact when it is bound to

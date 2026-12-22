@@ -56,14 +56,15 @@ is the only record of the change there is.
 
 ### Comments and docstrings
 
-A comment or docstring says what the code does and the constraint behind it, in
-the present tense; how the code got here belongs in the commit message. A
-regression test's docstring names what must hold, not how it once failed. Not
-"A group used to be locked by whoever wrote it, so two deadlocked"; instead
-"Every group is locked here, in id order, so a second operation waits."
-`make lint` and `make check-frontend` run `backend/scripts/check_history_comments.py`:
-per file, lines with a history phrase (`used to`, `no longer`, "Before this" and kin)
-may not exceed the recorded baseline, and a new file starts at 0.
+Comment only what the code cannot say: a constraint, a non-obvious reason, a
+trap. Never restate the signature or the body. One or two sentences is the norm;
+a longer docstring must earn it. Use the present tense: how the code got here
+belongs in the commit message. A regression test's docstring names what must
+hold, not how it once failed: not "Two groups used to deadlock", but "Every group
+is locked in id order, so the second waits." `make lint` and
+`make check-frontend` run `backend/scripts/check_history_comments.py`: lines with
+a history phrase (`used to` and kin) may not exceed the file's baseline; a new
+file starts at 0.
 
 ### Changelog
 

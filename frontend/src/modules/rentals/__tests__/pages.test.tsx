@@ -368,6 +368,18 @@ describe("rentals screens", () => {
     );
   });
 
+  it("Today keeps the late tile calm while nothing is late", async () => {
+    server.use(
+      http.get("/api/v1/rentals/today", () =>
+        HttpResponse.json({ ...today, late_count: 0, late: [] }),
+      ),
+    );
+    renderPage(<TodayPage />);
+
+    const tile = await screen.findByText("Late", { selector: "span" });
+    expect(tile.className).not.toContain("text-on-danger");
+  });
+
   it("the bookings list searches and shows the state", async () => {
     renderPage(<BookingsPage />);
     await screen.findByText("Szkoła Podstawowa nr 3");
@@ -1166,12 +1178,15 @@ describe("rentals screens", () => {
     await screen.findByText("3 of 3 available");
 
     const model = screen.getByLabelText("Model");
-    const more = screen.getByRole("button", { name: "More" });
-    const selectRow = more.parentElement?.parentElement;
-    const countSlot = more.parentElement;
+    const increase = screen.getByRole("button", { name: "Increase" });
+    expect(
+      screen.getByRole("button", { name: "Decrease" }),
+    ).toBeInTheDocument();
+    const selectRow = increase.parentElement?.parentElement;
+    const countSlot = increase.parentElement;
     expect(selectRow).toContainElement(model);
     expect(model).toHaveClass("h-11", "md:h-10");
-    expect(more).toHaveClass("h-11", "md:h-10");
+    expect(increase).toHaveClass("h-11", "md:h-10");
     expect(countSlot).toHaveClass("h-11", "md:h-10");
     // The stepper takes what it needs, not a fixed 144px that starves the
     // picker on a phone; the picker keeps the rest of the row.

@@ -678,7 +678,8 @@
     "unitBody": "Nothing is missing here: the ingredient's unit cannot be compared with the stock, so no stock would close it. Fix the unit in the recipe: {{names}}.",
     "onOrder": "The missing quantity is on order, on draft purchase order",
     "have_one": "You have {{have}} of {{count}} ingredient",
-    "have_other": "You have {{have}} of {{count}} ingredients"
+    "have_other": "You have {{have}} of {{count}} ingredients",
+    "missingNames": "Missing: {{names}}"
   },
   "progress": {
     "start": "Start batch",
@@ -965,7 +966,8 @@
       "hint": "What standing orders will ask for over the next four weeks.",
       "loadFailed": "Could not load what is expected in the coming weeks."
     },
-    "calendarLoadFailed": "Could not load the batches on the plan."
+    "calendarLoadFailed": "Could not load the batches on the plan.",
+    "today": "Today"
   },
   "overproduction": {
     "warning": "That is {{extra}} more than the {{planned}} planned. Unless you change the ingredients below, the cost per unit will come out much lower than a real batch.",

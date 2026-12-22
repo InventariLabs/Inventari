@@ -2,7 +2,7 @@
   "title": "Chaves de API",
   "subtitle": "Permita que sistemas externos se autentiquem no Inventari",
   "generateKey": "Gerar nova chave",
-  "noKeys": "Nenhuma chave de API",
+  "noKeys": "Nenhuma chave de API ativa",
   "noKeysDescription": "Gere uma chave de API para permitir que scripts, o Home Assistant ou outras automações se conectem.",
   "table": {
     "name": "Nome",

@@ -651,7 +651,13 @@ perf-phone: ## Measure the core screens on a mid Android over slow 4G and fail p
 
 check-layout: ## Open every screen and form at 1440 and 390 px and fail on controls out of line, a label on a second line or a cut control (needs a built dist/ and a running stack; works in its own QA organization)
 	@echo "$(BLUE)[INFO]$(NC) Measuring the screen layout (QA organization, every module on)..."
-	@$(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one >/dev/null
+	@out=$$($(DOCKER_COMPOSE) exec -T backend uv run python manage.py qa fixture --variant one 2>&1); \
+		status=$$?; \
+		if [ $$status -ne 0 ]; then \
+			echo "$(RED)[ERROR]$(NC) QA fixture failed (exit $$status):"; \
+			printf '%s\n' "$$out"; \
+			exit $$status; \
+		fi
 	@api="$${LAYOUT_API:-http://$$($(DOCKER_COMPOSE) port backend 8000)}"; \
 		cd frontend && LAYOUT_API="$$api" node scripts/check-screen-layout.mjs
 

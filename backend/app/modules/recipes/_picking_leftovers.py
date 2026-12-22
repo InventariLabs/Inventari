@@ -235,5 +235,6 @@ async def _receive(
         quantity,
         unit_cost,
         internal=True,
+        item_id=item.id,
     )
     return item.id
