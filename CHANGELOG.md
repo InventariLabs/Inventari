@@ -12,8 +12,18 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
+### Changed
+
+- The Settings screen called “Organization modules” is now “Workspace mode”, so
+  it is no longer mistaken for the “Modules” store.
+- Sales requires Partners, the register its orders are addressed to.
+
 ### Fixed
 
+- Taking an order can be found. While Sales is off an administrator sees “Take
+  an order” on the start screen and in search, and search answers “order” with
+  the new order form once it is on. Activating a module that needs others
+  offers to switch them all on in one step instead of refusing.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

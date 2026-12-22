@@ -96,7 +96,7 @@ recognition, API keys or webhooks. **Get started** applies everything.
 
 Nothing here is final. Modules can be switched at any time (**Settings →
 Modules**), and the whole choice can be changed later in **Settings →
-Organization modules** (chapter 14).
+Workspace mode** (chapter 14).
 
 ### 1.3 Finding your way around
 
@@ -113,7 +113,10 @@ Organization modules** (chapter 14).
   by name, brand, barcode, label code or serial number, and recipes and
   equipment when those modules are on. It also lists every module under
   **Switch to**, and has **Quick actions**: **Add new product** and
-  **Scan barcode** — and, with the Warehouse module on, **Scan document**.
+  **Scan barcode** — and, with the Warehouse module on, **Scan document**, and
+  with Sales on, **New order**. While Sales is off, an administrator who
+  searches for an order is offered to switch it on, and the start screen shows
+  them a **Take an order** tile that leads to the same place.
 - **The bell** holds your notifications. Unless your administrator has changed
   it, one you have read goes after 90 days and one you have not after a year.
 - **The screen icon** switches between **Light**, **Dark** and **Follow system**.
@@ -224,7 +227,7 @@ focus mode never leaves the module:
   the image; **Send to printer** goes to the print agent (chapter 5).
 
 **From home to business.** Switching your way of working from *Food & Home*
-to a business mode (**Settings → Organization modules → Modules the organization
+to a business mode (**Settings → Workspace mode → Modules the organization
 sees**, chapter 14) keeps every code, and every sticker keeps scanning.
 The switch says that renumbering is available; nothing is renumbered until
 you choose **Renumber by template**.
@@ -2352,7 +2355,7 @@ a link to the source code; the rest is for administrators.
   products and **Import** adds products in bulk.
 - **My profile** — your name, the language the app speaks to you and your
   password.
-- **Organization modules** — the one place that decides which modules the workspace
+- **Workspace mode** — the one place that decides which modules the workspace
   shows. Changing the choice made at setup: **What will change** lists the
   modules to be switched on and off before you **Apply**; modules you switched
   on yourself are kept, and existing data is never overwritten. Every module
@@ -2360,7 +2363,8 @@ a link to the source code; the rest is for administrators.
   it narrows the whole workspace to that module and switches the others off,
   and turning it off again shows all of them.
 - **Modules** — every module with **Activate** and **Deactivate**, except
-  Statistics and Label Printing, which are always on. Switching a module off
+  Statistics and Label Printing, which are always on. Activating a module that
+  needs others offers to switch them all on together. Switching a module off
   hides its screens; its data stays.
 - **Email** — the SMTP server for invitations, purchase orders and
   notifications, with **Send Test Email** and a list of mail that never

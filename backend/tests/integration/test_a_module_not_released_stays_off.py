@@ -378,7 +378,8 @@ async def test_the_released_sales_module_is_offered_and_can_be_switched_on(
     offers it and lets it be switched on."""
     monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
     org, user = await _admin_of(
-        real_async_db_session, ['core', 'items', 'locations', 'warehouse']
+        real_async_db_session,
+        ['core', 'items', 'locations', 'warehouse', 'partners'],
     )
     headers = auth_headers_for(user)
 
@@ -407,7 +408,7 @@ async def test_the_released_order_link_module_is_offered_and_can_be_switched_on(
     monkeypatch.setattr(settings, 'ALLOW_UNRELEASED_MODULES', False)
     org, user = await _admin_of(
         real_async_db_session,
-        ['core', 'items', 'locations', 'warehouse', 'sales'],
+        ['core', 'items', 'locations', 'warehouse', 'partners', 'sales'],
     )
     headers = auth_headers_for(user)
 

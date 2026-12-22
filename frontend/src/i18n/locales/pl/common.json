@@ -326,7 +326,7 @@
       "general": "Ogólne",
       "people": "Osoby",
       "modules": "Moduły",
-      "myModules": "Moduły organizacji",
+      "myModules": "Tryb pracy",
       "auditLog": "Dziennik audytu",
       "roles": "Role i uprawnienia",
       "email": "Poczta",
@@ -1393,10 +1393,10 @@
   "user": "Użytkownik",
   "focusLock": {
     "title": "Widoczny jest tylko jeden moduł",
-    "body": "Ta przestrzeń pokazuje jeden moduł, więc lista aplikacji i strona Moduły są schowane. Otwórz „Moduły organizacji”, żeby pokazać wszystkie.",
-    "exit": "Otwórz „Moduły organizacji”",
+    "body": "Ta przestrzeń pokazuje jeden moduł, więc lista aplikacji i strona Moduły są schowane. Otwórz „Tryb pracy”, żeby pokazać wszystkie.",
+    "exit": "Otwórz „Tryb pracy”",
     "unknownTitle": "Nie udało się sprawdzić, które moduły są widoczne",
-    "unknownBody": "Nie udało się odczytać, które moduły pokazuje ta przestrzeń, więc lista aplikacji i strona Moduły nie są wyświetlane. Spróbuj ponownie albo otwórz „Moduły organizacji”.",
+    "unknownBody": "Nie udało się odczytać, które moduły pokazuje ta przestrzeń, więc lista aplikacji i strona Moduły nie są wyświetlane. Spróbuj ponownie albo otwórz „Tryb pracy”.",
     "retry": "Spróbuj ponownie"
   },
   "focusMarker": {
@@ -1472,7 +1472,9 @@
     "trust_core": "Rdzeń",
     "trust_official": "Oficjalny",
     "unsignedPackage": "Paczka bez podpisu",
-    "unsignedPackageHint": "Autor i licencja to deklaracja samej paczki — nikt za nią nie ręczy."
+    "unsignedPackageHint": "Autor i licencja to deklaracja samej paczki — nikt za nią nie ręczy.",
+    "requiresConfirm": "Moduł {{name}} potrzebuje też: {{names}}. Włączą się razem z nim.",
+    "requiresConfirmAction": "Włącz wszystkie"
   },
   "commandPalette": {
     "title": "Paleta poleceń",
@@ -1493,7 +1495,10 @@
     "productTotal_many": "{{amount}} w {{count}} rekordach",
     "productTotal_other": "{{amount}} w {{count}} rekordu",
     "searchFailed": "Wyszukiwanie nie powiodło się, więc lista może być niepełna. Spróbuj ponownie.",
-    "searchForbidden": "Twoje konto nie może przeszukać wszystkiego, więc lista może być niepełna. Poproś o dostęp administratora organizacji."
+    "searchForbidden": "Twoje konto nie może przeszukać wszystkiego, więc lista może być niepełna. Poproś o dostęp administratora organizacji.",
+    "newOrder": "Nowe zamówienie",
+    "takeOrderSwitchOn": "Przyjmij zamówienie: włącz moduł {{module}}",
+    "orderKeywords": "zamówienie zamówienia zamówień zamowienie zamowienia przyjmij klient sprzedaż oferta"
   },
   "profiles": {
     "food_home": {

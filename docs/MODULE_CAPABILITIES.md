@@ -196,7 +196,9 @@ name `module.yaml` gives, without `tests/`. `validate`, `install` and `upgrade` 
 discovery refuses at the next start: a manifest `name` that differs from the module's directory, a
 `module_type` above `community` on a module the repository does not ship, and a platform floor
 above the running version; a `requires` entry naming an always-on feature (`items`, `locations`,
-`categories`, …) is accepted by all of them. `--allow-core` skips the safety scan for the modules
+`categories`, …) is accepted by all of them. So is `partners`: the partner register has no package
+of its own, and a module that cannot work without it lists it under `requires`, so switching the
+module on asks for the register too. `--allow-core` skips the safety scan for the modules
 this repository ships, at their own path, and for no other directory.
 
 The AST validator checks:

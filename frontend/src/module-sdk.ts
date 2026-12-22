@@ -92,6 +92,8 @@ export { downloadBlob } from "@/utils/helpers";
 
 // What the signed-in user may do, and the page header ModuleShell renders.
 export { useCanWrite } from "@/hooks/useCanWrite";
+// Where "take an order" leads for this account, with Sales on or still off.
+export { useOrderEntry } from "@/hooks/useOrderEntry";
 // Whether the screen is a phone or a desktop, for a list that lays its rows
 // out differently at the two sizes. The spaces module may not reach into
 // Core's hooks, so the barrel is the door.

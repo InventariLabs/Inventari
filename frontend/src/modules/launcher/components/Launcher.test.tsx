@@ -335,6 +335,53 @@ describe("Launcher (profile-aware)", () => {
   });
 });
 
+describe("Launcher — taking an order", () => {
+  /** An installation that offers *names*, read by whoever asks for the store. */
+  function offering(...names: string[]) {
+    server.use(
+      http.get("*/api/v1/modules/available", () =>
+        HttpResponse.json(onePage(names.map((name) => ({ name })))),
+      ),
+    );
+  }
+
+  const orderTiles = () =>
+    screen.queryAllByRole("link", { name: /take an order/i });
+
+  it("shows an administrator the way while Sales is off", async () => {
+    offering("sales");
+    renderLauncher();
+
+    const [tile] = await screen.findAllByRole("link", {
+      name: /take an order/i,
+    });
+    expect(tile).toHaveAttribute("href", "/apps?module=sales");
+    // One in each of the two grids, ahead of the store.
+    expect(orderTiles()).toHaveLength(2);
+  });
+
+  it("leaves it to the Sales tile once Sales is on", async () => {
+    offering("sales");
+    server.use(
+      http.get("*/api/v1/modules/my", () =>
+        HttpResponse.json(["inventory", "core", "sales"]),
+      ),
+    );
+    renderLauncher();
+    await screen.findAllByRole("link", { name: /browse modules/i });
+
+    expect(orderTiles()).toHaveLength(0);
+  });
+
+  it("offers nothing where the installation has no Sales", async () => {
+    offering("stats");
+    renderLauncher();
+    await screen.findAllByRole("link", { name: /browse modules/i });
+
+    expect(orderTiles()).toHaveLength(0);
+  });
+});
+
 describe("Launcher status badges", () => {
   // What a module's badge hook answers when its endpoint refuses the read.
   const refused = { count: 0, labelKey: "widgets:statusBadge", failed: true };

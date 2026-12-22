@@ -723,7 +723,7 @@ describe("AppShell — the header says the workspace shows one module", () => {
     expect(note.previousElementSibling).toHaveTextContent(/\S/);
   });
 
-  it("leads an admin to Settings -> Organization modules", () => {
+  it("leads an admin to Settings -> Workspace mode", () => {
     authState.role = "admin";
     renderShell();
     const link = screen.getByRole("link", { name: /^You see only/ });

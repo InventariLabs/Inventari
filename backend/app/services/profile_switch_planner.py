@@ -116,8 +116,10 @@ def build_profile_switch_plan(
     current_set = set(current_modules) - withheld
     always_on_set = set(always_on)
     registered = {m.metadata.name for m in modules} - withheld
+    # A virtual module can be required and requires nothing.
     requires_map: dict[str, list[str]] = {
-        m.metadata.name: list(m.metadata.requires) for m in modules
+        **{name: [] for name in VIRTUAL_TOGGLEABLE_MODULES},
+        **{m.metadata.name: list(m.metadata.requires) for m in modules},
     }
 
     target_base = set(profile.default_modules) - withheld

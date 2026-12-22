@@ -10,10 +10,18 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Command } from "cmdk";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { Search, ArrowRight, Package, Clock, Loader2 } from "lucide-react";
+import {
+  Search,
+  ArrowRight,
+  Package,
+  Clock,
+  Loader2,
+  Receipt,
+} from "lucide-react";
 import { useModules } from "@/contexts/ModulesContext";
 import { useModuleLabels } from "@/hooks/useModuleLabels";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useOrderEntry, type OrderEntry } from "@/hooks/useOrderEntry";
 import { moduleRegistry } from "@/lib/moduleRegistry";
 import { resolveModuleTarget } from "@/lib/moduleRegistry/resolveModuleTarget";
 import { getRecentItems, RECENT_ITEMS_SCOPE } from "@/lib/recentItems";
@@ -94,6 +102,7 @@ function quickActionsFor(
   query: string,
   t: TFunction,
   canAddItems: boolean,
+  orderAction: QuickAction | null,
 ): QuickAction[] {
   const actions: (QuickAction & { module: string; hidden?: boolean })[] = [
     {
@@ -120,12 +129,35 @@ function quickActionsFor(
       Icon: Search,
     },
   ];
-  return actions.filter(
-    (a) =>
-      !a.hidden &&
-      enabledModules.includes(a.module) &&
-      matchesQuery(a.value, query),
+  const offered: QuickAction[] = actions.filter(
+    (a) => !a.hidden && enabledModules.includes(a.module),
   );
+  // Listed apart: it is also offered while its module is still off.
+  if (orderAction) offered.push(orderAction);
+  return offered.filter((a) => matchesQuery(a.value, query));
+}
+
+/**
+ * "New order", or the switch that makes one possible. The offer to switch
+ * Sales on answers a search only: an empty palette does not advertise it.
+ * `value` carries the words a reader types for it in their own language.
+ */
+function orderActionFor(
+  entry: OrderEntry | null,
+  query: string,
+  salesName: string,
+  t: TFunction,
+): QuickAction | null {
+  if (!entry || (entry.switchOn && !query)) return null;
+  const label = entry.switchOn
+    ? t("commandPalette.takeOrderSwitchOn", { module: salesName })
+    : t("commandPalette.newOrder");
+  return {
+    value: `${label} ${t("commandPalette.orderKeywords")}`,
+    path: entry.to,
+    label,
+    Icon: Receipt,
+  };
 }
 
 function QuickActionsGroup({
@@ -172,6 +204,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const moduleLabels = useModuleLabels();
   const { user } = useAuthStore();
   const canAddItems = useCanWrite("items");
+  const orderEntry = useOrderEntry(open);
   const [searchValue, setSearchValue] = useState("");
   const deferredSearch = useDeferredValue(searchValue);
   const {
@@ -295,7 +328,13 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
       !hitIds.has(item.id) &&
       matchesQuery(`${item.title} ${item.module}`, query),
   );
-  const quickActions = quickActionsFor(enabledModules, query, t, canAddItems);
+  const quickActions = quickActionsFor(
+    enabledModules,
+    query,
+    t,
+    canAddItems,
+    orderActionFor(orderEntry, query, moduleName("sales"), t),
+  );
 
   const showEmpty =
     query.length >= 2 &&
