@@ -1168,6 +1168,11 @@ class TestPickingFlowVulnerabilities:
             headers=auth_headers,
         )
         session_id = start_r.json()['picking_session_id']
+        client.post(
+            f'{RECIPE_URL}/{recipe_id}/picking/{session_id}/scan',
+            json={'item_id': str(item_id)},
+            headers=auth_headers,
+        )
 
         # Complete
         c1 = client.post(
@@ -1390,6 +1395,7 @@ class TestPickingFlowVulnerabilities:
             id=uuid.uuid4(),
             organization_id=test_user.organization_id,
             name='Rating Test Ingredient',
+            uom_id=db_session.scalar(select(Uom.id).where(Uom.symbol == 'g')),
         )
         db_session.add(template)
         db_session.flush()
@@ -1401,6 +1407,7 @@ class TestPickingFlowVulnerabilities:
             name='Rating Test Item',
             template_id=template.id,
             quantity=Decimal('500'),
+            uom_id=template.uom_id,
         )
         db_session.add(item)
         anchor_pending_records(db_session)

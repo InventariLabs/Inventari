@@ -678,6 +678,7 @@ class TestPickingOffDayCook:
             id=uuid.uuid4(),
             organization_id=test_user.organization_id,
             name='Test Ingredient',
+            uom_id=db_session.scalar(select(Uom.id).where(Uom.symbol == 'g')),
         )
         db_session.add(template)
         db_session.flush()
@@ -688,6 +689,7 @@ class TestPickingOffDayCook:
             name='Test Ingredient',
             template_id=template.id,
             quantity=Decimal('500'),
+            uom_id=template.uom_id,
         )
         db_session.add(item)
         anchor_pending_records(db_session)

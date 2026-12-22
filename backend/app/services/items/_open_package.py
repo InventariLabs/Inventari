@@ -49,6 +49,7 @@ from app.models.uom import UomCategory
 from app.schemas.item import ItemConsumeRequest, ItemCreate
 from app.services.audit_service import log_action_async, quantity_unit_of
 from app.services.uom_service import STOCK_PLACES, get_uom_async
+from app.services.valuation_service import ValuationService
 
 from ._stock_quant import apply_quantity_change_async, lock_record_stock_async
 from ._unit_choice import PIECE_CATEGORY, _card_units_per_chosen_unit_async
@@ -92,23 +93,25 @@ async def _split_one_unit_async(
     """Take one unit out of a record that holds several, as a record of its own.
 
     The stock on the shelf does not change — a unit moves from one record to
-    another beside it — so neither the ledger nor the cost layers are
-    written. The new record is the same goods: card, batch, owner, expiry,
-    price and the date it was received all ride along. The identity fields
-    (barcode, serial number) name the record, not the stock in it, and stay
-    where they were.
+    another beside it — so the ledger is not written, and the cost layers only
+    pass the unit's share on: correcting one record's price then leaves the
+    other's stock alone. The new record is the same goods: card, batch, owner,
+    expiry, price and the date it was received all ride along. The identity
+    fields (barcode, serial number) name the record, not the stock in it, and
+    stay where they were.
     """
     from ._create import create_item_async
 
+    whole = item.quantity
     await apply_quantity_change_async(
         db,
         item,
-        item.quantity - Decimal('1'),
-        old_quantity=item.quantity,
+        whole - Decimal('1'),
+        old_quantity=whole,
         post_the_change=False,
         user_id=user.id,
     )
-    return await create_item_async(
+    opened = await create_item_async(
         db,
         ItemCreate(
             name=item.name,
@@ -140,6 +143,17 @@ async def _split_one_unit_async(
         lot_id=item.lot_id,
         owner_id=item.owner_id,
     )
+    if item.template_id is not None:
+        await ValuationService.split_open_layers_for_record_async(
+            db,
+            item.organization_id,
+            item.template_id,
+            item.id,
+            opened.id,
+            whole - Decimal('1'),
+            whole,
+        )
+    return opened
 
 
 async def _pieces_left_async(

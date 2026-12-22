@@ -1405,6 +1405,8 @@
       "title": "Delivery from {{partner}}",
       "progress_one": "{{count}} of {{total}}",
       "progress_other": "{{count}} of {{total}}",
+      "documentNumber": "Document {{number}}",
+      "lines": "Lines",
       "scanPrompt": "Scan any product",
       "scanLocation": "Scan the location label",
       "scanned": "Scanned",

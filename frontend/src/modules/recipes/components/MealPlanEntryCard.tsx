@@ -83,7 +83,13 @@ export function MealPlanEntryCard({
         {t("recipes:meal_planner.servings", { count: entry.servings })}
       </p>
 
-      {isPast && !entry.is_completed && (
+      {entry.picking_open && (
+        <p className="text-xs font-medium text-on-warning">
+          {t("recipes:picking.unfinished")}
+        </p>
+      )}
+
+      {isPast && !entry.is_completed && !entry.picking_open && (
         <p className="text-xs text-on-muted/70 italic">
           {t("recipes:meal_planner.not_cooked")}
         </p>
@@ -112,7 +118,8 @@ export function MealPlanEntryCard({
         </Button>
       )}
 
-      {!isPast && !entry.is_completed && canWrite && (
+      {/* An open session is finished from its card, past or cooked alike. */}
+      {(entry.picking_open || (!isPast && !entry.is_completed)) && canWrite && (
         <div className="flex flex-wrap items-center gap-1 mt-auto pt-0.5">
           {canConsume && (
             <Button
@@ -120,16 +127,24 @@ export function MealPlanEntryCard({
               type="button"
               variant="link"
               onClick={() => onCook(entry.id)}
-              aria-label={t("recipes:meal_planner.cook_now_named", {
-                recipe: entry.recipe_name,
-              })}
+              aria-label={
+                entry.picking_open
+                  ? t("recipes:picking.resume_named", {
+                      recipe: entry.recipe_name,
+                    })
+                  : t("recipes:meal_planner.cook_now_named", {
+                      recipe: entry.recipe_name,
+                    })
+              }
               className="p-0 text-xs text-accent-700 gap-0.5 min-h-11 md:min-h-8"
             >
               <ChefHat size={16} />
-              {t("recipes:meal_planner.cook_now")}
+              {entry.picking_open
+                ? t("recipes:picking.resume")
+                : t("recipes:meal_planner.cook_now")}
             </Button>
           )}
-          {!isPast && (
+          {!isPast && !entry.is_completed && (
             <Button
               type="button"
               variant="ghost"

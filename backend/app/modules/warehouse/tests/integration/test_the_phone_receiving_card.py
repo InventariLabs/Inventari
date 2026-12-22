@@ -1,10 +1,8 @@
-"""The phone's receiving card: a scan that names the item, and a shelf to offer.
+"""The phone's receiving card: a scan counts, and a shelf to offer.
 
-The phone receives one item at a time. Scanning the product only says which
-line is in hand — the count is the worker's, confirmed on the card — so the
-scan must not count anything: a one-unit line scanned once must not be
-received, nor the session closed and the document posted, before the worker has
-looked at the number.
+The phone receives one item at a time. Scanning a product records one piece
+on the line it matched, as any scan does, so scanning the same code again
+adds another piece and what was scanned is already saved.
 
 When no rule names a shelf, the plan is the document's own target, which on
 a delivery is usually the whole warehouse and tells the person holding the
@@ -100,8 +98,8 @@ def _shelf(
 
 
 @pytest.mark.integration
-class TestTheIdentifyingScan:
-    def test_names_the_line_and_counts_nothing(
+class TestThePhoneScan:
+    def test_each_scan_records_one_piece(
         self,
         client: TestClient,
         doc_auth_headers: dict[str, str],
@@ -115,29 +113,40 @@ class TestTheIdentifyingScan:
             doc_target_location.id,
             doc_partner.id,
             doc_template.id,
-            quantity=1,
+            quantity=3,
         )
         line_id = session['lines'][0]['id']
+        url = f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}/scan'
 
-        resp = client.post(
-            f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}/scan',
+        first = client.post(
+            url,
             headers=doc_auth_headers,
-            json={'barcode': doc_template.barcode, 'identify': True},
+            json={'barcode': doc_template.barcode},
         )
 
-        assert resp.status_code == status.HTTP_200_OK, resp.text
-        data = resp.json()
-        assert data['status'] == 'identified'
+        assert first.status_code == status.HTTP_200_OK, first.text
+        data = first.json()
+        assert data['status'] == 'received'
         assert data['line_id'] == line_id
-        assert data['received_quantity'] == 0
+        assert data['received_quantity'] == 1.0
+        assert data['expected_quantity'] == 3.0
         assert data['session_complete'] is False
+
+        second = client.post(
+            url,
+            headers=doc_auth_headers,
+            json={'barcode': doc_template.barcode},
+        )
+        assert second.status_code == status.HTTP_200_OK, second.text
+        assert second.json()['received_quantity'] == 2.0
+
         stored = client.get(
             f'/api/v1/warehouse/documents/{doc_id}/receiving/{session["id"]}',
             headers=doc_auth_headers,
         ).json()
         assert stored['status'] == 'active'
         assert stored['lines'][0]['status'] == 'pending'
-        assert stored['lines'][0]['received_quantity'] == 0
+        assert stored['lines'][0]['received_quantity'] == 2.0
 
 
 @pytest.mark.integration
