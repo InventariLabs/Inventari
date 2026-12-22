@@ -107,6 +107,16 @@
     "withdrawQuestion": "Withdraw this order?",
     "withdrawYes": "Yes, withdraw",
     "keep": "Keep it",
+    "payment": {
+      "due": "To pay: {{amount}}",
+      "dueBy": "To pay: {{amount}}, by {{day}}",
+      "how": "Arrange how to pay with {{seller}}.",
+      "paid": "Paid",
+      "paidSoFar": "Paid so far: {{amount}}",
+      "notYet": "Nothing to pay yet. Payment falls due once the goods are handed over.",
+      "nothing": "Nothing to pay",
+      "toReturn": "To be returned to you: {{amount}}. Arrange it with {{seller}}."
+    },
     "states": {
       "waiting": "Waiting for confirmation",
       "confirmed": "Confirmed",

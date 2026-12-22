@@ -148,8 +148,19 @@ def _order(
 ) -> PageOrder:
     return PageOrder(
         **order.model_dump(
-            exclude={'lines', 'total_gross', 'asked_total_gross', 'currency'},
+            exclude={
+                'lines',
+                'total_gross',
+                'asked_total_gross',
+                'currency',
+                'paid',
+                'owed_now',
+                'balance_to_return',
+            },
         ),
+        paid=order.paid,
+        owed_now=order.owed_now,
+        balance_to_return=order.balance_to_return,
         currency=order.currency or currency,
         total_gross=order.total_gross,
         asked_total_gross=order.asked_total_gross,

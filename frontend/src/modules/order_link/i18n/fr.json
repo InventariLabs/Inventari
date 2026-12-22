@@ -108,6 +108,16 @@
     "withdrawQuestion": "Retirer cette commande ?",
     "withdrawYes": "Oui, retirer",
     "keep": "La garder",
+    "payment": {
+      "due": "À payer : {{amount}}",
+      "dueBy": "À payer : {{amount}}, échéance : {{day}}",
+      "how": "Convenez du mode de paiement avec {{seller}}.",
+      "paid": "Payé",
+      "paidSoFar": "Déjà payé : {{amount}}",
+      "notYet": "Rien à payer pour l’instant. Le paiement est dû après la remise de la marchandise.",
+      "nothing": "Rien à payer",
+      "toReturn": "À vous rembourser : {{amount}}. Voyez cela avec {{seller}}."
+    },
     "states": {
       "waiting": "En attente de confirmation",
       "confirmed": "Confirmée",

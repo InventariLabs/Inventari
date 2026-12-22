@@ -123,6 +123,72 @@ function Changes({ order }: { order: PageOrder }) {
   );
 }
 
+const ENDED = ["refused", "withdrawn", "cancelled"];
+const SENT_OUT = ["shipped", "closed"];
+
+/** Whether money is owed on the order, was paid or comes back, by the seller's records. */
+function Payment({ order, seller }: { order: PageOrder; seller: string }) {
+  const { t, i18n } = useTranslation("order_link");
+  const money = (amount: string) =>
+    formatMoney(amount, order.currency, i18n.language);
+  const paid =
+    Number(order.paid) > 0 ? (
+      <p className="m-0 text-on-muted">
+        {t("orders.payment.paidSoFar", { amount: money(order.paid) })}
+      </p>
+    ) : null;
+
+  if (Number(order.balance_to_return) > 0) {
+    return (
+      <p className="m-0 font-semibold">
+        {t("orders.payment.toReturn", {
+          amount: money(order.balance_to_return),
+          seller,
+        })}
+      </p>
+    );
+  }
+  if (Number(order.owed_now) > 0) {
+    const amount = money(order.owed_now);
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="m-0 font-semibold text-on-warning">
+          {order.due_on
+            ? t("orders.payment.dueBy", {
+                amount,
+                day: formatDay(order.due_on, i18n.language),
+              })
+            : t("orders.payment.due", { amount })}
+        </p>
+        {paid}
+        <p className="m-0 text-on-muted">
+          {t("orders.payment.how", { seller })}
+        </p>
+      </div>
+    );
+  }
+  if (order.payment_state === "paid") {
+    return (
+      <p className="m-0 font-semibold text-on-success">
+        {t("orders.payment.paid")}
+      </p>
+    );
+  }
+  if (ENDED.includes(order.state) || Number(order.total_gross) === 0) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="m-0 text-on-secondary">
+        {SENT_OUT.includes(order.state)
+          ? t("orders.payment.nothing")
+          : t("orders.payment.notYet")}
+      </p>
+      {paid}
+    </div>
+  );
+}
+
 /** The order's lines with their amounts, then its day, notes and total. */
 export function OrderLines({ order }: { order: PageOrder }) {
   const { t, i18n } = useTranslation("order_link");
@@ -279,6 +345,7 @@ function when(order: PageOrder, locale: string) {
 /** The customer's orders, newest first as the server lists them. */
 export function OrderHistory({
   token,
+  seller,
   orders,
   shownAbove,
   title,
@@ -286,6 +353,7 @@ export function OrderHistory({
   changing,
 }: {
   token: string;
+  seller: string;
   orders: PageOrder[];
   title?: string;
   onChange: (order: PageOrder) => void;
@@ -353,6 +421,9 @@ export function OrderHistory({
                     i18n.language,
                   )}
                 </span>
+              </div>
+              <div className="text-sm tabular-nums empty:hidden">
+                <Payment order={order} seller={seller} />
               </div>
               {order.reason ? (
                 <p className="m-0 break-words rounded-lg bg-surface-raised p-3 text-sm text-on-secondary">

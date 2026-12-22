@@ -93,6 +93,12 @@ says what the release does rather than what changed since them.
   step, unless the seller answered first. A second order sent beside a waiting
   one says so before it goes, and the seller's notification and e-mail name the
   order a new one replaces.
+- The customer's order-link page says where the money stands on each order:
+  what is owed and by which day, what has been paid, what is to be returned,
+  or that nothing is due yet. The figures are the ones Sales records; the page
+  takes no payment and sends the customer to the seller for how to pay. The
+  Sales module API's customer orders carry the same fields (`payment_state`,
+  `paid`, `owed_now`, `balance_to_return`, `due_on`).
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

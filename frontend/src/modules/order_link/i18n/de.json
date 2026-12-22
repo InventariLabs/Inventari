@@ -107,6 +107,16 @@
     "withdrawQuestion": "Diese Bestellung zurückziehen?",
     "withdrawYes": "Ja, zurückziehen",
     "keep": "Behalten",
+    "payment": {
+      "due": "Zu zahlen: {{amount}}",
+      "dueBy": "Zu zahlen: {{amount}}, bis {{day}}",
+      "how": "Die Zahlungsart klären Sie mit {{seller}}.",
+      "paid": "Bezahlt",
+      "paidSoFar": "Bisher bezahlt: {{amount}}",
+      "notYet": "Noch nichts zu zahlen. Die Zahlung wird erst nach der Übergabe der Ware fällig.",
+      "nothing": "Nichts zu zahlen",
+      "toReturn": "Sie bekommen {{amount}} zurück. Die Erstattung klären Sie mit {{seller}}."
+    },
     "states": {
       "waiting": "Wartet auf Bestätigung",
       "confirmed": "Bestätigt",

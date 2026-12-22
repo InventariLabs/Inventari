@@ -108,6 +108,16 @@
     "withdrawQuestion": "¿Retirar este pedido?",
     "withdrawYes": "Sí, retirar",
     "keep": "Mantener",
+    "payment": {
+      "due": "A pagar: {{amount}}",
+      "dueBy": "A pagar: {{amount}}, hasta {{day}}",
+      "how": "Acuerda la forma de pago con {{seller}}.",
+      "paid": "Pagado",
+      "paidSoFar": "Pagado hasta ahora: {{amount}}",
+      "notYet": "Todavía no hay nada que pagar. El pago corresponde cuando se entregue la mercancía.",
+      "nothing": "Nada que pagar",
+      "toReturn": "Se te devolverán {{amount}}. Acuérdalo con {{seller}}."
+    },
     "states": {
       "waiting": "Pendiente de confirmación",
       "confirmed": "Confirmado",

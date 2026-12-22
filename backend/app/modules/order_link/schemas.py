@@ -214,6 +214,12 @@ class PageOrder(BaseModel):
     confirmed_at: datetime | None
     ended_at: datetime | None
     shipped_on: date | None
+    #: What the seller's records say was paid and is owed on this order.
+    payment_state: str
+    paid: Money
+    owed_now: Money
+    balance_to_return: Money
+    due_on: date | None
     customer_reference: str | None
     note: str | None
     reason: str | None

@@ -24459,6 +24459,16 @@ export interface components {
             ended_at: string | null;
             /** Shipped On */
             shipped_on: string | null;
+            /** Payment State */
+            payment_state: string;
+            /** Paid */
+            paid: string;
+            /** Owed Now */
+            owed_now: string;
+            /** Balance To Return */
+            balance_to_return: string;
+            /** Due On */
+            due_on: string | null;
             /** Customer Reference */
             customer_reference: string | null;
             /** Note */
