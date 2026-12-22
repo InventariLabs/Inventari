@@ -218,7 +218,7 @@ async def dispatch_event(
 
 
 def _missed_delivery(
-    webhook: WebhookEndpoint, outbound: dict[str, Any]
+    webhook: WebhookEndpoint, outbound: dict[str, object]
 ) -> WebhookDeliveryLog:
     """The history row of an event that was never attempted.
 

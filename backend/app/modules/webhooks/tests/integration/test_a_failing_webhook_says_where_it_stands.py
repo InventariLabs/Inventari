@@ -24,6 +24,8 @@ from app.modules.webhooks.router import list_endpoints
 from app.modules.webhooks.schemas import WebhookEndpointResponse
 from app.modules.webhooks.webhook_service import dispatch_event
 
+pytestmark = pytest.mark.usefixtures('frozen_clock')
+
 TABLES = 'webhook_delivery_logs, webhook_endpoints, organizations'
 
 SessionFactory = async_sessionmaker[AsyncSession]
