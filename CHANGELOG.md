@@ -14,6 +14,9 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The equipment list on a phone shows each asset's warranty end with the same
+  Expired, Expiring or Active mark as the desktop table, so a warranty about
+  to run out can be spotted without opening the record.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

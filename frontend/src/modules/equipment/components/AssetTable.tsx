@@ -33,6 +33,38 @@ export function getWarrantyState(item: EquipmentAssetItem): WarrantyState {
   return "active";
 }
 
+/** The warranty state and its day, or null when no end is recorded. */
+export function WarrantyBadge({ item }: { item: EquipmentAssetItem }) {
+  const { t } = useTranslation("equipment");
+  const state = getWarrantyState(item);
+  const raw = getEquipmentMeta(item).warranty_until;
+  if (state === "none") return null;
+  const badgeClass = {
+    expired:
+      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
+    expiring:
+      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+    active:
+      "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800",
+  }[state];
+  // Static keys per state — the i18n unused-key gate skips dynamic
+  // template literals and would flag these as orphans.
+  const labels: Record<Exclude<WarrantyState, "none">, string> = {
+    expired: t("table.warranty.expired"),
+    expiring: t("table.warranty.expiring"),
+    active: t("table.warranty.active"),
+  };
+  return (
+    <span
+      className={`inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded-md border text-xs font-medium ${badgeClass}`}
+      title={raw ? fmt(raw) : undefined}
+    >
+      {labels[state]}
+      <span className="ml-1 text-on-muted">{raw ? fmt(raw) : ""}</span>
+    </span>
+  );
+}
+
 interface Column {
   key: string;
   label: string;
@@ -141,38 +173,6 @@ export function AssetTable({
   const toggleColumn = (key: string) => {
     setVisible((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
-  };
-
-  const warrantyCell = (item: EquipmentAssetItem) => {
-    const state = getWarrantyState(item);
-    const raw = getEquipmentMeta(item).warranty_until;
-    if (state === "none") {
-      return <span className="text-on-muted">—</span>;
-    }
-    const badgeClass = {
-      expired:
-        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900",
-      expiring:
-        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
-      active:
-        "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-900/40 dark:text-accent-200 dark:border-accent-800",
-    }[state];
-    // Static keys per state — the i18n unused-key gate skips dynamic
-    // template literals and would flag these as orphans.
-    const labels: Record<Exclude<WarrantyState, "none">, string> = {
-      expired: t("table.warranty.expired"),
-      expiring: t("table.warranty.expiring"),
-      active: t("table.warranty.active"),
-    };
-    return (
-      <span
-        className={`inline-flex items-center whitespace-nowrap px-1.5 py-0.5 rounded-md border text-xs font-medium ${badgeClass}`}
-        title={raw ? fmt(raw) : undefined}
-      >
-        {labels[state]}
-        <span className="ml-1 text-on-muted">{raw ? fmt(raw) : ""}</span>
-      </span>
     );
   };
 
@@ -287,7 +287,13 @@ export function AssetTable({
                     </td>
                   )}
                   {columns.some((c) => c.key === "warranty") && (
-                    <td className="px-4 py-2.5">{warrantyCell(item)}</td>
+                    <td className="px-4 py-2.5">
+                      {getWarrantyState(item) === "none" ? (
+                        <span className="text-on-muted">—</span>
+                      ) : (
+                        <WarrantyBadge item={item} />
+                      )}
+                    </td>
                   )}
                   {columns.some((c) => c.key === "status") && (
                     <td className="px-4 py-2.5">
