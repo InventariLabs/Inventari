@@ -11,6 +11,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
 import { useWmsPicking } from "@/modules/warehouse/hooks/useWmsPicking";
 import type { WmsPickingFailureContext } from "@/modules/warehouse/hooks/useWmsPicking";
+import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import WmsPickCoverageGate from "./WmsPickCoverageGate";
 import WmsPickingActive from "./WmsPickingActive";
 import { WmsSkipConfirm } from "../WmsSkipConfirm";
@@ -339,7 +340,10 @@ function WmsPickingView({
   };
 
   // The last scan the dispatch refused, said beside the scan field.
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useScanRefusal(
+    state.lines,
+    (line) => line.picked_quantity,
+  );
 
   const handleScan = async (
     barcode: string,
@@ -348,7 +352,7 @@ function WmsPickingView({
   ) => {
     const result = await scan(barcode, quantity, lotName);
     if (result?.status === "rejected") invalidateDocument();
-    // Said beside the scan field and kept until the next scan answers.
+    // Said beside the scan field, where it stays.
     const refusal = pickRefusal(t, result, barcode);
     setRefusal(refusal);
     if (refusal) buzzRefusal();

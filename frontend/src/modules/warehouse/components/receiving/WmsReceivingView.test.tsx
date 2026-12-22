@@ -1162,6 +1162,52 @@ describe("WmsReceivingView", () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  it("drops the unknown-code notice once a line is received by hand", async () => {
+    const session = buildSession();
+    session.lines.push({
+      ...session.lines[0],
+      id: "receive-line-2",
+      product_name: "Gadget",
+    });
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(`${SESSION_PATH}/scan`, () =>
+        HttpResponse.json({ status: "not_found", message: "" }),
+      ),
+      http.post(`${SESSION_PATH}/short-receive`, () =>
+        HttpResponse.json({
+          status: "short_receive_confirmed",
+          line_id: "receive-line-1",
+          product_name: "Widget",
+          received_quantity: 5,
+          expected_quantity: 5,
+          uom_symbol: "pcs",
+          message: "",
+          session_complete: false,
+        }),
+      ),
+    );
+    render(<WmsReceivingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    await userEvent.type(
+      await screen.findByPlaceholderText("Scan product barcode…"),
+      "5901234123457{enter}",
+    );
+    const notice = /No product has the code 5901234123457/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Receive full amount" })[0],
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByText(notice)).not.toBeInTheDocument(),
+    );
+    // The session is still on: the notice went, not the screen it stood on.
+    expect(
+      screen.getByPlaceholderText("Scan product barcode…"),
+    ).toBeInTheDocument();
+  });
+
   it("speaks the namespace's sentence when the scan cannot be recorded", async () => {
     server.use(
       http.post(START_PATH, () => HttpResponse.json(buildSession())),

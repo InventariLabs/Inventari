@@ -2105,6 +2105,50 @@ describe("a scan the dispatch does not take", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("was skipped"),
     );
   });
+
+  it("drops the unknown-code notice once a line is filled by hand", async () => {
+    const session = buildSession();
+    session.lines.push({ ...session.lines[0], id: "pick-line-2" });
+    serveAnswer({ status: "not_found" });
+    server.use(
+      http.post(START_PATH, () => HttpResponse.json(session)),
+      http.post(
+        `/api/v1/warehouse/documents/${DOCUMENT_ID}/picking/:sessionId/short-pick`,
+        () =>
+          HttpResponse.json({
+            status: "short_pick_confirmed",
+            line_id: "pick-line-1",
+            product_name: "Widget",
+            picked_quantity: 5,
+            expected_quantity: 5,
+            unscanned_quantity: 5,
+            uom_symbol: "pcs",
+            session_complete: false,
+            message: "",
+          }),
+      ),
+    );
+    render(<WmsPickingView documentId={DOCUMENT_ID} onClose={vi.fn()} />);
+    const field = await screen.findByPlaceholderText("Scan barcode or type…");
+    scanIntoField("0000000000000", field as HTMLInputElement);
+    const notice = /No product has the code 0000000000000/;
+    expect(await screen.findByText(notice)).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Pick full amount" })[0],
+    );
+    // Asking changes nothing yet, so the notice still holds.
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm all" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(notice)).not.toBeInTheDocument(),
+    );
+    // The session is still on: the notice went, not the screen it stood on.
+    expect(
+      screen.getByPlaceholderText("Scan barcode or type…"),
+    ).toBeInTheDocument();
+  });
 });
 
 // A millilitre line reads "1000 ml"; a field starting at 1 made one tap on

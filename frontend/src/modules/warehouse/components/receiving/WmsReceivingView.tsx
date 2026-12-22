@@ -10,6 +10,7 @@ import { queryKeys } from "@/hooks/queries/keys";
 import { extractApiError } from "@/lib/errors";
 import { useWmsReceiving } from "@/modules/warehouse/hooks/useWmsReceiving";
 import type { WmsReceivingFailureContext } from "@/modules/warehouse/hooks/useWmsReceiving";
+import { useScanRefusal } from "@/modules/warehouse/hooks/useScanRefusal";
 import WmsCartonSheet from "./WmsCartonSheet";
 import WmsReceivingActive from "./WmsReceivingActive";
 import WmsReceivingPhone from "./WmsReceivingPhone";
@@ -617,7 +618,10 @@ export default function WmsReceivingView({
   };
 
   // The last scan the delivery refused, said beside the scan field.
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useScanRefusal(
+    state.lines,
+    (line) => line.received_quantity,
+  );
 
   const handleScan = async (
     barcode: string,
