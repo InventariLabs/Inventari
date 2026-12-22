@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+import functools
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
@@ -11,11 +12,13 @@ from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
 from pydantic import Field
 
+from app.core.contracts import ItemDTO
 from app.core.module_sdk import effective_expiry
 from app.core.public_api import core_api
 
 from .._db import request_session
 from .._identity import current_identity, refusal
+from .._screens import add_lot_paths, add_shelf_paths, general_lists
 from ..schemas import (
     ExpiringItem,
     ExpiringSoonResult,
@@ -31,6 +34,29 @@ _READ_ONLY = ToolAnnotations(readOnlyHint=True, idempotentHint=True)
 _EXPIRY_LOOKUP_CAP = 500
 
 
+def _expiring_views(rows: list[ItemDTO], today: date) -> list[ExpiringItem]:
+    views = []
+    for item in rows:
+        expiry = effective_expiry(item.expiry_date, item.meta_data)
+        if expiry is None:
+            continue
+        views.append(
+            ExpiringItem(
+                item_id=item.id,
+                name=item.name,
+                quantity=item.quantity,
+                uom_symbol=item.uom_symbol,
+                shelf_id=item.location_id,
+                shelf_name=item.location_name,
+                shelf_location=item.shelf_location,
+                expiry_date=expiry,
+                days_left=(expiry - today).days,
+                lot_id=item.lot_id,
+            )
+        )
+    return views
+
+
 def register_stock_tools(server: MCPServer) -> None:
     @server.tool(
         name='get_stock_levels',
@@ -41,7 +67,9 @@ def register_stock_tools(server: MCPServer) -> None:
             'per-product totals for the whole shelf; otherwise every quant row '
             'is returned (one row per product/batch/owner). Use search_items '
             'when you are looking for a record to act on; use this when you '
-            'need the numbers. Example: get_stock_levels(shelf_id="<id>").'
+            "need the numbers. Products the workspace's general lists hide are "
+            'left out, and notice says so. Example: '
+            'get_stock_levels(shelf_id="<id>").'
         ),
         annotations=_READ_ONLY,
     )
@@ -63,9 +91,13 @@ def register_stock_tools(server: MCPServer) -> None:
         identity.require('items:read')
         limit = max(1, min(limit, 1000))
         async with request_session() as db:
+            screens = await general_lists(db, identity.organization_id)
             if shelf_id is not None and product_template_id is None:
                 totals = await core_api.stock.quantities_by_shelf_async(
-                    db, identity.organization_id, [shelf_id]
+                    db,
+                    identity.organization_id,
+                    [shelf_id],
+                    hidden_tags=screens.hidden_tags,
                 )
                 on_shelf = totals.get(shelf_id, {})
                 products = await core_api.product_templates.names_and_units_async(
@@ -84,13 +116,16 @@ def register_stock_tools(server: MCPServer) -> None:
                         )
                     )
                 return StockLevelsResult(
-                    shelf_totals=shelf_totals, total=len(shelf_totals)
+                    shelf_totals=shelf_totals,
+                    total=len(shelf_totals),
+                    notice=screens.notice,
                 )
             quants = await core_api.stock.list_quants_async(
                 db,
                 identity.organization_id,
                 product_template_id=product_template_id,
                 storage_location_id=shelf_id,
+                hidden_tags=screens.hidden_tags,
             )
             # Goods at a partner's place are counted, but offered to nobody
             # else: the stock list answers nothing available there, and so
@@ -126,6 +161,7 @@ def register_stock_tools(server: MCPServer) -> None:
             ],
             total=len(quants),
             has_more=len(quants) > limit,
+            notice=screens.notice,
         )
 
     @server.tool(
@@ -169,7 +205,10 @@ def register_stock_tools(server: MCPServer) -> None:
                 )
                 if detail is None:
                     raise refusal('LOT_NOT_FOUND', 'lot_not_found', lot_id=str(lot_id))
-                return LotsResult(detail=LotView.from_dto(detail))
+                view = await add_lot_paths(
+                    db, identity.organization_id, LotView.from_dto(detail)
+                )
+                return LotsResult(detail=view)
             rows, total = await core_api.stock.list_lot_rows_async(
                 db,
                 identity.organization_id,
@@ -185,11 +224,12 @@ def register_stock_tools(server: MCPServer) -> None:
         title='Read expiring stock',
         description=(
             'List stock expiring within N days (default 7), earliest first, with '
-            'how many days are left. Also '
-            'returns the workspace six-bucket expiry forecast, and, when a shelf '
-            'is named, how many items expire there in the window. Use it for "what '
-            'should we use first" and for waste checks. Example: '
-            'get_expiring_soon(days=3).'
+            'how many days are left, and apart from it, in expired, the stock '
+            'already past its date. Also returns the workspace six-bucket expiry '
+            'forecast, and, when a shelf is named, how many items expire there '
+            "in the window. Records the workspace's general lists hide are left "
+            'out, and notice says so. Use it for "what should we use first" and '
+            'for waste checks. Example: get_expiring_soon(days=3).'
         ),
         annotations=_READ_ONLY,
     )
@@ -201,10 +241,11 @@ def register_stock_tools(server: MCPServer) -> None:
             UUID | None, Field(description='Only this shelf, and count it.')
         ] = None,
         limit: Annotated[
-            int, Field(description='Maximum rows to answer with (1-200).')
+            int,
+            Field(description='Maximum rows in each of items and expired (1-200).'),
         ] = 50,
     ) -> ExpiringSoonResult:
-        """List stock expiring in the next *days* days, with the forecast."""
+        """List expired stock and stock expiring in *days* days, with the forecast."""
         identity = current_identity()
         identity.require('items:read')
         days = max(0, min(days, 365))
@@ -213,61 +254,53 @@ def register_stock_tools(server: MCPServer) -> None:
             today = await core_api.organizations.today_async(
                 db, identity.organization_id
             )
-            # The window is a filter on the query, not a cut of a capped list:
-            # a workspace whose oldest rows are already expired does not spend the whole
-            # cap on them, so the window is not answered empty.
-            rows = await core_api.items.list_by_expiry_async(
+            screens = await general_lists(db, identity.organization_id)
+            # Each list is a filter on the query, not a cut of one capped list:
+            # a workspace with many expired rows does not spend the window's
+            # cap on them.
+            window = functools.partial(
+                core_api.items.list_by_expiry_async,
                 db,
                 identity.organization_id,
                 location_id=shelf_id,
+                storage_usage='internal',
                 order='asc',
-                expiry_after=today,
-                expiry_before=today + timedelta(days=days),
                 limit=_EXPIRY_LOOKUP_CAP,
+                hidden_tags=screens.hidden_tags,
             )
             # The window is the effective expiry — the batch date or the
-            # opened package's use-by, whichever is earlier — because that is
-            # what the query filtered on and what the provider's screens,
-            # forecast and the items list's expiring_days filter report. Judging by the raw
-            # batch date here dropped an opened jar whose use-by was inside
-            # the window while the same answer's forecast counted it.
+            # opened package's use-by, whichever is earlier — which the query
+            # filters on and the screens and the forecast report.
             window_end = today + timedelta(days=days)
-            items = []
-            for item in rows:
-                expiry = effective_expiry(item.expiry_date, item.meta_data)
-                if expiry is None or not today <= expiry <= window_end:
-                    continue
-                items.append(
-                    ExpiringItem(
-                        item_id=item.id,
-                        name=item.name,
-                        quantity=item.quantity,
-                        uom_symbol=item.uom_symbol,
-                        shelf_id=item.location_id,
-                        shelf_name=item.location_name,
-                        expiry_date=expiry,
-                        days_left=(expiry - today).days,
-                        lot_id=item.lot_id,
-                    )
-                )
-                if len(items) == limit:
-                    break
+            items = _expiring_views(
+                await window(expiry_after=today, expiry_before=window_end), today
+            )[:limit]
+            expired = _expiring_views(
+                await window(expiry_before=today - timedelta(days=1)), today
+            )[:limit]
+            await add_shelf_paths(db, identity.organization_id, [*expired, *items])
             forecast = await core_api.queries.get_expiry_forecast_async(
                 db, identity.organization_id
             )
             shelf_count = None
             if shelf_id is not None:
                 shelf_count = await core_api.locations.count_expiring_soon_async(
-                    db, identity.organization_id, shelf_id, days=days
+                    db,
+                    identity.organization_id,
+                    shelf_id,
+                    days=days,
+                    hidden_tags=screens.hidden_tags,
                 )
         return ExpiringSoonResult(
             days=days,
             today=today,
             items=items,
+            expired=expired,
             forecast=[
-                ExpiryBucketView(period=bucket.period, count=bucket.count)
+                ExpiryBucketView.for_period(bucket.period, bucket.count)
                 for bucket in forecast
             ],
             shelf_id=shelf_id,
             shelf_count=shelf_count,
+            notice=screens.notice,
         )

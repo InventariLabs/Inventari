@@ -160,6 +160,24 @@ class CoreQueriesAPI:
         return await _get(db, organization_id)
 
     @reads
+    async def count_hidden_from_general_lists_async(
+        self,
+        db: AsyncSession,
+        organization_id: UUID,
+        hidden_tags: set[str] | None,
+    ) -> tuple[int, int]:
+        """``(places, records)`` of stock a general list leaves out.
+
+        *hidden_tags* is ``module_sdk.hidden_module_tags_async``; a reader
+        that filters by it says with these numbers what its answer lacks.
+        """
+        from app.services.analytics.dashboard import (
+            count_hidden_from_general_lists_async as _count,
+        )
+
+        return await _count(db, organization_id, hidden_tags)
+
+    @reads
     async def get_recent_activity_async(
         self, db: AsyncSession, organization_id: UUID, *, limit: int = 10
     ) -> list[ActivityDTO]:

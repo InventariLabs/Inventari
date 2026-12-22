@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- An assistant connected over MCP now answers what the screens show. It leaves
+  out the places and stock that “Module data in general lists” hides and says
+  how much it left out, gives each unit and label in the request’s language,
+  writes quantities without trailing zeros and each place with its full path,
+  and names the products already past their date instead of only counting
+  them. The location list now answers real places unless it is asked for the
+  virtual ones.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -1522,6 +1529,12 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- For module authors: the item, stock and location reads of `core_api` that
+  answer a general list take `hidden_tags`, the organization's hide setting as
+  `hidden_module_tags_async` reads it; `core_api.locations.paths_async` gives
+  each place's full path and
+  `core_api.queries.count_hidden_from_general_lists_async` counts what the
+  setting leaves out.
 - For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
   a visitor reaches without the app shell, with the product name, the language
   choice and the privacy link.

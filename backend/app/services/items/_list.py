@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db_utils import in_ids, paginate_async
 from app.core.logging import get_logger
+from app.core.module_ownership import general_rows
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
@@ -78,6 +79,7 @@ async def search_cursor_paginated_async(
     cursor_ts: datetime | None = None,
     cursor_id: UUID | None = None,
     limit: int = 50,
+    hidden_tags: set[str] | None = None,
 ) -> list[Item]:
     """Cursor (keyset) pagination on Item.created_at for infinite-scroll UIs.
 
@@ -93,6 +95,7 @@ async def search_cursor_paginated_async(
     from sqlalchemy.orm import joinedload
 
     q = select(Item).options(joinedload(Item.category), joinedload(Item.uom))
+    q = q.where(general_rows(hidden_tags))
 
     if storage_ids:
         q = q.where(in_ids(Item.storage_location_id, storage_ids))
@@ -141,6 +144,7 @@ async def search_stock_summary_async(
     search: str | None = None,
     quantity_above: Decimal | None = None,
     limit: int = 50,
+    hidden_tags: set[str] | None = None,
 ) -> list[tuple[Item, Decimal, bool]]:
     """Distinguishable stock rows individually, interchangeable ones summed.
 
@@ -175,6 +179,7 @@ async def search_stock_summary_async(
         q = q.where(
             Item.is_deleted.is_(False),
             Item.storage_location_id.isnot(None),
+            general_rows(hidden_tags),
         )
         if storage_ids:
             q = q.where(in_ids(Item.storage_location_id, storage_ids))

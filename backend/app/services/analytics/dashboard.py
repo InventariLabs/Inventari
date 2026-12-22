@@ -21,7 +21,11 @@ from app.core.contracts import (
     StorageStatsDTO,
 )
 from app.core.db_utils import in_ids
-from app.core.module_ownership import general_rows, hidden_module_tags_async
+from app.core.module_ownership import (
+    general_places,
+    general_rows,
+    hidden_module_tags_async,
+)
 from app.models import Category, Item, ItemHistory, StorageLocation
 from app.models.storage_location import LocationUsage
 from app.services.items.expiry import is_expired, is_expiring_soon
@@ -263,6 +267,34 @@ async def get_expiry_forecast_async(
         ExpiryBucketDTO(period='Next 2 weeks', count=stats.next_2_weeks_count or 0),
         ExpiryBucketDTO(period='This month', count=stats.this_month_count or 0),
     ]
+
+
+async def count_hidden_from_general_lists_async(
+    db: AsyncSession, organization_id: UUID, hidden_tags: set[str] | None
+) -> tuple[int, int]:
+    """``(places, records)`` of stock that *hidden_tags* keeps off general lists."""
+    if not hidden_tags:
+        return 0, 0
+    internal = (
+        StorageLocation.organization_id == organization_id,
+        StorageLocation.usage == LocationUsage.INTERNAL,
+        not_archived_condition(),
+    )
+    places = await db.scalar(
+        select(func.count(StorageLocation.id)).where(
+            *internal, ~general_places(hidden_tags)
+        )
+    )
+    records = await db.scalar(
+        select(func.count(Item.id)).where(
+            Item.organization_id == organization_id,
+            Item.storage_location_id.in_(select(StorageLocation.id).where(*internal)),
+            Item.is_deleted.is_(False),
+            Item.quantity > 0,
+            ~general_rows(hidden_tags),
+        )
+    )
+    return places or 0, records or 0
 
 
 async def get_recent_activity_async(
