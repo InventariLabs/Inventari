@@ -103,9 +103,42 @@ reads as well, because an endpoint's URL is itself a credential at most receiver
   "timestamp": "2026-03-10T12:34:56.789123+00:00",
   "delivery_id": "550e8400-e29b-41d4-a716-446655440000",
   "organization_id": "org-uuid",
-  "data": { "item": { "...": "the full item snapshot" }, "quantity": 2, "user_id": "user-uuid" }
+  "data": {
+    "item": { "quantity": "3.000", "...": "the rest of the record" },
+    "previous_quantity": "5.000",
+    "new_quantity": "3.000",
+    "quantity_change": "-2.000",
+    "quantity": "2.000",
+    "user_id": "user-uuid"
+  }
 }
 ```
+
+### Following stock levels
+
+No single event covers every change of quantity, so a receiver that keeps a
+level in step subscribes to all of these:
+
+| Event | When the quantity changes |
+|---|---|
+| `item.created` | stock arrives as a new record |
+| `item.updated` | a record is added to, corrected, counted, moved by a document, restored, or gives up the unit of a package being opened |
+| `item.used` | stock is used, part or all |
+| `item.disposed` | stock is thrown away or written off, part or all |
+| `item.deleted` | a record is removed with what it holds |
+
+These five carry the record's `previous_quantity`, its `new_quantity` and
+`quantity_change` (new minus previous: negative when stock left, zero when the
+event is about something else, such as a rename). Add up `quantity_change`, or
+store `new_quantity` under `data.item.id`; `item.deleted` carries no record and
+names it by `item_id` alone. On `item.used` and `item.disposed`, `data.quantity`
+is the amount taken.
+
+Every quantity in an item event's `data` — these three, `data.quantity`,
+`data.item.quantity` and `data.changes.quantity` — is a string with three
+decimal places. `data.item` and `data.changes` leave out the record's internal
+columns `organization_id`, `deleted_by` and `uom_id`; the organization is the
+envelope's `organization_id`.
 
 ### Delivery identity
 
@@ -308,8 +341,9 @@ pages/
   WebhooksPage.tsx        — CRUD list page
   WebhooksPage.test.tsx
 components/
-  WebhookForm.tsx         — Create/edit form with event type selector
+  WebhookForm.tsx         — Create/edit form
   WebhookForm.test.tsx
+  EventPicker.tsx         — Event types grouped by subject, with search
   WebhookDeliveryLogs.tsx — Paginated delivery log with payload inspector
   WebhookDeliveryLogs.test.tsx
   WebhookCard.tsx

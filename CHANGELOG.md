@@ -82,6 +82,9 @@ says what the release does rather than what changed since them.
   under a product of another name says so, rows updated and left alone have
   their own counts beside the total, and the exported Read me and the guide
   say what a barcode on a product does.
+- Opening one package out of several now sends `item.updated` for the record
+  it came from. Only the new record was announced, so a receiver counted the
+  package twice.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
@@ -1699,6 +1702,9 @@ says what the release does rather than what changed since them.
 
 ### Added
 
+- Every item event that can change stock carries `previous_quantity`,
+  `new_quantity` and `quantity_change`, in the webhook body and in the event
+  payload a module receives.
 - For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
   a visitor reaches without the app shell, with the product name, the language
   choice and the privacy link.
@@ -1999,6 +2005,15 @@ says what the release does rather than what changed since them.
 - The Settings screen called “Organization modules” is now “Workspace mode”, so
   it is no longer mistaken for the “Modules” store.
 - Sales requires Partners, the register its orders are addressed to.
+- **Breaking:** quantities in the body of an item webhook are now strings with
+  three decimal places everywhere, where `item.used` and `item.disposed` sent
+  numbers, and `data.item` and `data.changes` no longer carry
+  `organization_id`, `deleted_by` or `uom_id`. A receiver reads quantities as
+  decimal strings and takes the organization from the `organization_id` of the
+  envelope.
+- The events of a webhook are grouped by subject, can be searched and say in
+  plain words what raises them, with a note that following stock takes more
+  than one of them.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and
