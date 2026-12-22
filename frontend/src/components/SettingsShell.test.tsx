@@ -134,9 +134,9 @@ describe("SettingsShell access", () => {
     renderAt("/settings", "admin");
 
     const [desktop] = screen.getAllByRole("link", {
-      name: "Organization modules",
+      name: "Workspace mode",
     });
-    expect(within(desktop).getByText("Organization modules")).not.toHaveClass(
+    expect(within(desktop).getByText("Workspace mode")).not.toHaveClass(
       "truncate",
     );
   });

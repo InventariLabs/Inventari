@@ -78,6 +78,22 @@ function sayWorkWasNotKept(t: (key: string) => string): void {
   });
 }
 
+const DemoSandboxNotice = lazy(() =>
+  import("@/components/demo/DemoSandboxNotice").then((m) => ({
+    default: m.DemoSandboxNotice,
+  })),
+);
+
+/** Asks for the notice's code on a public demo alone: no other installation
+ *  downloads it. */
+function DemoNotice() {
+  if (!useInitStatus().data?.is_demo) return null;
+  return (
+    <Suspense fallback={null}>
+      <DemoSandboxNotice />
+    </Suspense>
+  );
+}
 const NotificationTray = lazy(
   () => import("@/modules/announcements/components/NotificationTray"),
 );
@@ -96,7 +112,7 @@ import { UserMenu } from "./shell/UserMenu";
 import { FocusModeMarker } from "./shell/FocusModeMarker";
 import { useNavLeaveGuard } from "@/hooks/useNavLeaveGuard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { DemoSandboxNotice } from "@/components/demo/DemoSandboxNotice";
+import { useInitStatus } from "@/hooks/useInitStatus";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
@@ -481,7 +497,7 @@ export default function AppShell() {
           ref={noticeStripRef}
           className="sticky max-md:static top-14 z-[var(--z-module-nav)]"
         >
-          <DemoSandboxNotice />
+          <DemoNotice />
           <Slot name="global_notifications" />
         </div>
         <div

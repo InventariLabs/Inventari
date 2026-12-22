@@ -148,6 +148,10 @@ says what the release does rather than what changed since them.
   approval's time, a rejected draft still shows when it was submitted and
   when it was rejected, and a cancelled document keeps the confirmation it
   followed.
+- Taking an order can be found. While Sales is off an administrator sees “Take
+  an order” on the start screen and in search, and search answers “order” with
+  the new order form once it is on. Activating a module that needs others
+  offers to switch them all on in one step instead of refusing.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -1963,6 +1967,9 @@ says what the release does rather than what changed since them.
   **Used up**, on the product list, the product's page and in search, and the
   chip that brings such records back is **Show out of stock**. Goods that were
   sold no longer read as if they had been used up.
+- The Settings screen called “Organization modules” is now “Workspace mode”, so
+  it is no longer mistaken for the “Modules” store.
+- Sales requires Partners, the register its orders are addressed to.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and

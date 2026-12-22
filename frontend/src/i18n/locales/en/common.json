@@ -325,7 +325,7 @@
       "general": "General",
       "people": "People",
       "modules": "Modules",
-      "myModules": "Organization modules",
+      "myModules": "Workspace mode",
       "auditLog": "Audit Log",
       "roles": "Access & Roles",
       "email": "Email",
@@ -1334,10 +1334,10 @@
   "user": "User",
   "focusLock": {
     "title": "Only one module is showing",
-    "body": "This workspace shows one module, so the app launcher and the Modules page are set aside. Open Organization modules to show all of them again.",
-    "exit": "Open Organization modules",
+    "body": "This workspace shows one module, so the app launcher and the Modules page are set aside. Open Workspace mode to show all of them again.",
+    "exit": "Open Workspace mode",
     "unknownTitle": "Could not check which modules are showing",
-    "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Organization modules.",
+    "unknownBody": "Which modules this workspace shows could not be read, so the app launcher and the Modules page are not shown. Try again, or open Workspace mode.",
     "retry": "Try again"
   },
   "focusMarker": {
@@ -1409,7 +1409,9 @@
     "trust_core": "Core",
     "trust_official": "Official",
     "unsignedPackage": "Unsigned package",
-    "unsignedPackageHint": "Author and licence are what the package says about itself — nobody vouched for them."
+    "unsignedPackageHint": "Author and licence are what the package says about itself — nobody vouched for them.",
+    "requiresConfirm": "{{name}} also needs: {{names}}. All of them will be switched on together.",
+    "requiresConfirmAction": "Switch on all"
   },
   "commandPalette": {
     "title": "Command palette",
@@ -1429,7 +1431,10 @@
     "productTotal_other": "{{amount}} in {{count}} records",
     "searchFailed": "The search failed, so this list may be incomplete. Try again.",
     "searchForbidden": "Your account cannot search all of this, so the list may be incomplete. Ask an administrator of your organization for access.",
-    "typeMore": "Type at least 2 characters to search"
+    "typeMore": "Type at least 2 characters to search",
+    "newOrder": "New order",
+    "takeOrderSwitchOn": "Take an order: switch on {{module}}",
+    "orderKeywords": "order orders take sale sales customer offer"
   },
   "profiles": {
     "food_home": {

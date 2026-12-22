@@ -125,6 +125,13 @@ export default function AppStore() {
     setSearch(found ? moduleLabel(found).name : requestedModule);
   }, [requestedModule, availableModules, moduleLabel]);
 
+  // The module whose activation waits on the modules it needs, listed in the
+  // order they have to be switched on.
+  const [pendingChain, setPendingChain] = useState<{
+    target: ModuleInfo;
+    required: ModuleInfo[];
+  } | null>(null);
+
   // The module whose deactivation is waiting on an answer, if any.
   const [pendingOff, setPendingOff] = useState<{
     name: string;
@@ -236,6 +243,46 @@ export default function AppStore() {
           !isModuleEnabled(other.name) &&
           other.is_always_on !== true,
       );
+
+  /**
+   * Everything that has to be switched on before *names*, deepest first. It
+   * looks past modules that are on, as the server does: one of them may still
+   * miss something of its own.
+   */
+  const missingChain = (
+    names: string[] | undefined,
+    seen = new Set<string>(),
+  ): ModuleInfo[] =>
+    (names ?? []).flatMap((name) => {
+      if (seen.has(name)) return [];
+      seen.add(name);
+      return [
+        ...missingChain(modulesByName.get(name)?.requires, seen),
+        ...notSwitchedOn([name]),
+      ];
+    });
+
+  // One request per module, each valid by itself: a refusal half-way leaves
+  // what is already on, and the card then names what is still missing. The
+  // module itself goes the usual way, with its own questions and answers.
+  const switchOnWithRequired = async (
+    target: ModuleInfo,
+    required: ModuleInfo[],
+  ) => {
+    try {
+      for (const mod of required) {
+        await toggleMutation.mutateAsync({
+          moduleName: mod.name,
+          enabled: true,
+        });
+      }
+    } catch (error) {
+      toast.error(extractApiError(error, t("modules:errors.updateFailed")));
+      await refreshModules();
+      return;
+    }
+    await handleToggle(target.name, false, target.display_name);
+  };
 
   // Named as each module's own card names it. Built outside the hint's t()
   // call on purpose: a nested t() with its own namespace inside the options
@@ -379,9 +426,8 @@ export default function AppStore() {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {filteredModules.map((mod) => {
                 const isEnabled = isModuleEnabled(mod.name);
-                const missingRequirements = moduleNames(
-                  notSwitchedOn(mod.requires),
-                );
+                const required = missingChain(mod.requires);
+                const missingRequirements = moduleNames(required);
                 return (
                   <ModuleStoreCard
                     key={mod.name}
@@ -397,13 +443,9 @@ export default function AppStore() {
                     )}
                     onToggle={() =>
                       // The card already says what is missing; the press
-                      // repeats it rather than asking the server to refuse.
-                      !isEnabled && missingRequirements
-                        ? toast.error(
-                            t("appStore.requiresHint", {
-                              names: missingRequirements,
-                            }),
-                          )
+                      // offers to switch all of it on.
+                      !isEnabled && required.length > 0
+                        ? setPendingChain({ target: mod, required })
                         : handleToggle(mod.name, isEnabled, mod.display_name)
                     }
                   />
@@ -416,6 +458,27 @@ export default function AppStore() {
           <TypedSlot name="settings_module_card" data={EMPTY_SLOT_DATA} />
         </div>
       </div>
+
+      {pendingChain && (
+        <ConfirmDialog
+          open
+          variant="default"
+          title={t("appStore.activateConfirmTitle", {
+            name: moduleNames([pendingChain.target]),
+          })}
+          message={t("appStore.requiresConfirm", {
+            name: moduleNames([pendingChain.target]),
+            names: moduleNames(pendingChain.required),
+          })}
+          confirmLabel={t("appStore.requiresConfirmAction")}
+          onConfirm={async () => {
+            const { target, required } = pendingChain;
+            setPendingChain(null);
+            await switchOnWithRequired(target, required);
+          }}
+          onCancel={() => setPendingChain(null)}
+        />
+      )}
 
       {pendingOn && pendingOnTitle && (
         <ConfirmDialog

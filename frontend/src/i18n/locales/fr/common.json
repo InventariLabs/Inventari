@@ -325,7 +325,7 @@
       "general": "Général",
       "people": "Personnes",
       "modules": "Modules",
-      "myModules": "Modules de l'organisation",
+      "myModules": "Mode d'espace de travail",
       "auditLog": "Journal d'audit",
       "roles": "Rôles et accès",
       "email": "E-mail",
@@ -1334,10 +1334,10 @@
   "user": "Utilisateur",
   "focusLock": {
     "title": "Un seul module s'affiche",
-    "body": "Cet espace de travail affiche un module, donc le lanceur d'apps et la page Modules sont mis de côté. Ouvrez « Modules de l'organisation » pour tous les réafficher.",
-    "exit": "Ouvrir « Modules de l'organisation »",
+    "body": "Cet espace de travail affiche un module, donc le lanceur d'apps et la page Modules sont mis de côté. Ouvrez « Mode d'espace de travail » pour tous les réafficher.",
+    "exit": "Ouvrir « Mode d'espace de travail »",
     "unknownTitle": "Impossible de vérifier les modules affichés",
-    "unknownBody": "Impossible de lire les modules affichés par cet espace de travail ; le lanceur d'apps n'est donc pas affiché. Réessayez ou ouvrez « Modules de l'organisation ».",
+    "unknownBody": "Impossible de lire les modules affichés par cet espace de travail ; le lanceur d'apps n'est donc pas affiché. Réessayez ou ouvrez « Mode d'espace de travail ».",
     "retry": "Réessayer"
   },
   "focusMarker": {
@@ -1411,7 +1411,9 @@
     "trust_core": "Cœur",
     "trust_official": "Officiel",
     "unsignedPackage": "Paquet non signé",
-    "unsignedPackageHint": "L'auteur et la licence sont ce que le paquet dit de lui-même — personne ne s'en porte garant."
+    "unsignedPackageHint": "L'auteur et la licence sont ce que le paquet dit de lui-même — personne ne s'en porte garant.",
+    "requiresConfirm": "{{name}} a aussi besoin de : {{names}}. Tous seront activés ensemble.",
+    "requiresConfirmAction": "Tout activer"
   },
   "commandPalette": {
     "title": "Palette de commandes",
@@ -1431,7 +1433,10 @@
     "productTotal_other": "{{amount}} dans {{count}} enregistrements",
     "searchFailed": "La recherche a échoué, la liste peut donc être incomplète. Réessayez.",
     "searchForbidden": "Votre compte ne peut pas tout rechercher, la liste peut donc être incomplète. Demandez l'accès à un administrateur de votre organisation.",
-    "typeMore": "Saisissez au moins 2 caractères pour lancer la recherche"
+    "typeMore": "Saisissez au moins 2 caractères pour lancer la recherche",
+    "newOrder": "Nouvelle commande",
+    "takeOrderSwitchOn": "Prendre une commande : activer {{module}}",
+    "orderKeywords": "commande commandes client vente ventes devis"
   },
   "profiles": {
     "food_home": {
