@@ -161,5 +161,9 @@
     "value": "Valor",
     "total": "Valor total"
   },
-  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço."
+  "inlineCreateSuccessAddress": "Parceiro \"{{name}}\" criado. Adicione o endereço antes de emitir um documento com endereço.",
+  "picker": {
+    "noCustomersYet": "Ainda não há clientes — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente.",
+    "noSuchCustomer": "Nenhum cliente assim — nesta lista aparecem apenas parceiros ativos do tipo Cliente ou Fornecedor e cliente."
+  }
 }

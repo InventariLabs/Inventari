@@ -127,6 +127,7 @@ describe("useWmsReceiving", () => {
       http.post(`${DOC}/start`, () =>
         HttpResponse.json(mockSession, { status: 201 }),
       ),
+      http.get(`${DOC}/session-1`, () => HttpResponse.json(mockSession)),
       http.post(`${DOC}/session-1/undo`, () =>
         HttpResponse.json({
           line_id: "line-1",
@@ -145,6 +146,42 @@ describe("useWmsReceiving", () => {
       await result.current.undoLine("line-1");
     });
     expect(result.current.state.lines[0].status).toBe("pending");
+  });
+
+  it("shows again what the receipt holds back once a count is undone", async () => {
+    const [first, ...others] = mockSession.lines;
+    server.use(
+      http.post(`${DOC}/start`, () =>
+        HttpResponse.json(mockSession, { status: 201 }),
+      ),
+      http.post(`${DOC}/session-1/undo`, () =>
+        HttpResponse.json({ line_id: "line-1", restored_quantity: 0 }),
+      ),
+      http.get(`${DOC}/session-1`, () =>
+        HttpResponse.json({
+          ...mockSession,
+          lines: [
+            { ...first, held_quantity: 2, discrepancy_code: "DAMAGE" },
+            ...others,
+          ],
+        }),
+      ),
+    );
+    const { result } = renderHook(() => useWmsReceiving("doc-1"), {
+      wrapper: QueryWrapper,
+    });
+    await act(async () => {
+      await result.current.startSession();
+    });
+    await act(async () => {
+      await result.current.undoLine("line-1");
+    });
+    expect(result.current.state.lines[0]).toMatchObject({
+      status: "pending",
+      received_quantity: 0,
+      held_quantity: 2,
+      discrepancy_code: "DAMAGE",
+    });
   });
 
   it("skips a line and completes when all lines are resolved", async () => {

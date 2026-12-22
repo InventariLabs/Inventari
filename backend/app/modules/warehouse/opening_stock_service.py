@@ -25,6 +25,7 @@ from app.core.import_sheet import read_rows
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_status_history import record_status_change
 from ._document_workflow_helpers import _apply_line_tax_rates
 from ._types import OpeningStockOutcome
 from .document_import_service import import_lines_from_dataframe
@@ -74,6 +75,13 @@ async def import_opening_stock(
     )
     db.add(doc)
     await db.flush()
+    record_status_change(
+        db,
+        doc,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=doc.created_at,
+    )
 
     result = await import_lines_from_dataframe(
         db,

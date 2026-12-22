@@ -138,7 +138,10 @@ export function LotPartsNote({ line }: { line: WmsReceiveLine }) {
 /** The part of a line set aside in quarantine, and why. */
 export function HeldBackNote({ line }: { line: WmsReceiveLine }) {
   const { t } = useTranslation("warehouse");
-  if (!(Number(line.held_quantity) > 0)) return null;
+  // Nothing of a skipped line arrived, whatever its receipt expects to hold.
+  if (line.status === "skipped" || !(Number(line.held_quantity) > 0)) {
+    return null;
+  }
   return (
     <p className="text-xs font-medium text-amber-700">
       {t("receiving.line.heldBack", {

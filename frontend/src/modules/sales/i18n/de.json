@@ -160,7 +160,6 @@
     "customerLabel": "Kunde",
     "chooseCustomer": "Kunde wählen",
     "searchCustomer": "Kunden suchen",
-    "noCustomer": "Kein solcher Kunde — in dieser Liste erscheinen nur aktive Partner mit dem Typ Kunde oder Lieferant & Kunde.",
     "enablePartnersNotice": "Das Modul Partner ist ausgeschaltet, daher gibt es keine Kunden zur Auswahl.",
     "enablePartnersLink": "Partner aktivieren",
     "promised": "Zugesagter Termin",
@@ -363,6 +362,8 @@
     "margin": "Marge",
     "noCost": "keine Kosten",
     "priceOf": "Preis von {{name}}",
+    "saved": "Preis von {{name}} gespeichert",
+    "removed": "Preis von {{name}} entfernt",
     "lists": {
       "title": "Preislisten",
       "hint": "Eine Liste gibt eigene Preise, auch günstiger ab einer Menge, oder einen Prozentsatz auf den Basispreis.",
@@ -391,6 +392,7 @@
     "title": "Von wo Aufträge versendet werden",
     "hint": "Der Ort, von dem der Lieferschein bei Bestätigung die Ware nimmt.",
     "dispatch": "Versandort",
+    "saved": "Versandort gespeichert",
     "default": "Standard des Lagers",
     "choose": "Ort wählen"
   },
@@ -436,7 +438,9 @@
     "seeOrders": "Aufträge ansehen, die auf Sie warten",
     "rowRefused": "Zeile {{row}}: {{reason}}",
     "analyzeFailed": "Diese Datei konnte nicht als Tabelle gelesen werden. Prüfen Sie, ob es eine gültige .xlsx- oder .csv-Datei ist, und versuchen Sie es erneut.",
-    "noRows": "Die Datei enthält Spaltennamen, aber keine Zeilen zum Importieren."
+    "noRows": "Die Datei enthält Spaltennamen, aber keine Zeilen zum Importieren.",
+    "needs": "Die Tabelle braucht eine Spalte mit dem Kundennamen, eine mit der Menge sowie die SKU oder den Barcode des Produkts.",
+    "guideLink": "So bereiten Sie die Tabelle vor"
   },
   "guide": {
     "heading": "So funktioniert der Verkauf hier",

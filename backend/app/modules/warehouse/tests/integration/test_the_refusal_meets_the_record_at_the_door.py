@@ -305,7 +305,7 @@ class TestTheRefusalMeetsTheRecordAtTheDoor:
         assert standing.quantity == Decimal('4'), 'a refused confirmation moves nothing'
         assert standing.storage_location_id == gate_elsewhere.id
 
-    def test_a_document_without_a_source_still_takes_the_record_it_stands_on(
+    def test_a_document_naming_the_records_shelf_takes_the_record_it_stands_on(
         self,
         client: TestClient,
         gate_headers: dict[str, str],
@@ -313,11 +313,11 @@ class TestTheRefusalMeetsTheRecordAtTheDoor:
         db_session: Session,
         gate_org: Organization,
     ) -> None:
-        """No source named means no disagreement — the door takes from the shelf.
+        """The source matches the record's shelf, so the door takes from it.
 
         The gate refuses a disagreement between two named shelves; a
-        document that names only the record's own shelf resolves both the
-        opening balance and the taking to it, and completes as before.
+        document that names the record's own shelf resolves both the
+        opening balance and the taking to it, and completes.
         """
         record = _cardless_record(
             db_session,
@@ -334,6 +334,7 @@ class TestTheRefusalMeetsTheRecordAtTheDoor:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(gate_elsewhere.id),
                 'lines': [{'item_id': str(record.id), 'expected_quantity': 2}],
             },
         )

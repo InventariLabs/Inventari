@@ -9,7 +9,7 @@ table is gone.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection, Mapping, Sequence
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, cast
@@ -21,6 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.contracts import PickGroupDTO, ShelfContentsDTO
 from app.core.db_utils import in_ids
 from app.core.exceptions import ServiceRejectionError
+from app.core.open_package import is_marked_open
+from app.models.item import Item
+from app.models.product_template import ProductTemplate
 from app.models.stock_lot import (
     LotStatus,
     StockLot,
@@ -388,6 +391,150 @@ async def _next_draw_date_async(
     return cast(
         date | None, await db.scalar(records_in_removal_order(stmt, strategy).limit(1))
     )
+
+
+#: A record's group as a reservation sees it: shelf, product, batch and owner.
+RecordGrain = tuple[UUID | None, UUID | None, UUID | None, UUID | None]
+
+
+async def lot_dates_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    items: Sequence[Item],
+) -> dict[UUID, date]:
+    """The date a draw ranks each batch by, for the batches of *items*.
+
+    The same ``earliest_lot_date`` the draw sorts by, read once for the
+    batches the records name; a batch with no date is left out.
+    """
+    lot_ids = list({item.lot_id for item in items if item.lot_id is not None})
+    if not lot_ids:
+        return {}
+    rows = await db.execute(
+        select(StockLot.id, earliest_lot_date()).where(
+            StockLot.id.in_(lot_ids), StockLot.organization_id == organization_id
+        )
+    )
+    return {lot_id: day for lot_id, day in rows.tuples().all() if day is not None}
+
+
+def reserved_per_record(
+    items: Sequence[Item],
+    held: Mapping[RecordGrain, Decimal],
+    strategy_of: Callable[[Item], str],
+    lot_dates: Mapping[UUID, date] | None = None,
+) -> dict[UUID, Decimal]:
+    """Split each group's hold across its records, the way a draw leaves it.
+
+    A reservation row names a (shelf, product, batch, owner) group, not a
+    record, and a group holds several records whenever a receipt did not top
+    one up. A draw takes the group's free part from the first records in
+    removal order on — an opened pack first, then the strategy's order — so
+    the hold sits on the last ones: the parts sum to the hold and none goes
+    beyond its record's quantity. Reading a record's gross quantity as free
+    would offer stock a document cannot book, so every screen that offers
+    records reads the free part from here.
+
+    *lot_dates* is what ``lot_dates_async`` read: the draw ranks a record by
+    its batch's date and only falls back to the record's own, so the split
+    has to rank the same way or two records of one dated batch would carry
+    the hold in another order than the draw leaves it.
+    """
+    dates = lot_dates or {}
+    left = {grain: Decimal(str(quantity)) for grain, quantity in held.items()}
+
+    def removal_key(item: Item) -> tuple[bool, bool, date, datetime, UUID]:
+        opened_first = not is_marked_open(item.meta_data)
+        if strategy_of(item) == 'FEFO':
+            # Undated stock leaves after dated stock, like the draw's order.
+            day = dates.get(item.lot_id) if item.lot_id else None
+            day = day or item.effective_expiry_date
+            return (
+                opened_first,
+                day is None,
+                day or date.min,
+                item.created_at,
+                item.id,
+            )
+        return (opened_first, True, date.min, item.created_at, item.id)
+
+    reserved: dict[UUID, Decimal] = {}
+    for item in sorted(items, key=removal_key, reverse=True):
+        grain: RecordGrain = (
+            item.storage_location_id,
+            item.template_id,
+            item.lot_id,
+            item.owner_id,
+        )
+        left_here = left.get(grain, Decimal('0'))
+        part = min(Decimal(item.quantity or 0), left_here)
+        if part > 0:
+            left[grain] = left_here - part
+        reserved[item.id] = part
+    return reserved
+
+
+async def record_availability_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    items: Sequence[Item],
+) -> dict[UUID, tuple[Decimal, Decimal]]:
+    """How much of each record is reserved and how much is free.
+
+    One reservation read for the products and shelves in *items*, and each
+    product's removal strategy decides which record of its group carries the
+    hold (``reserved_per_record``). Returns ``id -> (reserved, available)``.
+    """
+    template_ids = list({item.template_id for item in items if item.template_id})
+    if not template_ids:
+        return {item.id: (Decimal('0'), Decimal(item.quantity or 0)) for item in items}
+    shelf_ids = list({item.storage_location_id for item in items})
+    quants = await list_quants_async(
+        db,
+        organization_id,
+        product_template_ids=template_ids,
+        storage_location_ids=shelf_ids,
+    )
+    held = {
+        (
+            quant.storage_location_id,
+            quant.product_template_id,
+            quant.lot_id,
+            quant.owner_id,
+        ): quant.reserved_quantity
+        for quant in quants
+    }
+    templates = await db.scalars(
+        select(ProductTemplate).where(ProductTemplate.id.in_(template_ids))
+    )
+    strategies = {tpl.id: resolve_removal_strategy(tpl) for tpl in templates}
+    # A group can hold records on more than one page of a shelf's list:
+    # split each hold over every record of the group, not only the page
+    # being read, so the pages never each subtract the same reservation.
+    group_items = list(
+        await db.scalars(
+            select(Item).where(
+                Item.organization_id == organization_id,
+                Item.is_deleted.is_(False),
+                Item.template_id.in_(template_ids),
+                Item.storage_location_id.in_(shelf_ids),
+            )
+        )
+    )
+    reserved = reserved_per_record(
+        group_items,
+        held,
+        lambda item: (
+            strategies[item.template_id] if item.template_id is not None else 'FIFO'
+        ),
+        await lot_dates_async(db, organization_id, group_items),
+    )
+    figures: dict[UUID, tuple[Decimal, Decimal]] = {}
+    for item in items:
+        quantity = Decimal(item.quantity or 0)
+        promised = min(reserved.get(item.id, Decimal('0')), quantity)
+        figures[item.id] = (promised, quantity - promised)
+    return figures
 
 
 async def shelf_contents_async(

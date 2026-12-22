@@ -1,11 +1,12 @@
 import asyncio
 import json
+from contextlib import suppress
 from typing import Any, cast
 
 import jwt
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from redis.asyncio import Redis
-from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import RedisError
 
 from app.config import settings
 from app.core.logging import get_logger
@@ -29,6 +30,10 @@ REVALIDATE_EVERY_SECONDS = 30.0
 #: it offers travel in the ``Sec-WebSocket-Protocol`` header — a header, which
 #: access logs leave out, where the query string goes into every one of them.
 BEARER_SUBPROTOCOL = 'bearer'
+
+#: How long the notification listener rests between subscription attempts
+#: while Redis is unreachable, so an outage is waited out without a spin.
+LISTEN_RETRY_PAUSE_SECONDS = 1.0
 
 
 class NotificationHub:
@@ -76,36 +81,45 @@ class NotificationHub:
             await self.disconnect(ws, user_id)
 
     async def listen_redis(self) -> None:
-        """Listen for Redis Pub/Sub messages and broadcast to WebSocket clients."""
+        """Listen for Redis Pub/Sub messages and broadcast to WebSocket clients.
+
+        A subscription lost to a Redis outage or restart is made again after a
+        pause, until shutdown cancels this task.
+        """
         if not self._redis:
             return
-        pubsub = self._redis.pubsub()
-        await pubsub.psubscribe(f'{USER_CHANNEL_PREFIX}*')
-        try:
-            async for message in pubsub.listen():
-                if message['type'] != 'pmessage':
-                    continue
-                channel = message['channel']
-                if not channel.startswith(USER_CHANNEL_PREFIX):
-                    continue
-                user_id = channel[len(USER_CHANNEL_PREFIX) :]
-                try:
-                    data = json.loads(message['data'])
-                except (json.JSONDecodeError, TypeError):
-                    data = {'message': str(message.get('data', ''))}
-                await self.broadcast(user_id, data)
-        except asyncio.CancelledError:
-            pass
-        except RedisConnectionError:
-            # Shutdown closes the Redis connection while listen() is blocked
-            # — a normal exit path, not an error worth a traceback.
-            logger.info('[NotificationHub] Redis connection closed; listener stopped.')
-        finally:
+        while True:
+            pubsub = self._redis.pubsub()
             try:
-                await pubsub.punsubscribe()
-                await pubsub.close()
-            except Exception:  # noqa: BLE001 — cleanup must never raise during shutdown
-                pass
+                await pubsub.psubscribe(f'{USER_CHANNEL_PREFIX}*')
+                async for message in pubsub.listen():
+                    if message['type'] != 'pmessage':
+                        continue
+                    channel = message['channel']
+                    if not channel.startswith(USER_CHANNEL_PREFIX):
+                        continue
+                    user_id = channel[len(USER_CHANNEL_PREFIX) :]
+                    try:
+                        data = json.loads(message['data'])
+                    except (json.JSONDecodeError, TypeError):
+                        data = {'message': str(message.get('data', ''))}
+                    await self.broadcast(user_id, data)
+            except asyncio.CancelledError:
+                break
+            except (RedisError, OSError) as exc:
+                logger.warning(
+                    '[NotificationHub] Redis subscription lost (%s); retrying.',
+                    exc,
+                )
+            finally:
+                # Cleanup must never raise during shutdown.
+                with suppress(Exception):
+                    await pubsub.punsubscribe()
+                    await pubsub.close()
+            try:
+                await asyncio.sleep(LISTEN_RETRY_PAUSE_SECONDS)
+            except asyncio.CancelledError:
+                break
 
 
 hub = NotificationHub()

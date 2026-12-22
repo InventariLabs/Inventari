@@ -19,7 +19,6 @@ async def search_products_async(
     limit: int = 10,
 ) -> list[ProductHit]:
     """Async product search with priority ranking via CoreAPI."""
-    from app.core.public_api import core_api
 
     q = query.strip()
     if not q:
@@ -100,7 +99,6 @@ async def search_stock_items_async(
     leaves out the places of every other one, and each row at a partner's
     place names that partner.
     """
-    from app.core.public_api import core_api
 
     q = query.strip()
     if not q:
@@ -132,20 +130,53 @@ async def search_stock_items_async(
             _item_dto_to_dict(item, offered=offered, merged=merged, lot_names=lot_names)
             for item, offered, merged in summary
         ]
+        rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
     else:
+        rows = await _offered_records_async(
+            db, org_id, storage_ids=storage_ids, search=q, limit=limit
+        )
+    return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+
+
+async def _offered_records_async(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    storage_ids: list[UUID] | None,
+    search: str,
+    limit: int,
+) -> list[StockHit]:
+    """The first *limit* records a transfer can offer, one row each.
+
+    A record whose stock is all spoken for is not offered, and it is only
+    known to be one after the page is read. Cutting the page first would let
+    a screen of reserved records push the free one past the page and answer
+    "nothing found" about a shelf that still holds it, so the next page is
+    read until *limit* rows are offered or the records run out.
+    """
+    offered: list[StockHit] = []
+    cursor_ts = None
+    cursor_id = None
+    while len(offered) < limit:
         page = await core_api.items.search_cursor_paginated_async(
             db,
             org_id,
             storage_ids=storage_ids,
-            search=q,
+            search=search,
             # In SQL, before the LIMIT cut — see the floor's own comment.
             quantity_above=Decimal('0'),
+            cursor_ts=cursor_ts,
+            cursor_id=cursor_id,
             limit=limit,
         )
         lot_names = await _lot_names_async(db, org_id, page.items)
         rows = [_item_dto_to_dict(i, lot_names=lot_names) for i in page.items]
-    rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
-    return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+        offered.extend(await _apply_shelf_claims_async(db, org_id, rows, merge=False))
+        if not page.has_more:
+            break
+        cursor_ts = page.items[-1].created_at
+        cursor_id = page.items[-1].id
+    return offered[:limit]
 
 
 async def _lot_names_async(
@@ -176,7 +207,6 @@ async def _name_the_partners_async(
     *partner_id* would be refused. A search that serves nobody, a scrap's,
     keeps every row, named.
     """
-    from app.core.public_api import core_api
 
     at = await core_api.locations.partner_by_place_async(db, org_id)
     names: dict[UUID, str | None] = {}
@@ -209,19 +239,18 @@ async def _apply_shelf_claims_async(
     going to serve this document. A shelf the records' view has no group
     for at all has no reservation machinery behind it and keeps its rows.
 
-    Under the pulling executors (``merge``) every row answers for what it
-    can actually serve: a merged row is capped by both its group's total
-    (the undated records only — the dated ones travel as rows of their own)
-    and the shelf's claimable pool, which covers every record standing
-    here. The pool belongs to the shelf, so it is handed out to the rows
-    earliest best-before first — the sum of the offered rows never exceeds it, and
-    a document built from the whole offer reserves what it names. Ten
-    gross with three spoken for builds a document for seven, not one that
-    dies at confirmation. A transfer dialog (no merge) keeps the gross
-    record count: its executor moves exactly the record the line names,
-    and reservations are tracked per shelf, not per record.
+    Under the pulling executors (``merge``) a merged row is capped by both its
+    group's total (the undated records only — the dated ones travel as rows of
+    their own) and the shelf's claimable pool, which covers every record
+    standing here. A transfer dialog (no merge) gets the same pool split
+    across its one-row-per-record rows: its executor moves a single record,
+    so a row promises what that record can still give, not its gross count
+    beside a hold another document already made. The pool belongs to the
+    shelf, so it is handed out to the rows earliest best-before first — the
+    sum of the offered rows never exceeds it, and a document built from the
+    whole offer reserves what it names. Ten gross with three spoken for
+    builds a document for seven, not one that dies at confirmation.
     """
-    from app.core.public_api import core_api
 
     template_ids = list(
         {UUID(r['product_template_id']) for r in rows if r['product_template_id']}
@@ -251,35 +280,77 @@ async def _apply_shelf_claims_async(
         return key not in seen or claimable[key] > 0
 
     kept = [r for r in rows if _keep(r)]
-    if merge:
-        # The group's total covers only the records nothing tells apart; the
-        # shelf's claimable pool covers every record standing here, dated
-        # ones included — and those travel as rows of their own. The pool is
-        # handed out in FEFO order — earliest best-before first, undated
-        # records last, since nothing on them can spoil — not re-read per
-        # row: a cap that re-read it promised the same stock once per row,
-        # so four rows under a pool of two offered eight and a document
-        # built from that offer died at confirmation. A row the rows before
-        # it drained offers nothing and is not offered at all — a deliberate
-        # shape: the picker offers rows a document can book, and a zero row
-        # would invite a line that reserves nothing. The handout order is
-        # FEFO too: under a shortage the row that survives is the one the
-        # picker has to walk to anyway, never whichever record the query
-        # happened to return first.
-        for row in sorted(kept, key=lambda r: r.get('expiry_date') or '9999-12-31'):
-            key = (row['product_template_id'], row['location_id'])
-            available = row['available_quantity']
-            if key not in seen or available is None:
-                continue
-            offered = min(available, claimable[key])
-            claimable[key] -= offered
-            row['available_quantity'] = offered
-        return [
-            row
-            for row in kept
-            if row['available_quantity'] is None or row['available_quantity'] > 0
-        ]
-    return kept
+    if not merge:
+        # A transfer names one record per row: give each row what its own
+        # record can still give, with the hold split across the shelf's
+        # records the way a draw leaves it. A row with nothing free is not
+        # offered: a line built from it could not be booked.
+        return await _offer_what_each_record_can_give_async(db, org_id, kept)
+    # The group's total covers only the records nothing tells apart; the
+    # shelf's claimable pool covers every record standing here, dated ones
+    # included — and those travel as rows of their own. The pool is handed out
+    # in FEFO order — earliest best-before first, undated records last, since
+    # nothing on them can spoil — not re-read per row: a cap that re-read it
+    # promised the same stock once per row, so four rows under a pool of two
+    # offered eight and a document built from that offer died at
+    # confirmation. A row the rows before it drained offers nothing and is
+    # not offered at all — a deliberate shape: the picker offers rows a
+    # document can book, and a zero row would invite a line that reserves
+    # nothing. The handout order is FEFO too: under a shortage the row that
+    # survives is the one the picker has to walk to anyway, never whichever
+    # record the query happened to return first.
+    for row in sorted(kept, key=lambda r: r.get('expiry_date') or '9999-12-31'):
+        key = (row['product_template_id'], row['location_id'])
+        available = row['available_quantity']
+        if key not in seen or available is None:
+            continue
+        offered = min(available, claimable[key])
+        claimable[key] -= offered
+        row['available_quantity'] = offered
+    return [
+        row
+        for row in kept
+        if row['available_quantity'] is None or row['available_quantity'] > 0
+    ]
+
+
+async def _offer_what_each_record_can_give_async(
+    db: AsyncSession,
+    org_id: UUID,
+    rows: list[StockHit],
+) -> list[StockHit]:
+    """Set each row's ``available_quantity`` from its record's free stock.
+
+    The shelf's list and the picker read the same availability: a record's
+    gross quantity less the part of its group's hold the draw leaves on it.
+    """
+
+    wanted_by_shelf: dict[str, set[str]] = {}
+    for row in rows:
+        if row['item_id']:
+            wanted_by_shelf.setdefault(row['location_id'], set()).add(row['item_id'])
+    available: dict[str, Decimal] = {}
+    for shelf, wanted in wanted_by_shelf.items():
+        items = await core_api.locations.list_items_in_location_async(
+            db, org_id, UUID(shelf), with_availability=True
+        )
+        for item in items:
+            if str(item.id) in wanted:
+                available[str(item.id)] = item.available_quantity or Decimal('0')
+    offered: list[StockHit] = []
+    for row in rows:
+        item_id = row['item_id']
+        if item_id is None:
+            offered.append(row)
+            continue
+        if item_id not in available:
+            continue
+        free = available[item_id]
+        if free <= 0:
+            continue
+        row['available_quantity'] = free
+        offered.append(row)
+    return offered
 
 
 def _template_dto_to_dict(

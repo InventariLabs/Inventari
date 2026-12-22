@@ -238,11 +238,17 @@ export const storagesApi = {
     {
       includeInside = false,
       excludeModuleContexts = false,
-    }: { includeInside?: boolean; excludeModuleContexts?: boolean } = {},
+      includeAvailability = false,
+    }: {
+      includeInside?: boolean;
+      excludeModuleContexts?: boolean;
+      includeAvailability?: boolean;
+    } = {},
   ): Promise<Item[]> => {
     const params: Record<string, boolean> = {};
     if (includeInside) params.include_inside = true;
     if (excludeModuleContexts) params.exclude_module_contexts = true;
+    if (includeAvailability) params.include_availability = true;
     return getEveryPage<Item>(
       `/locations/${id}/items`,
       Object.keys(params).length > 0 ? params : undefined,

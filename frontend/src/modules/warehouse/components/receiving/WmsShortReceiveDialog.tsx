@@ -3,36 +3,20 @@ import { useTranslation } from "react-i18next";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { NativeSelect } from "@/components/ui/NativeSelect";
 import { Sheet, SheetActions, SheetBody } from "@/components/ui/Sheet";
-import { Input } from "@/components/ui/Input";
 import { QuantityInput } from "@/components/ui/QuantityInput";
 import {
-  DOCUMENT_DISCREPANCY_CODES,
   DOCUMENT_HELD_CODES,
+  gapCodes,
 } from "@/modules/warehouse/discrepancyCodes";
 import type { WmsReceiveLine } from "@/modules/warehouse/api/documents_receiving";
 import { formatQuantityLocalized, unitLabel } from "@/lib/i18nHelpers";
-
-/** The two codes that can hold received goods back, not only explain a gap. */
-function isHeldCode(code: string): boolean {
-  return code === "DAMAGE" || code === "QUALITY_HOLD";
-}
+import ReceiveReasonFields from "./ReceiveReasonFields";
 
 /** A typed held quantity is an answer when it is a number at or above zero;
  *  "all of it" needs no number of its own. */
 function isValidHeldAnswer(heldAll: boolean, held: number): boolean {
   return heldAll || (Number.isFinite(held) && held >= 0);
-}
-
-/** Damage and Quality hold mean two things: on a short line with nothing
- *  held back they explain only the gap. */
-function explainsAGapOnly(
-  showsDiscrepancy: boolean,
-  holds: boolean,
-  code: string,
-): boolean {
-  return showsDiscrepancy && !holds && isHeldCode(code);
 }
 
 /** The total the sheet opens on: the count somebody already set, else the scans. */
@@ -111,7 +95,9 @@ export default function WmsShortReceiveDialog({
   // null until somebody picks: the default reason follows the side of the
   // expected figure the typed quantity falls on — SHORTAGE below it,
   // SURPLUS above — and a deliberate choice is never overwritten.
-  const [code, setCode] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(
+    line.discrepancy_code ?? null,
+  );
   // A total under the scans is allowed only when it says it replaces them:
   // the record must not quietly lose goods somebody already handled.
   const [replaceScans, setReplaceScans] = useState(false);
@@ -129,7 +115,7 @@ export default function WmsShortReceiveDialog({
   // Held goods say why they are not usable; a count with none held explains
   // the gap instead — short below the expectation, surplus above it.
   const defaultCode = holds ? "DAMAGE" : isOver ? "SURPLUS" : "SHORTAGE";
-  const codeChoices = holds ? DOCUMENT_HELD_CODES : DOCUMENT_DISCREPANCY_CODES;
+  const codeChoices = holds ? DOCUMENT_HELD_CODES : gapCodes(isOver);
   // A choice the narrowed list no longer offers gives way to the default: the
   // field cannot show it, so sending it would send a reason nobody sees.
   const effectiveCode =
@@ -147,11 +133,6 @@ export default function WmsShortReceiveDialog({
     typedCount: line.expected_is_count,
   });
   const errorToShow = validationError ?? serverError;
-  const showQuarantineGapHint = explainsAGapOnly(
-    showsDiscrepancy,
-    holds,
-    effectiveCode,
-  );
 
   const confirm = () => {
     if (!entered || qty < 0) {
@@ -243,7 +224,7 @@ export default function WmsShortReceiveDialog({
           )}
           <div>
             <QuantityInput
-              label={t("detail.heldQuantityLabel")}
+              label={t("receive.heldQuantity")}
               suffix={unitLabel(t, unitSymbol)}
               uomSymbol={unitSymbol}
               min={0}
@@ -275,41 +256,19 @@ export default function WmsShortReceiveDialog({
             </div>
           </div>
           {showsDiscrepancy && (
-            /* The shared control, so the field carries the same height, focus
-               ring and label wiring as every other one — this was a bare
- `<select>` with a `<label>` pointing at nothing. */
-            <NativeSelect
-              label={t("receiving.short.discrepancy")}
-              value={effectiveCode}
-              onChange={(e) => setCode(e.target.value)}
-            >
-              {codeChoices.map((c) => (
-                <option key={c} value={c}>
-                  {t(`detail.discrepancyCodes.${c}`)}
-                </option>
-              ))}
-            </NativeSelect>
-          )}
-          {/* Damage and Quality hold are both a reason for a gap and the
-              reason goods in quarantine are in it. On a short line with
-              nothing held they only explain the gap, and saying so is what
-              keeps the worker from reading the code as a decision about the
-              goods that did arrive. */}
-          {showQuarantineGapHint && (
-            <p className="text-xs text-on-muted">
-              {t("receiving.short.quarantineCodeHint")}
-            </p>
-          )}
-          {showsDiscrepancy && effectiveCode === "OTHER" && (
-            <Input
-              label={t("receiving.short.note")}
-              value={note}
-              onChange={(e) => {
-                setNote(e.target.value);
+            <ReceiveReasonFields
+              label={
+                holds ? t("receive.heldWhy") : t("receiving.short.discrepancy")
+              }
+              choices={codeChoices}
+              code={effectiveCode}
+              holds={holds}
+              note={note}
+              onCodeChange={setCode}
+              onNoteChange={(next) => {
+                setNote(next);
                 setValidationError(null);
               }}
-              placeholder={t("receiving.short.notePlaceholder")}
-              data-testid="short-receive-note"
             />
           )}
         </div>

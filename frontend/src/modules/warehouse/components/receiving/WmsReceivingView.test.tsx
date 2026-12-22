@@ -66,6 +66,7 @@ beforeEach(() => {
 
 const DOCUMENT_ID = "doc-1";
 const START_PATH = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/start`;
+const SESSION_PATH = `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId`;
 
 function buildSession(): WmsReceiveSession {
   return {
@@ -1434,6 +1435,7 @@ describe("WmsReceivingView", () => {
   it("announces an undo the server carried out", async () => {
     server.use(
       http.post(START_PATH, () => HttpResponse.json(receivedSession())),
+      http.get(SESSION_PATH, () => HttpResponse.json(buildSession())),
       http.post(
         `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/undo`,
         () =>
@@ -1459,6 +1461,7 @@ describe("WmsReceivingView", () => {
     // reopened, and the line still said so after Undo took it back.
     server.use(
       http.post(START_PATH, () => HttpResponse.json(buildSession())),
+      http.get(SESSION_PATH, () => HttpResponse.json(buildSession())),
       http.post(
         `/api/v1/warehouse/documents/${DOCUMENT_ID}/receiving/:sessionId/short-receive`,
         () =>
@@ -1496,7 +1499,7 @@ describe("WmsReceivingView", () => {
       "5",
     );
     const held = screen.getByRole("spinbutton", {
-      name: "Quarantined (damaged or quality hold)",
+      name: "Damaged or on hold",
     });
     await user.clear(held);
     await user.type(held, "2");

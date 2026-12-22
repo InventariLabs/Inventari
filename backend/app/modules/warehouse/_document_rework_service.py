@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +10,7 @@ from app.core.events import emit_transactional_safe
 from app.core.exceptions import ServiceRejectionError
 from app.core.public_api import core_api
 
+from ._document_status_history import REJECTED, record_status_change
 from ._document_workflow_crud import (
     _get_doc_for_update,
     _release_quants_for_doc,
@@ -69,10 +71,19 @@ async def rework_to_draft_after_reject(
     _unpin_the_lines(doc)
 
     old_status = doc.status
+    rejected_at = datetime.now(UTC)
     doc.status = DocumentStatus.DRAFT.value
     doc.held_by = None
     doc.confirmed_by = None
     doc.confirmed_at = None
+    record_status_change(
+        db,
+        doc,
+        REJECTED,
+        old_status=old_status,
+        changed_by=user_id,
+        changed_at=rejected_at,
+    )
     await db.flush()
     await core_api.audit_log.log_action_async(
         db,

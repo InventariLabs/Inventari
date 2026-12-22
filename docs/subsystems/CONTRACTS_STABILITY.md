@@ -221,6 +221,7 @@ when one is missing.
 | `get_document_state_async` | experimental | where a document stands — its status, who confirmed it, which module holds it — as `DocumentStateDTO` |
 | `document_sign_off_async` | experimental | what the document profile says about signing a document off; read by the approvals module's gate |
 | `documents_sign_off_async` | experimental | `document_sign_off_async` for a page of documents in a fixed number of queries; read by the approvals module's list form of the rule |
+| `document_value_unknown_async` | experimental | whether a value limit is set and the document has no value to weigh, so a receipt without a price waits for sign-off; read by the receiving screens to say why |
 | `fill_line_tax_rates_async` | experimental | put the rate a document line would take — the product's, its category's, then the profile's default — on your module's own priced lines that name none; the purchase orders' lines are priced this way |
 | `line_amounts` | experimental | the net, the tax and the gross of one priced line, rounded as the document rounds them, so an order's lines add up to what its WZ is worth; returns `LineAmountsDTO` |
 | `list_document_lines_async` | experimental | where each line of a document stands — its planned and done quantity and the `meta_data` your module wrote on it — as `DocumentLineStateDTO`, to read shipped quantities back from the documents you created |
@@ -240,6 +241,7 @@ when one is missing.
 | `record_count_differences_async` | stable | write the adjustment a count found, from `CountDifferenceDTO` |
 | `get_pending_receipt_quantities_async` | stable | per order line, what open receipts still expect, in that line's own unit |
 | `get_active_received_quantities_async` | stable | per order line, what completed receipts brought, in that line's own unit |
+| `get_held_received_quantities_async` | stable | per order line, the part of what completed receipts brought that was held back as damaged or on a quality hold, in that line's own unit |
 | `in_flight_inbound_map_async` | experimental | per shelf, what confirmed or approval-held transfers have promised into it, in the product's stock unit; a move waiting for a signature is already on its way |
 | `list_po_line_ids_with_confirmed_receipt_async` | stable | order lines a confirmed receipt is waiting to receive |
 | `search_document_ids_by_number_async` | stable | find documents by their number |

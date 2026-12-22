@@ -8,6 +8,11 @@ export const handlers = [
     HttpResponse.json({ preset: null }),
   ),
 
+  // No document type has a number format of its own unless a test says so.
+  http.get("*/api/v1/warehouse/settings/type-configs", () =>
+    HttpResponse.json(onePage([])),
+  ),
+
   // A production run has no files and its ingredients no batches to choose
   // from unless a test says so.
   http.get("*/api/v1/maker/production/orders/:orderId/attachments", () =>

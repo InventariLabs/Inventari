@@ -7,7 +7,8 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD } from "./fixtures/credentials";
  *
  * jsdom has no layout, so the unit test can only pin the classes that keep
  * the leaf of a path uncut. Here the path is longer than the cell on purpose:
- * the road to the leaf must be the part that gives, never the leaf itself,
+ * the road to the leaf must be the part that gives — cut on one line, or
+ * wrapped onto the two lines the cell allows — never the leaf itself,
  * because records of one product on different shelves differ only there.
  */
 // The E2E- prefix on every row the spec makes: a place that took stock refuses
@@ -63,12 +64,25 @@ for (const width of [1024, 1280]) {
       // once instead of as the test timeout `evaluate` waits for.
       await expect(parents).toBeVisible();
 
-      // Not a vacuous cell: the road is wider than the room it was given.
-      const road = await parents.evaluate((el) => ({
-        scroll: el.scrollWidth,
-        client: el.clientWidth,
-      }));
-      expect(road.scroll).toBeGreaterThan(road.client);
+      // Not a vacuous cell: the road is longer than the room it was given,
+      // so it is cut down to the two lines the cell gives it — sideways when
+      // it stays on one line, at the second line when it wraps.
+      const road = await parents.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return {
+          scrollWidth: el.scrollWidth,
+          clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight,
+          clientHeight: el.clientHeight,
+          height: el.getBoundingClientRect().height,
+          lineHeight: parseFloat(style.lineHeight || "16"),
+        };
+      });
+      expect(
+        road.scrollWidth > road.clientWidth ||
+          road.scrollHeight > road.clientHeight,
+      ).toBe(true);
+      expect(road.height).toBeLessThanOrEqual(road.lineHeight * 2.1);
 
       // The leaf is laid out in full: no clipped text, and it stays inside
       // the link that carries it.

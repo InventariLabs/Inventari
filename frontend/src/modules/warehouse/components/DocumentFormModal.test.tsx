@@ -932,6 +932,69 @@ describe("DocumentFormModal", () => {
     );
   });
 
+  it("says on the line when the place changes away from the shelf it was picked on", async () => {
+    // The movement takes from the document's place: a line still reading
+    // the first shelf's stock would empty the other one unannounced.
+    const user = userEvent.setup();
+
+    vi.mocked(productSearchHooks.useProductSearch).mockReturnValue({
+      results: [
+        {
+          product_template_id: "tpl-1",
+          item_id: "item-9",
+          available_quantity: "7",
+          uom_symbol: "pcs",
+          name: "Bolt M8 crate",
+          brand: null,
+          barcode: null,
+          sku: null,
+          image_url: null,
+          uom_id: null,
+          location_id: "loc-1",
+          location_name: "Receiving",
+          is_stub: false,
+        },
+      ],
+      elsewhere: [],
+      isLoading: false,
+      error: null,
+      search: vi.fn(),
+      selectResult: vi.fn(),
+      clearSearch: vi.fn(),
+      query: "",
+      setQuery: vi.fn(),
+    } satisfies ReturnType<typeof productSearchHooks.useProductSearch>);
+
+    await act(async () => {
+      render(<DocumentFormModal initialType="OUT" onClose={vi.fn()} />);
+    });
+
+    const [partnerSelect, sourceSelect] = screen.getAllByRole("combobox");
+    await placesLoaded();
+    await act(async () => {
+      await user.selectOptions(partnerSelect, "partner-1");
+      await user.selectOptions(sourceSelect, "loc-1");
+    });
+    await act(async () => {
+      await user.type(screen.getAllByPlaceholderText("Item")[0], "Bol");
+    });
+    await act(async () => {
+      await user.click(await screen.findByText("Bolt M8 crate"));
+    });
+    const elsewhere = /stands in another location than the chosen one/;
+    expect(screen.queryByText(elsewhere)).not.toBeInTheDocument();
+
+    await act(async () => {
+      await user.selectOptions(sourceSelect, "loc-2");
+    });
+    expect(screen.getByText(elsewhere)).toBeInTheDocument();
+
+    await act(async () => {
+      await user.click(screen.getByRole("button", { name: "Create dispatch" }));
+    });
+    expect(createMutate).not.toHaveBeenCalled();
+  });
+
   it("does not submit OUT document without required partner and source location", async () => {
     const user = userEvent.setup();
 
@@ -1408,6 +1471,36 @@ describe("DocumentFormModal", () => {
     expect(onCreated).toHaveBeenCalledWith(created);
     expect(onClose).not.toHaveBeenCalled();
   });
+  it("shows what the draft holds back under its line, and clears it", async () => {
+    const user = userEvent.setup();
+    render(
+      <DocumentFormModal
+        document={warehouseDocument({
+          partner_id: "partner-1",
+          target_location_id: "loc-1",
+          lines: [
+            documentLine({
+              product_template_id: "tpl-1",
+              name: "Widget",
+              quantity: "10",
+              held_quantity: "2.000",
+              discrepancy_code: "QUALITY_HOLD",
+            }),
+          ],
+        })}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Damaged or on hold: 2 · Quality hold"),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Clear: Damaged or on hold" }),
+    );
+    expect(screen.queryByText(/^Damaged or on hold/)).not.toBeInTheDocument();
+  });
+
   it("names the copy it saves, and refreshes into the newer one when refused", async () => {
     const onClose = vi.fn();
     const existing = warehouseDocument({

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,14 +10,12 @@ import {
   buttonVariants,
   Card,
   copyTextOrExplain,
-  CUSTOMER_ROLE_TYPES,
   EmptyState,
   formatDateInZone,
   Input,
   Pagination,
   QueryResult,
   ReadOnlyNotice,
-  SearchableCombobox,
   Sheet,
   SheetActions,
   SheetBody,
@@ -33,8 +31,11 @@ import {
   useHasPermission,
   useModulePageHeader,
   useOrganizationTimezone,
-  usePartnerPicker,
 } from "@/module-sdk";
+import {
+  CustomerPicker,
+  type CustomerPickerHandle,
+} from "@/modules/partners/moduleApi";
 
 import type { LinkRow } from "../api/orderLink";
 import { OrderLinkTabs } from "../components/OrderLinkTabs";
@@ -297,7 +298,6 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation("order_link");
   const navigate = useNavigate();
   const [partnerId, setPartnerId] = useState("");
-  const picker = usePartnerPicker(CUSTOMER_ROLE_TYPES, partnerId || undefined);
   const link = usePartnerLink(partnerId);
   const issue = useIssueLink(partnerId);
   // A working link is never replaced from here: the customer's tab asks first.
@@ -306,6 +306,8 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
     link.data?.partner_active &&
     link.data.link?.state !== "active",
   );
+  // The button promises the link until the chosen customer proves to have one.
+  const opens = Boolean(partnerId) && !link.isLoading && !issues;
   const issueAndOpen = () =>
     issue.mutate(false, {
       onSuccess: async (url) => {
@@ -316,23 +318,30 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
       },
     });
 
+  const customer = useRef<CustomerPickerHandle>(null);
+  // Escape and a press beside the dialog close the new-customer form first.
+  const closeTopmost = useCallback(() => {
+    if (!customer.current?.dismissCreate()) onClose();
+  }, [onClose]);
+
   return (
-    <Sheet open onClose={onClose} maxWidth="md" aria-label={t("links.issue")}>
+    <Sheet
+      open
+      onClose={closeTopmost}
+      maxWidth="md"
+      aria-label={t("links.issue")}
+    >
       <SheetHeader title={t("links.issue")} onClose={onClose} />
       <SheetBody className="p-5">
         <div className="flex flex-col gap-3">
-          <SearchableCombobox
+          <CustomerPicker
+            ref={customer}
+            id="order-link-customer"
             label={t("links.columns.customer")}
-            title={t("links.columns.customer")}
-            options={picker.options}
             value={partnerId}
             onChange={setPartnerId}
-            onSearchChange={picker.setSearch}
-            loading={picker.loading}
-            failure={picker.failure}
             placeholder={t("links.pickCustomer")}
             searchPlaceholder={t("links.search")}
-            emptyMessage={t("links.noCustomer")}
           />
           <p className="m-0 text-sm text-on-muted">{t("links.pickHint")}</p>
         </div>
@@ -345,9 +354,9 @@ function PickCustomer({ onClose }: { onClose: () => void }) {
           <Button
             disabled={!partnerId || link.isLoading}
             isLoading={issue.isPending}
-            onClick={issues ? issueAndOpen : () => navigate(tabOf(partnerId))}
+            onClick={opens ? () => navigate(tabOf(partnerId)) : issueAndOpen}
           >
-            {t(issues ? "tab.issueCopy" : "links.pickContinue")}
+            {t(opens ? "links.pickContinue" : "tab.issueCopy")}
           </Button>
         </SheetActions>
       </SheetFooter>

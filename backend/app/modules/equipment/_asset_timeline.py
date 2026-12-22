@@ -1,8 +1,9 @@
 """The asset timeline, assembled where the data lives.
 
 The timeline is one server-side read whose spine is the register's history in
-``item_history``: ``STATUS_CHANGED`` rows become timeline entries directly, and
-the item's own creation opens the list so every entry rides one ordering. The
+``item_history``: ``STATUS_CHANGED`` rows and the rows about the record itself
+(an edit, a move, an archiving) become timeline entries directly, and the item's
+own creation opens the list so every entry rides one ordering. The
 handover and maintenance records come along for the details only they carry —
 who handed the asset over, who signed a return off, what a repair cost — none
 of which a history row preserves.
@@ -25,14 +26,25 @@ from .status_machine import resolve_previous_status
 
 logger = get_logger(__name__)
 
-# The kind the register's history contributes. A CREATED row is not among
+# The rows the register's history contributes. A CREATED row is not among
 # them: the opening entry is built from the item row itself, so an asset
 # whose history begins later still has a first card, and the card cannot
-# double with a history row. The mapping names this one action; the query
-# tuple below is the optimization, deliberately derived from it — widening
-# the query must not widen what the mapping pretends to know.
-_TIMELINE_ACTION = 'STATUS_CHANGED'
-_TIMELINE_ACTIONS = (_TIMELINE_ACTION,)
+# double with a history row. Handovers and maintenance are not either: their
+# own records below say more. The mapping names these actions; the query
+# tuple is the optimization, deliberately derived from them — widening the
+# query must not widen what the mapping pretends to know.
+_STATUS_ACTION = 'STATUS_CHANGED'
+_RECORD_ACTIONS = (
+    'UPDATED',
+    'MOVED',
+    'QUANTITY_CHANGED',
+    'QUANTITY_INCREASED_VIA_SCAN',
+    'USED',
+    'DISPOSED',
+    'DELETED',
+    'RESTORED',
+)
+_TIMELINE_ACTIONS = (_STATUS_ACTION, *_RECORD_ACTIONS)
 
 
 def _moment(value: datetime | date, timezone: tzinfo) -> datetime:
@@ -84,7 +96,7 @@ async def get_asset_timeline_async(
         limit=limit,
         # The filter rides in the query: a 200-row cut applied before it
         # would hand a heavily-handled asset a timeline missing the very
-        # status changes the tab exists for.
+        # changes the tab exists for.
         actions=_TIMELINE_ACTIONS,
     )
     skipped: dict[str, int] = {}
@@ -94,10 +106,21 @@ async def get_asset_timeline_async(
         # cannot name is skipped rather than dressed as a status change
         # with empty transitions. Widening the filter — the next action
         # somebody adds — must not manufacture lying cards.
-        if entry.action != _TIMELINE_ACTION:
+        changes = entry.changes or {}
+        if entry.action in _RECORD_ACTIONS:
+            events.append(
+                AssetTimelineEvent(
+                    kind='record_changed',
+                    id=f'record_changed:{entry.id}',
+                    date=entry.created_at,
+                    action=entry.action,
+                    changes=changes,
+                )
+            )
+            continue
+        if entry.action != _STATUS_ACTION:
             skipped[entry.action] = skipped.get(entry.action, 0) + 1
             continue
-        changes = entry.changes or {}
         events.append(
             AssetTimelineEvent(
                 kind='status_changed',

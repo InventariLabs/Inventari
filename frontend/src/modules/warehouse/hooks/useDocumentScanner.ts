@@ -10,6 +10,7 @@ import {
   type OnHand,
 } from "@/modules/shared/components/OnHandNote";
 import { storagesApi } from "@/lib/api/storages";
+import { formatQuantityLocale } from "@/utils/formatters";
 import { scanSubjectKind } from "@/lib/scan/scanSubject";
 import { lookupProductByBarcode } from "@/modules/shared/lib/productLookup";
 import { itemSku, productCode, type Item, type LabelScanView } from "@/types";
@@ -78,6 +79,8 @@ function onHandForScan(
     ),
     uom_id: summary.template?.uom_id ?? null,
     uom_symbol: summary.unit ?? null,
+    ...(record.location ? { location_name: record.location } : {}),
+    ...(record.location_id ? { location_id: record.location_id } : {}),
   };
 }
 
@@ -155,7 +158,7 @@ function recordForLine(
         )
       : undefined,
     places: [...perPlace.values()]
-      .map((p) => `${p.name} (${p.quantity})`)
+      .map((p) => `${p.name} (${formatQuantityLocale(p.quantity)})`)
       .join(", "),
   };
 }
@@ -168,18 +171,11 @@ function recordForLine(
  * it, so nothing is asked.
  */
 async function placesInsideSource(
-  summary: LabelScanView["stock_summary"],
+  places: readonly string[],
   sourceId: string | null | undefined,
 ): Promise<ReadonlySet<string> | undefined> {
   if (!sourceId) return undefined;
-  const standing = [
-    ...new Set(
-      (summary?.items ?? [])
-        .filter((r) => r.quantity > 0 && r.location_id)
-        .map((r) => r.location_id as string)
-        .filter((id) => id !== sourceId),
-    ),
-  ];
+  const standing = [...new Set(places.filter((id) => id !== sourceId))];
   if (standing.length === 0) return undefined;
   const found = await storagesApi.getPage({
     under: sourceId,
@@ -244,7 +240,12 @@ export function useDocumentScanner({
           const { record, places } = recordForLine(
             result.stock_summary,
             stockLocationId,
-            await placesInsideSource(result.stock_summary, stockLocationId),
+            await placesInsideSource(
+              stockItems
+                .filter((r) => r.quantity > 0 && r.location_id)
+                .map((r) => r.location_id as string),
+              stockLocationId,
+            ),
           );
           if (!record) {
             toast.warning(
@@ -335,6 +336,37 @@ export function useDocumentScanner({
     ],
   );
 
+  // A record's label names its own shelf, which may lie outside the chosen
+  // source: the line would read that shelf's stock while the movement takes
+  // from the source. Refused the way a product scanned there is, naming
+  // where the record stands. A shelf below a zone source is inside it.
+  const standsInSource = async (
+    item: NonNullable<LabelScanView["item"]>,
+  ): Promise<boolean> => {
+    if (!stockLocationId || !item.location_id) return true;
+    if (item.location_id === stockLocationId) return true;
+    setScanLoading(true);
+    try {
+      const inside = await placesInsideSource(
+        [item.location_id],
+        stockLocationId,
+      );
+      if (inside?.has(item.location_id)) return true;
+    } catch (error) {
+      toast.error(extractApiError(error, t("scan.error")));
+      return false;
+    } finally {
+      setScanLoading(false);
+    }
+    toast.warning(
+      t("warehouse:scan.notInSource", {
+        name: item.name,
+        places: `${item.location_name ?? ""} (${formatQuantityLocale(item.quantity)})`,
+      }),
+    );
+    return false;
+  };
+
   // A location's label answers the screen's question about a place, where it
   // asks one; elsewhere it is left unhandled.
   const takeLocation = (result: LabelScanView): boolean => {
@@ -355,6 +387,7 @@ export function useDocumentScanner({
       // A printed label names a stock record directly; its code is the
       // product's own, not the address the QR happened to carry.
       if (result.action === "show_quick_actions" && result.item) {
+        if (!(await standsInSource(result.item))) return true;
         onAddOrIncrementLine({
           ...lineFromItem(result.item),
           onHand:

@@ -93,6 +93,28 @@ async def recalculate_po_quantities(
     await db.flush()
 
 
+async def held_on_arrival(
+    db: AsyncSession | AsyncModuleScopedSession,
+    org_id: UUID,
+    po: PurchaseOrder,
+) -> dict[UUID, Decimal]:
+    """How much of each order line arrived damaged or on a quality hold.
+
+    Never more than the line counts as received: a correction may have taken
+    back part of a delivery after it was held.
+    """
+    held = await warehouse_api.get_held_received_quantities_async(
+        db,  # type: ignore[arg-type]
+        org_id,
+        [line.id for line in po.lines],
+    )
+    return {
+        line.id: max(Decimal('0'), min(held[line.id], line.quantity_received))
+        for line in po.lines
+        if line.id in held
+    }
+
+
 async def announce_short_receipts(
     db: AsyncSession | AsyncModuleScopedSession,
     org_id: UUID,

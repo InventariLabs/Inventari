@@ -157,8 +157,6 @@
     "units_other": "{{count}} szt.",
     "asset": "Sztuka",
     "chooseAsset": "Wybierz sztukę",
-    "less": "Mniej",
-    "more": "Więcej",
     "fits": "Dostępne",
     "freeOf": "Dostępne: {{available}} z {{total}}",
     "removeLine": "Usuń pozycję",

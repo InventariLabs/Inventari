@@ -82,6 +82,7 @@ class TestScrapQuantLeak:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(test_storage_location.id),
                 'lines': [
                     {
                         'item_id': str(test_item.id),

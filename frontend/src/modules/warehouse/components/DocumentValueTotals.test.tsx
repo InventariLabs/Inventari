@@ -89,7 +89,7 @@ describe("DocumentValueTotals", () => {
     expect(container.querySelector("dl")).not.toBeInTheDocument();
   });
 
-  it("states what a write-off cost, though no price was typed on it", () => {
+  it("states what a write-off cost and how its lines reached it", () => {
     render(
       <DocumentValueTotals
         document={makeDoc({
@@ -97,12 +97,32 @@ describe("DocumentValueTotals", () => {
           total_net: "25.00",
           total_tax: null,
           total_gross: "25.00",
+          lines: [
+            documentLine({
+              id: "scrap-line-1",
+              name: "Red Pesto",
+              quantity: "5",
+              done_quantity: "5",
+              uom: {
+                id: "u-pcs",
+                symbol: "pcs",
+                name: "Piece",
+                rounding: "0.001",
+              },
+              line_value: "25.00",
+              line_gross: "25.00",
+            }),
+          ],
         })}
       />,
     );
 
     expect(screen.getByText("Cost of the write-off")).toBeInTheDocument();
-    expect(screen.getByText("PLN 25.00")).toBeInTheDocument();
+    expect(screen.getAllByText("PLN 25.00")).toHaveLength(2);
+    expect(screen.getByText("5 pcs. at PLN 5.00 each")).toBeInTheDocument();
+    expect(
+      screen.getByText(/oldest first \(FIFO\).*not at the price on a receipt/i),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Tax total")).not.toBeInTheDocument();
   });
 

@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { DocumentApprovalRejectedBanner } from "../components/DocumentApprovalRejectedBanner";
 import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
+import { formatDateTime } from "@/utils/formatters";
 
 const baseApproval: ApprovalRequest = {
   id: "req-1",
@@ -49,6 +50,18 @@ describe("DocumentApprovalRejectedBanner", () => {
     );
     expect(screen.getByText("Rejected by Bob Manager")).toBeInTheDocument();
     expect(screen.getByText(/Numbers don't add up/)).toBeInTheDocument();
+  });
+
+  it("names when the rejection happened", () => {
+    renderWithRouter(
+      <DocumentApprovalRejectedBanner
+        approval={baseApproval}
+        documentId="doc-42"
+      />,
+    );
+    expect(
+      screen.getByText(formatDateTime("2026-07-26T10:00:00Z")),
+    ).toBeInTheDocument();
   });
 
   it("renders the CTA as a link to the document detail with #edit", () => {

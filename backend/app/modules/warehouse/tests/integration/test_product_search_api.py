@@ -1440,6 +1440,7 @@ class TestStockSearchTellsRowsApart:
             json={
                 'type': 'SCRAP',
                 'reason_code': 'DAMAGED',
+                'source_location_id': str(doc_source_location.id),
                 'lines': [
                     {
                         'item_id': row['item_id'],
