@@ -1,3 +1,4 @@
+import { startTransition } from "react";
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useIsFetching } from "@tanstack/react-query";
@@ -389,5 +390,21 @@ describe("useItemForm — what a unit change says about the quantity", () => {
     expect(result.current.formData.quantity).toBe("500");
     // One notice for each of the two changes.
     expect(toast.info).toHaveBeenCalledTimes(2);
+  });
+
+  it("says it when another edit renders before the unit change does", async () => {
+    const { result } = await renderStrictForm("5", KILOGRAM);
+
+    act(() => {
+      result.current.handleInputChange("name", "Brown sugar");
+      // React renders the name first, and the transition in a later pass.
+      startTransition(() => {
+        result.current.handleInputChange("uom_id", PIECE);
+      });
+    });
+
+    expect(result.current.formData.name).toBe("Brown sugar");
+    expect(result.current.formData.quantity).toBe("");
+    expect(toast.info).toHaveBeenCalledTimes(1);
   });
 });

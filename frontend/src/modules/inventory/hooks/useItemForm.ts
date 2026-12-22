@@ -222,7 +222,7 @@ interface Restatement {
 /** A unit change restates the typed quantity, or clears it where the new unit
  * measures something else. Neither is something to discover by looking. */
 function announceRestatedQuantity(
-  { before, after, from, to }: Partial<Restatement>,
+  { before, after, from, to }: Restatement,
   t: (key: string, opts?: Record<string, unknown>) => string,
 ): void {
   if (!before || before === after) return;
@@ -461,6 +461,60 @@ function useRefillFromRecord(
   }, [initialData, pristineRef, setFormData]);
 }
 
+/** The form's fields, and every unit change applied to them so far. */
+interface FormState {
+  data: ItemFormData;
+  restatements: Restatement[];
+}
+
+/**
+ * The form's state, with the notice each unit change owes the reader.
+ *
+ * React may run a state update more than once, or in a later render than the
+ * one it was asked in. What a change did to the quantity is therefore part of
+ * the state it produces, and is announced once that state has rendered.
+ */
+function useFormState(
+  initial: () => ItemFormData,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+) {
+  const [{ data, restatements }, setState] = useState<FormState>(() => ({
+    data: initial(),
+    restatements: [],
+  }));
+
+  const setFormData = useCallback((action: SetStateAction<ItemFormData>) => {
+    setState((prev) => {
+      const next = typeof action === "function" ? action(prev.data) : action;
+      return next === prev.data ? prev : { ...prev, data: next };
+    });
+  }, []);
+
+  /** Moves the form to another unit. `restate` gets the fields the form holds
+   * when the update is applied. */
+  const restateFormData = useCallback(
+    (toUomId: string, restate: (held: ItemFormData) => Restatement) => {
+      setState(({ data: held, restatements: earlier }) => {
+        const restated = restate(held);
+        return {
+          data: { ...held, uom_id: toUomId, quantity: restated.after },
+          restatements: [...earlier, restated],
+        };
+      });
+    },
+    [],
+  );
+
+  const announcedRef = useRef(0);
+  useEffect(() => {
+    const unannounced = restatements.slice(announcedRef.current);
+    announcedRef.current = restatements.length;
+    for (const restated of unannounced) announceRestatedQuantity(restated, t);
+  }, [restatements, t]);
+
+  return { formData: data, setFormData, restateFormData };
+}
+
 export function useItemForm({
   initialData,
   categories,
@@ -478,8 +532,9 @@ export function useItemForm({
   const warehouseProfile = useIsWarehouseWorkspace();
   const defaultQuantity = warehouseProfile ? "" : "1";
 
-  const [formData, setFormData] = useState<ItemFormData>(() =>
-    initialFormState(initialData, lastItem, defaultQuantity),
+  const { formData, setFormData, restateFormData } = useFormState(
+    () => initialFormState(initialData, lastItem, defaultQuantity),
+    t,
   );
   const quantityTouchedRef = useRef(false);
   // A new record opens with the form's one-piece default when nobody gave a
@@ -501,11 +556,12 @@ export function useItemForm({
   useEffect(() => {
     if (!warehouseProfile || quantityTouchedRef.current) return;
     if (form !== "item_create" || initialData?.quantity != null) return;
-    setFormData((prev) => {
-      if (prev.quantity !== "1") return prev;
+    if (pristineRef.current.quantity === "1") {
       pristineRef.current = { ...pristineRef.current, quantity: "" };
-      return { ...prev, quantity: "" };
-    });
+    }
+    setFormData((prev) =>
+      prev.quantity === "1" ? { ...prev, quantity: "" } : prev,
+    );
   }, [warehouseProfile, form, initialData, setFormData]);
 
   /**
@@ -534,43 +590,24 @@ export function useItemForm({
 
   const { data: uomCategories } = useUoms();
 
-  /**
-   * Unit changes still to be announced. A state updater may run more than
-   * once, so it only notes what it did on its change's entry; the notice is
-   * raised once, after the result has rendered.
-   */
-  const restatementsRef = useRef<Partial<Restatement>[]>([]);
-  useEffect(() => {
-    for (const restated of restatementsRef.current.splice(0)) {
-      announceRestatedQuantity(restated, t);
-    }
-  }, [formData, t]);
-
   /** Moves the form to another unit, restating the quantity from `fromUomId`
    * or else from the unit the form holds when the update is applied. */
   const changeUnit = useCallback(
     (toUomId: string, fromUomId?: string) => {
-      const restated: Partial<Restatement> = {};
-      restatementsRef.current.push(restated);
-      setFormData((prev) => {
-        // Read inside the update rather than off the render that started the
-        // change: a prefill landing in between would otherwise restate
+      const keepsQuantity = defaultQuantityUntouchedRef.current;
+      restateFormData(toUomId, (held) => {
+        // Read off the held fields rather than off the render that started
+        // the change: a prefill landing in between would otherwise restate
         // "500 g" from the unit the reader had replaced a moment ago.
-        const from = findUom(uomCategories, fromUomId ?? prev.uom_id);
+        const from = findUom(uomCategories, fromUomId ?? held.uom_id);
         const to = findUom(uomCategories, toUomId);
-        const quantity = defaultQuantityUntouchedRef.current
-          ? prev.quantity
-          : convertQuantity(prev.quantity, from, to);
-        Object.assign(restated, {
-          before: prev.quantity,
-          after: quantity,
-          from,
-          to,
-        });
-        return { ...prev, uom_id: toUomId, quantity };
+        const after = keepsQuantity
+          ? held.quantity
+          : convertQuantity(held.quantity, from, to);
+        return { before: held.quantity, after, from, to };
       });
     },
-    [uomCategories],
+    [uomCategories, restateFormData],
   );
 
   /**
@@ -615,7 +652,7 @@ export function useItemForm({
   // from it; the date stays the reader's to change.
   const setExpiry = useCallback(
     (date: string) => setFormData((prev) => ({ ...prev, expiry_date: date })),
-    [],
+    [setFormData],
   );
   useProposedExpiry(
     form === "item_create" ? matchedTemplate : null,
@@ -730,6 +767,7 @@ export function useItemForm({
     [
       errors,
       changeUnit,
+      setFormData,
       formData,
       t,
       tDyn,
