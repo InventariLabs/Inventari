@@ -10,7 +10,7 @@ const SMALL_MEASURES = new Set(["mg", "g", "ml"]);
  * unit: one gram of an 800 g bag is not an amount anybody takes.
  */
 export function asksForRemoveAmount(
-  item: Pick<Item, "uom"> | null | undefined,
+  item: { uom?: { symbol?: string | null } | null } | null | undefined,
 ): boolean {
   return SMALL_MEASURES.has(item?.uom?.symbol ?? "");
 }

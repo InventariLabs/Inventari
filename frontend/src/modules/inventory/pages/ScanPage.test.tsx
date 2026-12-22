@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { BrowserRouter, MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -74,14 +74,13 @@ vi.mock("@/lib/api/labels", () => ({
   },
 }));
 
-// The scan sheet consumes through this module, which the relative mock above
-// never sees. Everything else stays real; only the consume call is
-// observable here.
+// The scan sheet reads the record and consumes through this module, which the
+// relative mock above never sees. Everything else stays real.
 vi.mock("@/lib/api/items", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/items")>();
   return {
     ...actual,
-    itemsApi: { ...actual.itemsApi, consume: vi.fn() },
+    itemsApi: { ...actual.itemsApi, consume: vi.fn(), getById: vi.fn() },
   };
 });
 
@@ -120,11 +119,27 @@ vi.mock("html5-qrcode", () => {
   };
 });
 
+/** Answers the remove dialog the way it opens: one unit, used. */
+async function confirmRemoval() {
+  const dialog = await screen.findByRole("alertdialog");
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: /^Remove 1/ }),
+  );
+}
+
 describe("ScanPage", () => {
   let queryClient: QueryClient;
 
   beforeEach(() => {
     navigateMock.mockReset();
+    vi.mocked(itemsApi.consume).mockReset();
+    // The dialog opens on whichever record was asked for.
+    vi.mocked(itemsApi.getById).mockImplementation(
+      async (id) =>
+        ({ id, name: "Beef", quantity: "2" }) as Awaited<
+          ReturnType<typeof itemsApi.getById>
+        >,
+    );
     useAuthStore.setState({
       user: {
         is_blocked: false,
@@ -634,6 +649,98 @@ describe("ScanPage", () => {
     );
   });
 
+  /** A tap on "−" asks; stock leaves only when the dialog is confirmed. */
+  it("asks for the amount and reason before the row's button removes anything", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 2,
+        unit: "kg",
+        items: [
+          {
+            id: "item-first",
+            expiry_date: null,
+            location: "Fridge",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove 1 kg from Fridge" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Quantity to remove")).toHaveValue(1);
+    expect(within(dialog).getByLabelText("Reason")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(itemsApi.consume).not.toHaveBeenCalled();
+  });
+
+  /** A tap on "−" asks; stock leaves only when the dialog is confirmed. */
+  it("asks for the amount and reason before the row's button removes anything", async () => {
+    vi.mocked(labelsApi.scan).mockResolvedValue({
+      status: "product_stock",
+      label_code: "STM-0001",
+      message_key: "scan:result.product",
+      message_params: { product: "Beef" },
+      action: "show_stock_actions",
+      stock_summary: {
+        total_quantity: 2,
+        unit: "kg",
+        items: [
+          {
+            id: "item-first",
+            expiry_date: null,
+            location: "Fridge",
+            quantity: 2,
+          },
+        ],
+      },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={["/?code=STM-0001"]}>
+          <ScanPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Remove 1 kg from Fridge" }),
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByLabelText("Quantity to remove")).toHaveValue(1);
+    expect(within(dialog).getByLabelText("Reason")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+    expect(itemsApi.consume).not.toHaveBeenCalled();
+  });
+
   /**
    * The sheet's primary button says "Remove 1 kg (opened pack first)" and
    * takes one unit from the record that leaves first, never the whole of it.
@@ -683,6 +790,7 @@ describe("ScanPage", () => {
       name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
+    await confirmRemoval();
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
@@ -744,6 +852,7 @@ describe("ScanPage", () => {
       name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
+    await confirmRemoval();
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
@@ -804,6 +913,7 @@ describe("ScanPage", () => {
       name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
+    await confirmRemoval();
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(
@@ -862,6 +972,7 @@ describe("ScanPage", () => {
       name: "Remove 1 kg (opened pack first)",
     });
     await userEvent.click(consumeButton);
+    await confirmRemoval();
 
     await waitFor(() => {
       expect(itemsApi.consume).toHaveBeenCalledWith(

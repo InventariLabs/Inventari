@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Removing stock from a scanned product now asks how much and why, as the
+  product list and product page do. The **−** beside a location and the
+  **Remove 1** button under them took one unit at once, with no way to say it
+  was damaged or expired.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they
