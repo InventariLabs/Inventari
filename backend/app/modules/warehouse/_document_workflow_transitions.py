@@ -800,13 +800,9 @@ async def cancel_document(
             await _release_quants_for_doc(db, doc)
             _unpin_the_lines(doc)
 
-    # A module that holds documents drops what it keeps about this one —
-    # the approvals module withdraws the open request, so its queue does not
-    # ask anybody to decide on a document that is gone.
-    await notify_withdrawn_async(db, org_id, doc_id, user_id)
-
     cancelled_at = datetime.now(UTC)
     doc.status = DocumentStatus.CANCELLED.value
+    doc.held_by = None
     doc.cancelled_by = user_id
     doc.cancelled_at = cancelled_at
     record_status_change(
@@ -817,6 +813,15 @@ async def cancel_document(
         changed_by=user_id,
         changed_at=cancelled_at,
     )
+
+    # A module that holds documents drops what it keeps about this one —
+    # the approvals module withdraws the open request, so its queue does not
+    # ask anybody to decide on a document that is gone. It is told once the
+    # cancellation is flushed: taking a hold back re-reads the row, and a
+    # document still waiting there would be released as confirmed on its way
+    # out, a step nobody took.
+    await db.flush()
+    await notify_withdrawn_async(db, org_id, doc_id, user_id)
 
     # Confirming and executing were logged; cancelling was not — so a
     # withdrawal left the organization log silent and, with no

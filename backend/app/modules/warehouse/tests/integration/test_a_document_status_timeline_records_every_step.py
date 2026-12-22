@@ -4,7 +4,8 @@ A document that went through approval has two hands on it: the worker who
 confirmed it and sent it into the queue, and the approver who let it through.
 A rejection sends the document back to a draft and must not erase the
 submission that preceded it or the refusal's own moment. A cancellation keeps
-the confirmation it followed. Every transition is kept as its own row with
+the confirmation it followed, and adds none to a document that was still
+waiting. Every transition is kept as its own row with
 the moment and the actor, so the ladder is read from history rather than
 reconstructed from the stamps the latest transition happened to leave behind.
 """
@@ -17,6 +18,7 @@ from typing import Any
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.core.testing import ModuleTestHelper
 from app.models.item import Item
@@ -26,6 +28,7 @@ from app.models.storage_location import StorageLocation
 from app.models.user import User
 from app.modules.approvals.models import ApprovalWorkflow
 from app.modules.warehouse.tests.integration._documents import (
+    complete_document,
     confirm_document,
     create_document,
 )
@@ -237,6 +240,66 @@ class TestDocumentStatusTimelineRecordsEveryStep:
         assert cancelled_step['changed_by'] == str(canceller.id)
         assert cancelled_step['changed_by_name'] == canceller.full_name
         assert _at(cancelled_step['changed_at']) == _at(cancelled_body['cancelled_at'])
+
+    def test_cancelling_a_waiting_document_records_no_confirmation(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_item: Item,
+    ) -> None:
+        _set_threshold(client, doc_auth_headers)
+        doc_id = _draft(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_item
+        )
+        confirm_document(client, doc_auth_headers, doc_id)
+
+        cancelled = client.patch(
+            f'/api/v1/warehouse/documents/{doc_id}/cancel', headers=doc_auth_headers
+        )
+        assert cancelled.status_code == status.HTTP_200_OK, cancelled.text
+
+        detail = _detail(client, doc_auth_headers, doc_id)
+        assert [step['status'] for step in detail['status_history']] == [
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'CANCELLED',
+        ]
+        assert detail['status_history'][-1]['old_status'] == 'PENDING_APPROVAL'
+        assert detail['approval']['status'] == 'CANCELLED'
+
+    def test_a_hold_that_stood_down_is_lifted_once(
+        self,
+        client: TestClient,
+        db_session: Session,
+        doc_org: Organization,
+        doc_auth_headers: dict[str, str],
+        doc_approval_workflow: ApprovalWorkflow,
+        doc_partner: Partner,
+        doc_target_location: StorageLocation,
+        doc_item: Item,
+    ) -> None:
+        _set_threshold(client, doc_auth_headers)
+        doc_id = _draft(
+            client, doc_auth_headers, doc_partner, doc_target_location, doc_item
+        )
+        confirm_document(client, doc_auth_headers, doc_id)
+        doc_org.enabled_modules = [
+            name for name in doc_org.enabled_modules if name != 'approvals'
+        ]
+        db_session.commit()
+
+        complete_document(client, doc_auth_headers, doc_id)
+
+        history = _detail(client, doc_auth_headers, doc_id)['status_history']
+        assert [step['status'] for step in history] == [
+            'DRAFT',
+            'PENDING_APPROVAL',
+            'CONFIRMED',
+            'COMPLETED',
+        ]
 
     def test_a_resubmission_after_rejection_keeps_both_rounds(
         self,
