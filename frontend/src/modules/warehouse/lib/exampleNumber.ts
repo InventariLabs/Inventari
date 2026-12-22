@@ -196,7 +196,9 @@ export function numberingSeriesWouldChange(
 /** The answer when the per-type formats are not known: any edit of a label, or
  *  of the profile's format beyond its digits, may reach a type that is
  *  numbered by a format of its own, so it counts. A warning the formats would
- *  have spared is the lesser harm than a series split with no warning. */
+ *  have spared is the lesser harm than a series split with no warning. The
+ *  profile's format is compared with the real labels, so a format that drops
+ *  or adds `{TYPE_LABEL}` around a saved label still counts. */
 function mightChangeSeries(
   saved: NumberingSettings,
   next: NumberingSettings,
@@ -204,7 +206,7 @@ function mightChangeSeries(
   return NUMBERED_TYPES.some(
     (type) =>
       typeLabel(type, saved.typeLabels) !== typeLabel(type, next.typeLabels) ||
-      prefixTemplate(saved.numberingFormat, type, null) !==
-        prefixTemplate(next.numberingFormat, type, null),
+      prefixTemplate(saved.numberingFormat, type, saved.typeLabels) !==
+        prefixTemplate(next.numberingFormat, type, next.typeLabels),
   );
 }

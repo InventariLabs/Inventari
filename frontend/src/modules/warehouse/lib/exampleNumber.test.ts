@@ -214,6 +214,22 @@ describe("while a type's own format cannot be seen", () => {
     ).toBe(true);
   });
 
+  it("counts a format change that drops a saved label from the prefix", () => {
+    expect(
+      numberingSeriesWouldChange(
+        {
+          numberingFormat: "{TYPE_LABEL}/{YEAR}/{SEQ:03d}",
+          typeLabels: { IN: "PZ" },
+        },
+        {
+          numberingFormat: global,
+          typeLabels: { IN: "PZ" },
+          sequenceFormatsUnknown: true,
+        },
+      ),
+    ).toBe(true);
+  });
+
   it("says nothing about a padding rewrite or an untouched table", () => {
     expect(
       numberingSeriesWouldChange(
