@@ -84,7 +84,11 @@
     "noMatchHint": "Die Suche liest, was eine Karte zeigt — einen Namen, eine Nummer oder einen Typ — und nur auf diesem Reiter. Versuchen Sie ein anderes Wort oder einen anderen Reiter.",
     "checkoutFor": "Für {{holder}}",
     "checkoutUntil": "bis {{date}}",
-    "checkoutAnyone": "Die Anfrage nennt niemanden: Die Genehmigung gilt für die nächste Ausgabe, an wen auch immer."
+    "checkoutAnyone": "Die Anfrage nennt niemanden: Die Genehmigung gilt für die nächste Ausgabe, an wen auch immer.",
+    "noWorkflow": "Kein Freigabe-Workflow ist aktiv",
+    "noWorkflowHint": "Solange kein Workflow aktiv ist, kann nichts zur Freigabe gesendet werden. Legen Sie unter Workflows einen an oder aktivieren Sie einen.",
+    "noWorkflowHintReadOnly": "Solange kein Workflow aktiv ist, kann nichts zur Freigabe gesendet werden. Bitten Sie eine Person mit dem Recht zur Konfiguration, einen einzurichten.",
+    "openWorkflows": "Workflows öffnen"
   },
   "workflows": {
     "title": "Genehmigungsworkflows",

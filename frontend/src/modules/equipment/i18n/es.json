@@ -303,7 +303,10 @@
     "selection_all_matching_one": "Está seleccionado todo lo que coincide con los filtros ({{count}} activo) — Dar de baja y Archivar actúan sobre el conjunto.",
     "selection_all_matching_other": "Está seleccionado todo lo que coincide con los filtros ({{count}} activos) — Dar de baja y Archivar actúan sobre el conjunto.",
     "narrowed_to_location": "Filtrado por ubicación: {{name}}",
-    "clear_narrowed": "Dejar de filtrar por esta ubicación"
+    "clear_narrowed": "Dejar de filtrar por esta ubicación",
+    "export_nothing": "Todavía no hay equipos que exportar.",
+    "bulk_assigned_one": "{{count}} equipo entregado a {{name}}",
+    "bulk_assigned_other": "{{count}} equipos entregados a {{name}}"
   },
   "table": {
     "columns": {

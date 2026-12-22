@@ -678,7 +678,8 @@
     "unitBody": "Hier fehlt nichts: Die Einheit der Zeile lässt sich nicht mit dem Bestand vergleichen, kein Bestand würde sie schließen. Korrigieren Sie die Einheit in der Formelzeile: {{names}}.",
     "onOrder": "Die fehlende Menge ist bestellt, auf dem Entwurf der Bestellung",
     "have_one": "Sie haben {{have}} von {{count}} Zutat",
-    "have_other": "Sie haben {{have}} von {{count}} Zutaten"
+    "have_other": "Sie haben {{have}} von {{count}} Zutaten",
+    "missingNames": "Es fehlt: {{names}}"
   },
   "progress": {
     "start": "Charge starten",
@@ -965,7 +966,8 @@
       "hint": "Was Daueraufträge in den nächsten vier Wochen verlangen.",
       "loadFailed": "Der erwartete Bedarf der kommenden Wochen konnte nicht geladen werden."
     },
-    "calendarLoadFailed": "Die Chargen im Plan konnten nicht geladen werden."
+    "calendarLoadFailed": "Die Chargen im Plan konnten nicht geladen werden.",
+    "today": "Heute"
   },
   "overproduction": {
     "warning": "Das sind {{extra}} mehr als die geplanten {{planned}}. Wenn Sie die Zutaten unten nicht ändern, fallen die Kosten pro Einheit deutlich niedriger aus als bei einer echten Charge.",

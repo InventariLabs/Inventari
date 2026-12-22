@@ -290,30 +290,36 @@ export function AuditTarget({
   row,
   t,
   onCopy,
+  placeTitle,
 }: {
   row: AuditLogEntry;
   t: TFunction;
   onCopy: (id: string) => void;
+  /** A place's whole path, for a row whose own name is not enough. */
+  placeTitle?: string | null;
 }) {
   return (
     <div className="text-xs">
-      <div className="text-on truncate max-w-[16rem]">
-        {targetLabel(row, t)}
+      <div className="text-on break-words max-w-[16rem]">
+        {placeTitle ?? targetLabel(row, t)}
       </div>
       <div className="text-on-muted flex items-center gap-1 whitespace-nowrap">
         <span>{targetTypeLabel(targetKindOf(row), t)}</span>
-        <span>·</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="contentSm"
-          onClick={() => onCopy(row.target_id)}
-          className="min-h-6 p-0.5 gap-0.5 font-mono text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
-          title={row.target_id}
-        >
-          {shortUuid(row.target_id)}
-          <Copy size={11} />
-        </Button>
+        {/* A module's row is filed under the organization's own id, the same
+            on every one of them. */}
+        {row.target_type !== "module" && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="contentSm"
+            onClick={() => onCopy(row.target_id)}
+            className="min-h-6 min-w-6 p-0.5 text-on-muted hover:text-on hover:bg-transparent active:bg-transparent"
+            title={row.target_id}
+            aria-label={t("common:settings.audit.copyId")}
+          >
+            <Copy size={11} aria-hidden="true" />
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -585,6 +591,7 @@ export function AuditLogEntryCard({
   onCopy,
   t,
   titles,
+  placeTitle,
 }: {
   row: AuditLogEntry;
   changes: AuditChange[];
@@ -596,6 +603,7 @@ export function AuditLogEntryCard({
   t: TFunction;
   /** A module's own names for its settings, when the entry is about them. */
   titles?: Record<string, string>;
+  placeTitle?: string | null;
 }) {
   return (
     <Card className="p-3 space-y-2" data-testid="audit-log-card">
@@ -606,7 +614,7 @@ export function AuditLogEntryCard({
         <Badge variant={actionVariant}>{actionLabel}</Badge>
       </div>
       <AuditActor row={row} t={t} />
-      <AuditTarget row={row} t={t} onCopy={onCopy} />
+      <AuditTarget row={row} t={t} onCopy={onCopy} placeTitle={placeTitle} />
       <div className="text-xs text-on-secondary">
         <AuditDetail
           row={row}

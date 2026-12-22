@@ -650,7 +650,16 @@ export function useAssetListActions() {
               { description: failureDetail(result.errors) },
             );
           } else {
-            toast.success(t("list.bulk_edited", { count: result.updated }));
+            // A hand-out names who holds the assets now: "updated" says
+            // neither that they left nor with whom.
+            toast.success(
+              editAction === "assign_to"
+                ? t("list.bulk_assigned", {
+                    count: result.updated,
+                    name: editData.assigned_to_name,
+                  })
+                : t("list.bulk_edited", { count: result.updated }),
+            );
           }
           clearSelection();
           setBulkEditAction(null);

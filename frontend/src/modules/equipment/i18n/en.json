@@ -296,7 +296,10 @@
     "selection_all_matching_one": "Everything matching your filters is selected ({{count}} asset) — Retire and Archive act on all of it.",
     "selection_all_matching_other": "Everything matching your filters is selected ({{count}} assets) — Retire and Archive act on all of them.",
     "narrowed_to_location": "Filtered by location: {{name}}",
-    "clear_narrowed": "Stop filtering by this location"
+    "clear_narrowed": "Stop filtering by this location",
+    "export_nothing": "There are no assets to export yet.",
+    "bulk_assigned_one": "Issued {{count}} asset to {{name}}",
+    "bulk_assigned_other": "Issued {{count}} assets to {{name}}"
   },
   "table": {
     "columns": {

@@ -66,6 +66,18 @@ describe("OrganizationMembers", () => {
     ).toBeInTheDocument();
   });
 
+  it("says a search found nobody instead of leaving the list blank", async () => {
+    server.use(
+      http.get("*/organizations/my/members", () =>
+        HttpResponse.json({ ...members, items: [], total: 0 }),
+      ),
+    );
+    signInWith(["admin:access"]);
+    renderSettings();
+
+    expect(await screen.findByRole("status")).toHaveTextContent("No results");
+  });
+
   it("holds the member search to the length the server accepts", async () => {
     signInWith(["admin:access"]);
     renderSettings();
