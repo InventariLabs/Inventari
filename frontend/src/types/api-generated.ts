@@ -33265,6 +33265,10 @@ export interface components {
             lot_name?: string | null;
             /** User Name */
             user_name?: string | null;
+            /** Api Key Name */
+            api_key_name?: string | null;
+            /** Note */
+            note?: string | null;
             /** Relocated Location Name */
             relocated_location_name?: string | null;
             /** Relocated From Path */

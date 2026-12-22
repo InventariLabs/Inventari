@@ -22,6 +22,7 @@ import {
 } from "@/modules/inventory/moveWording";
 import type { StockMoveRow } from "@/lib/api/stockMoves";
 import { MoveSource } from "./moves/MoveSource";
+import { ApiKeyName } from "./ApiKeyName";
 import { useStorageLocationLabels } from "@/modules/shared/hooks/useStorageLocationLabels";
 import { archivedReasonLabel } from "@/modules/shared/lib/archiveReasons";
 
@@ -158,6 +159,7 @@ export function StockMoveCards({
                   .filter(Boolean)
                   .join(" · ")}
               </span>
+              {move.api_key_name && <ApiKeyName name={move.api_key_name} />}
               {move.reference_type
                 ? // The same source the table shows, leading to the same page —
                   // the phone reading asks the same question of a movement.
@@ -178,6 +180,9 @@ export function StockMoveCards({
                 </Badge>
               )}
             </div>
+            {move.note && (
+              <p className="break-words text-xs text-on-muted">„{move.note}"</p>
+            )}
           </li>
         );
       })}

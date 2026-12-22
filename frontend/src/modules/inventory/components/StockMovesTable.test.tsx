@@ -312,3 +312,18 @@ describe("the date of a movement its document files under another day", () => {
     expect(screen.queryByText(/Document date/)).not.toBeInTheDocument();
   });
 });
+
+describe("a movement an API key made", () => {
+  it("names the key under its owner, with the words given for it", () => {
+    renderWithProviders(
+      <StockMovesTable
+        moves={[
+          move({ api_key_name: "Pantry assistant", note: "Two jars broke" }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Pantry assistant")).toBeInTheDocument();
+    expect(screen.getByText('„Two jars broke"')).toBeInTheDocument();
+  });
+});

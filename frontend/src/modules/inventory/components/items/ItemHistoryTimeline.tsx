@@ -30,6 +30,7 @@ import { useLocationsById } from "@/module-sdk";
 import { useUoms } from "@/modules/shared/hooks/useUoms";
 import { formatDateTime } from "@/utils/formatters";
 import { Button } from "@/components/ui/Button";
+import { ApiKeyName } from "@/modules/inventory/components/ApiKeyName";
 import type { ItemHistory } from "@/types";
 
 interface ItemHistoryTimelineProps {
@@ -236,6 +237,11 @@ function HistoryEntry({ entry, locationName, unit }: HistoryEntryProps) {
         </div>
         {entry.user_name && (
           <p className="text-xs text-on-secondary mt-0.5">{entry.user_name}</p>
+        )}
+        {typeof entry.changes?.api_key_name === "string" && (
+          <p className="mt-0.5">
+            <ApiKeyName name={entry.changes.api_key_name} />
+          </p>
         )}
         {changesDesc && <p className="text-sm text-on mt-1">{changesDesc}</p>}
         {entry.source_document_id && (
