@@ -156,6 +156,20 @@ function QuantityBadge({
   );
 }
 
+/** Where the record stands: the place itself, and under it what holds it. */
+function PlaceLine({ place }: { place: string }) {
+  const { leaf, parents } = splitLocationPath(place);
+  return (
+    <div className="flex min-w-0 max-w-full items-start gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
+      <MapPin size={10} className="mt-0.5 shrink-0 text-on-muted" />
+      <span className="min-w-0 break-words" title={place}>
+        <span className="block">{leaf}</span>
+        {parents && <span className="block normal-case">{parents}</span>}
+      </span>
+    </div>
+  );
+}
+
 export default memo(function ItemMobileCard({
   item,
   storages,
@@ -293,9 +307,6 @@ export default memo(function ItemMobileCard({
     return categoryLabel(t, category.code, category.name);
   };
 
-  const place = getStorageName(item.location_id, item.shelf_location);
-  const { leaf, parents } = splitLocationPath(place);
-
   const swipeProgress = Math.min(Math.abs(swipeX) / 100, 1);
   const backgroundColor =
     swipeX > 0
@@ -410,21 +421,15 @@ export default memo(function ItemMobileCard({
           <ItemIdentifiers item={item} t={t} />
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <div className="flex min-w-0 max-w-full items-start gap-1 text-[10px] font-medium text-on-muted uppercase tracking-tight">
-              <MapPin size={10} className="mt-0.5 shrink-0 text-on-muted" />
-              <span className="min-w-0 break-words" title={place}>
-                <span className="block">{leaf}</span>
-                {parents && (
-                  <span className="block normal-case">{parents}</span>
-                )}
-              </span>
-            </div>
+            <PlaceLine
+              place={getStorageName(item.location_id, item.shelf_location)}
+            />
             {previousPlace && (
               <div
                 data-testid="item-previous-location"
                 className="flex min-w-0 max-w-full items-center text-[10px] font-medium text-on-muted"
               >
-                <span className="min-w-0 truncate">
+                <span className="min-w-0 break-words">
                   {t("items:detail.previousPlace", {
                     lastLocation: previousPlace,
                   })}

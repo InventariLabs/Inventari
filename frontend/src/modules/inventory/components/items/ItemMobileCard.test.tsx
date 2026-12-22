@@ -672,6 +672,9 @@ describe("ItemMobileCard — a used-up record", () => {
 
     expect(screen.getByText("Out of stock")).toBeInTheDocument();
     expect(screen.getByText("Previously: Pantry")).toBeInTheDocument();
+    const line = screen.getByTestId("item-previous-location");
+    expect(line.querySelector("span")).toHaveClass("break-words");
+    expect(line.querySelector("span")).not.toHaveClass("truncate");
   });
 
   it("does not name an emptied shelf while the record stands on a real shelf", () => {

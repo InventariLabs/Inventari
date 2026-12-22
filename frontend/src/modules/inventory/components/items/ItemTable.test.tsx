@@ -681,6 +681,9 @@ describe("ItemTable — the storage cell is one click target", () => {
     const parents = screen.getByTestId("item-location-parents");
     expect(parents).toHaveClass("line-clamp-2", "break-words");
     expect(parents).not.toHaveClass("truncate");
+    // `block` overrides the display the clamp needs, and the road then
+    // stacks as tall as it likes.
+    expect(parents).not.toHaveClass("block");
   });
 
   it("names the partner a place stands at beside its leaf", () => {

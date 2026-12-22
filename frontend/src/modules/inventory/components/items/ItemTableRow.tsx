@@ -292,7 +292,7 @@ function LocationLink({
       {parents && (
         <span
           data-testid="item-location-parents"
-          className="block line-clamp-2 break-words text-xs text-on-muted"
+          className="line-clamp-2 break-words text-xs text-on-muted"
         >
           {parents}
         </span>
@@ -542,7 +542,7 @@ function ItemTableRowBase({
           Goods") takes up to two lines of its own, and `title` carries what
           a longer one loses.
 
-          Each line is one `block` box with no hole in it: as inline text the
+          Each line is one box with no hole in it: as inline text the
           link wrapped, and the interline gap down the middle of the cell
           swallowed the click a reader aims at its centre. `aria-label` keeps
           the whole path as the link's name. */}
