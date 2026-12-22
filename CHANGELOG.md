@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The document register shows both ends of a transfer, as "from → to", where it
+  showed only the destination. Where a row names a single place it says "From"
+  or "To", so the shelf goods were issued from no longer reads like one they
+  were moved to.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
