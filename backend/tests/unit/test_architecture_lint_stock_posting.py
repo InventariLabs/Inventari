@@ -131,5 +131,62 @@ def test_a_second_write_in_a_function_is_judged_on_its_own(tmp_path):
     assert 'other.quantity' in finding
 
 
+@pytest.mark.parametrize(
+    'body',
+    [
+        # Posted on a condition the write does not share.
+        'async def f(db, item: Item, changed):\n'
+        '    item.quantity = 5\n'
+        '    if changed:\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        # Posted in the other branch.
+        'async def f(db, item: Item, flag):\n'
+        '    if flag:\n'
+        '        item.quantity = 5\n'
+        '    else:\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        'async def f(db, item: Item, flag):\n'
+        '    item.quantity = 5\n'
+        '    if flag:\n'
+        '        return\n'
+        '    await _post_the_change_async(db, item, 1, 5)\n',
+        # A loop that may run no time, and a function nobody has to call.
+        'async def f(db, item: Item, rows):\n'
+        '    item.quantity = 5\n'
+        '    for row in rows:\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        'async def f(db, item: Item):\n'
+        '    item.quantity = 5\n'
+        '    async def later():\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+    ],
+)
+def test_a_posting_the_write_can_miss_does_not_cover_it(tmp_path, body):
+    assert len(_findings(tmp_path, body)) == 1
+
+
+@pytest.mark.parametrize(
+    'body',
+    [
+        # The writer's own opt-out: a caller that posts for itself.
+        'async def f(db, item: Item, post_the_change):\n'
+        '    item.quantity = 5\n'
+        '    if post_the_change:\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        # Written and posted under the same condition.
+        'async def f(db, item: Item, flag):\n'
+        '    if flag:\n'
+        '        item.quantity = 5\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+        'async def f(db, items: list[Item]):\n'
+        '    for item in items:\n'
+        '        item.quantity = 5\n'
+        '        await _post_the_change_async(db, item, 1, 5)\n',
+    ],
+)
+def test_a_posting_reached_with_the_write_covers_it(tmp_path, body):
+    assert _findings(tmp_path, body) == []
+
+
 def test_the_tree_posts_every_change_it_makes():
     assert _check_stock_posting(APP_ROOT) == []

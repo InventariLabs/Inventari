@@ -3,8 +3,11 @@
 Every change to ``Item.quantity`` writes its movement and its cost layer in
 the same transaction (``backend/AGENTS.md``, "Stock Posting Rules"). A bare
 ``item.quantity = ...`` moves the number and leaves the journal without a
-word about it, so the check refuses one unless the same function posts that very record
-(``_post_the_change_async(db, item, ...)``) and says nothing of any other.
+word about it, so the check refuses one unless the same function posts that
+very record (``_post_the_change_async(db, item, ...)``) on every way the write
+takes: no condition the write does not share and no ``return`` in between.
+``if post_the_change:`` is the one exception, the shared writer's switch for a
+caller that posts for itself.
 
 ``quantity`` is also a column of document lines, promises, cost layers and
 shopping lists, so an assignment is judged only when its receiver is known to
@@ -25,6 +28,22 @@ from ._constants import _is_test_file, _rel
 
 #: The call that writes the movement and the cost layer.
 _POSTING = '_post_the_change_async'
+
+#: The shared writer's switch for a caller that writes the movement itself.
+_OPT_OUT = 'post_the_change'
+
+#: The fields whose statements may not run although their owner does.
+_SKIPPABLE: dict[type[ast.AST], tuple[str, ...]] = {
+    ast.If: ('body', 'orelse'),
+    ast.IfExp: ('body', 'orelse'),
+    ast.For: ('body', 'orelse'),
+    ast.AsyncFor: ('body', 'orelse'),
+    ast.While: ('body', 'orelse'),
+    ast.Try: ('handlers', 'orelse'),
+    ast.match_case: ('body',),
+    ast.FunctionDef: ('body',),
+    ast.AsyncFunctionDef: ('body',),
+}
 
 #: What a statement or a result is chained through and still yields records.
 _CHAIN = frozenset(
@@ -119,13 +138,13 @@ def _record_quantity_writes(
     function: ast.FunctionDef | ast.AsyncFunctionDef,
     aliases: set[str],
     getters: set[str],
-) -> list[tuple[int, str]]:
-    """Lines and names of the records whose ``.quantity`` is assigned, in source order.
+) -> list[tuple[ast.Attribute, str]]:
+    """The ``.quantity`` targets assigned on a record, and its name, in source order.
 
     A name rebound to something else stops being a record there.
     """
     records: set[str] = set()
-    lines: list[tuple[int, str]] = []
+    writes: list[tuple[ast.Attribute, str]] = []
     bindings = [
         node
         for node in ast.walk(function)
@@ -167,27 +186,72 @@ def _record_quantity_writes(
                 and isinstance(target.value, ast.Name)
                 and target.value.id in records
             ):
-                lines.append((target.lineno, target.value.id))
-    return lines
+                writes.append((target, target.value.id))
+    return writes
 
 
-def _posted_records(function: ast.AST) -> set[str]:
-    """Names of the records the function hands to the posting."""
-    named: set[str] = set()
-    for node in ast.walk(function):
-        if not (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == _POSTING
+def _conditions(
+    node: ast.AST, held: frozenset[tuple[int, str]] = frozenset()
+) -> Iterator[tuple[ast.AST, frozenset[tuple[int, str]]]]:
+    """Every node under *node* with the conditions its running hangs on."""
+    yield node, held
+    opted_out = (
+        isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == _OPT_OUT
+    )
+    for field, value in ast.iter_fields(node):
+        inner = held
+        if field in _SKIPPABLE.get(type(node), ()) and not (
+            opted_out and field == 'body'
         ):
-            continue
-        record = node.args[1] if len(node.args) > 1 else None
-        record = record or next(
-            (kw.value for kw in node.keywords if kw.arg == 'item'), None
+            inner = held | {(id(node), field)}
+        for child in value if isinstance(value, list) else [value]:
+            if isinstance(child, ast.AST):
+                yield from _conditions(child, inner)
+
+
+def _posted_record(node: ast.AST) -> str | None:
+    """The name of the record *node* hands to the posting, if it is that call."""
+    if not (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == _POSTING
+    ):
+        return None
+    record = node.args[1] if len(node.args) > 1 else None
+    record = record or next(
+        (kw.value for kw in node.keywords if kw.arg == 'item'), None
+    )
+    return record.id if isinstance(record, ast.Name) else None
+
+
+def _unposted_writes(
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+    aliases: set[str],
+    getters: set[str],
+) -> list[tuple[int, str]]:
+    """Lines and names of the writes no posting of their record is sure to follow."""
+    writes = _record_quantity_writes(function, aliases, getters)
+    if not writes:
+        return []
+    held = dict(_conditions(function))
+    returns = [node.lineno for node in held if isinstance(node, ast.Return)]
+    postings = [
+        (name, node.lineno, needed)
+        for node, needed in held.items()
+        if isinstance(node, ast.Call) and (name := _posted_record(node))
+    ]
+    return [
+        (target.lineno, name)
+        for target, name in writes
+        if not any(
+            record == name
+            and needed <= held[target]
+            and not any(target.lineno < left < posted for left in returns)
+            for record, posted, needed in postings
         )
-        if isinstance(record, ast.Name):
-            named.add(record.id)
-    return named
+    ]
 
 
 def _check_stock_posting(app_root: Path) -> list[str]:
@@ -211,7 +275,6 @@ def _check_stock_posting(app_root: Path) -> list[str]:
         aliases = _item_aliases(tree)
         functions = _functions(tree) if py_file in assigning else ()
         for function in functions:
-            posted = _posted_records(function)
             errors.extend(
                 f'::error file={_rel(py_file)},line={line},'
                 f'title=Architecture: stock changed without a posting::'
@@ -220,7 +283,6 @@ def _check_stock_posting(app_root: Path) -> list[str]:
                 f'apply_quantity_change_async, or core_api.items / '
                 f'core_api.stock in a module (backend/AGENTS.md, "Stock '
                 f'Posting Rules").'
-                for line, name in _record_quantity_writes(function, aliases, getters)
-                if name not in posted
+                for line, name in _unposted_writes(function, aliases, getters)
             )
     return errors
