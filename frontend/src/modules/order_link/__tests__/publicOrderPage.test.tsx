@@ -752,6 +752,10 @@ describe("the customer's order page", () => {
     await user.click(
       await screen.findByRole("button", { name: "Withdraw order" }),
     );
+    // Outlined, so it reads as a button and not as more of the question.
+    expect(screen.getByRole("button", { name: "Keep it" })).toHaveClass(
+      "border-border",
+    );
     await user.click(screen.getByRole("button", { name: "Yes, withdraw" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent(
