@@ -302,6 +302,50 @@ describe("PhoneLineByLine", () => {
     ).toBeInTheDocument();
   });
 
+  it("does not let a one-piece line be cut to zero", async () => {
+    server.use(
+      http.get("/api/v1/uoms", () =>
+        HttpResponse.json(
+          onePage([
+            {
+              id: "uom-pcs",
+              symbol: "pcs",
+              name: "Piece",
+              rounding: "1.000000",
+            },
+          ]),
+        ),
+      ),
+    );
+    const onChangeQuantity = vi.fn();
+    renderEntry(
+      [
+        {
+          _key: "line-1",
+          name: "Gouda Cheese",
+          quantity: 1,
+          uom_id: "uom-pcs",
+          batch_number: "",
+          expiry_date: "",
+          notes: "",
+          unit_price: "",
+          tax_rate: "",
+        },
+      ],
+      vi.fn(),
+      onChangeQuantity,
+    );
+
+    const decrease = await screen.findByRole("button", {
+      name: /Decrease Gouda Cheese/,
+    });
+    await waitFor(() => expect(decrease).toBeDisabled());
+    fireEvent.change(screen.getByRole("spinbutton", { name: /Gouda Cheese/ }), {
+      target: { value: "0" },
+    });
+    expect(onChangeQuantity).not.toHaveBeenCalled();
+  });
+
   it("shows the batch and date on a listed line so duplicate products differ", async () => {
     const expiry = new Date(Date.now() + 30 * 86_400_000)
       .toISOString()

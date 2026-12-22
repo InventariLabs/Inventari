@@ -397,10 +397,32 @@ async def _next_draw_date_async(
 RecordGrain = tuple[UUID | None, UUID | None, UUID | None, UUID | None]
 
 
+async def lot_dates_async(
+    db: AsyncSession,
+    organization_id: UUID,
+    items: Sequence[Item],
+) -> dict[UUID, date]:
+    """The date a draw ranks each batch by, for the batches of *items*.
+
+    The same ``earliest_lot_date`` the draw sorts by, read once for the
+    batches the records name; a batch with no date is left out.
+    """
+    lot_ids = list({item.lot_id for item in items if item.lot_id is not None})
+    if not lot_ids:
+        return {}
+    rows = await db.execute(
+        select(StockLot.id, earliest_lot_date()).where(
+            StockLot.id.in_(lot_ids), StockLot.organization_id == organization_id
+        )
+    )
+    return {lot_id: day for lot_id, day in rows.tuples().all() if day is not None}
+
+
 def reserved_per_record(
     items: Sequence[Item],
     held: Mapping[RecordGrain, Decimal],
     strategy_of: Callable[[Item], str],
+    lot_dates: Mapping[UUID, date] | None = None,
 ) -> dict[UUID, Decimal]:
     """Split each group's hold across its records, the way a draw leaves it.
 
@@ -412,14 +434,21 @@ def reserved_per_record(
     beyond its record's quantity. Reading a record's gross quantity as free
     would offer stock a document cannot book, so every screen that offers
     records reads the free part from here.
+
+    *lot_dates* is what ``lot_dates_async`` read: the draw ranks a record by
+    its batch's date and only falls back to the record's own, so the split
+    has to rank the same way or two records of one dated batch would carry
+    the hold in another order than the draw leaves it.
     """
+    dates = lot_dates or {}
     left = {grain: Decimal(str(quantity)) for grain, quantity in held.items()}
 
     def removal_key(item: Item) -> tuple[bool, bool, date, datetime, UUID]:
         opened_first = not is_marked_open(item.meta_data)
         if strategy_of(item) == 'FEFO':
             # Undated stock leaves after dated stock, like the draw's order.
-            day = item.effective_expiry_date
+            day = dates.get(item.lot_id) if item.lot_id else None
+            day = day or item.effective_expiry_date
             return (
                 opened_first,
                 day is None,
@@ -498,6 +527,7 @@ async def record_availability_async(
         lambda item: (
             strategies[item.template_id] if item.template_id is not None else 'FIFO'
         ),
+        await lot_dates_async(db, organization_id, group_items),
     )
     figures: dict[UUID, tuple[Decimal, Decimal]] = {}
     for item in items:

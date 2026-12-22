@@ -24,6 +24,7 @@ from app.schemas.label_pool import LabelScanResponse
 from app.services._product_template_reads import template_by_code_query
 from app.services._stock_quant_query import (
     list_quants_async,
+    lot_dates_async,
     reserved_per_record,
 )
 from app.services.stock_strategy import resolve_removal_strategy
@@ -391,6 +392,7 @@ class BarcodeScanProvider:
                         for q in quants
                     },
                     lambda _item: strategy,
+                    await lot_dates_async(db, org_id, items),
                 ).items()
             },
         }

@@ -442,7 +442,10 @@ export function PhoneLineByLine({
                     <LineQuantityStepper
                       value={Number(line.quantity)}
                       onChange={(next) => {
-                        if (next !== null) onChangeQuantity(line._key, next);
+                        // A line holds a positive quantity: an emptied or
+                        // zero field waits for a number, as a draft does.
+                        if (next !== null && next > 0)
+                          onChangeQuantity(line._key, next);
                       }}
                       uomId={line.uom_id}
                       label={t("action.phone.lineQuantityLabel", {

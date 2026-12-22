@@ -157,6 +157,52 @@ class TestWhatAMoveOffers:
         )
         assert offered == [Decimal('5'), Decimal('32')]
 
+    def test_a_free_record_past_a_page_of_reserved_ones_is_still_offered(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        db_session: Session,
+        async_engine_fixture: AsyncEngine,
+        doc_org: Organization,
+        doc_source_location: StorageLocation,
+        h: ModuleTestHelper,
+    ) -> None:
+        """Eleven one-unit records, the hold on the ten a draw reaches last:
+        the page of ten read first holds nothing free, and the picker must
+        read on to the oldest record instead of answering "nothing found"."""
+        gouda = h.create_template(doc_org, name='Gouda Cheese')
+        for age in range(11, 0, -1):
+            _sow(
+                db_session,
+                async_engine_fixture,
+                doc_org,
+                gouda,
+                doc_source_location.id,
+                Decimal('1'),
+                backdate_days=age,
+            )
+        _hold(
+            db_session,
+            async_engine_fixture,
+            gouda,
+            doc_source_location.id,
+            Decimal('10'),
+        )
+
+        response = client.get(
+            '/api/v1/warehouse/product-search',
+            headers=doc_auth_headers,
+            params={
+                'q': 'gouda',
+                'location_id': str(doc_source_location.id),
+                'stock': 'true',
+            },
+        )
+
+        assert response.status_code == status.HTTP_200_OK, response.text
+        offered = [Decimal(str(row['available_quantity'])) for row in response.json()]
+        assert offered == [Decimal('1')]
+
 
 @pytest.mark.integration
 class TestAShortageNamesEveryLine:

@@ -71,8 +71,12 @@ export function LineQuantityStepper({
 }: Props) {
   const { t } = useTranslation(["common"]);
   const precision = useUomPrecision(uomId);
+  // A list of opened records has no line of zero: with no floor given, the
+  // buttons stop where the unit's smallest sealed quantity is, as the field's
+  // own message does, instead of walking a line down to 0 and below.
+  const floor = min ?? (allowOpenRemainder ? precision.min : undefined);
   const clamp = (next: number) =>
-    Math.min(max ?? Infinity, Math.max(min ?? -Infinity, next));
+    Math.min(max ?? Infinity, Math.max(floor ?? -Infinity, next));
   // The buttons move by the same step the field accepts, so a click can
   // never land on a value the unit refuses. With no unit named, or none
   // read yet, there is no step to move by — the fallback is permissive
@@ -96,7 +100,7 @@ export function LineQuantityStepper({
         size="icon"
         className="shrink-0"
         onClick={() => onChange(byStep(-1))}
-        disabled={min !== undefined && value <= min}
+        disabled={floor !== undefined && value <= floor}
         aria-label={decreaseLabel ?? t("common:actions.decrease")}
       >
         <Minus size={16} />

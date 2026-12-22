@@ -130,20 +130,53 @@ async def search_stock_items_async(
             _item_dto_to_dict(item, offered=offered, merged=merged, lot_names=lot_names)
             for item, offered, merged in summary
         ]
+        rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
     else:
+        rows = await _offered_records_async(
+            db, org_id, storage_ids=storage_ids, search=q, limit=limit
+        )
+    return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+
+
+async def _offered_records_async(
+    db: AsyncSession,
+    org_id: UUID,
+    *,
+    storage_ids: list[UUID] | None,
+    search: str,
+    limit: int,
+) -> list[StockHit]:
+    """The first *limit* records a transfer can offer, one row each.
+
+    A record whose stock is all spoken for is not offered, and it is only
+    known to be one after the page is read. Cutting the page first would let
+    a screen of reserved records push the free one past the page and answer
+    "nothing found" about a shelf that still holds it, so the next page is
+    read until *limit* rows are offered or the records run out.
+    """
+    offered: list[StockHit] = []
+    cursor_ts = None
+    cursor_id = None
+    while len(offered) < limit:
         page = await core_api.items.search_cursor_paginated_async(
             db,
             org_id,
             storage_ids=storage_ids,
-            search=q,
+            search=search,
             # In SQL, before the LIMIT cut — see the floor's own comment.
             quantity_above=Decimal('0'),
+            cursor_ts=cursor_ts,
+            cursor_id=cursor_id,
             limit=limit,
         )
         lot_names = await _lot_names_async(db, org_id, page.items)
         rows = [_item_dto_to_dict(i, lot_names=lot_names) for i in page.items]
-    rows = await _apply_shelf_claims_async(db, org_id, rows, merge=merge)
-    return await _name_the_partners_async(db, org_id, rows, partner_id=partner_id)
+        offered.extend(await _apply_shelf_claims_async(db, org_id, rows, merge=False))
+        if not page.has_more:
+            break
+        cursor_ts = page.items[-1].created_at
+        cursor_id = page.items[-1].id
+    return offered[:limit]
 
 
 async def _lot_names_async(
