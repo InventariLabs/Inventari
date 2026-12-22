@@ -51,7 +51,8 @@
     "CONFIRMED": "Confirmé",
     "confirmedAfterApproval": "Confirmé (après approbation)",
     "COMPLETED": "Terminé",
-    "CANCELLED": "Annulé"
+    "CANCELLED": "Annulé",
+    "REJECTED": "Rejeté"
   },
   "fields": {
     "partner": "Partenaire",
@@ -921,7 +922,10 @@
     "colDate": "Date",
     "colTracking": "Suivi",
     "includesScrap": "Documents de mise au rebut dans ces totaux : {{total}}, chacun valorisé au coût de sa sortie.",
-    "documentsWithoutValue": "Documents enregistrés sans prix : {{total}}. Ils n'ont aucune valeur, les totaux sont donc sous-estimés."
+    "documentsWithoutValue": "Documents enregistrés sans prix : {{total}}. Ils n'ont aucune valeur, les totaux sont donc sous-estimés.",
+    "number": "Numéro de document",
+    "searchingAllDates": "La recherche par numéro porte sur toutes les dates.",
+    "numberNotFound": "Aucun document terminé ne porte un tel numéro."
   },
   "pickOrderStrategies": {
     "location_sequence": "Ordre des emplacements"

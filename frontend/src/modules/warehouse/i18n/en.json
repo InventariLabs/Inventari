@@ -51,7 +51,8 @@
     "CONFIRMED": "Confirmed",
     "confirmedAfterApproval": "Confirmed (after approval)",
     "COMPLETED": "Completed",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "REJECTED": "Rejected"
   },
   "fields": {
     "partner": "Partner",
@@ -921,7 +922,10 @@
     "colDate": "Date",
     "colTracking": "Tracking",
     "includesScrap": "Scrap documents in these totals: {{total}}, each valued at what its write-off cost.",
-    "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound."
+    "documentsWithoutValue": "Documents posted without a price: {{total}}. They carry no value, so the totals are a lower bound.",
+    "number": "Document number",
+    "searchingAllDates": "A search by number reads every date.",
+    "numberNotFound": "No completed document has a number like this."
   },
   "pickOrderStrategies": {
     "location_sequence": "Location order"

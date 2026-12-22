@@ -294,7 +294,9 @@ async def follow_document_decision(db: AsyncSession, decision: TargetDecision) -
                 notes=as_reason(decision.notes),
             )
     elif decision.outcome == 'CANCELLED':
-        await warehouse.withdraw_hold_async(db, org_id, doc_id, MODULE)
+        await warehouse.withdraw_hold_async(
+            db, org_id, doc_id, MODULE, user_id=decision.decided_by
+        )
     elif decision.outcome == 'REJECTED':
         # The rejection is what sends the document back to be corrected; one
         # that cannot go back (posted in the meantime) refuses the rejection

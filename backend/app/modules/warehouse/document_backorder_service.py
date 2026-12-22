@@ -9,6 +9,7 @@ from app.core.logging import get_logger
 from app.core.public_api import core_api
 
 from . import document_types as dt
+from ._document_status_history import record_status_change
 from .document_numbering_service import temporary_number
 from .document_value_service import recompute_document_values
 from .line_remainder_owners import remainder_owner
@@ -148,6 +149,13 @@ async def _create_backorder_document(
 
     db.add(backorder)
     await db.flush()
+    record_status_change(
+        db,
+        backorder,
+        DocumentStatus.DRAFT.value,
+        changed_by=user_id,
+        changed_at=backorder.created_at,
+    )
     # The application writes this draft, not a person, but it is a document
     # like any other: the log names it, its partner in words, and the receipt
     # it continues, which the log screen links to.

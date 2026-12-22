@@ -91,6 +91,19 @@ class ApprovalDecisionSnapshot(BaseModel):
     decided_by_name: str | None = None
 
 
+class DocumentStatusChangeSchema(BaseModel):
+    """One step on a document's status timeline."""
+
+    id: UUID
+    status: str
+    old_status: str | None = None
+    changed_at: datetime
+    changed_by: UUID | None = None
+    changed_by_name: str | None = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class ApprovalSnapshot(BaseModel):
     request_id: UUID | None = None
     status: str | None = None
@@ -100,6 +113,8 @@ class ApprovalSnapshot(BaseModel):
     # the trace the status ladder is drawn from. A ladder built from the
     # current status alone forgets the approval the moment it is decided.
     created_at: datetime | None = None
+    created_by: UUID | None = None
+    created_by_name: str | None = None
     decisions: list[ApprovalDecisionSnapshot] = []
 
 
@@ -601,6 +616,9 @@ class DocumentSchema(BaseModel):
     total_gross: Decimal | None
     currency: str | None
     approval: ApprovalSnapshot | None = None
+    #: Every status the document entered, in order, each with its own moment
+    #: and the hand that made the change.
+    status_history: list[DocumentStatusChangeSchema] = Field(default_factory=list)
     #: True while the document waits in PENDING_APPROVAL for a module switched
     #: off since: that hold has stood down, nobody can decide on it, and the
     #: document is worked as the confirmed one it was. Transient — set by the
@@ -723,6 +741,9 @@ class DocumentListRowSchema(BaseModel):
     target_location_id: UUID | None
     source_location_name: str | None = None
     target_location_name: str | None = None
+    #: The day the document is filed under, as the register reads it: its own
+    #: date, else the organization's day it was written.
+    document_date: date | None = None
     #: The document this draft continues, when a short completion raised it.
     backorder_id: UUID | None = None
     #: The type of the document a correction corrects: its lines are deltas on

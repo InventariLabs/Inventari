@@ -121,7 +121,9 @@ async def request_document_approval(
             code=refusal_code(exc, 'APPROVAL_ERROR'), message=str(exc)
         ) from exc
     if request.status in ('PENDING', 'IN_PROGRESS'):
-        await warehouse_documents().hold_document_async(db, org_id, doc_id, MODULE)
+        await warehouse_documents().hold_document_async(
+            db, org_id, doc_id, MODULE, user_id=current_user.id
+        )
     return request
 
 

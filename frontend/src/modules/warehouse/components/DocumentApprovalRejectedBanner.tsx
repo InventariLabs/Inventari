@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@/lib/utils";
 import type { TargetApprovalRequest } from "@/lib/moduleRegistry";
+import { formatDateTime } from "@/utils/formatters";
 
 interface DocumentApprovalRejectedBannerProps {
   /**
@@ -54,6 +55,11 @@ export function DocumentApprovalRejectedBanner({
           <p className="font-semibold">
             {t("detail.rejectedBanner.title", { name: approverName })}
           </p>
+          {rejection.decided_at && (
+            <p className="text-xs text-red-700">
+              {formatDateTime(rejection.decided_at)}
+            </p>
+          )}
           {rejection.notes && (
             <p className="mt-0.5 italic text-red-700">
               &ldquo;{rejection.notes}&rdquo;

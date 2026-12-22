@@ -26,6 +26,7 @@ import type { ApprovalRequest } from "@/modules/approvals/api/approvals";
 import { withLanguage } from "@/test/mocks/i18n";
 import { documentLine } from "@/test/factories/documents";
 import { warehouseDocument } from "@/test/factories/documents";
+import { formatDateTime } from "@/utils/formatters";
 
 // Both layouts at once: these tests hold the table and the cards to the
 // same content, and each screen shows one of the two.
@@ -1509,7 +1510,7 @@ describe("DocumentDetailPage", () => {
     expect(screen.getByText(/stock it reserved/i)).toBeInTheDocument();
   });
 
-  it("dates an approved document's Confirmed rung at the approval, not at the submission the old stamp holds", async () => {
+  it("dates the submission rung at the submission and the confirmed rung at the approval", async () => {
     vi.mocked(documentHooks.useDocument).mockReturnValue({
       data: buildDocument({
         status: "CONFIRMED",
@@ -1521,7 +1522,11 @@ describe("DocumentDetailPage", () => {
           status: "APPROVED",
           created_at: "2026-04-01T09:00:00Z",
           decisions: [
-            { status: "APPROVED", decided_at: "2026-04-01T10:00:00Z" },
+            {
+              status: "APPROVED",
+              decided_at: "2026-04-01T10:00:00Z",
+              decided_by_name: "Approval Approver",
+            },
           ],
         },
       }),
@@ -1535,15 +1540,14 @@ describe("DocumentDetailPage", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent ?? "")
       .filter((text) => /2026/.test(text));
-    const stamps = dated.map((text) => text.replace(/^\D*/, ""));
-    // Draft, then the approval and the confirmation it made: the last two
-    // read the same moment, and none of them is the 09:00 submission.
-    expect(stamps).toHaveLength(3);
-    expect(stamps[1]).toBe(stamps[2]);
-    expect(stamps[0]).not.toBe(stamps[1]);
-    // The rung is dated at the approval, and the confirmation keeps the
-    // name of the hand that made it.
-    expect(screen.getByText("Stamp Submitter")).toBeInTheDocument();
+    expect(dated).toHaveLength(3);
+    expect(dated[0]).toContain(formatDateTime("2026-04-01T08:00:00Z"));
+    // The submission keeps its own moment and the hand that made it, and the
+    // approval is dated separately at the decision's time by the approver.
+    expect(dated[1]).toContain(formatDateTime("2026-04-01T09:00:00Z"));
+    expect(dated[1]).toContain("Stamp Submitter");
+    expect(dated[2]).toContain(formatDateTime("2026-04-01T10:00:00Z"));
+    expect(dated[2]).toContain("Approval Approver");
   });
 
   it("shows an explicit status progression for confirmed documents", async () => {

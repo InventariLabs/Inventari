@@ -51,7 +51,8 @@
     "CONFIRMED": "Подтверждён",
     "confirmedAfterApproval": "Подтверждён (после согласования)",
     "COMPLETED": "Завершён",
-    "CANCELLED": "Отменён"
+    "CANCELLED": "Отменён",
+    "REJECTED": "Отклонён"
   },
   "fields": {
     "partner": "Контрагент",

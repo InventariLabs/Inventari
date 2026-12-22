@@ -14010,6 +14010,10 @@ export interface components {
             total_stages?: number | null;
             /** Created At */
             created_at?: string | null;
+            /** Created By */
+            created_by?: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
             /**
              * Decisions
              * @default []
@@ -17869,6 +17873,8 @@ export interface components {
             source_location_name?: string | null;
             /** Target Location Name */
             target_location_name?: string | null;
+            /** Document Date */
+            document_date?: string | null;
             /** Backorder Id */
             backorder_id?: string | null;
             /** Corrects Document Type */
@@ -18320,6 +18326,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false
@@ -18388,6 +18396,30 @@ export interface components {
          * @enum {string}
          */
         DocumentStatus: "DRAFT" | "PENDING_APPROVAL" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+        /**
+         * DocumentStatusChangeSchema
+         * @description One step on a document's status timeline.
+         */
+        DocumentStatusChangeSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Old Status */
+            old_status?: string | null;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by?: string | null;
+            /** Changed By Name */
+            changed_by_name?: string | null;
+        };
         /**
          * DocumentSummary
          * @description Minimal document summary used in correction references.
@@ -29276,6 +29308,8 @@ export interface components {
             /** Currency */
             currency: string | null;
             approval?: components["schemas"]["ApprovalSnapshot"] | null;
+            /** Status History */
+            status_history?: components["schemas"]["DocumentStatusChangeSchema"][];
             /**
              * Hold Stood Down
              * @default false
@@ -57760,6 +57794,8 @@ export interface operations {
         parameters: {
             query?: {
                 search?: string | null;
+                /** @description Only documents whose number holds this text. */
+                number?: string | null;
                 /** @description IN|OUT|INT|INTERNAL_IN|INTERNAL_OUT|CORRECTION|ADJUSTMENT|SCRAP. Legacy codes PZ/WZ/MM/PW/RW are accepted and normalized. Several types may be given comma-separated (IN,OUT). */
                 type?: string | null;
                 /** @description DRAFT|CONFIRMED|PENDING_APPROVAL|COMPLETED|CANCELLED, or several joined by commas */
@@ -61390,6 +61426,8 @@ export interface operations {
                 status?: string | null;
                 partner_id?: string | null;
                 location_id?: string | null;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61436,6 +61474,8 @@ export interface operations {
                 group_key?: string;
                 offset?: number;
                 limit?: number;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;
@@ -61478,6 +61518,8 @@ export interface operations {
                 location_id?: string | null;
                 /** @description type | partner | location | month */
                 group_by?: string;
+                /** @description Only documents whose number holds this text; the date window then does not apply. */
+                number?: string | null;
             };
             header?: never;
             path?: never;

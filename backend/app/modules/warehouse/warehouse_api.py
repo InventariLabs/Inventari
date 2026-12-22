@@ -1071,7 +1071,13 @@ class WarehouseAPI:
         await _apply_line_tax_rates(db, org_id, profile, list(lines))
 
     async def hold_document_async(
-        self, db: AsyncSession, org_id: UUID, document_id: UUID, module: str
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        *,
+        user_id: UUID | None = None,
     ) -> bool:
         """Park a confirmed document for ``module`` outside a confirmation.
 
@@ -1081,7 +1087,7 @@ class WarehouseAPI:
         is left as it is. Flushes; the caller commits.
         """
 
-        return await hold_document(db, org_id, document_id, module)
+        return await hold_document(db, org_id, document_id, module, user_id=user_id)
 
     async def release_document_async(
         self,
@@ -1104,7 +1110,13 @@ class WarehouseAPI:
         await confirm_after_approval(db, org_id, document_id, module, user_id=user_id)
 
     async def withdraw_hold_async(
-        self, db: AsyncSession, org_id: UUID, document_id: UUID, module: str
+        self,
+        db: AsyncSession,
+        org_id: UUID,
+        document_id: UUID,
+        module: str,
+        *,
+        user_id: UUID | None = None,
     ) -> None:
         """Take back a hold with nothing decided: the document is confirmed again.
 
@@ -1112,7 +1124,9 @@ class WarehouseAPI:
         A document ``module`` does not hold is left as it is.
         """
 
-        await release_after_approval_withdrawn(db, org_id, document_id, module)
+        await release_after_approval_withdrawn(
+            db, org_id, document_id, module, user_id=user_id
+        )
 
     async def return_to_draft_async(
         self,

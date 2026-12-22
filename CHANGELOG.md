@@ -54,6 +54,12 @@ says what the release does rather than what changed since them.
   not offered for picking again, the summary of a finished round leaves out
   documents already completed or cancelled, and "Resume" gives you the task
   only once the session is yours.
+- A document is found by its number. The document register has a number
+  field, which reads every date and opens the groups it finds, and the
+  app-wide search lists documents by number, with their type, date and
+  partner. Stock movements and History show the document date beside the
+  moment the work was done, each labelled, when the two fall on different
+  days.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
@@ -142,6 +148,13 @@ says what the release does rather than what changed since them.
 - In the order link list, Issue link now issues the customer's link and copies
   it in one step instead of leading to a second button on the customer's page;
   a customer who already has a working link is still opened, not replaced.
+- A document's status timeline keeps every step with its own time and the
+  person who made it. Submitting for approval, approving, rejecting,
+  confirming and cancelling are recorded separately, so an approval no longer
+  moves the submission to its own moment or puts the worker's name at the
+  approval's time, a rejected draft still shows when it was submitted and
+  when it was rejected, and a cancelled document keeps the confirmation it
+  followed.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

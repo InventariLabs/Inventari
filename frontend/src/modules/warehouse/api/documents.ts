@@ -50,6 +50,8 @@ type PutawayDone = components["schemas"]["PutawayDone"];
 
 export interface DocumentsListParams {
   search?: string;
+  /** Only documents whose number holds this text. */
+  number?: string;
   /** Only these documents, organization-scoped — a trail naming its sources. */
   ids?: string[];
   /** One type, or several joined by commas ("IN,OUT") for a mixed list. */
