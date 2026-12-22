@@ -403,7 +403,6 @@ describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
       const field = screen.getByRole("spinbutton", {
         name: new RegExp(side, "i"),
       });
-      expect(field).toHaveAccessibleDescription(range);
       const before = asked.length;
 
       await userEvent.clear(field);
@@ -418,6 +417,7 @@ describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
         expect(lastAsked()).toMatchObject({ [key]: Number(typed) }),
       );
       expect(screen.queryByRole("alert")).toBeNull();
+      expect(field).toHaveAccessibleDescription(range);
     },
   );
 

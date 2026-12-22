@@ -292,7 +292,9 @@ export function BarcodeLabelSheet({
             </p>
           )}
         </div>
-        <div className="field-row grid grid-cols-3 gap-3">
+        {/* Copies has its own line on a phone: in a third of the row its label
+            breaks, and the fields would not start level. */}
+        <div className="field-row grid grid-cols-2 gap-3 sm:grid-cols-3">
           <LabelSideInput
             side="width"
             label={t("labels:previewModal.width")}
@@ -307,6 +309,7 @@ export function BarcodeLabelSheet({
           />
           <Input
             label={t("labels:previewModal.copies")}
+            wrapperClassName="max-sm:col-span-2"
             type="number"
             min={1}
             max={maxCopies}
