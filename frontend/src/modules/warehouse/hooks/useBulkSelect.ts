@@ -22,14 +22,19 @@ interface UseBulkSelectOptions {
     mutate: (
       id: string,
       callbacks?: {
-        onSuccess?: () => void;
+        onSuccess?: (confirmed?: { status?: string }) => void;
         onError?: (error: unknown) => void;
       },
     ) => void;
   };
-  /** Told once the whole selection has been tried: how many drafts went
-   *  through and which ones were refused, each with the server's reason. */
-  onConfirmed?: (confirmed: number, refused: BulkRefusal[]) => void;
+  /** Told once the whole selection has been tried: how many drafts were
+   *  confirmed, which ones were refused, each with the server's reason, and
+   *  how many went to wait for an approval instead. */
+  onConfirmed?: (
+    confirmed: number,
+    refused: BulkRefusal[],
+    awaitingApproval: number,
+  ) => void;
   onSuccess?: (count: number) => void;
   /** The count, and the first refusal the server gave — "you do not have
    *  permission" reads very differently from "failed to delete 1 document",
@@ -99,25 +104,29 @@ export function useBulkSelect({
   const handleBulkConfirm = async () => {
     setIsBulkConfirming(true);
     let confirmed = 0;
+    let awaitingApproval = 0;
     const refused: BulkRefusal[] = [];
     // One at a time, in list order: each confirmation books stock and the
     // next may depend on what the previous one left on the shelf.
     for (const doc of selectedDrafts) {
       try {
-        await new Promise<void>((resolve, reject) => {
-          confirmMutation.mutate(doc.id, {
-            onSuccess: () => resolve(),
-            onError: (error) => reject(error),
-          });
-        });
-        confirmed++;
+        const answer = await new Promise<{ status?: string } | undefined>(
+          (resolve, reject) => {
+            confirmMutation.mutate(doc.id, {
+              onSuccess: resolve,
+              onError: (error) => reject(error),
+            });
+          },
+        );
+        if (answer?.status === "PENDING_APPROVAL") awaitingApproval++;
+        else confirmed++;
       } catch (error: unknown) {
         refused.push({ doc, error });
       }
     }
     setIsBulkConfirming(false);
     setBulkConfirmOpen(false);
-    onConfirmed?.(confirmed, refused);
+    onConfirmed?.(confirmed, refused, awaitingApproval);
     // What was refused stays selected: the reader fixes it and tries again
     // without picking those rows out of the list a second time.
     const refusedIds = new Set(refused.map((r) => r.doc.id));

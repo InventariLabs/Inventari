@@ -46,3 +46,25 @@ export function groupLinesByDocument(
     };
   });
 }
+
+const CLOSED_STATUSES = new Set(["COMPLETED", "CANCELLED"]);
+
+/**
+ * The part of a finished session that still has work behind it. A round keeps
+ * the lines of dispatches completed or cancelled since it was picked, and
+ * there is nothing left to pack or complete on those.
+ */
+export function stillOpen(session: WmsPickSession, lines: WmsPickLine[]) {
+  const documents = session.documents.filter(
+    (doc) => !CLOSED_STATUSES.has(doc.document_status),
+  );
+  const closed = new Set(
+    session.documents
+      .filter((doc) => CLOSED_STATUSES.has(doc.document_status))
+      .map((doc) => doc.document_id),
+  );
+  return {
+    session: { ...session, documents },
+    lines: lines.filter((ln) => !closed.has(ln.document_id ?? "")),
+  };
+}

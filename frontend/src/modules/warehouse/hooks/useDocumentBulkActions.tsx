@@ -32,9 +32,11 @@ export function useDocumentBulkActions(
     confirmMutation,
     // One summary for the whole selection: how many went through, and every
     // document that did not, by number and with the reason it gave.
-    onConfirmed: (confirmed, refused) => {
+    onConfirmed: (confirmed, refused, awaitingApproval) => {
       if (confirmed > 0)
         toast.success(t("bulk.confirmSuccess", { count: confirmed }));
+      if (awaitingApproval > 0)
+        toast.success(t("bulk.sentForApproval", { count: awaitingApproval }));
       if (refused.length > 0)
         toast.error(t("bulk.confirmFailed", { count: refused.length }), {
           description: (

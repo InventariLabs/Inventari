@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Picking and confirming several documents say what really happens. Confirming
+  the selected drafts no longer says stock is booked, and drafts sent for
+  approval are counted apart from confirmed ones. A dispatch already picked is
+  not offered for picking again, the summary of a finished round leaves out
+  documents already completed or cancelled, and "Resume" gives you the task
+  only once the session is yours.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
