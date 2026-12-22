@@ -278,7 +278,6 @@ function renderPage(
     const [data, setData] = React.useState<PageHeaderData>({});
     return (
       <PageHeaderContext.Provider value={{ data, setHeader: setData }}>
-        {data.beforeHeader}
         {headerActions ? data.actions : null}
         {children}
       </PageHeaderContext.Provider>
@@ -358,14 +357,6 @@ describe("rentals screens", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/NM-2026-001/)).toBeInTheDocument();
     expect(screen.getByText("In repair, no return date")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Calendar" })).toHaveAttribute(
-      "href",
-      "/rentals/calendar",
-    );
-    expect(screen.getByRole("link", { name: "Today" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
   });
 
   it("Today keeps the late tile calm while nothing is late", async () => {
@@ -2166,6 +2157,12 @@ describe("what the forms choose for the reader", () => {
     const again = await screen.findByRole("dialog", { name: "New block" });
     expect(within(again).getByLabelText(/Reason/)).toHaveValue("");
     expect(within(again).getByLabelText("Asset")).toHaveValue("");
+  });
+
+  it("gives the buffer's model a whole row on a phone", async () => {
+    renderPage(<RentalsSettingsPage />);
+    const which = await screen.findByLabelText("Which");
+    expect(which.closest(".basis-full")).toHaveClass("sm:basis-40");
   });
 
   it("the buffer form picks no model and is empty again after saving", async () => {

@@ -43,7 +43,6 @@
     "records_other": "Enregistrements ({{count}})",
     "table": {
       "product": "Produit",
-      "category": "Catégorie",
       "quantity": "Quantité",
       "freezeDate": "Date de congélation",
       "storageDate": "Ajouté",

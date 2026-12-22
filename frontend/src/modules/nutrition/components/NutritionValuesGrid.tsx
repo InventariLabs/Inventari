@@ -23,7 +23,7 @@ export function NutritionValuesGrid({
   const present = NUTRIENT_FIELDS.filter(({ key }) => values[key] != null);
 
   return (
-    <dl className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+    <dl className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2">
       {present.map(({ key, unit }) => (
         <div
           key={key}

@@ -19,5 +19,13 @@
   "quantity_not_negative": "La cantidad en existencias no puede ser negativa.",
   "unit_not_found": "No existe ninguna unidad con el símbolo «{unit}» en este espacio de trabajo. Usa un símbolo del catálogo de unidades, por ejemplo g, kg, ml, l o pcs.",
   "allowed_host_invalid": "El host permitido en la línea {line}, '{value}', no es un nombre de host. Escribe solo el nombre tal como lo lleva la cabecera Host, por ejemplo magazyn.example.com.",
-  "allowed_origin_invalid": "La dirección permitida en la línea {line}, '{value}', no es una dirección. Escribe el protocolo y el host tal como los envía el cliente, por ejemplo https://example.com, sin ruta."
+  "allowed_origin_invalid": "La dirección permitida en la línea {line}, '{value}', no es una dirección. Escribe el protocolo y el host tal como los envía el cliente, por ejemplo https://example.com, sin ruta.",
+  "hidden_by_setting": "Ocultos porque «Datos de módulos en las listas generales» está desactivado, y fuera de esta respuesta: ubicaciones: {places}, registros: {records}.",
+  "location_hidden": "La ubicación {location_id} está oculta porque «Datos de módulos en las listas generales» está desactivado.",
+  "period_expired": "Caducado",
+  "period_today": "Hoy",
+  "period_tomorrow": "Mañana",
+  "period_this_week": "Esta semana",
+  "period_next_2_weeks": "Próximas 2 semanas",
+  "period_this_month": "Este mes"
 }

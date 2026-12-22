@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.module_ownership import general_rows
 from app.models.item import Item
 from app.models.storage_location import StorageLocation
 
@@ -126,6 +127,7 @@ async def list_by_expiry_async(
     expiry_after: date | None = None,
     expiry_before: date | None = None,
     limit: int = 500,
+    hidden_tags: set[str] | None = None,
 ) -> list[Item]:
     """List active items sorted by ``expiry_date`` (FEFO picking order).
 
@@ -164,6 +166,7 @@ async def list_by_expiry_async(
             Item.organization_id == organization_id,
             Item.is_deleted.is_(False),
             Item.quantity > 0,
+            general_rows(hidden_tags),
         )
     )
     if template_ids is not None:

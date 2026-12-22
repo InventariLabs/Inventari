@@ -119,7 +119,9 @@
     "export": "Exportar modelo",
     "import": "Importar modelo",
     "imported": "\"{{name}}\" importado.",
-    "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto."
+    "preview_unavailable": "Não foi possível exibir a prévia por causa de um problema no servidor. O layout em si pode estar correto.",
+    "preview_full_size": "Ver em tamanho real",
+    "preview_fit_width": "Ajustar à largura"
   },
   "navigation": {
     "allModules": "Todos os módulos",
@@ -1578,6 +1580,8 @@
     "complete": "Importação concluída",
     "statsTotal": "Total",
     "statsImported": "Importados",
+    "statsUpdated": "Atualizados",
+    "statsSkipped": "Inalterados",
     "statsFailed": "Com falha",
     "firstErrors": "Primeiros erros",
     "rowsCountedNote": "As linhas são numeradas a partir da primeira linha de dados, abaixo do cabeçalho.",

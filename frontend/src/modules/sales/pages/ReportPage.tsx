@@ -25,7 +25,6 @@ import {
   type ReportProduct,
   type SalesReport,
 } from "../api/sales";
-import { SalesTabs } from "../components/SalesTabs";
 import { useReport } from "../hooks/useSales";
 import { useMoney } from "../lib/money";
 import { LAST_TWELVE, periodOf, recentMonths } from "../lib/periods";
@@ -84,7 +83,6 @@ export default function ReportPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       {/* The page header drops its subtitle on a phone. */}
       <p className="m-0 text-sm text-on-muted sm:hidden">
         {t("report.subtitle")}

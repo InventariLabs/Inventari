@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ServiceRejectionError, StockUnavailableError
 from app.core.logging import get_logger
+from app.core.money import quantise
 from app.core.txn_memo import records_locked
 from app.models.item import Item
 from app.models.item_history import ItemAction
@@ -19,6 +20,7 @@ from app.services._stock_draw import free_in_grain_async, records_by_grain_async
 from app.services._stock_quant_ops import _refuse, lock_stock_async
 from app.services._stock_quant_query import assert_lot_consumable_async
 from app.services.storage._defaults import get_virtual_location_async
+from app.services.uom_service import STOCK_PLACES
 
 logger = get_logger(__name__)
 
@@ -235,6 +237,7 @@ async def _post_the_change_async(
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
     internal: bool = False,
+    move_note: str | None = None,
 ) -> None:
     """Write the movement and the cost of a change to a record's number.
 
@@ -271,6 +274,8 @@ async def _post_the_change_async(
     movement points at the item it changed, which answers "what moved" and
     never "on whose instruction": a correction posted by a count and a
     quantity typed in by hand read the same in the ledger.
+
+    *move_note* is what the caller wrote about why, kept on the movement.
 
     *outflow_reason* is why the stock is leaving, where the caller knows it —
     only ``_reduce_quantity`` does, since only it distinguishes a use from a
@@ -347,6 +352,7 @@ async def _post_the_change_async(
             reference_type=move_reference_type,
             reference_id=move_reference_id or item.id,
             created_by=user_id,
+            note=move_note,
         )
         return
 
@@ -379,6 +385,7 @@ async def _post_the_change_async(
         reference_type=move_reference_type,
         reference_id=move_reference_id or item.id,
         created_by=user_id,
+        note=move_note,
     )
 
 
@@ -476,6 +483,22 @@ async def _refuse_what_the_grain_cannot_give_async(
         )
 
 
+def stock_figures(previous: Decimal | None, new: Decimal | None) -> dict[str, Decimal]:
+    """The before, after and difference an item event carries.
+
+    Written with the places the column keeps, so one quantity reads the same
+    in every event. A record not read back since it was built still holds the
+    number it was given, which may be a plain ``int``.
+    """
+    before = quantise(Decimal(str(previous or 0)), STOCK_PLACES)
+    after = quantise(Decimal(str(new or 0)), STOCK_PLACES)
+    return {
+        'previous_quantity': before,
+        'new_quantity': after,
+        'quantity_change': after - before,
+    }
+
+
 async def apply_quantity_change_async(
     db: AsyncSession,
     item: Item,
@@ -492,6 +515,7 @@ async def apply_quantity_change_async(
     move_reference_id: UUID | None = None,
     user_id: UUID | None = None,
     internal: bool = False,
+    move_note: str | None = None,
 ) -> Decimal:
     """Atomically set item.quantity and write its movement and its cost.
 
@@ -511,6 +535,8 @@ async def apply_quantity_change_async(
 
     *lot_id*, *move_reference_type* and *move_reference_id* are forwarded to
     the posting — see ``_post_the_change_async``.
+
+    *move_note* is forwarded to the movement.
 
     *internal* is forwarded too: a caller whose write is a correction of the
     record rather than goods bought from outside passes True, so the receipt
@@ -572,5 +598,6 @@ async def apply_quantity_change_async(
             move_reference_id=move_reference_id,
             user_id=user_id,
             internal=internal,
+            move_note=move_note,
         )
     return old or Decimal('0')

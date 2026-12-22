@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -101,6 +102,17 @@ describe("TemplatePreviewFrame — a failed render says why", () => {
       )) as HTMLIFrameElement;
       await vi.waitFor(() => expect(frame.style.transform).toBe("scale(0.5)"));
       expect(frame.style.height).toBe("200%");
+
+      // Half size cannot be read: the sheet opens at paper size, scrolled.
+      const user = userEvent.setup();
+      await user.click(
+        screen.getByRole("button", { name: "Show at full size" }),
+      );
+      expect(frame.style.transform).toBe("scale(1)");
+      expect(frame.parentElement).toHaveClass("overflow-auto");
+
+      await user.click(screen.getByRole("button", { name: "Fit to width" }));
+      expect(frame.style.transform).toBe("scale(0.5)");
     } finally {
       if (clientWidth)
         Object.defineProperty(

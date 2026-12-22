@@ -135,6 +135,7 @@ class TestAHouseholdMovesIn:
         assert result['imported'] == 5
         # The second batch of the cookies joins the product the first made.
         assert result['joined_existing'] == 1
+        assert result['joined_earlier'] == 1
         sealed, opened = await _records(db, 'Grocy cookies')
         assert sealed.quantity == Decimal('3')
         assert sealed.expiry_date == soon
@@ -387,7 +388,10 @@ class TestTheSameFileTwice:
 
         (flour,) = await _records(db, 'Grocy flour')
         assert flour.template_id == own.id
+        # The flour joined a product that was here; the cookies' second batch
+        # joined the product the move made with the first.
         assert result['joined_existing'] == 2
+        assert result['joined_earlier'] == 1
 
 
 class TestTheStepBeforeTheMove:

@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Ir a los documentos",
     "colDocument": "Documento",
     "colPartner": "Socio o ubicación",
+    "placeFrom": "Desde {{location}}",
+    "placeTo": "Hacia {{location}}",
     "colDate": "Fecha",
     "colTracking": "Seguimiento",
     "notInTotals": "Documentos cancelados o sin terminar en la lista de abajo: {{total}}. No muestran importes y no entran en estos totales.",

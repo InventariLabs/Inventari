@@ -1010,6 +1010,8 @@
     "emptyGoToDocuments": "Przejdź do dokumentów",
     "colDocument": "Dokument",
     "colPartner": "Partner lub miejsce",
+    "placeFrom": "Z {{location}}",
+    "placeTo": "Do {{location}}",
     "colDate": "Data",
     "colTracking": "Śledzenie",
     "notInTotals": "Anulowane lub niezakończone dokumenty na liście poniżej: {{total}}. Nie mają kwot i nie wchodzą do tych sum.",

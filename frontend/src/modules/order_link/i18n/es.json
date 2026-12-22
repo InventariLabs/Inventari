@@ -19,7 +19,6 @@
     "asLastTimeHint": "rellena los artículos de {{number}} a los precios de hoy",
     "offer": "Oferta",
     "offerHint": "Precios con impuestos; al lado, el precio neto",
-    "offerHintNoTax": "Precios netos; no se añade ningún impuesto",
     "searchOffer": "Buscar producto",
     "noMatch": "Ningún producto coincide.",
     "noProducts": "Todavía no hay nada que pedir. Contacta con el vendedor.",
@@ -32,12 +31,14 @@
     "onOrder": "por encargo",
     "short": "No todo de una vez. Confirmaremos el día.",
     "lineSum": "{{quantity}} × {{price}} neto · {{gross}} con impuestos",
+    "lineSumPlain": "{{quantity}} × {{price}} = {{gross}}",
     "netPrice": "neto {{price}}",
     "quantityOf": "Cantidad: {{name}}",
     "badQuantity": "Escribe un número",
     "belowMinimum": "Por debajo del mínimo",
     "termsTitle": "Fecha y notas",
     "wantedDay": "Para cuándo",
+    "chooseDay": "Elige un día",
     "earliest": "Como pronto, {{day}}.",
     "cutoff": "Un pedido hecho después de las {{hour}}:00 cuenta desde el día siguiente.",
     "deliveryDays": "Entregamos: {{days}}.",
@@ -64,9 +65,11 @@
     "columns": {
       "product": "Producto",
       "grossPrice": "Precio con impuestos",
+      "price": "Precio",
       "availability": "Disponibilidad",
       "quantity": "Cantidad",
-      "grossValue": "Importe con impuestos"
+      "grossValue": "Importe con impuestos",
+      "value": "Valor"
     },
     "changingTitle": "Cambiando el pedido {{number}}",
     "changingBody": "El pedido cambiado recibe un número nuevo y sustituye a este. Mientras no lo envíe, el pedido {{number}} sigue igual.",
@@ -153,10 +156,10 @@
     "offTitle": "Este enlace no funciona",
     "offBody": "Para pedir, contacta con {{seller}}. Pueden enviarte un enlace nuevo.",
     "replacedTitle": "Este enlace ya no funciona",
-    "replacedBody": "{{seller}} ha emitido un nuevo enlace de pedidos para tu empresa.",
+    "replacedBody": "{{seller}} ha emitido un nuevo enlace de pedidos para ti.",
     "resend": "Enviar el enlace actual",
-    "resendHint": "Lo enviaremos a la dirección de correo que {{seller}} tiene de tu empresa. No hay que escribir nada.",
-    "resent": "Enviado. Revisa el buzón de tu empresa."
+    "resendHint": "Lo enviaremos a la dirección de correo que {{seller}} tiene tuya. No hay que escribir nada.",
+    "resent": "Enviado. Revisa tu buzón."
   },
   "footer": {
     "onlyFor": "Esta página es solo para {{customer}}. No reenvíes el enlace. Si llega a un extraño, pide uno nuevo a {{seller}}.",
@@ -169,10 +172,10 @@
   },
   "tab": {
     "title": "Enlace de pedidos",
-    "intro": "Con un enlace, el cliente hace sus pedidos en una página con sus precios y tú los confirmas. El enlace es para toda la empresa del cliente.",
+    "intro": "Con un enlace, el cliente hace sus pedidos en una página con sus precios y tú los confirmas. Cada cliente tiene un solo enlace.",
     "partnerInactive": "Este cliente está desactivado, así que su enlace no funciona.",
-    "seenBy": "Quien tenga este enlace ve los precios y pedidos del cliente y puede pedir en nombre de la empresa. «Enlace nuevo» anula el actual al momento.",
-    "noEmail": "No se puede enviar: el cliente no tiene correo. Añádelo en la pestaña Datos o copia el enlace.",
+    "seenBy": "Quien tenga este enlace ve los precios y pedidos del cliente y puede pedir en su nombre. «Enlace nuevo» anula el actual al momento.",
+    "noEmail": "No se puede enviar: el cliente no tiene correo. Añádelo en la pestaña Datos o copia el enlace en un SMS o en una aplicación de mensajería.",
     "noMail": "No se puede enviar: esta instalación no envía correo. Copia el enlace en un SMS o en una mensajería; un administrador puede configurar el correo.",
     "switchOff": "Desactivar",
     "newLink": "Enlace nuevo",

@@ -47,7 +47,6 @@
     "records_other": "Записи: {{count}}",
     "table": {
       "product": "Товар",
-      "category": "Категория",
       "quantity": "Количество",
       "freezeDate": "Дата заморозки",
       "storageDate": "Добавлен",

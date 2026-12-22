@@ -134,6 +134,14 @@ describe("RecipeCard — a long name", () => {
   });
 });
 
+describe("RecipeCard — the unit cost in a narrow card", () => {
+  it("has the card's whole width for its label and figure", () => {
+    renderCard(baseRecipe);
+    const figure = screen.getByText(/Planned unit cost|Unit cost/);
+    expect(figure.parentElement).toHaveClass("col-span-2");
+  });
+});
+
 describe("RecipeCard — a run that made more than planned", () => {
   it("says so under the unit cost after the last run", () => {
     renderCard({ ...baseRecipe, last_run_overproduced: true });

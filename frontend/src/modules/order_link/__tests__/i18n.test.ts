@@ -84,18 +84,4 @@ describe("the order link's price labels", () => {
       expect(catalog.public.lineSum).toContain("{{gross}}");
     },
   );
-
-  it.each(CATALOGUES)(
-    "%s says no tax is added when the offer charges none",
-    (_language, catalog) => {
-      expect(catalog.public.offerHintNoTax).toBeTruthy();
-      expect(catalog.public.offerHintNoTax).not.toBe(catalog.public.offerHint);
-      expect(catalog.public.offerHintNoTax).toMatch(
-        /no tax|keine Steuer|aucune taxe|ningún impuesto|nenhum imposto|podatek nie jest/i,
-      );
-      expect(catalog.public.offerHintNoTax).not.toMatch(
-        /include tax|inkl\. Steuer|TTC|con impuestos|com IVA|zawierają VAT/i,
-      );
-    },
-  );
 });

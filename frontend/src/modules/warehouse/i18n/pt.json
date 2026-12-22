@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Ir para os documentos",
     "colDocument": "Documento",
     "colPartner": "Parceiro ou local",
+    "placeFrom": "De {{location}}",
+    "placeTo": "Para {{location}}",
     "colDate": "Data",
     "colTracking": "Rastreamento",
     "notInTotals": "Documentos cancelados ou não concluídos listados abaixo: {{total}}. Eles não mostram valores e não entram nestes totais.",

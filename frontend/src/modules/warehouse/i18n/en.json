@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Go to documents",
     "colDocument": "Document",
     "colPartner": "Partner or location",
+    "placeFrom": "From {{location}}",
+    "placeTo": "To {{location}}",
     "colDate": "Date",
     "colTracking": "Tracking",
     "notInTotals": "Cancelled or unfinished documents listed below: {{total}}. They show no amounts and are not in these totals.",

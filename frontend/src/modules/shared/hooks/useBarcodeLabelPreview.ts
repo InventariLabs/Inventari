@@ -38,6 +38,34 @@ export interface BarcodeLabelOptions {
   autoWidth?: boolean;
 }
 
+/** The sizes in mm the server prints labels with bars at; it refuses any
+ *  other. */
+export const LABEL_SIZE_LIMITS = {
+  width: { min: 10, max: 300 },
+  height: { min: 5, max: 300 },
+} as const;
+
+export function labelSideInRange(
+  side: keyof typeof LABEL_SIZE_LIMITS,
+  value: number,
+): boolean {
+  const { min, max } = LABEL_SIZE_LIMITS[side];
+  return value >= min && value <= max;
+}
+
+/** Whether the server takes this size; it works the width out itself when
+ *  asked to. */
+export function labelSizeInRange({
+  width,
+  height,
+  autoWidth,
+}: Pick<BarcodeLabelOptions, "width" | "height" | "autoWidth">): boolean {
+  return (
+    labelSideInRange("height", height) &&
+    (Boolean(autoWidth) || labelSideInRange("width", width))
+  );
+}
+
 export interface BarcodeLabelFile {
   blob: Blob;
   /** The width the server drew the labels at, in mm. */
@@ -62,10 +90,10 @@ function targetIds(target: BarcodeLabelTarget): string[] {
 
 function postLabels(target: BarcodeLabelTarget, options: BarcodeLabelOptions) {
   const size = {
-    width_mm: options.width,
+    // The server checks a width it is told to ignore, so none is sent then.
+    ...(options.autoWidth ? { auto_width: true } : { width_mm: options.width }),
     height_mm: options.height,
     copies: options.copies,
-    ...(options.autoWidth && { auto_width: true }),
   };
   const asBlob = { responseType: "blob" } as const;
   if ("itemIds" in target)
@@ -134,7 +162,9 @@ interface BarcodeLabelPreview {
  * The preview of the labels, which is the file the download gives.
  *
  * Debounced like the pool's preview: the size fields change on every
- * keystroke, and each change is a render on the server.
+ * keystroke, and each change is a render on the server. A size the server
+ * does not take — the "5" on the way to "50" — is not asked for, and the last
+ * preview stays.
  */
 export function useBarcodeLabelPreview(
   target: BarcodeLabelTarget,
@@ -171,7 +201,7 @@ export function useBarcodeLabelPreview(
   const copies = kind === "lots" ? 1 : options.copies;
 
   useEffect(() => {
-    if (ids === "" || width <= 0 || height <= 0) return;
+    if (ids === "" || !labelSizeInRange({ width, height, autoWidth })) return;
     let cancelled = false;
     setState((s) => ({ ...s, isLoading: true }));
 

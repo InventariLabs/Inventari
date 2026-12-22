@@ -248,11 +248,6 @@ export function ReturnFormModal({ document, onClose }: ReturnFormModalProps) {
                     : ""
                 }
               />
-              {line.return_quantity > 0 && (
-                <span className="flex h-11 md:h-10 items-center text-xs text-on-secondary">
-                  / {formatQuantityValue(line.max_quantity)}
-                </span>
-              )}
             </div>
 
             {line.return_quantity > 0 && (

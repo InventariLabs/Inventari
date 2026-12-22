@@ -58,6 +58,7 @@ from ._stock_quant import (
     adopt_card_with_opening_async,
     apply_quantity_change_async,
     lock_record_stock_async,
+    stock_figures,
 )
 from ._stock_relocation import carry_record_stock_async, lock_shelf_change_async
 from ._template import (
@@ -1036,7 +1037,14 @@ async def _log_and_emit(
             },
             meta_data={'bulk': True} if bulk else None,
         )
-    await _announce_update_async(db, item, update_data, user, context)
+    await _announce_update_async(
+        db,
+        item,
+        update_data,
+        user,
+        context,
+        previous_quantity=old_values.get('quantity', item.quantity),
+    )
 
 
 async def _announce_update_async(
@@ -1045,6 +1053,8 @@ async def _announce_update_async(
     update_data: dict[str, Any],
     user: UserContextDTO,
     context: ModuleContext,
+    *,
+    previous_quantity: Decimal | None,
 ) -> None:
     """Announce an edit to every listener and run the after hooks.
 
@@ -1062,6 +1072,7 @@ async def _announce_update_async(
                 'item': item,
                 'changes': update_data,
                 'user_id': str(user.id),
+                **stock_figures(previous_quantity, item.quantity),
             }
         ),
     )
@@ -1146,6 +1157,7 @@ async def update_quantity(
         # This door states a number; the goods were already the
         # organization's, unless the caller says it bought them.
         internal=not declares_a_purchase(history_changes),
+        move_note=(history_changes or {}).get('reason_text'),
     )
     if file_when_emptied and item.quantity <= 0 and (old_quantity or Decimal('0')) > 0:
         await file_under_consumed_async(db, item, user_id)
@@ -1204,6 +1216,7 @@ async def update_quantity(
                 'item': item,
                 'changes': {'quantity': float(item.quantity)},
                 'user_id': str(user_id) if user_id else None,
+                **stock_figures(old_quantity, item.quantity),
             }
         ),
     )

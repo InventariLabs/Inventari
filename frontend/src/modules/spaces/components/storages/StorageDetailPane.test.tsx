@@ -216,6 +216,14 @@ describe("StorageDetailPane — the header's actions", () => {
     );
   });
 
+  it("names the label button in words at every width", () => {
+    renderPane();
+
+    const button = screen.getByRole("button", { name: "Download label" });
+    expect(button).toHaveTextContent("Download label");
+    expect(button.querySelector(".hidden")).toBeNull();
+  });
+
   it("stacks the header actions in a column on a phone", () => {
     renderPane();
 

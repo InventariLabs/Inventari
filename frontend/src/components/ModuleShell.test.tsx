@@ -63,6 +63,55 @@ describe("ModuleShell — the module tabs", () => {
   });
 });
 
+describe("ModuleShell — a subtitle on a phone", () => {
+  moduleRegistry.register({
+    name: "shell-subtitle-test",
+    routes: [],
+    moduleNav: {
+      basePath: "/shell-subtitle-test",
+      items: [
+        {
+          path: "/shell-subtitle-test",
+          icon: Package,
+          labelKey: "plainTab",
+          subtitleKey: "plainSubtitle",
+        },
+        {
+          path: "/shell-subtitle-test/kept",
+          icon: Package,
+          labelKey: "keptTab",
+          subtitleKey: "keptSubtitle",
+          subtitleOnPhone: true,
+        },
+      ],
+    },
+  });
+
+  const open = (path: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route
+              path="/shell-subtitle-test/*"
+              element={<ModuleShell moduleName="shell-subtitle-test" />}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it("is left out unless the screen asks for it", () => {
+    open("/shell-subtitle-test");
+    expect(screen.getByText("plainSubtitle")).toHaveClass("hidden", "sm:block");
+  });
+
+  it("stays where a module says it carries the screen's one fact", () => {
+    open("/shell-subtitle-test/kept");
+    expect(screen.getByText("keptSubtitle")).not.toHaveClass("hidden");
+  });
+});
+
 /**
  * A module may re-skin the brand palette while its screens are on show. The
  * shell applies the variables on <html> and must give the page back exactly as

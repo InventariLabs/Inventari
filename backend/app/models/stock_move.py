@@ -35,6 +35,7 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    Text,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -100,6 +101,11 @@ class StockMove(Base):
     # layer, or OTHER where the person chose that. NULL on arrivals and on
     # changes nobody explained.
     reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # The API key that made the change, by name: ``created_by`` is the key's
+    # owner. NULL for a person's own change.
+    api_key_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # What the caller wrote about why, in their own words.
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
     state: Mapped[str] = mapped_column(
         String(20), default=StockMoveState.DONE, nullable=False
     )

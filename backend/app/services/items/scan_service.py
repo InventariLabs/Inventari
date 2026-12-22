@@ -27,6 +27,7 @@ from app.services.items._quota import check_item_quota_async
 from app.services.items._stock_quant import (
     apply_quantity_change_async,
     lock_record_stock_async,
+    stock_figures,
 )
 from app.services.items.history import log_history_async
 
@@ -215,6 +216,7 @@ async def _increment_existing_item(
                     'via_scan_increment': True,
                 },
                 'user_id': str(current_user.id),
+                **stock_figures(old_qty, item.quantity),
             }
         ),
     )

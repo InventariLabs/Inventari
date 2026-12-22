@@ -201,7 +201,7 @@ export default function EquipmentCategoriesPage() {
                               size="md"
                               shape="square"
                             />
-                            <span className="text-sm font-semibold text-on truncate">
+                            <span className="row-name text-sm font-semibold text-on">
                               {label}
                             </span>
                           </div>
@@ -268,7 +268,7 @@ export default function EquipmentCategoriesPage() {
                           size="md"
                           shape="square"
                         />
-                        <span className="text-sm font-semibold text-on truncate">
+                        <span className="row-name text-sm font-semibold text-on">
                           {label}
                         </span>
                       </div>

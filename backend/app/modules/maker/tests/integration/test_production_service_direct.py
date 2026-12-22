@@ -611,6 +611,71 @@ class TestListOrders:
         )
         assert [o.id for o in to_feb] == [second.id, first.id]
 
+    @pytest.mark.asyncio
+    async def test_the_creation_dates_are_whole_days_of_the_organisation(
+        self,
+        real_async_db_session: AsyncSession,
+        prod_org: Organization,
+        prod_user: User,
+        prod_storage_type: StorageType,
+    ) -> None:
+        """Auckland is ahead of UTC, so a day there starts on the UTC day before."""
+        prod_org.timezone = 'Pacific/Auckland'
+        await real_async_db_session.flush()
+        tz = ZoneInfo('Pacific/Auckland')
+        output = await _template(real_async_db_session, prod_org, name='Bread')
+        location = await _location(
+            real_async_db_session,
+            prod_org,
+            prod_user,
+            prod_storage_type,
+            name='Day Loc',
+        )
+
+        async def created(local: datetime) -> UUID:
+            order = await _insert_order(
+                real_async_db_session,
+                prod_org,
+                prod_user,
+                output_template=output,
+                output_location=location,
+                status='DRAFT',
+                created_at=local.replace(tzinfo=tz),
+            )
+            return order.id
+
+        day_before = await created(datetime(2026, 3, 9, 23, 59, 59))
+        at_start = await created(datetime(2026, 3, 10))
+        midday = await created(datetime(2026, 3, 10, 12))
+        at_end = await created(datetime(2026, 3, 10, 23, 59, 59))
+        day_after = await created(datetime(2026, 3, 11))
+
+        found, total = await production_service.list_orders(
+            real_async_db_session,
+            prod_org.id,
+            date_from=date(2026, 3, 10),
+            date_to=date(2026, 3, 10),
+            sort='oldest',
+        )
+        assert [o.id for o in found] == [at_start, midday, at_end]
+        assert total == 3
+
+        # The calendar's own ends are accepted and leave nothing out.
+        everything, _ = await production_service.list_orders(
+            real_async_db_session,
+            prod_org.id,
+            date_from=date.min,
+            date_to=date.max,
+            sort='oldest',
+        )
+        assert [o.id for o in everything] == [
+            day_before,
+            at_start,
+            midday,
+            at_end,
+            day_after,
+        ]
+
 
 @pytest.mark.integration
 class TestMonthlyResult:

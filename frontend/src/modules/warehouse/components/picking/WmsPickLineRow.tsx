@@ -57,11 +57,12 @@ const WmsPickLineRow = memo(function WmsPickLineRow({
     // lands here while scrolling does nothing. Every action a pending line
     // offers is a named button, the way the receiving row has them.
     //
-    // Wraps: on a 320px sheet the name would be left a few pixels beside the
-    // quantity, the status badge and three icons, so the figures drop under it
-    // instead.
+    // On a phone the name takes a line and the figures with the actions the
+    // next, on every row alike. From `sm:` they share one line, the name
+    // taking what is left, so a wider number cannot move one row's buttons
+    // somewhere else than the row above.
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-3 border-b border-border last:border-0">
-      <div className="flex min-w-0 flex-1 basis-40 gap-2">
+      <div className="flex min-w-0 flex-1 basis-full gap-2 sm:basis-0">
         {line.status === "picked" || line.status === "short" ? (
           <CheckCircle2 size={16} className="text-accent-500 shrink-0" />
         ) : (

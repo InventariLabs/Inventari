@@ -6,6 +6,7 @@ import { server } from "@/test/mocks/server";
 import { useSettingsStore } from "@/store/settingsStore";
 import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 import { onePage } from "@/test/mocks/page";
+import { fakeClock, passTime, settle } from "@/test/time";
 import enLabels from "@/i18n/locales/en/labels.json";
 
 vi.mock("sonner", () => ({
@@ -369,6 +370,108 @@ describe("BarcodeLabelSheet — a made product's ingredient list", () => {
 
     await screen.findByAltText("Preview of one batch label");
     expect(listBox()).toBeNull();
+  });
+});
+
+describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
+  let asked: Record<string, unknown>[];
+  let user: ReturnType<typeof userEvent.setup>;
+  // Longer than the preview's own wait, so each value typed is one it had
+  // the time to ask for and be answered.
+  const pause = async () => {
+    await passTime(500);
+    await settle();
+  };
+  const lastAsked = () => asked[asked.length - 1];
+
+  beforeEach(() => {
+    fakeClock();
+    user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    asked = [];
+    window.URL.createObjectURL = vi.fn(() => "blob:shelves");
+    window.URL.revokeObjectURL = vi.fn();
+    server.use(
+      http.get("/api/v1/printing/agents", () => HttpResponse.json(onePage([]))),
+      http.post("/api/v1/printing/location-labels/png", async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        asked.push(body);
+        const taken = (value: unknown, min: number) =>
+          value === undefined || (Number(value) >= min && Number(value) <= 300);
+        if (!taken(body.width_mm, 10) || !taken(body.height_mm, 5))
+          return HttpResponse.json({ detail: "refused" }, { status: 422 });
+        return new HttpResponse(new Uint8Array([0x89, 0x50]), {
+          headers: { "Content-Type": "image/png", "X-Label-Width": "50" },
+        });
+      }),
+    );
+  });
+
+  const openSheet = async () => {
+    render(
+      <BarcodeLabelSheet target={{ storageIds: ["s-1"] }} onClose={vi.fn()} />,
+    );
+    await screen.findByAltText("Preview of the location labels");
+  };
+
+  it.each([
+    { side: "width", typed: "62", range: "10–300 mm", key: "width_mm" },
+    { side: "height", typed: "29", range: "5–300 mm", key: "height_mm" },
+  ])(
+    "asks for no $side the server refuses and shows no refusal",
+    async ({ side, typed, range, key }) => {
+      await openSheet();
+      const field = screen.getByRole("spinbutton", {
+        name: new RegExp(side, "i"),
+      });
+      const before = asked.length;
+
+      await user.clear(field);
+      await user.type(field, typed[0]);
+      await pause();
+
+      expect(asked).toHaveLength(before);
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await user.type(field, typed[1]);
+      await waitFor(() =>
+        expect(lastAsked()).toMatchObject({ [key]: Number(typed) }),
+      );
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(field).toHaveAccessibleDescription(range);
+    },
+  );
+
+  it("names the range and prints nothing once the field is left on a refused size", async () => {
+    await openSheet();
+    const width = screen.getByRole("spinbutton", { name: /width/i });
+
+    await user.clear(width);
+    await user.type(width, "5");
+    await user.tab();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Enter a number from 10 to 300.",
+    );
+    expect(
+      screen.getByRole("button", { name: /Download 1 label/i }),
+    ).toBeDisabled();
+  });
+
+  it("leaves a short width out when the tape preset takes over", async () => {
+    await openSheet();
+    const width = screen.getByRole("spinbutton", { name: /width/i });
+    await user.clear(width);
+    await user.type(width, "5");
+
+    await user.click(
+      screen.getByRole("button", {
+        name: `${enLabels.previewModal.preset.tape} 5×18`,
+      }),
+    );
+
+    await waitFor(() => expect(lastAsked()).toMatchObject({ height_mm: 18 }));
+    expect(lastAsked()).toMatchObject({ auto_width: true });
+    expect(lastAsked()).not.toHaveProperty("width_mm");
   });
 });
 

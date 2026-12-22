@@ -211,9 +211,11 @@ A change inside a module picks that module's tests and the ones that import or
 name it. A change it cannot place — the core, a migration, a `conftest.py`, the
 test or build configuration, the Makefile, a compose file — runs the whole
 suite, and the plan says which file made it so. On the frontend it hands the
-changed files to Vitest's `related`; a translation catalog relates to every
-test, because the tests render real text, and so does a mock the test setup
-loads. The setup registers no module: a test that reads a module's
+changed files to Vitest's `related`; a mock the test setup loads relates to
+every test. A translation catalog would too, because the setup loads them all,
+so the picker chooses for it: the module's tests (for a core catalog, the tests
+that name its namespace), the tests that load the file and the checks of the
+catalogs. The setup registers no module: a test that reads a module's
 registration imports its `module.ts`. The selection is a shortcut for the
 rounds before a push, not the gate: it can miss a test, and the full suite
 still runs once.

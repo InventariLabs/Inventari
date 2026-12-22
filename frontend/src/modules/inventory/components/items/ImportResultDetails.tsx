@@ -1,24 +1,26 @@
 import { useTranslation } from "react-i18next";
 import type { ItemImportOutcome } from "@/components/import/types";
 import { ImportFoundedList } from "@/module-sdk";
+import { ImportRowsList } from "./ImportRowsList";
 import { GrocyLeftBehindList } from "./GrocyLeftBehindList";
 
 interface Props {
   result: ItemImportOutcome;
   /** The result is a move from Grocy's file, not a sheet's rows: what it
-   *  skipped was already here from an earlier move, not a label code's
-   *  product the reader chose to leave alone. */
+   *  skipped was already here from an earlier move, and no row is listed. */
   fromGrocy: boolean;
 }
 
-/** What an import did beside the products: what it left alone, what it
+/** What an import did beside its counts: what became of each row, what it
  *  created on the way, what other modules brought from the same file, and
  *  what stayed where it came from — so the reader learns it here and not
  *  from new tiles later. Nothing is shown when there is none of it. */
 export function ImportResultDetails({ result, fromGrocy }: Props) {
   const { t } = useTranslation(["items"]);
+  const skippedByMove = fromGrocy && result.skipped > 0;
   const anything =
-    result.skipped > 0 ||
+    skippedByMove ||
+    result.rows.length > 0 ||
     result.created_locations.length > 0 ||
     result.created_categories.length > 0 ||
     result.created_suppliers.length > 0 ||
@@ -27,13 +29,12 @@ export function ImportResultDetails({ result, fromGrocy }: Props) {
   if (!anything) return null;
   return (
     <div className="bg-surface p-6 rounded-xl border border-border text-left max-w-md mx-auto space-y-3">
-      {result.skipped > 0 && (
+      {skippedByMove && (
         <p className="text-xs text-on">
-          {fromGrocy
-            ? t("items:import.grocyMove.skipped", { count: result.skipped })
-            : t("items:import.matchedSkipped", { count: result.skipped })}
+          {t("items:import.grocyMove.skipped", { count: result.skipped })}
         </p>
       )}
+      <ImportRowsList rows={result.rows} />
       <ImportFoundedList
         heading={t("items:import.foundedLocations", {
           count: result.created_locations.length,

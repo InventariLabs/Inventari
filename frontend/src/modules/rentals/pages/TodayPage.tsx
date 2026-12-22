@@ -16,7 +16,6 @@ import {
 } from "@/module-sdk";
 
 import { BookingStateBadge } from "../components/BookingStateBadge";
-import { RentalsTabs } from "../components/RentalsTabs";
 import { useToday } from "../hooks/useRentals";
 import { useUnitNames } from "../hooks/useUnitNames";
 import type { TodayItem } from "../api/rentals";
@@ -31,7 +30,6 @@ export default function TodayPage() {
 
   useEffect(() => {
     setHeader({
-      beforeHeader: <RentalsTabs />,
       title: t("title"),
       subtitle: today.data
         ? formatDateInZone(today.data.date, timezone)

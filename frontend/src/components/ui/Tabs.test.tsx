@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Tabs, TabsContent, TabsList, TabsPanels, TabsTrigger } from "./Tabs";
 
 const bar = (props?: {
@@ -265,5 +265,74 @@ describe("Tabs without panels", () => {
     for (const tab of screen.getAllByRole("tab")) {
       expect(tab).not.toHaveAttribute("aria-controls");
     }
+  });
+});
+
+/**
+ * jsdom lays nothing out and holds no scroll position, so both are stated: a
+ * strip 390px wide whose last tab stands past its right edge.
+ */
+describe("TabsList — the open tab is on screen", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete (HTMLElement.prototype as { scrollLeft?: number }).scrollLeft;
+  });
+
+  const lay = () => {
+    const scrolled = new WeakMap<Element, number>();
+    Object.defineProperty(HTMLElement.prototype, "scrollLeft", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return scrolled.get(this) ?? 0;
+      },
+      set(this: HTMLElement, value: number) {
+        scrolled.set(this, value);
+      },
+    });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        return new DOMRect(
+          Number(this.dataset.left ?? 0),
+          0,
+          Number(this.dataset.width ?? 390),
+          44,
+        );
+      },
+    );
+  };
+
+  const strip = (open: string) => (
+    <Tabs defaultValue="data" value={open} panels={false}>
+      <TabsList>
+        <TabsTrigger value="data" data-left="0" data-width="100">
+          Data
+        </TabsTrigger>
+        <TabsTrigger value="sales" data-left="350" data-width="100">
+          Sales
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+
+  it("scrolls to the tab a link opens", () => {
+    lay();
+    render(strip("sales"));
+
+    // 450 is the tab's right edge; 24 more keeps it off the strip's edge.
+    expect(screen.getByRole("tablist").scrollLeft).toBe(84);
+  });
+
+  it("follows the selection, and leaves the reader's scrolling be", () => {
+    lay();
+    const { rerender } = render(strip("data"));
+    const list = screen.getByRole("tablist");
+    expect(list.scrollLeft).toBe(0);
+
+    rerender(strip("sales"));
+    expect(list.scrollLeft).toBe(84);
+
+    list.scrollLeft = 10;
+    rerender(strip("sales"));
+    expect(list.scrollLeft).toBe(10);
   });
 });

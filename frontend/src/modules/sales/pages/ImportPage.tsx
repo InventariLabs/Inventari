@@ -15,7 +15,6 @@ import {
 } from "@/module-sdk";
 
 import { useAnalyzeImport, useImportOrders } from "../hooks/useSales";
-import { SalesTabs } from "../components/SalesTabs";
 
 /** The columns an order sheet may carry: the customer, a product by SKU or barcode, and a quantity. */
 const FIELDS = [
@@ -104,7 +103,6 @@ export default function ImportPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" />
       <Card className="flex flex-col gap-3 p-4">
         <h2 className="m-0 text-base font-semibold">{t("import.heading")}</h2>

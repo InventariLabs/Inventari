@@ -22,16 +22,14 @@ export function StorageLabelActions({
       <Button
         variant="secondary"
         onClick={onDownload}
-        aria-label={t("actions.downloadOne")}
         leftIcon={<QrCode size={16} />}
       >
-        <span className="hidden sm:inline">{t("actions.downloadOne")}</span>
+        {t("actions.downloadOne")}
       </Button>
       {storage.short_code && (
         <SendToPrinterButton
           target={{ storageIds: [storage.id] }}
           variant="secondary"
-          textClassName="hidden sm:inline"
         />
       )}
     </>

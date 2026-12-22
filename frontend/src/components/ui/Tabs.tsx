@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import { useRevealCurrent } from "@/components/ui/useRevealCurrent";
 
 interface TabsProps {
   defaultValue: string;
@@ -84,49 +85,62 @@ interface TabsListProps extends React.ComponentPropsWithoutRef<
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
   TabsListProps
->(({ className, scrollable = true, wrap = false, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      // The bar is as tall as the tabs it holds, plus its own padding, at
-      // every width. Pinning it to 40px above `md:` would leave 28px between
-      // the paddings — the height of a `size="sm"` tab exactly, and 12px short of
-      // a default one. An oversized tab overfills the padding it sits inside, and
-      // the ring that marks it active is drawn outside its box, where the
-      // scrollport clipped its top and bottom away.
-      //
-      // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
-      // padding is the 40px it always was.
-      // On a phone the strip is the height of its 44px tabs, matching the
-      // buttons beside it; the vertical inset returns from `md:` where the
-      // tabs are compact. With no inset there, the tabs draw their active and
-      // focus rings inset below `md:` so the scrollport has nothing to clip.
-      "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
-      // `safe center` is `center` until the row overflows and `start` after —
-      // a plain `justify-center` in a scroll container puts the first tab at
-      // negative scroll offset, where no gesture can reach it. Wrapped rows
-      // start at the left edge like a list, so each line begins under the
-      // first.
-      wrap ? "justify-start" : "[justify-content:safe_center]",
-      // The bar is `inline-flex` with `whitespace-nowrap` tabs, so past four
-      // or five of them it simply runs off a phone and takes the page with it
-      // sideways. Ten call sites answered that four different ways or not at
-      // all, so the bar answers it: it stops at the width it is given and
-      // scrolls inside, or wraps onto another line when the caller asks.
-      //
-      // No `ScrollRow` here, deliberately. Its fade is a mask on the element,
-      // and this element carries the rounded pill background — the mask would
-      // eat the pill's own corners. The pill's edge is the boundary a
-      // `ScrollRow` on a bare row has to draw for itself.
-      wrap && "max-w-full flex-wrap",
-      scrollable &&
-        !wrap &&
-        "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, scrollable = true, wrap = false, ...props }, ref) => {
+  const listRef = React.useRef<HTMLDivElement | null>(null);
+  // A link may open a tab that stands past the edge of the strip.
+  useRevealCurrent(listRef, '[role="tab"][data-state="active"]');
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      listRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+  return (
+    <TabsPrimitive.List
+      ref={setRefs}
+      className={cn(
+        // The bar is as tall as the tabs it holds, plus its own padding, at
+        // every width. Pinning it to 40px above `md:` would leave 28px between
+        // the paddings — the height of a `size="sm"` tab exactly, and 12px short of
+        // a default one. An oversized tab overfills the padding it sits inside, and
+        // the ring that marks it active is drawn outside its box, where the
+        // scrollport clipped its top and bottom away.
+        //
+        // Nothing about a `size="sm"` bar moves: 28px of tab plus 12px of
+        // padding is the 40px it always was.
+        // On a phone the strip is the height of its 44px tabs, matching the
+        // buttons beside it; the vertical inset returns from `md:` where the
+        // tabs are compact. With no inset there, the tabs draw their active and
+        // focus rings inset below `md:` so the scrollport has nothing to clip.
+        "inline-flex h-auto items-center rounded-xl bg-surface-raised/50 px-1.5 py-0 md:py-1.5 text-on-secondary",
+        // `safe center` is `center` until the row overflows and `start` after —
+        // a plain `justify-center` in a scroll container puts the first tab at
+        // negative scroll offset, where no gesture can reach it. Wrapped rows
+        // start at the left edge like a list, so each line begins under the
+        // first.
+        wrap ? "justify-start" : "[justify-content:safe_center]",
+        // The bar is `inline-flex` with `whitespace-nowrap` tabs, so past four
+        // or five of them it simply runs off a phone and takes the page with it
+        // sideways. Ten call sites answered that four different ways or not at
+        // all, so the bar answers it: it stops at the width it is given and
+        // scrolls inside, or wraps onto another line when the caller asks.
+        //
+        // No `ScrollRow` here, deliberately. Its fade is a mask on the element,
+        // and this element carries the rounded pill background — the mask would
+        // eat the pill's own corners. The pill's edge is the boundary a
+        // `ScrollRow` on a bare row has to draw for itself.
+        wrap && "max-w-full flex-wrap",
+        scrollable &&
+          !wrap &&
+          "max-w-full overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 TabsList.displayName = TabsPrimitive.List.displayName;
 
 interface TabsTriggerProps extends React.ComponentPropsWithoutRef<

@@ -18,9 +18,11 @@ describe("rentals navigation", () => {
     ]);
   });
 
-  it("leaves a phone's bottom bar to the pages' own row of views", () => {
-    expect(
-      items.filter((item) => item.showOnMobile !== false).map((i) => i.path),
-    ).toEqual(["/rentals"]);
+  it("shows three views in a phone's bottom bar and the rest under More", () => {
+    const onPhone = items.filter((item) => item.showOnMobile !== false);
+    expect(onPhone).toHaveLength(items.length);
+    expect(onPhone.filter((item) => item.mobileBar).map((i) => i.path)).toEqual(
+      ["/rentals", "/rentals/calendar", "/rentals/bookings"],
+    );
   });
 });

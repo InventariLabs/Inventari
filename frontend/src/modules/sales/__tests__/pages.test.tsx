@@ -36,7 +36,8 @@ import OrdersPage from "../pages/OrdersPage";
 import NewOrderPage from "../pages/NewOrderPage";
 import PricesPage from "../pages/PricesPage";
 import StartPage from "../pages/StartPage";
-import { SalesTabs } from "../components/SalesTabs";
+import { moduleRegistry } from "@/lib/moduleRegistry";
+import "../module";
 
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
@@ -2512,28 +2513,14 @@ describe("the prices screen", () => {
 });
 
 describe("the phone's sales navigation and tools", () => {
-  it("keeps the module views in one sideways-scrolling row", () => {
-    signInWith(["sales:read", "sales:margin"]);
-    renderPage(<SalesTabs />, "/sales");
-    const nav = screen.getByRole("navigation", { name: "Sales views" });
-    const list = nav.querySelector("ul");
-    expect(list).not.toBeNull();
-    expect(list).not.toHaveClass("flex-wrap");
-    expect(list?.parentElement).toHaveClass("overflow-x-auto");
-    for (const link of within(nav).getAllByRole("link")) {
-      expect(link).toHaveClass("whitespace-nowrap");
-      expect(link).toHaveClass("shrink-0");
-    }
-  });
-
-  it("offers the import view only to an account that can write sales", () => {
-    signInWith(["sales:read"]);
-    renderPage(<SalesTabs />, "/sales");
-
-    expect(screen.getByRole("link", { name: "Orders" })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "Import" }),
-    ).not.toBeInTheDocument();
+  it("shows three views in a phone's bottom bar and the rest under More", () => {
+    const items = moduleRegistry.getModuleNav("sales")?.items ?? [];
+    expect(items.every((item) => item.showOnMobile !== false)).toBe(true);
+    expect(items.filter((i) => i.mobileBar).map((i) => i.path)).toEqual([
+      "/sales",
+      "/sales/orders",
+      "/sales/prices",
+    ]);
   });
 
   it("says what an order sheet must carry, and where that is explained", () => {
@@ -2853,6 +2840,15 @@ describe("sales screens for an account that cannot write", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/check the quantities/i)).not.toBeInTheDocument();
+  });
+
+  it("wraps the guide's code at spaces, inside a word only when it must", () => {
+    renderPage(<GuidePage />);
+    for (const block of document.querySelectorAll("pre")) {
+      expect(block).toHaveClass("[overflow-wrap:anywhere]");
+      expect(block).not.toHaveClass("break-all");
+    }
+    expect(document.querySelectorAll("pre").length).toBeGreaterThan(0);
   });
 
   it("says the guide is view only", () => {

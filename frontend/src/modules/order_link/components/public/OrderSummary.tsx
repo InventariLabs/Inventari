@@ -10,6 +10,7 @@ import { formatDay, formatMoney } from "../../lib/format";
 export function OrderSummary({
   count,
   priced,
+  taxed,
   priceError,
   canEmail,
   waiting,
@@ -20,6 +21,8 @@ export function OrderSummary({
 }: {
   count: number;
   priced: PageBasket | undefined;
+  /** Whether the seller adds tax, so net and tax are worth naming. */
+  taxed: boolean;
   priceError: unknown;
   canEmail: boolean;
   /** Orders that go on waiting beside the one sent from here. */
@@ -43,19 +46,21 @@ export function OrderSummary({
 
   return (
     <Card className="flex flex-col gap-3 p-4">
-      {count === 0 ? (
-        <p className="m-0 text-sm text-on-muted">{t("public.nothingChosen")}</p>
-      ) : (
+      {count === 0 ? null : (
         <div aria-live="polite" className="flex flex-col gap-2 text-sm">
           <h2 className="m-0 text-base font-semibold">
             {t("public.items", { count })}
           </h2>
           {priced ? (
             <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
-              <dt>{t("public.net")}</dt>
-              <dd className="m-0 text-right">{money(priced.total_net)}</dd>
-              <dt>{t("public.vat")}</dt>
-              <dd className="m-0 text-right">{money(priced.total_tax)}</dd>
+              {taxed ? (
+                <>
+                  <dt>{t("public.net")}</dt>
+                  <dd className="m-0 text-right">{money(priced.total_net)}</dd>
+                  <dt>{t("public.vat")}</dt>
+                  <dd className="m-0 text-right">{money(priced.total_tax)}</dd>
+                </>
+              ) : null}
               <dt className="font-semibold">{t("public.total")}</dt>
               <dd className="m-0 text-right text-base font-semibold">
                 {money(priced.total_gross)}

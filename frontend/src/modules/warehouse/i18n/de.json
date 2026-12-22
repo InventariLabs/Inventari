@@ -918,6 +918,8 @@
     "emptyGoToDocuments": "Zu den Belegen",
     "colDocument": "Beleg",
     "colPartner": "Partner oder Lagerort",
+    "placeFrom": "Von {{location}}",
+    "placeTo": "Nach {{location}}",
     "colDate": "Datum",
     "colTracking": "Sendungsverfolgung",
     "notInTotals": "Unten aufgeführte stornierte oder nicht abgeschlossene Belege: {{total}}. Sie haben keine Beträge und zählen nicht zu diesen Summen.",

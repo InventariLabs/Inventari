@@ -673,14 +673,17 @@ describe("ItemTable — the storage cell is one click target", () => {
       />,
     );
 
-  it("keeps the link a single box, and cuts only the road to the leaf", () => {
+  it("keeps the link a single box, and lets the road to the leaf wrap", () => {
     renderWithStorage();
 
     const link = screen.getByRole("link", { name: /Main Warehouse/ });
     expect(link.className).toContain("block");
-    expect(screen.getByTestId("item-location-parents").className).toContain(
-      "truncate",
-    );
+    const parents = screen.getByTestId("item-location-parents");
+    expect(parents).toHaveClass("line-clamp-2", "break-words");
+    expect(parents).not.toHaveClass("truncate");
+    // `block` overrides the display the clamp needs, and the road then
+    // stacks as tall as it likes.
+    expect(parents).not.toHaveClass("block");
   });
 
   it("names the partner a place stands at beside its leaf", () => {
@@ -766,8 +769,8 @@ describe("ItemTable — the storage cell is one click target", () => {
         screen.getByText("Pantry Building › Dry Goods"),
       ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.getByText("Pantry Building › Dry Goods").className).toContain(
-      "truncate",
+    expect(screen.getByText("Pantry Building › Dry Goods")).toHaveClass(
+      "line-clamp-2",
     );
   });
 

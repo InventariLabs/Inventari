@@ -209,27 +209,29 @@ describe("the location table reads at the products list size", () => {
     ).toHaveClass("text-xs");
   });
 
-  it("declares the shelf at the data step instead of inheriting", () => {
+  // Beside the location tree a column each for the category and the shelf
+  // pushed the row's actions out of the card.
+  it("names the category and the shelf under the product, not in columns", () => {
     render(
       <StorageItemsTable
         {...props}
-        filteredItems={[{ ...item, shelf_location: "Shelf A" }]}
+        getCategoryName={() => "Frozen ready meals"}
+        filteredItems={[
+          { ...item, shelf_location: "Shelf A" },
+          { ...item, id: "item-2", name: "Pear Juice" },
+        ]}
       />,
     );
 
-    expect(screen.getByText("Shelf A")).toHaveClass("text-xs");
-  });
-
-  it("keeps no shelf column while nothing here names a shelf", () => {
-    const { rerender } = render(<StorageItemsTable {...props} />);
-    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
-
-    rerender(
-      <StorageItemsTable
-        {...props}
-        filteredItems={[{ ...item, shelf_location: "Shelf A" }]}
-      />,
-    );
-    expect(screen.getAllByRole("columnheader")).toHaveLength(7);
+    expect(
+      screen.getAllByRole("columnheader").map((header) => header.textContent),
+    ).toEqual(["Product", "Quantity", "Added", "Expiry", "Actions"]);
+    const [shelved, loose] = screen
+      .getAllByRole("cell")
+      .filter((cell) => cell.textContent?.includes("Juice"));
+    expect(shelved).toHaveTextContent("Frozen ready meals");
+    expect(shelved).toHaveTextContent("Shelf/Drawer: Shelf A");
+    expect(loose).toHaveTextContent("Frozen ready meals");
+    expect(loose).not.toHaveTextContent("Shelf/Drawer");
   });
 });

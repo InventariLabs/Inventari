@@ -150,9 +150,7 @@ describe("ApprovalStatusSlot", () => {
     const approveButton = await screen.findByText("Approve");
     fireEvent.click(approveButton);
     fireEvent.change(
-      await screen.findByPlaceholderText(
-        "Add a note for the audit trail (optional)",
-      ),
+      await screen.findByPlaceholderText("Goes into the audit trail"),
       { target: { value: "Audit note" } },
     );
     fireEvent.click(await screen.findByText("Approve request"));

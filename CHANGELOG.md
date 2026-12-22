@@ -25,6 +25,43 @@ says what the release does rather than what changed since them.
   waiting for approval instead of being ignored.
 - A draft's row shows its partner in the document lists, the search and To do,
   instead of only after the document is confirmed.
+- The document register shows both ends of a transfer, as "from → to", where it
+  showed only the destination. Where a row names a single place it says "From"
+  or "To", so the shelf goods were issued from no longer reads like one they
+  were moved to.
+- An assistant connected over MCP now answers what the screens show. It leaves
+  out the places and stock that “Module data in general lists” hides and says
+  how much it left out, gives each unit and label in the request’s language,
+  writes quantities without trailing zeros and each place with its full path,
+  and names the products already past their date instead of only counting
+  them. The location list now answers real places unless it is asked for the
+  virtual ones.
+- A change made with an API key, by an AI assistant over MCP included, names
+  the key in the product's history and stock movements instead of showing only
+  its owner, and both show the reason the assistant gave for a correction. The
+  movement export gains `API key` and `Note` columns. Changes made before the
+  upgrade do not name the key there; the audit log shows which key made them,
+  by its name or its prefix.
+- The label window for products, batches and shelves shows the size range each
+  field takes and waits for a size in it: typing 50 no longer asks for a 5 mm
+  label on the way. A size left out of range is marked on its field, and
+  Download and Send to printer wait until it is corrected.
+- Text on a phone is no longer cut off, squeezed or out of reach. Names of
+  categories, places, assets and holders wrap in full, launcher tiles show
+  their whole description, figures keep their units, and tables, dialogs and
+  card headings fit the screen. Sales and Rentals reach their views from the
+  bottom bar instead of a second row of tabs, a tab strip scrolls to the open
+  tab, and a document layout preview can be opened at paper size. On a wide
+  screen, long location paths, movement dates and names read in full too, and
+  a location's product list names the category and shelf under each product, so
+  the row's actions are no longer cut off.
+- The customer's order page reads plainly. Where no tax is charged it shows one
+  price, with no net, gross or tax lines, and its mails call the total just
+  "Total". The instruction stands above the offer, every quantity box is
+  labelled, and a lone category has no heading. A customer marked as a private
+  person is not asked for an order number of their own. The wanted day is no
+  longer filled in: the customer chooses it before sending. The link's texts
+  no longer assume the customer is a company.
 - The sales price list says when a price was saved or removed. The place
   orders are dispatched from, on the same screen, is saved as soon as it is
   chosen, and its Save button, which read as saving the prices, is gone.
@@ -83,6 +120,15 @@ says what the release does rather than what changed since them.
   sight after it is switched back on; they are still not sent. Each log row
   shows the attempt number and the product or document and quantity it is
   about.
+- An import's result lists every row that was added, filed under a product
+  already here, updated or left alone, with the product it was matched to and
+  what matched it: a barcode, say, or the name. A row filed by its barcode
+  under a product of another name says so, rows updated and left alone have
+  their own counts beside the total, and the exported Read me and the guide
+  say what a barcode on a product does.
+- Opening one package out of several now sends `item.updated` for the record
+  it came from. Only the new record was announced, so a receiver counted the
+  package twice.
 - On a phone, a module's name in the header wraps onto a second line
   instead of ending in an ellipsis, so the whole name stays readable
   while the switch still ends before the search button.
@@ -1697,9 +1743,25 @@ says what the release does rather than what changed since them.
   including a virtual Consumed, Inventory Loss or Production place a seeded
   stock move opens after the walk was numbered, so the Spaces list has a place
   in the walk for every location.
+- The production list's creation-date filter takes whole days on the
+  organization's clock. A "to" date includes the runs of that day instead of
+  stopping at its first midnight, and a "from" date starts where the
+  organization's day does.
+- The "missing staple" alert no longer fires the day after several records of
+  a product were added at once. The usual frequency is counted from distinct
+  days, and a product added on a single day has none yet.
 
 ### Added
 
+- Every item event that can change stock carries `previous_quantity`,
+  `new_quantity` and `quantity_change`, in the webhook body and in the event
+  payload a module receives.
+- For module authors: the item, stock and location reads of `core_api` that
+  answer a general list take `hidden_tags`, the organization's hide setting as
+  `hidden_module_tags_async` reads it; `core_api.locations.paths_async` gives
+  each place's full path and
+  `core_api.queries.count_hidden_from_general_lists_async` counts what the
+  setting leaves out.
 - For module authors: `@/module-sdk` exports `AuthLayout`, the frame of a page
   a visitor reaches without the app shell, with the product name, the language
   choice and the privacy link.
@@ -2000,6 +2062,15 @@ says what the release does rather than what changed since them.
 - The Settings screen called “Organization modules” is now “Workspace mode”, so
   it is no longer mistaken for the “Modules” store.
 - Sales requires Partners, the register its orders are addressed to.
+- **Breaking:** quantities in the body of an item webhook are now strings with
+  three decimal places everywhere, where `item.used` and `item.disposed` sent
+  numbers, and `data.item` and `data.changes` no longer carry
+  `organization_id`, `deleted_by` or `uom_id`. A receiver reads quantities as
+  decimal strings and takes the organization from the `organization_id` of the
+  envelope.
+- The events of a webhook are grouped by subject, can be searched and say in
+  plain words what raises them, with a note that following stock takes more
+  than one of them.
 - Inventory overview: what needs attention is one compact strip with a chip
   per cause and a total, each opening the products list filtered to that
   cause, beside the reorder button (the low-stock chip counts products and
@@ -2172,6 +2243,12 @@ says what the release does rather than what changed since them.
   values that were sent are not written to the log. A tool that reads the
   line by its status keeps working: the new words follow the status and
   nothing else moves.
+
+### Removed
+
+- The `low_stock_threshold` query parameter of `GET /items`, which was
+  documented and had no effect: low stock is decided by each product's own
+  threshold. A client that still sends it is answered as before.
 
 ## v0.14.0 - 2026-12-09
 

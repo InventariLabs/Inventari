@@ -44,7 +44,6 @@ import {
 import { LinePromises, PromiseSheet } from "../components/Promises";
 import { LinkNoEmailHint } from "../components/LinkNoEmailHint";
 import { ReturnSheet, canComeBack } from "../components/ReturnSheet";
-import { SalesTabs } from "../components/SalesTabs";
 import { UrgentBadge } from "../components/Urgent";
 import { useOrderRefusal } from "../hooks/useOrderRefusal";
 import {
@@ -76,7 +75,6 @@ export default function OrderDetailPage() {
   const retry = () => void order.refetch();
   return (
     <div className="flex flex-col gap-5">
-      <SalesTabs />
       <ReadOnlyNotice module="sales" />
       <StaleRecordNotice
         error={order.data ? order.error : null}
