@@ -12,15 +12,11 @@ says what the release does rather than what changed since them.
 
 ## Unreleased
 
-### Added
-
-- A new customer can be added where one is picked: on a new sales order, on a
-  customer's prices and in the order link dialog, for an account that may add
-  partners. The new partner starts as a customer and is chosen in the field.
-  Before anything is typed, an empty list says there are no customers yet.
-
 ### Fixed
 
+- In the order link list, Issue link now issues the customer's link and copies
+  it in one step instead of leading to a second button on the customer's page;
+  a customer who already has a working link is still opened, not replaced.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
@@ -1824,6 +1820,11 @@ says what the release does rather than what changed since them.
 - For module authors, `app.core.module_sdk` exports `Language`,
   `get_unit_label` and `stated_quantity`, so a module can write quantities and
   unit labels in the reader's language.
+
+- A new customer can be added where one is picked: on a new sales order, on a
+  customer's prices and in the order link dialog, for an account that may add
+  partners. The new partner starts as a customer and is chosen in the field.
+  Before anything is typed, an empty list says there are no customers yet.
 
 ### Changed
 
