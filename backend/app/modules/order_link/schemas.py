@@ -183,6 +183,8 @@ class PageProduct(BaseModel):
 
 
 class PageOrderLine(BaseModel):
+    #: None for a line that is not a product.
+    product_id: UUID | None
     name: str
     unit: str | None
     quantity: Qty
@@ -283,6 +285,8 @@ class SendOrder(BasketRequest):
     wanted_date: date
     customer_reference: str | None = Field(default=None, max_length=100)
     note: str | None = Field(default=None, max_length=1000)
+    #: A waiting order of this customer, withdrawn as this one is written.
+    replaces: UUID | None = None
 
 
 class PageBasketLine(BaseModel):

@@ -67,7 +67,17 @@
       "availability": "Disponibilidad",
       "quantity": "Cantidad",
       "grossValue": "Importe con impuestos"
-    }
+    },
+    "changingTitle": "Cambiando el pedido {{number}}",
+    "changingBody": "El pedido cambiado recibe un número nuevo y sustituye a este. Mientras no lo envíe, el pedido {{number}} sigue igual.",
+    "keepAsWas": "Dejar el pedido como estaba",
+    "notWaitingTitle": "El pedido {{number}} ya no se puede cambiar",
+    "notWaitingBody": "Ya no espera confirmación. Lo que ha rellenado aún puede enviarse como pedido nuevo.",
+    "sendSeparately": "Seguir como pedido nuevo",
+    "leftOut": "No se incluye, porque ahora no está en la oferta: {{names}}.",
+    "changeDayPassed": "El {{day}} ya no se puede elegir. Elija otro día.",
+    "alsoWaiting": "Sigue esperando confirmación: {{orders}}. Lo que envíe ahora se suma. Para cambiar un pedido en espera, pulse «Cambiar el pedido» junto a él.",
+    "sendChange": "Enviar el pedido cambiado"
   },
   "sent": {
     "title": "Hemos recibido tu pedido {{number}}",
@@ -83,7 +93,8 @@
     "nothingReserved": "Hasta entonces no hay nada reservado.",
     "receiptMailed": "También te hemos enviado un correo avisando de que el pedido ha llegado.",
     "yourOrder": "Tu pedido",
-    "another": "Hacer otro pedido"
+    "another": "Hacer otro pedido",
+    "replaces": "Sustituye al pedido {{number}}, que queda retirado."
   },
   "orders": {
     "title": "Tus pedidos",
@@ -97,7 +108,6 @@
     "withdrawQuestion": "¿Retirar este pedido?",
     "withdrawYes": "Sí, retirar",
     "keep": "Mantener",
-    "canWithdraw": "Puedes retirarlo mientras esté pendiente de confirmación.",
     "states": {
       "waiting": "Pendiente de confirmación",
       "confirmed": "Confirmado",
@@ -121,7 +131,10 @@
       "day": "Día",
       "state": "Estado",
       "value": "Importe"
-    }
+    },
+    "change": "Cambiar el pedido",
+    "canChange": "Puede cambiarlo o retirarlo mientras espera confirmación.",
+    "other": "Otros pedidos"
   },
   "dead": {
     "unknownHeader": "Pedidos",

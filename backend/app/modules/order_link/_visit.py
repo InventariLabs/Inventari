@@ -155,6 +155,7 @@ def _order(
         asked_total_gross=order.asked_total_gross,
         lines=[
             PageOrderLine(
+                product_id=line.product_template_id,
                 name=line.name,
                 unit=units.get(line.product_template_id)
                 if line.product_template_id

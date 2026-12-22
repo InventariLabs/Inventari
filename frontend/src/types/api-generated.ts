@@ -24470,6 +24470,8 @@ export interface components {
         };
         /** PageOrderLine */
         PageOrderLine: {
+            /** Product Id */
+            product_id: string | null;
             /** Name */
             name: string;
             /** Unit */
@@ -32077,6 +32079,8 @@ export interface components {
             customer_reference?: string | null;
             /** Note */
             note?: string | null;
+            /** Replaces */
+            replaces?: string | null;
         };
         /** SentOrder */
         SentOrder: {

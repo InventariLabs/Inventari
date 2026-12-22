@@ -67,7 +67,17 @@
       "availability": "Disponibilidade",
       "quantity": "Quantidade",
       "grossValue": "Valor com impostos"
-    }
+    },
+    "changingTitle": "A alterar o pedido {{number}}",
+    "changingBody": "O pedido alterado recebe um número novo e substitui este. Enquanto não o enviar, o pedido {{number}} mantém-se como está.",
+    "keepAsWas": "Deixar o pedido como estava",
+    "notWaitingTitle": "O pedido {{number}} já não pode ser alterado",
+    "notWaitingBody": "Já não aguarda confirmação. O que preencheu ainda pode ser enviado como pedido novo.",
+    "sendSeparately": "Continuar como pedido novo",
+    "leftOut": "Ficou de fora, porque agora não está na oferta: {{names}}.",
+    "changeDayPassed": "{{day}} já não pode ser escolhido. Escolha outro dia.",
+    "alsoWaiting": "Ainda aguarda confirmação: {{orders}}. O que enviar agora acresce. Para alterar um pedido em espera, prima “Alterar pedido” junto dele.",
+    "sendChange": "Enviar o pedido alterado"
   },
   "sent": {
     "title": "Recebemos a sua encomenda {{number}}",
@@ -83,7 +93,8 @@
     "nothingReserved": "Até lá, nada fica reservado.",
     "receiptMailed": "Também lhe enviámos um e-mail a avisar que a encomenda chegou.",
     "yourOrder": "A sua encomenda",
-    "another": "Fazer outra encomenda"
+    "another": "Fazer outra encomenda",
+    "replaces": "Substitui o pedido {{number}}, que fica retirado."
   },
   "orders": {
     "title": "As suas encomendas",
@@ -97,7 +108,6 @@
     "withdrawQuestion": "Retirar esta encomenda?",
     "withdrawYes": "Sim, retirar",
     "keep": "Manter",
-    "canWithdraw": "Pode retirá-la enquanto aguarda confirmação.",
     "states": {
       "waiting": "A aguardar confirmação",
       "confirmed": "Confirmada",
@@ -121,7 +131,10 @@
       "day": "Dia",
       "state": "Estado",
       "value": "Valor"
-    }
+    },
+    "change": "Alterar pedido",
+    "canChange": "Pode alterá-lo ou retirá-lo enquanto aguarda confirmação.",
+    "other": "Outros pedidos"
   },
   "dead": {
     "unknownHeader": "Encomendas",

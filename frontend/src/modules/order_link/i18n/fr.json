@@ -67,7 +67,17 @@
       "availability": "Disponibilité",
       "quantity": "Quantité",
       "grossValue": "Montant TTC"
-    }
+    },
+    "changingTitle": "Modification de la commande {{number}}",
+    "changingBody": "La commande modifiée reçoit un nouveau numéro et remplace celle-ci. Tant que vous ne l’envoyez pas, la commande {{number}} reste telle quelle.",
+    "keepAsWas": "Garder la commande telle quelle",
+    "notWaitingTitle": "La commande {{number}} ne peut plus être modifiée",
+    "notWaitingBody": "Elle n’attend plus de confirmation. Ce que vous avez saisi peut encore partir, en nouvelle commande.",
+    "sendSeparately": "Continuer en nouvelle commande",
+    "leftOut": "Non repris, car absent de l’offre actuelle : {{names}}.",
+    "changeDayPassed": "Le {{day}} ne peut plus être choisi. Choisissez un autre jour.",
+    "alsoWaiting": "Toujours en attente de confirmation : {{orders}}. Ce que vous envoyez maintenant s’y ajoute. Pour modifier une commande en attente, appuyez sur « Modifier la commande » à côté d’elle.",
+    "sendChange": "Envoyer la commande modifiée"
   },
   "sent": {
     "title": "Nous avons reçu votre commande {{number}}",
@@ -83,7 +93,8 @@
     "nothingReserved": "D'ici là, rien n'est réservé.",
     "receiptMailed": "Nous vous avons aussi envoyé un e-mail signalant que la commande est arrivée.",
     "yourOrder": "Votre commande",
-    "another": "Passer une autre commande"
+    "another": "Passer une autre commande",
+    "replaces": "Elle remplace la commande {{number}}, désormais retirée."
   },
   "orders": {
     "title": "Vos commandes",
@@ -97,7 +108,6 @@
     "withdrawQuestion": "Retirer cette commande ?",
     "withdrawYes": "Oui, retirer",
     "keep": "La garder",
-    "canWithdraw": "Vous pouvez la retirer tant qu'elle attend la confirmation.",
     "states": {
       "waiting": "En attente de confirmation",
       "confirmed": "Confirmée",
@@ -121,7 +131,10 @@
       "day": "Jour",
       "state": "État",
       "value": "Montant"
-    }
+    },
+    "change": "Modifier la commande",
+    "canChange": "Vous pouvez la modifier ou la retirer tant qu’elle attend la confirmation.",
+    "other": "Autres commandes"
   },
   "dead": {
     "unknownHeader": "Commandes",

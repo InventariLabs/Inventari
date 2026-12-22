@@ -81808,6 +81808,18 @@
       },
       "PageOrderLine": {
         "properties": {
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -81852,6 +81864,7 @@
         },
         "type": "object",
         "required": [
+          "product_id",
           "name",
           "unit",
           "quantity",
@@ -102864,6 +102877,18 @@
               }
             ],
             "title": "Note"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
           }
         },
         "additionalProperties": false,

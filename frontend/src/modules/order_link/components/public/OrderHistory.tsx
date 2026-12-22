@@ -176,13 +176,19 @@ export function OrderLines({ order }: { order: PageOrder }) {
   );
 }
 
-/** Taking back a waiting order, asked twice; the second press does it. */
-export function Withdraw({
+/**
+ * What a waiting order allows: changing it, and taking it back. Withdrawing is
+ * asked twice; the second press does it.
+ */
+export function WaitingActions({
   token,
   order,
+  onChange,
 }: {
   token: string;
   order: PageOrder;
+  /** None where the order is already being changed. */
+  onChange?: (order: PageOrder) => void;
 }) {
   const { t } = useTranslation("order_link");
   const withdraw = useWithdrawOrder(token);
@@ -221,16 +227,26 @@ export function Withdraw({
           </Button>
         </div>
       ) : (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          onClick={() => setAsking(true)}
-        >
-          {t("orders.withdraw")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {onChange ? (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onChange(order)}
+            >
+              {t("orders.change")}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAsking(true)}
+          >
+            {t("orders.withdraw")}
+          </Button>
+        </div>
       )}
-      <p className="m-0 text-xs text-on-muted">{t("orders.canWithdraw")}</p>
+      <p className="m-0 text-xs text-on-muted">{t("orders.canChange")}</p>
       {refusalLine}
     </div>
   );
@@ -265,9 +281,16 @@ export function OrderHistory({
   token,
   orders,
   shownAbove,
+  title,
+  onChange,
+  changing,
 }: {
   token: string;
   orders: PageOrder[];
+  title?: string;
+  onChange: (order: PageOrder) => void;
+  /** The order the form is changing now. */
+  changing?: string;
   /** The order already laid out above the list: its row only marks it. */
   shownAbove?: string;
 }) {
@@ -277,7 +300,9 @@ export function OrderHistory({
   return (
     <Card className="flex flex-col p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="m-0 text-base font-semibold">{t("orders.title")}</h2>
+        <h2 className="m-0 text-base font-semibold">
+          {title ?? t("orders.title")}
+        </h2>
         <p className="m-0 text-xs text-on-muted">{t("orders.gross")}</p>
       </div>
       <div
@@ -350,7 +375,11 @@ export function OrderHistory({
                       <OrderLines order={order} />
                     </div>
                   </details>
-                  <Withdraw token={token} order={order} />
+                  <WaitingActions
+                    token={token}
+                    order={order}
+                    onChange={order.id === changing ? undefined : onChange}
+                  />
                 </>
               )}
             </li>

@@ -68,7 +68,17 @@
       "availability": "Dostępność",
       "quantity": "Ilość",
       "grossValue": "Wartość brutto"
-    }
+    },
+    "changingTitle": "Zmieniasz zamówienie {{number}}",
+    "changingBody": "Zmienione zamówienie dostanie nowy numer i zastąpi to. Dopóki go nie wyślesz, zamówienie {{number}} zostaje bez zmian.",
+    "keepAsWas": "Zostaw zamówienie, jak było",
+    "notWaitingTitle": "Zamówienia {{number}} nie można już zmienić",
+    "notWaitingBody": "Nie czeka już na potwierdzenie. To, co wpisano, można nadal wysłać jako nowe zamówienie.",
+    "sendSeparately": "Dalej jako nowe zamówienie",
+    "leftOut": "Pominięte, bo nie ma tego teraz w ofercie: {{names}}.",
+    "changeDayPassed": "{{day}} nie można już wybrać. Wybierz inny dzień.",
+    "alsoWaiting": "Nadal czeka na potwierdzenie: {{orders}}. To, co teraz wyślesz, będzie zamówione dodatkowo. Żeby zmienić czekające zamówienie, naciśnij przy nim „Zmień zamówienie”.",
+    "sendChange": "Wyślij zmienione zamówienie"
   },
   "sent": {
     "title": "Przyjęliśmy zamówienie {{number}}",
@@ -84,7 +94,8 @@
     "nothingReserved": "Do tego czasu nic nie jest zarezerwowane.",
     "receiptMailed": "Wysłaliśmy też mail, że zamówienie dotarło.",
     "yourOrder": "Twoje zamówienie",
-    "another": "Złóż kolejne zamówienie"
+    "another": "Złóż kolejne zamówienie",
+    "replaces": "Zastępuje zamówienie {{number}}, które zostało wycofane."
   },
   "orders": {
     "title": "Twoje zamówienia",
@@ -98,7 +109,6 @@
     "withdrawQuestion": "Wycofać to zamówienie?",
     "withdrawYes": "Tak, wycofaj",
     "keep": "Zostaw",
-    "canWithdraw": "Można je wycofać, dopóki czeka na potwierdzenie.",
     "states": {
       "waiting": "Czeka na potwierdzenie",
       "confirmed": "Potwierdzone",
@@ -122,7 +132,10 @@
       "day": "Termin",
       "state": "Stan",
       "value": "Wartość"
-    }
+    },
+    "change": "Zmień zamówienie",
+    "canChange": "Można je zmienić lub wycofać, dopóki czeka na potwierdzenie.",
+    "other": "Pozostałe zamówienia"
   },
   "dead": {
     "unknownHeader": "Zamówienia",
