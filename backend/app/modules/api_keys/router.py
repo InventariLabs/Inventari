@@ -67,17 +67,19 @@ def _row_id(value: object) -> UUID:
 async def _grantable_async(
     db: AsyncSession, org_id: UUID, current_user: UserContextDTO
 ) -> tuple[list[dict[str, object]], list[str]]:
-    """The organization's permission catalogue, and what the caller may grant.
+    """The labelled permission catalogue, and what the caller may grant.
 
     A key is issued from what its creator holds: whatever they could do
-    themselves, and nothing more, minus what no key carries.
+    themselves in the modules switched on here, and nothing more, minus what no
+    key carries.
     """
-    catalog = await permission_catalog_async(db, org_id)
+    catalog, in_use = await permission_catalog_async(db, org_id)
     withheld = {p.value for p in API_KEY_WITHHELD_PERMISSIONS}
     grantable = [
         str(entry['key'])
         for entry in catalog
-        if entry['key'] not in withheld
+        if entry['key'] in in_use
+        and entry['key'] not in withheld
         and current_user.has_permission(str(entry['key']))
     ]
     return catalog, grantable
@@ -186,8 +188,9 @@ async def revoke_key(
     db: AsyncSession = Depends(get_async_db, scope='function'),
 ) -> None:
     api_key = await revoke_api_key(db, org_id, key_id)
-    # The row leaves the list on revocation, so "who revoked this key" had no
-    # answer on any screen. This entry is it.
+    if api_key is None:
+        return
+    # The list says a key is revoked and when; this entry says by whom.
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

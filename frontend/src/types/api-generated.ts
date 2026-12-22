@@ -13852,6 +13852,8 @@ export interface components {
             key_prefix: string;
             /** Is Active */
             is_active: boolean;
+            /** Revoked At */
+            revoked_at: string | null;
             /** Last Used At */
             last_used_at: string | null;
             /** Expires At */

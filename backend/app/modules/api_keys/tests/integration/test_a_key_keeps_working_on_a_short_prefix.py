@@ -189,5 +189,7 @@ class TestTheDowngrade:
         assert _prefixes(before_the_cut) == {
             key_id: raw[:15] for key_id, raw in keys.values()
         }
+        # Asked on the current schema, the only one this release's model reads.
+        run_module_migrations('api_keys', 'upgrade', db_url=before_the_cut)
         key_id, raw = keys['active']
         assert _authenticated_as(before_the_cut, raw) == key_id

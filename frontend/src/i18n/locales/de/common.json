@@ -1390,6 +1390,7 @@
     "noScreensHint": "Arbeitet im Hintergrund — das Modul bringt keine eigenen Seiten mit, im Menü erscheint also nichts.",
     "offConsequencesApiKeys": "Jeder in dieser Organisation ausgestellte API-Schlüssel wird sofort ungültig. Alles, was einen davon nutzt — ein Skript, eine Automatisierung, ein anderes System — wird abgewiesen, und die Schlüssel sind weder einsehbar noch widerrufbar, bis das Modul wieder eingeschaltet ist.",
     "offConsequencesGeneral": "Seine Ansichten verschwinden überall, aber die Daten bleiben — das erneute Einschalten des Moduls stellt alles wieder her.",
+    "offConsequencesMcpServer": "Jeder über einen API-Schlüssel verbundene Assistent verliert sofort den Zugriff. Die Schlüssel selbst werden nicht widerrufen; beim Wiedereinschalten haben dieselben Assistenten wieder Zugriff. Um einen dauerhaft auszusperren, widerrufen Sie seinen Schlüssel.",
     "offConsequencesWebhooks": "An keinen Endpunkt wird mehr gesendet, auch nicht an solche, die auf einen erneuten Versuch warten. Die Endpunkte selbst bleiben erhalten; beim Wiedereinschalten geht es an dieselben Adressen weiter.",
     "onResumesGeneral_one": "{{count}} gespeicherter Eintrag nimmt die Arbeit wieder auf, sobald das Modul eingeschaltet wird.",
     "onResumesGeneral_other": "{{count}} gespeicherte Einträge nehmen die Arbeit wieder auf, sobald das Modul eingeschaltet wird.",

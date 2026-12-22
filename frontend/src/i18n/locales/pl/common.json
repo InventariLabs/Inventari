@@ -1466,6 +1466,7 @@
     "noScreensHint": "Działa w tle — nie wnosi własnych stron, więc nic nie pojawi się w menu.",
     "offConsequencesApiKeys": "Każdy klucz API wydany w tej organizacji natychmiast przestanie działać. Wszystko, co z niego korzysta — skrypt, automatyka, inny system — zacznie dostawać odmowy, a kluczy nie zobaczysz ani nie odbierzesz, dopóki nie włączysz modułu z powrotem.",
     "offConsequencesGeneral": "Jego ekrany znikają wszędzie, ale dane zostają — ponowne włączenie modułu przywraca wszystko.",
+    "offConsequencesMcpServer": "Każdy asystent połączony kluczem API natychmiast straci dostęp. Same klucze nie zostaną odwołane, więc ponowne włączenie modułu wpuści tych samych asystentów. Aby odciąć któregoś na stałe, odwołaj jego klucz.",
     "offConsequencesWebhooks": "Do żadnego punktu końcowego nie pójdzie już nic, łącznie z tym, co czeka na ponowienie. Same punkty końcowe zostają, więc ponowne włączenie wznowi wysyłkę pod te same adresy.",
     "onResumesGeneral_few": "{{count}} zapisane rzeczy zaczną znów działać, gdy tylko moduł zostanie włączony.",
     "onResumesGeneral_many": "{{count}} zapisanych rzeczy zacznie znów działać, gdy tylko moduł zostanie włączony.",
