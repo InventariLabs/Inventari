@@ -298,6 +298,28 @@ class TestExpiry:
             for row in answer['expired']
         ] == [('Classic Hummus', -3, _PATH)]
 
+    def test_a_named_place_answers_its_stock_whatever_the_place_is_for(
+        self, client, db_session, mcp_key: str, home
+    ) -> None:
+        with db_session.no_autoflush:
+            for row in ('butter', 'hummus'):
+                home[row].storage_location_id = home['customers'].id
+            anchor_pending_records(db_session)
+        db_session.commit()
+
+        everywhere = _answer(client, mcp_key, 'get_expiring_soon', {'days': 30})
+        there = _answer(
+            client,
+            mcp_key,
+            'get_expiring_soon',
+            {'days': 30, 'shelf_id': str(home['customers'].id)},
+        )
+
+        assert (everywhere['items'], everywhere['expired']) == ([], [])
+        assert [row['name'] for row in there['items']] == ['Plum Butter']
+        assert [row['name'] for row in there['expired']] == ['Classic Hummus']
+        assert there['shelf_count'] == 1
+
     def test_the_buckets_are_labelled_in_the_readers_language(
         self, client, mcp_key: str, home
     ) -> None:

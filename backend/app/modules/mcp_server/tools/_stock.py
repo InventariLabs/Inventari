@@ -257,13 +257,15 @@ def register_stock_tools(server: MCPServer) -> None:
             screens = await general_lists(db, identity.organization_id)
             # Each list is a filter on the query, not a cut of one capped list:
             # a workspace with many expired rows does not spend the window's
-            # cap on them.
+            # cap on them. Without a shelf it answers the real places, as the
+            # general lists do; a shelf named outright answers its own stock,
+            # a customer's place included.
             window = functools.partial(
                 core_api.items.list_by_expiry_async,
                 db,
                 identity.organization_id,
                 location_id=shelf_id,
-                storage_usage='internal',
+                storage_usage='internal' if shelf_id is None else None,
                 order='asc',
                 limit=_EXPIRY_LOOKUP_CAP,
                 hidden_tags=screens.hidden_tags,
