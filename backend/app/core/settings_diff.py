@@ -44,6 +44,8 @@ async def journal_config_change(
     after: Any,
     secret_paths: frozenset[tuple[str, ...]] | set[tuple[str, ...]] | None = None,
     context: dict[str, Any] | None = None,
+    currency: str | None = None,
+    money_keys: frozenset[str] = frozenset(),
 ) -> None:
     """Journal one module-owned configuration write when — and only when —
     it moved.
@@ -64,6 +66,10 @@ async def journal_config_change(
     sides whatever moved: an edit that changed only a shelf's limit still
     names the shelf and the product, by id and by the name each had then
     (AUDIT.md, "A reference is written with its name").
+
+    `money_keys` names the leaves that are amounts, and `currency` what they
+    are in: written beside the two sides only when one of them moved, so a
+    threshold reads as money and no other change carries a stray currency.
     """
     from app.core.contracts import AuditAction, AuditTargetType
     from app.core.public_api import core_api
@@ -76,6 +82,8 @@ async def journal_config_change(
     snapshot = changed_settings_snapshot(before_map, after_map, secret_paths)
     if snapshot is None:
         return
+    if currency and money_keys & (snapshot['before'].keys() | snapshot['after'].keys()):
+        context = {**(context or {}), 'currency': currency}
     await core_api.audit_log.log_action_async(
         db,
         organization_id=org_id,

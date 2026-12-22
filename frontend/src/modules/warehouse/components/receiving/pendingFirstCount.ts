@@ -18,7 +18,8 @@ export interface PendingFirstCount {
   code: string;
   reason?: string;
   replaceScans: boolean;
-  heldQuantity: number;
+  /** Absent when the count said nothing about held goods. */
+  heldQuantity?: number;
   tracking?: WmsReceiveCountTracking;
   /** The shelf confirmed before the count, when the profile asks for its label. */
   shelfCode?: string | null;

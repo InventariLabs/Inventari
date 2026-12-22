@@ -16,6 +16,33 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 
+async def ensure_consumer_group(
+    redis_client: redis.Redis,
+    stream: str,
+    group: str,
+) -> bool:
+    """Create ``group`` at the start of ``stream`` when it is missing.
+
+    ``id='0'`` lets a group recreated after the stream key disappeared deliver
+    the entries already in the stream, including those written while the group
+    was absent. Returns True when this call created the group and False when
+    another worker created it first (Redis answers BUSYGROUP).
+    """
+    try:
+        await redis_client.xgroup_create(stream, group, id='0', mkstream=True)
+    except redis.ResponseError as e:
+        if 'BUSYGROUP' in str(e):
+            return False
+        raise
+    return True
+
+
+def _missing_group_error(exc: redis.ResponseError) -> bool:
+    """Whether Redis refused the command because the stream or group is absent."""
+    message = str(exc)
+    return 'NOGROUP' in message or 'no such key' in message.lower()
+
+
 async def xautoclaim_messages(
     redis_client: redis.Redis,
     stream: str,
@@ -40,6 +67,11 @@ async def xautoclaim_messages(
             min_idle_time=min_idle_ms,
             count=count,
         )
+    except redis.ResponseError as e:
+        if _missing_group_error(e):
+            return []
+        logger.error('[%s] XAUTOCLAIM failed: %s', label, e)
+        return []
     except (RedisError, OSError) as e:
         logger.error('[%s] XAUTOCLAIM failed: %s', label, e)
         return []
@@ -80,8 +112,9 @@ async def prune_consumers(
             await redis_client.xgroup_delconsumer(stream, group, name)
             removed += 1
     except redis.ResponseError as e:
-        # A stream nobody has written to yet has no key, so no group to tidy.
-        if 'no such key' in str(e).lower():
+        # A stream nobody has written to yet has no key, and a stream whose
+        # group has not been recreated yet has nothing grouped to tidy.
+        if _missing_group_error(e):
             return 0
         logger.error('[%s] Consumer cleanup failed: %s', label, e)
         return 0

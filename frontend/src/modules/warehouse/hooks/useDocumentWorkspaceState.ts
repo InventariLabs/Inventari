@@ -16,6 +16,7 @@ import type { ScrapReasonCode } from "@/modules/warehouse/reasonCodes";
 import type {
   DocumentCreate,
   DocumentType,
+  DocumentDiscrepancyCode,
   DocumentLineCreate,
   DocumentUpdate,
   WarehouseDocument,
@@ -118,8 +119,33 @@ type LineSource = Pick<SavedLine, "quantity"> &
       | "unit_price"
       | "tax_rate"
       | "meta_data"
+      | "held_quantity"
+      | "discrepancy_code"
+      | "discrepancy_reason"
     >
   >;
+
+function heldOf(line: LineSource): ReceiptDraftLine["held"] {
+  const quantity = Number(line.held_quantity ?? 0);
+  if (!(quantity > 0)) return undefined;
+  return {
+    quantity,
+    code: line.discrepancy_code as DocumentDiscrepancyCode,
+    reason: line.discrepancy_reason ?? undefined,
+  };
+}
+
+/** A line whose quantity was lowered below the held part holds all of it. */
+function heldPayload(line: ReceiptDraftLine): Partial<DocumentLineCreate> {
+  const quantity = Math.min(line.held?.quantity ?? 0, Number(line.quantity));
+  return line.held && quantity > 0
+    ? {
+        held_quantity: quantity,
+        discrepancy_code: line.held.code,
+        discrepancy_reason: line.held.reason,
+      }
+    : {};
+}
 
 function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
   return {
@@ -149,6 +175,7 @@ function mapDocumentLineToReceiptLine(line: LineSource): ReceiptDraftLine {
     tax_rate: formatDecimalQty(line.tax_rate),
     // Other modules' fields ride along, or saving the draft would erase them.
     meta_data: line.meta_data ?? undefined,
+    held: heldOf(line),
   };
 }
 
@@ -169,6 +196,7 @@ function mapReceiptLineToPayload(line: ReceiptDraftLine): DocumentLineCreate {
     unit_price: line.unit_price || undefined,
     tax_rate: line.tax_rate || undefined,
     meta_data: sentMetaData(line.meta_data),
+    ...heldPayload(line),
   };
 }
 
@@ -212,6 +240,8 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
   if (!sameItem && !sameTemplate && !sameName) return false;
 
   return (
+    !kept.held &&
+    !line.held &&
     kept.batch_number === line.batch_number &&
     kept.expiry_date === line.expiry_date &&
     kept.unit_price === line.unit_price &&
@@ -228,6 +258,21 @@ function consolidatesWith(kept: ReceiptDraftLine, line: ReceiptDraftLine) {
  */
 const RECEIPT_TYPES: ReadonlySet<string> = new Set(["IN", "INTERNAL_IN"]);
 
+/**
+ * *line* with *updates* on it. What a draft holds back is of the goods it was
+ * written for, so it goes when the line names other goods.
+ */
+function withLineUpdates(
+  line: ReceiptDraftLine,
+  updates: Partial<ReceiptDraftLine>,
+): ReceiptDraftLine {
+  const next = { ...line, ...updates };
+  const sameGoods =
+    next.product_template_id === line.product_template_id &&
+    next.item_id === line.item_id;
+  return sameGoods ? next : { ...next, held: undefined };
+}
+
 /** A line made a product takes the typed line's place and keeps its price. */
 function withLineReplaced(
   lines: ReceiptDraftLine[],
@@ -241,6 +286,10 @@ function withLineReplaced(
           _key: key,
           unit_price: line.unit_price,
           tax_rate: line.tax_rate,
+          // Kept for goods typed by hand that now get their product; a line
+          // that named a product before stands for other goods now.
+          held:
+            line.product_template_id || line.item_id ? undefined : line.held,
         }
       : line,
   );
@@ -388,7 +437,7 @@ export function useDocumentWorkspaceState({
     (index: number, updates: Partial<ReceiptDraftLine>) => {
       setLines((prev) =>
         prev.map((line, lineIndex) =>
-          lineIndex === index ? { ...line, ...updates } : line,
+          lineIndex === index ? withLineUpdates(line, updates) : line,
         ),
       );
     },

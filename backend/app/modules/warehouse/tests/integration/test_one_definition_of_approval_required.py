@@ -38,8 +38,10 @@ from app.modules.warehouse.tests.integration._records import sow as _sow
 
 pytestmark = pytest.mark.usefixtures('frozen_clock')
 
-#: What the requirement says about the stage when nobody is in its way.
+#: What the requirement says when the value is no question and nobody is in
+#: the stage's way.
 _SOLVABLE: dict[str, object] = {
+    'value_unknown': False,
     'approval_solvable': True,
     'undecidable_reason': None,
     'undecidable_stage': None,
@@ -637,6 +639,38 @@ class TestAProfileThatSpeaksIsTheFilter:
         )
         assert confirm.status_code == status.HTTP_200_OK, confirm.text
         assert confirm.json()['status'] == DocumentStatus.CONFIRMED.value
+
+    @pytest.mark.parametrize(('listed', 'value_unknown'), [([], True), (['IN'], False)])
+    def test_a_receipt_with_no_price_is_told_what_is_missing(
+        self,
+        client: TestClient,
+        doc_auth_headers: dict[str, str],
+        doc_target_location: StorageLocation,
+        doc_partner: Partner,
+        doc_template: ProductTemplate,
+        doc_approval_workflow: ApprovalWorkflow,
+        listed: list[str],
+        value_unknown: bool,
+    ) -> None:
+        """A listed type waits whatever its price, so no price is missing."""
+        _set_approval_rule(client, doc_auth_headers, threshold='100.00', types=listed)
+        doc_id = _create_in(
+            client,
+            doc_auth_headers,
+            doc_target_location.id,
+            doc_partner.id,
+            doc_template.id,
+        )
+        confirm_document(client, doc_auth_headers, doc_id)
+
+        told = client.get(
+            f'/api/v1/approvals/documents/{doc_id}/approval-requirement',
+            headers=doc_auth_headers,
+        )
+
+        assert told.status_code == status.HTTP_200_OK, told.text
+        assert told.json()['approval_required'] is True
+        assert told.json()['value_unknown'] is value_unknown
 
     def test_a_value_over_the_threshold_still_parks_with_a_workflow(
         self,

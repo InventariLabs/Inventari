@@ -45,7 +45,7 @@ async def confirm_short_receive_async(
     may_exceed_over_receipt: bool = False,
     *,
     replace_scans: bool = False,
-    held_quantity: Decimal = Decimal('0'),
+    held_quantity: Decimal | None = None,
 ) -> WmsPickLine:
     return await confirm_short_async(
         db,

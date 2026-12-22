@@ -369,6 +369,7 @@
   },
   "overdue": "Vencido",
   "overdueHint": "La fecha {{date}} ya pasó y el pedido aún no está recibido por completo",
+  "receivedHeld": "Dañado o retenido al recibir: {{quantity}} {{unit}}",
   "receivedProgress": "Recibido {{received}} de {{ordered}}",
   "receivedProgressPerUnit": "Recibido: {{progress}}",
   "backToList": "Volver a los pedidos",
@@ -383,5 +384,12 @@
     "emptyTitle": "Aún no hay pedidos de compra a este socio",
     "emptyDescription": "Aquí aparecen los pedidos hechos a este socio.",
     "showAll": "Todos los pedidos de compra"
+  },
+  "noReceipts": {
+    "title": "Todavía no se ha recibido nada",
+    "confirmFirst": "Primero confirma el pedido. Después se podrá recibir la mercancía.",
+    "receive": "Recibe la entrega desde el pedido y la recepción aparecerá aquí.",
+    "closed": "No se recibió mercancía de este pedido.",
+    "openOrder": "Abrir el pedido"
   }
 }

@@ -162,6 +162,37 @@ async def _ask(client: AsyncClient, shelves: _Shelves, **params: object):
     return body['items'], body['total']
 
 
+class TestThePlacesReadByPath:
+    async def test_what_stands_in_one_building_is_not_split_by_another(
+        self,
+        real_async_client: AsyncClient,
+        real_async_db_session: AsyncSession,
+        shelves: _Shelves,
+    ) -> None:
+        """The column prints the full path, so the rows follow it: a place,
+        then what is inside it — across pages too."""
+        db = real_async_db_session
+        nook = StorageLocation(
+            name='Aisle 0',
+            organization_id=shelves.org.id,
+            storage_type_id=shelves.yard.storage_type_id,
+            created_by=shelves.user.id,
+            parent_id=shelves.yard.id,
+        )
+        db.add(nook)
+        await db.flush()
+        await put_on_shelf(db, shelves.user, shelves.sugar, nook.id, 1)
+        await db.commit()
+
+        rows, total = await _ask(real_async_client, shelves)
+        second_page, _ = await _ask(real_async_client, shelves, limit=2, offset=2)
+
+        walked = [row['location_name'] for row in rows]
+        assert walked == ['Aisle 1', 'Aisle 2', 'Yard', 'Aisle 0']
+        assert total == 4
+        assert [row['location_name'] for row in second_page] == walked[2:]
+
+
 class TestTheShelfReadsInWords:
     async def test_a_row_names_the_product_the_place_and_the_batch(
         self, real_async_client: AsyncClient, shelves: _Shelves

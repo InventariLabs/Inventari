@@ -369,6 +369,7 @@
   },
   "overdue": "Overdue",
   "overdueHint": "Scheduled for {{date}} and not fully received yet",
+  "receivedHeld": "Damaged or on hold on arrival: {{quantity}} {{unit}}",
   "receivedProgress": "Received {{received}} of {{ordered}}",
   "receivedProgressPerUnit": "Received: {{progress}}",
   "backToList": "Back to orders",
@@ -383,5 +384,12 @@
     "emptyTitle": "No purchase orders with this partner yet",
     "emptyDescription": "Orders placed with this partner appear here.",
     "showAll": "All purchase orders"
+  },
+  "noReceipts": {
+    "title": "Nothing has been received yet",
+    "confirmFirst": "Confirm the order first. Its goods can be received after that.",
+    "receive": "Receive the delivery from the order, and the receipt appears here.",
+    "closed": "No goods were received against this order.",
+    "openOrder": "Open the order"
   }
 }
