@@ -7,7 +7,7 @@ decision. A per-document history keeps each transition in order, including
 the refusal and the cancellation.
 
 Revision ID: doc_status_changes01
-Revises: doc_unit_price6dp01
+Revises: doc_damaged_layers01
 Create Date: 2026-12-21
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = 'doc_status_changes01'
-down_revision: str | None = 'doc_unit_price6dp01'
+down_revision: str | None = 'doc_damaged_layers01'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
