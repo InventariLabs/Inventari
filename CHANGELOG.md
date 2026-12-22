@@ -34,6 +34,16 @@ says what the release does rather than what changed since them.
   on its meal in the planner, where it can be resumed, and the week view marks
   today. An integration that completes a picking with nothing taken now gets
   `cancelled` back instead of `completed`.
+- Correcting a product's purchase price now reaches the stock on hand. Its
+  open cost layers move with the corrected price, keeping any freight already
+  on them, so stock value, its valuation rate, a recipe's "from stock" price
+  and the costs of batches made from it follow the correction instead of
+  keeping the old figure; another record of the same product keeps its own
+  value, stock split between shelves by a partial transfer or by opening one
+  package keeps its shares apart, and what already left stock keeps the cost it left at. Layers from
+  before the change and receipts posted by modules follow their record too.
+  Bulk edits and imports that change the price do the same, the product form
+  says so, and clearing the price leaves stock value alone.
 - Screens lead on instead of stopping. A record that is not there keeps its
   heading and back arrow and says why; an unknown label code offers the label
   pool, an unfinished batch's record offers the batch, a warehouse without
