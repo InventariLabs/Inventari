@@ -543,6 +543,35 @@ describe("IssueGoodsPage", () => {
     expect(postMutate).not.toHaveBeenCalled();
   });
 
+  it("keeps a row with only a quantity typed in when the screen narrows to a phone", async () => {
+    const user = userEvent.setup();
+    const view = renderPage();
+    await user.click(await screen.findByRole("button", { name: "Add line" }));
+    const quantities = screen.getAllByRole("spinbutton", { name: /Quantity/ });
+    await user.clear(quantities[1]);
+    await user.type(quantities[1], "7");
+    expect(screen.getByText("2 lines")).toBeInTheDocument();
+
+    const rerender = () =>
+      view.rerender(
+        <PageHeaderContext.Provider
+          value={{ data: { title: "", actions: null }, setHeader: vi.fn() }}
+        >
+          <IssueGoodsPage />
+        </PageHeaderContext.Provider>,
+      );
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(true);
+    rerender();
+    expect(await screen.findByText("1 line")).toBeInTheDocument();
+
+    vi.mocked(mediaQuery.useMediaQuery).mockReturnValue(false);
+    rerender();
+    expect(
+      await screen.findByDisplayValue("7", { selector: "input" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+  });
+
   it("counts a blank row added after the opening one was removed", async () => {
     const user = userEvent.setup();
     renderPage();

@@ -479,10 +479,11 @@ export function useDocumentWorkspaceState({
   // The phone lists only rows with goods named, so a blank row added on a
   // wider screen would count and block with nothing on screen to show it.
   // The opening row stays: it is not counted, and a wider screen shows it again.
+  // A row with a quantity, a note or a price typed in is work, and stays too.
   const removeBlankLines = useCallback(() => {
     setLines((prev) => {
       const kept = prev.filter(
-        (line) => line.opening || !!line.item_id || !!line.name.trim(),
+        (line) => line.opening || !isPlaceholderLine(line),
       );
       return kept.length === prev.length ? prev : kept;
     });
