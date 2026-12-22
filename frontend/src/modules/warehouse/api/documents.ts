@@ -565,6 +565,20 @@ export const documentProfileApi = {
     return response.data;
   },
 
+  /** The per-type formats: a type that has one is numbered by it, ahead of
+   *  the profile's. */
+  getTypeConfigs: async (): Promise<
+    Array<{
+      document_type: string;
+      sequence_format: string;
+    }>
+  > => {
+    const response = await api.get<{
+      items: Array<{ document_type: string; sequence_format: string }>;
+    }>("/warehouse/settings/type-configs", { params: { limit: 200 } });
+    return response.data.items;
+  },
+
   getPresetValues: async (name: string): Promise<DocumentProfileUpdate> => {
     const response = await api.get<DocumentProfileUpdate>(
       `/warehouse/profile/presets/${encodeURIComponent(name)}`,

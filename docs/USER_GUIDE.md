@@ -1599,7 +1599,11 @@ reason.
   cancelled. Each prefix counts on its own: when a format starts writing a
   different code for a type (an organization that numbered scrap documents
   `SCRAP/2026/004` and now numbers `SCR/2026/…`), the new series begins again
-  at 001. Numbers already issued are never rewritten.
+  at 001. Numbers already issued are never rewritten. The Configuration screen
+  warns beside the number format and labels before a save that would change a
+  prefix and start a new series; the reader can cancel the edit there. A label
+  left blank writes the type's short code (`IN`, `OUT`, …), which the field's
+  hint shows.
 - **Periods.** Close a month to freeze it: in a closed month no document can be
   created, edited, confirmed, completed or cancelled, and stock takes cannot be
   completed. A correction is no exception: it is refused when it would be
