@@ -135,7 +135,7 @@ function LabelSideInput({ side, label, value, onChange }: LabelSideInputProps) {
       description={refused ? undefined : `${min}–${max} mm`}
       error={
         refused
-          ? t("settings.moduleSettings.outOfRangeBetween", { min, max })
+          ? t("common:settings.moduleSettings.outOfRangeBetween", { min, max })
           : undefined
       }
       onFocus={() => setTyping(true)}
@@ -178,6 +178,15 @@ function printIsBlocked(
   options: BarcodeLabelOptions,
 ): boolean {
   return Boolean(previewError) || !labelSizeInRange(options);
+}
+
+/** A refused preview has no file behind it, so there is no label to count. */
+function printableLabels(
+  preview: { error: string | null; withoutCode: number },
+  count: number,
+  copies: number,
+): number {
+  return preview.error ? 0 : (count - preview.withoutCode) * copies;
 }
 
 /** Copies of one label: a batch prints one per unit a run made. */
@@ -235,10 +244,7 @@ export function BarcodeLabelSheet({
   );
   const resolvedWidth = resolvedWidthFor(options, preview.width);
   const blocked = printIsBlocked(preview.error, options);
-  // A refused preview has no file behind it, so there is no label to count.
-  const printable = preview.error
-    ? 0
-    : (count - preview.withoutCode) * options.copies;
+  const printable = printableLabels(preview, count, options.copies);
   // Spelled out, not built: the i18n gate reads the keys a file names.
   let title = t("labels:productLabel.title");
   let previewAlt = t("labels:productLabel.previewAlt");

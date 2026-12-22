@@ -1,11 +1,12 @@
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, screen, waitFor } from "@/test/utils";
+import { render, screen, waitFor } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import { useSettingsStore } from "@/store/settingsStore";
 import { BarcodeLabelSheet } from "./BarcodeLabelSheet";
 import { onePage } from "@/test/mocks/page";
+import { fakeClock, passTime, settle } from "@/test/time";
 import enLabels from "@/i18n/locales/en/labels.json";
 
 vi.mock("sonner", () => ({
@@ -374,13 +375,18 @@ describe("BarcodeLabelSheet — a made product's ingredient list", () => {
 
 describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
   let asked: Record<string, unknown>[];
+  let user: ReturnType<typeof userEvent.setup>;
   // Longer than the preview's own wait, so each value typed is one it had
-  // the time to ask for.
-  const pause = () =>
-    act(() => new Promise<void>((resolve) => setTimeout(resolve, 500)));
+  // the time to ask for and be answered.
+  const pause = async () => {
+    await passTime(500);
+    await settle();
+  };
   const lastAsked = () => asked[asked.length - 1];
 
   beforeEach(() => {
+    fakeClock();
+    user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     asked = [];
     window.URL.createObjectURL = vi.fn(() => "blob:shelves");
     window.URL.revokeObjectURL = vi.fn();
@@ -419,14 +425,14 @@ describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
       });
       const before = asked.length;
 
-      await userEvent.clear(field);
-      await userEvent.type(field, typed[0]);
+      await user.clear(field);
+      await user.type(field, typed[0]);
       await pause();
 
       expect(asked).toHaveLength(before);
       expect(screen.queryByRole("alert")).toBeNull();
 
-      await userEvent.type(field, typed[1]);
+      await user.type(field, typed[1]);
       await waitFor(() =>
         expect(lastAsked()).toMatchObject({ [key]: Number(typed) }),
       );
@@ -439,9 +445,9 @@ describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
     await openSheet();
     const width = screen.getByRole("spinbutton", { name: /width/i });
 
-    await userEvent.clear(width);
-    await userEvent.type(width, "5");
-    await userEvent.tab();
+    await user.clear(width);
+    await user.type(width, "5");
+    await user.tab();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Enter a number from 10 to 300.",
@@ -454,10 +460,10 @@ describe("BarcodeLabelSheet — a size typed a digit at a time", () => {
   it("leaves a short width out when the tape preset takes over", async () => {
     await openSheet();
     const width = screen.getByRole("spinbutton", { name: /width/i });
-    await userEvent.clear(width);
-    await userEvent.type(width, "5");
+    await user.clear(width);
+    await user.type(width, "5");
 
-    await userEvent.click(
+    await user.click(
       screen.getByRole("button", {
         name: `${enLabels.previewModal.preset.tape} 5×18`,
       }),
