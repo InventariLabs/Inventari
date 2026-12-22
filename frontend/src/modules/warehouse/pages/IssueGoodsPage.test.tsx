@@ -518,6 +518,58 @@ describe("IssueGoodsPage", () => {
     expect(postMutate).not.toHaveBeenCalled();
   });
 
+  it("counts a blank row added after the opening one was removed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(
+      (await screen.findAllByRole("button", { name: "Remove" }))[0],
+    );
+    expect(screen.getByText("0 lines")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    expect(screen.getByText("1 line")).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Issue to the customer" }),
+    );
+
+    expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /Item/, description: /./ }),
+    ).toBeInTheDocument();
+    expect(postMutate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["first", 0],
+    ["last", -1],
+  ])(
+    "still counts the blank row left when the %s ones are removed",
+    async (_which, at) => {
+      const user = userEvent.setup();
+      renderPage();
+
+      const addLine = await screen.findByRole("button", { name: "Add line" });
+      await user.click(addLine);
+      await user.click(addLine);
+      for (const left of ["2 lines", "1 line"]) {
+        await user.click(
+          screen.getAllByRole("button", { name: "Remove" }).at(at)!,
+        );
+        expect(screen.getByText(left)).toBeInTheDocument();
+      }
+
+      await user.click(
+        screen.getByRole("button", { name: "Issue to the customer" }),
+      );
+
+      expect(screen.queryByText("No lines added yet")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: /Item/, description: /./ }),
+      ).toBeInTheDocument();
+    },
+  );
+
   it("drops the empty-list message from the footer once a line exists", async () => {
     const user = userEvent.setup();
     storagesTree.calls = serveLocations([

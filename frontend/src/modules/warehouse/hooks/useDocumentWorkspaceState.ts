@@ -84,10 +84,11 @@ function withoutPlaceholders(lines: ReceiptDraftLine[]): ReceiptDraftLine[] {
 
 /**
  * How many lines the list holds: every row on it, blank ones included, except
- * the untouched row a new form opens with while it stands alone.
+ * the untouched row a new form opens with. A blank row somebody added looks
+ * the same, so the opening one is known by its mark.
  */
 export function listedLineCount(lines: ReceiptDraftLine[]): number {
-  return lines.length === 1 && isPlaceholderLine(lines[0]) ? 0 : lines.length;
+  return lines.filter((line) => !line.opening).length;
 }
 
 type SavedLine = WarehouseDocument["lines"][number];
@@ -105,7 +106,7 @@ function startingLines(
   if (initialLines && initialLines.length > 0) {
     return initialLines.map(mapDocumentLineToReceiptLine);
   }
-  return [{ _key: nextLineKey(), ...EMPTY_LINE }];
+  return [{ _key: nextLineKey(), ...EMPTY_LINE, opening: true }];
 }
 
 /** What a line read back from the server carries: a saved document's, or one an import read. */
@@ -216,7 +217,11 @@ function withLineMetaData(
 ): ReceiptDraftLine[] {
   return lines.map((line) =>
     line._key === key
-      ? { ...line, meta_data: withModuleValues(line.meta_data, module, values) }
+      ? {
+          ...line,
+          opening: false,
+          meta_data: withModuleValues(line.meta_data, module, values),
+        }
       : line,
   );
 }
@@ -274,7 +279,7 @@ function withLineUpdates(
   line: ReceiptDraftLine,
   updates: Partial<ReceiptDraftLine>,
 ): ReceiptDraftLine {
-  const next = { ...line, ...updates };
+  const next = { ...line, ...updates, opening: false };
   const sameGoods =
     next.product_template_id === line.product_template_id &&
     next.item_id === line.item_id;
@@ -400,7 +405,10 @@ export function useDocumentWorkspaceState({
 
   const appendLine = useCallback((line: ReceiptDraftLine) => {
     setLines((prev) => [
-      ...(isPlaceholderLine(line) ? prev : withoutPlaceholders(prev)),
+      // Asking for another blank row makes the opening one a row like it.
+      ...(isPlaceholderLine(line)
+        ? prev.map((kept) => ({ ...kept, opening: false }))
+        : withoutPlaceholders(prev)),
       stampedWith(line, sourceAtPick.current),
     ]);
   }, []);
