@@ -660,7 +660,7 @@
     "keepChosen": "Saisir en {{unit}}",
     "keepTemplate": "Garder {{unit}}"
   },
-  "showUsedUp": "Afficher les consommés",
+  "showUsedUp": "Afficher les épuisés",
   "removalStrategy": {
     "label": "Ce qui sort en premier",
     "fifoHelp": "FIFO : ce qui est entré en premier sort en premier.",

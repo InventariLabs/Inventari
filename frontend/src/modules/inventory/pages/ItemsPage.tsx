@@ -62,7 +62,7 @@ function buildItemQueryParams(
     expiring_days: filters.expiringFilter ? 7 : undefined,
     only_low_stock: filters.lowStockFilter || undefined,
     needs_attention: filters.attentionFilter || undefined,
-    // The "show used up" chip: records with nothing left sit outside the
+    // The "show out of stock" chip: records with nothing left sit outside the
     // internal-usage default, so they only join the rows when asked for.
     include_empty: filters.usedUpFilter || undefined,
     // A module chip narrows to the templates it answered with; while its

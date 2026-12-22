@@ -216,7 +216,7 @@ test.describe("Phone — a new screen opens at its top and Back returns", () => 
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/inventory/items");
     const lowStock = page.getByRole("button", { name: "Running low" });
-    const usedUp = page.getByRole("button", { name: "Show used up" });
+    const usedUp = page.getByRole("button", { name: "Show out of stock" });
     await expect(
       page.getByRole("button", { name: /^Product actions: / }).first(),
     ).toBeVisible({ timeout: 15000 });

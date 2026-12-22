@@ -659,7 +659,7 @@
     "keepChosen": "In {{unit}} eingeben",
     "keepTemplate": "{{unit}} behalten"
   },
-  "showUsedUp": "Verbrauchte anzeigen",
+  "showUsedUp": "Nicht vorrätige anzeigen",
   "removalStrategy": {
     "label": "Was zuerst ausgegeben wird",
     "fifoHelp": "FIFO: Was zuerst eingegangen ist, geht zuerst hinaus.",

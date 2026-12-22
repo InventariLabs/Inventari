@@ -659,7 +659,7 @@
     "keepChosen": "Enter in {{unit}}",
     "keepTemplate": "Keep {{unit}}"
   },
-  "showUsedUp": "Show used up",
+  "showUsedUp": "Show out of stock",
   "removalStrategy": {
     "label": "Which stock leaves first",
     "fifoHelp": "FIFO: what came in first leaves first.",

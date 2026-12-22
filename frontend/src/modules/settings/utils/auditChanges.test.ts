@@ -427,7 +427,9 @@ describe("auditChanges on the persona paths", () => {
       screenT,
     );
 
-    expect(changes).toEqual([{ path: "usage", from: "Zużyte", to: "Zwykłe" }]);
+    expect(changes).toEqual([
+      { path: "usage", from: "Wyczerpane", to: "Zwykłe" },
+    ]);
   });
 
   it("names an asset's field by the word its form uses", () => {

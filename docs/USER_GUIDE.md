@@ -351,7 +351,7 @@ would have your browser tell that server what you scanned — so add your own in
 - **Active** and **Archived** tabs, a search box, and **Filter** by location and
   category.
 - Chips: **Needs attention** (the records behind that number on the
-  overview), **Running low**, **Show used up** (records at zero), **Group by
+  overview), **Running low**, **Show out of stock** (records at zero), **Group by
   category**, **Recipe** when Production is on, and last **Only expiring soon**
   (within 7 days, today included) and **Expired** (when your locations track
   expiry). A list opened already narrowed by one of these two, from a
@@ -502,8 +502,9 @@ by the reason they were given; a record you restore stops counting. Stock takes
 and other corrections of a quantity are neither.
 
 When a record reaches zero it leaves the list — it moves to one of the locations
-Inventari keeps for itself (chapter 2). **Show used up** brings such records
-back into view; on their page, **Move** returns one to a shelf and **Add**
+Inventari keeps for itself (chapter 2), and reads **Out of stock**, whether it
+was sold, used or thrown away. **Show out of stock** brings such records back
+into view; on their page, **Move** returns one to a shelf and **Add**
 restores a quantity.
 
 ### 3.5 Expiry and low stock
