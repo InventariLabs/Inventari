@@ -451,6 +451,7 @@ async def execute_correction(
                         currency=line.currency or doc.currency,
                         reverses_line_id=line.corrects_line_id,
                         internal=returned,
+                        item_id=item.id,
                     )
                 else:
                     await core_api.valuation.record_delivery_async(
@@ -581,10 +582,15 @@ async def execute_adjustment(
                         _price_per_stock_unit(line, delta),
                         document_line_id=line.id,
                         currency=line.currency or doc.currency,
+                        item_id=item.id,
                     )
                 else:
                     await core_api.valuation.record_unpriced_receipt_async(
-                        db, doc.organization_id, stock_template_id, delta
+                        db,
+                        doc.organization_id,
+                        stock_template_id,
+                        delta,
+                        item_id=item.id,
                     )
             else:
                 await core_api.valuation.record_delivery_async(
