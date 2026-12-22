@@ -14,6 +14,10 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- A phone no longer says that a barcode scanner can be used on the screen.
+  Nothing tells the app whether one is connected, and someone with only a
+  camera went looking for hardware they did not have. A connected scanner
+  still works there; wider screens keep the hint.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,
