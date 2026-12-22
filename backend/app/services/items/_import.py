@@ -16,6 +16,7 @@ from uuid import UUID
 import pandas as pd
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
 
 from app.core.contracts import StockMoveReferenceType, UserContextDTO
 from app.core.exceptions import ServiceRejectionError, refusal_row
@@ -26,11 +27,15 @@ from app.core.location_path import join_location_path
 from app.core.logging import get_logger
 from app.core.refused_rows import refused_rows_file
 from app.i18n.service import get_unit_label
+from app.i18n.workbook import category_labels
 from app.models.category import Category
 from app.models.item import Item
+from app.models.product_template import ProductTemplate
+from app.models.uom import PIECE_CATEGORY, Uom
 from app.schemas.category import CategoryFieldDefinition
 from app.schemas.item import ItemCreate, ItemUpdate
 from app.services.fields.validation import FieldValueError, validate_field_value
+from app.services.uom_service import get_uom_async, validate_quantity_precision_async
 
 from ._create import create_item_async
 from ._import_existing import (
@@ -42,7 +47,9 @@ from ._import_existing import (
 )
 from ._import_locations import LocationSlash, SheetLocations
 from ._import_products import add_product_without_stock, product_of_a_record
+from ._unit_choice import keep_in_card_unit_async
 from ._update import update_item
+from .weight import partial_package
 
 if TYPE_CHECKING:
     from app.core.uom_resolver import UomResolverAsync
@@ -191,20 +198,45 @@ async def _preload_category_cache(
     visible to a product; the organization's own row wins where a name
     appears in both, so a row naming it files under its own copy and creates
     no duplicate beside a shared one.
+
+    A seeded category also answers to the names the screens show for it, in
+    every language, where no category is stored under that name.
     """
     cache: dict[str, UUID] = {}
     if org_id is None:
         return cache
     result = await db.execute(
-        select(Category.id, Category.name, Category.organization_id).where(
+        select(
+            Category.id, Category.name, Category.code, Category.organization_id
+        ).where(
             or_(Category.organization_id == org_id, Category.organization_id.is_(None))
         )
     )
-    for category_id, name, owner_id in result.all():
+    rows = result.all()
+    for category_id, name, _, owner_id in rows:
         key = _category_key(name)
         if key not in cache or owner_id is not None:
             cache[key] = category_id
+    for category_id, _, code, _ in sorted(rows, key=lambda row: row[3] is None):
+        for label in category_labels(code):
+            cache.setdefault(_category_key(label), category_id)
     return cache
+
+
+async def _category_change(
+    ctx: '_ImportContext', row: pd.Series, item: Item
+) -> UUID | None:
+    """The category an overwriting row moves *item* to, or ``None``.
+
+    The record's own category, by any of its names, is no change: another
+    category may be stored under the name the screens show for this one.
+    """
+    cell = _cell_text(_row_get(row, ctx.mapping, 'category'))
+    if cell is not None and item.category is not None:
+        names = [item.category.name, *category_labels(item.category.code)]
+        if _category_key(cell) in map(_category_key, names):
+            return None
+    return await _resolve_or_create_category(ctx, row)
 
 
 async def _preload_category_fields(
@@ -919,6 +951,55 @@ async def _record_to_overwrite(
     return chosen.item_id
 
 
+async def _restate_in_pieces(
+    ctx: '_ImportContext',
+    item: Item,
+    changes: dict[str, Any],
+    quantity_as_named: Decimal | None,
+) -> bool:
+    """A weight or volume written for a record kept in pieces, in its pieces.
+
+    The sheet shows a partly used package the way the screen does, "225 g" for
+    4.5 packets of 50 g, so the row's quantity and price are turned back into
+    the record's own unit. A cell that still reads as the export wrote it is
+    dropped: it says nothing new, and rounding it back could move the stored
+    number. ``True`` when a quantity measured this way is left to write.
+    """
+    card, uom_id = item.template, changes.get('uom_id')
+    if (
+        card is None
+        or uom_id is None
+        or item.uom is None
+        or item.uom.category.name != PIECE_CATEGORY
+        or card.uom_id != item.uom_id
+    ):
+        return False
+    named = await get_uom_async(ctx.db, uom_id)
+    measures = (card.weight_uom, card.volume_uom)
+    if named is None or named.category_id not in {
+        measure.category_id for measure in measures if measure is not None
+    }:
+        return False
+    # The number as typed is held to the unit it was typed in.
+    if quantity_as_named is not None:
+        await validate_quantity_precision_async(ctx.db, uom_id, quantity_as_named)
+
+    unchanged = False
+    pack = partial_package(item.quantity, item.uom.category.name, card)
+    if pack is not None and pack.measure.id == uom_id:
+        unchanged = changes.get('quantity') == pack.amount
+        price = item.purchase_price
+        if price is not None and changes.get('purchase_price') == (
+            pack.price_per_measure(price)
+        ):
+            del changes['purchase_price']
+
+    await keep_in_card_unit_async(ctx.db, changes, card, product_name=item.name)
+    if unchanged or changes.get('quantity') == item.quantity:
+        changes.pop('quantity', None)
+    return 'quantity' in changes
+
+
 async def _overwrite_existing(
     ctx: _ImportContext, row: pd.Series, item_id: UUID, name: str, sku: str | None
 ) -> _RowResult:
@@ -931,7 +1012,16 @@ async def _overwrite_existing(
     cost layer; a location or unit travels the same way, and ``update_item``
     moves the stock or refuses the swap the same as it would for the form.
     """
-    item = await ctx.db.get(Item, item_id)
+    item = await ctx.db.scalar(
+        select(Item)
+        .where(Item.id == item_id)
+        .options(
+            joinedload(Item.category),
+            joinedload(Item.uom).joinedload(Uom.category),
+            joinedload(Item.template).joinedload(ProductTemplate.weight_uom),
+            joinedload(Item.template).joinedload(ProductTemplate.volume_uom),
+        )
+    )
     if item is None:  # deleted between the preload and this row
         return _RowResult(outcome='skipped')
 
@@ -962,7 +1052,7 @@ async def _overwrite_existing(
     uom_id = await _resolve_unit(ctx, row)
     if uom_id is not None:
         changes['uom_id'] = uom_id
-    category_id = await _resolve_or_create_category(ctx, row)
+    category_id = await _category_change(ctx, row, item)
     if category_id is not None:
         changes['category_id'] = category_id
     storage_id = item.storage_location_id
@@ -973,7 +1063,10 @@ async def _overwrite_existing(
     if fields:
         changes['metadata'] = {**(item.meta_data or {}), **fields}
 
-    await update_item(ctx.db, item, ItemUpdate(**changes), ctx.user)
+    measured = await _restate_in_pieces(ctx, item, changes, quantity)
+    await update_item(
+        ctx.db, item, ItemUpdate(**changes), ctx.user, measured_quantity=measured
+    )
     return _RowResult(outcome='updated')
 
 

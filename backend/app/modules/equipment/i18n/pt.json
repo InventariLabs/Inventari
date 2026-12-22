@@ -4,5 +4,6 @@
   "campaign_already_cancelled": "A campanha já está cancelada.",
   "storage_delete_blocked_by_checkouts": "Este local não pode ser eliminado: foi entregue equipamento para ele e o histórico do ativo refere-o. Arquive-o em vez disso.",
   "event.equipment.checkin": "Um equipamento foi devolvido",
-  "event.equipment.checkout": "Um equipamento foi entregue"
+  "event.equipment.checkout": "Um equipamento foi entregue",
+  "export_assigned_to": "Atribuído a"
 }

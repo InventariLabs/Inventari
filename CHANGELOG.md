@@ -14,6 +14,12 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- The product export is written in the words and units the screens use: column
+  headings, units, the built-in category names and the explanatory sheet come
+  in English, Polish, German, Spanish, Portuguese or French, and a partly used
+  package reads "225 g" with its package size instead of 4.5 pieces. The
+  file imports back as it stands, and a built-in category typed by the name on
+  screen is recognised instead of being created a second time.
 - Taking a product off stock now offers Undo beside the confirmation. The
   quantity comes back as a correction, and a record that was used up returns
   to where it stood. A used-up product keeps showing that last location,

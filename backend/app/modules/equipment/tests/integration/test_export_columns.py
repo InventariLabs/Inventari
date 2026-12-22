@@ -95,6 +95,34 @@ class TestEquipmentExportColumns:
         df = read_sheet(response.content, 'export.xlsx', sheet_name='Inventory')
         assert df.iloc[0]['Assigned To'] == 'Server Room A'
 
+    def test_the_holder_column_is_headed_in_the_readers_language(
+        self,
+        client: TestClient,
+        db_session: Session,
+        eq_auth_headers: dict[str, str],
+        eq_org: Organization,
+        eq_user: User,
+        eq_item: Item,
+    ) -> None:
+        db_session.add(
+            EquipmentAssignment(
+                organization_id=eq_org.id,
+                item_id=eq_item.id,
+                assigned_to_name='Anna Kowalska',
+                checked_out_by=eq_user.id,
+            )
+        )
+        db_session.commit()
+
+        response = client.get(
+            '/api/v1/items/export/xlsx?context_tag=equipment',
+            headers={**eq_auth_headers, 'Accept-Language': 'pl'},
+        )
+
+        assert response.status_code == 200
+        df = read_sheet(response.content, 'export.xlsx', sheet_name='Produkty')
+        assert df.iloc[0]['Przypisane do'] == 'Anna Kowalska'
+
     def test_one_header_per_field_regardless_of_category(
         self,
         client: TestClient,
