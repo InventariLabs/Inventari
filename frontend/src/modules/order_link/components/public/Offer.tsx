@@ -221,6 +221,11 @@ function Product({
     formatMoney(amount, currency, i18n.language);
   const amount = (quantity: string) =>
     formatQuantityLocalized(t, quantity, product.unit);
+  const sum = (priced: PageBasket["lines"][number]) => ({
+    quantity: amount(priced.quantity),
+    price: money(priced.unit_price),
+    gross: money(priced.gross),
+  });
   const unit = unitLabel(t, product.unit);
   const problem = quantityProblem(text, product);
 
@@ -300,11 +305,9 @@ function Product({
       </div>
       {line ? (
         <span className="col-start-1 text-xs tabular-nums text-on-secondary lg:hidden">
-          {t(taxed ? "public.lineSum" : "public.lineSumPlain", {
-            quantity: amount(line.quantity),
-            price: money(line.unit_price),
-            gross: money(line.gross),
-          })}
+          {taxed
+            ? t("public.lineSum", sum(line))
+            : t("public.lineSumPlain", sum(line))}
         </span>
       ) : null}
       <span className="hidden text-right tabular-nums lg:col-start-5 lg:row-start-1 lg:block">
