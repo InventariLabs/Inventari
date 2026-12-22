@@ -258,14 +258,6 @@
   }
 }
 
-/* `line-clamp-*` lays its text out as a webkit box; the `block` utility on
-   the same element comes later in the utilities cascade and takes the clamp
-   away, letting the text wrap as tall as it likes. The clamp decides the
-   box, so the line limit holds beside `block`. */
-.block.line-clamp-2 {
-  display: -webkit-box;
-}
-
 :root {
   font-family:
     "Red Hat Text",
