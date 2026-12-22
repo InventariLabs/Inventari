@@ -211,7 +211,10 @@ class TestTheLogSeesAStatusChange:
         ).all()
         (entry,) = entries
         assert entry.snapshot is not None
-        assert entry.snapshot['after'] == {'assigned_to': 'Ewa Nowak'}
+        assert entry.snapshot['after'] == {
+            'assigned_to': 'Ewa Nowak',
+            'expected_return_at': None,
+        }
 
     def test_a_move_through_the_bulk_route_is_recorded_by_the_core(
         self,

@@ -166,6 +166,10 @@ describe("MaintenanceLogModal", () => {
       expect(screen.queryByLabelText(TAKE_IN)).toBeNull();
       await user.click(screen.getByRole("radio", { name: "Repair" }));
       expect(screen.getByLabelText(TAKE_IN)).toBeChecked();
+      // Beside Save, outside the layer that scrolls.
+      expect(screen.getByTestId("maintenance-modal-body")).not.toContainElement(
+        screen.getByLabelText(TAKE_IN),
+      );
       await user.type(screen.getByLabelText(/^Title/), "Replaced fan");
       await user.click(screen.getByRole("button", { name: "Save" }));
 

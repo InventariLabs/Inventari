@@ -14,6 +14,13 @@ says what the release does rather than what changed since them.
 
 ### Fixed
 
+- Equipment says more where it is asked. Issuing several assets at once takes
+  an expected return date, so those loans reach the overdue report too. A
+  location's description shows on the Locations list. The status filter offers
+  Retired, and the category filter lists only equipment categories, not ones no
+  asset can be filed under. When a repair is logged today, the choice to mark
+  the asset as in maintenance stands beside Save instead of at the end of the
+  scrolling form.
 - The document register shows both ends of a transfer, as "from → to", where it
   showed only the destination. Where a row names a single place it says "From"
   or "To", so the shelf goods were issued from no longer reads like one they

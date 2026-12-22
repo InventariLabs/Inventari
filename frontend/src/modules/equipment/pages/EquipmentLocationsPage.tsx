@@ -18,7 +18,6 @@ import { EmptyState, EmptyStateAction } from "@/components/ui/EmptyState";
 import { QueryError } from "@/components/ui/QueryResult";
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { ListControlBar } from "@/components/ui/ListControlBar";
-import { useStorage } from "@/modules/shared/hooks/useStorages";
 import {
   useCreateStorageHierarchy,
   useUpdateStorage,
@@ -38,48 +37,6 @@ interface LocationFormProps {
   onSave: (name: string, description: string, parentId: string) => void;
   onCancel: () => void;
   isSaving: boolean;
-}
-
-/**
- * The edit form, filled from where the description actually lives.
- *
- * The list endpoint answers with `StorageLocationSummary`, which carries no
- * `description` (see the type) — so this form opened empty for every location
- * that had one, and the row beneath it rendered a description block that could
- * never appear. `GET /locations/{id}` is where the backend sends it. The
- * parent is carried by the row already, and the detail keeps it right when
- * the list is a little behind.
- */
-function EditingLocationForm({
-  id,
-  name,
-  parentId,
-  onSave,
-  onCancel,
-  isSaving,
-}: {
-  id: string;
-  name: string;
-  parentId?: string | null;
-  onSave: (name: string, description: string, parentId: string) => void;
-  onCancel: () => void;
-  isSaving: boolean;
-}) {
-  const { data } = useStorage(id);
-  return (
-    <LocationForm
-      // Remount once the detail lands, so the form's own state picks it up.
-      key={data ? "loaded" : "pending"}
-      initial={{
-        name,
-        description: data?.description ?? "",
-        parentId: data ? (data.parent_id ?? "") : (parentId ?? ""),
-      }}
-      onSave={onSave}
-      onCancel={onCancel}
-      isSaving={isSaving}
-    />
-  );
 }
 
 function LocationForm({
@@ -473,11 +430,13 @@ export default function EquipmentLocationsPage() {
         <div className="space-y-2">
           {locations.map((loc) =>
             editingId === loc.id ? (
-              <EditingLocationForm
+              <LocationForm
                 key={loc.id}
-                id={loc.id}
-                name={loc.name}
-                parentId={loc.parent_id}
+                initial={{
+                  name: loc.name,
+                  description: loc.description ?? "",
+                  parentId: loc.parent_id,
+                }}
                 onSave={(name, description, parentId) =>
                   updateMutation.mutate(
                     {
@@ -587,6 +546,11 @@ export default function EquipmentLocationsPage() {
                   {/* Under the whole row, indented to the name: beside the
                       buttons a phone has room for half a path. */}
                   <div className="flex flex-col pl-[3.25rem]">
+                    {loc.description && (
+                      <p className="row-name text-xs text-on mt-0.5">
+                        {loc.description}
+                      </p>
+                    )}
                     {locationPathBelowName(loc) && (
                       <p className="row-name text-xs text-on-muted mt-0.5">
                         {locationPathBelowName(loc)}

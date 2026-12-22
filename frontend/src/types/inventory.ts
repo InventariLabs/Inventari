@@ -42,7 +42,7 @@ export type ArchivedStorageLocation =
  * `context_schema`, `behavior_mode`, `field_definitions` — so a screen holding
  * the list could not see data the endpoint was already sending it.
  *
- * Note what is *not* here, and so is not on the wire for a list: `description`,
+ * Note what is *not* here, and so is not on the wire for a list:
  * `location_details`, `location_type_id`, `created_at`, `organization_id`.
  * Those belong to the detail response.
  */

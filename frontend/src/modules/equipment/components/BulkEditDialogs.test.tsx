@@ -9,7 +9,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
-import { render, screen } from "@/test/utils";
+import { fireEvent, render, screen } from "@/test/utils";
 import { server } from "@/test/mocks/server";
 import userEvent from "@testing-library/user-event";
 import { BulkEditDialogs } from "@/modules/equipment/components/BulkEditDialogs";
@@ -36,6 +36,30 @@ function mockDirectories(members: object[]) {
     ),
   );
 }
+
+vi.mock("@/hooks/useOrganizationTimezone", () => ({
+  useOrganizationTimezone: () => "Asia/Tokyo",
+}));
+
+// The real DateInput is a popover calendar; these tests only need to say
+// which day was picked.
+vi.mock("@/components/ui/DateInput", () => ({
+  DateInput: (props: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    error?: string;
+  }) => (
+    <>
+      <input
+        aria-label={props.label}
+        value={props.value}
+        onChange={(e) => props.onChange(e.target.value)}
+      />
+      {props.error && <p>{props.error}</p>}
+    </>
+  ),
+}));
 
 describe("BulkEditDialogs — assign to person", () => {
   it("offers organization accounts and sends the email that connects the asset", async () => {
@@ -118,7 +142,64 @@ describe("BulkEditDialogs — assign to person", () => {
     expect(screen.queryByText(/no email on record/i)).not.toBeInTheDocument();
   });
 
-  it("says up front that the batch is issued without a return date", async () => {
+  it("sends the return date as an instant inside the organization's day", async () => {
+    mockDirectories([]);
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <BulkEditDialogs
+        action="assign_to"
+        selectedCount={2}
+        onConfirm={onConfirm}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/assigned to \(name\)/i), "Jan Gość");
+    fireEvent.change(screen.getByLabelText("Expected Return Date"), {
+      target: { value: "2099-09-30" },
+    });
+    expect(
+      screen.queryByText(/no return date, so they can never appear/i),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /check out/i }));
+
+    // Noon in Tokyo.
+    expect(onConfirm).toHaveBeenCalledWith("assign_to", {
+      partner_id: null,
+      assigned_to_name: "Jan Gość",
+      assigned_to_email: null,
+      expected_return_at: "2099-09-30T03:00:00.000Z",
+    });
+  });
+
+  it("refuses a return date that has already passed", async () => {
+    mockDirectories([]);
+    const user = userEvent.setup();
+    render(
+      <BulkEditDialogs
+        action="assign_to"
+        selectedCount={2}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/assigned to \(name\)/i), "Jan Gość");
+    expect(screen.getByRole("button", { name: /check out/i })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Expected Return Date"), {
+      target: { value: "2020-01-01" },
+    });
+
+    expect(
+      screen.getByText("The return date cannot be in the past."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /check out/i })).toBeDisabled();
+  });
+
+  it("says that a batch without a return date is never overdue", async () => {
     mockDirectories([anna]);
     render(
       <BulkEditDialogs

@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable, Mapping
+from datetime import datetime
 from typing import Any, NamedTuple
 from uuid import UUID
 
@@ -22,6 +23,7 @@ from app.core.logging import get_logger
 from app.i18n.service import get_current_lang, get_error_message
 
 from ._assets_service import get_asset_async
+from ._org_day import org_day, pin_org_day_end
 from ._unit_identity import audit_identity
 from .models import EquipmentAssignment
 from .status_machine import resolve_previous_status, validate_transition
@@ -405,6 +407,9 @@ async def _assign_to(
                 db, org_id, 'equipment_checkout', item_id, user_id
             )
 
+    expected_return_at, journaled_return = await _planned_return(
+        db, org_id, data.get('expected_return_at')
+    )
     assignment = EquipmentAssignment(
         organization_id=org_id,
         item_id=item_id,
@@ -415,6 +420,7 @@ async def _assign_to(
         # holder by this field; without it a batch-issued asset is invisible
         # to the person holding it and unreachable by attestation.
         assigned_to_email=_validated_assignee_email(email) if email else None,
+        expected_return_at=expected_return_at,
         checked_out_by=user_id,
     )
     db.add(assignment)
@@ -446,7 +452,10 @@ async def _assign_to(
         target_id=assignment.id,
         snapshot={
             'before': {'assigned_to': None},
-            'after': {'assigned_to': name},
+            'after': {
+                'assigned_to': name,
+                'expected_return_at': journaled_return,
+            },
         },
         bulk=bulk,
     )
@@ -486,6 +495,29 @@ def _validated_assignee_email(raw: object) -> str:
         return str(TypeAdapter(EmailStr).validate_python(raw)).lower()
     except ValidationError as exc:
         raise ServiceRejectionError('invalid_email') from exc
+
+
+async def _planned_return(
+    db: AsyncSession, org_id: UUID, raw: object
+) -> tuple[datetime | None, str | None]:
+    """The planned return as the register keeps it, and the day the journal says.
+
+    Pinned to the end of the organization's day, as the single checkout does,
+    so the overdue check reads one kind of instant.
+    """
+    from pydantic import TypeAdapter, ValidationError
+
+    from app.core.public_api import core_api
+
+    if not raw:
+        return None, None
+    try:
+        value = TypeAdapter(datetime).validate_python(raw)
+    except ValidationError as exc:
+        raise ServiceRejectionError('invalid_date') from exc
+    tz = await core_api.organizations.timezone_async(db, org_id)
+    pinned = pin_org_day_end(value, tz)
+    return pinned, org_day(pinned, tz)
 
 
 _BULK_ACTIONS: dict[str, Callable[..., Awaitable[Any]]] = {
