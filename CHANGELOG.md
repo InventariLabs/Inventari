@@ -22,7 +22,9 @@ says what the release does rather than what changed since them.
   deleted as damaged, but no longer earns a smaller-packs or planning
   suggestion; the upgrade marks the damage already on file the same way.
   Scanning a product or a record's label into a write-off names the place
-  its stock stands, as picking it from the search does. A line picked
+  its stock stands, as picking it from the search does. A record's label
+  from outside the document's place is refused with where the record
+  stands, as a product's code there already was. A line picked
   from one place says so at once when the document's place is changed,
   and the document is not saved until the line is picked again, instead
   of showing one shelf's stock while the goods leave from another. This
