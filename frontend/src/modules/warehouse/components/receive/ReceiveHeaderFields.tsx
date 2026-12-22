@@ -229,7 +229,9 @@ export function ReceiveHeaderFields({
         ? t("receive.orderAwaits", args)
         : t("receive.orderExpected", args);
     }
-    if (showsUnconfirmed) return null;
+    // Not a draft to name, and not a failed read to retry beside it: only a
+    // read that answered can say that nothing is waiting.
+    if (showsUnconfirmed || ordersError != null) return null;
     return t("receive.noOrderWaiting");
   })();
 

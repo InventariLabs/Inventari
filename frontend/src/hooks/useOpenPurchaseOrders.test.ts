@@ -6,6 +6,7 @@ import { QueryWrapper } from "@/test/queryWrapper";
 import type { components } from "@/types/api-generated";
 import {
   openPurchaseOrders,
+  useApprovalWorkflowMissing,
   useConfirmDraftPurchaseOrder,
   useOpenPurchaseOrders,
   useOrderOpenReceipts,
@@ -190,6 +191,36 @@ describe("useOpenPurchaseOrders", () => {
     expect(statuses.sort()).toEqual(["CONFIRMED", "DRAFT", "PENDING_APPROVAL"]);
   });
 
+  it("is done reading once the confirmed orders arrive, whatever the slower draft read does", async () => {
+    modules.enabled = true;
+    let releaseDrafts: () => void = () => {};
+    const draftsHeld = new Promise<void>((resolve) => {
+      releaseDrafts = resolve;
+    });
+    server.use(
+      http.get("/api/v1/purchase-orders", async ({ request }) => {
+        const status = new URL(request.url).searchParams.get("status");
+        if (status === "DRAFT") await draftsHeld;
+        const items = status === "CONFIRMED" ? [order()] : [];
+        return HttpResponse.json({ items, total: items.length });
+      }),
+    );
+
+    const { result } = renderHook(() => useOpenPurchaseOrders("partner-1"), {
+      wrapper: QueryWrapper,
+    });
+
+    // The sheet is filled from the confirmed read alone: it must not wait on
+    // the drafts, nor take its orders for lineless while they are read.
+    await waitFor(() => expect(result.current.orders).toHaveLength(1));
+    expect(result.current.isFetching).toBe(false);
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.unconfirmedLoading).toBe(true);
+
+    releaseDrafts();
+    await waitFor(() => expect(result.current.unconfirmedLoading).toBe(false));
+  });
+
   it("reports a failed order read from any of the three lists", async () => {
     modules.enabled = true;
     server.use(
@@ -269,6 +300,40 @@ describe("useOpenPurchaseOrders", () => {
     expect(result.current.fetchStatus).toBe("idle");
     expect(calls).toBe(0);
     modules.enabled = true;
+  });
+});
+
+describe("useApprovalWorkflowMissing", () => {
+  it("is true only when the server says no workflow is configured", async () => {
+    modules.enabled = true;
+    let configured = false;
+    server.use(
+      http.get("/api/v1/approvals/workflows/configured", ({ request }) => {
+        expect(new URL(request.url).searchParams.get("target_type")).toBe(
+          "purchase_order",
+        );
+        return HttpResponse.json({ configured });
+      }),
+    );
+
+    const missing = renderHook(() => useApprovalWorkflowMissing(), {
+      wrapper: QueryWrapper,
+    });
+    await waitFor(() => expect(missing.result.current).toBe(true));
+
+    configured = true;
+    const present = renderHook(() => useApprovalWorkflowMissing(), {
+      wrapper: QueryWrapper,
+    });
+    await waitFor(() => expect(present.result.current).toBe(false));
+  });
+
+  it("asks nothing and is false while the approvals module is off", () => {
+    modules.enabled = false;
+    const { result } = renderHook(() => useApprovalWorkflowMissing(), {
+      wrapper: QueryWrapper,
+    });
+    expect(result.current).toBe(false);
   });
 });
 

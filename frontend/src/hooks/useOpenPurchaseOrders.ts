@@ -87,8 +87,10 @@ export function useOpenPurchaseOrders(partnerId: string | null) {
 
   return {
     ...confirmed,
-    isLoading: confirmed.isLoading || drafts.isLoading || waiting.isLoading,
-    isFetching: confirmed.isFetching || drafts.isFetching || waiting.isFetching,
+    // `isLoading` and `isFetching` stay the confirmed read's: the sheet is
+    // filled from that read alone, so a slower draft read must not hold it
+    // back, nor leave a counted order without its lines.
+    unconfirmedLoading: drafts.isLoading || waiting.isLoading,
     isError: confirmed.isError || drafts.isError || waiting.isError,
     error: confirmed.error ?? drafts.error ?? waiting.error ?? null,
     refetch: () =>
@@ -145,6 +147,32 @@ function unconfirmedPurchaseOrders(
   }
   rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return rows.map(({ id, number, status }) => ({ id, number, status }));
+}
+
+/**
+ * Whether the organization has no approval workflow for purchase orders.
+ *
+ * Confirming a draft that needs an approval is refused then, so the receive
+ * screen leaves the confirmation to the order's own screen, which explains
+ * what is missing. Read from the approvals module's public HTTP contract,
+ * under the key the purchase-orders screens share; unknown until answered.
+ */
+export function useApprovalWorkflowMissing(): boolean {
+  const { data } = useModuleQuery<components["schemas"]["WorkflowConfigured"]>(
+    "approvals",
+    {
+      queryKey: queryKeys.approvals.workflowConfigured("purchase_order"),
+      queryFn: async () => {
+        const response = await api.get<
+          components["schemas"]["WorkflowConfigured"]
+        >("/approvals/workflows/configured", {
+          params: { target_type: "purchase_order" },
+        });
+        return response.data;
+      },
+    },
+  );
+  return data?.configured === false;
 }
 
 /** Confirming a supplier's draft order through the purchase-orders contract. */

@@ -5,7 +5,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useCanWrite } from "@/hooks/useCanWrite";
+import { useNavLeaveGuard } from "@/module-sdk";
 import {
+  useApprovalWorkflowMissing,
   useConfirmDraftPurchaseOrder,
   type UnconfirmedPurchaseOrder,
 } from "@/hooks/useOpenPurchaseOrders";
@@ -18,7 +20,12 @@ export default function UnconfirmedOrdersNotice({
 }) {
   const { t } = useTranslation("warehouse");
   const navigate = useNavigate();
-  const canConfirm = useCanWrite("purchase_orders");
+  // Choosing the supplier already holds the sheet: leaving it asks first.
+  const { guardNavigate, confirmDialogProps } = useNavLeaveGuard();
+  // Where no workflow could take an order that needs approval, confirming is
+  // refused; the order's own screen says what is missing.
+  const workflowMissing = useApprovalWorkflowMissing();
+  const canConfirm = useCanWrite("purchase_orders") && !workflowMissing;
   const confirmDraftOrder = useConfirmDraftPurchaseOrder();
   const [draftToConfirm, setDraftToConfirm] =
     useState<UnconfirmedPurchaseOrder | null>(null);
@@ -45,7 +52,9 @@ export default function UnconfirmedOrdersNotice({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate(`/purchase-orders/${order.id}`)}
+                onClick={() =>
+                  guardNavigate(() => navigate(`/purchase-orders/${order.id}`))
+                }
               >
                 {t("receive.unconfirmedOrders.open", { number: order.number })}
               </Button>
@@ -64,6 +73,7 @@ export default function UnconfirmedOrdersNotice({
           </div>
         ))}
       </div>
+      <ConfirmDialog {...confirmDialogProps} />
       {draftToConfirm && (
         <ConfirmDialog
           open
